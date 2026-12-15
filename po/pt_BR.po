@@ -8080,7 +8080,7 @@ msgstr "Nome da máquina"
 msgid "Rename {name}"
 msgstr "Renomear {name}"
 
-#: src/studio/settings.rs src/studio/sew.rs src/studio/stitch_edit.rs
+#: src/studio/settings.rs src/studio/sew.rs src/studio/stitch_edit.rs src/studio/trace_ui.rs
 msgid "Done"
 msgstr "OK"
 
@@ -10479,10 +10479,6 @@ msgstr[1] "{n} objetos ajustados a {name}."
 msgid "Back to the default"
 msgstr "Voltar ao padrão"
 
-#: src/studio/trace_ui.rs
-msgid "Adjust Picture"
-msgstr "Ajustar imagem"
-
 #: src/studio/trace_ui.rs src/studio/widgets.rs
 msgid "Hue"
 msgstr "Matiz"
@@ -10496,8 +10492,40 @@ msgid "Brightness"
 msgstr "Brilho"
 
 #: src/studio/trace_ui.rs
-msgid "Remove background with AI"
-msgstr "Remover o fundo com IA"
+msgid "Remove Background"
+msgstr "Remover fundo"
+
+#: src/studio/trace_ui.rs
+msgid "Strength"
+msgstr "Intensidade"
+
+#: src/studio/trace_ui.rs
+msgid "How sure the AI must be that a part of the picture is its subject: lower keeps faint lines, higher leaves out more of the background."
+msgstr "Quão certa a IA precisa estar de que uma parte da imagem é o motivo: mais baixo mantém linhas fracas, mais alto remove mais fundo."
+
+#: src/studio/trace_ui.rs
+msgid "Fill gaps"
+msgstr "Preencher falhas"
+
+#: src/studio/trace_ui.rs
+msgid "Fills gaps and notches in the subject's outline up to this size (0: off, usually best)."
+msgstr "Preenche falhas e entalhes no contorno do motivo até este tamanho (0: desligado, geralmente o melhor)."
+
+#: src/studio/trace_ui.rs
+msgid "Keep detached parts"
+msgstr "Manter partes soltas"
+
+#: src/studio/trace_ui.rs
+msgid "Keep parts of the subject apart from the rest (a ball, a word), not only its largest part."
+msgstr "Manter as partes do motivo separadas do resto (uma bola, uma palavra), não só a maior."
+
+#: src/studio/trace_ui.rs
+msgid "Smallest part"
+msgstr "Menor parte"
+
+#: src/studio/trace_ui.rs
+msgid "Parts smaller than this are left out, as specks."
+msgstr "Partes menores que isso são deixadas de fora, como manchinhas."
 
 #: src/studio/trace_ui.rs
 msgid "Couldn't remove the background: {error}"
@@ -10508,16 +10536,76 @@ msgid "Downloading the AI model…"
 msgstr "Baixando o modelo de IA…"
 
 #: src/studio/trace_ui.rs
-msgid "Finding the picture's subject… This can take a minute."
-msgstr "Procurando o motivo da imagem… Pode levar um minuto."
+msgid "Finding the picture's subject…"
+msgstr "Procurando o motivo da imagem…"
 
 #: src/studio/trace_ui.rs
-msgid "This needs the BiRefNet model ({size} MB, MIT licence), downloaded once from GitHub. It runs on this computer: the picture isn't sent anywhere."
-msgstr "Precisa do modelo BiRefNet ({size} MB, licença MIT), baixado uma vez do GitHub. Ele roda neste computador: a imagem não é enviada para lugar nenhum."
+msgid "{licence} licence"
+msgstr "licença {licence}"
+
+#: src/studio/trace_ui.rs
+msgid "This needs the {model} model ({size} MB, {licence}), downloaded once. It runs on this computer: the picture isn't sent anywhere."
+msgstr "Isto precisa do modelo {model} ({size} MB, {licence}), baixado uma vez. Ele roda neste computador: a imagem não é enviada a lugar nenhum."
 
 #: src/studio/trace_ui.rs
 msgid "Download Model"
 msgstr "Baixar modelo"
+
+#: src/studio/trace_ui.rs
+msgid "Method"
+msgstr "Método"
+
+#: src/studio/trace_ui.rs
+msgid "{size} MB"
+msgstr "{size} MB"
+
+#: src/studio/trace_ui.rs
+msgid "Fastest"
+msgstr "Mais rápido"
+
+#: src/studio/trace_ui.rs
+msgid "Rough"
+msgstr "Grosseiro"
+
+#: src/studio/trace_ui.rs
+msgid "Fast"
+msgstr "Rápido"
+
+#: src/studio/trace_ui.rs
+msgid "Good"
+msgstr "Bom"
+
+#: src/studio/trace_ui.rs
+msgid "Medium"
+msgstr "Médio"
+
+#: src/studio/trace_ui.rs
+msgid "Sharp"
+msgstr "Nítido"
+
+#: src/studio/trace_ui.rs
+msgid "Slow"
+msgstr "Lento"
+
+#: src/studio/trace_ui.rs
+msgid "Sharpest"
+msgstr "Mais nítido"
+
+#: src/studio/trace_ui.rs
+msgid "Tiny and fast; rougher edges."
+msgstr "Minúsculo e rápido; bordas mais grosseiras."
+
+#: src/studio/trace_ui.rs
+msgid "The full U²-Net: smoother edges than U²-Netp."
+msgstr "O U²-Net completo: bordas mais suaves que o U²-Netp."
+
+#: src/studio/trace_ui.rs
+msgid "Sharper edges than U²-Net; slower."
+msgstr "Bordas mais nítidas que o U²-Net; mais lento."
+
+#: src/studio/trace_ui.rs
+msgid "The sharpest edges and fine detail; the slowest."
+msgstr "As bordas mais nítidas e detalhes finos; o mais lento."
 
 #: src/studio/trace_ui.rs
 msgid "there's no settings folder to keep the model in"
@@ -10568,12 +10656,20 @@ msgid "Traced"
 msgstr "Traçado"
 
 #: src/studio/trace_ui.rs
+msgid "Removing the background…"
+msgstr "Removendo o fundo…"
+
+#: src/studio/trace_ui.rs
 msgid "Tracing…"
 msgstr "Traçando…"
 
 #: src/studio/trace_ui.rs
-msgid "Drag across the picture over the part to keep."
-msgstr "Arraste sobre a imagem por cima da parte que quer manter."
+msgid "Drag a box over the part of the picture to keep."
+msgstr "Arraste uma caixa sobre a parte da imagem a manter."
+
+#: src/studio/trace_ui.rs
+msgid "Drag the box or its handles; outside it, a new box. Done when it's right."
+msgstr "Arraste a caixa ou suas alças; fora dela, uma caixa nova. \"OK\" quando estiver certo."
 
 #: src/studio/trace_ui.rs
 msgid "{n} shape"
@@ -10592,12 +10688,24 @@ msgid "+{n}"
 msgstr "+{n}"
 
 #: src/studio/trace_ui.rs
+msgid "Adjust Picture"
+msgstr "Ajustar imagem"
+
+#: src/studio/trace_ui.rs
+msgid "Trace"
+msgstr "Traçar"
+
+#: src/studio/trace_ui.rs
+msgid "Output type"
+msgstr "Saída"
+
+#: src/studio/trace_ui.rs
 msgid "Photo"
 msgstr "Foto"
 
 #: src/studio/trace_ui.rs
-msgid "Lines"
-msgstr "Linhas"
+msgid "Line Drawing"
+msgstr "Desenho de linhas"
 
 #: src/studio/trace_ui.rs
 msgid "Colors"

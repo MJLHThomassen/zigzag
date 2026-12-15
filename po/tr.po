@@ -8080,7 +8080,7 @@ msgstr "Makine adı"
 msgid "Rename {name}"
 msgstr "Yeniden adlandır: {name}"
 
-#: src/studio/settings.rs src/studio/sew.rs src/studio/stitch_edit.rs
+#: src/studio/settings.rs src/studio/sew.rs src/studio/stitch_edit.rs src/studio/trace_ui.rs
 msgid "Done"
 msgstr "Bitti"
 
@@ -10479,10 +10479,6 @@ msgstr[1] "{n} nesne {name} paletiyle eşlendi."
 msgid "Back to the default"
 msgstr "Varsayılana dön"
 
-#: src/studio/trace_ui.rs
-msgid "Adjust Picture"
-msgstr "Resmi ayarla"
-
 #: src/studio/trace_ui.rs src/studio/widgets.rs
 msgid "Hue"
 msgstr "Ton"
@@ -10496,8 +10492,40 @@ msgid "Brightness"
 msgstr "Parlaklık"
 
 #: src/studio/trace_ui.rs
-msgid "Remove background with AI"
-msgstr "Arka planı yapay zekâyla kaldır"
+msgid "Remove Background"
+msgstr "Arka planı kaldır"
+
+#: src/studio/trace_ui.rs
+msgid "Strength"
+msgstr "Güç"
+
+#: src/studio/trace_ui.rs
+msgid "How sure the AI must be that a part of the picture is its subject: lower keeps faint lines, higher leaves out more of the background."
+msgstr "Yapay zekânın resmin bir bölümünün konu olduğundan ne kadar emin olması gerektiği: düşük soluk çizgileri tutar, yüksek daha çok arka planı çıkarır."
+
+#: src/studio/trace_ui.rs
+msgid "Fill gaps"
+msgstr "Boşlukları doldur"
+
+#: src/studio/trace_ui.rs
+msgid "Fills gaps and notches in the subject's outline up to this size (0: off, usually best)."
+msgstr "Konunun dış hattındaki boşlukları ve çentikleri bu boyuta kadar doldurur (0: kapalı, genelde en iyisi)."
+
+#: src/studio/trace_ui.rs
+msgid "Keep detached parts"
+msgstr "Ayrık parçaları tut"
+
+#: src/studio/trace_ui.rs
+msgid "Keep parts of the subject apart from the rest (a ball, a word), not only its largest part."
+msgstr "Konunun geri kalanından ayrı parçalarını da tut (bir top, bir sözcük), yalnızca en büyüğünü değil."
+
+#: src/studio/trace_ui.rs
+msgid "Smallest part"
+msgstr "En küçük parça"
+
+#: src/studio/trace_ui.rs
+msgid "Parts smaller than this are left out, as specks."
+msgstr "Bundan küçük parçalar leke sayılıp çıkarılır."
 
 #: src/studio/trace_ui.rs
 msgid "Couldn't remove the background: {error}"
@@ -10508,16 +10536,76 @@ msgid "Downloading the AI model…"
 msgstr "Yapay zekâ modeli indiriliyor…"
 
 #: src/studio/trace_ui.rs
-msgid "Finding the picture's subject… This can take a minute."
-msgstr "Resmin konusu aranıyor… Bu bir dakika sürebilir."
+msgid "Finding the picture's subject…"
+msgstr "Resmin konusu bulunuyor…"
 
 #: src/studio/trace_ui.rs
-msgid "This needs the BiRefNet model ({size} MB, MIT licence), downloaded once from GitHub. It runs on this computer: the picture isn't sent anywhere."
-msgstr "Bunun için BiRefNet modeli ({size} MB, MIT lisansı) gerekir; GitHub'dan bir kez indirilir. Bu bilgisayarda çalışır: resim hiçbir yere gönderilmez."
+msgid "{licence} licence"
+msgstr "{licence} lisansı"
+
+#: src/studio/trace_ui.rs
+msgid "This needs the {model} model ({size} MB, {licence}), downloaded once. It runs on this computer: the picture isn't sent anywhere."
+msgstr "Bunun için {model} modeli ({size} MB, {licence}) bir kez indirilir. Bu bilgisayarda çalışır: resim hiçbir yere gönderilmez."
 
 #: src/studio/trace_ui.rs
 msgid "Download Model"
 msgstr "Modeli indir"
+
+#: src/studio/trace_ui.rs
+msgid "Method"
+msgstr "Yöntem"
+
+#: src/studio/trace_ui.rs
+msgid "{size} MB"
+msgstr "{size} MB"
+
+#: src/studio/trace_ui.rs
+msgid "Fastest"
+msgstr "En hızlı"
+
+#: src/studio/trace_ui.rs
+msgid "Rough"
+msgstr "Kaba"
+
+#: src/studio/trace_ui.rs
+msgid "Fast"
+msgstr "Hızlı"
+
+#: src/studio/trace_ui.rs
+msgid "Good"
+msgstr "İyi"
+
+#: src/studio/trace_ui.rs
+msgid "Medium"
+msgstr "Orta"
+
+#: src/studio/trace_ui.rs
+msgid "Sharp"
+msgstr "Keskin"
+
+#: src/studio/trace_ui.rs
+msgid "Slow"
+msgstr "Yavaş"
+
+#: src/studio/trace_ui.rs
+msgid "Sharpest"
+msgstr "En keskin"
+
+#: src/studio/trace_ui.rs
+msgid "Tiny and fast; rougher edges."
+msgstr "Küçücük ve hızlı; kenarlar daha kaba."
+
+#: src/studio/trace_ui.rs
+msgid "The full U²-Net: smoother edges than U²-Netp."
+msgstr "Tam U²-Net: U²-Netp'den daha düzgün kenarlar."
+
+#: src/studio/trace_ui.rs
+msgid "Sharper edges than U²-Net; slower."
+msgstr "U²-Net'ten daha keskin kenarlar; daha yavaş."
+
+#: src/studio/trace_ui.rs
+msgid "The sharpest edges and fine detail; the slowest."
+msgstr "En keskin kenarlar ve ince ayrıntı; en yavaşı."
 
 #: src/studio/trace_ui.rs
 msgid "there's no settings folder to keep the model in"
@@ -10568,12 +10656,20 @@ msgid "Traced"
 msgstr "İzi çıkarıldı"
 
 #: src/studio/trace_ui.rs
+msgid "Removing the background…"
+msgstr "Arka plan kaldırılıyor…"
+
+#: src/studio/trace_ui.rs
 msgid "Tracing…"
 msgstr "İzi çıkarılıyor…"
 
 #: src/studio/trace_ui.rs
-msgid "Drag across the picture over the part to keep."
-msgstr "Tutmak istediğin kısmın üzerinde resmi sürükle."
+msgid "Drag a box over the part of the picture to keep."
+msgstr "Tutmak istediğiniz bölümün üzerine bir kutu sürükleyin."
+
+#: src/studio/trace_ui.rs
+msgid "Drag the box or its handles; outside it, a new box. Done when it's right."
+msgstr "Kutuyu ya da tutamaçlarını sürükleyin; dışında yeni bir kutu. Doğru olunca \"Bitti\"."
 
 #: src/studio/trace_ui.rs
 msgid "{n} shape"
@@ -10592,12 +10688,24 @@ msgid "+{n}"
 msgstr "+{n}"
 
 #: src/studio/trace_ui.rs
+msgid "Adjust Picture"
+msgstr "Resmi ayarla"
+
+#: src/studio/trace_ui.rs
+msgid "Trace"
+msgstr "İzini çıkar"
+
+#: src/studio/trace_ui.rs
+msgid "Output type"
+msgstr "Çıktı"
+
+#: src/studio/trace_ui.rs
 msgid "Photo"
 msgstr "Fotoğraf"
 
 #: src/studio/trace_ui.rs
-msgid "Lines"
-msgstr "Çizgiler"
+msgid "Line Drawing"
+msgstr "Çizgi çizim"
 
 #: src/studio/trace_ui.rs
 msgid "Colors"

@@ -79,6 +79,9 @@ portable-pty = { version = "0.9", optional = true }
 gif = { version = "0.14", optional = true }
 # The AI background removal (zigzag::matte): ONNX models run in Rust.
 tract-onnx = { version = "0.23", optional = true }
+# tract's matrix products on all the cores (it's one thread without):
+# a model runs several times as fast.
+tract-linalg = { version = "0.23", optional = true, features = ["multithread-mm"] }
 bzip2 = "0.6"
 
 # The macOS menu bar (studio). Elsewhere the menus are drawn in the window.
@@ -112,7 +115,7 @@ gui = ["gui-gl", "wgpu"]
 gui-gl = ["editor", "matte", "dep:eframe", "dep:sys-locale", "dep:rfd", "dep:tiny_http", "dep:portable-pty", "dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation", "dep:objc2-av-foundation", "dep:objc2-core-media", "dep:objc2-core-video", "dep:objc2-core-foundation", "dep:gif"]
 # A picture's subject found by an AI model, run on this computer
 # (zigzag::matte): Trace Image's Remove Background with AI.
-matte = ["dep:tract-onnx"]
+matte = ["dep:tract-onnx", "dep:tract-linalg"]
 menu-check = ["gui", "dep:muda"]
 wgpu = ["gui-gl", "eframe/wgpu", "render"]
 ble = ["dep:btleplug", "dep:futures", "dep:tokio", "dep:uuid", "dep:libdbus-sys"]

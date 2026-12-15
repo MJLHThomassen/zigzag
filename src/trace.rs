@@ -127,12 +127,155 @@ pub struct Adjust {
     /// Leave out what isn't its subject (see-through, on white), as the
     /// mask given [`Image::adjusted_with`] says.
     pub cut_out: bool,
+    /// How sure the model must be that a pixel is the subject, 0–254:
+    /// lower keeps faint lines, higher leaves out more of the background.
+    pub strength: f64,
+    /// Gaps and notches in the subject's outline up to this many pixels
+    /// are filled (none, at first: usually best); `None` scales it with the
+    /// picture ([`auto_fill_gaps`]).
+    pub fill_gaps: Option<f64>,
+    /// Keep parts of the subject apart from its largest (of
+    /// `min_area` pixels or more), not only its largest.
+    pub keep_all: bool,
+    /// With `keep_all`: smaller parts than this (pixels) are specks.
+    pub min_area: f64,
 }
 
 impl Default for Adjust {
     fn default() -> Self {
-        Adjust { crop: [0.0, 0.0, 1.0, 1.0], hue: 0.0, saturation: 0.0, brightness: 0.0, cut_out: false }
+        Adjust {
+            crop: [0.0, 0.0, 1.0, 1.0],
+            hue: 0.0,
+            saturation: 0.0,
+            brightness: 0.0,
+            cut_out: false,
+            strength: 40.0,
+            fill_gaps: Some(0.0),
+            keep_all: false,
+            min_area: 1000.0,
+        }
     }
+}
+
+/// How far gaps in the subject's outline are filled for a picture `w` ×
+/// `h` when nobody says: 9 pixels for one 1400 pixels long.
+pub fn auto_fill_gaps(w: u32, h: u32) -> f64 {
+    (9.0 * f64::from(w.max(h)) / 1400.0).round().max(1.0)
+}
+
+/// The model's `raw` mask (`w` × `h`, 0–255 a pixel) made clean, as `a`
+/// says: what's surer than its strength, its gaps filled and its holes,
+/// and only its largest part (or its parts not specks). 0 or 255 a pixel.
+pub fn clean_mask(raw: &[u8], w: u32, h: u32, a: &Adjust) -> Vec<u8> {
+    let (w, h) = (w as usize, h as usize);
+    let r = a.fill_gaps.unwrap_or_else(|| auto_fill_gaps(w as u32, h as u32)).clamp(0.0, 1000.0).round() as usize;
+    // (Room round it, so the filling and the flood behave at its edges.)
+    let pad = r + 2;
+    let (pw, ph) = (w + 2 * pad, h + 2 * pad);
+    let mut m = vec![false; pw * ph];
+    let strength = a.strength.clamp(0.0, 254.0);
+    for y in 0..h {
+        for x in 0..w {
+            m[(y + pad) * pw + x + pad] = f64::from(raw[y * w + x]) > strength;
+        }
+    }
+    if r > 0 {
+        // Closed: grown by `r` then shrunk by it (a square each way).
+        m = square_pass(&m, pw, ph, r, true);
+        m = square_pass(&m, pw, ph, r, false);
+    }
+    // Holes filled: what isn't reached from the edge through what isn't it.
+    let mut outside = vec![false; pw * ph];
+    let mut todo = vec![0usize];
+    outside[0] = true;
+    while let Some(i) = todo.pop() {
+        let (x, y) = (i % pw, i / pw);
+        for (nx, ny) in [(x.wrapping_sub(1), y), (x + 1, y), (x, y.wrapping_sub(1)), (x, y + 1)] {
+            if nx < pw && ny < ph {
+                let j = ny * pw + nx;
+                if !m[j] && !outside[j] {
+                    outside[j] = true;
+                    todo.push(j);
+                }
+            }
+        }
+    }
+    for (v, o) in m.iter_mut().zip(&outside) {
+        *v = !o;
+    }
+    // Its parts (touching at a corner is touching).
+    let mut part = vec![0u32; pw * ph];
+    let mut sizes = vec![0usize];
+    for start in 0..pw * ph {
+        if !m[start] || part[start] != 0 {
+            continue;
+        }
+        let id = sizes.len() as u32;
+        let mut n = 0;
+        part[start] = id;
+        todo.push(start);
+        while let Some(i) = todo.pop() {
+            n += 1;
+            let (x, y) = ((i % pw) as isize, (i / pw) as isize);
+            for dy in -1..=1 {
+                for dx in -1..=1 {
+                    let (nx, ny) = (x + dx, y + dy);
+                    if nx < 0 || ny < 0 || nx >= pw as isize || ny >= ph as isize {
+                        continue;
+                    }
+                    let j = ny as usize * pw + nx as usize;
+                    if m[j] && part[j] == 0 {
+                        part[j] = id;
+                        todo.push(j);
+                    }
+                }
+            }
+        }
+        sizes.push(n);
+    }
+    let largest = (1..sizes.len()).max_by_key(|&k| sizes[k]).unwrap_or(0);
+    let keep = |id: u32| {
+        id != 0
+            && if a.keep_all {
+                sizes[id as usize] as f64 >= a.min_area || id as usize == largest
+            } else {
+                id as usize == largest
+            }
+    };
+    let mut out = Vec::with_capacity(w * h);
+    for y in 0..h {
+        for x in 0..w {
+            out.push(if keep(part[(y + pad) * pw + x + pad]) { 255 } else { 0 });
+        }
+    }
+    out
+}
+
+/// `m` (`w` × `h`) grown (`grow`) or shrunk by a square `r` each way: a
+/// pass along the rows and one down the columns, each a running count.
+fn square_pass(m: &[bool], w: usize, h: usize, r: usize, grow: bool) -> Vec<bool> {
+    let line = |src: &[bool], dst: &mut [bool], n: usize, lines: usize, at: &dyn Fn(usize, usize) -> usize| {
+        for l in 0..lines {
+            // How many of the window are set, the window `i - r ..= i + r`
+            // (what's past the ends counting as unset).
+            let mut count = (0..=r.min(n - 1)).filter(|&i| src[at(l, i)]).count();
+            for i in 0..n {
+                let full = 2 * r + 1;
+                dst[at(l, i)] = if grow { count > 0 } else { count == full };
+                if i + r + 1 < n && src[at(l, i + r + 1)] {
+                    count += 1;
+                }
+                if i >= r && src[at(l, i - r)] {
+                    count -= 1;
+                }
+            }
+        }
+    };
+    let mut a = vec![false; m.len()];
+    line(m, &mut a, w, h, &|l, i| l * w + i);
+    let mut b = vec![false; m.len()];
+    line(&a, &mut b, h, w, &|l, i| i * w + l);
+    b
 }
 
 impl Adjust {
@@ -204,14 +347,17 @@ impl Image {
 
     /// [`Image::adjusted`], and where `a` cuts it out, its background
     /// left out as `mask` says: how much of each pixel is its subject, 0
-    /// to 255, row by row (see [`crate::matte`]). What's left out is
-    /// see-through, and white (as a white background is traced).
+    /// to 255, row by row (see [`crate::matte`]), made clean as `a` says
+    /// ([`clean_mask`]). What's left out is see-through, and white (as a
+    /// white background is traced).
     pub fn adjusted_with(&self, a: &Adjust, mask: Option<&[u8]>) -> Image {
         let cut;
         let img = match mask {
             Some(m) if a.cut_out && m.len() * 4 == self.rgba().len() => {
+                let (w, h) = self.size();
+                let m = clean_mask(m, w, h, a);
                 let mut rgba = self.rgba().to_vec();
-                for (px, &k) in rgba.chunks_exact_mut(4).zip(m) {
+                for (px, &k) in rgba.chunks_exact_mut(4).zip(&m) {
                     let f = u16::from(k);
                     for c in &mut px[..3] {
                         *c = ((u16::from(*c) * f + 255 * (255 - f)) / 255) as u8;
@@ -1819,5 +1965,46 @@ mod tests {
         // Not asked, or no mask: as it was.
         assert_eq!(img.adjusted_with(&Adjust::default(), Some(&[255, 0])).rgba(), img.rgba());
         assert_eq!(img.adjusted_with(&a, None).rgba(), img.rgba());
+    }
+
+    #[test]
+    fn a_mask_is_made_clean_as_asked() {
+        // 40 × 20: a block with a hole in it and, two pixels off, a smaller one; a faint
+        // block, and a speck.
+        let (w, h) = (40u32, 20u32);
+        let mut raw = vec![0u8; (w * h) as usize];
+        let mut set = |x0: u32, y0: u32, x1: u32, y1: u32, v: u8| {
+            for y in y0..y1 {
+                for x in x0..x1 {
+                    raw[(y * w + x) as usize] = v;
+                }
+            }
+        };
+        set(2, 2, 10, 12, 255);
+        // (Smaller than the first: its largest part is the first.)
+        set(12, 2, 20, 10, 255);
+        set(6, 6, 8, 8, 0);
+        set(25, 2, 35, 12, 30);
+        set(37, 17, 38, 18, 255);
+        let at = |m: &[u8], x: u32, y: u32| m[(y * w + x) as usize];
+        let base = Adjust { fill_gaps: Some(0.0), ..Adjust::default() };
+        // Only the largest part; its hole filled; the faint one not sure enough.
+        let m = clean_mask(&raw, w, h, &base);
+        assert_eq!(at(&m, 6, 6), 255, "the hole's filled");
+        assert_eq!(at(&m, 30, 5), 0, "faint");
+        assert_eq!(at(&m, 37, 17), 0, "a speck");
+        assert_eq!(at(&m, 11, 5), 0, "the gap's there");
+        // Gaps filled: the blocks are one.
+        let m = clean_mask(&raw, w, h, &Adjust { fill_gaps: Some(2.0), ..base.clone() });
+        assert_eq!(at(&m, 11, 5), 255, "the gap's filled");
+        assert_eq!(at(&m, 15, 5), 255);
+        // Less sure: the faint block's there; all its parts kept, not specks.
+        let m = clean_mask(&raw, w, h, &Adjust { strength: 10.0, keep_all: true, min_area: 50.0, ..base.clone() });
+        assert_eq!(at(&m, 30, 5), 255);
+        assert_eq!(at(&m, 15, 5), 255);
+        assert_eq!(at(&m, 37, 17), 0, "still a speck");
+        let m = clean_mask(&raw, w, h, &Adjust { keep_all: true, min_area: 1.0, ..base });
+        assert_eq!(at(&m, 37, 17), 255, "kept");
+        assert_eq!(auto_fill_gaps(1400, 900), 9.0);
     }
 }

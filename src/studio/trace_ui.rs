@@ -76,6 +76,8 @@ struct Want {
     threads: Option<crate::palettes::Source>,
     flash: FlashOptions,
     adjust: Adjust,
+    /// The AI model whose subject's cut out (none: not cut out).
+    matte: Option<&'static str>,
     sketch: Sketch,
 }
 
@@ -83,6 +85,7 @@ struct Want {
 /// with the trace that first needed it.
 struct Adjusted {
     adjust: Adjust,
+    matte: Option<&'static str>,
     image: Arc<Image>,
     thumb: egui::ColorImage,
 }
@@ -112,12 +115,14 @@ pub struct TraceUi {
     pub adjust: Adjust,
     /// What `image` (and `picture`, `original`, `aspect`) was made with.
     applied: Adjust,
+    /// And the model whose subject was cut out, if it was.
+    applied_matte: Option<&'static str>,
     /// Choosing the part to keep: the picture as it was read is shown,
     /// to drag across.
     cropping: bool,
-    /// Where the drag started, and the part it covers so far (as fractions
-    /// of the picture: see [`Adjust::crop`]).
-    crop_drag: Option<(egui::Pos2, [f32; 4])>,
+    /// The box being dragged, or its handles (as fractions of the
+    /// picture: see [`Adjust::crop`]).
+    crop_drag: Option<CropDrag>,
     /// Where the picture to drag across was drawn, last.
     crop_area: egui::Rect,
     /// `decoded`, for cropping it.
@@ -125,10 +130,16 @@ pub struct TraceUi {
     /// How much of each pixel of `decoded` is its subject, as the AI
     /// model found (Remove Background with AI): found once, kept.
     matte: Option<Arc<Vec<u8>>>,
-    /// The model finding it, off the window's thread.
-    matting: Option<Receiver<Result<Vec<u8>, String>>>,
-    /// The model being downloaded.
-    fetching: Option<Receiver<Result<(), String>>>,
+    /// What the other models found, kept for when they're chosen again.
+    mattes: std::collections::HashMap<&'static str, Arc<Vec<u8>>>,
+    /// The AI model chosen (Settings keep it: see `Prefs::matte_model`).
+    pub matte_model: &'static zigzag::matte::Model,
+    /// A model finding it, off the window's thread.
+    matting: Option<(&'static str, Receiver<Result<Vec<u8>, String>>)>,
+    /// Set to give up the model's run (another model's chosen).
+    matting_stop: Arc<std::sync::atomic::AtomicBool>,
+    /// A model being downloaded.
+    fetching: Option<(&'static str, Receiver<Result<(), String>>)>,
     /// Why the model couldn't be downloaded or run.
     matte_error: Option<String>,
     /// The image read as a photo is (its tones, by cell): made once, on
@@ -188,9 +199,19 @@ impl TraceUi {
             // (Cut out only once its subject's been found: till then,
             // it's traced as it is.)
             adjust: Adjust { cut_out: self.adjust.cut_out && self.matte.is_some(), ..self.adjust.clone() },
+            matte: (self.adjust.cut_out && self.matte.is_some()).then_some(self.matte_model.id),
             sketch: self.sketch.clone(),
         }
     }
+}
+
+/// The background's to be found and isn't yet: the model's being fetched,
+/// loaded or run, or is about to be.
+fn ai_pending(t: &TraceUi) -> bool {
+    t.adjust.cut_out
+        && t.matte.is_none()
+        && t.matte_error.is_none()
+        && (t.fetching.is_some() || t.matting.is_some() || model_ready(t.matte_model))
 }
 
 /// The picture's size when the window opens (it's as big as that at least).
@@ -203,10 +224,6 @@ const OPTIONS_W: f32 = 280.0;
 /// made once, for a window made as big as a screen.
 const ORIGINAL_MAX: Vec2 = Vec2::new(1200.0, 900.0);
 
-/// How long (in seconds) a new preview is worked on, with the last one
-/// still showing, before the window says so: a quick one just appears, and
-/// nothing flashes while a bar is dragged.
-const SAY_AFTER: f64 = 0.3;
 
 /// The pill in the middle of the picture while it's worked on: a spinner
 /// and what's being done. In colors of its own, as it lies on cloth of any
@@ -374,22 +391,41 @@ fn embedded(bytes: &[u8], image: &Image) -> Arc<str> {
     format!("data:image/{kind};base64,{}", base64::engine::general_purpose::STANDARD.encode(data)).into()
 }
 
-/// A bar in a row with its value and [`reset`] after it: shorter by the
-/// reset, so the row's as wide as a bar and its value were (the Angle's),
-/// which fit the options' column in every language.
+/// How wide a bar's value is: always as wide, whatever the number, so the
+/// bar and the reset after it don't move as it changes ("-180°" fits).
+const VALUE_W: f32 = 48.0;
+
+/// A bar in a row with its value ([`VALUE_W`]) and [`reset`] after it:
+/// shorter by the reset and by what the value's wider than a field is, so
+/// the row's as wide as a bar and its value were (the Angle's), which fit
+/// the options' column in every language.
 fn bar_width(ui: &mut egui::Ui) {
     let gap = ui.spacing().item_spacing.x;
-    ui.spacing_mut().slider_width -= 18.0 + gap;
+    let wider = (VALUE_W - ui.spacing().interact_size.x).max(0.0);
+    // (And no wider than the row has room for, after a long label.)
+    let room = ui.available_width() - VALUE_W - 18.0 - 2.0 * gap;
+    let w = (ui.spacing().slider_width - (18.0 + gap + wider)).min(room).max(40.0);
+    ui.spacing_mut().slider_width = w;
+}
+
+/// A bar's value, to read or type: [`VALUE_W`] wide.
+fn value(ui: &mut egui::Ui, field: egui::DragValue) -> egui::Response {
+    ui.add_sized(Vec2::new(VALUE_W, ui.spacing().interact_size.y), field)
 }
 
 /// A bar from `range`, its value after it to read or type (with
 /// `suffix`), and [`reset`] to `default`: all labelled `l`.
-fn bar(ui: &mut egui::Ui, l: egui::Id, value: &mut f64, range: std::ops::RangeInclusive<f64>, default: f64, suffix: &str) {
+fn bar(ui: &mut egui::Ui, l: egui::Id, v: &mut f64, range: std::ops::RangeInclusive<f64>, default: f64, suffix: &str) {
     bar_width(ui);
-    ui.add(egui::Slider::new(value, range.clone()).show_value(false)).labelled_by(l);
-    ui.add(egui::DragValue::new(value).range(range).speed(1.0).fixed_decimals(0).suffix(suffix))
-        .labelled_by(l);
-    reset(ui, value, default);
+    ui.add(egui::Slider::new(v, range.clone()).show_value(false)).labelled_by(l);
+    value(ui, egui::DragValue::new(v).range(range).speed(1.0).fixed_decimals(0).suffix(suffix)).labelled_by(l);
+    reset(ui, v, default);
+}
+
+/// A section's title in the options' column.
+fn section_title(ui: &mut egui::Ui, title: &str) {
+    ui.label(egui::RichText::new(title).strong());
+    ui.add_space(space::XS);
 }
 
 /// After a setting: an arrow to put it back to `default`, greyed while
@@ -404,41 +440,93 @@ fn reset(ui: &mut egui::Ui, value: &mut f64, default: f64) {
     }
 }
 
-/// Adjust Picture, folded away until it's opened: the part of the
-/// picture to keep, and its colors.
+/// The Adjust Picture section: the part of the picture to keep, its
+/// colors, and its background left out (with AI).
 fn adjust_options(ui: &mut egui::Ui, t: &mut TraceUi) {
     let d = Adjust::default();
-    egui::CollapsingHeader::new(tr("Adjust Picture"))
-        .id_salt("trace-adjust")
-        .show(ui, |ui| {
-            let (a, cropping) = (&mut t.adjust, &mut t.cropping);
-            theme::form(ui, "trace-adjust-form", |f| {
-                f.row(tr("Crop"), |ui, _| {
-                    // (Named by what it does, not by the row: "Choose…".)
-                    let label = if *cropping { tr("Cancel") } else { tr("Choose…") };
-                    if ui.add(egui::Button::new(label).selected(*cropping)).clicked() {
-                        *cropping = !*cropping;
-                    }
-                    // (Back to the whole picture.)
-                    let cut = a.crop != d.crop;
-                    let r = ui
-                        .add_enabled_ui(cut, |ui| theme::icon_button(ui, Icon::RotateTool, tr("Reset"), false, 18.0))
-                        .inner;
-                    if r.on_hover_text(tr("Back to the default")).clicked() {
-                        a.crop = d.crop;
-                        *cropping = false;
-                    }
-                });
-                f.row(tr("Hue"), |ui, l| bar(ui, l, &mut a.hue, -180.0..=180.0, d.hue, "°"));
-                f.row(tr("Saturation"), |ui, l| bar(ui, l, &mut a.saturation, -100.0..=100.0, d.saturation, ""));
-                f.row(tr("Brightness"), |ui, l| bar(ui, l, &mut a.brightness, -100.0..=100.0, d.brightness, ""));
-            });
-            ui.checkbox(&mut t.adjust.cut_out, tr("Remove background with AI"));
-            if t.adjust.cut_out {
-                ai_status(ui, t);
+    let (a, cropping) = (&mut t.adjust, &mut t.cropping);
+    // (Kept inside the options' column, whatever the language: a long
+    // label puts its controls under it.)
+    let _ = theme::form_for(ui, "trace-adjust-form", true, |f| {
+        f.row(tr("Crop"), |ui, _| {
+            // (Named by what it does, not by the row: "Choose…"; and
+            // while the box is dragged, done with it.)
+            let label = if *cropping { tr("Done") } else { tr("Choose…") };
+            if ui.add(egui::Button::new(label).selected(*cropping)).clicked() {
+                *cropping = !*cropping;
+            }
+            // (Back to the whole picture.)
+            let cut = a.crop != d.crop;
+            let r = ui
+                .add_enabled_ui(cut, |ui| theme::icon_button(ui, Icon::RotateTool, tr("Reset"), false, 18.0))
+                .inner;
+            if r.on_hover_text(tr("Back to the default")).clicked() {
+                a.crop = d.crop;
             }
         });
+        f.row(tr("Hue"), |ui, l| bar(ui, l, &mut a.hue, -180.0..=180.0, d.hue, "°"));
+        f.row(tr("Saturation"), |ui, l| bar(ui, l, &mut a.saturation, -100.0..=100.0, d.saturation, ""));
+        f.row(tr("Brightness"), |ui, l| bar(ui, l, &mut a.brightness, -100.0..=100.0, d.brightness, ""));
+    });
     ui.add_space(space::S);
+    ui.checkbox(&mut t.adjust.cut_out, tr("Remove Background"));
+    if !t.adjust.cut_out {
+        return;
+    }
+    model_choice(ui, t);
+    ai_status(ui, t);
+    let (w, h) = t.decoded.size();
+    let auto = zigzag::trace::auto_fill_gaps(w, h);
+    let a = &mut t.adjust;
+    // (Kept inside the options' column, whatever the language: a long
+    // label puts its controls under it.)
+    let _ = theme::form_for(ui, "trace-ai-form", true, |f| {
+        f.row(tr("Strength"), |ui, l| {
+            let tip = tr("How sure the AI must be that a part of the picture is its subject: lower keeps faint lines, higher leaves out more of the background.");
+            bar_width(ui);
+            ui.add(egui::Slider::new(&mut a.strength, 0.0..=254.0).show_value(false)).labelled_by(l).on_hover_text(tip);
+            value(ui, egui::DragValue::new(&mut a.strength).range(0.0..=254.0).speed(1.0).fixed_decimals(0))
+                .labelled_by(l)
+                .on_hover_text(tip);
+            reset(ui, &mut a.strength, d.strength);
+        });
+        f.row(tr("Fill gaps"), |ui, l| {
+            let tip = tr("Fills gaps and notches in the subject's outline up to this size (0: off, usually best).");
+            let mut v = a.fill_gaps.unwrap_or(auto);
+            bar_width(ui);
+            let bar = ui.add(egui::Slider::new(&mut v, 0.0..=40.0).show_value(false)).labelled_by(l).on_hover_text(tip);
+            let typed = value(ui, egui::DragValue::new(&mut v).range(0.0..=1000.0).speed(1.0).fixed_decimals(0).suffix(" px"))
+                .labelled_by(l)
+                .on_hover_text(tip);
+            if bar.changed() || typed.changed() {
+                a.fill_gaps = Some(v.round());
+            }
+            let r = ui
+                .add_enabled_ui(a.fill_gaps != d.fill_gaps, |ui| theme::icon_button(ui, Icon::RotateTool, tr("Reset"), false, 18.0))
+                .inner;
+            if r.on_hover_text(tr("Back to the default")).clicked() {
+                a.fill_gaps = d.fill_gaps;
+            }
+        });
+    });
+    ui.checkbox(&mut a.keep_all, tr("Keep detached parts")).on_hover_text(tr(
+        "Keep parts of the subject apart from the rest (a ball, a word), not only its largest part.",
+    ));
+    if a.keep_all {
+        // (Kept inside the options' column, whatever the language: a long
+    // label puts its controls under it.)
+    let _ = theme::form_for(ui, "trace-ai-parts", true, |f| {
+            f.row(tr("Smallest part"), |ui, l| {
+                ui.add_sized(
+                    Vec2::new(80.0, ui.spacing().interact_size.y),
+                    egui::DragValue::new(&mut a.min_area).range(0.0..=10_000_000.0).speed(100.0).fixed_decimals(0).suffix(" px"),
+                )
+                .labelled_by(l)
+                .on_hover_text(tr("Parts smaller than this are left out, as specks."));
+                reset(ui, &mut a.min_area, d.min_area);
+            });
+        });
+    }
 }
 
 /// Under Remove Background with AI: what the model's doing, or a way to
@@ -448,23 +536,34 @@ fn ai_status(ui: &mut egui::Ui, t: &mut TraceUi) {
     let note = |ui: &mut egui::Ui, text: &str| {
         ui.add(egui::Label::new(egui::RichText::new(text).size(11.0).color(theme::pal_ui(ui).secondary)).wrap());
     };
+    // (A spinner before it, as the picture has while it's worked on.)
+    let doing = |ui: &mut egui::Ui, text: &str| {
+        ui.horizontal(|ui| {
+            let (r, _) = ui.allocate_exact_size(Vec2::splat(14.0), egui::Sense::hover());
+            crate::agent::spinner(ui.painter(), r.center(), 5.0, theme::pal_ui(ui).secondary, time);
+            note(ui, text);
+        });
+        ui.ctx().request_repaint();
+    };
+    let m = t.matte_model;
     if let Some(e) = &t.matte_error {
         note(ui, &tr!("Couldn't remove the background: {error}", error = e));
         if ui.button(tr("Try Again")).clicked() {
             t.matte_error = None;
         }
     } else if t.fetching.is_some() {
-        note(ui, tr("Downloading the AI model…"));
-        ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
-    } else if t.matting.is_some() {
-        note(ui, tr("Finding the picture's subject… This can take a minute."));
-        let _ = time;
-    } else if t.matte.is_none() && !model_ready() {
+        doing(ui, tr("Downloading the AI model…"));
+    } else if t.matting.as_ref().is_some_and(|(id, _)| *id == m.id) {
+        doing(ui, tr("Finding the picture's subject…"));
+    } else if t.matte.is_none() && !model_ready(m) {
+        let licence = tr!("{licence} licence", licence = m.licence);
         note(
             ui,
             &tr!(
-                "This needs the BiRefNet model ({size} MB, MIT licence), downloaded once from GitHub. It runs on this computer: the picture isn't sent anywhere.",
-                size = zigzag::matte::MODEL_BYTES / 1_000_000
+                "This needs the {model} model ({size} MB, {licence}), downloaded once. It runs on this computer: the picture isn't sent anywhere.",
+                model = m.title,
+                size = m.bytes / 1_000_000,
+                licence = licence
             ),
         );
         if ui.button(tr("Download Model")).clicked() {
@@ -473,22 +572,93 @@ fn ai_status(ui: &mut egui::Ui, t: &mut TraceUi) {
     }
 }
 
-/// Where the AI model's kept.
-fn model_path() -> Option<PathBuf> {
-    crate::dock::config_file("models").map(|d| d.join(zigzag::matte::MODEL_FILE))
+/// The choice of AI model, each with its size, licence and how fast and
+/// good it is.
+fn model_choice(ui: &mut egui::Ui, t: &mut TraceUi) {
+    let mut chosen = t.matte_model;
+    // (Kept inside the options' column, whatever the language: a long
+    // label puts its controls under it.)
+    let _ = theme::form_for(ui, "trace-ai-model", true, |f| {
+        f.row(tr("Method"), |ui, l| {
+            egui::ComboBox::from_id_salt("trace-ai-model")
+                .width(ui.available_width())
+                .truncate()
+                .selected_text(method(chosen))
+                .show_ui(ui, |ui| {
+                    for m in zigzag::matte::MODELS {
+                        let size = tr!("{size} MB", size = (m.bytes as f64 / 1e6).round());
+                        let more = format!("{} · {size} · {}", about(m), m.licence);
+                        ui.selectable_value(&mut chosen, m, method(m)).on_hover_text(more);
+                    }
+                })
+                .response
+                .labelled_by(l);
+        });
+    });
+
+    if !std::ptr::eq(chosen, t.matte_model) {
+        choose_model(t, chosen);
+    }
+}
+
+
+/// A way to remove the background, as it's chosen: how fast it is, how
+/// good, and (for who knows them) the model's name.
+fn method(m: &zigzag::matte::Model) -> String {
+    let (speed, accuracy) = match m.id {
+        "u2netp" => (tr("Fastest"), tr("Rough")),
+        "u2net" => (tr("Fast"), tr("Good")),
+        "isnet-general-use" => (tr("Medium"), tr("Sharp")),
+        "birefnet-lite" => (tr("Slow"), tr("Sharpest")),
+        _ => ("", ""),
+    };
+    format!("{speed} - {accuracy} - ({})", m.title)
+}
+
+/// How fast a model is and how good, in the language in use.
+fn about(m: &zigzag::matte::Model) -> &str {
+    match m.id {
+        "u2netp" => tr("Tiny and fast; rougher edges."),
+        "u2net" => tr("The full U²-Net: smoother edges than U²-Netp."),
+        "isnet-general-use" => tr("Sharper edges than U²-Net; slower."),
+        "birefnet-lite" => tr("The sharpest edges and fine detail; the slowest."),
+        _ => m.about,
+    }
+}
+
+/// `m` chosen instead: what it found for this picture before is used
+/// again, or it's run (once it's there).
+fn choose_model(t: &mut TraceUi, m: &'static zigzag::matte::Model) {
+    if let Some(found) = t.matte.take() {
+        t.mattes.insert(t.matte_model.id, found);
+    }
+    // (The other model's run, given up: it may take half a minute.)
+    if t.matting.as_ref().is_some_and(|(id, _)| *id != m.id) {
+        t.matting_stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        t.matting = None;
+    }
+    t.matte_model = m;
+    t.matte = t.mattes.get(m.id).cloned();
+    t.matte_error = None;
+}
+
+/// Where a model's kept.
+fn model_path(m: &zigzag::matte::Model) -> Option<PathBuf> {
+    crate::dock::config_file("models").map(|d| d.join(m.file))
 }
 
 /// The model's there, whole.
-fn model_ready() -> bool {
-    model_path()
+fn model_ready(m: &zigzag::matte::Model) -> bool {
+    model_path(m)
         .and_then(|p| std::fs::metadata(p).ok())
-        .is_some_and(|m| m.len() == zigzag::matte::MODEL_BYTES)
+        .is_some_and(|f| f.len() == m.bytes)
 }
 
-/// Download the model, with curl (as the rest of the app reaches the
-/// network), into a file of its own first: only a whole one's kept.
+/// Download the chosen model, with curl (as the rest of the app reaches
+/// the network), into a file of its own first: only a whole one's kept.
 fn start_fetch(t: &mut TraceUi, ctx: &egui::Context) {
-    let Some(path) = model_path() else {
+    let m = t.matte_model;
+    let Some(path) = model_path(m) else {
         t.matte_error = Some(tr("there's no settings folder to keep the model in").into());
         return;
     };
@@ -504,34 +674,35 @@ fn start_fetch(t: &mut TraceUi, ctx: &egui::Context) {
                 .args(["--proto", "=https", "--proto-redir", "=https", "--max-time", "3600"])
                 .arg("--output")
                 .arg(&part)
-                .arg(zigzag::matte::MODEL_URL)
+                .arg(m.url)
                 .output()
                 .map_err(|e| format!("curl: {e}"))?;
             if !out.status.success() {
                 let _ = std::fs::remove_file(&part);
                 return Err(String::from_utf8_lossy(&out.stderr).trim().trim_start_matches("curl: ").to_string());
             }
-            let got = std::fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
-            if got != zigzag::matte::MODEL_BYTES {
+            let got = std::fs::metadata(&part).map(|f| f.len()).unwrap_or(0);
+            if got != m.bytes {
                 let _ = std::fs::remove_file(&part);
-                return Err(tr!("the download was {got} bytes, not the model's {want}", got = got, want = zigzag::matte::MODEL_BYTES));
+                return Err(tr!("the download was {got} bytes, not the model's {want}", got = got, want = m.bytes));
             }
             std::fs::rename(&part, &path).map_err(|e| e.to_string())
         };
         let _ = tx.send(fetch());
         repaint.request_repaint();
     });
-    t.fetching = Some(rx);
+    t.fetching = Some((m.id, rx));
 }
 
-/// The model, once loaded (loading it takes seconds): kept for the next
-/// picture.
-static MODEL: std::sync::Mutex<Option<Arc<zigzag::matte::Matte>>> = std::sync::Mutex::new(None);
+/// The model last run, loaded (loading it takes seconds): kept for the
+/// next picture.
+static LOADED: std::sync::Mutex<Option<(&'static str, Arc<zigzag::matte::Matte>)>> = std::sync::Mutex::new(None);
 
 /// What's to do for Remove Background with AI: the download and the
-/// model's run, seen to; and the model run when it's wanted and there.
+/// model's run, seen to; and the chosen model run when it's wanted and
+/// there. (One at a time: another model chosen meanwhile runs after.)
 fn matte_work(t: &mut TraceUi, ctx: &egui::Context) {
-    if let Some(rx) = &t.fetching {
+    if let Some((_, rx)) = &t.fetching {
         match rx.try_recv() {
             Ok(Ok(())) => t.fetching = None,
             Ok(Err(e)) => {
@@ -542,15 +713,22 @@ fn matte_work(t: &mut TraceUi, ctx: &egui::Context) {
             Err(_) => t.fetching = None,
         }
     }
-    if let Some(rx) = &t.matting {
+    if let Some((id, rx)) = &t.matting {
+        let id = *id;
         match rx.try_recv() {
             Ok(Ok(mask)) => {
                 t.matting = None;
-                t.matte = Some(Arc::new(mask));
+                if id == t.matte_model.id {
+                    t.matte = Some(Arc::new(mask));
+                } else {
+                    t.mattes.insert(id, Arc::new(mask));
+                }
             }
             Ok(Err(e)) => {
                 t.matting = None;
-                t.matte_error = Some(e);
+                if id == t.matte_model.id {
+                    t.matte_error = Some(e);
+                }
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {
                 ctx.request_repaint_after(std::time::Duration::from_millis(250));
@@ -558,64 +736,174 @@ fn matte_work(t: &mut TraceUi, ctx: &egui::Context) {
             Err(_) => t.matting = None,
         }
     }
+    let m = t.matte_model;
     let wanted = t.adjust.cut_out && t.matte.is_none() && t.matting.is_none();
-    if !wanted || t.fetching.is_some() || t.matte_error.is_some() || !model_ready() {
+    if !wanted || t.fetching.is_some() || t.matte_error.is_some() || !model_ready(m) {
         return;
     }
-    let Some(path) = model_path() else { return };
+    let Some(path) = model_path(m) else { return };
     let (tx, rx) = channel();
     let image = t.decoded.clone();
     let repaint = ctx.clone();
+    t.matting_stop = Arc::default();
+    let stop = t.matting_stop.clone();
     std::thread::spawn(move || {
         let find = || -> Result<Vec<u8>, String> {
-            let model = {
-                let mut kept = MODEL.lock().map_err(|e| e.to_string())?;
-                match kept.as_ref() {
-                    Some(m) => m.clone(),
-                    None => {
-                        let m = Arc::new(zigzag::matte::Matte::load(&path).map_err(|e| format!("{e:#}"))?);
-                        *kept = Some(m.clone());
-                        m
+            // (Loaded without holding the others up: another model's load,
+            // given up, doesn't keep this one waiting.)
+            let kept = LOADED.lock().map_err(|e| e.to_string())?.as_ref().filter(|(id, _)| *id == m.id).map(|(_, l)| l.clone());
+            let model = match kept {
+                Some(loaded) => loaded,
+                None => {
+                    // (The last one let go first: they're big.)
+                    *LOADED.lock().map_err(|e| e.to_string())? = None;
+                    let loaded = Arc::new(zigzag::matte::Matte::load(&path, m).map_err(|e| format!("{e:#}"))?);
+                    if !stop.load(std::sync::atomic::Ordering::Relaxed) {
+                        *LOADED.lock().map_err(|e| e.to_string())? = Some((m.id, loaded.clone()));
                     }
+                    loaded
                 }
             };
-            model.mask(&image).map_err(|e| format!("{e:#}"))
+            if stop.load(std::sync::atomic::Ordering::Relaxed) {
+                return Err(zigzag::matte::STOPPED.into());
+            }
+            model.mask_unless(&image, &stop).map_err(|e| format!("{e:#}"))
         };
         let _ = tx.send(find());
         repaint.request_repaint();
     });
-    t.matting = Some(rx);
+    t.matting = Some((m.id, rx));
 }
 
-/// Choosing the part to keep, over the picture drawn at `img`: what's
-/// left out is dimmed, and a drag across it chooses again, kept when
-/// it's let go (and the picture's traced again, cut down to it).
+/// What a drag on the crop box takes hold of.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Grab {
+    /// A new box, from where it started.
+    New,
+    /// The box, moved whole.
+    Move,
+    /// Its sides (two, at a corner's handle).
+    Sides { l: bool, t: bool, r: bool, b: bool },
+}
+
+/// The crop box being dragged: what of it, from where, the box as it
+/// was and as it is now (fractions of the picture).
+#[derive(Clone, Copy, Debug)]
+struct CropDrag {
+    grab: Grab,
+    from: egui::Pos2,
+    was: [f32; 4],
+    now: [f32; 4],
+}
+
+/// The crop box and its handles (as papermini has them).
+const CROP_COLOR: Color32 = Color32::from_rgb(0xff, 0xd4, 0x00);
+const HANDLE: f32 = 9.0;
+/// How near a side or handle (on screen) a drag takes hold of it.
+const GRAB: f32 = 8.0;
+
+/// Left, top, right, bottom, whichever way it was dragged.
+fn ordered(c: [f32; 4]) -> [f32; 4] {
+    [c[0].min(c[2]), c[1].min(c[3]), c[0].max(c[2]), c[1].max(c[3])]
+}
+
+/// What a press at `p` takes hold of, the box on screen at `k`; `whole`
+/// when it's the whole picture (none chosen: a drag makes one).
+fn grab_at(p: egui::Pos2, k: egui::Rect, whole: bool) -> Grab {
+    if whole {
+        return Grab::New;
+    }
+    let near = |a: f32, b: f32| (a - b).abs() <= GRAB;
+    let along_y = p.y >= k.min.y - GRAB && p.y <= k.max.y + GRAB;
+    let along_x = p.x >= k.min.x - GRAB && p.x <= k.max.x + GRAB;
+    // (The nearer side, of a box narrower than the reach.)
+    let l = along_y && near(p.x, k.min.x) && (p.x - k.min.x).abs() <= (p.x - k.max.x).abs();
+    let r = along_y && near(p.x, k.max.x) && !l;
+    let t = along_x && near(p.y, k.min.y) && (p.y - k.min.y).abs() <= (p.y - k.max.y).abs();
+    let b = along_x && near(p.y, k.max.y) && !t;
+    if l || r || t || b {
+        Grab::Sides { l, t, r, b }
+    } else if k.contains(p) {
+        Grab::Move
+    } else {
+        Grab::New
+    }
+}
+
+/// Choosing the part to keep, over the whole picture drawn at `img`: a
+/// box with handles at its corners and sides, what's left out of it
+/// dimmed. A drag on a handle or side moves it, inside the box the box,
+/// outside it a new box: kept when it's let go (and the picture's traced
+/// again, cut down to it). With none chosen, a drag across the picture
+/// makes one.
 fn crop_on(ui: &egui::Ui, img: egui::Rect, drag: &egui::Response, t: &mut TraceUi) {
     t.crop_area = img;
+    let whole_crop = Adjust::default().crop;
     let at = |p: egui::Pos2| {
         let v = (p - img.min) / img.size();
         egui::pos2(v.x.clamp(0.0, 1.0), v.y.clamp(0.0, 1.0))
     };
-    if let Some(p) = drag.interact_pointer_pos() {
-        let start = match t.crop_drag {
-            Some((start, _)) if !drag.drag_started() => start,
-            _ => at(p),
+    let on_screen = |c: [f32; 4]| {
+        egui::Rect::from_min_max(img.lerp_inside(egui::vec2(c[0], c[1])), img.lerp_inside(egui::vec2(c[2], c[3])))
+    };
+    let chosen = ordered(t.adjust.crop);
+    let whole = chosen == whole_crop;
+    if drag.drag_started()
+        && let Some(p) = drag.interact_pointer_pos()
+    {
+        let grab = grab_at(p, on_screen(chosen), whole);
+        t.crop_drag = Some(CropDrag { grab, from: at(p), was: chosen, now: chosen });
+    }
+    if let Some(d) = t.crop_drag.as_mut()
+        && let Some(p) = drag.interact_pointer_pos()
+    {
+        let to = at(p);
+        let [l, top, r, b] = d.was;
+        d.now = match d.grab {
+            Grab::New => [d.from.x, d.from.y, to.x, to.y],
+            Grab::Move => {
+                let dx = (to.x - d.from.x).clamp(-l, 1.0 - r);
+                let dy = (to.y - d.from.y).clamp(-top, 1.0 - b);
+                [l + dx, top + dy, r + dx, b + dy]
+            }
+            Grab::Sides { l: gl, t: gt, r: gr, b: gb } => [
+                if gl { to.x } else { l },
+                if gt { to.y } else { top },
+                if gr { to.x } else { r },
+                if gb { to.y } else { b },
+            ],
         };
-        let end = at(p);
-        t.crop_drag = Some((start, [start.x.min(end.x), start.y.min(end.y), start.x.max(end.x), start.y.max(end.y)]));
     }
     if drag.drag_stopped()
-        && let Some((_, c)) = t.crop_drag.take()
+        && let Some(d) = t.crop_drag.take()
     {
+        let c = ordered(d.now);
         // (A click, not a drag: nothing's chosen.)
         if (c[2] - c[0]) * img.width() >= 4.0 && (c[3] - c[1]) * img.height() >= 4.0 {
             t.adjust.crop = c;
-            t.cropping = false;
         }
     }
-    let c = t.crop_drag.map_or(t.adjust.crop, |(_, c)| c);
-    let keep = egui::Rect::from_min_max(img.lerp_inside(egui::vec2(c[0], c[1])), img.lerp_inside(egui::vec2(c[2], c[3])));
-    let dim = Color32::from_black_alpha(140);
+    // The pointer, as what a drag would take hold of.
+    if t.crop_drag.is_none()
+        && let Some(p) = drag.hover_pos()
+    {
+        use egui::CursorIcon as C;
+        let icon = match grab_at(p, on_screen(chosen), whole) {
+            Grab::New => C::Crosshair,
+            Grab::Move => C::Move,
+            Grab::Sides { l, t, r, b } if (l && t) || (r && b) => C::ResizeNwSe,
+            Grab::Sides { l, t, r, b } if (r && t) || (l && b) => C::ResizeNeSw,
+            Grab::Sides { l, r, .. } if l || r => C::ResizeHorizontal,
+            Grab::Sides { .. } => C::ResizeVertical,
+        };
+        ui.ctx().set_cursor_icon(icon);
+    }
+    let c = ordered(t.crop_drag.map_or(t.adjust.crop, |d| d.now));
+    if c == whole_crop && t.crop_drag.is_none() {
+        return;
+    }
+    let keep = on_screen(c);
+    let dim = Color32::from_black_alpha(150);
     let painter = ui.painter();
     for part in [
         egui::Rect::from_min_max(img.min, egui::pos2(img.max.x, keep.min.y)),
@@ -625,7 +913,22 @@ fn crop_on(ui: &egui::Ui, img: egui::Rect, drag: &egui::Response, t: &mut TraceU
     ] {
         painter.rect_filled(part, 0.0, dim);
     }
-    painter.rect_stroke(keep, 0.0, egui::Stroke::new(1.5, Color32::WHITE), egui::StrokeKind::Middle);
+    painter.rect_stroke(keep, 0.0, egui::Stroke::new(1.5, CROP_COLOR), egui::StrokeKind::Middle);
+    let (cx, cy) = (keep.center().x, keep.center().y);
+    for h in [
+        keep.left_top(),
+        egui::pos2(cx, keep.min.y),
+        keep.right_top(),
+        egui::pos2(keep.max.x, cy),
+        keep.right_bottom(),
+        egui::pos2(cx, keep.max.y),
+        keep.left_bottom(),
+        egui::pos2(keep.min.x, cy),
+    ] {
+        let r = egui::Rect::from_center_size(h, Vec2::splat(HANDLE));
+        painter.rect_filled(r, 0.0, CROP_COLOR);
+        painter.rect_stroke(r, 0.0, egui::Stroke::new(1.0, Color32::from_gray(34)), egui::StrokeKind::Inside);
+    }
 }
 
 /// The Lines side's options: `width_mm` wide (the shapes' width too),
@@ -670,7 +973,7 @@ fn photo_options(ui: &mut egui::Ui, width_mm: &mut f64, fl: &mut FlashOptions, a
             bar_width(ui);
             ui.add(egui::Slider::new(&mut fl.angle, -90.0..=90.0).show_value(false).step_by(1.0))
                 .labelled_by(l);
-            ui.add(egui::DragValue::new(&mut fl.angle).range(-90.0..=90.0).speed(1.0).fixed_decimals(0).suffix("°"));
+            value(ui, egui::DragValue::new(&mut fl.angle).range(-90.0..=90.0).speed(1.0).fixed_decimals(0).suffix("°")).labelled_by(l);
             reset(ui, &mut fl.angle, d.angle);
         });
         // (As the Stitch panel has it: "Row spacing" was wider than the
@@ -683,7 +986,7 @@ fn photo_options(ui: &mut egui::Ui, width_mm: &mut f64, fl: &mut FlashOptions, a
         f.row(tr("Contrast"), |ui, l| {
             bar_width(ui);
             ui.add(egui::Slider::new(&mut fl.contrast, -100.0..=100.0).show_value(false)).labelled_by(l);
-            ui.add(egui::DragValue::new(&mut fl.contrast).range(-100.0..=100.0).speed(1.0).fixed_decimals(0))
+            value(ui, egui::DragValue::new(&mut fl.contrast).range(-100.0..=100.0).speed(1.0).fixed_decimals(0))
                 .labelled_by(l);
             reset(ui, &mut fl.contrast, d.contrast);
         });
@@ -707,7 +1010,8 @@ fn photo_options(ui: &mut egui::Ui, width_mm: &mut f64, fl: &mut FlashOptions, a
                 ui.add(egui::Slider::new(&mut fl.background_tolerance, 0.0..=1.0).show_value(false))
                     .labelled_by(l);
                 // (Shown as a percentage: 0.3 meant nothing to anyone.)
-                ui.add(
+                value(
+                    ui,
                     egui::DragValue::new(&mut fl.background_tolerance)
                         .range(0.0..=1.0)
                         .speed(0.01)
@@ -821,12 +1125,17 @@ impl Studio {
             decoded: Arc::new(image),
             adjust: Adjust::default(),
             applied: Adjust::default(),
+            applied_matte: None,
             cropping: false,
             crop_drag: None,
             crop_area: egui::Rect::NOTHING,
             decoded_tex: None,
             matte: None,
+            mattes: Default::default(),
+            // (The one last chosen.)
+            matte_model: self.prefs.matte_model.as_deref().and_then(zigzag::matte::model).unwrap_or(zigzag::matte::DEFAULT),
             matting: None,
+            matting_stop: Arc::default(),
             fetching: None,
             matte_error: None,
             picture: Arc::default(),
@@ -895,6 +1204,7 @@ impl Studio {
                         t.image = a.image;
                         t.picture = Arc::default();
                         t.applied = a.adjust;
+                        t.applied_matte = a.matte;
                         t.original = Some(ctx.load_texture("trace-original", a.thumb, egui::TextureOptions::LINEAR));
                     }
                     match done {
@@ -963,7 +1273,7 @@ impl Studio {
         opts.threads = threads;
         // (Adjusted again, when it's been changed since: it's traced as
         // adjusted, and kept for the next.)
-        let again = (want.adjust != t.applied).then(|| (t.decoded.clone(), t.matte.clone()));
+        let again = (want.adjust != t.applied || want.matte != t.applied_matte).then(|| (t.decoded.clone(), t.matte.clone()));
         let image = t.image.clone();
         let picture = if again.is_some() { Arc::default() } else { t.picture.clone() };
         let view = t.view;
@@ -976,7 +1286,7 @@ impl Studio {
             let adjusted = again.map(|(decoded, matte)| {
                 let image = Arc::new(decoded.adjusted_with(&want.adjust, matte.as_deref().map(Vec::as_slice)));
                 let thumb = thumbnail(&image, ORIGINAL_MAX);
-                Adjusted { adjust: want.adjust.clone(), image, thumb }
+                Adjusted { adjust: want.adjust.clone(), matte: want.matte, image, thumb }
             });
             let image = adjusted.as_ref().map_or(image, |a| a.image.clone());
             let r = match want.mode {
@@ -1085,7 +1395,10 @@ impl Studio {
         }
         let mut open = true;
         let (mut ok, mut cancel) = (false, false);
-        let busy = t.running.is_some();
+        // (Busy as soon as anything's to do, not only once it's begun: the
+        // background being found, or the picture traced again.)
+        let ai_pending = ai_pending(t);
+        let busy = t.running.is_some() || ai_pending || t.traced.as_ref() != Some(&t.want());
         egui::Window::new(tr("Trace Image"))
             .id(egui::Id::unique("trace-image-window"))
             .title_frame(crate::theme::title_frame(ctx))
@@ -1093,16 +1406,18 @@ impl Studio {
             // (Made bigger by its edges or corner, the picture with it.)
             .resizable(true)
             .collapsible(false)
-            // (Opens under the toolbar, in the middle; then it's wherever
-            // it's dragged, kept on screen.)
+            // (Opens most of the screen big, 80% of it, in the middle;
+            // then it's wherever it's dragged, kept on screen.)
             .pivot(egui::Align2::CENTER_TOP)
-            .default_pos(egui::pos2(ctx.content_rect().center().x, 80.0))
+            .default_pos(egui::pos2(ctx.content_rect().center().x, ctx.content_rect().top() + ctx.content_rect().height() * 0.1))
+            .default_size(ctx.content_rect().size() * 0.8)
             .show(ctx, |ui| {
                 // The picture takes the room the window's given that the
                 // options and the rows around it don't (never less than
-                // it opened with).
+                // it opened with). (Its first frame, what's around it
+                // isn't known yet: as small as it gets, to measure that.)
                 let room = ui.available_size();
-                t.view = (room - t.around).max(PREVIEW).floor();
+                t.view = if t.around == Vec2::ZERO { PREVIEW } else { (room - t.around).max(PREVIEW).floor() };
                 let view = t.view;
                 let top = ui.horizontal_top(|ui| {
                     ui.spacing_mut().item_spacing.x = space::M;
@@ -1162,15 +1477,33 @@ impl Studio {
                             }
                         }
                         let time = ui.input(|i| i.time);
-                        if busy && !t.show_original && !t.cropping && (first || time - t.started >= SAY_AFTER) {
+                        // The background being found (or the model fetched):
+                        // the same pill as a trace has, for as long.
+                        if ai_pending && !t.cropping {
+                            let doing = if t.fetching.is_some() {
+                                tr("Downloading the AI model…")
+                            } else {
+                                tr("Removing the background…")
+                            };
+                            working(ui.painter(), r.center(), doing, time);
+                            ui.ctx().request_repaint();
+                        } else if busy && !t.show_original && !t.cropping {
                             // (Painted, not put: put there, the rows under the
-                            // picture went up under it, and the window with them.)
+                            // picture went up under it, and the window with them.
+                            // At once, however quick: what's shown isn't what's
+                            // asked for yet.)
                             let doing = if t.mode == Mode::Photo { tr("Stitching the preview…") } else { tr("Tracing…") };
                             working(ui.painter(), r.center(), doing, time);
+                            ui.ctx().request_repaint();
                         }
                         ui.add_space(space::S);
                         let line = match &t.result {
-                            _ if t.cropping => tr("Drag across the picture over the part to keep.").to_string(),
+                            _ if t.cropping && t.adjust.crop == Adjust::default().crop => {
+                                tr("Drag a box over the part of the picture to keep.").to_string()
+                            }
+                            _ if t.cropping => {
+                                tr("Drag the box or its handles; outside it, a new box. Done when it's right.").to_string()
+                            }
                             Some(Ok(Made::Photo(p))) => {
                                 let mut parts = vec![
                                     trn!("{n} color", "{n} colors", n = 1),
@@ -1244,14 +1577,24 @@ impl Studio {
                     // Options.
                     ui.vertical(|ui| {
                         ui.set_width(OPTIONS_W);
-                        theme::segmented(
-                            ui,
-                            "trace-mode",
-                            &mut t.mode,
-                            &[(Mode::Shapes, tr("Shapes")), (Mode::Photo, tr("Photo")), (Mode::Lines, tr("Lines"))],
-                        );
-                        ui.add_space(space::S);
+                        // Two sections: the picture, as it's adjusted;
+                        // then what it's traced into, and how.
+                        section_title(ui, tr("Adjust Picture"));
                         adjust_options(ui, t);
+                        theme::section_break(ui);
+                        section_title(ui, tr("Trace"));
+                        // (A row as the others are: its label in their column.)
+                        theme::form(ui, "trace-output", |f| {
+                            f.row(tr("Output type"), |ui, _| {
+                                theme::segmented(
+                                    ui,
+                                    "trace-mode",
+                                    &mut t.mode,
+                                    &[(Mode::Shapes, tr("Shapes")), (Mode::Photo, tr("Photo")), (Mode::Lines, tr("Line Drawing"))],
+                                );
+                            });
+                        });
+                        ui.add_space(space::S);
                         if t.mode == Mode::Photo {
                             photo_options(ui, &mut t.opts.width_mm, &mut t.flash, t.aspect);
                             return;
@@ -1314,7 +1657,7 @@ impl Studio {
                                 ui.add(egui::Slider::new(&mut o.detail, 0.0..=100.0).show_value(false))
                                     .labelled_by(l)
                                     .on_hover_text(tip);
-                                ui.add(egui::DragValue::new(&mut o.detail).range(0.0..=100.0).speed(1.0).fixed_decimals(0).suffix("%"))
+                                value(ui, egui::DragValue::new(&mut o.detail).range(0.0..=100.0).speed(1.0).fixed_decimals(0).suffix("%"))
                                     .labelled_by(l)
                                     .on_hover_text(tip);
                                 reset(ui, &mut o.detail, d.detail);
@@ -1380,11 +1723,23 @@ impl Studio {
                 // under it: the next frame's picture is the rest of the
                 // window. (Measured, not added up: a row a language makes
                 // wider would otherwise grow the window every frame.)
+                // (Its width from the picture and options' row: the
+                // buttons' row is as wide as the window, so it counted the
+                // room the picture hadn't taken yet as what's around it,
+                // and an 80% window opened with the picture small in it.)
                 t.around = Vec2::new(
-                    ui.min_rect().width() - view.x,
+                    top.response.rect.width() - view.x,
                     (top.inner - view.y) + (ui.min_rect().height() - top.response.rect.height()),
                 );
             });
+        // The model chosen, kept for the next picture.
+        if let Some(t) = &self.trace
+            && self.prefs.matte_model.as_deref() != Some(t.matte_model.id)
+            && (self.prefs.matte_model.is_some() || !std::ptr::eq(t.matte_model, zigzag::matte::DEFAULT))
+        {
+            self.prefs.matte_model = Some(t.matte_model.id.to_string());
+            self.prefs.save();
+        }
         if ok {
             if let Some(t) = self.trace.take()
                 && let Some(Ok(made)) = &t.result
@@ -1488,6 +1843,7 @@ impl Studio {
 mod tests {
     use super::*;
     use egui_kittest::Harness;
+    use egui_kittest::kittest::NodeT as _;
     use egui_kittest::kittest::Queryable;
 
     fn logo_png(dir: &Path) -> PathBuf {
@@ -1703,16 +2059,41 @@ mod tests {
         h.run_steps(1);
         assert!(pill(&h, "Tracing…") && draws(&h, original), "at once, over the picture");
 
-        // With the last trace to show, that stays, and it's said only
-        // once it has taken a moment.
+        // With the last trace to show, that stays, and it's said at once
+        // that a new one's being made.
         let t = h.state_mut().trace.as_mut().unwrap();
         (t.preview, t.result) = made;
-        t.started = now + 1000.0;
         h.run_steps(1);
-        assert!(!pill(&h, "Tracing…") && !draws(&h, original), "a quick one just appears");
-        h.state_mut().trace.as_mut().unwrap().started = now - SAY_AFTER;
+        assert!(pill(&h, "Tracing…") && !draws(&h, original), "said at once, over the last trace");
+
+        // Done; then a setting changed: said in the very next frame, and
+        // the picture can't be taken till it's traced.
+        h.state_mut().trace.as_mut().unwrap().running = None;
+        wait_for_trace(&mut h);
         h.run_steps(1);
-        assert!(pill(&h, "Tracing…") && !draws(&h, original), "a slow one says so");
+        assert!(!pill(&h, "Tracing…"), "traced again: just the trace");
+        let o = &mut h.state_mut().trace.as_mut().unwrap().opts;
+        o.colors = if o.colors == 3 { 4 } else { 3 };
+        h.run_steps(1);
+        assert!(pill(&h, "Tracing…"), "a setting changed: said at once");
+        assert!(h.get_by_label("Open").accesskit_node().is_disabled(), "not to be taken while it's worked on");
+        wait_for_trace(&mut h);
+
+        // The background being found: said as soon as it's asked for, and
+        // a model chosen instead gives up the other's run.
+        let (_tx, rx) = channel();
+        let t = h.state_mut().trace.as_mut().unwrap();
+        t.adjust.cut_out = true;
+        t.matte = None;
+        t.matting = Some((t.matte_model.id, rx));
+        h.run_steps(1);
+        assert!(pill(&h, "Removing the background…"), "the AI at work: said at once");
+        assert!(h.get_by_label("Open").accesskit_node().is_disabled());
+        let t = h.state_mut().trace.as_mut().unwrap();
+        let stop = t.matting_stop.clone();
+        let other = zigzag::matte::MODELS.into_iter().find(|m| m.id != t.matte_model.id).unwrap();
+        choose_model(t, other);
+        assert!(stop.load(std::sync::atomic::Ordering::Relaxed) && t.matting.is_none(), "the other's run given up");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -1808,8 +2189,6 @@ mod tests {
         let reddish = |c: &[u8; 3]| c[0] > 150 && c[1] < 100 && c[2] < 100;
         assert!(traced(&h).colors.iter().any(reddish), "the red disc is there");
         // A drag across its right half, the blue bar's.
-        h.get_by_label("Adjust Picture").click();
-        h.run_steps(2);
         h.get_by_label("Choose…").click();
         h.run_steps(2);
         let area = h.state().trace.as_ref().unwrap().crop_area;
@@ -1825,9 +2204,28 @@ mod tests {
         h.drop_at(to);
         h.run_steps(2);
         let t = h.state().trace.as_ref().unwrap();
-        assert!(!t.cropping, "done once it's let go");
+        assert!(t.cropping, "the box is there to change till it's done");
         let c = t.adjust.crop;
         assert!((c[0] - 0.5).abs() < 0.02 && c[1] < 0.02 && c[2] == 1.0 && c[3] == 1.0, "{c:?}");
+        // Its left side's handle, dragged a little further right.
+        let side = area.lerp_inside(egui::vec2(c[0], 0.5));
+        let further = side + Vec2::new(area.width() * 0.1, 0.0);
+        h.hover_at(side);
+        h.run_steps(1);
+        h.drag_at(side);
+        h.run_steps(1);
+        h.hover_at(further);
+        h.run_steps(1);
+        h.drop_at(further);
+        h.run_steps(2);
+        let c = h.state().trace.as_ref().unwrap().adjust.crop;
+        assert!((c[0] - 0.6).abs() < 0.02 && c[2] == 1.0 && c[3] == 1.0, "only its left side moved: {c:?}");
+        // And back where it was, done.
+        h.state_mut().trace.as_mut().unwrap().adjust.crop = [0.5, 0.0, 1.0, 1.0];
+        h.get_by_label("Done").click();
+        h.run_steps(2);
+        let t = h.state().trace.as_ref().unwrap();
+        assert!(!t.cropping);
         wait_for_trace(&mut h);
         let t = h.state().trace.as_ref().unwrap();
         let (w, ht) = t.image.size();
@@ -1860,7 +2258,7 @@ mod tests {
             .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
         open(&mut h, &png, Target::Open);
         wait_for_trace(&mut h);
-        h.get_by_label("Lines").click();
+        h.get_by_label("Line Drawing").click();
         h.run_steps(2);
         wait_for_trace(&mut h);
         let t = traced(&h);
@@ -1913,6 +2311,38 @@ mod tests {
         h.run_steps(2);
         wait_for_trace(&mut h);
         assert!(traced(&h).colors.iter().any(bluish));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_window_opens_most_of_the_screen_big_the_picture_filling_it() {
+        // (It opened 80% big with the picture as small as ever in it, the
+        // rest of it bare, till it was resized.)
+        let dir = std::env::temp_dir().join(format!("tl-trace-open-size-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let png = photo_png(&dir);
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1920.0, 1080.0))
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
+        open(&mut h, &png, Target::Open);
+        wait_for_trace(&mut h);
+        h.run_steps(4);
+        wait_for_trace(&mut h);
+        h.run_steps(2);
+        let screen = h.ctx.content_rect();
+        let win = h.ctx.memory(|m| m.area_rect(egui::Id::unique("trace-image-window"))).unwrap();
+        assert!(
+            win.width() >= screen.width() * 0.75 && win.width() <= screen.width() * 0.85,
+            "{win:?} of {screen:?}"
+        );
+        assert!(win.height() >= screen.height() * 0.7, "{win:?} of {screen:?}");
+        let t = h.state().trace.as_ref().unwrap();
+        // The picture's the window less the options beside it (and the
+        // gap and margins), not the size it opened with.
+        assert!(t.view.x >= win.width() - OPTIONS_W - 80.0, "{:?} in {win:?}", t.view);
+        assert!(t.view.x > PREVIEW.x * 2.0 && t.view.y > PREVIEW.y, "{:?}", t.view);
+        // And drawn for that size, sharp.
+        assert!(t.drawn.x >= t.view.x - 1.0 && t.drawn.y >= t.view.y - 1.0, "{:?} {:?}", t.drawn, t.view);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -2127,19 +2557,20 @@ mod tests {
         assert_eq!(swatches_shown(5, PREVIEW.x), (5, 0));
         let (shown, more) = swatches_shown(101, PREVIEW.x);
         assert!(shown < 101 && shown + more == 101);
-        // Dragged by its title, it goes where it's put.
+        // Dragged by its title, it goes where it's put. (Not far: it's 80%
+        // of the screen, and kept on it.)
         let title = egui::pos2(many.center().x, many.top() + 12.0);
         h.hover_at(title);
         h.run_steps(1);
         h.drag_at(title);
         h.run_steps(1);
-        h.hover_at(title + Vec2::new(-200.0, 150.0));
+        h.hover_at(title + Vec2::new(-100.0, 50.0));
         h.run_steps(1);
-        h.drop_at(title + Vec2::new(-200.0, 150.0));
+        h.drop_at(title + Vec2::new(-100.0, 50.0));
         h.run_steps(2);
         let moved = window(&h);
-        assert!((moved.left() - (many.left() - 200.0)).abs() < 2.0, "{many:?} {moved:?}");
-        assert!((moved.top() - (many.top() + 150.0)).abs() < 2.0, "{many:?} {moved:?}");
+        assert!((moved.left() - (many.left() - 100.0)).abs() < 2.0, "{many:?} {moved:?}");
+        assert!((moved.top() - (many.top() + 50.0)).abs() < 2.0, "{many:?} {moved:?}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

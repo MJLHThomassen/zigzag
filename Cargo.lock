@@ -4922,6 +4922,7 @@ dependencies = [
  "minijinja",
  "num-traits",
  "pastey",
+ "rayon",
  "tract-data",
  "walkdir",
 ]
@@ -6275,6 +6276,7 @@ dependencies = [
  "sys-locale",
  "tiny_http",
  "tokio",
+ "tract-linalg",
  "tract-onnx",
  "ttf-parser",
  "usvg",

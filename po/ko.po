@@ -7971,7 +7971,7 @@ msgstr "자수기 이름"
 msgid "Rename {name}"
 msgstr "이름 변경: {name}"
 
-#: src/studio/settings.rs src/studio/sew.rs src/studio/stitch_edit.rs
+#: src/studio/settings.rs src/studio/sew.rs src/studio/stitch_edit.rs src/studio/trace_ui.rs
 msgid "Done"
 msgstr "완료"
 
@@ -10355,10 +10355,6 @@ msgstr[0] "오브젝트 {n}개를 {name}에 맞췄습니다."
 msgid "Back to the default"
 msgstr "기본값으로 되돌리기"
 
-#: src/studio/trace_ui.rs
-msgid "Adjust Picture"
-msgstr "이미지 조정"
-
 #: src/studio/trace_ui.rs src/studio/widgets.rs
 msgid "Hue"
 msgstr "색조"
@@ -10372,8 +10368,40 @@ msgid "Brightness"
 msgstr "밝기"
 
 #: src/studio/trace_ui.rs
-msgid "Remove background with AI"
-msgstr "AI로 배경 제거"
+msgid "Remove Background"
+msgstr "배경 지우기"
+
+#: src/studio/trace_ui.rs
+msgid "Strength"
+msgstr "강도"
+
+#: src/studio/trace_ui.rs
+msgid "How sure the AI must be that a part of the picture is its subject: lower keeps faint lines, higher leaves out more of the background."
+msgstr "그림의 일부가 피사체라고 AI가 얼마나 확신해야 하는지: 낮으면 흐린 선이 남고, 높으면 배경을 더 많이 지웁니다."
+
+#: src/studio/trace_ui.rs
+msgid "Fill gaps"
+msgstr "틈 메우기"
+
+#: src/studio/trace_ui.rs
+msgid "Fills gaps and notches in the subject's outline up to this size (0: off, usually best)."
+msgstr "피사체 윤곽의 틈과 홈을 이 크기까지 메웁니다(0: 끔, 보통 가장 좋음)."
+
+#: src/studio/trace_ui.rs
+msgid "Keep detached parts"
+msgstr "떨어진 부분 유지"
+
+#: src/studio/trace_ui.rs
+msgid "Keep parts of the subject apart from the rest (a ball, a word), not only its largest part."
+msgstr "피사체에서 나머지와 떨어진 부분(공, 글자)도 남깁니다. 가장 큰 부분만이 아닙니다."
+
+#: src/studio/trace_ui.rs
+msgid "Smallest part"
+msgstr "최소 부분"
+
+#: src/studio/trace_ui.rs
+msgid "Parts smaller than this are left out, as specks."
+msgstr "이보다 작은 부분은 얼룩으로 보고 지웁니다."
 
 #: src/studio/trace_ui.rs
 msgid "Couldn't remove the background: {error}"
@@ -10384,16 +10412,76 @@ msgid "Downloading the AI model…"
 msgstr "AI 모델 다운로드 중…"
 
 #: src/studio/trace_ui.rs
-msgid "Finding the picture's subject… This can take a minute."
-msgstr "이미지의 피사체를 찾는 중… 1분 정도 걸릴 수 있습니다."
+msgid "Finding the picture's subject…"
+msgstr "그림의 피사체를 찾는 중…"
 
 #: src/studio/trace_ui.rs
-msgid "This needs the BiRefNet model ({size} MB, MIT licence), downloaded once from GitHub. It runs on this computer: the picture isn't sent anywhere."
-msgstr "BiRefNet 모델({size} MB, MIT 라이선스)이 필요하며 GitHub에서 한 번 다운로드합니다. 이 컴퓨터에서 실행되며 이미지는 어디로도 전송되지 않습니다."
+msgid "{licence} licence"
+msgstr "{licence} 라이선스"
+
+#: src/studio/trace_ui.rs
+msgid "This needs the {model} model ({size} MB, {licence}), downloaded once. It runs on this computer: the picture isn't sent anywhere."
+msgstr "{model} 모델({size} MB, {licence})이 필요하며 한 번만 내려받습니다. 이 컴퓨터에서 실행되며 그림은 어디에도 보내지지 않습니다."
 
 #: src/studio/trace_ui.rs
 msgid "Download Model"
 msgstr "모델 다운로드"
+
+#: src/studio/trace_ui.rs
+msgid "Method"
+msgstr "방법"
+
+#: src/studio/trace_ui.rs
+msgid "{size} MB"
+msgstr "{size} MB"
+
+#: src/studio/trace_ui.rs
+msgid "Fastest"
+msgstr "가장 빠름"
+
+#: src/studio/trace_ui.rs
+msgid "Rough"
+msgstr "거침"
+
+#: src/studio/trace_ui.rs
+msgid "Fast"
+msgstr "빠름"
+
+#: src/studio/trace_ui.rs
+msgid "Good"
+msgstr "좋음"
+
+#: src/studio/trace_ui.rs
+msgid "Medium"
+msgstr "보통"
+
+#: src/studio/trace_ui.rs
+msgid "Sharp"
+msgstr "선명함"
+
+#: src/studio/trace_ui.rs
+msgid "Slow"
+msgstr "느림"
+
+#: src/studio/trace_ui.rs
+msgid "Sharpest"
+msgstr "가장 선명함"
+
+#: src/studio/trace_ui.rs
+msgid "Tiny and fast; rougher edges."
+msgstr "작고 빠름. 가장자리가 거칠다."
+
+#: src/studio/trace_ui.rs
+msgid "The full U²-Net: smoother edges than U²-Netp."
+msgstr "전체 U²-Net: U²-Netp보다 매끄러운 가장자리."
+
+#: src/studio/trace_ui.rs
+msgid "Sharper edges than U²-Net; slower."
+msgstr "U²-Net보다 선명한 가장자리. 더 느림."
+
+#: src/studio/trace_ui.rs
+msgid "The sharpest edges and fine detail; the slowest."
+msgstr "가장 선명한 가장자리와 세밀한 디테일. 가장 느림."
 
 #: src/studio/trace_ui.rs
 msgid "there's no settings folder to keep the model in"
@@ -10444,12 +10532,20 @@ msgid "Traced"
 msgstr "따라 그림"
 
 #: src/studio/trace_ui.rs
+msgid "Removing the background…"
+msgstr "배경을 지우는 중…"
+
+#: src/studio/trace_ui.rs
 msgid "Tracing…"
 msgstr "따라 그리는 중…"
 
 #: src/studio/trace_ui.rs
-msgid "Drag across the picture over the part to keep."
-msgstr "남길 부분 위로 이미지를 드래그하세요."
+msgid "Drag a box over the part of the picture to keep."
+msgstr "남길 부분 위로 상자를 드래그하세요."
+
+#: src/studio/trace_ui.rs
+msgid "Drag the box or its handles; outside it, a new box. Done when it's right."
+msgstr "상자나 손잡이를 드래그하세요. 바깥에서는 새 상자. 맞으면 '완료'."
 
 #: src/studio/trace_ui.rs
 msgid "{n} shape"
@@ -10466,11 +10562,23 @@ msgid "+{n}"
 msgstr "+{n}"
 
 #: src/studio/trace_ui.rs
+msgid "Adjust Picture"
+msgstr "이미지 조정"
+
+#: src/studio/trace_ui.rs
+msgid "Trace"
+msgstr "따라 그리기"
+
+#: src/studio/trace_ui.rs
+msgid "Output type"
+msgstr "출력 유형"
+
+#: src/studio/trace_ui.rs
 msgid "Photo"
 msgstr "사진"
 
 #: src/studio/trace_ui.rs
-msgid "Lines"
+msgid "Line Drawing"
 msgstr "선화"
 
 #: src/studio/trace_ui.rs
