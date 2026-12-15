@@ -10725,11 +10725,11 @@ msgid "Trace Image"
 msgstr ""
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
+msgid "Prepared"
 msgstr ""
 
 #: src/studio/trace_ui.rs
-msgid "Traced"
+msgid "Output"
 msgstr ""
 
 #: src/studio/trace_ui.rs

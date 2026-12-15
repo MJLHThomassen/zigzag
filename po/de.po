@@ -10726,12 +10726,12 @@ msgid "Trace Image"
 msgstr "Bild nachzeichnen"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "Gestickt"
+msgid "Prepared"
+msgstr "Vorbereitet"
 
 #: src/studio/trace_ui.rs
-msgid "Traced"
-msgstr "Nachgezeichnet"
+msgid "Output"
+msgstr "Ergebnis"
 
 #: src/studio/trace_ui.rs
 msgid "Removing the background…"

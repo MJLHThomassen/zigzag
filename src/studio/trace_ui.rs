@@ -107,6 +107,18 @@ fn line_method_about(m: LineMethod) -> String {
 /// millimetre a line's a satin from).
 const RUN_LINE_MM: f64 = 0.4;
 
+/// Which picture the Trace Image preview shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Showing {
+    /// The picture as opened.
+    Original,
+    /// What's traced: the picture adjusted, its background removed, and
+    /// (Line Drawing) the lines found in it.
+    Prepared,
+    /// What it'll be sewn as.
+    Output,
+}
+
 /// What the window made of the image.
 #[derive(Clone, Debug)]
 pub enum Made {
@@ -145,7 +157,9 @@ struct Adjusted {
     thumb: egui::ColorImage,
 }
 
-type Done = (u64, Result<(Made, egui::ColorImage), String>, Option<Adjusted>);
+/// A trace done: its number, what it made and its preview, the picture as
+/// adjusted (when it was again), and the lines a line drawing found.
+type Done = (u64, Result<(Made, egui::ColorImage), String>, Option<Adjusted>, Option<egui::ColorImage>);
 
 /// What the preview shows a photo on when the document's cloth isn't the
 /// kind chosen for it (light thread on light cloth wouldn't show).
@@ -215,7 +229,10 @@ pub struct TraceUi {
     pub result: Option<Result<Made, String>>,
     preview: Option<egui::TextureHandle>,
     original: Option<egui::TextureHandle>,
-    show_original: bool,
+    /// Which picture the preview shows.
+    showing: Showing,
+    /// A line drawing's lines, as found (what Line Drawing traces).
+    lines_tex: Option<egui::TextureHandle>,
     /// The options of the trace running now, and how far the request count is.
     running: Option<(u64, Receiver<Done>)>,
     /// When it started (the window's clock, in seconds).
@@ -1293,7 +1310,8 @@ impl Studio {
             result: None,
             preview: None,
             original: None,
-            show_original: false,
+            showing: Showing::Output,
+            lines_tex: None,
             running: None,
             started: 0.0,
             counting: None,
@@ -1336,9 +1354,12 @@ impl Studio {
         matte_work(t, ctx);
         if let Some((n, rx)) = &t.running {
             match rx.try_recv() {
-                Ok((n, done, adjusted)) => {
+                Ok((n, done, adjusted, lines)) => {
                     t.running = None;
                     t.shown = n;
+                    if let Some(lines) = lines {
+                        t.lines_tex = Some(ctx.load_texture("trace-lines", lines, egui::TextureOptions::LINEAR));
+                    }
                     // The picture as adjusted, traced from now on.
                     if let Some(a) = adjusted {
                         let (w, h) = a.image.size();
@@ -1390,7 +1411,7 @@ impl Studio {
                     let r = rasterize(made.svg(), view)
                         .map(|img| (made, img))
                         .ok_or_else(|| tr("couldn't draw the preview").to_string());
-                    let _ = tx.send((n, r, None));
+                    let _ = tx.send((n, r, None, None));
                     repaint.request_repaint();
                 });
                 t.drawn = view;
@@ -1431,6 +1452,7 @@ impl Studio {
                 Adjusted { adjust: want.adjust.clone(), matte: want.matte, image, thumb }
             });
             let image = adjusted.as_ref().map_or(image, |a| a.image.clone());
+            let mut lines_img = None;
             let r = match want.mode {
                 Mode::Shapes | Mode::Lines => {
                     let mut finder = LineFinder::new(LineMethod::Dog, opts.detail);
@@ -1440,7 +1462,10 @@ impl Studio {
                         opts.line_mm = Some(if want.sketch.satin { want.sketch.satin_mm } else { RUN_LINE_MM });
                     }
                     let traced = if want.mode == Mode::Lines {
-                        zigzag::trace::line_drawing(&image, &opts, &finder)
+                        let drawn = zigzag::trace::sketch(&image, &finder);
+                        let traced = zigzag::trace::line_drawing_of(&drawn, &opts, &finder);
+                        lines_img = Some(thumbnail(&drawn, ORIGINAL_MAX));
+                        traced
                     } else {
                         zigzag::trace::trace(&image, &opts)
                     };
@@ -1469,7 +1494,7 @@ impl Studio {
                 Ok((Made::Shapes(t), _)) => Some(t.svg.clone()),
                 _ => None,
             };
-            let _ = tx.send((n, r, adjusted));
+            let _ = tx.send((n, r, adjusted, lines_img));
             repaint.request_repaint();
             if let Some(svg) = svg
                 && let Ok(mut doc) = zigzag::document::Document::from_svg(&svg, "trace", None)
@@ -1570,12 +1595,14 @@ impl Studio {
                         theme::segmented(
                             ui,
                             "trace-view",
-                            &mut t.show_original,
+                            &mut t.showing,
                             &[
-                                (false, if t.mode == Mode::Photo { tr("Stitched") } else { tr("Traced") }),
-                                (true, tr("Original")),
+                                (Showing::Original, tr("Original")),
+                                (Showing::Prepared, tr("Prepared")),
+                                (Showing::Output, tr("Output")),
                             ],
                         );
+                        let output = t.showing == Showing::Output;
                         ui.add_space(space::S);
                         let sense = if t.cropping { egui::Sense::drag() } else { egui::Sense::hover() };
                         let (r, drag) = ui.allocate_exact_size(view, sense);
@@ -1583,7 +1610,7 @@ impl Studio {
                         // On the hat's color (Document › Preview on), as it will sew:
                         // but a photo for dark cloth on dark, for light on light.
                         let cloth = match (t.mode, t.flash.dark_fabric) {
-                            (Mode::Photo, dark) if dark != is_dark(cloth) && !t.show_original => {
+                            (Mode::Photo, dark) if dark != is_dark(cloth) && output => {
                                 if dark { DARK_CLOTH } else { LIGHT_CLOTH }
                             }
                             _ => cloth,
@@ -1591,17 +1618,19 @@ impl Studio {
                         ui.painter().rect_filled(r, 6.0, Color32::from_rgb(cloth[0], cloth[1], cloth[2]));
                         // (Nothing made of it yet: the picture itself, faint, rather
                         // than bare cloth for the seconds a big one takes.)
-                        let first = busy && !t.show_original && t.preview.is_none();
-                        if t.cropping && t.decoded_tex.is_none() {
+                        let first = busy && output && t.preview.is_none();
+                        if (t.cropping || t.showing == Showing::Original) && t.decoded_tex.is_none() {
                             t.decoded_tex = Some(ui.ctx().load_texture(
                                 "trace-decoded",
                                 thumbnail(&t.decoded, ORIGINAL_MAX),
                                 egui::TextureOptions::LINEAR,
                             ));
                         }
-                        let tex = if t.cropping {
+                        let tex = if t.cropping || t.showing == Showing::Original {
                             t.decoded_tex.as_ref()
-                        } else if t.show_original || first {
+                        } else if t.showing == Showing::Prepared && t.mode == Mode::Lines && t.lines_tex.is_some() {
+                            t.lines_tex.as_ref()
+                        } else if t.showing == Showing::Prepared || first {
                             t.original.as_ref()
                         } else {
                             t.preview.as_ref()
@@ -1631,7 +1660,7 @@ impl Studio {
                             };
                             working(ui.painter(), r.center(), doing, time);
                             ui.ctx().request_repaint();
-                        } else if busy && !t.show_original && !t.cropping {
+                        } else if busy && t.showing != Showing::Original && !t.cropping {
                             // (Painted, not put: put there, the rows under the
                             // picture went up under it, and the window with them.
                             // At once, however quick: what's shown isn't what's
@@ -2389,6 +2418,44 @@ mod tests {
         h.get_by_label("Open").click();
         h.run_steps(2);
         assert!(h.state().trace.is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_preview_shows_the_original_what_is_traced_and_the_output_in_turn() {
+        let draws = |h: &Harness<'_, Studio>, id: egui::TextureId| {
+            h.output().shapes.iter().any(|s| s.shape.texture_id() == id)
+        };
+        let dir = std::env::temp_dir().join(format!("tl-trace-showing-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let png = logo_png(&dir);
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400.0, 1000.0))
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
+        open(&mut h, &png, Target::Open);
+        h.get_by_label("Line Drawing").click();
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        // In that order, the output last (and first shown).
+        let x = |h: &Harness<'_, Studio>, l: &str| h.get_by_label(l).rect().left();
+        assert!(x(&h, "Original") < x(&h, "Prepared") && x(&h, "Prepared") < x(&h, "Output"));
+        let t = h.state().trace.as_ref().unwrap();
+        assert_eq!(t.showing, Showing::Output);
+        let output = t.preview.as_ref().unwrap().id();
+        let lines = t.lines_tex.as_ref().expect("the lines found, kept to show").id();
+        assert!(draws(&h, output));
+        // What's traced: the lines found.
+        h.get_by_label("Prepared").click();
+        h.run_steps(2);
+        assert!(draws(&h, lines) && !draws(&h, output));
+        // The picture as opened.
+        h.get_by_label("Original").click();
+        h.run_steps(2);
+        let original = h.state().trace.as_ref().unwrap().decoded_tex.as_ref().unwrap().id();
+        assert!(draws(&h, original) && !draws(&h, lines));
+        h.get_by_label("Output").click();
+        h.run_steps(2);
+        assert!(draws(&h, output));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

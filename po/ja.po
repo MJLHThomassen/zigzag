@@ -10604,12 +10604,12 @@ msgid "Trace Image"
 msgstr "画像トレース"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "ステッチ"
+msgid "Prepared"
+msgstr "準備済み"
 
 #: src/studio/trace_ui.rs
-msgid "Traced"
-msgstr "トレース結果"
+msgid "Output"
+msgstr "出力"
 
 #: src/studio/trace_ui.rs
 msgid "Removing the background…"

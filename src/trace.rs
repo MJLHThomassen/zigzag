@@ -650,7 +650,13 @@ fn gauss_pass(src: &[f32], dst: &mut [f32], w: usize, h: usize, kernel: &[f32], 
 /// lines sewn as lines, `o.line_mm` wide (a running stitch, or a satin),
 /// in one thread.
 pub fn line_drawing(img: &Image, o: &TraceOptions, f: &LineFinder) -> Result<Traced> {
-    let drawn = sketch(img, f);
+    line_drawing_of(&sketch(img, f), o, f)
+}
+
+/// [`line_drawing`] of lines already found: `drawn`, the [`sketch`] of a
+/// picture as `f` says.
+pub fn line_drawing_of(drawn: &Image, o: &TraceOptions, f: &LineFinder) -> Result<Traced> {
+    let img = drawn;
     // (Any line the sketch draws is narrower than this: lines, all of
     // them, not thin areas.)
     let mm_per_px = o.width_mm / f64::from(img.size().0.max(1));
@@ -663,7 +669,7 @@ pub fn line_drawing(img: &Image, o: &TraceOptions, f: &LineFinder) -> Result<Tra
         stacked: false,
         ..o.clone()
     };
-    trace(&drawn, &o)
+    trace(drawn, &o)
 }
 
 /// A picture on white cut down to its subject, with a margin of a

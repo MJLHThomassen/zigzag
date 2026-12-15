@@ -10604,12 +10604,12 @@ msgid "Trace Image"
 msgstr "이미지 따라 그리기"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "스티치"
+msgid "Prepared"
+msgstr "준비됨"
 
 #: src/studio/trace_ui.rs
-msgid "Traced"
-msgstr "따라 그림"
+msgid "Output"
+msgstr "출력"
 
 #: src/studio/trace_ui.rs
 msgid "Removing the background…"

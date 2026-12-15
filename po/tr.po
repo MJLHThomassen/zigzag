@@ -10728,12 +10728,12 @@ msgid "Trace Image"
 msgstr "Görselin İzini Çıkar"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "Dikilmiş"
+msgid "Prepared"
+msgstr "Hazırlanmış"
 
 #: src/studio/trace_ui.rs
-msgid "Traced"
-msgstr "İzi çıkarıldı"
+msgid "Output"
+msgstr "Çıktı"
 
 #: src/studio/trace_ui.rs
 msgid "Removing the background…"

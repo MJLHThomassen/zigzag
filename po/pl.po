@@ -10852,12 +10852,12 @@ msgid "Trace Image"
 msgstr "Obrysuj obraz"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "Wyszyte"
+msgid "Prepared"
+msgstr "Przygotowany"
 
 #: src/studio/trace_ui.rs
-msgid "Traced"
-msgstr "Obrysowano"
+msgid "Output"
+msgstr "Wynik"
 
 #: src/studio/trace_ui.rs
 msgid "Removing the background…"

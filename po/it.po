@@ -10728,12 +10728,12 @@ msgid "Trace Image"
 msgstr "Ricalca immagine"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "Ricamato"
+msgid "Prepared"
+msgstr "Preparato"
 
 #: src/studio/trace_ui.rs
-msgid "Traced"
-msgstr "Ricalcato"
+msgid "Output"
+msgstr "Risultato"
 
 #: src/studio/trace_ui.rs
 msgid "Removing the background…"
