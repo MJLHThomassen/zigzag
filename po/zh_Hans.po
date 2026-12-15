@@ -4622,7 +4622,7 @@ msgstr "换一种随机排列"
 msgid "Drag the corners."
 msgstr "拖移各个角。"
 
-#: src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs src/studio/trace_ui.rs
 msgid "Reset"
 msgstr "重置"
 
@@ -10352,6 +10352,10 @@ msgid_plural "Matched {n} objects to {name}."
 msgstr[0] "已将 {n} 个对象匹配到 {name}。"
 
 #: src/studio/trace_ui.rs
+msgid "Back to the default"
+msgstr "恢复默认值"
+
+#: src/studio/trace_ui.rs
 msgid "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."
 msgstr "用一根绣线沿照片一行行绣出：暗处宽，亮处只是一条线。调整它的大小，或在“针迹”面板中更改这些设置，它就会重新绣。"
 
@@ -10408,6 +10412,10 @@ msgstr "照片"
 #: src/studio/trace_ui.rs
 msgid "Colors"
 msgstr "颜色"
+
+#: src/studio/trace_ui.rs
+msgid "How closely the outlines follow the picture's edges: more keeps its small corners and curves, and makes more points to sew."
+msgstr "轮廓贴合图片边缘的程度：越高越能保留小的转角和曲线，需要绣的点也越多。"
 
 #: src/studio/trace_ui.rs
 msgid "Ignore specks"

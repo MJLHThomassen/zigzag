@@ -4622,7 +4622,7 @@ msgstr "別のランダムな配置にします"
 msgid "Drag the corners."
 msgstr "角をドラッグします。"
 
-#: src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs src/studio/trace_ui.rs
 msgid "Reset"
 msgstr "リセット"
 
@@ -10352,6 +10352,10 @@ msgid_plural "Matched {n} objects to {name}."
 msgstr[0] "{n} 個のオブジェクトを {name} に合わせました。"
 
 #: src/studio/trace_ui.rs
+msgid "Back to the default"
+msgstr "既定値に戻す"
+
+#: src/studio/trace_ui.rs
 msgid "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."
 msgstr "1本の糸で写真を横切る列を縫います。暗いところは幅広く、明るいところは1本の線になります。サイズを変えるか、「ステッチ」パネルでこれらの設定を変えると、縫い直されます。"
 
@@ -10408,6 +10412,10 @@ msgstr "写真"
 #: src/studio/trace_ui.rs
 msgid "Colors"
 msgstr "色数"
+
+#: src/studio/trace_ui.rs
+msgid "How closely the outlines follow the picture's edges: more keeps its small corners and curves, and makes more points to sew."
+msgstr "輪郭が画像の縁にどれだけ忠実に沿うか。大きくすると小さな角やカーブが残り、縫うポイントが増えます。"
 
 #: src/studio/trace_ui.rs
 msgid "Ignore specks"

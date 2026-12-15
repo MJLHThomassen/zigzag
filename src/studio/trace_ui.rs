@@ -6,6 +6,7 @@
 //! its picture with it, to be resized and set otherwise there.
 
 use crate::app::Studio;
+use crate::icons::Icon;
 use crate::theme::{self, space};
 use eframe::egui::{self, Color32, Key, Vec2};
 use std::path::{Path, PathBuf};
@@ -100,6 +101,16 @@ pub struct TraceUi {
     asked: u64,
     shown: u64,
     traced: Option<Want>,
+    /// The picture's size in the window: [`PREVIEW`] at first, bigger as
+    /// the window's made bigger.
+    view: Vec2,
+    /// How much wider and taller the window's content is than the
+    /// picture (the options beside it; the choice above it, the rows
+    /// under it, the buttons), as last drawn.
+    around: Vec2,
+    /// The picture's size the preview was last drawn for: drawn again,
+    /// sharp, when the window's made bigger than that.
+    drawn: Vec2,
 }
 
 impl TraceUi {
@@ -118,7 +129,15 @@ impl TraceUi {
     }
 }
 
+/// The picture's size when the window opens (it's as big as that at least).
 const PREVIEW: Vec2 = Vec2::new(380.0, 300.0);
+
+/// The options' column, right of the picture (at least).
+const OPTIONS_W: f32 = 280.0;
+
+/// The original picture is shown up to this size before it's blurred:
+/// made once, for a window made as big as a screen.
+const ORIGINAL_MAX: Vec2 = Vec2::new(1200.0, 900.0);
 
 /// How long (in seconds) a new preview is worked on, with the last one
 /// still showing, before the window says so: a quick one just appears, and
@@ -139,10 +158,10 @@ fn working(painter: &egui::Painter, at: egui::Pos2, label: &str, time: f64) {
 
 /// Of `n` thread colors, how many swatches the row under the picture
 /// shows, and how many more it says there are ("+87"): as many as fit in
-/// the picture's width.
-fn swatches_shown(n: usize) -> (usize, usize) {
+/// the picture's `width`.
+fn swatches_shown(n: usize, width: f32) -> (usize, usize) {
     let each = theme::LIST_SWATCH + space::XS;
-    let fit = (PREVIEW.x / each).floor() as usize;
+    let fit = (width / each).floor() as usize;
     if n <= fit {
         (n, 0)
     } else {
@@ -291,9 +310,30 @@ fn embedded(bytes: &[u8], image: &Image) -> Arc<str> {
     format!("data:image/{kind};base64,{}", base64::engine::general_purpose::STANDARD.encode(data)).into()
 }
 
+/// A bar in a row with its value and [`reset`] after it: shorter by the
+/// reset, so the row's as wide as a bar and its value were (the Angle's),
+/// which fit the options' column in every language.
+fn bar_width(ui: &mut egui::Ui) {
+    let gap = ui.spacing().item_spacing.x;
+    ui.spacing_mut().slider_width -= 18.0 + gap;
+}
+
+/// After a setting: an arrow to put it back to `default`, greyed while
+/// it's there. (Always there, so the rows don't move as it comes and goes.)
+fn reset(ui: &mut egui::Ui, value: &mut f64, default: f64) {
+    let changed = *value != default;
+    let r = ui
+        .add_enabled_ui(changed, |ui| theme::icon_button(ui, Icon::RotateTool, tr("Reset"), false, 18.0))
+        .inner;
+    if r.on_hover_text(tr("Back to the default")).clicked() {
+        *value = default;
+    }
+}
+
 /// The Photo side's options: `width_mm` wide (the shapes' width too),
 /// `aspect` times as tall.
 fn photo_options(ui: &mut egui::Ui, width_mm: &mut f64, fl: &mut FlashOptions, aspect: f64) {
+    let d = FlashOptions::default();
     theme::form(ui, "photo-form", |f| {
         f.row(tr("Width"), |ui, l| {
             ui.add(crate::units::drag_mm(width_mm, 5.0..=400.0, 0.5))
@@ -302,18 +342,25 @@ fn photo_options(ui: &mut egui::Ui, width_mm: &mut f64, fl: &mut FlashOptions, a
         });
         f.row(tr("Angle"), |ui, l| {
             // (A bar and its value, as a fill's angle has in the Stitch panel.)
+            bar_width(ui);
             ui.add(egui::Slider::new(&mut fl.angle, -90.0..=90.0).show_value(false).step_by(1.0))
                 .labelled_by(l);
             ui.add(egui::DragValue::new(&mut fl.angle).range(-90.0..=90.0).speed(1.0).fixed_decimals(0).suffix("°"));
+            reset(ui, &mut fl.angle, d.angle);
         });
         // (As the Stitch panel has it: "Row spacing" was wider than the
         // labels' column in four languages.)
         f.row(tr("Spacing"), |ui, l| {
             ui.add(crate::units::drag_mm(&mut fl.spacing_mm, zigzag::photo::SPACING_MM, 0.05))
                 .labelled_by(l);
+            reset(ui, &mut fl.spacing_mm, d.spacing_mm);
         });
         f.row(tr("Contrast"), |ui, l| {
+            bar_width(ui);
             ui.add(egui::Slider::new(&mut fl.contrast, -100.0..=100.0).show_value(false)).labelled_by(l);
+            ui.add(egui::DragValue::new(&mut fl.contrast).range(-100.0..=100.0).speed(1.0).fixed_decimals(0))
+                .labelled_by(l);
+            reset(ui, &mut fl.contrast, d.contrast);
         });
         f.row(tr("Fabric"), |ui, _| {
             theme::segmented(
@@ -331,8 +378,19 @@ fn photo_options(ui: &mut egui::Ui, width_mm: &mut f64, fl: &mut FlashOptions, a
     theme::form(ui, "photo-background", |f| {
         if fl.remove_background {
             f.row(tr("Tolerance"), |ui, l| {
+                bar_width(ui);
                 ui.add(egui::Slider::new(&mut fl.background_tolerance, 0.0..=1.0).show_value(false))
                     .labelled_by(l);
+                // (Shown as a percentage: 0.3 meant nothing to anyone.)
+                ui.add(
+                    egui::DragValue::new(&mut fl.background_tolerance)
+                        .range(0.0..=1.0)
+                        .speed(0.01)
+                        .custom_formatter(|v, _| format!("{:.0}%", v * 100.0))
+                        .custom_parser(|s| s.trim().trim_end_matches('%').trim().parse::<f64>().ok().map(|v| v / 100.0)),
+                )
+                .labelled_by(l);
+                reset(ui, &mut fl.background_tolerance, d.background_tolerance);
             });
         }
     });
@@ -455,6 +513,9 @@ impl Studio {
             asked: 0,
             shown: 0,
             traced: None,
+            view: PREVIEW,
+            around: Vec2::ZERO,
+            drawn: PREVIEW,
         });
         self.ws.status = tr!("Tracing {file}…", file = path.display());
     }
@@ -514,6 +575,30 @@ impl Studio {
         }
         let want = t.want();
         if t.traced.as_ref() == Some(&want) {
+            // The window's been made bigger than the preview was drawn
+            // for: it's drawn again to fit, sharp (not traced again), once
+            // the window's edge is let go.
+            let bigger = t.view.x > t.drawn.x + 1.0 || t.view.y > t.drawn.y + 1.0;
+            if bigger
+                && t.running.is_none()
+                && !ctx.input(|i| i.pointer.any_down())
+                && let Some(Ok(made)) = &t.result
+            {
+                let (made, view, n) = (made.clone(), t.view, t.shown);
+                let (tx, rx) = channel();
+                let repaint = ctx.clone();
+                std::thread::spawn(move || {
+                    let r = rasterize(made.svg(), view)
+                        .map(|img| (made, img))
+                        .ok_or_else(|| tr("couldn't draw the preview").to_string());
+                    let _ = tx.send((n, r));
+                    repaint.request_repaint();
+                });
+                t.drawn = view;
+                t.running = Some((n, rx));
+                t.started = ctx.input(|i| i.time);
+                ctx.request_repaint_after(std::time::Duration::from_millis(50));
+            }
             return;
         }
         let threads = match want.threads {
@@ -531,6 +616,8 @@ impl Studio {
         opts.threads = threads;
         let image = t.image.clone();
         let picture = t.picture.clone();
+        let view = t.view;
+        t.drawn = view;
         let (tx, rx) = channel();
         let (count_tx, count_rx) = channel();
         t.counting = (want.mode == Mode::Shapes).then_some(count_rx);
@@ -541,7 +628,7 @@ impl Studio {
                     .map(Made::Shapes)
                     .map_err(|e| format!("{e:#}"))
                     .and_then(|m| {
-                        let img = rasterize(m.svg(), PREVIEW).ok_or(tr("couldn't draw the preview"))?;
+                        let img = rasterize(m.svg(), view).ok_or(tr("couldn't draw the preview"))?;
                         Ok((m, img))
                     }),
                 Mode::Photo => {
@@ -549,7 +636,7 @@ impl Studio {
                     zigzag::photo::flash_preview(pic, &want.flash)
                         .map_err(|e| format!("{e:#}"))
                         .and_then(|(p, runs)| {
-                            let img = rasterize_photo(&runs, p.width_mm, p.height_mm, p.thread, PREVIEW)
+                            let img = rasterize_photo(&runs, p.width_mm, p.height_mm, p.thread, view)
                                 .ok_or(tr("couldn't draw the preview"))?;
                             Ok((Made::Photo(p), img))
                         })
@@ -623,7 +710,7 @@ impl Studio {
         if t.original.is_none() {
             t.original = Some(ctx.load_texture(
                 "trace-original",
-                thumbnail(&t.image, PREVIEW),
+                thumbnail(&t.image, ORIGINAL_MAX),
                 egui::TextureOptions::LINEAR,
             ));
         }
@@ -634,17 +721,24 @@ impl Studio {
             .id(egui::Id::unique("trace-image-window"))
             .title_frame(crate::theme::title_frame(ctx))
             .open(&mut open)
-            .resizable(false)
+            // (Made bigger by its edges or corner, the picture with it.)
+            .resizable(true)
             .collapsible(false)
             // (Opens under the toolbar, in the middle; then it's wherever
             // it's dragged, kept on screen.)
             .pivot(egui::Align2::CENTER_TOP)
             .default_pos(egui::pos2(ctx.content_rect().center().x, 80.0))
             .show(ctx, |ui| {
-                ui.horizontal_top(|ui| {
+                // The picture takes the room the window's given that the
+                // options and the rows around it don't (never less than
+                // it opened with).
+                let room = ui.available_size();
+                t.view = (room - t.around).max(PREVIEW).floor();
+                let view = t.view;
+                let top = ui.horizontal_top(|ui| {
                     ui.spacing_mut().item_spacing.x = space::M;
                     // Preview.
-                    ui.vertical(|ui| {
+                    let column = ui.vertical(|ui| {
                         theme::segmented(
                             ui,
                             "trace-view",
@@ -655,7 +749,7 @@ impl Studio {
                             ],
                         );
                         ui.add_space(space::S);
-                        let (r, _) = ui.allocate_exact_size(PREVIEW, egui::Sense::hover());
+                        let (r, _) = ui.allocate_exact_size(view, egui::Sense::hover());
                         let p = theme::pal_ui(ui);
                         // On the hat's color (Document › Preview on), as it will sew:
                         // but a photo for dark cloth on dark, for light on light.
@@ -672,7 +766,7 @@ impl Studio {
                         let tex = if t.show_original || first { t.original.as_ref() } else { t.preview.as_ref() };
                         if let Some(tex) = tex {
                             let size = tex.size_vec2();
-                            let s = (PREVIEW.x / size.x).min(PREVIEW.y / size.y);
+                            let s = (view.x / size.x).min(view.y / size.y);
                             let img = egui::Rect::from_center_size(r.center(), size * s);
                             ui.painter().image(
                                 tex.id(),
@@ -729,7 +823,7 @@ impl Studio {
                         // or however many colors a photo comes to: cut short,
                         // whole on hover. The window is as wide as its widest
                         // row, and a row of a hundred swatches was off the screen.)
-                        ui.allocate_ui(Vec2::new(PREVIEW.x, 14.0), |ui| {
+                        ui.allocate_ui(Vec2::new(view.x, 14.0), |ui| {
                             ui.add(
                                 egui::Label::new(egui::RichText::new(line).size(11.0).color(p.secondary))
                                     .truncate(),
@@ -745,7 +839,7 @@ impl Studio {
                                 _ => &[],
                             };
                             {
-                                let (shown, more) = swatches_shown(colors.len());
+                                let (shown, more) = swatches_shown(colors.len(), view.x);
                                 for c in &colors[..shown] {
                                     let (sw, _) = ui.allocate_exact_size(Vec2::splat(theme::LIST_SWATCH), egui::Sense::hover());
                                     ui.painter().rect_filled(sw, 3.0, Color32::from_rgb(c[0], c[1], c[2]));
@@ -756,10 +850,13 @@ impl Studio {
                                 }
                             }
                         });
-                    });
+                    })
+                    .response
+                    .rect
+                    .height();
                     // Options.
                     ui.vertical(|ui| {
-                        ui.set_width(280.0);
+                        ui.set_width(OPTIONS_W);
                         theme::segmented(
                             ui,
                             "trace-mode",
@@ -771,6 +868,7 @@ impl Studio {
                             photo_options(ui, &mut t.opts.width_mm, &mut t.flash, t.aspect);
                             return;
                         }
+                        let d = TraceOptions::default();
                         let o = &mut t.opts;
                         theme::form(ui, "trace-form", |f| {
                             f.row(tr("Colors"), |ui, l| {
@@ -819,11 +917,20 @@ impl Studio {
                                 theme::caption(ui, format!("× {}", crate::units::fmt_mm(o.width_mm * t.aspect)));
                             });
                             f.row(tr("Detail"), |ui, l| {
-                                ui.add(egui::Slider::new(&mut o.detail, 0.0..=100.0).show_value(false)).labelled_by(l);
+                                let tip = tr("How closely the outlines follow the picture's edges: more keeps its small corners and curves, and makes more points to sew.");
+                                bar_width(ui);
+                                ui.add(egui::Slider::new(&mut o.detail, 0.0..=100.0).show_value(false))
+                                    .labelled_by(l)
+                                    .on_hover_text(tip);
+                                ui.add(egui::DragValue::new(&mut o.detail).range(0.0..=100.0).speed(1.0).fixed_decimals(0).suffix("%"))
+                                    .labelled_by(l)
+                                    .on_hover_text(tip);
+                                reset(ui, &mut o.detail, d.detail);
                             });
                             f.row(tr("Ignore specks"), |ui, l| {
                                 ui.add(crate::units::drag_mm(&mut o.speckle_mm, 0.0..=10.0, 0.05))
                                     .labelled_by(l);
+                                reset(ui, &mut o.speckle_mm, d.speckle_mm);
                             });
                         });
                         ui.add_space(space::S);
@@ -838,6 +945,7 @@ impl Studio {
                                 f.row(tr("Up to"), |ui, l| {
                                     ui.add(egui::DragValue::new(&mut o.line_width_mm).range(0.3..=5.0).speed(0.05).fixed_decimals(1).suffix(format!(" {}", tr("mm wide"))))
                                         .labelled_by(l);
+                                    reset(ui, &mut o.line_width_mm, d.line_width_mm);
                                 });
                             }
                         });
@@ -848,6 +956,7 @@ impl Studio {
                         );
 
                     });
+                    column
                 });
                 ui.add_space(space::M);
                 ui.allocate_ui_with_layout(
@@ -873,6 +982,14 @@ impl Studio {
                                 && ui.input(|i| i.key_pressed(Key::Enter)));
                         cancel = ui.button(tr("Cancel")).clicked();
                     },
+                );
+                // What isn't the picture, beside it, in its column and
+                // under it: the next frame's picture is the rest of the
+                // window. (Measured, not added up: a row a language makes
+                // wider would otherwise grow the window every frame.)
+                t.around = Vec2::new(
+                    ui.min_rect().width() - view.x,
+                    (top.inner - view.y) + (ui.min_rect().height() - top.response.rect.height()),
                 );
             });
         if ok {
@@ -1203,6 +1320,85 @@ mod tests {
     }
 
     #[test]
+    fn the_window_can_be_made_bigger_and_the_picture_with_it() {
+        let dir = std::env::temp_dir().join(format!("tl-trace-resize-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let png = logo_png(&dir);
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400.0, 1000.0))
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
+        open(&mut h, &png, Target::Open);
+        wait_for_trace(&mut h);
+        h.run_steps(3);
+        let window = |h: &Harness<'_, Studio>| {
+            h.ctx
+                .memory(|m| m.area_rect(egui::Id::unique("trace-image-window")))
+                .unwrap()
+        };
+        let before = window(&h);
+        let view = h.state().trace.as_ref().unwrap().view;
+        assert!(view.x >= PREVIEW.x && view.y >= PREVIEW.y, "{view:?}");
+        // It keeps its size, left alone.
+        h.run_steps(5);
+        assert_eq!(window(&h), before, "it grew by itself");
+        // Its corner dragged out 200 by 150.
+        let corner = before.max - Vec2::splat(3.0);
+        h.hover_at(corner);
+        h.run_steps(1);
+        h.drag_at(corner);
+        h.run_steps(1);
+        h.hover_at(corner + Vec2::new(200.0, 150.0));
+        h.run_steps(1);
+        h.drop_at(corner + Vec2::new(200.0, 150.0));
+        h.run_steps(3);
+        let after = window(&h);
+        assert!((after.width() - before.width() - 200.0).abs() < 4.0, "{before:?} {after:?}");
+        assert!((after.height() - before.height() - 150.0).abs() < 4.0, "{before:?} {after:?}");
+        let bigger = h.state().trace.as_ref().unwrap().view;
+        assert!((bigger.x - view.x - 200.0).abs() < 4.0, "{view:?} {bigger:?}");
+        assert!((bigger.y - view.y - 150.0).abs() < 4.0, "{view:?} {bigger:?}");
+        // The preview's drawn again for it, and still placeable.
+        wait_for_trace(&mut h);
+        h.run_steps(2);
+        let t = h.state().trace.as_ref().unwrap();
+        // (For the size it was let go at, a frame before it settled: as
+        // big, or a few points bigger.)
+        assert!(t.drawn.x >= bigger.x && t.drawn.y >= bigger.y, "{:?} {bigger:?}", t.drawn);
+        assert!(matches!(t.result, Some(Ok(_))));
+        assert_eq!(window(&h), after, "it stays as big as it was made");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_setting_can_be_put_back_to_its_default() {
+        use egui_kittest::kittest::NodeT as _;
+        let dir = std::env::temp_dir().join(format!("tl-trace-reset-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let png = logo_png(&dir);
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400.0, 1000.0))
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
+        open(&mut h, &png, Target::Open);
+        wait_for_trace(&mut h);
+        h.state_mut().trace.as_mut().unwrap().opts.detail = 15.0;
+        h.run_steps(2);
+        // Its value is there to read, as a percentage.
+        assert!(
+            h.query_all_by_label("Detail").any(|n| n.accesskit_node().numeric_value() == Some(15.0)
+                && n.accesskit_node().role() == egui::accesskit::Role::SpinButton),
+            "the detail's value is there to read and type"
+        );
+        let resets: Vec<_> = h.query_all_by_label("Reset").collect();
+        // (Detail's is the only one that's changed: the others are greyed.)
+        let on: Vec<_> = resets.iter().filter(|n| !n.accesskit_node().is_disabled()).collect();
+        assert_eq!(on.len(), 1, "one reset is there to press");
+        on[0].click();
+        h.run_steps(2);
+        assert_eq!(h.state().trace.as_ref().unwrap().opts.detail, TraceOptions::default().detail);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn the_window_keeps_its_size_while_its_restitched() {
         // (The spinner over the picture took the rows under it up with it:
         // every change, the window was shorter until the stitches came.
@@ -1295,7 +1491,8 @@ mod tests {
         h.get_by_label("Remove background").click();
         h.run_steps(2);
         wait_for_trace(&mut h);
-        assert!(h.query_by_label("Tolerance").is_some());
+        // (Its bar and its value.)
+        assert!(h.query_all_by_label("Tolerance").next().is_some());
         let Some(Ok(Made::Photo(p))) = &h.state().trace.as_ref().unwrap().result else {
             panic!("not stitched as a photo");
         };
@@ -1409,8 +1606,8 @@ mod tests {
         assert!((many.width() - few.width()).abs() < 1.0, "{few:?} {many:?}");
         assert!(many.left() >= 0.0 && many.right() <= 1400.0, "{many:?}");
         assert!(h.query_by_label_contains("+").is_some(), "the rest are counted");
-        assert_eq!(swatches_shown(5), (5, 0));
-        let (shown, more) = swatches_shown(101);
+        assert_eq!(swatches_shown(5, PREVIEW.x), (5, 0));
+        let (shown, more) = swatches_shown(101, PREVIEW.x);
         assert!(shown < 101 && shown + more == 101);
         // Dragged by its title, it goes where it's put.
         let title = egui::pos2(many.center().x, many.top() + 12.0);

@@ -4679,7 +4679,7 @@ msgstr "Otra disposición aleatoria"
 msgid "Drag the corners."
 msgstr "Arrastra las esquinas."
 
-#: src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs src/studio/trace_ui.rs
 msgid "Reset"
 msgstr "Restablecer"
 
@@ -10476,6 +10476,10 @@ msgstr[0] "{n} objeto ajustado a {name}."
 msgstr[1] "{n} objetos ajustados a {name}."
 
 #: src/studio/trace_ui.rs
+msgid "Back to the default"
+msgstr "Volver al valor predeterminado"
+
+#: src/studio/trace_ui.rs
 msgid "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."
 msgstr "Un solo hilo en filas a lo ancho de la foto: ancho donde es oscura, una sola línea donde es clara. Cambia su tamaño o estos ajustes en el panel Puntada y se vuelve a bordar."
 
@@ -10534,6 +10538,10 @@ msgstr "Foto"
 #: src/studio/trace_ui.rs
 msgid "Colors"
 msgstr "Colores"
+
+#: src/studio/trace_ui.rs
+msgid "How closely the outlines follow the picture's edges: more keeps its small corners and curves, and makes more points to sew."
+msgstr "Cuánto siguen los contornos los bordes de la imagen: más conserva sus pequeñas esquinas y curvas, y da más puntos que bordar."
 
 #: src/studio/trace_ui.rs
 msgid "Ignore specks"

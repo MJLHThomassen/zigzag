@@ -4736,7 +4736,7 @@ msgstr "Inny losowy układ"
 msgid "Drag the corners."
 msgstr "Przeciągnij narożniki."
 
-#: src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs src/studio/trace_ui.rs
 msgid "Reset"
 msgstr "Resetuj"
 
@@ -10600,6 +10600,10 @@ msgstr[1] "Dopasowano {n} obiekty do {name}."
 msgstr[2] "Dopasowano {n} obiektów do {name}."
 
 #: src/studio/trace_ui.rs
+msgid "Back to the default"
+msgstr "Przywróć wartość domyślną"
+
+#: src/studio/trace_ui.rs
 msgid "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."
 msgstr "Jedna nić w rzędach przez całe zdjęcie: szeroko tam, gdzie jest ciemne, pojedyncza linia tam, gdzie jest jasne. Zmień jego rozmiar lub te ustawienia w panelu Ścieg, a zostanie wyhaftowane na nowo."
 
@@ -10660,6 +10664,10 @@ msgstr "Zdjęcie"
 #: src/studio/trace_ui.rs
 msgid "Colors"
 msgstr "Kolory"
+
+#: src/studio/trace_ui.rs
+msgid "How closely the outlines follow the picture's edges: more keeps its small corners and curves, and makes more points to sew."
+msgstr "Jak dokładnie kontury podążają za krawędziami obrazu: więcej zachowuje małe narożniki i krzywizny, i daje więcej punktów do haftowania."
 
 #: src/studio/trace_ui.rs
 msgid "Ignore specks"
