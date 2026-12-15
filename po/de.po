@@ -6189,7 +6189,7 @@ msgstr "{font} konnte nicht geladen werden"
 msgid "This lettering is set in {font}, which ZigZag couldn't download ({why}). It's shown, and would sew, in a stand-in font until {font} is here."
 msgstr "Diese Beschriftung ist in {font} gesetzt, das ZigZag nicht laden konnte ({why}). Sie wird in einer Ersatzschrift gezeigt und würde so gestickt, bis {font} da ist."
 
-#: src/studio/fonts.rs src/studio/sew.rs src/studio/update.rs
+#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui.rs src/studio/update.rs
 msgid "Try Again"
 msgstr "Wiederholen"
 
@@ -10492,6 +10492,38 @@ msgstr "Sättigung"
 #: src/studio/trace_ui.rs
 msgid "Brightness"
 msgstr "Helligkeit"
+
+#: src/studio/trace_ui.rs
+msgid "Remove background with AI"
+msgstr "Hintergrund mit KI entfernen"
+
+#: src/studio/trace_ui.rs
+msgid "Couldn't remove the background: {error}"
+msgstr "Hintergrund konnte nicht entfernt werden: {error}"
+
+#: src/studio/trace_ui.rs
+msgid "Downloading the AI model…"
+msgstr "KI-Modell wird geladen…"
+
+#: src/studio/trace_ui.rs
+msgid "Finding the picture's subject… This can take a minute."
+msgstr "Motiv des Bildes wird gesucht… Das kann eine Minute dauern."
+
+#: src/studio/trace_ui.rs
+msgid "This needs the BiRefNet model ({size} MB, MIT licence), downloaded once from GitHub. It runs on this computer: the picture isn't sent anywhere."
+msgstr "Dafür braucht es das BiRefNet-Modell ({size} MB, MIT-Lizenz), einmal von GitHub geladen. Es läuft auf diesem Computer: Das Bild wird nirgendwohin gesendet."
+
+#: src/studio/trace_ui.rs
+msgid "Download Model"
+msgstr "Modell laden"
+
+#: src/studio/trace_ui.rs
+msgid "there's no settings folder to keep the model in"
+msgstr "es gibt keinen Einstellungsordner für das Modell"
+
+#: src/studio/trace_ui.rs
+msgid "the download was {got} bytes, not the model's {want}"
+msgstr "der Download hatte {got} Bytes, nicht die {want} des Modells"
 
 #: src/studio/trace_ui.rs
 msgid "Sew as"

@@ -6191,7 +6191,7 @@ msgstr "Impossible de télécharger {font}"
 msgid "This lettering is set in {font}, which ZigZag couldn't download ({why}). It's shown, and would sew, in a stand-in font until {font} is here."
 msgstr "Ce lettrage est en {font}, que ZigZag n’a pas pu télécharger ({why}). Il est affiché, et serait brodé, dans une police de remplacement jusqu’à ce que {font} soit disponible."
 
-#: src/studio/fonts.rs src/studio/sew.rs src/studio/update.rs
+#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui.rs src/studio/update.rs
 msgid "Try Again"
 msgstr "Réessayer"
 
@@ -10494,6 +10494,38 @@ msgstr "Saturation"
 #: src/studio/trace_ui.rs
 msgid "Brightness"
 msgstr "Luminosité"
+
+#: src/studio/trace_ui.rs
+msgid "Remove background with AI"
+msgstr "Supprimer l’arrière-plan avec l’IA"
+
+#: src/studio/trace_ui.rs
+msgid "Couldn't remove the background: {error}"
+msgstr "Impossible de supprimer l’arrière-plan : {error}"
+
+#: src/studio/trace_ui.rs
+msgid "Downloading the AI model…"
+msgstr "Téléchargement du modèle d’IA…"
+
+#: src/studio/trace_ui.rs
+msgid "Finding the picture's subject… This can take a minute."
+msgstr "Recherche du sujet de l’image… Cela peut prendre une minute."
+
+#: src/studio/trace_ui.rs
+msgid "This needs the BiRefNet model ({size} MB, MIT licence), downloaded once from GitHub. It runs on this computer: the picture isn't sent anywhere."
+msgstr "Il faut le modèle BiRefNet ({size} Mo, licence MIT), téléchargé une fois depuis GitHub. Il tourne sur cet ordinateur : l’image n’est envoyée nulle part."
+
+#: src/studio/trace_ui.rs
+msgid "Download Model"
+msgstr "Télécharger le modèle"
+
+#: src/studio/trace_ui.rs
+msgid "there's no settings folder to keep the model in"
+msgstr "il n’y a pas de dossier de réglages pour garder le modèle"
+
+#: src/studio/trace_ui.rs
+msgid "the download was {got} bytes, not the model's {want}"
+msgstr "le téléchargement faisait {got} octets, pas les {want} du modèle"
 
 #: src/studio/trace_ui.rs
 msgid "Sew as"

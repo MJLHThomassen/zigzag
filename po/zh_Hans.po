@@ -6118,7 +6118,7 @@ msgstr "无法下载 {font}"
 msgid "This lettering is set in {font}, which ZigZag couldn't download ({why}). It's shown, and would sew, in a stand-in font until {font} is here."
 msgstr "此文字使用 {font}，ZigZag 无法下载它（{why}）。在 {font} 可用之前，它以替代字体显示，绣出来也会是替代字体。"
 
-#: src/studio/fonts.rs src/studio/sew.rs src/studio/update.rs
+#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui.rs src/studio/update.rs
 msgid "Try Again"
 msgstr "重试"
 
@@ -10370,6 +10370,38 @@ msgstr "饱和度"
 #: src/studio/trace_ui.rs
 msgid "Brightness"
 msgstr "亮度"
+
+#: src/studio/trace_ui.rs
+msgid "Remove background with AI"
+msgstr "用 AI 去除背景"
+
+#: src/studio/trace_ui.rs
+msgid "Couldn't remove the background: {error}"
+msgstr "无法去除背景：{error}"
+
+#: src/studio/trace_ui.rs
+msgid "Downloading the AI model…"
+msgstr "正在下载 AI 模型…"
+
+#: src/studio/trace_ui.rs
+msgid "Finding the picture's subject… This can take a minute."
+msgstr "正在寻找图片的主体… 可能需要一分钟。"
+
+#: src/studio/trace_ui.rs
+msgid "This needs the BiRefNet model ({size} MB, MIT licence), downloaded once from GitHub. It runs on this computer: the picture isn't sent anywhere."
+msgstr "这需要 BiRefNet 模型（{size} MB，MIT 许可），从 GitHub 下载一次。它在这台电脑上运行：图片不会发送到任何地方。"
+
+#: src/studio/trace_ui.rs
+msgid "Download Model"
+msgstr "下载模型"
+
+#: src/studio/trace_ui.rs
+msgid "there's no settings folder to keep the model in"
+msgstr "没有用来存放模型的设置文件夹"
+
+#: src/studio/trace_ui.rs
+msgid "the download was {got} bytes, not the model's {want}"
+msgstr "下载了 {got} 字节，不是模型的 {want} 字节"
 
 #: src/studio/trace_ui.rs
 msgid "Sew as"

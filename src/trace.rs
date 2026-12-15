@@ -124,11 +124,14 @@ pub struct Adjust {
     pub saturation: f64,
     /// −100 (black) to 100 (white).
     pub brightness: f64,
+    /// Leave out what isn't its subject (see-through, on white), as the
+    /// mask given [`Image::adjusted_with`] says.
+    pub cut_out: bool,
 }
 
 impl Default for Adjust {
     fn default() -> Self {
-        Adjust { crop: [0.0, 0.0, 1.0, 1.0], hue: 0.0, saturation: 0.0, brightness: 0.0 }
+        Adjust { crop: [0.0, 0.0, 1.0, 1.0], hue: 0.0, saturation: 0.0, brightness: 0.0, cut_out: false }
     }
 }
 
@@ -196,6 +199,35 @@ fn adjust_color(c: [u8; 3], a: &Adjust) -> [u8; 3] {
 impl Image {
     /// This picture, cropped and its colors changed as `a` says.
     pub fn adjusted(&self, a: &Adjust) -> Image {
+        self.adjusted_with(a, None)
+    }
+
+    /// [`Image::adjusted`], and where `a` cuts it out, its background
+    /// left out as `mask` says: how much of each pixel is its subject, 0
+    /// to 255, row by row (see [`crate::matte`]). What's left out is
+    /// see-through, and white (as a white background is traced).
+    pub fn adjusted_with(&self, a: &Adjust, mask: Option<&[u8]>) -> Image {
+        let cut;
+        let img = match mask {
+            Some(m) if a.cut_out && m.len() * 4 == self.rgba().len() => {
+                let mut rgba = self.rgba().to_vec();
+                for (px, &k) in rgba.chunks_exact_mut(4).zip(m) {
+                    let f = u16::from(k);
+                    for c in &mut px[..3] {
+                        *c = ((u16::from(*c) * f + 255 * (255 - f)) / 255) as u8;
+                    }
+                    px[3] = (u16::from(px[3]) * f / 255) as u8;
+                }
+                let (width, height) = self.size();
+                cut = Image { raster: Raster { width, height, rgba } };
+                &cut
+            }
+            _ => self,
+        };
+        img.crop_and_color(a)
+    }
+
+    fn crop_and_color(&self, a: &Adjust) -> Image {
         let (w, h) = self.size();
         let [l, t, r, b] = a.crop.map(|f| f.clamp(0.0, 1.0));
         let x0 = ((l.min(r) * w as f32).floor() as u32).min(w - 1);
@@ -1776,5 +1808,16 @@ mod tests {
         let t = line_drawing(&img, &o).unwrap();
         assert!(t.lines > 0, "{t:?}");
         assert!(t.svg.contains("stroke-width=\"0.80\""), "0.4 mm wide (0.5 mm a pixel): {}", t.svg);
+    }
+
+    #[test]
+    fn a_picture_cut_out_by_a_mask_loses_its_background() {
+        let img = Image { raster: Raster { width: 2, height: 1, rgba: vec![10, 20, 30, 255, 10, 20, 30, 255] } };
+        let a = Adjust { cut_out: true, ..Adjust::default() };
+        let cut = img.adjusted_with(&a, Some(&[255, 0]));
+        assert_eq!(cut.rgba(), &[10, 20, 30, 255, 255, 255, 255, 0]);
+        // Not asked, or no mask: as it was.
+        assert_eq!(img.adjusted_with(&Adjust::default(), Some(&[255, 0])).rgba(), img.rgba());
+        assert_eq!(img.adjusted_with(&a, None).rgba(), img.rgba());
     }
 }

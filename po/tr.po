@@ -6191,7 +6191,7 @@ msgstr "{font} indirilemedi"
 msgid "This lettering is set in {font}, which ZigZag couldn't download ({why}). It's shown, and would sew, in a stand-in font until {font} is here."
 msgstr "Bu yazı {font} ile dizilmiş ve ZigZag bu yazı tipini indiremedi ({why}). {font} gelene kadar yerine geçen bir yazı tipiyle gösterilir ve öyle dikilir."
 
-#: src/studio/fonts.rs src/studio/sew.rs src/studio/update.rs
+#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui.rs src/studio/update.rs
 msgid "Try Again"
 msgstr "Yeniden Dene"
 
@@ -10494,6 +10494,38 @@ msgstr "Doygunluk"
 #: src/studio/trace_ui.rs
 msgid "Brightness"
 msgstr "Parlaklık"
+
+#: src/studio/trace_ui.rs
+msgid "Remove background with AI"
+msgstr "Arka planı yapay zekâyla kaldır"
+
+#: src/studio/trace_ui.rs
+msgid "Couldn't remove the background: {error}"
+msgstr "Arka plan kaldırılamadı: {error}"
+
+#: src/studio/trace_ui.rs
+msgid "Downloading the AI model…"
+msgstr "Yapay zekâ modeli indiriliyor…"
+
+#: src/studio/trace_ui.rs
+msgid "Finding the picture's subject… This can take a minute."
+msgstr "Resmin konusu aranıyor… Bu bir dakika sürebilir."
+
+#: src/studio/trace_ui.rs
+msgid "This needs the BiRefNet model ({size} MB, MIT licence), downloaded once from GitHub. It runs on this computer: the picture isn't sent anywhere."
+msgstr "Bunun için BiRefNet modeli ({size} MB, MIT lisansı) gerekir; GitHub'dan bir kez indirilir. Bu bilgisayarda çalışır: resim hiçbir yere gönderilmez."
+
+#: src/studio/trace_ui.rs
+msgid "Download Model"
+msgstr "Modeli indir"
+
+#: src/studio/trace_ui.rs
+msgid "there's no settings folder to keep the model in"
+msgstr "modeli tutacak bir ayarlar klasörü yok"
+
+#: src/studio/trace_ui.rs
+msgid "the download was {got} bytes, not the model's {want}"
+msgstr "indirilen dosya {got} bayttı, modelin {want} baytı değil"
 
 #: src/studio/trace_ui.rs
 msgid "Sew as"

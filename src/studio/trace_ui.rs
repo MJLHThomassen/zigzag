@@ -122,6 +122,15 @@ pub struct TraceUi {
     crop_area: egui::Rect,
     /// `decoded`, for cropping it.
     decoded_tex: Option<egui::TextureHandle>,
+    /// How much of each pixel of `decoded` is its subject, as the AI
+    /// model found (Remove Background with AI): found once, kept.
+    matte: Option<Arc<Vec<u8>>>,
+    /// The model finding it, off the window's thread.
+    matting: Option<Receiver<Result<Vec<u8>, String>>>,
+    /// The model being downloaded.
+    fetching: Option<Receiver<Result<(), String>>>,
+    /// Why the model couldn't be downloaded or run.
+    matte_error: Option<String>,
     /// The image read as a photo is (its tones, by cell): made once, on
     /// the first trace in Photo, off the window's thread.
     picture: Arc<std::sync::OnceLock<zigzag::photo::Picture>>,
@@ -176,7 +185,9 @@ impl TraceUi {
             opts: self.opts.clone(),
             threads: self.threads,
             flash,
-            adjust: self.adjust.clone(),
+            // (Cut out only once its subject's been found: till then,
+            // it's traced as it is.)
+            adjust: Adjust { cut_out: self.adjust.cut_out && self.matte.is_some(), ..self.adjust.clone() },
             sketch: self.sketch.clone(),
         }
     }
@@ -395,11 +406,12 @@ fn reset(ui: &mut egui::Ui, value: &mut f64, default: f64) {
 
 /// Adjust Picture, folded away until it's opened: the part of the
 /// picture to keep, and its colors.
-fn adjust_options(ui: &mut egui::Ui, a: &mut Adjust, cropping: &mut bool) {
+fn adjust_options(ui: &mut egui::Ui, t: &mut TraceUi) {
     let d = Adjust::default();
     egui::CollapsingHeader::new(tr("Adjust Picture"))
         .id_salt("trace-adjust")
         .show(ui, |ui| {
+            let (a, cropping) = (&mut t.adjust, &mut t.cropping);
             theme::form(ui, "trace-adjust-form", |f| {
                 f.row(tr("Crop"), |ui, _| {
                     // (Named by what it does, not by the row: "Choose…".)
@@ -421,8 +433,158 @@ fn adjust_options(ui: &mut egui::Ui, a: &mut Adjust, cropping: &mut bool) {
                 f.row(tr("Saturation"), |ui, l| bar(ui, l, &mut a.saturation, -100.0..=100.0, d.saturation, ""));
                 f.row(tr("Brightness"), |ui, l| bar(ui, l, &mut a.brightness, -100.0..=100.0, d.brightness, ""));
             });
+            ui.checkbox(&mut t.adjust.cut_out, tr("Remove background with AI"));
+            if t.adjust.cut_out {
+                ai_status(ui, t);
+            }
         });
     ui.add_space(space::S);
+}
+
+/// Under Remove Background with AI: what the model's doing, or a way to
+/// get it.
+fn ai_status(ui: &mut egui::Ui, t: &mut TraceUi) {
+    let time = ui.input(|i| i.time);
+    let note = |ui: &mut egui::Ui, text: &str| {
+        ui.add(egui::Label::new(egui::RichText::new(text).size(11.0).color(theme::pal_ui(ui).secondary)).wrap());
+    };
+    if let Some(e) = &t.matte_error {
+        note(ui, &tr!("Couldn't remove the background: {error}", error = e));
+        if ui.button(tr("Try Again")).clicked() {
+            t.matte_error = None;
+        }
+    } else if t.fetching.is_some() {
+        note(ui, tr("Downloading the AI model…"));
+        ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
+    } else if t.matting.is_some() {
+        note(ui, tr("Finding the picture's subject… This can take a minute."));
+        let _ = time;
+    } else if t.matte.is_none() && !model_ready() {
+        note(
+            ui,
+            &tr!(
+                "This needs the BiRefNet model ({size} MB, MIT licence), downloaded once from GitHub. It runs on this computer: the picture isn't sent anywhere.",
+                size = zigzag::matte::MODEL_BYTES / 1_000_000
+            ),
+        );
+        if ui.button(tr("Download Model")).clicked() {
+            start_fetch(t, ui.ctx());
+        }
+    }
+}
+
+/// Where the AI model's kept.
+fn model_path() -> Option<PathBuf> {
+    crate::dock::config_file("models").map(|d| d.join(zigzag::matte::MODEL_FILE))
+}
+
+/// The model's there, whole.
+fn model_ready() -> bool {
+    model_path()
+        .and_then(|p| std::fs::metadata(p).ok())
+        .is_some_and(|m| m.len() == zigzag::matte::MODEL_BYTES)
+}
+
+/// Download the model, with curl (as the rest of the app reaches the
+/// network), into a file of its own first: only a whole one's kept.
+fn start_fetch(t: &mut TraceUi, ctx: &egui::Context) {
+    let Some(path) = model_path() else {
+        t.matte_error = Some(tr("there's no settings folder to keep the model in").into());
+        return;
+    };
+    let (tx, rx) = channel();
+    let repaint = ctx.clone();
+    std::thread::spawn(move || {
+        let fetch = || -> Result<(), String> {
+            let dir = path.parent().ok_or("no folder")?;
+            std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+            let part = path.with_extension("part");
+            let out = std::process::Command::new(crate::teach::rehearse::program_quiet("curl"))
+                .args(["--fail", "--silent", "--show-error", "--location"])
+                .args(["--proto", "=https", "--proto-redir", "=https", "--max-time", "3600"])
+                .arg("--output")
+                .arg(&part)
+                .arg(zigzag::matte::MODEL_URL)
+                .output()
+                .map_err(|e| format!("curl: {e}"))?;
+            if !out.status.success() {
+                let _ = std::fs::remove_file(&part);
+                return Err(String::from_utf8_lossy(&out.stderr).trim().trim_start_matches("curl: ").to_string());
+            }
+            let got = std::fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
+            if got != zigzag::matte::MODEL_BYTES {
+                let _ = std::fs::remove_file(&part);
+                return Err(tr!("the download was {got} bytes, not the model's {want}", got = got, want = zigzag::matte::MODEL_BYTES));
+            }
+            std::fs::rename(&part, &path).map_err(|e| e.to_string())
+        };
+        let _ = tx.send(fetch());
+        repaint.request_repaint();
+    });
+    t.fetching = Some(rx);
+}
+
+/// The model, once loaded (loading it takes seconds): kept for the next
+/// picture.
+static MODEL: std::sync::Mutex<Option<Arc<zigzag::matte::Matte>>> = std::sync::Mutex::new(None);
+
+/// What's to do for Remove Background with AI: the download and the
+/// model's run, seen to; and the model run when it's wanted and there.
+fn matte_work(t: &mut TraceUi, ctx: &egui::Context) {
+    if let Some(rx) = &t.fetching {
+        match rx.try_recv() {
+            Ok(Ok(())) => t.fetching = None,
+            Ok(Err(e)) => {
+                t.fetching = None;
+                t.matte_error = Some(e);
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => {}
+            Err(_) => t.fetching = None,
+        }
+    }
+    if let Some(rx) = &t.matting {
+        match rx.try_recv() {
+            Ok(Ok(mask)) => {
+                t.matting = None;
+                t.matte = Some(Arc::new(mask));
+            }
+            Ok(Err(e)) => {
+                t.matting = None;
+                t.matte_error = Some(e);
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => {
+                ctx.request_repaint_after(std::time::Duration::from_millis(250));
+            }
+            Err(_) => t.matting = None,
+        }
+    }
+    let wanted = t.adjust.cut_out && t.matte.is_none() && t.matting.is_none();
+    if !wanted || t.fetching.is_some() || t.matte_error.is_some() || !model_ready() {
+        return;
+    }
+    let Some(path) = model_path() else { return };
+    let (tx, rx) = channel();
+    let image = t.decoded.clone();
+    let repaint = ctx.clone();
+    std::thread::spawn(move || {
+        let find = || -> Result<Vec<u8>, String> {
+            let model = {
+                let mut kept = MODEL.lock().map_err(|e| e.to_string())?;
+                match kept.as_ref() {
+                    Some(m) => m.clone(),
+                    None => {
+                        let m = Arc::new(zigzag::matte::Matte::load(&path).map_err(|e| format!("{e:#}"))?);
+                        *kept = Some(m.clone());
+                        m
+                    }
+                }
+            };
+            model.mask(&image).map_err(|e| format!("{e:#}"))
+        };
+        let _ = tx.send(find());
+        repaint.request_repaint();
+    });
+    t.matting = Some(rx);
 }
 
 /// Choosing the part to keep, over the picture drawn at `img`: what's
@@ -663,6 +825,10 @@ impl Studio {
             crop_drag: None,
             crop_area: egui::Rect::NOTHING,
             decoded_tex: None,
+            matte: None,
+            matting: None,
+            fetching: None,
+            matte_error: None,
             picture: Arc::default(),
             mode: Mode::Shapes,
             opts,
@@ -716,6 +882,7 @@ impl Studio {
                 Err(_) => t.counting = None,
             }
         }
+        matte_work(t, ctx);
         if let Some((n, rx)) = &t.running {
             match rx.try_recv() {
                 Ok((n, done, adjusted)) => {
@@ -796,7 +963,7 @@ impl Studio {
         opts.threads = threads;
         // (Adjusted again, when it's been changed since: it's traced as
         // adjusted, and kept for the next.)
-        let again = (want.adjust != t.applied).then(|| t.decoded.clone());
+        let again = (want.adjust != t.applied).then(|| (t.decoded.clone(), t.matte.clone()));
         let image = t.image.clone();
         let picture = if again.is_some() { Arc::default() } else { t.picture.clone() };
         let view = t.view;
@@ -806,8 +973,8 @@ impl Studio {
         t.counting = (want.mode != Mode::Photo).then_some(count_rx);
         let repaint = ctx.clone();
         std::thread::spawn(move || {
-            let adjusted = again.map(|decoded| {
-                let image = Arc::new(decoded.adjusted(&want.adjust));
+            let adjusted = again.map(|(decoded, matte)| {
+                let image = Arc::new(decoded.adjusted_with(&want.adjust, matte.as_deref().map(Vec::as_slice)));
                 let thumb = thumbnail(&image, ORIGINAL_MAX);
                 Adjusted { adjust: want.adjust.clone(), image, thumb }
             });
@@ -871,7 +1038,9 @@ impl Studio {
             || self
                 .trace
                 .as_ref()
-                .is_some_and(|t| t.running.is_some() || t.traced.as_ref() != Some(&t.want()))
+                .is_some_and(|t| {
+                    t.running.is_some() || t.matting.is_some() || t.traced.as_ref() != Some(&t.want())
+                })
     }
 
     /// The Trace Image window.
@@ -1082,7 +1251,7 @@ impl Studio {
                             &[(Mode::Shapes, tr("Shapes")), (Mode::Photo, tr("Photo")), (Mode::Lines, tr("Lines"))],
                         );
                         ui.add_space(space::S);
-                        adjust_options(ui, &mut t.adjust, &mut t.cropping);
+                        adjust_options(ui, t);
                         if t.mode == Mode::Photo {
                             photo_options(ui, &mut t.opts.width_mm, &mut t.flash, t.aspect);
                             return;
@@ -1189,6 +1358,7 @@ impl Studio {
                         let accent = theme::pal_ui(ui).accent;
                         let ready = matches!(t.result, Some(Ok(_)))
                             && t.running.is_none()
+                            && t.matting.is_none()
                             && t.traced.as_ref() == Some(&t.want());
                         let label = match t.target {
                             Target::Open => tr("Open"),
@@ -1710,6 +1880,39 @@ mod tests {
         h.get_by_label("Open").click();
         h.run_steps(2);
         assert!(h.state().trace.is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_background_the_ai_finds_is_left_out() {
+        let dir = std::env::temp_dir().join(format!("tl-trace-matte-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let png = logo_png(&dir);
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400.0, 1000.0))
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
+        open(&mut h, &png, Target::Open);
+        wait_for_trace(&mut h);
+        let bluish = |c: &[u8; 3]| c[2] > 150 && c[0] < 100;
+        assert!(traced(&h).colors.iter().any(bluish), "the blue bar's there");
+        // Asked for, with no subject found yet: traced as it was.
+        h.state_mut().trace.as_mut().unwrap().adjust.cut_out = true;
+        h.run_steps(2);
+        assert!(!h.state().trace.as_ref().unwrap().want().adjust.cut_out);
+        // What the model would find (here, the left half, the red disc's):
+        // the blue bar's background, and left out.
+        let mask: Vec<u8> = (0..80).flat_map(|_| (0..160).map(|x| if x < 80 { 255 } else { 0 })).collect();
+        h.state_mut().trace.as_mut().unwrap().matte = Some(Arc::new(mask));
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        let colors = traced(&h).colors;
+        assert!(!colors.iter().any(bluish), "{colors:?}");
+        assert!(colors.iter().any(|c| c[0] > 150 && c[1] < 100), "the disc stays: {colors:?}");
+        // Unticked, back.
+        h.state_mut().trace.as_mut().unwrap().adjust.cut_out = false;
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        assert!(traced(&h).colors.iter().any(bluish));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

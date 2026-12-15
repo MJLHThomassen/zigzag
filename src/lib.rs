@@ -22,6 +22,8 @@ mod hypot;
 pub mod i18n;
 pub mod limits;
 pub mod machine;
+#[cfg(feature = "matte")]
+pub mod matte;
 pub mod params;
 pub mod pathtools;
 pub mod photo;
