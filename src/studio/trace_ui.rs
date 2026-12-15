@@ -23,12 +23,34 @@ pub enum Target {
     Place,
 }
 
-/// What the image is made into: shapes to stitch, or a photo's stitches.
+/// What the image is made into: shapes to stitch, a photo's stitches, or
+/// a line drawing's lines.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
     Shapes,
     Photo,
+    Lines,
 }
+
+/// A line drawing's options (Lines).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Sketch {
+    /// 0–100: how fine the edges found are, and how many.
+    pub detail: f64,
+    /// Sewn as satin (`satin_mm` wide), or as a running stitch.
+    pub satin: bool,
+    pub satin_mm: f64,
+}
+
+impl Default for Sketch {
+    fn default() -> Self {
+        Sketch { detail: 60.0, satin: false, satin_mm: 2.0 }
+    }
+}
+
+/// A line drawing's running stitch, as wide as a line is drawn (under the
+/// millimetre a line's a satin from).
+const RUN_LINE_MM: f64 = 0.4;
 
 /// What the window made of the image.
 #[derive(Clone, Debug)]
@@ -54,6 +76,7 @@ struct Want {
     threads: Option<crate::palettes::Source>,
     flash: FlashOptions,
     adjust: Adjust,
+    sketch: Sketch,
 }
 
 /// The picture as adjusted (Adjust Picture), made off the window's thread
@@ -107,6 +130,8 @@ pub struct TraceUi {
     pub opts: TraceOptions,
     /// For a photo.
     pub flash: FlashOptions,
+    /// For a line drawing.
+    pub sketch: Sketch,
     /// The threads the traced colours become: a chart or one of your
     /// palettes; none keeps the picture's own colours.
     pub threads: Option<crate::palettes::Source>,
@@ -152,6 +177,7 @@ impl TraceUi {
             threads: self.threads,
             flash,
             adjust: self.adjust.clone(),
+            sketch: self.sketch.clone(),
         }
     }
 }
@@ -440,6 +466,33 @@ fn crop_on(ui: &egui::Ui, img: egui::Rect, drag: &egui::Response, t: &mut TraceU
     painter.rect_stroke(keep, 0.0, egui::Stroke::new(1.5, Color32::WHITE), egui::StrokeKind::Middle);
 }
 
+/// The Lines side's options: `width_mm` wide (the shapes' width too),
+/// `aspect` times as tall.
+fn lines_options(ui: &mut egui::Ui, width_mm: &mut f64, sk: &mut Sketch, aspect: f64) {
+    let d = Sketch::default();
+    theme::form(ui, "lines-form", |f| {
+        f.row(tr("Width"), |ui, l| {
+            ui.add(crate::units::drag_mm(width_mm, 5.0..=400.0, 0.5)).labelled_by(l);
+            theme::caption(ui, format!("× {}", crate::units::fmt_mm(*width_mm * aspect)));
+        });
+        f.row(tr("Detail"), |ui, l| bar(ui, l, &mut sk.detail, 0.0..=100.0, d.detail, "%"));
+        f.row(tr("Sew as"), |ui, _| {
+            theme::segmented(ui, "lines-stitch", &mut sk.satin, &[(false, tr("Run")), (true, tr("Satin"))]);
+        });
+        if sk.satin {
+            f.row(tr("Satin width"), |ui, l| {
+                ui.add(crate::units::drag_mm(&mut sk.satin_mm, 1.0..=8.0, 0.1)).labelled_by(l);
+                reset(ui, &mut sk.satin_mm, d.satin_mm);
+            });
+        }
+    });
+    ui.add_space(space::S);
+    theme::caption(
+        ui,
+        tr("The picture as a line drawing: lines where its light and dark change, sewn as a running stitch or a satin."),
+    );
+}
+
 /// The Photo side's options: `width_mm` wide (the shapes' width too),
 /// `aspect` times as tall.
 fn photo_options(ui: &mut egui::Ui, width_mm: &mut f64, fl: &mut FlashOptions, aspect: f64) {
@@ -618,6 +671,7 @@ impl Studio {
                 ..FlashOptions::default()
             },
             threads,
+            sketch: Sketch::default(),
             aspect,
             result: None,
             preview: None,
@@ -728,7 +782,7 @@ impl Studio {
             return;
         }
         let threads = match want.threads {
-            Some(source) if want.mode == Mode::Shapes => self.trace_threads(source),
+            Some(source) if want.mode != Mode::Photo => self.trace_threads(source),
             _ => Vec::new(),
         };
         let settings = self.ed.doc.settings.clone();
@@ -749,7 +803,7 @@ impl Studio {
         t.drawn = view;
         let (tx, rx) = channel();
         let (count_tx, count_rx) = channel();
-        t.counting = (want.mode == Mode::Shapes).then_some(count_rx);
+        t.counting = (want.mode != Mode::Photo).then_some(count_rx);
         let repaint = ctx.clone();
         std::thread::spawn(move || {
             let adjusted = again.map(|decoded| {
@@ -759,13 +813,24 @@ impl Studio {
             });
             let image = adjusted.as_ref().map_or(image, |a| a.image.clone());
             let r = match want.mode {
-                Mode::Shapes => zigzag::trace::trace(&image, &opts)
+                Mode::Shapes | Mode::Lines => {
+                    if want.mode == Mode::Lines {
+                        opts.detail = want.sketch.detail;
+                        opts.line_mm = Some(if want.sketch.satin { want.sketch.satin_mm } else { RUN_LINE_MM });
+                    }
+                    let traced = if want.mode == Mode::Lines {
+                        zigzag::trace::line_drawing(&image, &opts)
+                    } else {
+                        zigzag::trace::trace(&image, &opts)
+                    };
+                    traced
                     .map(Made::Shapes)
                     .map_err(|e| format!("{e:#}"))
                     .and_then(|m| {
                         let img = rasterize(m.svg(), view).ok_or(tr("couldn't draw the preview"))?;
                         Ok((m, img))
-                    }),
+                    })
+                }
                 Mode::Photo => {
                     let pic = picture.get_or_init(|| zigzag::photo::Picture::of(&image));
                     zigzag::photo::flash_preview(pic, &want.flash)
@@ -1014,12 +1079,16 @@ impl Studio {
                             ui,
                             "trace-mode",
                             &mut t.mode,
-                            &[(Mode::Shapes, tr("Shapes")), (Mode::Photo, tr("Photo"))],
+                            &[(Mode::Shapes, tr("Shapes")), (Mode::Photo, tr("Photo")), (Mode::Lines, tr("Lines"))],
                         );
                         ui.add_space(space::S);
                         adjust_options(ui, &mut t.adjust, &mut t.cropping);
                         if t.mode == Mode::Photo {
                             photo_options(ui, &mut t.opts.width_mm, &mut t.flash, t.aspect);
+                            return;
+                        }
+                        if t.mode == Mode::Lines {
+                            lines_options(ui, &mut t.opts.width_mm, &mut t.sketch, t.aspect);
                             return;
                         }
                         let d = TraceOptions::default();
@@ -1393,6 +1462,7 @@ mod tests {
             let last = match mode {
                 Mode::Shapes => tr("Flat logos trace best: a few solid colors, crisp edges. Photos are posterized."),
                 Mode::Photo => tr("One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."),
+                Mode::Lines => tr("The picture as a line drawing: lines where its light and dark change, sewn as a running stitch or a satin."),
             };
             // (The choice's first: the status bar has a Shapes of its own,
             // lower down.)
@@ -1405,7 +1475,7 @@ mod tests {
             i18n::set_thread_language(None);
             at
         };
-        for mode in [Mode::Shapes, Mode::Photo] {
+        for mode in [Mode::Shapes, Mode::Photo, Mode::Lines] {
             let english = starts(None, mode);
             for l in i18n::LANGUAGES {
                 let at = starts(Some(l.code), mode);
@@ -1604,6 +1674,39 @@ mod tests {
         assert!(colors.iter().any(|c| c[1] > 150 && c[0] < 100 && c[2] < 100), "{colors:?}");
         assert!(!colors.iter().any(|c| c[2] > 150 && c[0] < 100), "no blue: {colors:?}");
         // And it opens as adjusted.
+        h.get_by_label("Open").click();
+        h.run_steps(2);
+        assert!(h.state().trace.is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_picture_traced_as_a_line_drawing_is_sewn_as_lines() {
+        let dir = std::env::temp_dir().join(format!("tl-trace-lines-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let png = logo_png(&dir);
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400.0, 1000.0))
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
+        open(&mut h, &png, Target::Open);
+        wait_for_trace(&mut h);
+        h.get_by_label("Lines").click();
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        let t = traced(&h);
+        assert!(t.lines > 0 && t.shapes == 0, "lines, no areas: {t:?}");
+        // (A running stitch: under a millimetre wide.)
+        let run = t.svg.matches("stroke-width").count();
+        assert!(run > 0);
+        // As satin, 2 mm wide.
+        // (The window's: the toolbar has a Satin of its own.)
+        h.state_mut().trace.as_mut().unwrap().sketch.satin = true;
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        let t = traced(&h);
+        let w = h.state().trace.as_ref().unwrap().opts.width_mm / 160.0;
+        let sw = format!("stroke-width=\"{:.2}\"", 2.0 / w);
+        assert!(t.svg.contains(&sw), "{sw} in {}", t.svg);
         h.get_by_label("Open").click();
         h.run_steps(2);
         assert!(h.state().trace.is_none());

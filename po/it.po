@@ -203,11 +203,11 @@ msgstr "Tipo di punto"
 msgid "Fill"
 msgstr "Riempimento"
 
-#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/trace_ui.rs src/studio/widgets.rs
 msgid "Satin"
 msgstr "Piatto"
 
-#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/trace_ui.rs src/studio/widgets.rs
 msgid "Run"
 msgstr "Filza"
 
@@ -9734,7 +9734,7 @@ msgstr "Lunghezza punto"
 msgid "Pull compensation"
 msgstr "Compensazione trazione"
 
-#: src/studio/swatches.rs
+#: src/studio/swatches.rs src/studio/trace_ui.rs
 msgid "Satin width"
 msgstr "Larghezza punto piatto"
 
@@ -10496,6 +10496,14 @@ msgid "Brightness"
 msgstr "Luminosità"
 
 #: src/studio/trace_ui.rs
+msgid "Sew as"
+msgstr "Ricama come"
+
+#: src/studio/trace_ui.rs
+msgid "The picture as a line drawing: lines where its light and dark change, sewn as a running stitch or a satin."
+msgstr "L'immagine come disegno a linee: linee dove cambiano chiari e scuri, ricamate a punto dritto o a punto raso."
+
+#: src/studio/trace_ui.rs
 msgid "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."
 msgstr "Un solo filo in file attraverso la foto: largo dove è scura, una linea sola dove è chiara. Ridimensionala o cambia queste impostazioni nel pannello Punto, e viene ricamata di nuovo."
 
@@ -10554,6 +10562,10 @@ msgstr "+{n}"
 #: src/studio/trace_ui.rs
 msgid "Photo"
 msgstr "Foto"
+
+#: src/studio/trace_ui.rs
+msgid "Lines"
+msgstr "Linee"
 
 #: src/studio/trace_ui.rs
 msgid "Colors"

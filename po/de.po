@@ -201,11 +201,11 @@ msgstr "Stichart"
 msgid "Fill"
 msgstr "Füllstich"
 
-#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/trace_ui.rs src/studio/widgets.rs
 msgid "Satin"
 msgstr "Satinstich"
 
-#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/trace_ui.rs src/studio/widgets.rs
 msgid "Run"
 msgstr "Geradstich"
 
@@ -9732,7 +9732,7 @@ msgstr "Stichlänge"
 msgid "Pull compensation"
 msgstr "Zugausgleich"
 
-#: src/studio/swatches.rs
+#: src/studio/swatches.rs src/studio/trace_ui.rs
 msgid "Satin width"
 msgstr "Satinbreite"
 
@@ -10494,6 +10494,14 @@ msgid "Brightness"
 msgstr "Helligkeit"
 
 #: src/studio/trace_ui.rs
+msgid "Sew as"
+msgstr "Sticken als"
+
+#: src/studio/trace_ui.rs
+msgid "The picture as a line drawing: lines where its light and dark change, sewn as a running stitch or a satin."
+msgstr "Das Bild als Strichzeichnung: Linien, wo sich hell und dunkel ändern, gestickt als Geradstich oder Satinstich."
+
+#: src/studio/trace_ui.rs
 msgid "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."
 msgstr "Ein Garn in Reihen über das Foto: breit, wo es dunkel ist, eine einzelne Linie, wo es hell ist. Ändere die Größe oder diese Einstellungen im Bereich „Stich“, und es wird neu gestickt."
 
@@ -10552,6 +10560,10 @@ msgstr "+{n}"
 #: src/studio/trace_ui.rs
 msgid "Photo"
 msgstr "Foto"
+
+#: src/studio/trace_ui.rs
+msgid "Lines"
+msgstr "Linien"
 
 #: src/studio/trace_ui.rs
 msgid "Colors"

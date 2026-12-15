@@ -203,11 +203,11 @@ msgstr "스티치 유형"
 msgid "Fill"
 msgstr "채우기"
 
-#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/trace_ui.rs src/studio/widgets.rs
 msgid "Satin"
 msgstr "새틴"
 
-#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/trace_ui.rs src/studio/widgets.rs
 msgid "Run"
 msgstr "런"
 
@@ -9619,7 +9619,7 @@ msgstr "스티치 길이"
 msgid "Pull compensation"
 msgstr "당김 보정"
 
-#: src/studio/swatches.rs
+#: src/studio/swatches.rs src/studio/trace_ui.rs
 msgid "Satin width"
 msgstr "새틴 폭"
 
@@ -10372,6 +10372,14 @@ msgid "Brightness"
 msgstr "밝기"
 
 #: src/studio/trace_ui.rs
+msgid "Sew as"
+msgstr "수놓기 방식"
+
+#: src/studio/trace_ui.rs
+msgid "The picture as a line drawing: lines where its light and dark change, sewn as a running stitch or a satin."
+msgstr "이미지를 선화로: 밝고 어두움이 바뀌는 곳이 선이 되어, 러닝 스티치나 새틴으로 수놓습니다."
+
+#: src/studio/trace_ui.rs
 msgid "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."
 msgstr "실 하나로 사진을 가로지르는 줄을 놓습니다. 어두운 곳은 넓게, 밝은 곳은 한 줄로 놓입니다. 크기를 바꾸거나 스티치 패널에서 이 설정을 바꾸면 다시 수놓습니다."
 
@@ -10428,6 +10436,10 @@ msgstr "+{n}"
 #: src/studio/trace_ui.rs
 msgid "Photo"
 msgstr "사진"
+
+#: src/studio/trace_ui.rs
+msgid "Lines"
+msgstr "선화"
 
 #: src/studio/trace_ui.rs
 msgid "Colors"

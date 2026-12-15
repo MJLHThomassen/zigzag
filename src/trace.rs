@@ -56,6 +56,10 @@ pub struct TraceOptions {
     /// Off: every piece its own object, in the tracer's order, as
     /// faithful as can be.
     pub sewing_order: bool,
+    /// Every line sewn this wide (mm), however wide it was traced: under
+    /// 1 mm it's a running stitch, from 1 mm a satin. None keeps each
+    /// line's own width.
+    pub line_mm: Option<f64>,
 }
 
 impl Default for TraceOptions {
@@ -73,6 +77,7 @@ impl Default for TraceOptions {
             palette_reach: 10.0,
             stacked: false,
             sewing_order: true,
+            line_mm: None,
         }
     }
 }
@@ -213,6 +218,97 @@ impl Image {
         }
         Image { raster: Raster { width: x1 - x0, height: y1 - y0, rgba } }
     }
+}
+
+/// A picture as a line drawing: black lines on white where its light and
+/// dark change (its edges, and the lines drawn in it), the rest white.
+/// `detail`, 0–100, as [`TraceOptions::detail`]: more finds finer edges,
+/// and more of them. (A difference of Gaussians: the picture blurred a
+/// little less what it is blurred more, dark where an edge's dark side is.)
+pub fn sketch(img: &Image, detail: f64) -> Image {
+    let (w, h) = img.size();
+    let (wu, hu) = (w as usize, h as usize);
+    // Its lightness, 0–255, on white where it's see-through.
+    let grey: Vec<f32> = img
+        .rgba()
+        .chunks_exact(4)
+        .map(|p| {
+            let a = f32::from(p[3]) / 255.0;
+            let l = 0.299 * f32::from(p[0]) + 0.587 * f32::from(p[1]) + 0.114 * f32::from(p[2]);
+            l * a + 255.0 * (1.0 - a)
+        })
+        .collect();
+    let d = sketch_detail(detail);
+    let sigma = sketch_sigma(img, detail);
+    let near = blur(&grey, wu, hu, sigma);
+    let far = blur(&grey, wu, hu, sigma * 1.6);
+    let threshold = 7.0 - 5.0 * d;
+    let mut rgba = Vec::with_capacity(wu * hu * 4);
+    for (a, b) in near.iter().zip(&far) {
+        let v = if a - b < -threshold { 0 } else { 255 };
+        rgba.extend_from_slice(&[v, v, v, 255]);
+    }
+    Image { raster: Raster { width: w, height: h, rgba } }
+}
+
+/// `detail` as a fraction, 0–1.
+fn sketch_detail(detail: f64) -> f32 {
+    (if detail.is_finite() { detail.clamp(0.0, 100.0) } else { 60.0 } / 100.0) as f32
+}
+
+/// How much [`sketch`] blurs `img` (pixels), the less for more detail,
+/// and by its size: a line's as thick in a big picture as a small one.
+fn sketch_sigma(img: &Image, detail: f64) -> f32 {
+    let (w, h) = img.size();
+    let scale = (w.max(h) as f32 / 600.0).max(1.0);
+    (3.0 - 2.2 * sketch_detail(detail)) * scale
+}
+
+/// `v` (`w` × `h`) blurred about as a Gaussian of `sigma` pixels does:
+/// three box blurs each way.
+fn blur(v: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
+    let r = ((sigma * sigma + 1.0).sqrt().round() as usize).max(1);
+    let mut a = v.to_vec();
+    let mut b = vec![0.0; v.len()];
+    for _ in 0..3 {
+        box_pass(&a, &mut b, w, h, r, true);
+        box_pass(&b, &mut a, w, h, r, false);
+    }
+    a
+}
+
+/// One box blur of radius `r`, along rows or down columns, edges held.
+fn box_pass(src: &[f32], dst: &mut [f32], w: usize, h: usize, r: usize, rows: bool) {
+    let (n, lines) = if rows { (w, h) } else { (h, w) };
+    let at = |line: usize, i: usize| if rows { line * w + i } else { i * w + line };
+    let k = (2 * r + 1) as f32;
+    for line in 0..lines {
+        let get = |i: isize| src[at(line, i.clamp(0, n as isize - 1) as usize)];
+        let mut sum: f32 = (-(r as isize)..=r as isize).map(get).sum();
+        for i in 0..n {
+            dst[at(line, i)] = sum / k;
+            sum += get(i as isize + r as isize + 1) - get(i as isize - r as isize);
+        }
+    }
+}
+
+/// A picture traced as a line drawing ([`sketch`]): its lines sewn as
+/// lines, `o.line_mm` wide (a running stitch, or a satin), in one thread.
+pub fn line_drawing(img: &Image, o: &TraceOptions) -> Result<Traced> {
+    let drawn = sketch(img, o.detail);
+    // (Any line the sketch draws is narrower than its wider blur's
+    // reach: lines, all of them, not thin areas.)
+    let mm_per_px = o.width_mm / f64::from(img.size().0.max(1));
+    let widest = f64::from(6.0 * 1.6 * sketch_sigma(img, o.detail)) * mm_per_px;
+    let o = TraceOptions {
+        colors: 2,
+        remove_background: true,
+        lines: true,
+        line_width_mm: widest,
+        stacked: false,
+        ..o.clone()
+    };
+    trace(&drawn, &o)
 }
 
 /// A picture on white cut down to its subject, with a margin of a
@@ -406,6 +502,7 @@ pub fn trace(img: &Image, o: &TraceOptions) -> Result<Traced> {
         method == "flat logo",
         o.sewing_order,
         o.speckle_mm.max(0.0),
+        o.line_mm,
         method,
     ))
 }
@@ -1107,6 +1204,7 @@ fn to_svg(
     layered: bool,
     sewing_order: bool,
     speckle_mm: f64,
+    line_mm: Option<f64>,
     method: &'static str,
 ) -> Traced {
     use std::collections::HashMap;
@@ -1236,6 +1334,7 @@ fn to_svg(
         match p.stroke {
             Some((sw, square)) => {
                 lines += 1;
+                let sw = line_mm.map_or(sw, |w| w / mm);
                 let cap = if square { "square" } else { "round" };
                 let _ = write!(svg, "  <path id=\"trace_line_{k}\" d=\"");
                 write_svg_d(&mut svg, &p.path);
@@ -1652,5 +1751,30 @@ mod tests {
             let (h, s, l) = hsl(c);
             assert_eq!(rgb(h, s, l), c, "{c:?}");
         }
+    }
+
+    #[test]
+    fn a_picture_sketched_is_its_edges() {
+        // A dark square on white, 120 × 120.
+        let mut rgba = Vec::new();
+        for y in 0..120 {
+            for x in 0..120 {
+                let inside = (30..90).contains(&x) && (30..90).contains(&y);
+                rgba.extend_from_slice(if inside { &[30, 40, 50, 255] } else { &[255, 255, 255, 255] });
+            }
+        }
+        let img = Image { raster: Raster { width: 120, height: 120, rgba } };
+        let s = sketch(&img, 60.0);
+        assert_eq!(s.size(), (120, 120));
+        let dark = |x: u32, y: u32| s.rgba()[((y * 120 + x) * 4) as usize] == 0;
+        // A line along its edge, inside it; white in the middle and outside.
+        assert!((25..36).any(|x| dark(x, 60)), "its left edge");
+        assert!(!dark(60, 60), "its middle");
+        assert!(!dark(5, 5), "the white round it");
+        // Its edge, traced: lines, no areas.
+        let o = TraceOptions { width_mm: 60.0, line_mm: Some(0.4), ..TraceOptions::default() };
+        let t = line_drawing(&img, &o).unwrap();
+        assert!(t.lines > 0, "{t:?}");
+        assert!(t.svg.contains("stroke-width=\"0.80\""), "0.4 mm wide (0.5 mm a pixel): {}", t.svg);
     }
 }
