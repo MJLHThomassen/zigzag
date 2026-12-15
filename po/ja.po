@@ -203,11 +203,11 @@ msgstr "ステッチの種類"
 msgid "Fill"
 msgstr "タタミ"
 
-#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/trace_ui.rs src/studio/widgets.rs
 msgid "Satin"
 msgstr "サテン"
 
-#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/trace_ui.rs src/studio/widgets.rs
 msgid "Run"
 msgstr "ランニング"
 
@@ -411,7 +411,7 @@ msgstr "刈り込み"
 msgid "Merge"
 msgstr "合流"
 
-#: src/document/pathfinder.rs src/studio/commands.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/trace_ui.rs
 msgid "Crop"
 msgstr "切り抜き"
 
@@ -4622,7 +4622,7 @@ msgstr "別のランダムな配置にします"
 msgid "Drag the corners."
 msgstr "角をドラッグします。"
 
-#: src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs src/studio/trace_ui.rs
 msgid "Reset"
 msgstr "リセット"
 
@@ -6118,7 +6118,7 @@ msgstr "{font} をダウンロードできませんでした"
 msgid "This lettering is set in {font}, which ZigZag couldn't download ({why}). It's shown, and would sew, in a stand-in font until {font} is here."
 msgstr "この文字は {font} で組まれていますが、ZigZag はダウンロードできませんでした（{why}）。{font} が用意できるまで、代替フォントで表示され、縫う場合も代替フォントになります。"
 
-#: src/studio/fonts.rs src/studio/sew.rs src/studio/update.rs
+#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui.rs src/studio/update.rs
 msgid "Try Again"
 msgstr "再試行"
 
@@ -7501,7 +7501,7 @@ msgstr "各ファイルの横に作業指示書（HTML）を、名前をタイ�
 msgid "Folder"
 msgstr "フォルダ"
 
-#: src/studio/personalise.rs src/studio/settings.rs
+#: src/studio/personalise.rs src/studio/settings.rs src/studio/trace_ui.rs
 msgid "Choose…"
 msgstr "選ぶ…"
 
@@ -7971,7 +7971,7 @@ msgstr "ミシン名"
 msgid "Rename {name}"
 msgstr "{name} の名前を変更"
 
-#: src/studio/settings.rs src/studio/sew.rs src/studio/stitch_edit.rs
+#: src/studio/settings.rs src/studio/sew.rs src/studio/stitch_edit.rs src/studio/trace_ui.rs
 msgid "Done"
 msgstr "完了"
 
@@ -9619,7 +9619,7 @@ msgstr "針目の長さ"
 msgid "Pull compensation"
 msgstr "縮み補正"
 
-#: src/studio/swatches.rs
+#: src/studio/swatches.rs src/studio/trace_ui.rs
 msgid "Satin width"
 msgstr "サテンの幅"
 
@@ -10352,6 +10352,234 @@ msgid_plural "Matched {n} objects to {name}."
 msgstr[0] "{n} 個のオブジェクトを {name} に合わせました。"
 
 #: src/studio/trace_ui.rs
+msgid "Sketch - (DoG)"
+msgstr "スケッチ - (DoG)"
+
+#: src/studio/trace_ui.rs
+msgid "Ink - (XDoG)"
+msgstr "インク - (XDoG)"
+
+#: src/studio/trace_ui.rs
+msgid "Outlines - (Canny)"
+msgstr "輪郭 - (Canny)"
+
+#: src/studio/trace_ui.rs
+msgid "Soft lines along light and dark, like a pencil sketch."
+msgstr "明暗に沿ったやわらかい線。鉛筆スケッチのように。"
+
+#: src/studio/trace_ui.rs
+msgid "Bold lines, with the darkest parts filled in, like an ink drawing."
+msgstr "太い線で、いちばん暗い部分は塗りつぶし。インク画のように。"
+
+#: src/studio/trace_ui.rs
+msgid "One clean line along each edge, with few specks. Suits a running stitch."
+msgstr "各エッジに沿ってきれいな線を1本、斑点は少なめ。ランニングステッチに向いています。"
+
+#: src/studio/trace_ui.rs
+msgid "Back to the default"
+msgstr "既定値に戻す"
+
+#: src/studio/trace_ui.rs src/studio/widgets.rs
+msgid "Hue"
+msgstr "色相"
+
+#: src/studio/trace_ui.rs
+msgid "Saturation"
+msgstr "彩度"
+
+#: src/studio/trace_ui.rs
+msgid "Brightness"
+msgstr "明るさ"
+
+#: src/studio/trace_ui.rs
+msgid "Remove Background"
+msgstr "背景を削除"
+
+#: src/studio/trace_ui.rs
+msgid "Strength"
+msgstr "強さ"
+
+#: src/studio/trace_ui.rs
+msgid "How sure the model must be that a part of the picture is its subject: lower keeps faint lines, higher leaves out more of the background."
+msgstr "画像の一部が被写体であるとモデルがどれだけ確信している必要があるか：低いと薄い線を残し、高いと背景をより多く取り除きます。"
+
+#: src/studio/trace_ui.rs
+msgid "Fill gaps"
+msgstr "隙間を埋める"
+
+#: src/studio/trace_ui.rs
+msgid "Fills gaps and notches in the subject's outline up to this size (0: off, usually best)."
+msgstr "被写体の輪郭の隙間や切れ込みをこのサイズまで埋めます（0：オフ、たいていこれが最適）。"
+
+#: src/studio/trace_ui.rs
+msgid "Keep detached parts"
+msgstr "離れた部分を残す"
+
+#: src/studio/trace_ui.rs
+msgid "Keep parts of the subject apart from the rest (a ball, a word), not only its largest part."
+msgstr "被写体のうち他と離れた部分（ボール、文字など）も残します。最大の部分だけではありません。"
+
+#: src/studio/trace_ui.rs
+msgid "Smallest part"
+msgstr "最小の部分"
+
+#: src/studio/trace_ui.rs
+msgid "Parts smaller than this are left out, as specks."
+msgstr "これより小さい部分は、しみとして取り除きます。"
+
+#: src/studio/trace_ui.rs
+msgid "Couldn't remove the background: {error}"
+msgstr "背景を削除できませんでした: {error}"
+
+#: src/studio/trace_ui.rs
+msgid "Downloading the model…"
+msgstr "モデルをダウンロード中…"
+
+#: src/studio/trace_ui.rs
+msgid "Finding the picture's subject…"
+msgstr "画像の被写体を探しています…"
+
+#: src/studio/trace_ui.rs
+msgid "{licence} licence"
+msgstr "{licence} ライセンス"
+
+#: src/studio/trace_ui.rs
+msgid "This needs the {model} model ({size} MB, {licence}), downloaded once. It runs on this computer: the picture isn't sent anywhere."
+msgstr "これには {model} モデル（{size} MB、{licence}）が必要で、一度だけダウンロードします。このコンピューターで動作し、画像はどこにも送られません。"
+
+#: src/studio/trace_ui.rs
+msgid "Download Model"
+msgstr "モデルをダウンロード"
+
+#: src/studio/trace_ui.rs
+msgid "Method"
+msgstr "方法"
+
+#: src/studio/trace_ui.rs
+msgid "{size} MB"
+msgstr "{size} MB"
+
+#: src/studio/trace_ui.rs
+msgid "Fastest"
+msgstr "最速"
+
+#: src/studio/trace_ui.rs
+msgid "Rough"
+msgstr "粗い"
+
+#: src/studio/trace_ui.rs
+msgid "Fast"
+msgstr "高速"
+
+#: src/studio/trace_ui.rs
+msgid "Good"
+msgstr "良好"
+
+#: src/studio/trace_ui.rs
+msgid "Medium"
+msgstr "普通"
+
+#: src/studio/trace_ui.rs
+msgid "Sharp"
+msgstr "鮮明"
+
+#: src/studio/trace_ui.rs
+msgid "Slow"
+msgstr "低速"
+
+#: src/studio/trace_ui.rs
+msgid "Sharpest"
+msgstr "最も鮮明"
+
+#: src/studio/trace_ui.rs
+msgid "Tiny and fast; rougher edges."
+msgstr "小さく高速。輪郭は粗め。"
+
+#: src/studio/trace_ui.rs
+msgid "The full U²-Net: smoother edges than U²-Netp."
+msgstr "フル版の U²-Net：U²-Netp より滑らかな輪郭。"
+
+#: src/studio/trace_ui.rs
+msgid "Sharper edges than U²-Net; slower."
+msgstr "U²-Net より鋭い輪郭。より遅い。"
+
+#: src/studio/trace_ui.rs
+msgid "The sharpest edges and fine detail; the slowest."
+msgstr "最も鋭い輪郭と細部。最も遅い。"
+
+#: src/studio/trace_ui.rs
+msgid "there's no settings folder to keep the model in"
+msgstr "モデルを保存する設定フォルダがありません"
+
+#: src/studio/trace_ui.rs
+msgid "the download was {got} bytes, not the model's {want}"
+msgstr "ダウンロードは{got}バイトで、モデルの{want}バイトではありません"
+
+#: src/studio/trace_ui.rs
+msgid "Sew as"
+msgstr "縫い方"
+
+#: src/studio/trace_ui.rs
+msgid "Advanced"
+msgstr "詳細設定"
+
+#: src/studio/trace_ui.rs
+msgid "Blur"
+msgstr "ぼかし"
+
+#: src/studio/trace_ui.rs
+msgid "How much the picture is blurred first: less finds finer lines. (Pixels in a picture 600 pixels across.)"
+msgstr "最初に画像をどれだけぼかすか：少ないほど細かい線を見つけます。(幅600ピクセルの画像でのピクセル数。)"
+
+#: src/studio/trace_ui.rs
+msgid "Blur ratio"
+msgstr "ぼかし比率"
+
+#: src/studio/trace_ui.rs
+msgid "How many times as much the second blur is: more makes wider lines."
+msgstr "2回目のぼかしが何倍か：多いほど線が太くなります。"
+
+#: src/studio/trace_ui.rs
+msgid "Threshold"
+msgstr "しきい値"
+
+#: src/studio/trace_ui.rs
+msgid "How much darker an edge's side must be to be drawn: less draws fainter edges."
+msgstr "エッジの片側がどれだけ暗ければ描くか：少ないほど薄いエッジも描きます。"
+
+#: src/studio/trace_ui.rs
+msgid "How dark a part must come out to be drawn: less fills in more."
+msgstr "どれだけ暗くなった部分を描くか：少ないほど多く塗りつぶします。"
+
+#: src/studio/trace_ui.rs
+msgid "How strong an edge must be to start a line: less draws fainter edges."
+msgstr "線を始めるのにエッジがどれだけ強い必要があるか：少ないほど薄いエッジも描きます。"
+
+#: src/studio/trace_ui.rs
+msgid "Sharpness"
+msgstr "シャープさ"
+
+#: src/studio/trace_ui.rs
+msgid "How much the edges are sharpened: more makes bolder lines."
+msgstr "エッジをどれだけシャープにするか：多いほど線が太くなります。"
+
+#: src/studio/trace_ui.rs
+msgid "Weak edges"
+msgstr "弱いエッジ"
+
+#: src/studio/trace_ui.rs
+msgid "How strong, as a share of Threshold, an edge must be to carry on a line: less joins up more."
+msgstr "線を続けるのにエッジがしきい値の何割の強さが必要か：少ないほど多くつながります。"
+
+#: src/studio/trace_ui.rs
+msgid "The picture as a line drawing: lines where its light and dark change, sewn as a running stitch or a satin."
+msgstr "画像を線画にします。明暗が変わるところが線になり、ランニングステッチかサテンで縫います。"
+
+#: src/studio/trace_ui.rs
+msgid "Back to what Detail sets"
+msgstr "ディテールの設定値に戻す"
+
+#: src/studio/trace_ui.rs
 msgid "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."
 msgstr "1本の糸で写真を横切る列を縫います。暗いところは幅広く、明るいところは1本の線になります。サイズを変えるか、「ステッチ」パネルでこれらの設定を変えると、縫い直されます。"
 
@@ -10376,16 +10604,28 @@ msgid "Trace Image"
 msgstr "画像トレース"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "ステッチ"
+msgid "Prepared"
+msgstr "準備済み"
 
 #: src/studio/trace_ui.rs
-msgid "Traced"
-msgstr "トレース結果"
+msgid "Output"
+msgstr "出力"
+
+#: src/studio/trace_ui.rs
+msgid "Removing the background…"
+msgstr "背景を削除しています…"
 
 #: src/studio/trace_ui.rs
 msgid "Tracing…"
 msgstr "トレース中…"
+
+#: src/studio/trace_ui.rs
+msgid "Drag a box over the part of the picture to keep."
+msgstr "残したい部分の上に枠をドラッグしてください。"
+
+#: src/studio/trace_ui.rs
+msgid "Drag the box or its handles; outside it, a new box. Done when it's right."
+msgstr "枠またはハンドルをドラッグ。枠の外では新しい枠。よければ「完了」。"
 
 #: src/studio/trace_ui.rs
 msgid "{n} shape"
@@ -10402,12 +10642,32 @@ msgid "+{n}"
 msgstr "+{n}"
 
 #: src/studio/trace_ui.rs
+msgid "Adjust Picture"
+msgstr "画像を調整"
+
+#: src/studio/trace_ui.rs
+msgid "Trace"
+msgstr "トレース"
+
+#: src/studio/trace_ui.rs
+msgid "Output type"
+msgstr "出力の種類"
+
+#: src/studio/trace_ui.rs
 msgid "Photo"
 msgstr "写真"
 
 #: src/studio/trace_ui.rs
+msgid "Line Drawing"
+msgstr "線画"
+
+#: src/studio/trace_ui.rs
 msgid "Colors"
 msgstr "色数"
+
+#: src/studio/trace_ui.rs
+msgid "How closely the outlines follow the picture's edges: more keeps its small corners and curves, and makes more points to sew."
+msgstr "輪郭が画像の縁にどれだけ忠実に沿うか。大きくすると小さな角やカーブが残り、縫うポイントが増えます。"
 
 #: src/studio/trace_ui.rs
 msgid "Ignore specks"
@@ -10956,10 +11216,6 @@ msgstr "縫いません。"
 #: src/studio/widgets.rs
 msgid "Saturation and brightness"
 msgstr "彩度と明るさ"
-
-#: src/studio/widgets.rs
-msgid "Hue"
-msgstr "色相"
 
 #: src/studio/wlan.rs
 msgid "Instructions"

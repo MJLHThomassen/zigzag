@@ -203,11 +203,11 @@ msgstr "针迹类型"
 msgid "Fill"
 msgstr "填充"
 
-#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/trace_ui.rs src/studio/widgets.rs
 msgid "Satin"
 msgstr "缎纹"
 
-#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/trace_ui.rs src/studio/widgets.rs
 msgid "Run"
 msgstr "平针"
 
@@ -411,7 +411,7 @@ msgstr "修边"
 msgid "Merge"
 msgstr "合并"
 
-#: src/document/pathfinder.rs src/studio/commands.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/trace_ui.rs
 msgid "Crop"
 msgstr "裁剪"
 
@@ -4622,7 +4622,7 @@ msgstr "换一种随机排列"
 msgid "Drag the corners."
 msgstr "拖移各个角。"
 
-#: src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs src/studio/trace_ui.rs
 msgid "Reset"
 msgstr "重置"
 
@@ -6118,7 +6118,7 @@ msgstr "无法下载 {font}"
 msgid "This lettering is set in {font}, which ZigZag couldn't download ({why}). It's shown, and would sew, in a stand-in font until {font} is here."
 msgstr "此文字使用 {font}，ZigZag 无法下载它（{why}）。在 {font} 可用之前，它以替代字体显示，绣出来也会是替代字体。"
 
-#: src/studio/fonts.rs src/studio/sew.rs src/studio/update.rs
+#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui.rs src/studio/update.rs
 msgid "Try Again"
 msgstr "重试"
 
@@ -7501,7 +7501,7 @@ msgstr "每个文件旁附一份生产工单（HTML），以姓名为标题"
 msgid "Folder"
 msgstr "文件夹"
 
-#: src/studio/personalise.rs src/studio/settings.rs
+#: src/studio/personalise.rs src/studio/settings.rs src/studio/trace_ui.rs
 msgid "Choose…"
 msgstr "选择…"
 
@@ -7971,7 +7971,7 @@ msgstr "机器名称"
 msgid "Rename {name}"
 msgstr "重新命名 {name}"
 
-#: src/studio/settings.rs src/studio/sew.rs src/studio/stitch_edit.rs
+#: src/studio/settings.rs src/studio/sew.rs src/studio/stitch_edit.rs src/studio/trace_ui.rs
 msgid "Done"
 msgstr "完成"
 
@@ -9619,7 +9619,7 @@ msgstr "针迹长度"
 msgid "Pull compensation"
 msgstr "拉力补偿"
 
-#: src/studio/swatches.rs
+#: src/studio/swatches.rs src/studio/trace_ui.rs
 msgid "Satin width"
 msgstr "缎纹宽度"
 
@@ -10352,6 +10352,234 @@ msgid_plural "Matched {n} objects to {name}."
 msgstr[0] "已将 {n} 个对象匹配到 {name}。"
 
 #: src/studio/trace_ui.rs
+msgid "Sketch - (DoG)"
+msgstr "素描 - (DoG)"
+
+#: src/studio/trace_ui.rs
+msgid "Ink - (XDoG)"
+msgstr "墨线 - (XDoG)"
+
+#: src/studio/trace_ui.rs
+msgid "Outlines - (Canny)"
+msgstr "轮廓 - (Canny)"
+
+#: src/studio/trace_ui.rs
+msgid "Soft lines along light and dark, like a pencil sketch."
+msgstr "沿明暗变化的柔和线条，像铅笔素描。"
+
+#: src/studio/trace_ui.rs
+msgid "Bold lines, with the darkest parts filled in, like an ink drawing."
+msgstr "粗重的线条，最暗的部分填满，像墨水画。"
+
+#: src/studio/trace_ui.rs
+msgid "One clean line along each edge, with few specks. Suits a running stitch."
+msgstr "沿每条边缘一条干净的线，杂点很少。适合平针。"
+
+#: src/studio/trace_ui.rs
+msgid "Back to the default"
+msgstr "恢复默认值"
+
+#: src/studio/trace_ui.rs src/studio/widgets.rs
+msgid "Hue"
+msgstr "色相"
+
+#: src/studio/trace_ui.rs
+msgid "Saturation"
+msgstr "饱和度"
+
+#: src/studio/trace_ui.rs
+msgid "Brightness"
+msgstr "亮度"
+
+#: src/studio/trace_ui.rs
+msgid "Remove Background"
+msgstr "移除背景"
+
+#: src/studio/trace_ui.rs
+msgid "Strength"
+msgstr "强度"
+
+#: src/studio/trace_ui.rs
+msgid "How sure the model must be that a part of the picture is its subject: lower keeps faint lines, higher leaves out more of the background."
+msgstr "模型要多确定图片的某部分是主体：越低保留越多淡线，越高去掉越多背景。"
+
+#: src/studio/trace_ui.rs
+msgid "Fill gaps"
+msgstr "填补缝隙"
+
+#: src/studio/trace_ui.rs
+msgid "Fills gaps and notches in the subject's outline up to this size (0: off, usually best)."
+msgstr "填补主体轮廓中不超过此大小的缝隙和缺口（0：关闭，通常最好）。"
+
+#: src/studio/trace_ui.rs
+msgid "Keep detached parts"
+msgstr "保留分离的部分"
+
+#: src/studio/trace_ui.rs
+msgid "Keep parts of the subject apart from the rest (a ball, a word), not only its largest part."
+msgstr "保留主体中与其余部分分开的部分（一个球、一个字），而不只是最大的部分。"
+
+#: src/studio/trace_ui.rs
+msgid "Smallest part"
+msgstr "最小部分"
+
+#: src/studio/trace_ui.rs
+msgid "Parts smaller than this are left out, as specks."
+msgstr "小于此大小的部分会被当作斑点去掉。"
+
+#: src/studio/trace_ui.rs
+msgid "Couldn't remove the background: {error}"
+msgstr "无法去除背景：{error}"
+
+#: src/studio/trace_ui.rs
+msgid "Downloading the model…"
+msgstr "正在下载模型…"
+
+#: src/studio/trace_ui.rs
+msgid "Finding the picture's subject…"
+msgstr "正在查找图片主体…"
+
+#: src/studio/trace_ui.rs
+msgid "{licence} licence"
+msgstr "{licence} 许可"
+
+#: src/studio/trace_ui.rs
+msgid "This needs the {model} model ({size} MB, {licence}), downloaded once. It runs on this computer: the picture isn't sent anywhere."
+msgstr "这需要 {model} 模型（{size} MB，{licence}），只需下载一次。它在这台电脑上运行：图片不会发送到任何地方。"
+
+#: src/studio/trace_ui.rs
+msgid "Download Model"
+msgstr "下载模型"
+
+#: src/studio/trace_ui.rs
+msgid "Method"
+msgstr "方法"
+
+#: src/studio/trace_ui.rs
+msgid "{size} MB"
+msgstr "{size} MB"
+
+#: src/studio/trace_ui.rs
+msgid "Fastest"
+msgstr "最快"
+
+#: src/studio/trace_ui.rs
+msgid "Rough"
+msgstr "粗糙"
+
+#: src/studio/trace_ui.rs
+msgid "Fast"
+msgstr "快"
+
+#: src/studio/trace_ui.rs
+msgid "Good"
+msgstr "良好"
+
+#: src/studio/trace_ui.rs
+msgid "Medium"
+msgstr "中等"
+
+#: src/studio/trace_ui.rs
+msgid "Sharp"
+msgstr "清晰"
+
+#: src/studio/trace_ui.rs
+msgid "Slow"
+msgstr "慢"
+
+#: src/studio/trace_ui.rs
+msgid "Sharpest"
+msgstr "最清晰"
+
+#: src/studio/trace_ui.rs
+msgid "Tiny and fast; rougher edges."
+msgstr "极小且快速；边缘较粗糙。"
+
+#: src/studio/trace_ui.rs
+msgid "The full U²-Net: smoother edges than U²-Netp."
+msgstr "完整版 U²-Net：边缘比 U²-Netp 更平滑。"
+
+#: src/studio/trace_ui.rs
+msgid "Sharper edges than U²-Net; slower."
+msgstr "边缘比 U²-Net 更清晰；更慢。"
+
+#: src/studio/trace_ui.rs
+msgid "The sharpest edges and fine detail; the slowest."
+msgstr "最清晰的边缘和细节；最慢。"
+
+#: src/studio/trace_ui.rs
+msgid "there's no settings folder to keep the model in"
+msgstr "没有用来存放模型的设置文件夹"
+
+#: src/studio/trace_ui.rs
+msgid "the download was {got} bytes, not the model's {want}"
+msgstr "下载了 {got} 字节，不是模型的 {want} 字节"
+
+#: src/studio/trace_ui.rs
+msgid "Sew as"
+msgstr "绣成"
+
+#: src/studio/trace_ui.rs
+msgid "Advanced"
+msgstr "高级"
+
+#: src/studio/trace_ui.rs
+msgid "Blur"
+msgstr "模糊"
+
+#: src/studio/trace_ui.rs
+msgid "How much the picture is blurred first: less finds finer lines. (Pixels in a picture 600 pixels across.)"
+msgstr "先把图片模糊多少：越少找到的线越细。(以600像素宽的图片计算的像素。)"
+
+#: src/studio/trace_ui.rs
+msgid "Blur ratio"
+msgstr "模糊比例"
+
+#: src/studio/trace_ui.rs
+msgid "How many times as much the second blur is: more makes wider lines."
+msgstr "第二次模糊是第一次的几倍：越多线越宽。"
+
+#: src/studio/trace_ui.rs
+msgid "Threshold"
+msgstr "阈值"
+
+#: src/studio/trace_ui.rs
+msgid "How much darker an edge's side must be to be drawn: less draws fainter edges."
+msgstr "边缘一侧要暗多少才会画出：越少画出越淡的边缘。"
+
+#: src/studio/trace_ui.rs
+msgid "How dark a part must come out to be drawn: less fills in more."
+msgstr "某部分要多暗才会画出：越少填充越多。"
+
+#: src/studio/trace_ui.rs
+msgid "How strong an edge must be to start a line: less draws fainter edges."
+msgstr "边缘要多强才会开始一条线：越少画出越淡的边缘。"
+
+#: src/studio/trace_ui.rs
+msgid "Sharpness"
+msgstr "锐度"
+
+#: src/studio/trace_ui.rs
+msgid "How much the edges are sharpened: more makes bolder lines."
+msgstr "边缘锐化多少：越多线条越粗重。"
+
+#: src/studio/trace_ui.rs
+msgid "Weak edges"
+msgstr "弱边缘"
+
+#: src/studio/trace_ui.rs
+msgid "How strong, as a share of Threshold, an edge must be to carry on a line: less joins up more."
+msgstr "边缘要有阈值的多少比例强度才能延续一条线：越少连接越多。"
+
+#: src/studio/trace_ui.rs
+msgid "The picture as a line drawing: lines where its light and dark change, sewn as a running stitch or a satin."
+msgstr "把图片变成线稿：明暗变化处成为线条，用平针或缎纹绣出。"
+
+#: src/studio/trace_ui.rs
+msgid "Back to what Detail sets"
+msgstr "回到细节设定的值"
+
+#: src/studio/trace_ui.rs
 msgid "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."
 msgstr "用一根绣线沿照片一行行绣出：暗处宽，亮处只是一条线。调整它的大小，或在“针迹”面板中更改这些设置，它就会重新绣。"
 
@@ -10376,16 +10604,28 @@ msgid "Trace Image"
 msgstr "描摹图像"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "绣制效果"
+msgid "Prepared"
+msgstr "预处理"
 
 #: src/studio/trace_ui.rs
-msgid "Traced"
-msgstr "已描摹"
+msgid "Output"
+msgstr "输出"
+
+#: src/studio/trace_ui.rs
+msgid "Removing the background…"
+msgstr "正在移除背景…"
 
 #: src/studio/trace_ui.rs
 msgid "Tracing…"
 msgstr "正在描摹…"
+
+#: src/studio/trace_ui.rs
+msgid "Drag a box over the part of the picture to keep."
+msgstr "在要保留的图片部分上拖出一个框。"
+
+#: src/studio/trace_ui.rs
+msgid "Drag the box or its handles; outside it, a new box. Done when it's right."
+msgstr "拖动框或其控制点；在框外拖动则新建一个框。合适后点“完成”。"
 
 #: src/studio/trace_ui.rs
 msgid "{n} shape"
@@ -10402,12 +10642,32 @@ msgid "+{n}"
 msgstr "+{n}"
 
 #: src/studio/trace_ui.rs
+msgid "Adjust Picture"
+msgstr "调整图片"
+
+#: src/studio/trace_ui.rs
+msgid "Trace"
+msgstr "描摹"
+
+#: src/studio/trace_ui.rs
+msgid "Output type"
+msgstr "输出类型"
+
+#: src/studio/trace_ui.rs
 msgid "Photo"
 msgstr "照片"
 
 #: src/studio/trace_ui.rs
+msgid "Line Drawing"
+msgstr "线稿"
+
+#: src/studio/trace_ui.rs
 msgid "Colors"
 msgstr "颜色"
+
+#: src/studio/trace_ui.rs
+msgid "How closely the outlines follow the picture's edges: more keeps its small corners and curves, and makes more points to sew."
+msgstr "轮廓贴合图片边缘的程度：越高越能保留小的转角和曲线，需要绣的点也越多。"
 
 #: src/studio/trace_ui.rs
 msgid "Ignore specks"
@@ -10956,10 +11216,6 @@ msgstr "不绣。"
 #: src/studio/widgets.rs
 msgid "Saturation and brightness"
 msgstr "饱和度和亮度"
-
-#: src/studio/widgets.rs
-msgid "Hue"
-msgstr "色相"
 
 #: src/studio/wlan.rs
 msgid "Instructions"

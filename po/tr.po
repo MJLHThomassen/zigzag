@@ -203,11 +203,11 @@ msgstr "Dikiş Türü"
 msgid "Fill"
 msgstr "Dolgu"
 
-#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/trace_ui.rs src/studio/widgets.rs
 msgid "Satin"
 msgstr "Saten"
 
-#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/trace_ui.rs src/studio/widgets.rs
 msgid "Run"
 msgstr "Düz Dikiş"
 
@@ -411,7 +411,7 @@ msgstr "Buda"
 msgid "Merge"
 msgstr "Kaynaştır"
 
-#: src/document/pathfinder.rs src/studio/commands.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/trace_ui.rs
 msgid "Crop"
 msgstr "Kırp"
 
@@ -4679,7 +4679,7 @@ msgstr "Başka bir rastgele düzen"
 msgid "Drag the corners."
 msgstr "Köşeleri sürükleyin."
 
-#: src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs src/studio/trace_ui.rs
 msgid "Reset"
 msgstr "Sıfırla"
 
@@ -6191,7 +6191,7 @@ msgstr "{font} indirilemedi"
 msgid "This lettering is set in {font}, which ZigZag couldn't download ({why}). It's shown, and would sew, in a stand-in font until {font} is here."
 msgstr "Bu yazı {font} ile dizilmiş ve ZigZag bu yazı tipini indiremedi ({why}). {font} gelene kadar yerine geçen bir yazı tipiyle gösterilir ve öyle dikilir."
 
-#: src/studio/fonts.rs src/studio/sew.rs src/studio/update.rs
+#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui.rs src/studio/update.rs
 msgid "Try Again"
 msgstr "Yeniden Dene"
 
@@ -7600,7 +7600,7 @@ msgstr "Her dosyanın yanında, başlığı ad olan bir üretim föyü (HTML)"
 msgid "Folder"
 msgstr "Klasör"
 
-#: src/studio/personalise.rs src/studio/settings.rs
+#: src/studio/personalise.rs src/studio/settings.rs src/studio/trace_ui.rs
 msgid "Choose…"
 msgstr "Seç…"
 
@@ -8080,7 +8080,7 @@ msgstr "Makine adı"
 msgid "Rename {name}"
 msgstr "Yeniden adlandır: {name}"
 
-#: src/studio/settings.rs src/studio/sew.rs src/studio/stitch_edit.rs
+#: src/studio/settings.rs src/studio/sew.rs src/studio/stitch_edit.rs src/studio/trace_ui.rs
 msgid "Done"
 msgstr "Bitti"
 
@@ -9734,7 +9734,7 @@ msgstr "Dikiş uzunluğu"
 msgid "Pull compensation"
 msgstr "Çekme telafisi"
 
-#: src/studio/swatches.rs
+#: src/studio/swatches.rs src/studio/trace_ui.rs
 msgid "Satin width"
 msgstr "Saten genişliği"
 
@@ -10476,6 +10476,234 @@ msgstr[0] "{n} nesne {name} paletiyle eşlendi."
 msgstr[1] "{n} nesne {name} paletiyle eşlendi."
 
 #: src/studio/trace_ui.rs
+msgid "Sketch - (DoG)"
+msgstr "Eskiz - (DoG)"
+
+#: src/studio/trace_ui.rs
+msgid "Ink - (XDoG)"
+msgstr "Mürekkep - (XDoG)"
+
+#: src/studio/trace_ui.rs
+msgid "Outlines - (Canny)"
+msgstr "Dış hatlar - (Canny)"
+
+#: src/studio/trace_ui.rs
+msgid "Soft lines along light and dark, like a pencil sketch."
+msgstr "Açık ve koyu boyunca yumuşak çizgiler, kurşun kalem eskizi gibi."
+
+#: src/studio/trace_ui.rs
+msgid "Bold lines, with the darkest parts filled in, like an ink drawing."
+msgstr "Kalın çizgiler, en koyu kısımlar dolu, mürekkep çizimi gibi."
+
+#: src/studio/trace_ui.rs
+msgid "One clean line along each edge, with few specks. Suits a running stitch."
+msgstr "Her kenar boyunca tek temiz çizgi, az benekle. Düz dikişe uygundur."
+
+#: src/studio/trace_ui.rs
+msgid "Back to the default"
+msgstr "Varsayılana dön"
+
+#: src/studio/trace_ui.rs src/studio/widgets.rs
+msgid "Hue"
+msgstr "Ton"
+
+#: src/studio/trace_ui.rs
+msgid "Saturation"
+msgstr "Doygunluk"
+
+#: src/studio/trace_ui.rs
+msgid "Brightness"
+msgstr "Parlaklık"
+
+#: src/studio/trace_ui.rs
+msgid "Remove Background"
+msgstr "Arka planı kaldır"
+
+#: src/studio/trace_ui.rs
+msgid "Strength"
+msgstr "Güç"
+
+#: src/studio/trace_ui.rs
+msgid "How sure the model must be that a part of the picture is its subject: lower keeps faint lines, higher leaves out more of the background."
+msgstr "Modelin resmin bir kısmının konu olduğundan ne kadar emin olması gerektiği: düşük soluk çizgileri korur, yüksek daha çok arka planı çıkarır."
+
+#: src/studio/trace_ui.rs
+msgid "Fill gaps"
+msgstr "Boşlukları doldur"
+
+#: src/studio/trace_ui.rs
+msgid "Fills gaps and notches in the subject's outline up to this size (0: off, usually best)."
+msgstr "Konunun dış hattındaki boşlukları ve çentikleri bu boyuta kadar doldurur (0: kapalı, genelde en iyisi)."
+
+#: src/studio/trace_ui.rs
+msgid "Keep detached parts"
+msgstr "Ayrık parçaları tut"
+
+#: src/studio/trace_ui.rs
+msgid "Keep parts of the subject apart from the rest (a ball, a word), not only its largest part."
+msgstr "Konunun geri kalanından ayrı parçalarını da tut (bir top, bir sözcük), yalnızca en büyüğünü değil."
+
+#: src/studio/trace_ui.rs
+msgid "Smallest part"
+msgstr "En küçük parça"
+
+#: src/studio/trace_ui.rs
+msgid "Parts smaller than this are left out, as specks."
+msgstr "Bundan küçük parçalar leke sayılıp çıkarılır."
+
+#: src/studio/trace_ui.rs
+msgid "Couldn't remove the background: {error}"
+msgstr "Arka plan kaldırılamadı: {error}"
+
+#: src/studio/trace_ui.rs
+msgid "Downloading the model…"
+msgstr "Model indiriliyor…"
+
+#: src/studio/trace_ui.rs
+msgid "Finding the picture's subject…"
+msgstr "Resmin konusu bulunuyor…"
+
+#: src/studio/trace_ui.rs
+msgid "{licence} licence"
+msgstr "{licence} lisansı"
+
+#: src/studio/trace_ui.rs
+msgid "This needs the {model} model ({size} MB, {licence}), downloaded once. It runs on this computer: the picture isn't sent anywhere."
+msgstr "Bunun için {model} modeli ({size} MB, {licence}) bir kez indirilir. Bu bilgisayarda çalışır: resim hiçbir yere gönderilmez."
+
+#: src/studio/trace_ui.rs
+msgid "Download Model"
+msgstr "Modeli indir"
+
+#: src/studio/trace_ui.rs
+msgid "Method"
+msgstr "Yöntem"
+
+#: src/studio/trace_ui.rs
+msgid "{size} MB"
+msgstr "{size} MB"
+
+#: src/studio/trace_ui.rs
+msgid "Fastest"
+msgstr "En hızlı"
+
+#: src/studio/trace_ui.rs
+msgid "Rough"
+msgstr "Kaba"
+
+#: src/studio/trace_ui.rs
+msgid "Fast"
+msgstr "Hızlı"
+
+#: src/studio/trace_ui.rs
+msgid "Good"
+msgstr "İyi"
+
+#: src/studio/trace_ui.rs
+msgid "Medium"
+msgstr "Orta"
+
+#: src/studio/trace_ui.rs
+msgid "Sharp"
+msgstr "Keskin"
+
+#: src/studio/trace_ui.rs
+msgid "Slow"
+msgstr "Yavaş"
+
+#: src/studio/trace_ui.rs
+msgid "Sharpest"
+msgstr "En keskin"
+
+#: src/studio/trace_ui.rs
+msgid "Tiny and fast; rougher edges."
+msgstr "Küçücük ve hızlı; kenarlar daha kaba."
+
+#: src/studio/trace_ui.rs
+msgid "The full U²-Net: smoother edges than U²-Netp."
+msgstr "Tam U²-Net: U²-Netp'den daha düzgün kenarlar."
+
+#: src/studio/trace_ui.rs
+msgid "Sharper edges than U²-Net; slower."
+msgstr "U²-Net'ten daha keskin kenarlar; daha yavaş."
+
+#: src/studio/trace_ui.rs
+msgid "The sharpest edges and fine detail; the slowest."
+msgstr "En keskin kenarlar ve ince ayrıntı; en yavaşı."
+
+#: src/studio/trace_ui.rs
+msgid "there's no settings folder to keep the model in"
+msgstr "modeli tutacak bir ayarlar klasörü yok"
+
+#: src/studio/trace_ui.rs
+msgid "the download was {got} bytes, not the model's {want}"
+msgstr "indirilen dosya {got} bayttı, modelin {want} baytı değil"
+
+#: src/studio/trace_ui.rs
+msgid "Sew as"
+msgstr "Şöyle işle"
+
+#: src/studio/trace_ui.rs
+msgid "Advanced"
+msgstr "Gelişmiş"
+
+#: src/studio/trace_ui.rs
+msgid "Blur"
+msgstr "Bulanıklık"
+
+#: src/studio/trace_ui.rs
+msgid "How much the picture is blurred first: less finds finer lines. (Pixels in a picture 600 pixels across.)"
+msgstr "Resmin önce ne kadar bulanıklaştırıldığı: az olması daha ince çizgiler bulur. (600 piksel genişliğindeki bir resimde piksel.)"
+
+#: src/studio/trace_ui.rs
+msgid "Blur ratio"
+msgstr "Bulanıklık oranı"
+
+#: src/studio/trace_ui.rs
+msgid "How many times as much the second blur is: more makes wider lines."
+msgstr "İkinci bulanıklığın kaç kat fazla olduğu: fazlası daha geniş çizgiler verir."
+
+#: src/studio/trace_ui.rs
+msgid "Threshold"
+msgstr "Eşik"
+
+#: src/studio/trace_ui.rs
+msgid "How much darker an edge's side must be to be drawn: less draws fainter edges."
+msgstr "Bir kenarın tarafının çizilmesi için ne kadar koyu olması gerektiği: az olması daha soluk kenarları çizer."
+
+#: src/studio/trace_ui.rs
+msgid "How dark a part must come out to be drawn: less fills in more."
+msgstr "Bir kısmın çizilmesi için ne kadar koyu çıkması gerektiği: az olması daha çok doldurur."
+
+#: src/studio/trace_ui.rs
+msgid "How strong an edge must be to start a line: less draws fainter edges."
+msgstr "Bir kenarın çizgi başlatması için ne kadar güçlü olması gerektiği: az olması daha soluk kenarları çizer."
+
+#: src/studio/trace_ui.rs
+msgid "Sharpness"
+msgstr "Keskinlik"
+
+#: src/studio/trace_ui.rs
+msgid "How much the edges are sharpened: more makes bolder lines."
+msgstr "Kenarların ne kadar keskinleştirildiği: fazlası daha kalın çizgiler verir."
+
+#: src/studio/trace_ui.rs
+msgid "Weak edges"
+msgstr "Zayıf kenarlar"
+
+#: src/studio/trace_ui.rs
+msgid "How strong, as a share of Threshold, an edge must be to carry on a line: less joins up more."
+msgstr "Bir kenarın, Eşiğin payı olarak, bir çizgiyi sürdürmesi için ne kadar güçlü olması gerektiği: az olması daha çok birleştirir."
+
+#: src/studio/trace_ui.rs
+msgid "The picture as a line drawing: lines where its light and dark change, sewn as a running stitch or a satin."
+msgstr "Resim çizgi çizimi olarak: açık ve koyunun değiştiği yerlerde çizgiler, düz dikiş ya da saten olarak işlenir."
+
+#: src/studio/trace_ui.rs
+msgid "Back to what Detail sets"
+msgstr "Ayrıntının belirlediğine dön"
+
+#: src/studio/trace_ui.rs
 msgid "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."
 msgstr "Fotoğraf boyunca sıralar halinde tek iplik: koyu yerlerde geniş, açık yerlerde tek çizgi. Boyutunu veya bu ayarları Dikiş panelinde değiştirin, yeniden işlenir."
 
@@ -10500,16 +10728,28 @@ msgid "Trace Image"
 msgstr "Görselin İzini Çıkar"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "Dikilmiş"
+msgid "Prepared"
+msgstr "Hazırlanmış"
 
 #: src/studio/trace_ui.rs
-msgid "Traced"
-msgstr "İzi çıkarıldı"
+msgid "Output"
+msgstr "Çıktı"
+
+#: src/studio/trace_ui.rs
+msgid "Removing the background…"
+msgstr "Arka plan kaldırılıyor…"
 
 #: src/studio/trace_ui.rs
 msgid "Tracing…"
 msgstr "İzi çıkarılıyor…"
+
+#: src/studio/trace_ui.rs
+msgid "Drag a box over the part of the picture to keep."
+msgstr "Tutmak istediğiniz bölümün üzerine bir kutu sürükleyin."
+
+#: src/studio/trace_ui.rs
+msgid "Drag the box or its handles; outside it, a new box. Done when it's right."
+msgstr "Kutuyu ya da tutamaçlarını sürükleyin; dışında yeni bir kutu. Doğru olunca \"Bitti\"."
 
 #: src/studio/trace_ui.rs
 msgid "{n} shape"
@@ -10528,12 +10768,32 @@ msgid "+{n}"
 msgstr "+{n}"
 
 #: src/studio/trace_ui.rs
+msgid "Adjust Picture"
+msgstr "Resmi ayarla"
+
+#: src/studio/trace_ui.rs
+msgid "Trace"
+msgstr "İzini çıkar"
+
+#: src/studio/trace_ui.rs
+msgid "Output type"
+msgstr "Çıktı"
+
+#: src/studio/trace_ui.rs
 msgid "Photo"
 msgstr "Fotoğraf"
 
 #: src/studio/trace_ui.rs
+msgid "Line Drawing"
+msgstr "Çizgi çizim"
+
+#: src/studio/trace_ui.rs
 msgid "Colors"
 msgstr "Renkler"
+
+#: src/studio/trace_ui.rs
+msgid "How closely the outlines follow the picture's edges: more keeps its small corners and curves, and makes more points to sew."
+msgstr "Dış hatların resmin kenarlarını ne kadar yakından izlediği: daha fazlası küçük köşeleri ve kıvrımları korur, işlenecek daha çok nokta oluşturur."
 
 #: src/studio/trace_ui.rs
 msgid "Ignore specks"
@@ -11082,10 +11342,6 @@ msgstr "Dikilmez."
 #: src/studio/widgets.rs
 msgid "Saturation and brightness"
 msgstr "Doygunluk ve parlaklık"
-
-#: src/studio/widgets.rs
-msgid "Hue"
-msgstr "Ton"
 
 #: src/studio/wlan.rs
 msgid "Instructions"

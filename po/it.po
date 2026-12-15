@@ -203,11 +203,11 @@ msgstr "Tipo di punto"
 msgid "Fill"
 msgstr "Riempimento"
 
-#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/trace_ui.rs src/studio/widgets.rs
 msgid "Satin"
 msgstr "Piatto"
 
-#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/trace_ui.rs src/studio/widgets.rs
 msgid "Run"
 msgstr "Filza"
 
@@ -411,7 +411,7 @@ msgstr "Rifila"
 msgid "Merge"
 msgstr "Fondi"
 
-#: src/document/pathfinder.rs src/studio/commands.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/trace_ui.rs
 msgid "Crop"
 msgstr "Ritaglia"
 
@@ -4679,7 +4679,7 @@ msgstr "Un'altra disposizione casuale"
 msgid "Drag the corners."
 msgstr "Trascina gli angoli."
 
-#: src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs src/studio/trace_ui.rs
 msgid "Reset"
 msgstr "Ripristina"
 
@@ -6191,7 +6191,7 @@ msgstr "Impossibile scaricare {font}"
 msgid "This lettering is set in {font}, which ZigZag couldn't download ({why}). It's shown, and would sew, in a stand-in font until {font} is here."
 msgstr "Queste scritte usano {font}, che ZigZag non è riuscito a scaricare ({why}). Vengono mostrate, e verrebbero ricamate, in un font sostitutivo finché {font} non è qui."
 
-#: src/studio/fonts.rs src/studio/sew.rs src/studio/update.rs
+#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui.rs src/studio/update.rs
 msgid "Try Again"
 msgstr "Riprova"
 
@@ -7600,7 +7600,7 @@ msgstr "Una scheda di produzione (HTML) accanto a ogni file, con il nome come ti
 msgid "Folder"
 msgstr "Cartella"
 
-#: src/studio/personalise.rs src/studio/settings.rs
+#: src/studio/personalise.rs src/studio/settings.rs src/studio/trace_ui.rs
 msgid "Choose…"
 msgstr "Scegli…"
 
@@ -8080,7 +8080,7 @@ msgstr "Nome macchina"
 msgid "Rename {name}"
 msgstr "Rinomina {name}"
 
-#: src/studio/settings.rs src/studio/sew.rs src/studio/stitch_edit.rs
+#: src/studio/settings.rs src/studio/sew.rs src/studio/stitch_edit.rs src/studio/trace_ui.rs
 msgid "Done"
 msgstr "Fine"
 
@@ -9734,7 +9734,7 @@ msgstr "Lunghezza punto"
 msgid "Pull compensation"
 msgstr "Compensazione trazione"
 
-#: src/studio/swatches.rs
+#: src/studio/swatches.rs src/studio/trace_ui.rs
 msgid "Satin width"
 msgstr "Larghezza punto piatto"
 
@@ -10476,6 +10476,234 @@ msgstr[0] "{n} oggetto adattato a {name}."
 msgstr[1] "{n} oggetti adattati a {name}."
 
 #: src/studio/trace_ui.rs
+msgid "Sketch - (DoG)"
+msgstr "Schizzo - (DoG)"
+
+#: src/studio/trace_ui.rs
+msgid "Ink - (XDoG)"
+msgstr "Inchiostro - (XDoG)"
+
+#: src/studio/trace_ui.rs
+msgid "Outlines - (Canny)"
+msgstr "Contorni - (Canny)"
+
+#: src/studio/trace_ui.rs
+msgid "Soft lines along light and dark, like a pencil sketch."
+msgstr "Linee morbide lungo luci e ombre, come uno schizzo a matita."
+
+#: src/studio/trace_ui.rs
+msgid "Bold lines, with the darkest parts filled in, like an ink drawing."
+msgstr "Linee decise, con le parti più scure riempite, come un disegno a inchiostro."
+
+#: src/studio/trace_ui.rs
+msgid "One clean line along each edge, with few specks. Suits a running stitch."
+msgstr "Una linea pulita lungo ogni bordo, con pochi puntini. Adatta al punto dritto."
+
+#: src/studio/trace_ui.rs
+msgid "Back to the default"
+msgstr "Torna al valore predefinito"
+
+#: src/studio/trace_ui.rs src/studio/widgets.rs
+msgid "Hue"
+msgstr "Tonalità"
+
+#: src/studio/trace_ui.rs
+msgid "Saturation"
+msgstr "Saturazione"
+
+#: src/studio/trace_ui.rs
+msgid "Brightness"
+msgstr "Luminosità"
+
+#: src/studio/trace_ui.rs
+msgid "Remove Background"
+msgstr "Rimuovi sfondo"
+
+#: src/studio/trace_ui.rs
+msgid "Strength"
+msgstr "Intensità"
+
+#: src/studio/trace_ui.rs
+msgid "How sure the model must be that a part of the picture is its subject: lower keeps faint lines, higher leaves out more of the background."
+msgstr "Quanto deve essere sicuro il modello che una parte dell'immagine sia il soggetto: più basso mantiene le linee tenui, più alto toglie più sfondo."
+
+#: src/studio/trace_ui.rs
+msgid "Fill gaps"
+msgstr "Riempi vuoti"
+
+#: src/studio/trace_ui.rs
+msgid "Fills gaps and notches in the subject's outline up to this size (0: off, usually best)."
+msgstr "Riempie vuoti e tacche nel contorno del soggetto fino a questa misura (0: spento, di solito il meglio)."
+
+#: src/studio/trace_ui.rs
+msgid "Keep detached parts"
+msgstr "Tieni le parti staccate"
+
+#: src/studio/trace_ui.rs
+msgid "Keep parts of the subject apart from the rest (a ball, a word), not only its largest part."
+msgstr "Tieni le parti del soggetto separate dal resto (una palla, una parola), non solo la più grande."
+
+#: src/studio/trace_ui.rs
+msgid "Smallest part"
+msgstr "Parte minima"
+
+#: src/studio/trace_ui.rs
+msgid "Parts smaller than this are left out, as specks."
+msgstr "Le parti più piccole vengono tolte, come puntini."
+
+#: src/studio/trace_ui.rs
+msgid "Couldn't remove the background: {error}"
+msgstr "Impossibile rimuovere lo sfondo: {error}"
+
+#: src/studio/trace_ui.rs
+msgid "Downloading the model…"
+msgstr "Download del modello…"
+
+#: src/studio/trace_ui.rs
+msgid "Finding the picture's subject…"
+msgstr "Ricerca del soggetto dell'immagine…"
+
+#: src/studio/trace_ui.rs
+msgid "{licence} licence"
+msgstr "licenza {licence}"
+
+#: src/studio/trace_ui.rs
+msgid "This needs the {model} model ({size} MB, {licence}), downloaded once. It runs on this computer: the picture isn't sent anywhere."
+msgstr "Serve il modello {model} ({size} MB, {licence}), scaricato una volta. Funziona su questo computer: l'immagine non viene inviata da nessuna parte."
+
+#: src/studio/trace_ui.rs
+msgid "Download Model"
+msgstr "Scarica modello"
+
+#: src/studio/trace_ui.rs
+msgid "Method"
+msgstr "Metodo"
+
+#: src/studio/trace_ui.rs
+msgid "{size} MB"
+msgstr "{size} MB"
+
+#: src/studio/trace_ui.rs
+msgid "Fastest"
+msgstr "Il più veloce"
+
+#: src/studio/trace_ui.rs
+msgid "Rough"
+msgstr "Grezzo"
+
+#: src/studio/trace_ui.rs
+msgid "Fast"
+msgstr "Veloce"
+
+#: src/studio/trace_ui.rs
+msgid "Good"
+msgstr "Buono"
+
+#: src/studio/trace_ui.rs
+msgid "Medium"
+msgstr "Medio"
+
+#: src/studio/trace_ui.rs
+msgid "Sharp"
+msgstr "Nitido"
+
+#: src/studio/trace_ui.rs
+msgid "Slow"
+msgstr "Lento"
+
+#: src/studio/trace_ui.rs
+msgid "Sharpest"
+msgstr "Il più nitido"
+
+#: src/studio/trace_ui.rs
+msgid "Tiny and fast; rougher edges."
+msgstr "Minuscolo e veloce; bordi più grezzi."
+
+#: src/studio/trace_ui.rs
+msgid "The full U²-Net: smoother edges than U²-Netp."
+msgstr "L'U²-Net completo: bordi più lisci di U²-Netp."
+
+#: src/studio/trace_ui.rs
+msgid "Sharper edges than U²-Net; slower."
+msgstr "Bordi più netti di U²-Net; più lento."
+
+#: src/studio/trace_ui.rs
+msgid "The sharpest edges and fine detail; the slowest."
+msgstr "I bordi più netti e i dettagli fini; il più lento."
+
+#: src/studio/trace_ui.rs
+msgid "there's no settings folder to keep the model in"
+msgstr "non c'è una cartella delle impostazioni in cui tenere il modello"
+
+#: src/studio/trace_ui.rs
+msgid "the download was {got} bytes, not the model's {want}"
+msgstr "il download era di {got} byte, non i {want} del modello"
+
+#: src/studio/trace_ui.rs
+msgid "Sew as"
+msgstr "Ricama come"
+
+#: src/studio/trace_ui.rs
+msgid "Advanced"
+msgstr "Avanzate"
+
+#: src/studio/trace_ui.rs
+msgid "Blur"
+msgstr "Sfocatura"
+
+#: src/studio/trace_ui.rs
+msgid "How much the picture is blurred first: less finds finer lines. (Pixels in a picture 600 pixels across.)"
+msgstr "Quanto viene prima sfocata l'immagine: meno trova linee più sottili. (Pixel in un'immagine larga 600 pixel.)"
+
+#: src/studio/trace_ui.rs
+msgid "Blur ratio"
+msgstr "Rapporto di sfocatura"
+
+#: src/studio/trace_ui.rs
+msgid "How many times as much the second blur is: more makes wider lines."
+msgstr "Quante volte più forte è la seconda sfocatura: più dà linee più larghe."
+
+#: src/studio/trace_ui.rs
+msgid "Threshold"
+msgstr "Soglia"
+
+#: src/studio/trace_ui.rs
+msgid "How much darker an edge's side must be to be drawn: less draws fainter edges."
+msgstr "Quanto più scuro deve essere il lato di un bordo per essere disegnato: meno disegna bordi più tenui."
+
+#: src/studio/trace_ui.rs
+msgid "How dark a part must come out to be drawn: less fills in more."
+msgstr "Quanto scura deve risultare una parte per essere disegnata: meno riempie di più."
+
+#: src/studio/trace_ui.rs
+msgid "How strong an edge must be to start a line: less draws fainter edges."
+msgstr "Quanto forte deve essere un bordo per iniziare una linea: meno disegna bordi più tenui."
+
+#: src/studio/trace_ui.rs
+msgid "Sharpness"
+msgstr "Nitidezza"
+
+#: src/studio/trace_ui.rs
+msgid "How much the edges are sharpened: more makes bolder lines."
+msgstr "Quanto vengono accentuati i bordi: più dà linee più decise."
+
+#: src/studio/trace_ui.rs
+msgid "Weak edges"
+msgstr "Bordi deboli"
+
+#: src/studio/trace_ui.rs
+msgid "How strong, as a share of Threshold, an edge must be to carry on a line: less joins up more."
+msgstr "Quanto forte deve essere un bordo, come parte della Soglia, per continuare una linea: meno ne unisce di più."
+
+#: src/studio/trace_ui.rs
+msgid "The picture as a line drawing: lines where its light and dark change, sewn as a running stitch or a satin."
+msgstr "L'immagine come disegno a linee: linee dove cambiano chiari e scuri, ricamate a punto dritto o a punto raso."
+
+#: src/studio/trace_ui.rs
+msgid "Back to what Detail sets"
+msgstr "Torna al valore di Dettaglio"
+
+#: src/studio/trace_ui.rs
 msgid "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."
 msgstr "Un solo filo in file attraverso la foto: largo dove è scura, una linea sola dove è chiara. Ridimensionala o cambia queste impostazioni nel pannello Punto, e viene ricamata di nuovo."
 
@@ -10500,16 +10728,28 @@ msgid "Trace Image"
 msgstr "Ricalca immagine"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "Ricamato"
+msgid "Prepared"
+msgstr "Preparato"
 
 #: src/studio/trace_ui.rs
-msgid "Traced"
-msgstr "Ricalcato"
+msgid "Output"
+msgstr "Risultato"
+
+#: src/studio/trace_ui.rs
+msgid "Removing the background…"
+msgstr "Rimozione dello sfondo…"
 
 #: src/studio/trace_ui.rs
 msgid "Tracing…"
 msgstr "Ricalco…"
+
+#: src/studio/trace_ui.rs
+msgid "Drag a box over the part of the picture to keep."
+msgstr "Trascina un riquadro sulla parte dell'immagine da tenere."
+
+#: src/studio/trace_ui.rs
+msgid "Drag the box or its handles; outside it, a new box. Done when it's right."
+msgstr "Trascina il riquadro o le sue maniglie; fuori, un riquadro nuovo. «Fine» quando va bene."
 
 #: src/studio/trace_ui.rs
 msgid "{n} shape"
@@ -10528,12 +10768,32 @@ msgid "+{n}"
 msgstr "+{n}"
 
 #: src/studio/trace_ui.rs
+msgid "Adjust Picture"
+msgstr "Regola immagine"
+
+#: src/studio/trace_ui.rs
+msgid "Trace"
+msgstr "Ricalca"
+
+#: src/studio/trace_ui.rs
+msgid "Output type"
+msgstr "Risultato"
+
+#: src/studio/trace_ui.rs
 msgid "Photo"
 msgstr "Foto"
 
 #: src/studio/trace_ui.rs
+msgid "Line Drawing"
+msgstr "Disegno a linee"
+
+#: src/studio/trace_ui.rs
 msgid "Colors"
 msgstr "Colori"
+
+#: src/studio/trace_ui.rs
+msgid "How closely the outlines follow the picture's edges: more keeps its small corners and curves, and makes more points to sew."
+msgstr "Quanto i contorni seguono i bordi dell'immagine: di più conserva i piccoli angoli e le curve, e dà più punti da ricamare."
 
 #: src/studio/trace_ui.rs
 msgid "Ignore specks"
@@ -11082,10 +11342,6 @@ msgstr "Non ricamato."
 #: src/studio/widgets.rs
 msgid "Saturation and brightness"
 msgstr "Saturazione e luminosità"
-
-#: src/studio/widgets.rs
-msgid "Hue"
-msgstr "Tonalità"
 
 #: src/studio/wlan.rs
 msgid "Instructions"

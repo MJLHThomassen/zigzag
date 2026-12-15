@@ -56,6 +56,10 @@ pub struct TraceOptions {
     /// Off: every piece its own object, in the tracer's order, as
     /// faithful as can be.
     pub sewing_order: bool,
+    /// Every line sewn this wide (mm), however wide it was traced: under
+    /// 1 mm it's a running stitch, from 1 mm a satin. None keeps each
+    /// line's own width.
+    pub line_mm: Option<f64>,
 }
 
 impl Default for TraceOptions {
@@ -73,6 +77,7 @@ impl Default for TraceOptions {
             palette_reach: 10.0,
             stacked: false,
             sewing_order: true,
+            line_mm: None,
         }
     }
 }
@@ -103,6 +108,568 @@ impl Image {
         let width = (hoop_mm.0 * 0.8).min(hoop_mm.1 * 0.8 / aspect).max(5.0);
         (width * 2.0).round() / 2.0
     }
+}
+
+/// What's done to a picture before it's traced: cut down to a part of
+/// it, and its colors turned, made more or less colorful, lighter or
+/// darker (Trace Image's Adjust Picture).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Adjust {
+    /// The part kept: left, top, right, bottom, as fractions of the
+    /// picture's width and height (0 to 1).
+    pub crop: [f32; 4],
+    /// Degrees round the color wheel, −180 to 180.
+    pub hue: f64,
+    /// −100 (grey) to 100 (twice as colorful).
+    pub saturation: f64,
+    /// −100 (black) to 100 (white).
+    pub brightness: f64,
+    /// Leave out what isn't its subject (see-through, on white), as the
+    /// mask given [`Image::adjusted_with`] says.
+    pub cut_out: bool,
+    /// How sure the model must be that a pixel is the subject, 0–254:
+    /// lower keeps faint lines, higher leaves out more of the background.
+    pub strength: f64,
+    /// Gaps and notches in the subject's outline up to this many pixels
+    /// are filled (none, at first: usually best); `None` scales it with the
+    /// picture ([`auto_fill_gaps`]).
+    pub fill_gaps: Option<f64>,
+    /// Keep parts of the subject apart from its largest (of
+    /// `min_area` pixels or more), not only its largest.
+    pub keep_all: bool,
+    /// With `keep_all`: smaller parts than this (pixels) are specks.
+    pub min_area: f64,
+}
+
+impl Default for Adjust {
+    fn default() -> Self {
+        Adjust {
+            crop: [0.0, 0.0, 1.0, 1.0],
+            hue: 0.0,
+            saturation: 0.0,
+            brightness: 0.0,
+            cut_out: false,
+            strength: 40.0,
+            fill_gaps: Some(0.0),
+            keep_all: false,
+            min_area: 1000.0,
+        }
+    }
+}
+
+/// How far gaps in the subject's outline are filled for a picture `w` ×
+/// `h` when nobody says: 9 pixels for one 1400 pixels long.
+pub fn auto_fill_gaps(w: u32, h: u32) -> f64 {
+    (9.0 * f64::from(w.max(h)) / 1400.0).round().max(1.0)
+}
+
+/// The model's `raw` mask (`w` × `h`, 0–255 a pixel) made clean, as `a`
+/// says: what's surer than its strength, its gaps filled and its holes,
+/// and only its largest part (or its parts not specks). 0 or 255 a pixel.
+pub fn clean_mask(raw: &[u8], w: u32, h: u32, a: &Adjust) -> Vec<u8> {
+    let (w, h) = (w as usize, h as usize);
+    let r = a.fill_gaps.unwrap_or_else(|| auto_fill_gaps(w as u32, h as u32)).clamp(0.0, 1000.0).round() as usize;
+    // (Room round it, so the filling and the flood behave at its edges.)
+    let pad = r + 2;
+    let (pw, ph) = (w + 2 * pad, h + 2 * pad);
+    let mut m = vec![false; pw * ph];
+    let strength = a.strength.clamp(0.0, 254.0);
+    for y in 0..h {
+        for x in 0..w {
+            m[(y + pad) * pw + x + pad] = f64::from(raw[y * w + x]) > strength;
+        }
+    }
+    if r > 0 {
+        // Closed: grown by `r` then shrunk by it (a square each way).
+        m = square_pass(&m, pw, ph, r, true);
+        m = square_pass(&m, pw, ph, r, false);
+    }
+    // Holes filled: what isn't reached from the edge through what isn't it.
+    let mut outside = vec![false; pw * ph];
+    let mut todo = vec![0usize];
+    outside[0] = true;
+    while let Some(i) = todo.pop() {
+        let (x, y) = (i % pw, i / pw);
+        for (nx, ny) in [(x.wrapping_sub(1), y), (x + 1, y), (x, y.wrapping_sub(1)), (x, y + 1)] {
+            if nx < pw && ny < ph {
+                let j = ny * pw + nx;
+                if !m[j] && !outside[j] {
+                    outside[j] = true;
+                    todo.push(j);
+                }
+            }
+        }
+    }
+    for (v, o) in m.iter_mut().zip(&outside) {
+        *v = !o;
+    }
+    // Its parts (touching at a corner is touching).
+    let mut part = vec![0u32; pw * ph];
+    let mut sizes = vec![0usize];
+    for start in 0..pw * ph {
+        if !m[start] || part[start] != 0 {
+            continue;
+        }
+        let id = sizes.len() as u32;
+        let mut n = 0;
+        part[start] = id;
+        todo.push(start);
+        while let Some(i) = todo.pop() {
+            n += 1;
+            let (x, y) = ((i % pw) as isize, (i / pw) as isize);
+            for dy in -1..=1 {
+                for dx in -1..=1 {
+                    let (nx, ny) = (x + dx, y + dy);
+                    if nx < 0 || ny < 0 || nx >= pw as isize || ny >= ph as isize {
+                        continue;
+                    }
+                    let j = ny as usize * pw + nx as usize;
+                    if m[j] && part[j] == 0 {
+                        part[j] = id;
+                        todo.push(j);
+                    }
+                }
+            }
+        }
+        sizes.push(n);
+    }
+    let largest = (1..sizes.len()).max_by_key(|&k| sizes[k]).unwrap_or(0);
+    let keep = |id: u32| {
+        id != 0
+            && if a.keep_all {
+                sizes[id as usize] as f64 >= a.min_area || id as usize == largest
+            } else {
+                id as usize == largest
+            }
+    };
+    let mut out = Vec::with_capacity(w * h);
+    for y in 0..h {
+        for x in 0..w {
+            out.push(if keep(part[(y + pad) * pw + x + pad]) { 255 } else { 0 });
+        }
+    }
+    out
+}
+
+/// `m` (`w` × `h`) grown (`grow`) or shrunk by a square `r` each way: a
+/// pass along the rows and one down the columns, each a running count.
+fn square_pass(m: &[bool], w: usize, h: usize, r: usize, grow: bool) -> Vec<bool> {
+    let line = |src: &[bool], dst: &mut [bool], n: usize, lines: usize, at: &dyn Fn(usize, usize) -> usize| {
+        for l in 0..lines {
+            // How many of the window are set, the window `i - r ..= i + r`
+            // (what's past the ends counting as unset).
+            let mut count = (0..=r.min(n - 1)).filter(|&i| src[at(l, i)]).count();
+            for i in 0..n {
+                let full = 2 * r + 1;
+                dst[at(l, i)] = if grow { count > 0 } else { count == full };
+                if i + r + 1 < n && src[at(l, i + r + 1)] {
+                    count += 1;
+                }
+                if i >= r && src[at(l, i - r)] {
+                    count -= 1;
+                }
+            }
+        }
+    };
+    let mut a = vec![false; m.len()];
+    line(m, &mut a, w, h, &|l, i| l * w + i);
+    let mut b = vec![false; m.len()];
+    line(&a, &mut b, h, w, &|l, i| i * w + l);
+    b
+}
+
+impl Adjust {
+    /// Nothing's changed: the picture's traced as it is.
+    pub fn is_none(&self) -> bool {
+        *self == Adjust::default()
+    }
+}
+
+/// An RGB color's hue (0–1), saturation and lightness.
+fn hsl(c: [u8; 3]) -> (f64, f64, f64) {
+    let [r, g, b] = c.map(|v| f64::from(v) / 255.0);
+    let (max, min) = (r.max(g).max(b), r.min(g).min(b));
+    let l = (max + min) / 2.0;
+    let d = max - min;
+    if d == 0.0 {
+        return (0.0, 0.0, l);
+    }
+    let s = d / (1.0 - (2.0 * l - 1.0).abs());
+    let h = if max == r {
+        ((g - b) / d).rem_euclid(6.0)
+    } else if max == g {
+        (b - r) / d + 2.0
+    } else {
+        (r - g) / d + 4.0
+    };
+    (h / 6.0, s, l)
+}
+
+/// [`hsl`] back to RGB.
+fn rgb(h: f64, s: f64, l: f64) -> [u8; 3] {
+    let c = (1.0 - (2.0 * l - 1.0).abs()) * s;
+    let h6 = h.rem_euclid(1.0) * 6.0;
+    let x = c * (1.0 - (h6.rem_euclid(2.0) - 1.0).abs());
+    let (r, g, b) = match h6 as u32 {
+        0 => (c, x, 0.0),
+        1 => (x, c, 0.0),
+        2 => (0.0, c, x),
+        3 => (0.0, x, c),
+        4 => (x, 0.0, c),
+        _ => (c, 0.0, x),
+    };
+    let m = l - c / 2.0;
+    [r, g, b].map(|v| ((v + m) * 255.0).round().clamp(0.0, 255.0) as u8)
+}
+
+/// One color, adjusted as `a` says.
+fn adjust_color(c: [u8; 3], a: &Adjust) -> [u8; 3] {
+    let c = if a.hue != 0.0 || a.saturation != 0.0 {
+        let (h, s, l) = hsl(c);
+        rgb(h + a.hue / 360.0, (s * (1.0 + a.saturation / 100.0)).clamp(0.0, 1.0), l)
+    } else {
+        c
+    };
+    // Lighter towards white, darker towards black.
+    let b = a.brightness.clamp(-100.0, 100.0) / 100.0;
+    c.map(|v| {
+        let v = f64::from(v);
+        let v = if b >= 0.0 { v + (255.0 - v) * b } else { v * (1.0 + b) };
+        v.round().clamp(0.0, 255.0) as u8
+    })
+}
+
+impl Image {
+    /// This picture, cropped and its colors changed as `a` says.
+    pub fn adjusted(&self, a: &Adjust) -> Image {
+        self.adjusted_with(a, None)
+    }
+
+    /// [`Image::adjusted`], and where `a` cuts it out, its background
+    /// left out as `mask` says: how much of each pixel is its subject, 0
+    /// to 255, row by row (see [`crate::matte`]), made clean as `a` says
+    /// ([`clean_mask`]). What's left out is see-through, and white (as a
+    /// white background is traced).
+    pub fn adjusted_with(&self, a: &Adjust, mask: Option<&[u8]>) -> Image {
+        let cut;
+        let img = match mask {
+            Some(m) if a.cut_out && m.len() * 4 == self.rgba().len() => {
+                let (w, h) = self.size();
+                let m = clean_mask(m, w, h, a);
+                let mut rgba = self.rgba().to_vec();
+                for (px, &k) in rgba.chunks_exact_mut(4).zip(&m) {
+                    let f = u16::from(k);
+                    for c in &mut px[..3] {
+                        *c = ((u16::from(*c) * f + 255 * (255 - f)) / 255) as u8;
+                    }
+                    px[3] = (u16::from(px[3]) * f / 255) as u8;
+                }
+                let (width, height) = self.size();
+                cut = Image { raster: Raster { width, height, rgba } };
+                &cut
+            }
+            _ => self,
+        };
+        img.crop_and_color(a)
+    }
+
+    fn crop_and_color(&self, a: &Adjust) -> Image {
+        let (w, h) = self.size();
+        let [l, t, r, b] = a.crop.map(|f| f.clamp(0.0, 1.0));
+        let x0 = ((l.min(r) * w as f32).floor() as u32).min(w - 1);
+        let y0 = ((t.min(b) * h as f32).floor() as u32).min(h - 1);
+        let x1 = ((l.max(r) * w as f32).ceil() as u32).clamp(x0 + 1, w);
+        let y1 = ((t.max(b) * h as f32).ceil() as u32).clamp(y0 + 1, h);
+        let colors = a.hue != 0.0 || a.saturation != 0.0 || a.brightness != 0.0;
+        let src = self.rgba();
+        let mut rgba = Vec::with_capacity(((x1 - x0) * (y1 - y0) * 4) as usize);
+        for y in y0..y1 {
+            let row = &src[((y * w + x0) * 4) as usize..((y * w + x1) * 4) as usize];
+            if !colors {
+                rgba.extend_from_slice(row);
+                continue;
+            }
+            for px in row.chunks_exact(4) {
+                let [r, g, b] = adjust_color([px[0], px[1], px[2]], a);
+                rgba.extend_from_slice(&[r, g, b, px[3]]);
+            }
+        }
+        Image { raster: Raster { width: x1 - x0, height: y1 - y0, rgba } }
+    }
+}
+
+/// How a line drawing finds its lines ([`sketch`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum LineMethod {
+    /// A difference of Gaussians: the picture blurred a little less what
+    /// it is blurred more, dark where an edge's dark side is. Soft lines,
+    /// as a pencil sketch.
+    Dog,
+    /// The same, its difference made sharper (Winnemöller's XDoG): bold
+    /// lines, and the darkest parts filled, as an ink drawing.
+    Xdog,
+    /// Canny's edges: one clean line along each edge, the strong ones and
+    /// the weaker ones joined to them, few specks.
+    Canny,
+}
+
+impl LineMethod {
+    pub const ALL: [LineMethod; 3] = [LineMethod::Dog, LineMethod::Xdog, LineMethod::Canny];
+}
+
+/// What [`sketch`] does: its method and that method's settings. Those it
+/// doesn't use are left alone. [`LineFinder::new`] sets them from one
+/// `detail`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LineFinder {
+    pub method: LineMethod,
+    /// How much the picture is blurred before its lines are looked for:
+    /// pixels in a picture 600 pixels across (as much more in a bigger
+    /// one), the less for finer lines.
+    pub blur: f64,
+    /// DoG, XDoG: how many times as much the second blur is.
+    pub ratio: f64,
+    /// DoG: how much darker (0–255) an edge's side must be to be drawn.
+    /// XDoG: how dark (0–100 %, of black) a part must come out to be drawn.
+    /// Canny: how strong (0–255, from one side to the other) an edge
+    /// must be to start a line.
+    pub threshold: f64,
+    /// XDoG: how much its edges are sharpened.
+    pub sharpness: f64,
+    /// Canny: how strong, as a percentage of `threshold`, an edge must be
+    /// to carry on a line.
+    pub low: f64,
+}
+
+impl LineFinder {
+    /// `method`'s settings for `detail`, 0–100, as
+    /// [`TraceOptions::detail`]: more finds finer edges, and more of them.
+    pub fn new(method: LineMethod, detail: f64) -> LineFinder {
+        let d = (if detail.is_finite() { detail.clamp(0.0, 100.0) } else { 60.0 }) / 100.0;
+        LineFinder {
+            method,
+            blur: 3.0 - 2.2 * d,
+            ratio: 1.6,
+            threshold: match method {
+                LineMethod::Dog => 7.0 - 5.0 * d,
+                LineMethod::Xdog => 45.0 + 10.0 * d,
+                LineMethod::Canny => 80.0 - 50.0 * d,
+            },
+            sharpness: 20.0,
+            low: 40.0,
+        }
+    }
+
+    /// Its blur in `img`'s own pixels.
+    fn sigma(&self, img: &Image) -> f32 {
+        let (w, h) = img.size();
+        let scale = (w.max(h) as f32 / 600.0).max(1.0);
+        (self.blur.clamp(0.3, 20.0) as f32) * scale
+    }
+
+    /// The widest line it draws in `img`, pixels.
+    fn widest(&self, img: &Image) -> f32 {
+        let s = self.sigma(img);
+        match self.method {
+            LineMethod::Dog | LineMethod::Xdog => 6.0 * self.ratio.clamp(1.05, 10.0) as f32 * s,
+            LineMethod::Canny => 2.0 * canny_half_width(img) as f32 + 3.0,
+        }
+    }
+}
+
+/// A picture as a line drawing: black lines on white where its light and
+/// dark change (its edges, and the lines drawn in it), the rest white,
+/// found as `f` says.
+pub fn sketch(img: &Image, f: &LineFinder) -> Image {
+    let (w, h) = img.size();
+    let (wu, hu) = (w as usize, h as usize);
+    // Its lightness, 0–255, on white where it's see-through.
+    let grey: Vec<f32> = img
+        .rgba()
+        .chunks_exact(4)
+        .map(|p| {
+            let a = f32::from(p[3]) / 255.0;
+            let l = 0.299 * f32::from(p[0]) + 0.587 * f32::from(p[1]) + 0.114 * f32::from(p[2]);
+            l * a + 255.0 * (1.0 - a)
+        })
+        .collect();
+    let sigma = f.sigma(img);
+    let ratio = f.ratio.clamp(1.05, 10.0) as f32;
+    let dark: Vec<bool> = match f.method {
+        LineMethod::Dog => {
+            let near = blur(&grey, wu, hu, sigma);
+            let far = blur(&grey, wu, hu, sigma * ratio);
+            let threshold = f.threshold.max(0.0) as f32;
+            near.iter().zip(&far).map(|(a, b)| a - b < -threshold).collect()
+        }
+        LineMethod::Xdog => {
+            let near = blur(&grey, wu, hu, sigma);
+            let far = blur(&grey, wu, hu, sigma * ratio);
+            let p = f.sharpness.max(0.0) as f32;
+            // (Dark where it comes out darker than the threshold, black 0.)
+            let cut = 255.0 * (1.0 - f.threshold.clamp(0.0, 100.0) as f32 / 100.0);
+            near.iter().zip(&far).map(|(a, b)| (1.0 + p) * a - p * b < cut).collect()
+        }
+        LineMethod::Canny => canny(&blur(&grey, wu, hu, sigma), wu, hu, sigma, f, canny_half_width(img)),
+    };
+    let mut rgba = Vec::with_capacity(wu * hu * 4);
+    for d in dark {
+        let v = if d { 0 } else { 255 };
+        rgba.extend_from_slice(&[v, v, v, 255]);
+    }
+    Image { raster: Raster { width: w, height: h, rgba } }
+}
+
+/// How far (pixels) each side of an edge Canny's line is drawn in `img`:
+/// a line's as thick in a big picture as in a small one.
+fn canny_half_width(img: &Image) -> usize {
+    let (w, h) = img.size();
+    ((w.max(h) as f32 / 600.0).round() as usize).max(1)
+}
+
+/// Canny's edges of `v` (`w` × `h`, blurred `sigma`): the strength of its change
+/// (Sobel), kept only where it's strongest across the edge, then those
+/// over `f.threshold`, and those over `f.low` % of it joined to them;
+/// drawn `half` pixels each side.
+fn canny(v: &[f32], w: usize, h: usize, sigma: f32, f: &LineFinder, half: usize) -> Vec<bool> {
+    let n = w * h;
+    let mut out = vec![false; n];
+    if w < 3 || h < 3 {
+        return out;
+    }
+    let at = |x: usize, y: usize| v[y * w + x];
+    let mut mag = vec![0f32; n];
+    let mut dir = vec![0u8; n];
+    for y in 1..h - 1 {
+        for x in 1..w - 1 {
+            let gx = (at(x + 1, y - 1) + 2.0 * at(x + 1, y) + at(x + 1, y + 1))
+                - (at(x - 1, y - 1) + 2.0 * at(x - 1, y) + at(x - 1, y + 1));
+            let gy = (at(x - 1, y + 1) + 2.0 * at(x, y + 1) + at(x + 1, y + 1))
+                - (at(x - 1, y - 1) + 2.0 * at(x, y - 1) + at(x + 1, y - 1));
+            // (A quarter, the change a pixel; times as much as blurring
+            // `sigma` takes off a step's: a step of 255 is 255, however
+            // much it's blurred.)
+            mag[y * w + x] = (gx * gx + gy * gy).sqrt() / 4.0 * sigma * (2.0 * std::f32::consts::PI).sqrt();
+            // The edge's direction across, in four: 0°, 45°, 90°, 135°.
+            let a = gy.atan2(gx).to_degrees().rem_euclid(180.0);
+            dir[y * w + x] = (((a + 22.5) / 45.0) as u8) % 4;
+        }
+    }
+    let high = f.threshold.max(0.0) as f32;
+    let low = high * (f.low.clamp(0.0, 100.0) as f32 / 100.0);
+    // 0 none, 1 weak, 2 strong.
+    let mut kind = vec![0u8; n];
+    for y in 1..h - 1 {
+        for x in 1..w - 1 {
+            let i = y * w + x;
+            let m = mag[i];
+            if m < low {
+                continue;
+            }
+            let (a, b) = match dir[i] {
+                0 => (i - 1, i + 1),
+                1 => (i - w - 1, i + w + 1),
+                2 => (i - w, i + w),
+                _ => (i - w + 1, i + w - 1),
+            };
+            if m >= mag[a] && m >= mag[b] {
+                kind[i] = if m >= high { 2 } else { 1 };
+            }
+        }
+    }
+    // The strong, and the weak that touch them.
+    let mut line = vec![false; n];
+    let mut todo: Vec<usize> = (0..n).filter(|&i| kind[i] == 2).collect();
+    for &i in &todo {
+        line[i] = true;
+    }
+    while let Some(i) = todo.pop() {
+        let (x, y) = (i % w, i / w);
+        for ny in y.saturating_sub(1)..=(y + 1).min(h - 1) {
+            for nx in x.saturating_sub(1)..=(x + 1).min(w - 1) {
+                let j = ny * w + nx;
+                if kind[j] == 1 && !line[j] {
+                    line[j] = true;
+                    todo.push(j);
+                }
+            }
+        }
+    }
+    // Drawn thicker, `half` each side.
+    for y in 0..h {
+        for x in 0..w {
+            if line[y * w + x] {
+                for ny in y.saturating_sub(half)..=(y + half).min(h - 1) {
+                    for nx in x.saturating_sub(half)..=(x + half).min(w - 1) {
+                        out[ny * w + nx] = true;
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// `v` (`w` × `h`) blurred by a Gaussian of `sigma` pixels, each way in
+/// turn. (Any `sigma`, not only whole pixels: a line drawing changes
+/// smoothly as its blur does.)
+fn blur(v: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
+    let r = (3.0 * sigma).ceil().max(1.0) as isize;
+    let kernel: Vec<f32> = (-r..=r).map(|i| (-(i * i) as f32 / (2.0 * sigma * sigma)).exp()).collect();
+    let sum: f32 = kernel.iter().sum();
+    let kernel: Vec<f32> = kernel.iter().map(|k| k / sum).collect();
+    let mut a = vec![0.0; v.len()];
+    let mut b = vec![0.0; v.len()];
+    gauss_pass(v, &mut a, w, h, &kernel, true);
+    gauss_pass(&a, &mut b, w, h, &kernel, false);
+    b
+}
+
+/// One pass of `kernel`, along rows or down columns, edges held.
+fn gauss_pass(src: &[f32], dst: &mut [f32], w: usize, h: usize, kernel: &[f32], rows: bool) {
+    let r = (kernel.len() / 2) as isize;
+    let (n, lines) = if rows { (w, h) } else { (h, w) };
+    let at = |line: usize, i: usize| if rows { line * w + i } else { i * w + line };
+    let mut buf = vec![0.0f32; n];
+    for line in 0..lines {
+        for (i, b) in buf.iter_mut().enumerate() {
+            *b = src[at(line, i)];
+        }
+        for i in 0..n {
+            let mut s = 0.0;
+            for (k, &kv) in kernel.iter().enumerate() {
+                let j = (i as isize + k as isize - r).clamp(0, n as isize - 1) as usize;
+                s += buf[j] * kv;
+            }
+            dst[at(line, i)] = s;
+        }
+    }
+}
+
+/// A picture traced as a line drawing ([`sketch`], as `f` says): its
+/// lines sewn as lines, `o.line_mm` wide (a running stitch, or a satin),
+/// in one thread.
+pub fn line_drawing(img: &Image, o: &TraceOptions, f: &LineFinder) -> Result<Traced> {
+    line_drawing_of(&sketch(img, f), o, f)
+}
+
+/// [`line_drawing`] of lines already found: `drawn`, the [`sketch`] of a
+/// picture as `f` says.
+pub fn line_drawing_of(drawn: &Image, o: &TraceOptions, f: &LineFinder) -> Result<Traced> {
+    let img = drawn;
+    // (Any line the sketch draws is narrower than this: lines, all of
+    // them, not thin areas.)
+    let mm_per_px = o.width_mm / f64::from(img.size().0.max(1));
+    let widest = f64::from(f.widest(img)) * mm_per_px;
+    let o = TraceOptions {
+        colors: 2,
+        remove_background: true,
+        lines: true,
+        line_width_mm: widest,
+        stacked: false,
+        ..o.clone()
+    };
+    trace(drawn, &o)
 }
 
 /// A picture on white cut down to its subject, with a margin of a
@@ -296,6 +863,7 @@ pub fn trace(img: &Image, o: &TraceOptions) -> Result<Traced> {
         method == "flat logo",
         o.sewing_order,
         o.speckle_mm.max(0.0),
+        o.line_mm,
         method,
     ))
 }
@@ -997,6 +1565,7 @@ fn to_svg(
     layered: bool,
     sewing_order: bool,
     speckle_mm: f64,
+    line_mm: Option<f64>,
     method: &'static str,
 ) -> Traced {
     use std::collections::HashMap;
@@ -1126,6 +1695,7 @@ fn to_svg(
         match p.stroke {
             Some((sw, square)) => {
                 lines += 1;
+                let sw = line_mm.map_or(sw, |w| w / mm);
                 let cap = if square { "square" } else { "round" };
                 let _ = write!(svg, "  <path id=\"trace_line_{k}\" d=\"");
                 write_svg_d(&mut svg, &p.path);
@@ -1492,4 +2062,196 @@ mod tests {
     fn garbage_is_an_error() {
         assert!(trace_bytes(b"not an image", &TraceOptions::default()).is_err());
     }
+
+    #[test]
+    fn a_picture_is_cropped_and_its_colors_adjusted() {
+        // Red on the left half, blue on the right, 10 × 4.
+        let mut rgba = Vec::new();
+        for _y in 0..4 {
+            for x in 0..10 {
+                rgba.extend_from_slice(if x < 5 { &[255, 0, 0, 255] } else { &[0, 0, 255, 128] });
+            }
+        }
+        let img = Image { raster: Raster { width: 10, height: 4, rgba } };
+        let px = |i: &Image, x: u32, y: u32| {
+            let k = ((y * i.size().0 + x) * 4) as usize;
+            [i.rgba()[k], i.rgba()[k + 1], i.rgba()[k + 2], i.rgba()[k + 3]]
+        };
+        // Nothing changed: the same picture.
+        let same = img.adjusted(&Adjust::default());
+        assert_eq!(same.size(), (10, 4));
+        assert_eq!(same.rgba(), img.rgba());
+        // The right half kept, and the top half of that.
+        let crop = Adjust { crop: [0.5, 0.0, 1.0, 0.5], ..Adjust::default() };
+        let right = img.adjusted(&crop);
+        assert_eq!(right.size(), (5, 2));
+        assert_eq!(px(&right, 0, 0), [0, 0, 255, 128], "its see-through is kept");
+        // Drawn from the other corner, the same part.
+        let back = Adjust { crop: [1.0, 0.5, 0.5, 0.0], ..Adjust::default() };
+        assert_eq!(img.adjusted(&back).size(), (5, 2));
+        // A sliver is a pixel at least.
+        let thin = Adjust { crop: [0.3, 0.3, 0.3, 0.3], ..Adjust::default() };
+        assert_eq!(img.adjusted(&thin).size(), (1, 1));
+        // A third of the way round the wheel, red is green.
+        let turned = img.adjusted(&Adjust { hue: 120.0, ..Adjust::default() });
+        assert_eq!(px(&turned, 0, 0), [0, 255, 0, 255]);
+        // No color at all: grey.
+        let grey = img.adjusted(&Adjust { saturation: -100.0, ..Adjust::default() });
+        let [r, g, b, _] = px(&grey, 0, 0);
+        assert!(r == g && g == b, "{r} {g} {b}");
+        // All the way lighter is white, darker black.
+        assert_eq!(px(&img.adjusted(&Adjust { brightness: 100.0, ..Adjust::default() }), 0, 0), [255, 255, 255, 255]);
+        assert_eq!(px(&img.adjusted(&Adjust { brightness: -100.0, ..Adjust::default() }), 0, 0), [0, 0, 0, 255]);
+        // Half lighter, half way to white.
+        assert_eq!(px(&img.adjusted(&Adjust { brightness: 50.0, ..Adjust::default() }), 0, 0)[1], 128);
+    }
+
+    #[test]
+    fn colors_go_to_hsl_and_back_unchanged() {
+        for c in [[0, 0, 0], [255, 255, 255], [12, 200, 99], [250, 3, 140], [128, 128, 0], [7, 7, 9]] {
+            let (h, s, l) = hsl(c);
+            assert_eq!(rgb(h, s, l), c, "{c:?}");
+        }
+    }
+
+    #[test]
+    fn a_picture_sketched_is_its_edges() {
+        // A dark square on white, 120 × 120.
+        let mut rgba = Vec::new();
+        for y in 0..120 {
+            for x in 0..120 {
+                let inside = (30..90).contains(&x) && (30..90).contains(&y);
+                rgba.extend_from_slice(if inside { &[30, 40, 50, 255] } else { &[255, 255, 255, 255] });
+            }
+        }
+        let img = Image { raster: Raster { width: 120, height: 120, rgba } };
+        let s = sketch(&img, &LineFinder::new(LineMethod::Dog, 60.0));
+        assert_eq!(s.size(), (120, 120));
+        let dark = |x: u32, y: u32| s.rgba()[((y * 120 + x) * 4) as usize] == 0;
+        // A line along its edge, inside it; white in the middle and outside.
+        assert!((25..36).any(|x| dark(x, 60)), "its left edge");
+        assert!(!dark(60, 60), "its middle");
+        assert!(!dark(5, 5), "the white round it");
+        // Its edge, traced: lines, no areas.
+        let o = TraceOptions { width_mm: 60.0, line_mm: Some(0.4), ..TraceOptions::default() };
+        let t = line_drawing(&img, &o, &LineFinder::new(LineMethod::Dog, 60.0)).unwrap();
+        assert!(t.lines > 0, "{t:?}");
+        assert!(t.svg.contains("stroke-width=\"0.80\""), "0.4 mm wide (0.5 mm a pixel): {}", t.svg);
+    }
+
+    /// A dark disc on white, shaded, `w` × `w` * 2 / 3.
+    fn disc(w: u32) -> Image {
+        let h = w * 2 / 3;
+        let mut rgba = Vec::new();
+        for y in 0..h {
+            for x in 0..w {
+                let (dx, dy) = (x as f32 - w as f32 / 2.0, y as f32 - h as f32 / 2.0);
+                let inside = dx * dx + dy * dy < (h as f32 / 3.0).powi(2);
+                let v = if inside { (40.0 + 80.0 * x as f32 / w as f32) as u8 } else { 255 };
+                rgba.extend_from_slice(&[v, v, v, 255]);
+            }
+        }
+        Image { raster: Raster { width: w, height: h, rgba } }
+    }
+
+    fn dark(s: &Image) -> usize {
+        s.rgba().chunks_exact(4).filter(|p| p[0] == 0).count()
+    }
+
+    #[test]
+    fn a_sketch_has_lines_at_every_detail_and_size() {
+        // (Where its two blurs once came out the same, rounded to whole
+        // pixels, and it drew nothing: 72–84 % at 500 pixels, 88–98 % at 800.)
+        for (w, details) in [(500, 72..=84), (800, 88..=98)] {
+            let img = disc(w);
+            for d in details.step_by(2) {
+                let s = sketch(&img, &LineFinder::new(LineMethod::Dog, f64::from(d)));
+                assert!(dark(&s) > 0, "{w} px at {d} %");
+            }
+        }
+        // Every method, all its detail.
+        let img = disc(300);
+        for m in LineMethod::ALL {
+            for d in [0.0, 50.0, 100.0] {
+                let s = sketch(&img, &LineFinder::new(m, d));
+                let n = dark(&s);
+                assert!(n > 0 && n < 300 * 200 / 2, "{m:?} at {d} %: {n} dark");
+            }
+        }
+    }
+
+    #[test]
+    fn a_sketch_changes_little_as_its_detail_does() {
+        // (Its blur isn't rounded to whole pixels: no jumps.)
+        let img = disc(500);
+        let n = |d: f64| dark(&sketch(&img, &LineFinder::new(LineMethod::Dog, d))) as f64;
+        for d in (60..98).step_by(4) {
+            let (a, b) = (n(f64::from(d)), n(f64::from(d) + 2.0));
+            assert!((a - b).abs() / a.max(b) < 0.2, "{d} %: {a} to {b}");
+        }
+    }
+
+    #[test]
+    fn canny_draws_the_edge_and_not_the_middle() {
+        let img = disc(300);
+        let s = sketch(&img, &LineFinder::new(LineMethod::Canny, 60.0));
+        let at = |x: u32, y: u32| s.rgba()[((y * 300 + x) * 4) as usize] == 0;
+        // The disc's left edge, 150 − 66 = 84 across, on its middle row.
+        assert!((78..92).any(|x| at(x, 100)), "its edge");
+        assert!(!at(150, 100), "its middle");
+        assert!(!at(5, 5), "the white round it");
+    }
+
+    #[test]
+    fn a_picture_cut_out_by_a_mask_loses_its_background() {
+        let img = Image { raster: Raster { width: 2, height: 1, rgba: vec![10, 20, 30, 255, 10, 20, 30, 255] } };
+        let a = Adjust { cut_out: true, ..Adjust::default() };
+        let cut = img.adjusted_with(&a, Some(&[255, 0]));
+        assert_eq!(cut.rgba(), &[10, 20, 30, 255, 255, 255, 255, 0]);
+        // Not asked, or no mask: as it was.
+        assert_eq!(img.adjusted_with(&Adjust::default(), Some(&[255, 0])).rgba(), img.rgba());
+        assert_eq!(img.adjusted_with(&a, None).rgba(), img.rgba());
+    }
+
+    #[test]
+    fn a_mask_is_made_clean_as_asked() {
+        // 40 × 20: a block with a hole in it and, two pixels off, a smaller one; a faint
+        // block, and a speck.
+        let (w, h) = (40u32, 20u32);
+        let mut raw = vec![0u8; (w * h) as usize];
+        let mut set = |x0: u32, y0: u32, x1: u32, y1: u32, v: u8| {
+            for y in y0..y1 {
+                for x in x0..x1 {
+                    raw[(y * w + x) as usize] = v;
+                }
+            }
+        };
+        set(2, 2, 10, 12, 255);
+        // (Smaller than the first: its largest part is the first.)
+        set(12, 2, 20, 10, 255);
+        set(6, 6, 8, 8, 0);
+        set(25, 2, 35, 12, 30);
+        set(37, 17, 38, 18, 255);
+        let at = |m: &[u8], x: u32, y: u32| m[(y * w + x) as usize];
+        let base = Adjust { fill_gaps: Some(0.0), ..Adjust::default() };
+        // Only the largest part; its hole filled; the faint one not sure enough.
+        let m = clean_mask(&raw, w, h, &base);
+        assert_eq!(at(&m, 6, 6), 255, "the hole's filled");
+        assert_eq!(at(&m, 30, 5), 0, "faint");
+        assert_eq!(at(&m, 37, 17), 0, "a speck");
+        assert_eq!(at(&m, 11, 5), 0, "the gap's there");
+        // Gaps filled: the blocks are one.
+        let m = clean_mask(&raw, w, h, &Adjust { fill_gaps: Some(2.0), ..base.clone() });
+        assert_eq!(at(&m, 11, 5), 255, "the gap's filled");
+        assert_eq!(at(&m, 15, 5), 255);
+        // Less sure: the faint block's there; all its parts kept, not specks.
+        let m = clean_mask(&raw, w, h, &Adjust { strength: 10.0, keep_all: true, min_area: 50.0, ..base.clone() });
+        assert_eq!(at(&m, 30, 5), 255);
+        assert_eq!(at(&m, 15, 5), 255);
+        assert_eq!(at(&m, 37, 17), 0, "still a speck");
+        let m = clean_mask(&raw, w, h, &Adjust { keep_all: true, min_area: 1.0, ..base });
+        assert_eq!(at(&m, 37, 17), 255, "kept");
+        assert_eq!(auto_fill_gaps(1400, 900), 9.0);
+    }
 }
+

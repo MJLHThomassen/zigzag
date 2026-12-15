@@ -168,6 +168,9 @@ pub struct Prefs {
     pub seen_version: String,
     /// The font text was last set in: what new text starts in.
     pub last_font: Option<String>,
+    /// The model Trace Image's Remove Background last used,
+    /// by its id (see `zigzag::matte::MODELS`): `None` for the default.
+    pub matte_model: Option<String>,
     /// The thread chart colors are named from (Brother or Janome).
     pub thread_chart: crate::threads::Brand,
     /// My Charts (Settings › General › Threads): the only charts menus,
@@ -241,6 +244,7 @@ impl Default for Prefs {
             auto_download: true,
             seen_version: String::new(),
             last_font: None,
+            matte_model: None,
             thread_chart: Default::default(),
             my_charts: Vec::new(),
             share_defaults: None,
@@ -502,6 +506,9 @@ impl Prefs {
         if let Some(font) = v["last_font"].as_str() {
             p.last_font = Some(font.to_string());
         }
+        if let Some(id) = v["matte_model"].as_str() {
+            p.matte_model = Some(id.to_string());
+        }
         if let Some(b) = v["thread_chart"].as_str().and_then(crate::threads::Brand::from_id) {
             p.thread_chart = b;
         }
@@ -567,6 +574,7 @@ impl Prefs {
             "auto_download": self.auto_download,
             "seen_version": self.seen_version,
             "last_font": self.last_font,
+            "matte_model": self.matte_model,
             "advanced": self.advanced,
             "show_jumps": self.show_jumps,
             "zoom_keys": self.zoom_keys,
