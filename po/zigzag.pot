@@ -408,7 +408,7 @@ msgstr ""
 msgid "Merge"
 msgstr ""
 
-#: src/document/pathfinder.rs src/studio/commands.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/trace_ui.rs
 msgid "Crop"
 msgstr ""
 
@@ -7597,7 +7597,7 @@ msgstr ""
 msgid "Folder"
 msgstr ""
 
-#: src/studio/personalise.rs src/studio/settings.rs
+#: src/studio/personalise.rs src/studio/settings.rs src/studio/trace_ui.rs
 msgid "Choose…"
 msgstr ""
 
@@ -10477,6 +10477,22 @@ msgid "Back to the default"
 msgstr ""
 
 #: src/studio/trace_ui.rs
+msgid "Adjust Picture"
+msgstr ""
+
+#: src/studio/trace_ui.rs src/studio/widgets.rs
+msgid "Hue"
+msgstr ""
+
+#: src/studio/trace_ui.rs
+msgid "Saturation"
+msgstr ""
+
+#: src/studio/trace_ui.rs
+msgid "Brightness"
+msgstr ""
+
+#: src/studio/trace_ui.rs
 msgid "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."
 msgstr ""
 
@@ -10510,6 +10526,10 @@ msgstr ""
 
 #: src/studio/trace_ui.rs
 msgid "Tracing…"
+msgstr ""
+
+#: src/studio/trace_ui.rs
+msgid "Drag across the picture over the part to keep."
 msgstr ""
 
 #: src/studio/trace_ui.rs
@@ -11086,10 +11106,6 @@ msgstr ""
 
 #: src/studio/widgets.rs
 msgid "Saturation and brightness"
-msgstr ""
-
-#: src/studio/widgets.rs
-msgid "Hue"
 msgstr ""
 
 #: src/studio/wlan.rs

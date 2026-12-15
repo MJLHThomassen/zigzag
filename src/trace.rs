@@ -105,6 +105,116 @@ impl Image {
     }
 }
 
+/// What's done to a picture before it's traced: cut down to a part of
+/// it, and its colors turned, made more or less colorful, lighter or
+/// darker (Trace Image's Adjust Picture).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Adjust {
+    /// The part kept: left, top, right, bottom, as fractions of the
+    /// picture's width and height (0 to 1).
+    pub crop: [f32; 4],
+    /// Degrees round the color wheel, −180 to 180.
+    pub hue: f64,
+    /// −100 (grey) to 100 (twice as colorful).
+    pub saturation: f64,
+    /// −100 (black) to 100 (white).
+    pub brightness: f64,
+}
+
+impl Default for Adjust {
+    fn default() -> Self {
+        Adjust { crop: [0.0, 0.0, 1.0, 1.0], hue: 0.0, saturation: 0.0, brightness: 0.0 }
+    }
+}
+
+impl Adjust {
+    /// Nothing's changed: the picture's traced as it is.
+    pub fn is_none(&self) -> bool {
+        *self == Adjust::default()
+    }
+}
+
+/// An RGB color's hue (0–1), saturation and lightness.
+fn hsl(c: [u8; 3]) -> (f64, f64, f64) {
+    let [r, g, b] = c.map(|v| f64::from(v) / 255.0);
+    let (max, min) = (r.max(g).max(b), r.min(g).min(b));
+    let l = (max + min) / 2.0;
+    let d = max - min;
+    if d == 0.0 {
+        return (0.0, 0.0, l);
+    }
+    let s = d / (1.0 - (2.0 * l - 1.0).abs());
+    let h = if max == r {
+        ((g - b) / d).rem_euclid(6.0)
+    } else if max == g {
+        (b - r) / d + 2.0
+    } else {
+        (r - g) / d + 4.0
+    };
+    (h / 6.0, s, l)
+}
+
+/// [`hsl`] back to RGB.
+fn rgb(h: f64, s: f64, l: f64) -> [u8; 3] {
+    let c = (1.0 - (2.0 * l - 1.0).abs()) * s;
+    let h6 = h.rem_euclid(1.0) * 6.0;
+    let x = c * (1.0 - (h6.rem_euclid(2.0) - 1.0).abs());
+    let (r, g, b) = match h6 as u32 {
+        0 => (c, x, 0.0),
+        1 => (x, c, 0.0),
+        2 => (0.0, c, x),
+        3 => (0.0, x, c),
+        4 => (x, 0.0, c),
+        _ => (c, 0.0, x),
+    };
+    let m = l - c / 2.0;
+    [r, g, b].map(|v| ((v + m) * 255.0).round().clamp(0.0, 255.0) as u8)
+}
+
+/// One color, adjusted as `a` says.
+fn adjust_color(c: [u8; 3], a: &Adjust) -> [u8; 3] {
+    let c = if a.hue != 0.0 || a.saturation != 0.0 {
+        let (h, s, l) = hsl(c);
+        rgb(h + a.hue / 360.0, (s * (1.0 + a.saturation / 100.0)).clamp(0.0, 1.0), l)
+    } else {
+        c
+    };
+    // Lighter towards white, darker towards black.
+    let b = a.brightness.clamp(-100.0, 100.0) / 100.0;
+    c.map(|v| {
+        let v = f64::from(v);
+        let v = if b >= 0.0 { v + (255.0 - v) * b } else { v * (1.0 + b) };
+        v.round().clamp(0.0, 255.0) as u8
+    })
+}
+
+impl Image {
+    /// This picture, cropped and its colors changed as `a` says.
+    pub fn adjusted(&self, a: &Adjust) -> Image {
+        let (w, h) = self.size();
+        let [l, t, r, b] = a.crop.map(|f| f.clamp(0.0, 1.0));
+        let x0 = ((l.min(r) * w as f32).floor() as u32).min(w - 1);
+        let y0 = ((t.min(b) * h as f32).floor() as u32).min(h - 1);
+        let x1 = ((l.max(r) * w as f32).ceil() as u32).clamp(x0 + 1, w);
+        let y1 = ((t.max(b) * h as f32).ceil() as u32).clamp(y0 + 1, h);
+        let colors = a.hue != 0.0 || a.saturation != 0.0 || a.brightness != 0.0;
+        let src = self.rgba();
+        let mut rgba = Vec::with_capacity(((x1 - x0) * (y1 - y0) * 4) as usize);
+        for y in y0..y1 {
+            let row = &src[((y * w + x0) * 4) as usize..((y * w + x1) * 4) as usize];
+            if !colors {
+                rgba.extend_from_slice(row);
+                continue;
+            }
+            for px in row.chunks_exact(4) {
+                let [r, g, b] = adjust_color([px[0], px[1], px[2]], a);
+                rgba.extend_from_slice(&[r, g, b, px[3]]);
+            }
+        }
+        Image { raster: Raster { width: x1 - x0, height: y1 - y0, rgba } }
+    }
+}
+
 /// A picture on white cut down to its subject, with a margin of a
 /// twentieth of its size, as PNG bytes: a generated picture tends to leave
 /// much of its square empty, and a lesson imports it at a set size, so the
@@ -1491,5 +1601,56 @@ mod tests {
     #[test]
     fn garbage_is_an_error() {
         assert!(trace_bytes(b"not an image", &TraceOptions::default()).is_err());
+    }
+
+    #[test]
+    fn a_picture_is_cropped_and_its_colors_adjusted() {
+        // Red on the left half, blue on the right, 10 × 4.
+        let mut rgba = Vec::new();
+        for _y in 0..4 {
+            for x in 0..10 {
+                rgba.extend_from_slice(if x < 5 { &[255, 0, 0, 255] } else { &[0, 0, 255, 128] });
+            }
+        }
+        let img = Image { raster: Raster { width: 10, height: 4, rgba } };
+        let px = |i: &Image, x: u32, y: u32| {
+            let k = ((y * i.size().0 + x) * 4) as usize;
+            [i.rgba()[k], i.rgba()[k + 1], i.rgba()[k + 2], i.rgba()[k + 3]]
+        };
+        // Nothing changed: the same picture.
+        let same = img.adjusted(&Adjust::default());
+        assert_eq!(same.size(), (10, 4));
+        assert_eq!(same.rgba(), img.rgba());
+        // The right half kept, and the top half of that.
+        let crop = Adjust { crop: [0.5, 0.0, 1.0, 0.5], ..Adjust::default() };
+        let right = img.adjusted(&crop);
+        assert_eq!(right.size(), (5, 2));
+        assert_eq!(px(&right, 0, 0), [0, 0, 255, 128], "its see-through is kept");
+        // Drawn from the other corner, the same part.
+        let back = Adjust { crop: [1.0, 0.5, 0.5, 0.0], ..Adjust::default() };
+        assert_eq!(img.adjusted(&back).size(), (5, 2));
+        // A sliver is a pixel at least.
+        let thin = Adjust { crop: [0.3, 0.3, 0.3, 0.3], ..Adjust::default() };
+        assert_eq!(img.adjusted(&thin).size(), (1, 1));
+        // A third of the way round the wheel, red is green.
+        let turned = img.adjusted(&Adjust { hue: 120.0, ..Adjust::default() });
+        assert_eq!(px(&turned, 0, 0), [0, 255, 0, 255]);
+        // No color at all: grey.
+        let grey = img.adjusted(&Adjust { saturation: -100.0, ..Adjust::default() });
+        let [r, g, b, _] = px(&grey, 0, 0);
+        assert!(r == g && g == b, "{r} {g} {b}");
+        // All the way lighter is white, darker black.
+        assert_eq!(px(&img.adjusted(&Adjust { brightness: 100.0, ..Adjust::default() }), 0, 0), [255, 255, 255, 255]);
+        assert_eq!(px(&img.adjusted(&Adjust { brightness: -100.0, ..Adjust::default() }), 0, 0), [0, 0, 0, 255]);
+        // Half lighter, half way to white.
+        assert_eq!(px(&img.adjusted(&Adjust { brightness: 50.0, ..Adjust::default() }), 0, 0)[1], 128);
+    }
+
+    #[test]
+    fn colors_go_to_hsl_and_back_unchanged() {
+        for c in [[0, 0, 0], [255, 255, 255], [12, 200, 99], [250, 3, 140], [128, 128, 0], [7, 7, 9]] {
+            let (h, s, l) = hsl(c);
+            assert_eq!(rgb(h, s, l), c, "{c:?}");
+        }
     }
 }

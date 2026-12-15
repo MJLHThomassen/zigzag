@@ -411,7 +411,7 @@ msgstr "刈り込み"
 msgid "Merge"
 msgstr "合流"
 
-#: src/document/pathfinder.rs src/studio/commands.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/trace_ui.rs
 msgid "Crop"
 msgstr "切り抜き"
 
@@ -7501,7 +7501,7 @@ msgstr "各ファイルの横に作業指示書（HTML）を、名前をタイ�
 msgid "Folder"
 msgstr "フォルダ"
 
-#: src/studio/personalise.rs src/studio/settings.rs
+#: src/studio/personalise.rs src/studio/settings.rs src/studio/trace_ui.rs
 msgid "Choose…"
 msgstr "選ぶ…"
 
@@ -10356,6 +10356,22 @@ msgid "Back to the default"
 msgstr "既定値に戻す"
 
 #: src/studio/trace_ui.rs
+msgid "Adjust Picture"
+msgstr "画像を調整"
+
+#: src/studio/trace_ui.rs src/studio/widgets.rs
+msgid "Hue"
+msgstr "色相"
+
+#: src/studio/trace_ui.rs
+msgid "Saturation"
+msgstr "彩度"
+
+#: src/studio/trace_ui.rs
+msgid "Brightness"
+msgstr "明るさ"
+
+#: src/studio/trace_ui.rs
 msgid "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."
 msgstr "1本の糸で写真を横切る列を縫います。暗いところは幅広く、明るいところは1本の線になります。サイズを変えるか、「ステッチ」パネルでこれらの設定を変えると、縫い直されます。"
 
@@ -10390,6 +10406,10 @@ msgstr "トレース結果"
 #: src/studio/trace_ui.rs
 msgid "Tracing…"
 msgstr "トレース中…"
+
+#: src/studio/trace_ui.rs
+msgid "Drag across the picture over the part to keep."
+msgstr "残したい部分の上をドラッグしてください。"
 
 #: src/studio/trace_ui.rs
 msgid "{n} shape"
@@ -10964,10 +10984,6 @@ msgstr "縫いません。"
 #: src/studio/widgets.rs
 msgid "Saturation and brightness"
 msgstr "彩度と明るさ"
-
-#: src/studio/widgets.rs
-msgid "Hue"
-msgstr "色相"
 
 #: src/studio/wlan.rs
 msgid "Instructions"

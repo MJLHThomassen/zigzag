@@ -411,7 +411,7 @@ msgstr "Détourage"
 msgid "Merge"
 msgstr "Fusion"
 
-#: src/document/pathfinder.rs src/studio/commands.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/trace_ui.rs
 msgid "Crop"
 msgstr "Recadrer"
 
@@ -7600,7 +7600,7 @@ msgstr "Une fiche de production (HTML) à côté de chaque fichier, avec le nom 
 msgid "Folder"
 msgstr "Dossier"
 
-#: src/studio/personalise.rs src/studio/settings.rs
+#: src/studio/personalise.rs src/studio/settings.rs src/studio/trace_ui.rs
 msgid "Choose…"
 msgstr "Choisir…"
 
@@ -10480,6 +10480,22 @@ msgid "Back to the default"
 msgstr "Revenir à la valeur par défaut"
 
 #: src/studio/trace_ui.rs
+msgid "Adjust Picture"
+msgstr "Ajuster l’image"
+
+#: src/studio/trace_ui.rs src/studio/widgets.rs
+msgid "Hue"
+msgstr "Teinte"
+
+#: src/studio/trace_ui.rs
+msgid "Saturation"
+msgstr "Saturation"
+
+#: src/studio/trace_ui.rs
+msgid "Brightness"
+msgstr "Luminosité"
+
+#: src/studio/trace_ui.rs
 msgid "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."
 msgstr "Un seul fil en rangs à travers la photo : large là où elle est sombre, une simple ligne là où elle est claire. Redimensionnez-la ou modifiez ces réglages dans le panneau Point, et elle est rebrodée."
 
@@ -10514,6 +10530,10 @@ msgstr "Vectorisé"
 #: src/studio/trace_ui.rs
 msgid "Tracing…"
 msgstr "Vectorisation…"
+
+#: src/studio/trace_ui.rs
+msgid "Drag across the picture over the part to keep."
+msgstr "Faites glisser sur l’image par-dessus la partie à garder."
 
 #: src/studio/trace_ui.rs
 msgid "{n} shape"
@@ -11090,10 +11110,6 @@ msgstr "Non brodé."
 #: src/studio/widgets.rs
 msgid "Saturation and brightness"
 msgstr "Saturation et luminosité"
-
-#: src/studio/widgets.rs
-msgid "Hue"
-msgstr "Teinte"
 
 #: src/studio/wlan.rs
 msgid "Instructions"

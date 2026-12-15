@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
 use zigzag::photo::{FlashOptions, LIGHT_THREAD, Photo};
-use zigzag::trace::{Image, TraceOptions, Traced};
+use zigzag::trace::{Adjust, Image, TraceOptions, Traced};
 use zigzag::{i18n::tr, tr, trn};
 
 /// Open the trace as a new design, or place it in this one.
@@ -53,9 +53,18 @@ struct Want {
     opts: TraceOptions,
     threads: Option<crate::palettes::Source>,
     flash: FlashOptions,
+    adjust: Adjust,
 }
 
-type Done = (u64, Result<(Made, egui::ColorImage), String>);
+/// The picture as adjusted (Adjust Picture), made off the window's thread
+/// with the trace that first needed it.
+struct Adjusted {
+    adjust: Adjust,
+    image: Arc<Image>,
+    thumb: egui::ColorImage,
+}
+
+type Done = (u64, Result<(Made, egui::ColorImage), String>, Option<Adjusted>);
 
 /// What the preview shows a photo on when the document's cloth isn't the
 /// kind chosen for it (light thread on light cloth wouldn't show).
@@ -72,7 +81,24 @@ pub struct TraceUi {
     pub target: Target,
     /// The file as it was read: what a photo keeps in its design.
     bytes: Vec<u8>,
+    /// The picture as it was read.
+    decoded: Arc<Image>,
+    /// The picture as it's traced: `decoded`, adjusted as `applied` says.
     image: Arc<Image>,
+    /// Crop and colors, as set in Adjust Picture.
+    pub adjust: Adjust,
+    /// What `image` (and `picture`, `original`, `aspect`) was made with.
+    applied: Adjust,
+    /// Choosing the part to keep: the picture as it was read is shown,
+    /// to drag across.
+    cropping: bool,
+    /// Where the drag started, and the part it covers so far (as fractions
+    /// of the picture: see [`Adjust::crop`]).
+    crop_drag: Option<(egui::Pos2, [f32; 4])>,
+    /// Where the picture to drag across was drawn, last.
+    crop_area: egui::Rect,
+    /// `decoded`, for cropping it.
+    decoded_tex: Option<egui::TextureHandle>,
     /// The image read as a photo is (its tones, by cell): made once, on
     /// the first trace in Photo, off the window's thread.
     picture: Arc<std::sync::OnceLock<zigzag::photo::Picture>>,
@@ -125,6 +151,7 @@ impl TraceUi {
             opts: self.opts.clone(),
             threads: self.threads,
             flash,
+            adjust: self.adjust.clone(),
         }
     }
 }
@@ -318,6 +345,16 @@ fn bar_width(ui: &mut egui::Ui) {
     ui.spacing_mut().slider_width -= 18.0 + gap;
 }
 
+/// A bar from `range`, its value after it to read or type (with
+/// `suffix`), and [`reset`] to `default`: all labelled `l`.
+fn bar(ui: &mut egui::Ui, l: egui::Id, value: &mut f64, range: std::ops::RangeInclusive<f64>, default: f64, suffix: &str) {
+    bar_width(ui);
+    ui.add(egui::Slider::new(value, range.clone()).show_value(false)).labelled_by(l);
+    ui.add(egui::DragValue::new(value).range(range).speed(1.0).fixed_decimals(0).suffix(suffix))
+        .labelled_by(l);
+    reset(ui, value, default);
+}
+
 /// After a setting: an arrow to put it back to `default`, greyed while
 /// it's there. (Always there, so the rows don't move as it comes and goes.)
 fn reset(ui: &mut egui::Ui, value: &mut f64, default: f64) {
@@ -328,6 +365,79 @@ fn reset(ui: &mut egui::Ui, value: &mut f64, default: f64) {
     if r.on_hover_text(tr("Back to the default")).clicked() {
         *value = default;
     }
+}
+
+/// Adjust Picture, folded away until it's opened: the part of the
+/// picture to keep, and its colors.
+fn adjust_options(ui: &mut egui::Ui, a: &mut Adjust, cropping: &mut bool) {
+    let d = Adjust::default();
+    egui::CollapsingHeader::new(tr("Adjust Picture"))
+        .id_salt("trace-adjust")
+        .show(ui, |ui| {
+            theme::form(ui, "trace-adjust-form", |f| {
+                f.row(tr("Crop"), |ui, _| {
+                    // (Named by what it does, not by the row: "Choose…".)
+                    let label = if *cropping { tr("Cancel") } else { tr("Choose…") };
+                    if ui.add(egui::Button::new(label).selected(*cropping)).clicked() {
+                        *cropping = !*cropping;
+                    }
+                    // (Back to the whole picture.)
+                    let cut = a.crop != d.crop;
+                    let r = ui
+                        .add_enabled_ui(cut, |ui| theme::icon_button(ui, Icon::RotateTool, tr("Reset"), false, 18.0))
+                        .inner;
+                    if r.on_hover_text(tr("Back to the default")).clicked() {
+                        a.crop = d.crop;
+                        *cropping = false;
+                    }
+                });
+                f.row(tr("Hue"), |ui, l| bar(ui, l, &mut a.hue, -180.0..=180.0, d.hue, "°"));
+                f.row(tr("Saturation"), |ui, l| bar(ui, l, &mut a.saturation, -100.0..=100.0, d.saturation, ""));
+                f.row(tr("Brightness"), |ui, l| bar(ui, l, &mut a.brightness, -100.0..=100.0, d.brightness, ""));
+            });
+        });
+    ui.add_space(space::S);
+}
+
+/// Choosing the part to keep, over the picture drawn at `img`: what's
+/// left out is dimmed, and a drag across it chooses again, kept when
+/// it's let go (and the picture's traced again, cut down to it).
+fn crop_on(ui: &egui::Ui, img: egui::Rect, drag: &egui::Response, t: &mut TraceUi) {
+    t.crop_area = img;
+    let at = |p: egui::Pos2| {
+        let v = (p - img.min) / img.size();
+        egui::pos2(v.x.clamp(0.0, 1.0), v.y.clamp(0.0, 1.0))
+    };
+    if let Some(p) = drag.interact_pointer_pos() {
+        let start = match t.crop_drag {
+            Some((start, _)) if !drag.drag_started() => start,
+            _ => at(p),
+        };
+        let end = at(p);
+        t.crop_drag = Some((start, [start.x.min(end.x), start.y.min(end.y), start.x.max(end.x), start.y.max(end.y)]));
+    }
+    if drag.drag_stopped()
+        && let Some((_, c)) = t.crop_drag.take()
+    {
+        // (A click, not a drag: nothing's chosen.)
+        if (c[2] - c[0]) * img.width() >= 4.0 && (c[3] - c[1]) * img.height() >= 4.0 {
+            t.adjust.crop = c;
+            t.cropping = false;
+        }
+    }
+    let c = t.crop_drag.map_or(t.adjust.crop, |(_, c)| c);
+    let keep = egui::Rect::from_min_max(img.lerp_inside(egui::vec2(c[0], c[1])), img.lerp_inside(egui::vec2(c[2], c[3])));
+    let dim = Color32::from_black_alpha(140);
+    let painter = ui.painter();
+    for part in [
+        egui::Rect::from_min_max(img.min, egui::pos2(img.max.x, keep.min.y)),
+        egui::Rect::from_min_max(egui::pos2(img.min.x, keep.max.y), img.max),
+        egui::Rect::from_min_max(egui::pos2(img.min.x, keep.min.y), egui::pos2(keep.min.x, keep.max.y)),
+        egui::Rect::from_min_max(egui::pos2(keep.max.x, keep.min.y), egui::pos2(img.max.x, keep.max.y)),
+    ] {
+        painter.rect_filled(part, 0.0, dim);
+    }
+    painter.rect_stroke(keep, 0.0, egui::Stroke::new(1.5, Color32::WHITE), egui::StrokeKind::Middle);
 }
 
 /// The Photo side's options: `width_mm` wide (the shapes' width too),
@@ -492,7 +602,14 @@ impl Studio {
             name,
             target,
             bytes,
-            image: Arc::new(image),
+            image: Arc::new(image.clone()),
+            decoded: Arc::new(image),
+            adjust: Adjust::default(),
+            applied: Adjust::default(),
+            cropping: false,
+            crop_drag: None,
+            crop_area: egui::Rect::NOTHING,
+            decoded_tex: None,
             picture: Arc::default(),
             mode: Mode::Shapes,
             opts,
@@ -547,9 +664,18 @@ impl Studio {
         }
         if let Some((n, rx)) = &t.running {
             match rx.try_recv() {
-                Ok((n, done)) => {
+                Ok((n, done, adjusted)) => {
                     t.running = None;
                     t.shown = n;
+                    // The picture as adjusted, traced from now on.
+                    if let Some(a) = adjusted {
+                        let (w, h) = a.image.size();
+                        t.aspect = f64::from(h) / f64::from(w.max(1));
+                        t.image = a.image;
+                        t.picture = Arc::default();
+                        t.applied = a.adjust;
+                        t.original = Some(ctx.load_texture("trace-original", a.thumb, egui::TextureOptions::LINEAR));
+                    }
                     match done {
                         Ok((made, img)) => {
                             t.preview = Some(ctx.load_texture(
@@ -591,7 +717,7 @@ impl Studio {
                     let r = rasterize(made.svg(), view)
                         .map(|img| (made, img))
                         .ok_or_else(|| tr("couldn't draw the preview").to_string());
-                    let _ = tx.send((n, r));
+                    let _ = tx.send((n, r, None));
                     repaint.request_repaint();
                 });
                 t.drawn = view;
@@ -614,8 +740,11 @@ impl Studio {
         let n = t.asked;
         let mut opts = want.opts;
         opts.threads = threads;
+        // (Adjusted again, when it's been changed since: it's traced as
+        // adjusted, and kept for the next.)
+        let again = (want.adjust != t.applied).then(|| t.decoded.clone());
         let image = t.image.clone();
-        let picture = t.picture.clone();
+        let picture = if again.is_some() { Arc::default() } else { t.picture.clone() };
         let view = t.view;
         t.drawn = view;
         let (tx, rx) = channel();
@@ -623,6 +752,12 @@ impl Studio {
         t.counting = (want.mode == Mode::Shapes).then_some(count_rx);
         let repaint = ctx.clone();
         std::thread::spawn(move || {
+            let adjusted = again.map(|decoded| {
+                let image = Arc::new(decoded.adjusted(&want.adjust));
+                let thumb = thumbnail(&image, ORIGINAL_MAX);
+                Adjusted { adjust: want.adjust.clone(), image, thumb }
+            });
+            let image = adjusted.as_ref().map_or(image, |a| a.image.clone());
             let r = match want.mode {
                 Mode::Shapes => zigzag::trace::trace(&image, &opts)
                     .map(Made::Shapes)
@@ -648,7 +783,7 @@ impl Studio {
                 Ok((Made::Shapes(t), _)) => Some(t.svg.clone()),
                 _ => None,
             };
-            let _ = tx.send((n, r));
+            let _ = tx.send((n, r, adjusted));
             repaint.request_repaint();
             if let Some(svg) = svg
                 && let Ok(mut doc) = zigzag::document::Document::from_svg(&svg, "trace", None)
@@ -749,7 +884,8 @@ impl Studio {
                             ],
                         );
                         ui.add_space(space::S);
-                        let (r, _) = ui.allocate_exact_size(view, egui::Sense::hover());
+                        let sense = if t.cropping { egui::Sense::drag() } else { egui::Sense::hover() };
+                        let (r, drag) = ui.allocate_exact_size(view, sense);
                         let p = theme::pal_ui(ui);
                         // On the hat's color (Document › Preview on), as it will sew:
                         // but a photo for dark cloth on dark, for light on light.
@@ -763,7 +899,20 @@ impl Studio {
                         // (Nothing made of it yet: the picture itself, faint, rather
                         // than bare cloth for the seconds a big one takes.)
                         let first = busy && !t.show_original && t.preview.is_none();
-                        let tex = if t.show_original || first { t.original.as_ref() } else { t.preview.as_ref() };
+                        if t.cropping && t.decoded_tex.is_none() {
+                            t.decoded_tex = Some(ui.ctx().load_texture(
+                                "trace-decoded",
+                                thumbnail(&t.decoded, ORIGINAL_MAX),
+                                egui::TextureOptions::LINEAR,
+                            ));
+                        }
+                        let tex = if t.cropping {
+                            t.decoded_tex.as_ref()
+                        } else if t.show_original || first {
+                            t.original.as_ref()
+                        } else {
+                            t.preview.as_ref()
+                        };
                         if let Some(tex) = tex {
                             let size = tex.size_vec2();
                             let s = (view.x / size.x).min(view.y / size.y);
@@ -772,11 +921,14 @@ impl Studio {
                                 tex.id(),
                                 img,
                                 egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
-                                if first { Color32::from_white_alpha(90) } else { Color32::WHITE },
+                                if first && !t.cropping { Color32::from_white_alpha(90) } else { Color32::WHITE },
                             );
+                            if t.cropping {
+                                crop_on(ui, img, &drag, t);
+                            }
                         }
                         let time = ui.input(|i| i.time);
-                        if busy && !t.show_original && (first || time - t.started >= SAY_AFTER) {
+                        if busy && !t.show_original && !t.cropping && (first || time - t.started >= SAY_AFTER) {
                             // (Painted, not put: put there, the rows under the
                             // picture went up under it, and the window with them.)
                             let doing = if t.mode == Mode::Photo { tr("Stitching the preview…") } else { tr("Tracing…") };
@@ -784,6 +936,7 @@ impl Studio {
                         }
                         ui.add_space(space::S);
                         let line = match &t.result {
+                            _ if t.cropping => tr("Drag across the picture over the part to keep.").to_string(),
                             Some(Ok(Made::Photo(p))) => {
                                 let mut parts = vec![
                                     trn!("{n} color", "{n} colors", n = 1),
@@ -864,6 +1017,7 @@ impl Studio {
                             &[(Mode::Shapes, tr("Shapes")), (Mode::Photo, tr("Photo"))],
                         );
                         ui.add_space(space::S);
+                        adjust_options(ui, &mut t.adjust, &mut t.cropping);
                         if t.mode == Mode::Photo {
                             photo_options(ui, &mut t.opts.width_mm, &mut t.flash, t.aspect);
                             return;
@@ -1024,7 +1178,10 @@ impl Studio {
         if let Made::Photo(_) = made {
             let flash = t.want().flash;
             let size = (flash.width_mm, flash.width_mm * t.aspect);
-            let picture = embedded(&t.bytes, &t.image);
+            // (The file as it was, unless it's been adjusted: then the
+            // picture as adjusted.)
+            let file: &[u8] = if t.applied.is_none() { &t.bytes } else { &[] };
+            let picture = embedded(file, &t.image);
             let add = |d: &mut zigzag::document::Document| {
                 d.add_photo(picture, size, (0.0, 0.0), &flash.params(), flash.thread)
             };
@@ -1395,6 +1552,61 @@ mod tests {
         on[0].click();
         h.run_steps(2);
         assert_eq!(h.state().trace.as_ref().unwrap().opts.detail, TraceOptions::default().detail);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_picture_is_cropped_and_its_colors_changed_before_its_traced() {
+        let dir = std::env::temp_dir().join(format!("tl-trace-adjust-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let png = logo_png(&dir);
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400.0, 1000.0))
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
+        open(&mut h, &png, Target::Open);
+        wait_for_trace(&mut h);
+        let reddish = |c: &[u8; 3]| c[0] > 150 && c[1] < 100 && c[2] < 100;
+        assert!(traced(&h).colors.iter().any(reddish), "the red disc is there");
+        // A drag across its right half, the blue bar's.
+        h.get_by_label("Adjust Picture").click();
+        h.run_steps(2);
+        h.get_by_label("Choose…").click();
+        h.run_steps(2);
+        let area = h.state().trace.as_ref().unwrap().crop_area;
+        assert!(area.is_positive(), "the picture's there to drag across");
+        let from = area.lerp_inside(egui::vec2(0.5, 0.0));
+        let to = area.lerp_inside(egui::vec2(1.0, 1.0)) + Vec2::splat(20.0);
+        h.hover_at(from);
+        h.run_steps(1);
+        h.drag_at(from);
+        h.run_steps(1);
+        h.hover_at(to);
+        h.run_steps(1);
+        h.drop_at(to);
+        h.run_steps(2);
+        let t = h.state().trace.as_ref().unwrap();
+        assert!(!t.cropping, "done once it's let go");
+        let c = t.adjust.crop;
+        assert!((c[0] - 0.5).abs() < 0.02 && c[1] < 0.02 && c[2] == 1.0 && c[3] == 1.0, "{c:?}");
+        wait_for_trace(&mut h);
+        let t = h.state().trace.as_ref().unwrap();
+        let (w, ht) = t.image.size();
+        assert!((79..=81).contains(&w) && ht == 80, "{w} × {ht}");
+        assert!((t.aspect - 1.0).abs() < 0.03, "{}", t.aspect);
+        assert!(!traced(&h).colors.iter().any(reddish), "the disc's cut off: {:?}", traced(&h).colors);
+        // Turned a third of the way round the wheel, whole again: the red
+        // disc is green (and the blue bar red).
+        let t = h.state_mut().trace.as_mut().unwrap();
+        t.adjust.crop = Adjust::default().crop;
+        t.adjust.hue = 120.0;
+        wait_for_trace(&mut h);
+        let colors = traced(&h).colors;
+        assert!(colors.iter().any(|c| c[1] > 150 && c[0] < 100 && c[2] < 100), "{colors:?}");
+        assert!(!colors.iter().any(|c| c[2] > 150 && c[0] < 100), "no blue: {colors:?}");
+        // And it opens as adjusted.
+        h.get_by_label("Open").click();
+        h.run_steps(2);
+        assert!(h.state().trace.is_none());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

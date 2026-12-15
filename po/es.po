@@ -411,7 +411,7 @@ msgstr "Cortar"
 msgid "Merge"
 msgstr "Combinar"
 
-#: src/document/pathfinder.rs src/studio/commands.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/trace_ui.rs
 msgid "Crop"
 msgstr "Recortar"
 
@@ -7600,7 +7600,7 @@ msgstr "Una hoja de producción (HTML) junto a cada archivo, con el nombre como 
 msgid "Folder"
 msgstr "Carpeta"
 
-#: src/studio/personalise.rs src/studio/settings.rs
+#: src/studio/personalise.rs src/studio/settings.rs src/studio/trace_ui.rs
 msgid "Choose…"
 msgstr "Elegir…"
 
@@ -10480,6 +10480,22 @@ msgid "Back to the default"
 msgstr "Volver al valor predeterminado"
 
 #: src/studio/trace_ui.rs
+msgid "Adjust Picture"
+msgstr "Ajustar imagen"
+
+#: src/studio/trace_ui.rs src/studio/widgets.rs
+msgid "Hue"
+msgstr "Tono"
+
+#: src/studio/trace_ui.rs
+msgid "Saturation"
+msgstr "Saturación"
+
+#: src/studio/trace_ui.rs
+msgid "Brightness"
+msgstr "Brillo"
+
+#: src/studio/trace_ui.rs
 msgid "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."
 msgstr "Un solo hilo en filas a lo ancho de la foto: ancho donde es oscura, una sola línea donde es clara. Cambia su tamaño o estos ajustes en el panel Puntada y se vuelve a bordar."
 
@@ -10514,6 +10530,10 @@ msgstr "Calcado"
 #: src/studio/trace_ui.rs
 msgid "Tracing…"
 msgstr "Calcando…"
+
+#: src/studio/trace_ui.rs
+msgid "Drag across the picture over the part to keep."
+msgstr "Arrastra sobre la imagen por encima de la parte que quieres conservar."
 
 #: src/studio/trace_ui.rs
 msgid "{n} shape"
@@ -11090,10 +11110,6 @@ msgstr "Sin bordar."
 #: src/studio/widgets.rs
 msgid "Saturation and brightness"
 msgstr "Saturación y brillo"
-
-#: src/studio/widgets.rs
-msgid "Hue"
-msgstr "Tono"
 
 #: src/studio/wlan.rs
 msgid "Instructions"
