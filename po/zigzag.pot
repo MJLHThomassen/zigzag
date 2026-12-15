@@ -10521,7 +10521,7 @@ msgid "Strength"
 msgstr ""
 
 #: src/studio/trace_ui.rs
-msgid "How sure the AI must be that a part of the picture is its subject: lower keeps faint lines, higher leaves out more of the background."
+msgid "How sure the model must be that a part of the picture is its subject: lower keeps faint lines, higher leaves out more of the background."
 msgstr ""
 
 #: src/studio/trace_ui.rs
@@ -10553,7 +10553,7 @@ msgid "Couldn't remove the background: {error}"
 msgstr ""
 
 #: src/studio/trace_ui.rs
-msgid "Downloading the AI model…"
+msgid "Downloading the model…"
 msgstr ""
 
 #: src/studio/trace_ui.rs

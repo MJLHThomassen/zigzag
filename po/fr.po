@@ -10524,8 +10524,8 @@ msgid "Strength"
 msgstr "Intensité"
 
 #: src/studio/trace_ui.rs
-msgid "How sure the AI must be that a part of the picture is its subject: lower keeps faint lines, higher leaves out more of the background."
-msgstr "À quel point l'IA doit être sûre qu'une partie de l'image est le sujet : plus bas garde les traits fins, plus haut retire plus de fond."
+msgid "How sure the model must be that a part of the picture is its subject: lower keeps faint lines, higher leaves out more of the background."
+msgstr "À quel point le modèle doit être sûr qu'une partie de l'image est le sujet : plus bas garde les lignes fines, plus haut retire davantage de fond."
 
 #: src/studio/trace_ui.rs
 msgid "Fill gaps"
@@ -10556,8 +10556,8 @@ msgid "Couldn't remove the background: {error}"
 msgstr "Impossible de supprimer l’arrière-plan : {error}"
 
 #: src/studio/trace_ui.rs
-msgid "Downloading the AI model…"
-msgstr "Téléchargement du modèle d’IA…"
+msgid "Downloading the model…"
+msgstr "Téléchargement du modèle…"
 
 #: src/studio/trace_ui.rs
 msgid "Finding the picture's subject…"

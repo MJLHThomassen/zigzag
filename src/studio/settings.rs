@@ -168,7 +168,7 @@ pub struct Prefs {
     pub seen_version: String,
     /// The font text was last set in: what new text starts in.
     pub last_font: Option<String>,
-    /// The AI model Trace Image's Remove Background with AI last used,
+    /// The model Trace Image's Remove Background last used,
     /// by its id (see `zigzag::matte::MODELS`): `None` for the default.
     pub matte_model: Option<String>,
     /// The thread chart colors are named from (Brother or Janome).

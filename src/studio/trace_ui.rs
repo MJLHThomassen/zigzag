@@ -131,7 +131,7 @@ struct Want {
     threads: Option<crate::palettes::Source>,
     flash: FlashOptions,
     adjust: Adjust,
-    /// The AI model whose subject's cut out (none: not cut out).
+    /// The model whose subject's cut out (none: not cut out).
     matte: Option<&'static str>,
     sketch: Sketch,
 }
@@ -182,12 +182,12 @@ pub struct TraceUi {
     crop_area: egui::Rect,
     /// `decoded`, for cropping it.
     decoded_tex: Option<egui::TextureHandle>,
-    /// How much of each pixel of `decoded` is its subject, as the AI
-    /// model found (Remove Background with AI): found once, kept.
+    /// How much of each pixel of `decoded` is its subject, as the
+    /// model found (Remove Background): found once, kept.
     matte: Option<Arc<Vec<u8>>>,
     /// What the other models found, kept for when they're chosen again.
     mattes: std::collections::HashMap<&'static str, Arc<Vec<u8>>>,
-    /// The AI model chosen (Settings keep it: see `Prefs::matte_model`).
+    /// The model chosen (Settings keep it: see `Prefs::matte_model`).
     pub matte_model: &'static zigzag::matte::Model,
     /// A model finding it, off the window's thread.
     matting: Option<(&'static str, Receiver<Result<Vec<u8>, String>>)>,
@@ -496,7 +496,7 @@ fn reset(ui: &mut egui::Ui, value: &mut f64, default: f64) {
 }
 
 /// The Adjust Picture section: the part of the picture to keep, its
-/// colors, and its background left out (with AI).
+/// colors, and its background left out (Remove Background).
 fn adjust_options(ui: &mut egui::Ui, t: &mut TraceUi) {
     let d = Adjust::default();
     let (a, cropping) = (&mut t.adjust, &mut t.cropping);
@@ -535,9 +535,9 @@ fn adjust_options(ui: &mut egui::Ui, t: &mut TraceUi) {
     let a = &mut t.adjust;
     // (Kept inside the options' column, whatever the language: a long
     // label puts its controls under it.)
-    let _ = theme::form_for(ui, "trace-ai-form", true, |f| {
+    let _ = theme::form_for(ui, "trace-matte-form", true, |f| {
         f.row(tr("Strength"), |ui, l| {
-            let tip = tr("How sure the AI must be that a part of the picture is its subject: lower keeps faint lines, higher leaves out more of the background.");
+            let tip = tr("How sure the model must be that a part of the picture is its subject: lower keeps faint lines, higher leaves out more of the background.");
             bar_width(ui);
             ui.add(egui::Slider::new(&mut a.strength, 0.0..=254.0).show_value(false)).labelled_by(l).on_hover_text(tip);
             value(ui, egui::DragValue::new(&mut a.strength).range(0.0..=254.0).speed(1.0).fixed_decimals(0))
@@ -570,7 +570,7 @@ fn adjust_options(ui: &mut egui::Ui, t: &mut TraceUi) {
     if a.keep_all {
         // (Kept inside the options' column, whatever the language: a long
     // label puts its controls under it.)
-    let _ = theme::form_for(ui, "trace-ai-parts", true, |f| {
+    let _ = theme::form_for(ui, "trace-matte-parts", true, |f| {
             f.row(tr("Smallest part"), |ui, l| {
                 ui.add_sized(
                     Vec2::new(80.0, ui.spacing().interact_size.y),
@@ -584,7 +584,7 @@ fn adjust_options(ui: &mut egui::Ui, t: &mut TraceUi) {
     }
 }
 
-/// Under Remove Background with AI: what the model's doing, or a way to
+/// Under Remove Background: what the model's doing, or a way to
 /// get it.
 fn ai_status(ui: &mut egui::Ui, t: &mut TraceUi) {
     let time = ui.input(|i| i.time);
@@ -607,7 +607,7 @@ fn ai_status(ui: &mut egui::Ui, t: &mut TraceUi) {
             t.matte_error = None;
         }
     } else if t.fetching.is_some() {
-        doing(ui, tr("Downloading the AI model…"));
+        doing(ui, tr("Downloading the model…"));
     } else if t.matting.as_ref().is_some_and(|(id, _)| *id == m.id) {
         doing(ui, tr("Finding the picture's subject…"));
     } else if t.matte.is_none() && !model_ready(m) {
@@ -627,15 +627,15 @@ fn ai_status(ui: &mut egui::Ui, t: &mut TraceUi) {
     }
 }
 
-/// The choice of AI model, each with its size, licence and how fast and
+/// The choice of model, each with its size, licence and how fast and
 /// good it is.
 fn model_choice(ui: &mut egui::Ui, t: &mut TraceUi) {
     let mut chosen = t.matte_model;
     // (Kept inside the options' column, whatever the language: a long
     // label puts its controls under it.)
-    let _ = theme::form_for(ui, "trace-ai-model", true, |f| {
+    let _ = theme::form_for(ui, "trace-matte-model", true, |f| {
         f.row(tr("Method"), |ui, l| {
-            egui::ComboBox::from_id_salt("trace-ai-model")
+            egui::ComboBox::from_id_salt("trace-matte-model")
                 .width(ui.available_width())
                 .truncate()
                 .selected_text(method(chosen))
@@ -753,7 +753,7 @@ fn start_fetch(t: &mut TraceUi, ctx: &egui::Context) {
 /// next picture.
 static LOADED: std::sync::Mutex<Option<(&'static str, Arc<zigzag::matte::Matte>)>> = std::sync::Mutex::new(None);
 
-/// What's to do for Remove Background with AI: the download and the
+/// What's to do for Remove Background: the download and the
 /// model's run, seen to; and the chosen model run when it's wanted and
 /// there. (One at a time: another model chosen meanwhile runs after.)
 fn matte_work(t: &mut TraceUi, ctx: &egui::Context) {
@@ -1625,7 +1625,7 @@ impl Studio {
                         // the same pill as a trace has, for as long.
                         if ai_pending && !t.cropping {
                             let doing = if t.fetching.is_some() {
-                                tr("Downloading the AI model…")
+                                tr("Downloading the model…")
                             } else {
                                 tr("Removing the background…")
                             };
@@ -2231,7 +2231,7 @@ mod tests {
         t.matte = None;
         t.matting = Some((t.matte_model.id, rx));
         h.run_steps(1);
-        assert!(pill(&h, "Removing the background…"), "the AI at work: said at once");
+        assert!(pill(&h, "Removing the background…"), "the model at work: said at once");
         assert!(h.get_by_label("Open").accesskit_node().is_disabled());
         let t = h.state_mut().trace.as_mut().unwrap();
         let stop = t.matting_stop.clone();
@@ -2438,7 +2438,7 @@ mod tests {
     }
 
     #[test]
-    fn the_background_the_ai_finds_is_left_out() {
+    fn the_background_the_model_finds_is_left_out() {
         let dir = std::env::temp_dir().join(format!("tl-trace-matte-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let png = logo_png(&dir);

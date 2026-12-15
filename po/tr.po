@@ -10524,8 +10524,8 @@ msgid "Strength"
 msgstr "Güç"
 
 #: src/studio/trace_ui.rs
-msgid "How sure the AI must be that a part of the picture is its subject: lower keeps faint lines, higher leaves out more of the background."
-msgstr "Yapay zekânın resmin bir bölümünün konu olduğundan ne kadar emin olması gerektiği: düşük soluk çizgileri tutar, yüksek daha çok arka planı çıkarır."
+msgid "How sure the model must be that a part of the picture is its subject: lower keeps faint lines, higher leaves out more of the background."
+msgstr "Modelin resmin bir kısmının konu olduğundan ne kadar emin olması gerektiği: düşük soluk çizgileri korur, yüksek daha çok arka planı çıkarır."
 
 #: src/studio/trace_ui.rs
 msgid "Fill gaps"
@@ -10556,8 +10556,8 @@ msgid "Couldn't remove the background: {error}"
 msgstr "Arka plan kaldırılamadı: {error}"
 
 #: src/studio/trace_ui.rs
-msgid "Downloading the AI model…"
-msgstr "Yapay zekâ modeli indiriliyor…"
+msgid "Downloading the model…"
+msgstr "Model indiriliyor…"
 
 #: src/studio/trace_ui.rs
 msgid "Finding the picture's subject…"

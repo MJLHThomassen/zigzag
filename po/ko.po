@@ -10400,8 +10400,8 @@ msgid "Strength"
 msgstr "강도"
 
 #: src/studio/trace_ui.rs
-msgid "How sure the AI must be that a part of the picture is its subject: lower keeps faint lines, higher leaves out more of the background."
-msgstr "그림의 일부가 피사체라고 AI가 얼마나 확신해야 하는지: 낮으면 흐린 선이 남고, 높으면 배경을 더 많이 지웁니다."
+msgid "How sure the model must be that a part of the picture is its subject: lower keeps faint lines, higher leaves out more of the background."
+msgstr "그림의 한 부분이 피사체라고 모델이 얼마나 확신해야 하는지: 낮으면 희미한 선을 남기고, 높으면 배경을 더 많이 지웁니다."
 
 #: src/studio/trace_ui.rs
 msgid "Fill gaps"
@@ -10432,8 +10432,8 @@ msgid "Couldn't remove the background: {error}"
 msgstr "배경을 제거할 수 없습니다: {error}"
 
 #: src/studio/trace_ui.rs
-msgid "Downloading the AI model…"
-msgstr "AI 모델 다운로드 중…"
+msgid "Downloading the model…"
+msgstr "모델 다운로드 중…"
 
 #: src/studio/trace_ui.rs
 msgid "Finding the picture's subject…"

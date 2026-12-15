@@ -10400,8 +10400,8 @@ msgid "Strength"
 msgstr "強さ"
 
 #: src/studio/trace_ui.rs
-msgid "How sure the AI must be that a part of the picture is its subject: lower keeps faint lines, higher leaves out more of the background."
-msgstr "画像の一部が被写体だとAIがどれだけ確信している必要があるか：低いと薄い線が残り、高いと背景をより多く取り除きます。"
+msgid "How sure the model must be that a part of the picture is its subject: lower keeps faint lines, higher leaves out more of the background."
+msgstr "画像の一部が被写体であるとモデルがどれだけ確信している必要があるか：低いと薄い線を残し、高いと背景をより多く取り除きます。"
 
 #: src/studio/trace_ui.rs
 msgid "Fill gaps"
@@ -10432,8 +10432,8 @@ msgid "Couldn't remove the background: {error}"
 msgstr "背景を削除できませんでした: {error}"
 
 #: src/studio/trace_ui.rs
-msgid "Downloading the AI model…"
-msgstr "AIモデルをダウンロード中…"
+msgid "Downloading the model…"
+msgstr "モデルをダウンロード中…"
 
 #: src/studio/trace_ui.rs
 msgid "Finding the picture's subject…"

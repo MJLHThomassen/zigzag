@@ -10400,8 +10400,8 @@ msgid "Strength"
 msgstr "强度"
 
 #: src/studio/trace_ui.rs
-msgid "How sure the AI must be that a part of the picture is its subject: lower keeps faint lines, higher leaves out more of the background."
-msgstr "AI 需要多确定图片的某部分是主体：越低越能保留浅淡的线条，越高去掉的背景越多。"
+msgid "How sure the model must be that a part of the picture is its subject: lower keeps faint lines, higher leaves out more of the background."
+msgstr "模型要多确定图片的某部分是主体：越低保留越多淡线，越高去掉越多背景。"
 
 #: src/studio/trace_ui.rs
 msgid "Fill gaps"
@@ -10432,8 +10432,8 @@ msgid "Couldn't remove the background: {error}"
 msgstr "无法去除背景：{error}"
 
 #: src/studio/trace_ui.rs
-msgid "Downloading the AI model…"
-msgstr "正在下载 AI 模型…"
+msgid "Downloading the model…"
+msgstr "正在下载模型…"
 
 #: src/studio/trace_ui.rs
 msgid "Finding the picture's subject…"

@@ -1,4 +1,4 @@
-//! A picture's subject found by an AI model, run on this computer: the
+//! A picture's subject found by a model run on this computer: the
 //! picture isn't sent anywhere. There's a choice of models ([`MODELS`]),
 //! as in papermini: each fetched once when it's first wanted, and run by
 //! tract, in Rust. They differ in how fast they are, how well they find
@@ -20,7 +20,7 @@ pub enum Post {
     MinMax,
 }
 
-/// An AI model that finds a picture's subject: what it is, where it's
+/// A model that finds a picture's subject: what it is, where it's
 /// fetched from, and how it's run.
 #[derive(Debug, PartialEq)]
 pub struct Model {
