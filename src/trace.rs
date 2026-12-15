@@ -398,12 +398,89 @@ impl Image {
     }
 }
 
+/// How a line drawing finds its lines ([`sketch`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum LineMethod {
+    /// A difference of Gaussians: the picture blurred a little less what
+    /// it is blurred more, dark where an edge's dark side is. Soft lines,
+    /// as a pencil sketch.
+    Dog,
+    /// The same, its difference made sharper (Winnemöller's XDoG): bold
+    /// lines, and the darkest parts filled, as an ink drawing.
+    Xdog,
+    /// Canny's edges: one clean line along each edge, the strong ones and
+    /// the weaker ones joined to them, few specks.
+    Canny,
+}
+
+impl LineMethod {
+    pub const ALL: [LineMethod; 3] = [LineMethod::Dog, LineMethod::Xdog, LineMethod::Canny];
+}
+
+/// What [`sketch`] does: its method and that method's settings. Those it
+/// doesn't use are left alone. [`LineFinder::new`] sets them from one
+/// `detail`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LineFinder {
+    pub method: LineMethod,
+    /// How much the picture is blurred before its lines are looked for:
+    /// pixels in a picture 600 pixels across (as much more in a bigger
+    /// one), the less for finer lines.
+    pub blur: f64,
+    /// DoG, XDoG: how many times as much the second blur is.
+    pub ratio: f64,
+    /// DoG: how much darker (0–255) an edge's side must be to be drawn.
+    /// XDoG: how dark (0–100 %, of black) a part must come out to be drawn.
+    /// Canny: how strong (0–255, from one side to the other) an edge
+    /// must be to start a line.
+    pub threshold: f64,
+    /// XDoG: how much its edges are sharpened.
+    pub sharpness: f64,
+    /// Canny: how strong, as a percentage of `threshold`, an edge must be
+    /// to carry on a line.
+    pub low: f64,
+}
+
+impl LineFinder {
+    /// `method`'s settings for `detail`, 0–100, as
+    /// [`TraceOptions::detail`]: more finds finer edges, and more of them.
+    pub fn new(method: LineMethod, detail: f64) -> LineFinder {
+        let d = (if detail.is_finite() { detail.clamp(0.0, 100.0) } else { 60.0 }) / 100.0;
+        LineFinder {
+            method,
+            blur: 3.0 - 2.2 * d,
+            ratio: 1.6,
+            threshold: match method {
+                LineMethod::Dog => 7.0 - 5.0 * d,
+                LineMethod::Xdog => 45.0 + 10.0 * d,
+                LineMethod::Canny => 80.0 - 50.0 * d,
+            },
+            sharpness: 20.0,
+            low: 40.0,
+        }
+    }
+
+    /// Its blur in `img`'s own pixels.
+    fn sigma(&self, img: &Image) -> f32 {
+        let (w, h) = img.size();
+        let scale = (w.max(h) as f32 / 600.0).max(1.0);
+        (self.blur.clamp(0.3, 20.0) as f32) * scale
+    }
+
+    /// The widest line it draws in `img`, pixels.
+    fn widest(&self, img: &Image) -> f32 {
+        let s = self.sigma(img);
+        match self.method {
+            LineMethod::Dog | LineMethod::Xdog => 6.0 * self.ratio.clamp(1.05, 10.0) as f32 * s,
+            LineMethod::Canny => 2.0 * canny_half_width(img) as f32 + 3.0,
+        }
+    }
+}
+
 /// A picture as a line drawing: black lines on white where its light and
-/// dark change (its edges, and the lines drawn in it), the rest white.
-/// `detail`, 0–100, as [`TraceOptions::detail`]: more finds finer edges,
-/// and more of them. (A difference of Gaussians: the picture blurred a
-/// little less what it is blurred more, dark where an edge's dark side is.)
-pub fn sketch(img: &Image, detail: f64) -> Image {
+/// dark change (its edges, and the lines drawn in it), the rest white,
+/// found as `f` says.
+pub fn sketch(img: &Image, f: &LineFinder) -> Image {
     let (w, h) = img.size();
     let (wu, hu) = (w as usize, h as usize);
     // Its lightness, 0–255, on white where it's see-through.
@@ -416,68 +493,168 @@ pub fn sketch(img: &Image, detail: f64) -> Image {
             l * a + 255.0 * (1.0 - a)
         })
         .collect();
-    let d = sketch_detail(detail);
-    let sigma = sketch_sigma(img, detail);
-    let near = blur(&grey, wu, hu, sigma);
-    let far = blur(&grey, wu, hu, sigma * 1.6);
-    let threshold = 7.0 - 5.0 * d;
+    let sigma = f.sigma(img);
+    let ratio = f.ratio.clamp(1.05, 10.0) as f32;
+    let dark: Vec<bool> = match f.method {
+        LineMethod::Dog => {
+            let near = blur(&grey, wu, hu, sigma);
+            let far = blur(&grey, wu, hu, sigma * ratio);
+            let threshold = f.threshold.max(0.0) as f32;
+            near.iter().zip(&far).map(|(a, b)| a - b < -threshold).collect()
+        }
+        LineMethod::Xdog => {
+            let near = blur(&grey, wu, hu, sigma);
+            let far = blur(&grey, wu, hu, sigma * ratio);
+            let p = f.sharpness.max(0.0) as f32;
+            // (Dark where it comes out darker than the threshold, black 0.)
+            let cut = 255.0 * (1.0 - f.threshold.clamp(0.0, 100.0) as f32 / 100.0);
+            near.iter().zip(&far).map(|(a, b)| (1.0 + p) * a - p * b < cut).collect()
+        }
+        LineMethod::Canny => canny(&blur(&grey, wu, hu, sigma), wu, hu, sigma, f, canny_half_width(img)),
+    };
     let mut rgba = Vec::with_capacity(wu * hu * 4);
-    for (a, b) in near.iter().zip(&far) {
-        let v = if a - b < -threshold { 0 } else { 255 };
+    for d in dark {
+        let v = if d { 0 } else { 255 };
         rgba.extend_from_slice(&[v, v, v, 255]);
     }
     Image { raster: Raster { width: w, height: h, rgba } }
 }
 
-/// `detail` as a fraction, 0–1.
-fn sketch_detail(detail: f64) -> f32 {
-    (if detail.is_finite() { detail.clamp(0.0, 100.0) } else { 60.0 } / 100.0) as f32
-}
-
-/// How much [`sketch`] blurs `img` (pixels), the less for more detail,
-/// and by its size: a line's as thick in a big picture as a small one.
-fn sketch_sigma(img: &Image, detail: f64) -> f32 {
+/// How far (pixels) each side of an edge Canny's line is drawn in `img`:
+/// a line's as thick in a big picture as in a small one.
+fn canny_half_width(img: &Image) -> usize {
     let (w, h) = img.size();
-    let scale = (w.max(h) as f32 / 600.0).max(1.0);
-    (3.0 - 2.2 * sketch_detail(detail)) * scale
+    ((w.max(h) as f32 / 600.0).round() as usize).max(1)
 }
 
-/// `v` (`w` × `h`) blurred about as a Gaussian of `sigma` pixels does:
-/// three box blurs each way.
-fn blur(v: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
-    let r = ((sigma * sigma + 1.0).sqrt().round() as usize).max(1);
-    let mut a = v.to_vec();
-    let mut b = vec![0.0; v.len()];
-    for _ in 0..3 {
-        box_pass(&a, &mut b, w, h, r, true);
-        box_pass(&b, &mut a, w, h, r, false);
+/// Canny's edges of `v` (`w` × `h`, blurred `sigma`): the strength of its change
+/// (Sobel), kept only where it's strongest across the edge, then those
+/// over `f.threshold`, and those over `f.low` % of it joined to them;
+/// drawn `half` pixels each side.
+fn canny(v: &[f32], w: usize, h: usize, sigma: f32, f: &LineFinder, half: usize) -> Vec<bool> {
+    let n = w * h;
+    let mut out = vec![false; n];
+    if w < 3 || h < 3 {
+        return out;
     }
-    a
+    let at = |x: usize, y: usize| v[y * w + x];
+    let mut mag = vec![0f32; n];
+    let mut dir = vec![0u8; n];
+    for y in 1..h - 1 {
+        for x in 1..w - 1 {
+            let gx = (at(x + 1, y - 1) + 2.0 * at(x + 1, y) + at(x + 1, y + 1))
+                - (at(x - 1, y - 1) + 2.0 * at(x - 1, y) + at(x - 1, y + 1));
+            let gy = (at(x - 1, y + 1) + 2.0 * at(x, y + 1) + at(x + 1, y + 1))
+                - (at(x - 1, y - 1) + 2.0 * at(x, y - 1) + at(x + 1, y - 1));
+            // (A quarter, the change a pixel; times as much as blurring
+            // `sigma` takes off a step's: a step of 255 is 255, however
+            // much it's blurred.)
+            mag[y * w + x] = (gx * gx + gy * gy).sqrt() / 4.0 * sigma * (2.0 * std::f32::consts::PI).sqrt();
+            // The edge's direction across, in four: 0°, 45°, 90°, 135°.
+            let a = gy.atan2(gx).to_degrees().rem_euclid(180.0);
+            dir[y * w + x] = (((a + 22.5) / 45.0) as u8) % 4;
+        }
+    }
+    let high = f.threshold.max(0.0) as f32;
+    let low = high * (f.low.clamp(0.0, 100.0) as f32 / 100.0);
+    // 0 none, 1 weak, 2 strong.
+    let mut kind = vec![0u8; n];
+    for y in 1..h - 1 {
+        for x in 1..w - 1 {
+            let i = y * w + x;
+            let m = mag[i];
+            if m < low {
+                continue;
+            }
+            let (a, b) = match dir[i] {
+                0 => (i - 1, i + 1),
+                1 => (i - w - 1, i + w + 1),
+                2 => (i - w, i + w),
+                _ => (i - w + 1, i + w - 1),
+            };
+            if m >= mag[a] && m >= mag[b] {
+                kind[i] = if m >= high { 2 } else { 1 };
+            }
+        }
+    }
+    // The strong, and the weak that touch them.
+    let mut line = vec![false; n];
+    let mut todo: Vec<usize> = (0..n).filter(|&i| kind[i] == 2).collect();
+    for &i in &todo {
+        line[i] = true;
+    }
+    while let Some(i) = todo.pop() {
+        let (x, y) = (i % w, i / w);
+        for ny in y.saturating_sub(1)..=(y + 1).min(h - 1) {
+            for nx in x.saturating_sub(1)..=(x + 1).min(w - 1) {
+                let j = ny * w + nx;
+                if kind[j] == 1 && !line[j] {
+                    line[j] = true;
+                    todo.push(j);
+                }
+            }
+        }
+    }
+    // Drawn thicker, `half` each side.
+    for y in 0..h {
+        for x in 0..w {
+            if line[y * w + x] {
+                for ny in y.saturating_sub(half)..=(y + half).min(h - 1) {
+                    for nx in x.saturating_sub(half)..=(x + half).min(w - 1) {
+                        out[ny * w + nx] = true;
+                    }
+                }
+            }
+        }
+    }
+    out
 }
 
-/// One box blur of radius `r`, along rows or down columns, edges held.
-fn box_pass(src: &[f32], dst: &mut [f32], w: usize, h: usize, r: usize, rows: bool) {
+/// `v` (`w` × `h`) blurred by a Gaussian of `sigma` pixels, each way in
+/// turn. (Any `sigma`, not only whole pixels: a line drawing changes
+/// smoothly as its blur does.)
+fn blur(v: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
+    let r = (3.0 * sigma).ceil().max(1.0) as isize;
+    let kernel: Vec<f32> = (-r..=r).map(|i| (-(i * i) as f32 / (2.0 * sigma * sigma)).exp()).collect();
+    let sum: f32 = kernel.iter().sum();
+    let kernel: Vec<f32> = kernel.iter().map(|k| k / sum).collect();
+    let mut a = vec![0.0; v.len()];
+    let mut b = vec![0.0; v.len()];
+    gauss_pass(v, &mut a, w, h, &kernel, true);
+    gauss_pass(&a, &mut b, w, h, &kernel, false);
+    b
+}
+
+/// One pass of `kernel`, along rows or down columns, edges held.
+fn gauss_pass(src: &[f32], dst: &mut [f32], w: usize, h: usize, kernel: &[f32], rows: bool) {
+    let r = (kernel.len() / 2) as isize;
     let (n, lines) = if rows { (w, h) } else { (h, w) };
     let at = |line: usize, i: usize| if rows { line * w + i } else { i * w + line };
-    let k = (2 * r + 1) as f32;
+    let mut buf = vec![0.0f32; n];
     for line in 0..lines {
-        let get = |i: isize| src[at(line, i.clamp(0, n as isize - 1) as usize)];
-        let mut sum: f32 = (-(r as isize)..=r as isize).map(get).sum();
+        for (i, b) in buf.iter_mut().enumerate() {
+            *b = src[at(line, i)];
+        }
         for i in 0..n {
-            dst[at(line, i)] = sum / k;
-            sum += get(i as isize + r as isize + 1) - get(i as isize - r as isize);
+            let mut s = 0.0;
+            for (k, &kv) in kernel.iter().enumerate() {
+                let j = (i as isize + k as isize - r).clamp(0, n as isize - 1) as usize;
+                s += buf[j] * kv;
+            }
+            dst[at(line, i)] = s;
         }
     }
 }
 
-/// A picture traced as a line drawing ([`sketch`]): its lines sewn as
-/// lines, `o.line_mm` wide (a running stitch, or a satin), in one thread.
-pub fn line_drawing(img: &Image, o: &TraceOptions) -> Result<Traced> {
-    let drawn = sketch(img, o.detail);
-    // (Any line the sketch draws is narrower than its wider blur's
-    // reach: lines, all of them, not thin areas.)
+/// A picture traced as a line drawing ([`sketch`], as `f` says): its
+/// lines sewn as lines, `o.line_mm` wide (a running stitch, or a satin),
+/// in one thread.
+pub fn line_drawing(img: &Image, o: &TraceOptions, f: &LineFinder) -> Result<Traced> {
+    let drawn = sketch(img, f);
+    // (Any line the sketch draws is narrower than this: lines, all of
+    // them, not thin areas.)
     let mm_per_px = o.width_mm / f64::from(img.size().0.max(1));
-    let widest = f64::from(6.0 * 1.6 * sketch_sigma(img, o.detail)) * mm_per_px;
+    let widest = f64::from(f.widest(img)) * mm_per_px;
     let o = TraceOptions {
         colors: 2,
         remove_background: true,
@@ -1942,7 +2119,7 @@ mod tests {
             }
         }
         let img = Image { raster: Raster { width: 120, height: 120, rgba } };
-        let s = sketch(&img, 60.0);
+        let s = sketch(&img, &LineFinder::new(LineMethod::Dog, 60.0));
         assert_eq!(s.size(), (120, 120));
         let dark = |x: u32, y: u32| s.rgba()[((y * 120 + x) * 4) as usize] == 0;
         // A line along its edge, inside it; white in the middle and outside.
@@ -1951,9 +2128,72 @@ mod tests {
         assert!(!dark(5, 5), "the white round it");
         // Its edge, traced: lines, no areas.
         let o = TraceOptions { width_mm: 60.0, line_mm: Some(0.4), ..TraceOptions::default() };
-        let t = line_drawing(&img, &o).unwrap();
+        let t = line_drawing(&img, &o, &LineFinder::new(LineMethod::Dog, 60.0)).unwrap();
         assert!(t.lines > 0, "{t:?}");
         assert!(t.svg.contains("stroke-width=\"0.80\""), "0.4 mm wide (0.5 mm a pixel): {}", t.svg);
+    }
+
+    /// A dark disc on white, shaded, `w` × `w` * 2 / 3.
+    fn disc(w: u32) -> Image {
+        let h = w * 2 / 3;
+        let mut rgba = Vec::new();
+        for y in 0..h {
+            for x in 0..w {
+                let (dx, dy) = (x as f32 - w as f32 / 2.0, y as f32 - h as f32 / 2.0);
+                let inside = dx * dx + dy * dy < (h as f32 / 3.0).powi(2);
+                let v = if inside { (40.0 + 80.0 * x as f32 / w as f32) as u8 } else { 255 };
+                rgba.extend_from_slice(&[v, v, v, 255]);
+            }
+        }
+        Image { raster: Raster { width: w, height: h, rgba } }
+    }
+
+    fn dark(s: &Image) -> usize {
+        s.rgba().chunks_exact(4).filter(|p| p[0] == 0).count()
+    }
+
+    #[test]
+    fn a_sketch_has_lines_at_every_detail_and_size() {
+        // (Where its two blurs once came out the same, rounded to whole
+        // pixels, and it drew nothing: 72–84 % at 500 pixels, 88–98 % at 800.)
+        for (w, details) in [(500, 72..=84), (800, 88..=98)] {
+            let img = disc(w);
+            for d in details.step_by(2) {
+                let s = sketch(&img, &LineFinder::new(LineMethod::Dog, f64::from(d)));
+                assert!(dark(&s) > 0, "{w} px at {d} %");
+            }
+        }
+        // Every method, all its detail.
+        let img = disc(300);
+        for m in LineMethod::ALL {
+            for d in [0.0, 50.0, 100.0] {
+                let s = sketch(&img, &LineFinder::new(m, d));
+                let n = dark(&s);
+                assert!(n > 0 && n < 300 * 200 / 2, "{m:?} at {d} %: {n} dark");
+            }
+        }
+    }
+
+    #[test]
+    fn a_sketch_changes_little_as_its_detail_does() {
+        // (Its blur isn't rounded to whole pixels: no jumps.)
+        let img = disc(500);
+        let n = |d: f64| dark(&sketch(&img, &LineFinder::new(LineMethod::Dog, d))) as f64;
+        for d in (60..98).step_by(4) {
+            let (a, b) = (n(f64::from(d)), n(f64::from(d) + 2.0));
+            assert!((a - b).abs() / a.max(b) < 0.2, "{d} %: {a} to {b}");
+        }
+    }
+
+    #[test]
+    fn canny_draws_the_edge_and_not_the_middle() {
+        let img = disc(300);
+        let s = sketch(&img, &LineFinder::new(LineMethod::Canny, 60.0));
+        let at = |x: u32, y: u32| s.rgba()[((y * 300 + x) * 4) as usize] == 0;
+        // The disc's left edge, 150 − 66 = 84 across, on its middle row.
+        assert!((78..92).any(|x| at(x, 100)), "its edge");
+        assert!(!at(150, 100), "its middle");
+        assert!(!at(5, 5), "the white round it");
     }
 
     #[test]
@@ -2008,3 +2248,4 @@ mod tests {
         assert_eq!(auto_fill_gaps(1400, 900), 9.0);
     }
 }
+

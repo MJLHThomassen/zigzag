@@ -10476,6 +10476,30 @@ msgstr[0] "{n} object aangepast aan {name}."
 msgstr[1] "{n} objecten aangepast aan {name}."
 
 #: src/studio/trace_ui.rs
+msgid "Sketch - (DoG)"
+msgstr "Schets - (DoG)"
+
+#: src/studio/trace_ui.rs
+msgid "Ink - (XDoG)"
+msgstr "Inkt - (XDoG)"
+
+#: src/studio/trace_ui.rs
+msgid "Outlines - (Canny)"
+msgstr "Omtrekken - (Canny)"
+
+#: src/studio/trace_ui.rs
+msgid "Soft lines along light and dark, like a pencil sketch."
+msgstr "Zachte lijnen langs licht en donker, zoals een potloodschets."
+
+#: src/studio/trace_ui.rs
+msgid "Bold lines, with the darkest parts filled in, like an ink drawing."
+msgstr "Krachtige lijnen, met de donkerste delen ingevuld, zoals een inkttekening."
+
+#: src/studio/trace_ui.rs
+msgid "One clean line along each edge, with few specks. Suits a running stitch."
+msgstr "Eén strakke lijn langs elke rand, met weinig spikkels. Past bij een rechte steek."
+
+#: src/studio/trace_ui.rs
 msgid "Back to the default"
 msgstr "Terug naar de standaardwaarde"
 
@@ -10620,8 +10644,64 @@ msgid "Sew as"
 msgstr "Borduur als"
 
 #: src/studio/trace_ui.rs
+msgid "Advanced"
+msgstr "Geavanceerd"
+
+#: src/studio/trace_ui.rs
+msgid "Blur"
+msgstr "Vervaging"
+
+#: src/studio/trace_ui.rs
+msgid "How much the picture is blurred first: less finds finer lines. (Pixels in a picture 600 pixels across.)"
+msgstr "Hoeveel de afbeelding eerst vervaagd wordt: minder vindt fijnere lijnen. (Pixels in een afbeelding van 600 pixels breed.)"
+
+#: src/studio/trace_ui.rs
+msgid "Blur ratio"
+msgstr "Vervagingsverhouding"
+
+#: src/studio/trace_ui.rs
+msgid "How many times as much the second blur is: more makes wider lines."
+msgstr "Hoeveel keer zo sterk de tweede vervaging is: meer geeft bredere lijnen."
+
+#: src/studio/trace_ui.rs
+msgid "Threshold"
+msgstr "Drempel"
+
+#: src/studio/trace_ui.rs
+msgid "How much darker an edge's side must be to be drawn: less draws fainter edges."
+msgstr "Hoeveel donkerder de kant van een rand moet zijn om getekend te worden: minder tekent vagere randen."
+
+#: src/studio/trace_ui.rs
+msgid "How dark a part must come out to be drawn: less fills in more."
+msgstr "Hoe donker een deel moet uitkomen om getekend te worden: minder vult meer in."
+
+#: src/studio/trace_ui.rs
+msgid "How strong an edge must be to start a line: less draws fainter edges."
+msgstr "Hoe sterk een rand moet zijn om een lijn te beginnen: minder tekent vagere randen."
+
+#: src/studio/trace_ui.rs
+msgid "Sharpness"
+msgstr "Scherpte"
+
+#: src/studio/trace_ui.rs
+msgid "How much the edges are sharpened: more makes bolder lines."
+msgstr "Hoeveel de randen verscherpt worden: meer geeft krachtigere lijnen."
+
+#: src/studio/trace_ui.rs
+msgid "Weak edges"
+msgstr "Zwakke randen"
+
+#: src/studio/trace_ui.rs
+msgid "How strong, as a share of Threshold, an edge must be to carry on a line: less joins up more."
+msgstr "Hoe sterk een rand moet zijn, als deel van de Drempel, om een lijn voort te zetten: minder verbindt meer."
+
+#: src/studio/trace_ui.rs
 msgid "The picture as a line drawing: lines where its light and dark change, sewn as a running stitch or a satin."
 msgstr "De afbeelding als lijntekening: lijnen waar licht en donker veranderen, geborduurd als rechte steek of satijnsteek."
+
+#: src/studio/trace_ui.rs
+msgid "Back to what Detail sets"
+msgstr "Terug naar wat Detail instelt"
 
 #: src/studio/trace_ui.rs
 msgid "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."

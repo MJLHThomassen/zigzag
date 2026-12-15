@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
 use zigzag::photo::{FlashOptions, LIGHT_THREAD, Photo};
-use zigzag::trace::{Adjust, Image, TraceOptions, Traced};
+use zigzag::trace::{Adjust, Image, LineFinder, LineMethod, TraceOptions, Traced};
 use zigzag::{i18n::tr, tr, trn};
 
 /// Open the trace as a new design, or place it in this one.
@@ -35,17 +35,72 @@ pub enum Mode {
 /// A line drawing's options (Lines).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Sketch {
+    /// How its lines are found.
+    pub method: LineMethod,
     /// 0–100: how fine the edges found are, and how many.
     pub detail: f64,
     /// Sewn as satin (`satin_mm` wide), or as a running stitch.
     pub satin: bool,
     pub satin_mm: f64,
+    /// The method's settings as changed under Advanced (none: as `detail`
+    /// sets them).
+    pub blur: Option<f64>,
+    pub ratio: Option<f64>,
+    pub threshold: Option<f64>,
+    pub sharpness: Option<f64>,
+    pub low: Option<f64>,
 }
 
 impl Default for Sketch {
     fn default() -> Self {
-        Sketch { detail: 60.0, satin: false, satin_mm: 2.0 }
+        Sketch {
+            method: LineMethod::Dog,
+            detail: 60.0,
+            satin: false,
+            satin_mm: 2.0,
+            blur: None,
+            ratio: None,
+            threshold: None,
+            sharpness: None,
+            low: None,
+        }
     }
+}
+
+impl Sketch {
+    /// What finds its lines: its method's settings for its detail, as
+    /// changed.
+    pub fn finder(&self) -> LineFinder {
+        let auto = LineFinder::new(self.method, self.detail);
+        LineFinder {
+            blur: self.blur.unwrap_or(auto.blur),
+            ratio: self.ratio.unwrap_or(auto.ratio),
+            threshold: self.threshold.unwrap_or(auto.threshold),
+            sharpness: self.sharpness.unwrap_or(auto.sharpness),
+            low: self.low.unwrap_or(auto.low),
+            ..auto
+        }
+    }
+}
+
+/// A line method's name, its look first.
+fn line_method(m: LineMethod) -> String {
+    match m {
+        LineMethod::Dog => tr("Sketch - (DoG)"),
+        LineMethod::Xdog => tr("Ink - (XDoG)"),
+        LineMethod::Canny => tr("Outlines - (Canny)"),
+    }
+    .to_string()
+}
+
+/// What a line method draws, for its tooltip.
+fn line_method_about(m: LineMethod) -> String {
+    match m {
+        LineMethod::Dog => tr("Soft lines along light and dark, like a pencil sketch."),
+        LineMethod::Xdog => tr("Bold lines, with the darkest parts filled in, like an ink drawing."),
+        LineMethod::Canny => tr("One clean line along each edge, with few specks. Suits a running stitch."),
+    }
+    .to_string()
 }
 
 /// A line drawing's running stitch, as wide as a line is drawn (under the
@@ -940,6 +995,25 @@ fn lines_options(ui: &mut egui::Ui, width_mm: &mut f64, sk: &mut Sketch, aspect:
             ui.add(crate::units::drag_mm(width_mm, 5.0..=400.0, 0.5)).labelled_by(l);
             theme::caption(ui, format!("× {}", crate::units::fmt_mm(*width_mm * aspect)));
         });
+        f.row(tr("Method"), |ui, l| {
+            let mut chosen = sk.method;
+            egui::ComboBox::from_id_salt("trace-line-method")
+                .width(ui.available_width())
+                .truncate()
+                .selected_text(line_method(chosen))
+                .show_ui(ui, |ui| {
+                    for m in LineMethod::ALL {
+                        ui.selectable_value(&mut chosen, m, line_method(m)).on_hover_text(line_method_about(m));
+                    }
+                })
+                .response
+                .labelled_by(l)
+                .on_hover_text(line_method_about(chosen));
+            // (Another method's settings mean other things: as Detail sets them.)
+            if chosen != sk.method {
+                *sk = Sketch { method: chosen, detail: sk.detail, satin: sk.satin, satin_mm: sk.satin_mm, ..Sketch::default() };
+            }
+        });
         f.row(tr("Detail"), |ui, l| bar(ui, l, &mut sk.detail, 0.0..=100.0, d.detail, "%"));
         f.row(tr("Sew as"), |ui, _| {
             theme::segmented(ui, "lines-stitch", &mut sk.satin, &[(false, tr("Run")), (true, tr("Satin"))]);
@@ -952,10 +1026,78 @@ fn lines_options(ui: &mut egui::Ui, width_mm: &mut f64, sk: &mut Sketch, aspect:
         }
     });
     ui.add_space(space::S);
+    egui::CollapsingHeader::new(tr("Advanced")).id_salt("trace-line-advanced").default_open(false).show(ui, |ui| {
+        let auto = LineFinder::new(sk.method, sk.detail);
+        let method = sk.method;
+        theme::form(ui, "lines-advanced-form", |f| {
+            f.row(tr("Blur"), |ui, l| {
+                auto_bar(ui, l, &mut sk.blur, auto.blur, 0.3..=8.0, PX, 1)
+                    .on_hover_text(tr("How much the picture is blurred first: less finds finer lines. (Pixels in a picture 600 pixels across.)"));
+            });
+            if method != LineMethod::Canny {
+                f.row(tr("Blur ratio"), |ui, l| {
+                    auto_bar(ui, l, &mut sk.ratio, auto.ratio, 1.1..=5.0, "×", 1)
+                        .on_hover_text(tr("How many times as much the second blur is: more makes wider lines."));
+                });
+            }
+            f.row(tr("Threshold"), |ui, l| {
+                let (range, about) = match method {
+                    LineMethod::Dog => (0.5..=30.0, tr("How much darker an edge's side must be to be drawn: less draws fainter edges.")),
+                    LineMethod::Xdog => (5.0..=95.0, tr("How dark a part must come out to be drawn: less fills in more.")),
+                    LineMethod::Canny => (5.0..=150.0, tr("How strong an edge must be to start a line: less draws fainter edges.")),
+                };
+                auto_bar(ui, l, &mut sk.threshold, auto.threshold, range, "", 1).on_hover_text(about);
+            });
+            if method == LineMethod::Xdog {
+                f.row(tr("Sharpness"), |ui, l| {
+                    auto_bar(ui, l, &mut sk.sharpness, auto.sharpness, 0.0..=100.0, "", 0)
+                        .on_hover_text(tr("How much the edges are sharpened: more makes bolder lines."));
+                });
+            }
+            if method == LineMethod::Canny {
+                f.row(tr("Weak edges"), |ui, l| {
+                    auto_bar(ui, l, &mut sk.low, auto.low, 0.0..=100.0, "%", 0)
+                        .on_hover_text(tr("How strong, as a share of Threshold, an edge must be to carry on a line: less joins up more."));
+                });
+            }
+        });
+    });
+    ui.add_space(space::S);
     theme::caption(
         ui,
         tr("The picture as a line drawing: lines where its light and dark change, sewn as a running stitch or a satin."),
     );
+}
+
+/// Pixels' unit, after a value (not translated, as in every field).
+const PX: &str = " px";
+
+/// [`bar`] for a setting that follows `auto` until it's changed (`Some`);
+/// its reset puts it back to following.
+fn auto_bar(
+    ui: &mut egui::Ui,
+    l: egui::Id,
+    v: &mut Option<f64>,
+    auto: f64,
+    range: std::ops::RangeInclusive<f64>,
+    suffix: &str,
+    decimals: usize,
+) -> egui::Response {
+    let mut x = v.unwrap_or(auto);
+    bar_width(ui);
+    let step = if decimals == 0 { 1.0 } else { 0.1 };
+    let r = ui.add(egui::Slider::new(&mut x, range.clone()).show_value(false).step_by(step)).labelled_by(l);
+    let r = r | value(ui, egui::DragValue::new(&mut x).range(range).speed(step).fixed_decimals(decimals).suffix(suffix)).labelled_by(l);
+    if r.changed() {
+        *v = Some(x);
+    }
+    let rr = ui
+        .add_enabled_ui(v.is_some(), |ui| theme::icon_button(ui, Icon::RotateTool, tr("Reset"), false, 18.0))
+        .inner;
+    if rr.on_hover_text(tr("Back to what Detail sets")).clicked() {
+        *v = None;
+    }
+    r
 }
 
 /// The Photo side's options: `width_mm` wide (the shapes' width too),
@@ -1291,12 +1433,14 @@ impl Studio {
             let image = adjusted.as_ref().map_or(image, |a| a.image.clone());
             let r = match want.mode {
                 Mode::Shapes | Mode::Lines => {
+                    let mut finder = LineFinder::new(LineMethod::Dog, opts.detail);
                     if want.mode == Mode::Lines {
                         opts.detail = want.sketch.detail;
+                        finder = want.sketch.finder();
                         opts.line_mm = Some(if want.sketch.satin { want.sketch.satin_mm } else { RUN_LINE_MM });
                     }
                     let traced = if want.mode == Mode::Lines {
-                        zigzag::trace::line_drawing(&image, &opts)
+                        zigzag::trace::line_drawing(&image, &opts, &finder)
                     } else {
                         zigzag::trace::trace(&image, &opts)
                     };
@@ -2275,6 +2419,18 @@ mod tests {
         let w = h.state().trace.as_ref().unwrap().opts.width_mm / 160.0;
         let sw = format!("stroke-width=\"{:.2}\"", 2.0 / w);
         assert!(t.svg.contains(&sw), "{sw} in {}", t.svg);
+        // Each way of finding lines, and one of its settings changed.
+        for m in LineMethod::ALL {
+            let sk = &mut h.state_mut().trace.as_mut().unwrap().sketch;
+            sk.method = m;
+            sk.blur = Some(1.0);
+            h.run_steps(2);
+            wait_for_trace(&mut h);
+            let t = traced(&h);
+            // (Ink fills a flat logo's dark shapes in: drawn, not as lines.)
+            let drawn = if m == LineMethod::Xdog { t.lines + t.shapes } else { t.lines };
+            assert!(drawn > 0, "{m:?}: {t:?}");
+        }
         h.get_by_label("Open").click();
         h.run_steps(2);
         assert!(h.state().trace.is_none());

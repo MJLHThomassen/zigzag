@@ -10352,6 +10352,30 @@ msgid_plural "Matched {n} objects to {name}."
 msgstr[0] "오브젝트 {n}개를 {name}에 맞췄습니다."
 
 #: src/studio/trace_ui.rs
+msgid "Sketch - (DoG)"
+msgstr "스케치 - (DoG)"
+
+#: src/studio/trace_ui.rs
+msgid "Ink - (XDoG)"
+msgstr "잉크 - (XDoG)"
+
+#: src/studio/trace_ui.rs
+msgid "Outlines - (Canny)"
+msgstr "윤곽선 - (Canny)"
+
+#: src/studio/trace_ui.rs
+msgid "Soft lines along light and dark, like a pencil sketch."
+msgstr "밝고 어두운 경계를 따라 부드러운 선, 연필 스케치처럼."
+
+#: src/studio/trace_ui.rs
+msgid "Bold lines, with the darkest parts filled in, like an ink drawing."
+msgstr "굵은 선과 가장 어두운 부분은 채움, 잉크 그림처럼."
+
+#: src/studio/trace_ui.rs
+msgid "One clean line along each edge, with few specks. Suits a running stitch."
+msgstr "각 가장자리를 따라 깔끔한 선 하나, 반점은 적게. 러닝 스티치에 어울립니다."
+
+#: src/studio/trace_ui.rs
 msgid "Back to the default"
 msgstr "기본값으로 되돌리기"
 
@@ -10496,8 +10520,64 @@ msgid "Sew as"
 msgstr "수놓기 방식"
 
 #: src/studio/trace_ui.rs
+msgid "Advanced"
+msgstr "고급"
+
+#: src/studio/trace_ui.rs
+msgid "Blur"
+msgstr "흐림"
+
+#: src/studio/trace_ui.rs
+msgid "How much the picture is blurred first: less finds finer lines. (Pixels in a picture 600 pixels across.)"
+msgstr "먼저 그림을 얼마나 흐리게 할지: 적을수록 더 가는 선을 찾습니다. (가로 600픽셀 그림 기준 픽셀.)"
+
+#: src/studio/trace_ui.rs
+msgid "Blur ratio"
+msgstr "흐림 비율"
+
+#: src/studio/trace_ui.rs
+msgid "How many times as much the second blur is: more makes wider lines."
+msgstr "두 번째 흐림이 몇 배인지: 많을수록 선이 넓어집니다."
+
+#: src/studio/trace_ui.rs
+msgid "Threshold"
+msgstr "임계값"
+
+#: src/studio/trace_ui.rs
+msgid "How much darker an edge's side must be to be drawn: less draws fainter edges."
+msgstr "가장자리의 한쪽이 얼마나 더 어두워야 그려지는지: 적을수록 희미한 가장자리도 그립니다."
+
+#: src/studio/trace_ui.rs
+msgid "How dark a part must come out to be drawn: less fills in more."
+msgstr "어떤 부분이 얼마나 어둡게 나와야 그려지는지: 적을수록 더 많이 채웁니다."
+
+#: src/studio/trace_ui.rs
+msgid "How strong an edge must be to start a line: less draws fainter edges."
+msgstr "선을 시작하려면 가장자리가 얼마나 강해야 하는지: 적을수록 희미한 가장자리도 그립니다."
+
+#: src/studio/trace_ui.rs
+msgid "Sharpness"
+msgstr "선명도"
+
+#: src/studio/trace_ui.rs
+msgid "How much the edges are sharpened: more makes bolder lines."
+msgstr "가장자리를 얼마나 선명하게 할지: 많을수록 선이 굵어집니다."
+
+#: src/studio/trace_ui.rs
+msgid "Weak edges"
+msgstr "약한 가장자리"
+
+#: src/studio/trace_ui.rs
+msgid "How strong, as a share of Threshold, an edge must be to carry on a line: less joins up more."
+msgstr "선을 이어가려면 가장자리가 임계값의 몇 %만큼 강해야 하는지: 적을수록 더 많이 이어집니다."
+
+#: src/studio/trace_ui.rs
 msgid "The picture as a line drawing: lines where its light and dark change, sewn as a running stitch or a satin."
 msgstr "이미지를 선화로: 밝고 어두움이 바뀌는 곳이 선이 되어, 러닝 스티치나 새틴으로 수놓습니다."
+
+#: src/studio/trace_ui.rs
+msgid "Back to what Detail sets"
+msgstr "세부 설정값으로 되돌리기"
 
 #: src/studio/trace_ui.rs
 msgid "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."

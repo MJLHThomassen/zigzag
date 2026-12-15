@@ -10476,6 +10476,30 @@ msgstr[0] "{n} nesne {name} paletiyle eşlendi."
 msgstr[1] "{n} nesne {name} paletiyle eşlendi."
 
 #: src/studio/trace_ui.rs
+msgid "Sketch - (DoG)"
+msgstr "Eskiz - (DoG)"
+
+#: src/studio/trace_ui.rs
+msgid "Ink - (XDoG)"
+msgstr "Mürekkep - (XDoG)"
+
+#: src/studio/trace_ui.rs
+msgid "Outlines - (Canny)"
+msgstr "Dış hatlar - (Canny)"
+
+#: src/studio/trace_ui.rs
+msgid "Soft lines along light and dark, like a pencil sketch."
+msgstr "Açık ve koyu boyunca yumuşak çizgiler, kurşun kalem eskizi gibi."
+
+#: src/studio/trace_ui.rs
+msgid "Bold lines, with the darkest parts filled in, like an ink drawing."
+msgstr "Kalın çizgiler, en koyu kısımlar dolu, mürekkep çizimi gibi."
+
+#: src/studio/trace_ui.rs
+msgid "One clean line along each edge, with few specks. Suits a running stitch."
+msgstr "Her kenar boyunca tek temiz çizgi, az benekle. Düz dikişe uygundur."
+
+#: src/studio/trace_ui.rs
 msgid "Back to the default"
 msgstr "Varsayılana dön"
 
@@ -10620,8 +10644,64 @@ msgid "Sew as"
 msgstr "Şöyle işle"
 
 #: src/studio/trace_ui.rs
+msgid "Advanced"
+msgstr "Gelişmiş"
+
+#: src/studio/trace_ui.rs
+msgid "Blur"
+msgstr "Bulanıklık"
+
+#: src/studio/trace_ui.rs
+msgid "How much the picture is blurred first: less finds finer lines. (Pixels in a picture 600 pixels across.)"
+msgstr "Resmin önce ne kadar bulanıklaştırıldığı: az olması daha ince çizgiler bulur. (600 piksel genişliğindeki bir resimde piksel.)"
+
+#: src/studio/trace_ui.rs
+msgid "Blur ratio"
+msgstr "Bulanıklık oranı"
+
+#: src/studio/trace_ui.rs
+msgid "How many times as much the second blur is: more makes wider lines."
+msgstr "İkinci bulanıklığın kaç kat fazla olduğu: fazlası daha geniş çizgiler verir."
+
+#: src/studio/trace_ui.rs
+msgid "Threshold"
+msgstr "Eşik"
+
+#: src/studio/trace_ui.rs
+msgid "How much darker an edge's side must be to be drawn: less draws fainter edges."
+msgstr "Bir kenarın tarafının çizilmesi için ne kadar koyu olması gerektiği: az olması daha soluk kenarları çizer."
+
+#: src/studio/trace_ui.rs
+msgid "How dark a part must come out to be drawn: less fills in more."
+msgstr "Bir kısmın çizilmesi için ne kadar koyu çıkması gerektiği: az olması daha çok doldurur."
+
+#: src/studio/trace_ui.rs
+msgid "How strong an edge must be to start a line: less draws fainter edges."
+msgstr "Bir kenarın çizgi başlatması için ne kadar güçlü olması gerektiği: az olması daha soluk kenarları çizer."
+
+#: src/studio/trace_ui.rs
+msgid "Sharpness"
+msgstr "Keskinlik"
+
+#: src/studio/trace_ui.rs
+msgid "How much the edges are sharpened: more makes bolder lines."
+msgstr "Kenarların ne kadar keskinleştirildiği: fazlası daha kalın çizgiler verir."
+
+#: src/studio/trace_ui.rs
+msgid "Weak edges"
+msgstr "Zayıf kenarlar"
+
+#: src/studio/trace_ui.rs
+msgid "How strong, as a share of Threshold, an edge must be to carry on a line: less joins up more."
+msgstr "Bir kenarın, Eşiğin payı olarak, bir çizgiyi sürdürmesi için ne kadar güçlü olması gerektiği: az olması daha çok birleştirir."
+
+#: src/studio/trace_ui.rs
 msgid "The picture as a line drawing: lines where its light and dark change, sewn as a running stitch or a satin."
 msgstr "Resim çizgi çizimi olarak: açık ve koyunun değiştiği yerlerde çizgiler, düz dikiş ya da saten olarak işlenir."
+
+#: src/studio/trace_ui.rs
+msgid "Back to what Detail sets"
+msgstr "Ayrıntının belirlediğine dön"
 
 #: src/studio/trace_ui.rs
 msgid "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."

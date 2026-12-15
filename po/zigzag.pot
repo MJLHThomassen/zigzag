@@ -10473,6 +10473,30 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/studio/trace_ui.rs
+msgid "Sketch - (DoG)"
+msgstr ""
+
+#: src/studio/trace_ui.rs
+msgid "Ink - (XDoG)"
+msgstr ""
+
+#: src/studio/trace_ui.rs
+msgid "Outlines - (Canny)"
+msgstr ""
+
+#: src/studio/trace_ui.rs
+msgid "Soft lines along light and dark, like a pencil sketch."
+msgstr ""
+
+#: src/studio/trace_ui.rs
+msgid "Bold lines, with the darkest parts filled in, like an ink drawing."
+msgstr ""
+
+#: src/studio/trace_ui.rs
+msgid "One clean line along each edge, with few specks. Suits a running stitch."
+msgstr ""
+
+#: src/studio/trace_ui.rs
 msgid "Back to the default"
 msgstr ""
 
@@ -10617,7 +10641,63 @@ msgid "Sew as"
 msgstr ""
 
 #: src/studio/trace_ui.rs
+msgid "Advanced"
+msgstr ""
+
+#: src/studio/trace_ui.rs
+msgid "Blur"
+msgstr ""
+
+#: src/studio/trace_ui.rs
+msgid "How much the picture is blurred first: less finds finer lines. (Pixels in a picture 600 pixels across.)"
+msgstr ""
+
+#: src/studio/trace_ui.rs
+msgid "Blur ratio"
+msgstr ""
+
+#: src/studio/trace_ui.rs
+msgid "How many times as much the second blur is: more makes wider lines."
+msgstr ""
+
+#: src/studio/trace_ui.rs
+msgid "Threshold"
+msgstr ""
+
+#: src/studio/trace_ui.rs
+msgid "How much darker an edge's side must be to be drawn: less draws fainter edges."
+msgstr ""
+
+#: src/studio/trace_ui.rs
+msgid "How dark a part must come out to be drawn: less fills in more."
+msgstr ""
+
+#: src/studio/trace_ui.rs
+msgid "How strong an edge must be to start a line: less draws fainter edges."
+msgstr ""
+
+#: src/studio/trace_ui.rs
+msgid "Sharpness"
+msgstr ""
+
+#: src/studio/trace_ui.rs
+msgid "How much the edges are sharpened: more makes bolder lines."
+msgstr ""
+
+#: src/studio/trace_ui.rs
+msgid "Weak edges"
+msgstr ""
+
+#: src/studio/trace_ui.rs
+msgid "How strong, as a share of Threshold, an edge must be to carry on a line: less joins up more."
+msgstr ""
+
+#: src/studio/trace_ui.rs
 msgid "The picture as a line drawing: lines where its light and dark change, sewn as a running stitch or a satin."
+msgstr ""
+
+#: src/studio/trace_ui.rs
+msgid "Back to what Detail sets"
 msgstr ""
 
 #: src/studio/trace_ui.rs

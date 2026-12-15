@@ -10476,6 +10476,30 @@ msgstr[0] "{n} oggetto adattato a {name}."
 msgstr[1] "{n} oggetti adattati a {name}."
 
 #: src/studio/trace_ui.rs
+msgid "Sketch - (DoG)"
+msgstr "Schizzo - (DoG)"
+
+#: src/studio/trace_ui.rs
+msgid "Ink - (XDoG)"
+msgstr "Inchiostro - (XDoG)"
+
+#: src/studio/trace_ui.rs
+msgid "Outlines - (Canny)"
+msgstr "Contorni - (Canny)"
+
+#: src/studio/trace_ui.rs
+msgid "Soft lines along light and dark, like a pencil sketch."
+msgstr "Linee morbide lungo luci e ombre, come uno schizzo a matita."
+
+#: src/studio/trace_ui.rs
+msgid "Bold lines, with the darkest parts filled in, like an ink drawing."
+msgstr "Linee decise, con le parti più scure riempite, come un disegno a inchiostro."
+
+#: src/studio/trace_ui.rs
+msgid "One clean line along each edge, with few specks. Suits a running stitch."
+msgstr "Una linea pulita lungo ogni bordo, con pochi puntini. Adatta al punto dritto."
+
+#: src/studio/trace_ui.rs
 msgid "Back to the default"
 msgstr "Torna al valore predefinito"
 
@@ -10620,8 +10644,64 @@ msgid "Sew as"
 msgstr "Ricama come"
 
 #: src/studio/trace_ui.rs
+msgid "Advanced"
+msgstr "Avanzate"
+
+#: src/studio/trace_ui.rs
+msgid "Blur"
+msgstr "Sfocatura"
+
+#: src/studio/trace_ui.rs
+msgid "How much the picture is blurred first: less finds finer lines. (Pixels in a picture 600 pixels across.)"
+msgstr "Quanto viene prima sfocata l'immagine: meno trova linee più sottili. (Pixel in un'immagine larga 600 pixel.)"
+
+#: src/studio/trace_ui.rs
+msgid "Blur ratio"
+msgstr "Rapporto di sfocatura"
+
+#: src/studio/trace_ui.rs
+msgid "How many times as much the second blur is: more makes wider lines."
+msgstr "Quante volte più forte è la seconda sfocatura: più dà linee più larghe."
+
+#: src/studio/trace_ui.rs
+msgid "Threshold"
+msgstr "Soglia"
+
+#: src/studio/trace_ui.rs
+msgid "How much darker an edge's side must be to be drawn: less draws fainter edges."
+msgstr "Quanto più scuro deve essere il lato di un bordo per essere disegnato: meno disegna bordi più tenui."
+
+#: src/studio/trace_ui.rs
+msgid "How dark a part must come out to be drawn: less fills in more."
+msgstr "Quanto scura deve risultare una parte per essere disegnata: meno riempie di più."
+
+#: src/studio/trace_ui.rs
+msgid "How strong an edge must be to start a line: less draws fainter edges."
+msgstr "Quanto forte deve essere un bordo per iniziare una linea: meno disegna bordi più tenui."
+
+#: src/studio/trace_ui.rs
+msgid "Sharpness"
+msgstr "Nitidezza"
+
+#: src/studio/trace_ui.rs
+msgid "How much the edges are sharpened: more makes bolder lines."
+msgstr "Quanto vengono accentuati i bordi: più dà linee più decise."
+
+#: src/studio/trace_ui.rs
+msgid "Weak edges"
+msgstr "Bordi deboli"
+
+#: src/studio/trace_ui.rs
+msgid "How strong, as a share of Threshold, an edge must be to carry on a line: less joins up more."
+msgstr "Quanto forte deve essere un bordo, come parte della Soglia, per continuare una linea: meno ne unisce di più."
+
+#: src/studio/trace_ui.rs
 msgid "The picture as a line drawing: lines where its light and dark change, sewn as a running stitch or a satin."
 msgstr "L'immagine come disegno a linee: linee dove cambiano chiari e scuri, ricamate a punto dritto o a punto raso."
+
+#: src/studio/trace_ui.rs
+msgid "Back to what Detail sets"
+msgstr "Torna al valore di Dettaglio"
 
 #: src/studio/trace_ui.rs
 msgid "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."

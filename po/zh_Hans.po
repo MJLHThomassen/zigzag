@@ -10352,6 +10352,30 @@ msgid_plural "Matched {n} objects to {name}."
 msgstr[0] "已将 {n} 个对象匹配到 {name}。"
 
 #: src/studio/trace_ui.rs
+msgid "Sketch - (DoG)"
+msgstr "素描 - (DoG)"
+
+#: src/studio/trace_ui.rs
+msgid "Ink - (XDoG)"
+msgstr "墨线 - (XDoG)"
+
+#: src/studio/trace_ui.rs
+msgid "Outlines - (Canny)"
+msgstr "轮廓 - (Canny)"
+
+#: src/studio/trace_ui.rs
+msgid "Soft lines along light and dark, like a pencil sketch."
+msgstr "沿明暗变化的柔和线条，像铅笔素描。"
+
+#: src/studio/trace_ui.rs
+msgid "Bold lines, with the darkest parts filled in, like an ink drawing."
+msgstr "粗重的线条，最暗的部分填满，像墨水画。"
+
+#: src/studio/trace_ui.rs
+msgid "One clean line along each edge, with few specks. Suits a running stitch."
+msgstr "沿每条边缘一条干净的线，杂点很少。适合平针。"
+
+#: src/studio/trace_ui.rs
 msgid "Back to the default"
 msgstr "恢复默认值"
 
@@ -10496,8 +10520,64 @@ msgid "Sew as"
 msgstr "绣成"
 
 #: src/studio/trace_ui.rs
+msgid "Advanced"
+msgstr "高级"
+
+#: src/studio/trace_ui.rs
+msgid "Blur"
+msgstr "模糊"
+
+#: src/studio/trace_ui.rs
+msgid "How much the picture is blurred first: less finds finer lines. (Pixels in a picture 600 pixels across.)"
+msgstr "先把图片模糊多少：越少找到的线越细。(以600像素宽的图片计算的像素。)"
+
+#: src/studio/trace_ui.rs
+msgid "Blur ratio"
+msgstr "模糊比例"
+
+#: src/studio/trace_ui.rs
+msgid "How many times as much the second blur is: more makes wider lines."
+msgstr "第二次模糊是第一次的几倍：越多线越宽。"
+
+#: src/studio/trace_ui.rs
+msgid "Threshold"
+msgstr "阈值"
+
+#: src/studio/trace_ui.rs
+msgid "How much darker an edge's side must be to be drawn: less draws fainter edges."
+msgstr "边缘一侧要暗多少才会画出：越少画出越淡的边缘。"
+
+#: src/studio/trace_ui.rs
+msgid "How dark a part must come out to be drawn: less fills in more."
+msgstr "某部分要多暗才会画出：越少填充越多。"
+
+#: src/studio/trace_ui.rs
+msgid "How strong an edge must be to start a line: less draws fainter edges."
+msgstr "边缘要多强才会开始一条线：越少画出越淡的边缘。"
+
+#: src/studio/trace_ui.rs
+msgid "Sharpness"
+msgstr "锐度"
+
+#: src/studio/trace_ui.rs
+msgid "How much the edges are sharpened: more makes bolder lines."
+msgstr "边缘锐化多少：越多线条越粗重。"
+
+#: src/studio/trace_ui.rs
+msgid "Weak edges"
+msgstr "弱边缘"
+
+#: src/studio/trace_ui.rs
+msgid "How strong, as a share of Threshold, an edge must be to carry on a line: less joins up more."
+msgstr "边缘要有阈值的多少比例强度才能延续一条线：越少连接越多。"
+
+#: src/studio/trace_ui.rs
 msgid "The picture as a line drawing: lines where its light and dark change, sewn as a running stitch or a satin."
 msgstr "把图片变成线稿：明暗变化处成为线条，用平针或缎纹绣出。"
+
+#: src/studio/trace_ui.rs
+msgid "Back to what Detail sets"
+msgstr "回到细节设定的值"
 
 #: src/studio/trace_ui.rs
 msgid "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."
