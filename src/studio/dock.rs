@@ -6464,7 +6464,10 @@ impl Studio {
                         // (As long as the others': the Angle tool's button
                         // is past the value.)
                         const TOOL: f32 = 22.0;
-                        ui.spacing_mut().slider_width = theme::slider_w(ui, 100.0, 0.0);
+                        // (Leaving the room a length's unit takes in the rows
+                        // under it, so that it's as long as they are.)
+                        let unit = if theme::drops_units(ui) { 0.0 } else { theme::UNIT_W };
+                        ui.spacing_mut().slider_width = theme::slider_w(ui, 100.0, unit + theme::reset_w(ui));
                         let many = mixed.has(Setting::Angle);
                         let r = theme::slider_of(ui, &mut v, many, -90.0..=90.0, 1.0).labelled_by(lid);
                         let (d, typed) = theme::number_of(ui, &mut v, many, "°", |d| d.range(-90.0..=90.0));
@@ -6483,6 +6486,11 @@ impl Studio {
                             // see `turn_line`, below.)
                             pr.angle = Some(v);
                         }
+                        let off = many || pr.angle.is_some_and(|a| a != defaults::FILL_ANGLE);
+                        if theme::reset_button(ui, off, &format!("{}°", defaults::FILL_ANGLE)) {
+                            pr.angle = None;
+                            mixed.set(Setting::Angle, true);
+                        }
                         let tip = tr("Drag across the shape to set the angle; click its line to add points and bend it (G)");
                         let clicked = if theme::snug(ui) {
                             // (Beside the value, or in what's left at the
@@ -6493,7 +6501,7 @@ impl Studio {
                             // no room in the row, whose bar would be
                             // shorter for it.)
                             const SIDE: f32 = TOOL - 2.0;
-                            let beside = d.rect.right() + ui.spacing().item_spacing.x + SIDE / 2.0;
+                            let beside = ui.cursor().left() + SIDE / 2.0;
                             let edge = ui.max_rect().right() - 2.0;
                             let x = if theme::narrow(ui) { edge } else { beside.min(edge) };
                             let at = Pos2::new(x, d.rect.center().y);
@@ -6591,7 +6599,7 @@ impl Studio {
                         let mut v = shown.abs();
                         let many = mixed.has(Setting::Fade);
                         let flip = if shown != 0.0 && !many { theme::small_button_w(ui, tr("Flip")) } else { 0.0 };
-                        ui.spacing_mut().slider_width = theme::slider_w(ui, 100.0, flip);
+                        ui.spacing_mut().slider_width = theme::slider_w(ui, 100.0, flip + theme::reset_w(ui));
                         let r = theme::slider_of(ui, &mut v, many, 0.0..=100.0, 1.0)
                             .labelled_by(lid)
                             .on_hover_text(tr(
@@ -6619,6 +6627,10 @@ impl Studio {
                                 .clicked()
                         {
                             pr.fade = Some(-shown);
+                        }
+                        if theme::reset_button(ui, many || shown != 0.0, "0%") {
+                            pr.fade = None;
+                            mixed.set(Setting::Fade, true);
                         }
                     });
                 }
@@ -7273,6 +7285,10 @@ impl Studio {
                         mixed.set(Setting::Angle, typed);
                         if r.changed() || (many && typed) {
                             pr.angle = Some(v);
+                        }
+                        if theme::reset_button(ui, many || pr.angle.is_some_and(|a| a != 0.0), "0°") {
+                            pr.angle = None;
+                            mixed.set(Setting::Angle, true);
                         }
                     });
                 }
@@ -11142,7 +11158,7 @@ mod tests {
                     .unwrap_or_else(|| panic!("no {name}"))
             };
             let (angle, spacing) = (bar(&h, "Angle"), bar(&h, "Spacing"));
-            assert!((angle.width() - spacing.width()).abs() < 1.0, "{angle:?} {spacing:?}");
+            assert!((angle.width() - spacing.width()).abs() < 1.0, "{narrower}: {angle:?} {spacing:?}");
             assert!((angle.left() - spacing.left()).abs() < 1.0);
             let value = h
                 .query_all_by_role(Role::SpinButton)
@@ -11154,8 +11170,11 @@ mod tests {
                 .rect();
             // (Its icon is its middle; round it, it's only to click.)
             let icon = button.shrink(button.width() * 0.22);
-            assert!(icon.left() > value.right() + 4.0, "{narrower}: {value:?} {icon:?}");
-            assert!(icon.left() - value.right() < 16.0, "by it: {narrower}: {value:?} {icon:?}");
+            // (After the button that puts the angle back to 0°, set as it is.)
+            let reset = h.get_by_role_and_label(Role::Button, "Reset to default (0°)").rect();
+            assert!(reset.left() > value.right(), "{narrower}: {value:?} {reset:?}");
+            assert!(icon.left() > reset.right() + 4.0, "{narrower}: {reset:?} {icon:?}");
+            assert!(icon.left() - reset.right() < 16.0, "by it: {narrower}: {reset:?} {icon:?}");
             // (No more than a little into the panel's margin, 12 wide.)
             assert!(icon.right() <= 952.0, "{narrower}: {icon:?}");
             assert_eq!(h.state().ws.canvas_rect.max.x, dock);
@@ -13673,6 +13692,29 @@ mod tests {
 
     /// A number typed for a mixed setting is for all of them, the first
     /// one's own number too; left as it was, it's for none.
+    /// A setting changed from its default has a button that puts it back
+    /// (unset, as it was); one at its default has none.
+    #[test]
+    fn a_changed_setting_resets_to_its_default() {
+        let mut h = egui_kittest::Harness::builder()
+            .with_size(Vec2::new(320.0, 100.0))
+            .build_ui_state(
+                |ui, v: &mut Option<f64>| {
+                    theme::form(ui, "reset-test", |f| {
+                        value_row(f, "Spacing", v, 0.4, 0.1..=1.0, " mm", 0.01, "");
+                    });
+                },
+                Some(0.6),
+            );
+        use egui_kittest::kittest::Queryable;
+        h.run();
+        let reset = format!("Reset to default ({})", crate::units::fmt_mm(0.4));
+        h.get_by_label(&reset).click();
+        h.run();
+        assert_eq!(*h.state(), None);
+        assert!(h.query_by_label(&reset).is_none(), "no button at the default");
+    }
+
     #[test]
     fn a_mixed_number_is_typed_for_all() {
         for width in [320.0, 200.0] {
@@ -15565,6 +15607,10 @@ fn satin_stitch_controls(fm: &mut Form, pr: &mut Params, mixed: &Mixed) {
         let r = r.labelled_by(lid).on_hover_text(tr("How far the stitches lean from square across the column. A few degrees stops them sinking between a knit's rows; more shows a slant, like a leaf's veins."));
         if r.changed() || (many && typed) {
             pr.lean = (v != 0.0).then_some(v);
+        }
+        if theme::reset_button(ui, many || pr.lean.is_some_and(|l| l != 0.0), "0°") {
+            pr.lean = None;
+            mixed.set(Setting::Lean, true);
         }
     });
 

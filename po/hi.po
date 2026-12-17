@@ -11534,6 +11534,10 @@ msgstr "कम"
 msgid "An advanced setting, shown because it's been changed. Reset to Defaults puts it back."
 msgstr "एडवांस्ड सेटिंग, जो बदली हुई होने के कारण दिख रही है। “डिफ़ॉल्ट पर लौटाएँ” से यह पहले जैसी हो जाएगी।"
 
+#: src/studio/theme.rs
+msgid "Reset to default ({value})"
+msgstr "डिफ़ॉल्ट पर लौटाएँ ({value})"
+
 #: src/studio/thread_match.rs
 msgid "No thread by that name or number."
 msgstr "इस नाम या नंबर का कोई धागा नहीं है।"

@@ -11534,6 +11534,10 @@ msgstr "Meno"
 msgid "An advanced setting, shown because it's been changed. Reset to Defaults puts it back."
 msgstr "Un'impostazione avanzata, mostrata perché è stata cambiata. Ripristina predefiniti la riporta com'era."
 
+#: src/studio/theme.rs
+msgid "Reset to default ({value})"
+msgstr "Ripristina il valore predefinito ({value})"
+
 #: src/studio/thread_match.rs
 msgid "No thread by that name or number."
 msgstr "Nessun filo con quel nome o numero."

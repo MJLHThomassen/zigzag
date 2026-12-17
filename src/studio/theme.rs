@@ -1621,15 +1621,17 @@ pub fn value_row_of(
     mixed: bool,
 ) -> (Response, bool) {
     f.row(label, |ui, lid| {
-        let shown = value.unwrap_or((default / step).round() * step);
+        let usual = (default / step).round() * step;
+        let shown = value.unwrap_or(usual);
         let mut v = shown;
         // (Wide enough for what the value is now: a control narrower than
         // its value would pull the value in just by being shown.)
         let range = range.start().min(shown)..=range.end().max(shown);
         let length = suffix == " mm";
+        let unit_suffix = suffix;
         let suffix = unit(ui, suffix);
         let more = if (length && !drops_units(ui)) || (!length && suffix.len() > 2) { UNIT_W } else { 0.0 };
-        ui.spacing_mut().slider_width = slider_w(ui, 100.0, more);
+        ui.spacing_mut().slider_width = slider_w(ui, 100.0, more + reset_w(ui));
         let r = slider_of(ui, &mut v, mixed, range.clone(), step).labelled_by(lid);
         let r = if tip.is_empty() {
             r
@@ -1655,14 +1657,52 @@ pub fn value_row_of(
             || field.dragged()
             || field.has_focus()
             || field.lost_focus();
-        let set = mixed && (slid(&r) || typed);
+        let mut set = mixed && (slid(&r) || typed);
         let mut r = r;
         if set || ((r.changed() || field.changed()) && touched && v != shown) {
             *value = Some(v);
             r.mark_changed();
         }
+        // Back to the default: unset, as it was before it was changed.
+        let off = mixed || value.is_some_and(|v| (v - usual).abs() > step * 1e-3);
+        let said = if length {
+            crate::units::fmt_mm(usual)
+        } else {
+            let decimals = if step >= 1.0 { 0 } else if step >= 0.1 { 1 } else { 2 };
+            format!("{usual:.decimals$}{unit_suffix}")
+        };
+        if reset_button(ui, off, &said) {
+            *value = None;
+            set = mixed;
+            r.mark_changed();
+        }
         (r, set)
     })
+}
+
+/// How wide a [`reset_button`] is.
+const RESET_SIDE: f32 = 16.0;
+
+/// The room a [`reset_button`] takes in a row, shown or not.
+pub fn reset_w(ui: &egui::Ui) -> f32 {
+    RESET_SIDE + ui.spacing().item_spacing.x
+}
+
+/// A small button that puts a setting back to its default (`to`, as it
+/// reads), when it's `off` it; otherwise just its room, so that the rows'
+/// controls line up. Whether it was clicked.
+pub fn reset_button(ui: &mut egui::Ui, off: bool, to: &str) -> bool {
+    let size = Vec2::new(RESET_SIDE, ui.spacing().interact_size.y);
+    if !off {
+        ui.allocate_exact_size(size, Sense::hover());
+        return false;
+    }
+    let label = zigzag::tr!("Reset to default ({value})", value = to);
+    let (rect, r) = ui.allocate_exact_size(size, Sense::click());
+    r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), &label));
+    let mark = Rect::from_center_size(rect.center(), Vec2::splat(RESET_SIDE));
+    paint_icon_control(ui, mark, &r, Icon::RotateTool, false, false);
+    r.on_hover_text(label).clicked()
 }
 
 const DISCLOSURE_SIDE: f32 = 22.0;

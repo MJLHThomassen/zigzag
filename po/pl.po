@@ -11663,6 +11663,10 @@ msgstr "Mniej"
 msgid "An advanced setting, shown because it's been changed. Reset to Defaults puts it back."
 msgstr "Ustawienie zaawansowane, widoczne, bo zostało zmienione. Przywróć domyślne je cofa."
 
+#: src/studio/theme.rs
+msgid "Reset to default ({value})"
+msgstr "Przywróć wartość domyślną ({value})"
+
 #: src/studio/thread_match.rs
 msgid "No thread by that name or number."
 msgstr "Brak nici o tej nazwie lub numerze."

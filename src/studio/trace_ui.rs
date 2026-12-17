@@ -173,6 +173,9 @@ enum View {
 type Preview = Result<(Made, egui::ColorImage), String>;
 type Done = (u64, Preview, Option<Prepared>);
 
+/// The Line Drawing's threshold to start with: halfway.
+const THRESHOLD: f64 = 128.;
+
 /// What the preview shows a photo on when the document's cloth isn't the
 /// kind chosen for it (light thread on light cloth wouldn't show).
 const DARK_CLOTH: [u8; 3] = [0x2b, 0x2d, 0x33];
@@ -506,12 +509,12 @@ fn photo_options(ui: &mut egui::Ui, width_mm: &mut f64, fl: &mut FlashOptions, a
         if !editing {
             controls::dimensions(f, width_mm, aspect);
         }
-        slider(f, tr("Angle"), &mut fl.angle, -90.0..=90.0, "°");
+        slider(f, tr("Angle"), &mut fl.angle, FlashOptions::default().angle, -90.0..=90.0, "°");
         f.row(tr("Spacing"), |ui, l| {
             ui.add(crate::units::drag_mm(&mut fl.spacing_mm, zigzag::photo::SPACING_MM, 0.05))
                 .labelled_by(l);
         });
-        slider(f, tr("Contrast"), &mut fl.contrast, -100.0..=100.0, "%");
+        slider(f, tr("Contrast"), &mut fl.contrast, FlashOptions::default().contrast, -100.0..=100.0, "%");
         f.row(tr("Fabric"), |ui, _| {
             theme::segmented(
                 ui,
@@ -522,7 +525,7 @@ fn photo_options(ui: &mut egui::Ui, width_mm: &mut f64, fl: &mut FlashOptions, a
         });
         if fl.remove_background && by_color {
             let mut percent = fl.background_tolerance * 100.;
-            slider(f, tr("Tolerance"), &mut percent, 0.0..=100., "%");
+            slider(f, tr("Tolerance"), &mut percent, FlashOptions::default().background_tolerance * 100., 0.0..=100., "%");
             fl.background_tolerance = percent / 100.;
         }
     });
@@ -641,7 +644,7 @@ impl Studio {
             drawing: false,
             satin: false,
             satin_mm: 1.5,
-            threshold: 128.,
+            threshold: THRESHOLD,
             before_crop: None,
             crop_box: controls::WHOLE,
             crop_drag: None,

@@ -12144,6 +12144,10 @@ msgstr "Менше"
 msgid "An advanced setting, shown because it's been changed. Reset to Defaults puts it back."
 msgstr "Додатковий параметр, який відображається, оскільки його значення було змінено. Команда «Відновити типові параметри» поверне типове значення."
 
+#: src/studio/theme.rs
+msgid "Reset to default ({value})"
+msgstr "Відновити типове значення ({value})"
+
 #: src/studio/thread_match.rs
 msgid "No thread by that name or number."
 msgstr "Нитку з такою назвою або номером не знайдено."
