@@ -190,9 +190,9 @@ pub fn is_chats_id(v: &str) -> bool {
 /// was 0.1 mm: a design saved then without its own is planned anew.)
 pub const DEFAULT_MIN_STITCH_MM: f64 = 0.3;
 
-/// How fast a machine sews when it doesn't say, stitches a minute: a
-/// Brother's top speed.
-pub const DEFAULT_SPM: f64 = 1050.0;
+/// How fast a machine sews when it doesn't say, stitches a minute: about
+/// what a home embroidery machine's top speed is.
+pub const DEFAULT_SPM: f64 = 800.0;
 
 /// The sewing speeds a machine can have, stitches a minute.
 pub const SPM: std::ops::RangeInclusive<f64> = 100.0..=2000.0;
