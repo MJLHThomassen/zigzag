@@ -28,7 +28,7 @@ jobs:
       github.repository == 'simpsoka/zigzag' && github.ref == 'refs/heads/main' &&
       ((github.event_name == 'workflow_dispatch' &&
         (inputs.mode == 'check' || vars.MSSTORE_ENABLED == 'true')) ||
-       (github.event_name == 'workflow_run' && vars.MSSTORE_ENABLED == 'true' &&
+       (github.event_name == 'workflow_run' &&
         github.event.workflow_run.event == 'release' &&
         github.event.workflow_run.conclusion == 'success' &&
         github.event.workflow_run.head_repository.full_name == github.repository))
@@ -98,10 +98,20 @@ jobs:
           $uninstaller = Join-Path $added[0].InstallLocation 'unins000.exe'
           $remove = Start-Process $uninstaller -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
           if ($remove.ExitCode -ne 0) { throw 'Silent uninstall failed.' }
+          if (Test-Path -LiteralPath $added[0].PSPath) { throw 'Uninstall left a Programs and Features entry.' }
+          @(
+            "### ZigZag $env:TAG Windows installer"
+            "- GitHub SHA-256 and Authenticode publisher verified."
+            "- Silent install succeeded with $switches."
+            "- One new Programs and Features entry. Name and publisher are ZigZag, version $($env:TAG.Substring(1))."
+            "- Silent uninstall removed the entry."
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
 
   store:
     needs: verify
-    if: vars.MSSTORE_ENABLED == 'true' && inputs.mode != 'check'
+    if: >-
+      vars.MSSTORE_ENABLED == 'true' &&
+      (github.event_name == 'workflow_run' || inputs.mode == 'stage' || inputs.mode == 'submit')
     runs-on: ubuntu-latest
     permissions:
       contents: read

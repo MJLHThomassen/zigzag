@@ -2,7 +2,11 @@
 
 The [Microsoft Store workflow](../../.github/workflows/microsoft-store.yml) updates
 the x64 EXE in the [ZigZag draft](https://partner.microsoft.com/en-us/dashboard/win32apps/48dbefa8-b0d9-4d29-90ef-276ce55f998f/overview).
-Automatic runs stop at a draft. Submitting a draft sends **all pending changes**
+After a successful Windows release, a read-only Windows runner checks the
+signed installer using the Store's exact switches and reports the installed
+app entry and uninstall result in the Actions summary. This works before
+the first Store publication. With staging enabled, automatic runs stop
+at a draft. Submitting a draft sends **all pending changes**
 to Microsoft for certification, including edits made in Partner Center.
 
 ## First release
