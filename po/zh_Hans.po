@@ -13147,27 +13147,3 @@ msgstr "缩放 %"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "缩放比例"
-
-#~ msgid "Stitch Info"
-#~ msgstr "针迹信息"
-
-#~ msgid "Stitch info"
-#~ msgstr "针迹信息"
-
-#~ msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
-#~ msgstr "逐针步进或播放绣制过程时，在针数旁显示当前针迹的类型和长度"
-
-#~ msgid "First stitch"
-#~ msgstr "第一针"
-
-#~ msgid "Thread change"
-#~ msgstr "换线"
-
-#~ msgid "Cut, then jump"
-#~ msgstr "剪线后跳针"
-
-#~ msgid "{length} · underlay"
-#~ msgstr "{length} · 底衬"
-
-#~ msgid "{length} · travel"
-#~ msgstr "{length} · 走线"

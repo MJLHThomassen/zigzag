@@ -13283,27 +13283,3 @@ msgstr "Zoom %"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "Zoomstufe"
-
-#~ msgid "Stitch Info"
-#~ msgstr "Stichinfo"
-
-#~ msgid "Stitch info"
-#~ msgstr "Stichinfo"
-
-#~ msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
-#~ msgstr "Zeigt beim schrittweisen Durchgehen oder Abspielen neben der Stichzahl, was der aktuelle Stich ist und wie lang"
-
-#~ msgid "First stitch"
-#~ msgstr "Erster Stich"
-
-#~ msgid "Thread change"
-#~ msgstr "Garnwechsel"
-
-#~ msgid "Cut, then jump"
-#~ msgstr "Schneiden, dann springen"
-
-#~ msgid "{length} · underlay"
-#~ msgstr "{length} · Unterlage"
-
-#~ msgid "{length} · travel"
-#~ msgstr "{length} · Verbindung"

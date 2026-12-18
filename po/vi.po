@@ -13147,27 +13147,3 @@ msgstr "Thu phóng %"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "Mức thu phóng"
-
-#~ msgid "Stitch Info"
-#~ msgstr "Thông tin mũi"
-
-#~ msgid "Stitch info"
-#~ msgstr "Thông tin mũi"
-
-#~ msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
-#~ msgstr "Khi chạy từng bước hoặc phát lại hình thêu, hiển thị bên cạnh số mũi đây là mũi gì và dài bao nhiêu"
-
-#~ msgid "First stitch"
-#~ msgstr "Mũi đầu tiên"
-
-#~ msgid "Thread change"
-#~ msgstr "Đổi chỉ"
-
-#~ msgid "Cut, then jump"
-#~ msgstr "Cắt chỉ, rồi nhảy"
-
-#~ msgid "{length} · underlay"
-#~ msgstr "{length} · lót"
-
-#~ msgid "{length} · travel"
-#~ msgstr "{length} · di chuyển"

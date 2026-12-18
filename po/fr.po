@@ -13285,27 +13285,3 @@ msgstr "Zoom %"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "Niveau de zoom"
-
-#~ msgid "Stitch Info"
-#~ msgstr "Infos du point"
-
-#~ msgid "Stitch info"
-#~ msgstr "Infos du point"
-
-#~ msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
-#~ msgstr "Pendant la lecture ou le pas à pas de la broderie, indique à côté du nombre de points quel est le point actuel et sa longueur"
-
-#~ msgid "First stitch"
-#~ msgstr "Premier point"
-
-#~ msgid "Thread change"
-#~ msgstr "Changement de fil"
-
-#~ msgid "Cut, then jump"
-#~ msgstr "Coupe, puis saut"
-
-#~ msgid "{length} · underlay"
-#~ msgstr "{length} · sous-couche"
-
-#~ msgid "{length} · travel"
-#~ msgstr "{length} · déplacement"

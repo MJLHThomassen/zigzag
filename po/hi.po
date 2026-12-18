@@ -13285,27 +13285,3 @@ msgstr "ज़ूम %"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "ज़ूम लेवल"
-
-#~ msgid "Stitch Info"
-#~ msgstr "टाँका जानकारी"
-
-#~ msgid "Stitch info"
-#~ msgstr "टाँका जानकारी"
-
-#~ msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
-#~ msgstr "कढ़ाई को कदम-दर-कदम चलाते या चलाते समय, टाँकों की गिनती के पास बताता है कि मौजूदा टाँका क्या है और कितना लंबा है"
-
-#~ msgid "First stitch"
-#~ msgstr "पहला टाँका"
-
-#~ msgid "Thread change"
-#~ msgstr "धागा बदलें"
-
-#~ msgid "Cut, then jump"
-#~ msgstr "काटें, फिर कूदें"
-
-#~ msgid "{length} · underlay"
-#~ msgstr "{length} · अंडरले"
-
-#~ msgid "{length} · travel"
-#~ msgstr "{length} · आवाजाही"

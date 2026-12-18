@@ -13285,27 +13285,3 @@ msgstr "জুম %"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "জুমের মাত্রা"
-
-#~ msgid "Stitch Info"
-#~ msgstr "ফোঁড়ের তথ্য"
-
-#~ msgid "Stitch info"
-#~ msgstr "ফোঁড়ের তথ্য"
-
-#~ msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
-#~ msgstr "এমব্রয়ডারি ধাপে ধাপে চালানো বা প্লে করার সময়, ফোঁড়ের সংখ্যার পাশে দেখায় বর্তমান ফোঁড়টি কী এবং কত লম্বা"
-
-#~ msgid "First stitch"
-#~ msgstr "প্রথম ফোঁড়"
-
-#~ msgid "Thread change"
-#~ msgstr "সুতো বদল"
-
-#~ msgid "Cut, then jump"
-#~ msgstr "কাটুন, তারপর লাফ"
-
-#~ msgid "{length} · underlay"
-#~ msgstr "{length} · আন্ডারলে"
-
-#~ msgid "{length} · travel"
-#~ msgstr "{length} · যাতায়াত"

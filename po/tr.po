@@ -13285,27 +13285,3 @@ msgstr "Yakınlaştırma %"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "Yakınlaştırma düzeyi"
-
-#~ msgid "Stitch Info"
-#~ msgstr "Dikiş bilgisi"
-
-#~ msgid "Stitch info"
-#~ msgstr "Dikiş bilgisi"
-
-#~ msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
-#~ msgstr "Nakış adım adım ilerletilirken veya oynatılırken, dikiş sayısının yanında geçerli dikişin ne olduğunu ve uzunluğunu gösterir"
-
-#~ msgid "First stitch"
-#~ msgstr "İlk dikiş"
-
-#~ msgid "Thread change"
-#~ msgstr "İplik değişimi"
-
-#~ msgid "Cut, then jump"
-#~ msgstr "Kes, sonra atla"
-
-#~ msgid "{length} · underlay"
-#~ msgstr "{length} · alt dikiş"
-
-#~ msgid "{length} · travel"
-#~ msgstr "{length} · geçiş"

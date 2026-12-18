@@ -13147,27 +13147,3 @@ msgstr "ズーム %"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "ズーム倍率"
-
-#~ msgid "Stitch Info"
-#~ msgstr "ステッチ情報"
-
-#~ msgid "Stitch info"
-#~ msgstr "ステッチ情報"
-
-#~ msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
-#~ msgstr "刺繍をステップ実行または再生中に、ステッチ数の横に現在のステッチの種類と長さを表示します"
-
-#~ msgid "First stitch"
-#~ msgstr "最初のステッチ"
-
-#~ msgid "Thread change"
-#~ msgstr "糸替え"
-
-#~ msgid "Cut, then jump"
-#~ msgstr "糸切り後にジャンプ"
-
-#~ msgid "{length} · underlay"
-#~ msgstr "{length} · 下縫い"
-
-#~ msgid "{length} · travel"
-#~ msgstr "{length} · 渡り"

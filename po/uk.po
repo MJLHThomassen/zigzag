@@ -13984,27 +13984,3 @@ msgstr "Масштаб, %"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "Рівень масштабування"
-
-#~ msgid "Stitch Info"
-#~ msgstr "Інформація про стібок"
-
-#~ msgid "Stitch info"
-#~ msgstr "Інформація про стібок"
-
-#~ msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
-#~ msgstr "Під час покрокового перегляду чи відтворення вишивки показує поруч із кількістю стібків, що це за стібок і яка його довжина"
-
-#~ msgid "First stitch"
-#~ msgstr "Перший стібок"
-
-#~ msgid "Thread change"
-#~ msgstr "Зміна нитки"
-
-#~ msgid "Cut, then jump"
-#~ msgstr "Обрізка, потім перехід"
-
-#~ msgid "{length} · underlay"
-#~ msgstr "{length} · підкладка"
-
-#~ msgid "{length} · travel"
-#~ msgstr "{length} · переміщення"

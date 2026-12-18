@@ -13285,27 +13285,3 @@ msgstr "Zoom %"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "Nivel de zoom"
-
-#~ msgid "Stitch Info"
-#~ msgstr "Info de puntada"
-
-#~ msgid "Stitch info"
-#~ msgstr "Info de puntada"
-
-#~ msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
-#~ msgstr "Al avanzar paso a paso o reproducir el bordado, muestra junto al recuento qué es la puntada actual y cuánto mide"
-
-#~ msgid "First stitch"
-#~ msgstr "Primera puntada"
-
-#~ msgid "Thread change"
-#~ msgstr "Cambio de hilo"
-
-#~ msgid "Cut, then jump"
-#~ msgstr "Corte y salto"
-
-#~ msgid "{length} · underlay"
-#~ msgstr "{length} · base"
-
-#~ msgid "{length} · travel"
-#~ msgstr "{length} · desplazamiento"

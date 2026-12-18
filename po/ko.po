@@ -13147,27 +13147,3 @@ msgstr "확대/축소 %"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "확대/축소 비율"
-
-#~ msgid "Stitch Info"
-#~ msgstr "스티치 정보"
-
-#~ msgid "Stitch info"
-#~ msgstr "스티치 정보"
-
-#~ msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
-#~ msgstr "자수를 한 단계씩 넘기거나 재생할 때 스티치 수 옆에 현재 스티치의 종류와 길이를 표시합니다"
-
-#~ msgid "First stitch"
-#~ msgstr "첫 스티치"
-
-#~ msgid "Thread change"
-#~ msgstr "실 교체"
-
-#~ msgid "Cut, then jump"
-#~ msgstr "실 자르고 점프"
-
-#~ msgid "{length} · underlay"
-#~ msgstr "{length} · 밑실 깔기"
-
-#~ msgid "{length} · travel"
-#~ msgstr "{length} · 이동"
