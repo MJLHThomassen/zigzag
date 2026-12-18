@@ -8460,6 +8460,15 @@ impl Studio {
 
 #[cfg(test)]
 mod tests {
+    /// The panel's tab or icon called `label`: not the menu of that name,
+    /// which Windows and Linux have in the window (the Mac's is the
+    /// system's), above the panels.
+    fn panel_button<'h>(h: &'h Harness<'_, Studio>, label: &'h str) -> egui_kittest::Node<'h> {
+        h.get_all_by_label(label)
+            .max_by(|a, b| a.rect().top().total_cmp(&b.rect().top()))
+            .unwrap_or_else(|| panic!("no {label:?}"))
+    }
+
     use super::*;
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable;
@@ -14195,7 +14204,7 @@ mod tests {
         h.run_steps(2);
         assert!(h.state().dock.iconic[1]);
         assert!(h.query_by_label("Stitch panel").is_none(), "only icons now");
-        h.get_by_label("Stitch").click();
+        panel_button(&h, "Stitch").click();
         h.run_steps(2);
         assert_eq!(h.state().dock_ui.flyout, Some(PanelId::Stitch));
         h.get_by_label("Stitch panel"); // flown out beside the strip
@@ -15097,7 +15106,7 @@ mod tests {
                 .with_size(Vec2::new(1180.0, 820.0))
                 .build_ui_state(|ui, s: &mut Studio| s.frame(ui), s);
             h.run_steps(3);
-            h.get_by_label("Stitch").click();
+            panel_button(&h, "Stitch").click();
             h.run_steps(30);
             h
         };
@@ -15244,7 +15253,7 @@ mod tests {
             .with_size(Vec2::new(1180.0, 900.0))
             .build_ui_state(|ui, s: &mut Studio| s.frame(ui), s);
         h.run_steps(3);
-        h.get_by_label("Stitch").click();
+        panel_button(&h, "Stitch").click();
         h.run_steps(3);
         let menu = |value: &str| {
             h.query_all_by_role(egui::accesskit::Role::ComboBox)
@@ -15284,7 +15293,7 @@ mod tests {
             .with_size(Vec2::new(1180.0, 600.0))
             .build_ui_state(|ui, s: &mut Studio| s.frame(ui), s);
         h.run_steps(3);
-        h.get_by_label("Stitch").click();
+        panel_button(&h, "Stitch").click();
         h.run_steps(4);
         let at = |h: &Harness<'_, Studio>, label: &str| {
             h.get_by_label(label)

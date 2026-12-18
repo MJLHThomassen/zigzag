@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Dialogs grow to fit their buttons rather than lay one over another.
+  The pattern dialog's buttons overlapped in Ukrainian on Linux.
+
 ## 0.1.26 — 2026-12-17
 
 - On Windows, installations made with the 0.1.26 installer can download
