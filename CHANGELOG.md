@@ -3,8 +3,9 @@
 ## Unreleased
 
 - Couching is sewn as Brother sews it: from each triangle's point the
-  needle goes straight to the next triangle's point, without first
-  stitching down where the next triangle's base crosses the line.
+  needle goes in one straight stitch to the next triangle's point, round
+  curves too, without first stitching down where the next triangle's
+  base crosses the line.
 
 ## 0.1.26 — 2026-12-17
 

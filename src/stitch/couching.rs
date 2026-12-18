@@ -100,13 +100,13 @@ impl Measured {
     }
 }
 
-/// Running stitches at most `most` long along `m` from `a` to `b`, the
-/// first point left out (the needle is there already).
-fn run(out: &mut Polyline, m: &Measured, a: f64, b: f64, most: f64) {
+/// Running stitches along `m` from `a` to `b`, the first point left out
+/// (the needle is there already).
+fn run(out: &mut Polyline, m: &Measured, a: f64, b: f64) {
     if b - a < 1e-6 {
         return;
     }
-    let way = stitch_along(&m.between(a, b), most, RUN_TOLERANCE);
+    let way = stitch_along(&m.between(a, b), LEAD_LEN, RUN_TOLERANCE);
     out.extend(way.into_iter().skip(1));
 }
 
@@ -119,7 +119,7 @@ pub fn triangle_length(pitch: f64, width: f64) -> f64 {
 /// Couching along `line`: a triangle `width` across every `pitch` (both
 /// units), each pointing the way the line goes, with running stitch to
 /// the first one's point and on from the last. From one point to the
-/// next is one stitch (more only where the line bends). The triangles are spread so the
+/// next is always one straight stitch, round bends too. The triangles are spread so the
 /// line's two ends are left the same. A line too short for one triangle
 /// is sewn as running stitch.
 pub fn couching(line: &[P], closed: bool, pitch: f64, width: f64) -> Polyline {
@@ -133,7 +133,7 @@ pub fn couching(line: &[P], closed: bool, pitch: f64, width: f64) -> Polyline {
     let half = width / 2.0;
     let mut out = vec![m.pts[0]];
     if total < len + 1e-6 || width <= 0.0 {
-        run(&mut out, &m, 0.0, total, LEAD_LEN);
+        run(&mut out, &m, 0.0, total);
         return out;
     }
     let n = ((total - len) / pitch).floor() as usize + 1;
@@ -141,16 +141,20 @@ pub fn couching(line: &[P], closed: bool, pitch: f64, width: f64) -> Polyline {
     let mut here = 0.0;
     for k in 0..n {
         let s = lead + k as f64 * pitch;
-        // To this triangle's point: running stitch from the start, then
-        // straight on from the last point.
-        let most = if k == 0 { LEAD_LEN } else { pitch.max(LEAD_LEN) + 1e-3 };
-        run(&mut out, &m, here, s + len, most);
         let (b, a) = (m.point(s), m.point(s + len));
+        // To this triangle's point: running stitch from the start, then
+        // one straight stitch from the last point, even round a bend:
+        // points between would let the yarn bunch up under the foot.
+        if k == 0 {
+            run(&mut out, &m, here, s + len);
+        } else {
+            out.push(a);
+        }
         let side = (a - b).norm().perp() * half;
         out.extend([b + side, b - side, a]);
         here = s + len;
     }
-    run(&mut out, &m, here, total, LEAD_LEN);
+    run(&mut out, &m, here, total);
     out
 }
 
@@ -1753,6 +1757,14 @@ mod tests {
                 (r - 200.0).abs() <= 9.5,
                 "within half the width of the ring: {r}"
             );
+        }
+        // From each base's second corner to the point, then straight on
+        // to the next base's first corner: nothing between.
+        let off2 = |p: &P| (p.len() - 200.0).abs() > 8.0;
+        for i in 2..pts.len() - 2 {
+            if off2(&pts[i - 2]) && off2(&pts[i - 1]) && !off2(&pts[i]) && off2(&pts[i + 2]) {
+                assert!(!off2(&pts[i + 1]));
+            }
         }
         // About one triangle per 3 mm of its 125.7 mm.
         // (A base: both its ends off the ring.)
