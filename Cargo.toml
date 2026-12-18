@@ -135,6 +135,8 @@ egui_system_font_provider = "0.37"
 
 [features]
 default = ["cse", "commands"]
+# Same desktop editor, sandboxed and updated by the Mac App Store.
+mac-app-store = []
 commands = ["dep:zigzag-cli", "dep:zigzag-mcp"]
 cse = ["zigzag-core/cse"]
 ble = ["zigzag-core/ble", "zigzag-cli?/ble"]

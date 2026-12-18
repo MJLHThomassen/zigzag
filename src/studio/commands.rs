@@ -811,6 +811,7 @@ pub fn action_groups() -> Vec<(&'static str, Vec<(Action, &'static str, Option<S
     if cfg!(target_os = "macos") {
         let mut actions = Vec::new();
         walk(&[ABOUT_ITEM, UPDATES_ITEM, SETTINGS_ITEM, QUIT_ITEM], &mut actions);
+        actions.retain(|(action, ..)| offered(*action));
         groups.push(("ZigZag", actions));
     }
     groups
@@ -1010,7 +1011,7 @@ impl Studio {
         if self.library.open && matches!(a, Action::SelectAll | Action::Deselect) {
             return self.browse_can_select();
         }
-        if of_ai(a) && !self.ai() {
+        if !offered(a) || (of_ai(a) && !self.ai()) {
             return false;
         }
         let has_sel = ms.has_sel;
@@ -1120,7 +1121,7 @@ impl Studio {
         if self.library.open && matches!(a, Action::SelectAll | Action::Deselect) {
             return self.browse_can_select();
         }
-        if of_ai(a) && !self.ai() {
+        if !offered(a) || (of_ai(a) && !self.ai()) {
             return false;
         }
         let has_sel = !self.sel_indices().is_empty();
@@ -2175,10 +2176,9 @@ mod tests {
             left += entries.len();
         }
         assert!(left > 60, "the rest is all still there: {left}");
-        // And everything is offered where the tests run.
-        for a in [Action::AskAgent, Action::Quit, Action::CheckForUpdates] {
-            assert!(offered(a));
-        }
+        assert_eq!(offered(Action::AskAgent), crate::platform::PROGRAMS);
+        assert_eq!(offered(Action::Quit), crate::platform::QUITS);
+        assert_eq!(offered(Action::CheckForUpdates), crate::platform::UPDATES);
     }
 
     /// Where `text` is drawn in the last frame, from its painted shapes.
@@ -2276,13 +2276,13 @@ mod tests {
                 .count(),
             1
         );
-        // Check for Updates is there too, where a Mac has it: once.
+        // The App Store handles updates in the sandboxed build.
         assert_eq!(
             all_actions()
                 .iter()
                 .filter(|a| a.0 == Action::CheckForUpdates)
                 .count(),
-            1
+            usize::from(crate::platform::UPDATES)
         );
         let url = issue_url();
         let (page, body) = url.split_once("?body=").unwrap();

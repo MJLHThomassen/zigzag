@@ -208,7 +208,9 @@ impl Studio {
                     });
                 // (To the left of the rest, when there's a newer ZigZag.)
                 ui.add_space(crate::theme::space::XS);
-                self.update_button(ui);
+                if crate::platform::UPDATES {
+                    self.update_button(ui);
+                }
             });
         });
         ui.painter().hline(

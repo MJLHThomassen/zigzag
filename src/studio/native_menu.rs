@@ -292,7 +292,9 @@ mod imp {
             // can't carry the links).
             me.fill(&app, &[crate::commands::ABOUT_ITEM], studio, &ms)?;
             // Check for Updates…, under About as Mac apps have it.
-            me.fill(&app, &[crate::commands::UPDATES_ITEM], studio, &ms)?;
+            if crate::platform::UPDATES {
+                me.fill(&app, &[crate::commands::UPDATES_ITEM], studio, &ms)?;
+            }
             app.append_items(&[&PredefinedMenuItem::separator()])?;
             // Settings…, where a Mac app has it.
             me.fill(&app, &[crate::commands::SETTINGS_ITEM], studio, &ms)?;

@@ -1132,6 +1132,9 @@ fn open_page(url: &str) {
 /// from source asks nowhere: ZigZag's releases would replace it, a fork
 /// included, with ZigZag.
 fn feed() -> Option<String> {
+    if !crate::platform::UPDATES {
+        return None;
+    }
     std::env::var("ZIGZAG_UPDATE_FEED")
         .ok()
         .or_else(|| crate::about::ONLINE.then(|| LATEST.to_string()))
@@ -1141,7 +1144,9 @@ fn can_install() -> bool {
     #[cfg(windows)]
     return windows::installed().is_some();
     #[cfg(not(windows))]
-    cfg!(target_os = "macos")
+    {
+        cfg!(target_os = "macos") && crate::platform::UPDATES
+    }
 }
 
 // The Mac release goes live before the Windows build finishes. During
@@ -2257,6 +2262,10 @@ impl crate::app::Studio {
     pub(crate) fn update_window(&mut self, ctx: &eframe::egui::Context) {
         use crate::dialog;
         use eframe::egui;
+        if !crate::platform::UPDATES {
+            self.whats_new_window(ctx);
+            return;
+        }
         let status = self.updater.status();
         // Installed: quit, and the new one opens (every tab comes back,
         // as after any quit).

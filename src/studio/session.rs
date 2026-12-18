@@ -703,6 +703,11 @@ impl Studio {
         // read).
         let mut meta = front;
         meta["skitch"] = (self.machine.open && self.machine.sent.is_some()).into();
+        #[cfg(all(target_os = "macos", feature = "mac-app-store"))]
+        {
+            let paths = tabs.iter().filter_map(|t| t["path"].as_str().map(Path::new));
+            meta = crate::mac_store::with_bookmarks(meta, paths);
+        }
         meta["tabs"] = tabs.into();
         meta["active"] = self.tabs.active.into();
         meta

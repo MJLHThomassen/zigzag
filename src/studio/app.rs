@@ -2339,7 +2339,7 @@ impl Studio {
     /// computer is signed in: started, stopped or started again for
     /// another sign-in here, every frame (see `remote`).
     fn keep_remote(&mut self, ctx: &egui::Context) {
-        if !(self.prefs.remote_agents && self.prefs.ai) {
+        if !(self.prefs.remote_agents && self.ai()) {
             self.remote = None;
             return;
         }
@@ -2835,7 +2835,9 @@ impl Studio {
         self.quit_prompt(&ctx);
         self.settings_window(&ctx);
         self.keys_window(&ctx);
-        self.update_tick(&ctx);
+        if crate::platform::UPDATES {
+            self.update_tick(&ctx);
+        }
         self.update_window(&ctx);
         self.crash_window(&ctx);
         self.about_window(&ctx);

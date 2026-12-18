@@ -121,6 +121,8 @@ mod template_ui;
 mod trace_ui;
 mod ui_scale;
 mod update;
+#[cfg(all(target_os = "macos", feature = "mac-app-store"))]
+mod mac_store;
 mod view_tools;
 mod issue_spot;
 mod zoom;
@@ -177,6 +179,21 @@ fn main() -> eframe::Result {
     // anything that touches the settings folder or a running ZigZag.
     if std::env::args_os().nth(1).is_some_and(|a| a == update::SELF_CHECK) {
         std::process::exit(update::self_check());
+    }
+    if platform::MAC_APP_STORE {
+        for arg in std::env::args_os().skip(1) {
+            match arg.to_str() {
+                Some("--mcp-port" | "--mcp-stdio") => {
+                    eprintln!("External agents are unavailable in the Mac App Store build.");
+                    std::process::exit(2);
+                }
+                Some("-h" | "--help") => {
+                    println!("usage: zigzag-studio [design.svg | zigzag://open?url=… ...] [--select N] [--new-window]");
+                    return Ok(());
+                }
+                _ => {}
+            }
+        }
     }
     // A lesson rehearsed out of sight for a ZigZag that's running (see
     // `teach::rehearse`): no window, nothing kept, nothing of the person's
@@ -278,6 +295,9 @@ fn main() -> eframe::Result {
             instance::Start::Alone => {}
         }
     }
+    // Keep restored file grants until the desktop event loop returns.
+    #[cfg(all(target_os = "macos", feature = "mac-app-store"))]
+    let _access = mac_store::restore_access();
     // The fonts downloaded before, for lettering from the start.
     fonts::use_kept_fonts();
     // Scan the system fonts in the background: a design without text opens

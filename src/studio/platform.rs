@@ -7,14 +7,14 @@
 //! choose (Settings › General › Layout), whose default is the only part
 //! that goes by the device (see [`COMPACT_FIRST`]).
 
-/// Whether other programs can be run and reach ZigZag: agents beside it
-/// (Claude Code, Codex) and the MCP server they call. Not on an iPad,
-/// which runs apps and nothing else.
-pub const PROGRAMS: bool = !cfg!(target_os = "ios");
+/// The sandboxed Mac build uses the same full desktop layout and menus.
+pub const MAC_APP_STORE: bool = cfg!(all(target_os = "macos", feature = "mac-app-store"));
 
-/// Whether ZigZag looks for its own updates and says how to get them. (An
-/// iPad's come from the App Store.)
-pub const UPDATES: bool = !cfg!(target_os = "ios");
+/// External agents and the MCP server are available on direct downloads.
+pub const PROGRAMS: bool = !cfg!(target_os = "ios") && !MAC_APP_STORE;
+
+/// Apple supplies updates for both App Store builds.
+pub const UPDATES: bool = !cfg!(target_os = "ios") && !MAC_APP_STORE;
 
 /// Whether the app is quit, and keeps crash logs in a folder that can be
 /// shown. (An iPad's app is left, not quit, and has no folder window.)
@@ -33,3 +33,15 @@ pub const COMPACT_FIRST: bool = cfg!(target_os = "ios");
 /// otherwise: 100% under a pointer; a size up under a finger, which wants
 /// more to land on.
 pub const FIRST_UI_SIZE: u32 = if cfg!(target_os = "ios") { 125 } else { 100 };
+
+#[cfg(all(test, target_os = "macos"))]
+#[test]
+fn desktop_distribution() {
+    use crate::commands::{Action, offered};
+    let direct = !cfg!(feature = "mac-app-store");
+    assert_eq!(offered(Action::CheckForUpdates), direct);
+    assert_eq!(offered(Action::AskAgent), direct);
+    assert!(offered(Action::Quit) && STITCH_RENDERER_CHOICE);
+    assert!(!COMPACT_FIRST);
+    assert_eq!(FIRST_UI_SIZE, 100);
+}
