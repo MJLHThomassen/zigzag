@@ -6305,7 +6305,7 @@ dependencies = [
 
 [[package]]
 name = "zigzag"
-version = "0.1.26"
+version = "0.1.27"
 dependencies = [
  "anyhow",
  "base64",
@@ -6349,7 +6349,7 @@ dependencies = [
 
 [[package]]
 name = "zigzag-cli"
-version = "0.1.26"
+version = "0.1.27"
 dependencies = [
  "anyhow",
  "clap",
@@ -6360,7 +6360,7 @@ dependencies = [
 
 [[package]]
 name = "zigzag-core"
-version = "0.1.26"
+version = "0.1.27"
 dependencies = [
  "anyhow",
  "base64",
@@ -6386,7 +6386,7 @@ dependencies = [
 
 [[package]]
 name = "zigzag-editor"
-version = "0.1.26"
+version = "0.1.27"
 dependencies = [
  "anyhow",
  "egui-wgpu",
@@ -6398,7 +6398,7 @@ dependencies = [
 
 [[package]]
 name = "zigzag-matte"
-version = "0.1.26"
+version = "0.1.27"
 dependencies = [
  "anyhow",
  "sha2",
@@ -6410,14 +6410,14 @@ dependencies = [
 
 [[package]]
 name = "zigzag-mcp"
-version = "0.1.26"
+version = "0.1.27"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "zigzag-studio-ui"
-version = "0.1.26"
+version = "0.1.27"
 dependencies = [
  "egui",
  "usvg",
