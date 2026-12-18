@@ -2,7 +2,7 @@
 //! file between launches. Which machine a document is set up for picks
 //! its hoop, file format, shortest stitch and lock stitches.
 
-use crate::document::{DEFAULT_MIN_STITCH_MM, Settings};
+use crate::document::{DEFAULT_MIN_STITCH_MM, DEFAULT_SPM, Settings};
 use crate::formats::Lock;
 use crate::limits::{self, Limits};
 use crate::machine::profile::{self, Profile};
@@ -415,6 +415,7 @@ impl Machines {
 fn take_stitch_rules(m: &mut Profile, s: &Settings) {
     m.min_stitch_mm = (s.min_stitch_mm != DEFAULT_MIN_STITCH_MM).then_some(s.min_stitch_mm);
     m.lock = (s.lock != Lock::default()).then_some(s.lock);
+    m.spm = (s.spm != DEFAULT_SPM).then_some(s.spm);
 }
 
 /// The standard hoops, smallest first; any other size is a custom hoop.

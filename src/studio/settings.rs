@@ -13,7 +13,7 @@ use crate::machines::hoop_name;
 use crate::theme::{ROW_H, caption, hline, icon_button, pal_ui, section_break, semibold, space};
 use eframe::egui::{self, Vec2};
 use std::path::PathBuf;
-use zigzag::document::{DEFAULT_MIN_STITCH_MM, HOOP_SIDE_MM, MIN_STITCH_MM};
+use zigzag::document::{DEFAULT_MIN_STITCH_MM, DEFAULT_SPM, HOOP_SIDE_MM, MIN_STITCH_MM, SPM};
 use zigzag::formats::{Lock, LockStyle, MACHINE_FORMATS};
 use zigzag::machine::profile::{self, Profile};
 use zigzag::{i18n::tr, tr, trn};
@@ -226,6 +226,9 @@ pub struct Prefs {
     /// Draw the jump stitches between parts of a design (View › Jump
     /// Stitches): for every document, and kept from one launch to the next.
     pub show_jumps: bool,
+    /// Beside the stitch count while the stitch-out is stepped or played:
+    /// what the current stitch is, and how long (View › Stitch Info).
+    pub stitch_info: bool,
     /// Snap to other objects and the hoop while dragging (View › Smart
     /// Guides, ⌘U): kept the same way.
     pub smart_guides: bool,
@@ -300,6 +303,7 @@ impl Default for Prefs {
             share_defaults: None,
             advanced: true,
             show_jumps: true,
+            stitch_info: true,
             smart_guides: true,
             edit_connections: true,
             edit_direction: true,
@@ -468,6 +472,9 @@ impl Prefs {
         }
         if let Some(on) = v["show_jumps"].as_bool() {
             p.show_jumps = on;
+        }
+        if let Some(on) = v["stitch_info"].as_bool() {
+            p.stitch_info = on;
         }
         p.view = KeptView::from_json(&v["view"]);
         if let Some(on) = v["fabric_list"].as_bool() {
@@ -667,6 +674,7 @@ impl Prefs {
             "template_paper": self.template_paper.name(),
             "template_colors": self.template_colors,
         });
+        v["stitch_info"] = serde_json::json!(self.stitch_info);
         // (On its own: `json!` takes no more than it has.)
         v["font_preview_share"] = self.font_preview_share.into();
         v["view"] = self.view.to_json();
@@ -1802,6 +1810,23 @@ impl Studio {
                 p.min_stitch_mm = (v != DEFAULT_MIN_STITCH_MM).then_some(v);
             } else {
                 value(ui, &crate::units::fmt_mm(v)).labelled_by(lid);
+            }
+        });
+        row(ui, tr("Speed"), |ui, lid| {
+            let mut v = p.spm.unwrap_or(DEFAULT_SPM);
+            if e_stitches {
+                ui.add(
+                    egui::DragValue::new(&mut v)
+                        .range(SPM)
+                        .speed(5.0)
+                        .fixed_decimals(0)
+                        .suffix(" spm"),
+                )
+                .labelled_by(lid)
+                .on_hover_text(tr("How fast this machine sews, in stitches a minute. The stitch-out plays at this speed at 1×."));
+                p.spm = (v != DEFAULT_SPM).then_some(v);
+            } else {
+                value(ui, &tr!("{spm} spm", spm = format!("{v:.0}"))).labelled_by(lid);
             }
         });
         let ties_help = if p.format == Some("pen") {
