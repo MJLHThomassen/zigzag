@@ -48,6 +48,8 @@ def verify(app, signed):
     info = plist(contents / "Info.plist")
     version = re.search(r'^version = "([^"]+)"', (ROOT / "Cargo.toml").read_text(), re.M)[1]
     require(info["CFBundleIdentifier"] == BUNDLE_ID, "Unexpected bundle ID")
+    require(info.get("ITSAppUsesNonExemptEncryption") is False,
+            "Review the Mac Store encryption declaration")
     require(info["CFBundleShortVersionString"] == version, "Version differs from Cargo.toml")
     require(info["CFBundleVersion"] == os.environ.get("MAC_STORE_BUILD_NUMBER", "1"),
             "Unexpected build number")

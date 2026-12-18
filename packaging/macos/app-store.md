@@ -75,12 +75,20 @@ check **Upload**. The tag must match Cargo's version and belong to the
 history of `main`. Each build uses the workflow run number and attempt
 as its `CFBundleVersion`. Re-run all jobs for a fresh build number.
 
+After a stable release, open the **Mac App Store** run in GitHub Actions.
+Review the tag and commit before approving the `mac-app-store` deployment.
 A separate runner verifies the archive, signs the app and package,
 validates the package with Apple and uploads it to App Store Connect.
 Check processing before retrying a timed-out upload. Review submission and
 public release stay manual. Check any existing automatic TestFlight groups
 before the first upload. Set the repository variable to `false` to stop
 future uploads. A Store failure leaves the GitHub downloads available.
+
+After Apple finishes processing, open the macOS version in App Store Connect.
+Choose the build from this run under **Build** and save the version. If a
+preview build is already selected, replace it with the release build.
+The Store bundle declares no non-exempt encryption. Recheck this if a
+change adds encryption beyond the services supplied by macOS.
 
 Before submitting, test an Apple-signed build on a clean Mac. Open, save,
 overwrite, export and reopen files after restarting. Test a removable

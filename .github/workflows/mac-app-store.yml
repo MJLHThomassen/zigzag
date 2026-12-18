@@ -33,7 +33,7 @@ jobs:
     outputs:
       number: ${{ steps.archive.outputs.number }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -50,8 +50,9 @@ jobs:
           git merge-base --is-ancestor HEAD origin/main
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$version" \
             --jq '[.draft,.prerelease] | @tsv' | grep -Fx $'false\tfalse'
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
+          toolchain: stable
           targets: aarch64-apple-darwin,x86_64-apple-darwin
       - name: Test the desktop interface and file handling
         run: |
@@ -67,16 +68,16 @@ jobs:
           python3 packaging/macos/check-store.py
           bin=dist/mac-app-store/ZigZag.app/Contents/MacOS/zigzag-studio
           "$bin" --self-check
-          status=0
-          "$bin" --mcp-stdio </dev/null || status=$?
-          test "$status" = 2
+          agent_exit=0
+          "$bin" --mcp-stdio </dev/null || agent_exit=$?
+          test "$agent_exit" = 2
           productbuild --component dist/mac-app-store/ZigZag.app /Applications "$RUNNER_TEMP/preview.pkg"
       - name: Save the tested app with executable permissions
         id: archive
         run: |
           ditto -c -k --keepParent dist/mac-app-store/ZigZag.app ZigZag.zip
           echo "number=$MAC_STORE_BUILD_NUMBER" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: zigzag-mac-${{ steps.archive.outputs.number }}
           path: ZigZag.zip
@@ -93,10 +94,10 @@ jobs:
     environment: mac-app-store
     concurrency: mac-app-store-upload
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: zigzag-mac-${{ needs.build.outputs.number }}
       - name: Restore the verified app

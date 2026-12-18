@@ -20,10 +20,20 @@ cleanup() {
 trap cleanup EXIT
 
 printf '%s' "$MAC_STORE_PROFILE_BASE64" | base64 -D > "$app/Contents/embedded.provisionprofile"
+chmod 644 "$app/Contents/embedded.provisionprofile"
 python3 packaging/macos/check-store.py --prepare > "$work/entitlements.plist"
 printf '%s' "$MAC_STORE_CERTS_P12_BASE64" | base64 -D > "$work/identities.p12"
 password=$(openssl rand -hex 32)
+# codesign also looks in the user search list, even with --keychain.
+# Preserve the existing entries. Deleting the temporary keychain at exit
+# removes its entry from the list.
+existing=()
+search_list=$(security list-keychains -d user)
+while read -r entry; do
+    [[ -z "$entry" ]] || existing+=("${entry//\"/}")
+done <<< "$search_list"
 security create-keychain -p "$password" "$keychain"
+security list-keychains -d user -s "$keychain" ${existing[@]+"${existing[@]}"}
 security set-keychain-settings -lut 1800 "$keychain"
 security unlock-keychain -p "$password" "$keychain"
 security import "$work/identities.p12" -k "$keychain" -P "$MAC_STORE_CERTS_PASSWORD" \
@@ -42,6 +52,8 @@ identity() {
 }
 application=$(identity '^(Apple Distribution|3rd Party Mac Developer Application|Mac App Distribution): ')
 installer=$(identity '^(3rd Party Mac Developer Installer|Mac Installer Distribution): ')
+# The installed app and its signature must be readable by every Mac user.
+umask 022
 codesign --force --options runtime --sign "$application" --keychain "$keychain" \
     --entitlements "$work/entitlements.plist" "$app"
 python3 packaging/macos/check-store.py --signed

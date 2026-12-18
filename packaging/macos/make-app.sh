@@ -207,6 +207,8 @@ printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 if [[ $store == 1 ]]; then
     plutil -replace CFBundleVersion -string "$build_number" "$APP/Contents/Info.plist"
+    # HTTPS uses macOS curl. Revisit export compliance if we bundle encryption.
+    plutil -insert ITSAppUsesNonExemptEncryption -bool NO "$APP/Contents/Info.plist"
     cp packaging/macos/PrivacyInfo.xcprivacy "$APP/Contents/Resources/"
     # Ad hoc for local checks. Distribution signing and upload run separately.
     codesign --force --options runtime --entitlements packaging/macos/store.entitlements --sign - "$APP"
