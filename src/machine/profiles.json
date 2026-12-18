@@ -162,6 +162,7 @@
       "name": "Brother SE630",
       "hoops": ["100x100"],
       "default_hoop": "100x100",
+      "spm": 400,
       "format": "pes",
       "link": "brother-usb",
       "source": "Brother's SE630 page (brother-usa.com): 4 × 4 field, reads PES. Untested from ZigZag.",
@@ -173,6 +174,7 @@
       "name": "Brother NS1850D",
       "hoops": ["100x100"],
       "default_hoop": "100x100",
+      "spm": 850,
       "format": "pes",
       "link": "brother-usb",
       "source": "Brother's NS1850D page (brother-usa.com): 4 × 4 field. Untested from ZigZag.",
@@ -196,6 +198,7 @@
       "name": "Brother SE1900",
       "hoops": ["130x180"],
       "default_hoop": "130x180",
+      "spm": 650,
       "format": "pes",
       "link": "brother-usb",
       "source": "Brother's SE1900 page (brother-usa.com): 5 × 7 field. Untested from ZigZag.",
@@ -266,6 +269,7 @@
       "name": "Brother Stellaire 2 XJ2",
       "hoops": ["240x360", "240x240", "130x180", "100x100"],
       "default_hoop": "240x360",
+      "spm": 1050,
       "format": "pes",
       "link": "brother-wlan",
       "source": "Brother Australia's XJ2 page: 240 (x) × 360 (Y). Untested from ZigZag.",
@@ -289,6 +293,7 @@
       "name": "Brother Dream Machine 2 (XV8550D)",
       "hoops": ["240x360", "200x300", "240x240", "130x180", "100x100"],
       "default_hoop": "240x360",
+      "spm": 850,
       "format": "pes",
       "link": "brother-wlan",
       "source": "Brother Australia's XV8550D page: five frames (tall layout inferred). Untested from ZigZag.",
@@ -569,7 +574,6 @@
       "name": "bernette 59",
       "hoops": ["120x180"],
       "default_hoop": "120x180",
-      "spm": 850,
       "format": "exp",
       "source": "bernette.com's bernette 59 page and manual: Medium 120 × 180 and a multi-position 120 × 300 hoop sewn 120 × 180 at a time; reads EXP, PES, DST, JEF, VP3 and others. Untested from ZigZag.",
       "tested": false
@@ -657,6 +661,7 @@
       "name": "Janome Horizon Memory Craft 14000",
       "hoops": ["230x300", "230x230", "140x140", "100x40"],
       "default_hoop": "230x300",
+      "spm": 1000,
       "format": "jef",
       "source": "Janome's MC14000 info sheet: GR, SQ23, SQ14, FA10; reads JEF. Untested from ZigZag.",
       "tested": false
@@ -721,6 +726,7 @@
       "name": "Husqvarna Viking Designer Topaz 25",
       "hoops": ["150x240"],
       "default_hoop": "150x240",
+      "spm": 800,
       "format": "vp3",
       "source": "Husqvarna Viking's Topaz 25 features sheet: its field. Untested from ZigZag.",
       "tested": false
@@ -753,6 +759,7 @@
       "name": "Husqvarna Viking Designer Brilliance 80",
       "hoops": ["200x360", "200x260", "120x120"],
       "default_hoop": "200x360",
+      "spm": 1000,
       "format": "vp3",
       "source": "Husqvarna Viking's Brilliance 80 features sheet: Royal, Crown, Splendid. Untested from ZigZag.",
       "tested": false
@@ -891,6 +898,7 @@
       "name": "Singer Legacy SE300",
       "hoops": ["150x260", "100x100"],
       "default_hoop": "150x260",
+      "spm": 700,
       "format": "dst",
       "source": "Singer's SE300 manual: its hoops, and it reads .xxx and .dst (ZigZag writes DST). Untested from ZigZag.",
       "tested": false
@@ -942,6 +950,7 @@
       "name": "Necchi Creator C2000",
       "hoops": ["160x260", "120x180", "50x70"],
       "default_hoop": "160x260",
+      "spm": 800,
       "format": "pes",
       "source": "Necchi's Creator C2000 page and embroidery guide. Use PES on USB or send it through the cloud with Artist Tool or Artist Toolkit.",
       "tested": false
@@ -982,7 +991,6 @@
       "name": "W6 Stickeinheit EU7 on N 5000 / N 8000 Exklusive",
       "hoops": ["130x200", "150x250", "100x100", "40x50"],
       "default_hoop": "130x200",
-      "spm": 900,
       "format": "dst",
       "source": "W6's EU7 page and manual: Großer Stickrahmen 130 × 200 included; 150 × 250 (on the N 5000 and N 8000 Exklusive only), 100 × 100 and 4 × 5 cm sold for it; reads DST (and HLO), 50,000 stitches at most. Long side front to back, as W6's photos show. Untested from ZigZag.",
       "tested": false
@@ -993,7 +1001,6 @@
       "name": "W6 Stickeinheit EU7 on N 3300 / N 5000 Pro / N 8000 V2",
       "hoops": ["130x200", "100x100", "40x50"],
       "default_hoop": "130x200",
-      "spm": 900,
       "format": "dst",
       "source": "W6's EU7 page and manual: on these machines' shorter arm the 130 × 200 included hoop is the largest; 100 × 100 and 4 × 5 cm sold for it; reads DST (and HLO), 50,000 stitches at most. Untested from ZigZag.",
       "tested": false
