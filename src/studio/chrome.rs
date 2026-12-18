@@ -636,7 +636,7 @@ impl Studio {
                 .response
                 .on_hover_text(tr!(
                     "Playback speed: 1× is as fast as the machine sews ({spm} spm)",
-                    spm = format!("{:.0}", self.ed.doc.settings.spm)
+                    spm = format!("{:.0}", self.spm())
                 ));
             ui.add_space(8.0);
             use crate::canvas::StitchView;

@@ -9,7 +9,7 @@
 //! ([`Profile::apply`]), which keeps the machine's id only as a label. So a
 //! design opens the same on a computer that has never heard of the machine.
 
-use crate::document::{DEFAULT_MIN_STITCH_MM, DEFAULT_SPM, MIN_STITCH_MM, SPM, Settings, format_hoop, parse_hoop};
+use crate::document::{DEFAULT_MIN_STITCH_MM, MIN_STITCH_MM, SPM, Settings, format_hoop, parse_hoop};
 use crate::formats::{Lock, LockStyle, MACHINE_FORMATS};
 use serde_json::{Value, json};
 use std::sync::OnceLock;
@@ -31,7 +31,7 @@ pub struct Profile {
     pub format: Option<&'static str>,
     /// The shortest stitch it sews, mm, if it drops shorter ones.
     pub min_stitch_mm: Option<f64>,
-    /// How fast it sews, stitches a minute, if not [`DEFAULT_SPM`]: what
+    /// How fast it sews, stitches a minute, if known: what
     /// the stitch-out plays at, at 1×.
     pub spm: Option<f64>,
     /// The lock stitches it wants, if not the usual ones.
@@ -245,7 +245,7 @@ impl Profile {
             None => s.min_stitch_mm.min(DEFAULT_MIN_STITCH_MM),
         };
         s.lock = self.lock.unwrap_or_default();
-        s.spm = self.spm.unwrap_or(DEFAULT_SPM);
+        s.spm = self.spm;
     }
 }
 
@@ -477,12 +477,12 @@ mod tests {
         let skitch = builtin().iter().find(|p| p.id == "brother-skitch").unwrap();
         assert_eq!(skitch.spm, Some(400.0), "ZigZag's machines say how fast they sew");
         let mut p = Profile::new("mine".into(), "Mine", (100.0, 100.0));
-        let mut s = Settings { spm: 400.0, ..Default::default() };
+        let mut s = Settings { spm: Some(400.0), ..Default::default() };
         p.apply(&mut s, false);
-        assert_eq!(s.spm, DEFAULT_SPM, "a machine that doesn't say");
+        assert_eq!(s.spm, None, "a machine that doesn't say");
         p.spm = Some(650.0);
         p.apply(&mut s, false);
-        assert_eq!(s.spm, 650.0);
+        assert_eq!(s.spm, Some(650.0));
         assert_eq!(Profile::from_json(&p.to_json()).unwrap().spm, Some(650.0));
         let mut v = p.to_json();
         v["spm"] = json!(1.0);

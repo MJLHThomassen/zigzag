@@ -1816,7 +1816,11 @@ impl Studio {
                 )
                 .labelled_by(lid)
                 .on_hover_text(tr("How fast this machine sews, in stitches a minute. The stitch-out plays at this speed at 1×."));
-                p.spm = (v != DEFAULT_SPM).then_some(v);
+                // (Kept as set, the usual included: one of yours made
+                // from one of ZigZag's would otherwise take its model's.)
+                if v != p.spm.unwrap_or(DEFAULT_SPM) {
+                    p.spm = Some(v);
+                }
             } else {
                 value(ui, &tr!("{spm} spm", spm = format!("{v:.0}"))).labelled_by(lid);
             }

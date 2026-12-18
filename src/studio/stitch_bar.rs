@@ -142,6 +142,18 @@ impl Studio {
         self.stops_and_blocks().0
     }
 
+    /// How fast the design's machine sews, stitches a minute: the
+    /// document's, or where it doesn't say, its machine's (one of yours or
+    /// ZigZag's), or [`DEFAULT_SPM`]. What 1× plays at.
+    pub(crate) fn spm(&self) -> f64 {
+        self.ed
+            .doc
+            .settings
+            .spm
+            .or_else(|| self.machine().and_then(|p| p.spm))
+            .unwrap_or(zigzag::document::DEFAULT_SPM)
+    }
+
     /// Step the needle `by` stitches on (back, if less than 0) and stop
     /// playing. From the whole design (nothing being stepped), on starts
     /// from the first stitch and back from the last.
@@ -751,9 +763,22 @@ mod tests {
     }
 
     #[test]
+    fn a_design_that_doesnt_say_plays_at_its_machines_speed() {
+        let mut h = studio();
+        let s = h.state_mut();
+        s.ed.doc.settings.spm = None;
+        s.ed.doc.settings.machine = Some("brother-stellaire-xj1".into());
+        assert_eq!(s.spm(), 1050.0);
+        s.ed.doc.settings.machine = None;
+        assert_eq!(s.spm(), zigzag::document::DEFAULT_SPM);
+        s.ed.doc.settings.spm = Some(500.0);
+        assert_eq!(s.spm(), 500.0);
+    }
+
+    #[test]
     fn playback_at_1x_is_the_machines_speed() {
         let mut h = studio();
-        h.state_mut().ed.doc.settings.spm = 600.0;
+        h.state_mut().ed.doc.settings.spm = Some(600.0);
         h.state_mut().speed = 1.0;
         h.state_mut().toggle_play();
         h.state_mut().player = Some(0);

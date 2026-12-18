@@ -130,8 +130,10 @@ pub struct Settings {
     /// and in the files written.
     pub min_stitch_mm: f64,
     /// How fast the machine sews, in stitches a minute: what the
-    /// stitch-out plays at, at 1×. The machine's, once one is chosen.
-    pub spm: f64,
+    /// stitch-out plays at, at 1×. The machine's, once one is chosen; none
+    /// where it doesn't say (or the design is from before there was a
+    /// speed): then the machine's, if it's known here, or [`DEFAULT_SPM`].
+    pub spm: Option<f64>,
     /// The lock stitches where sewing starts and before the thread is cut.
     pub lock: Lock,
     /// Which chats with the studio's agent are this design's: a random id,
@@ -249,7 +251,7 @@ impl Default for Settings {
             cloth_look: None,
             machine: None,
             min_stitch_mm: DEFAULT_MIN_STITCH_MM,
-            spm: DEFAULT_SPM,
+            spm: None,
             lock: Lock::default(),
             chats: None,
             ignored: Vec::new(),
@@ -293,7 +295,7 @@ impl Settings {
                 }
                 "spm" => {
                     if let Some(m) = v.parse::<f64>().ok().filter(|m| m.is_finite()) {
-                        s.spm = m.clamp(*SPM.start(), *SPM.end());
+                        s.spm = Some(m.clamp(*SPM.start(), *SPM.end()));
                     }
                 }
                 "lock" => s.lock = Lock::parse(v).unwrap_or_default(),
@@ -360,8 +362,8 @@ impl Settings {
                 crate::params::fmt_num(self.min_stitch_mm)
             ));
         }
-        if self.spm != DEFAULT_SPM {
-            s.push_str(&format!(" spm={}", crate::params::fmt_num(self.spm)));
+        if let Some(spm) = self.spm {
+            s.push_str(&format!(" spm={}", crate::params::fmt_num(spm)));
         }
         if self.lock != Lock::default() {
             s.push_str(&format!(" lock={}", self.lock.format()));
@@ -3588,12 +3590,12 @@ mod tests {
     fn the_machine_speed_is_saved_when_it_is_not_the_usual() {
         let mut d = Document::empty();
         assert!(!d.to_svg().unwrap().contains("spm="));
-        d.settings.spm = 650.0;
+        d.settings.spm = Some(650.0);
         let out = d.to_svg().unwrap();
         assert!(out.contains("spm=650"), "{out}");
-        assert_eq!(Document::from_svg(&out, "t", None).unwrap().settings.spm, 650.0);
-        assert_eq!(Settings::parse("spm=5").spm, *SPM.start());
-        assert_eq!(Settings::parse("spm=nope").spm, DEFAULT_SPM);
+        assert_eq!(Document::from_svg(&out, "t", None).unwrap().settings.spm, Some(650.0));
+        assert_eq!(Settings::parse("spm=5").spm, Some(*SPM.start()));
+        assert_eq!(Settings::parse("spm=nope").spm, None);
     }
 
     #[test]

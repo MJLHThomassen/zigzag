@@ -3029,7 +3029,7 @@ impl Studio {
             return;
         }
         let total = self.ed.design.stitch_count();
-        let per_second = self.speed * self.ed.doc.settings.spm as f32 / 60.0;
+        let per_second = self.speed * self.spm() as f32 / 60.0;
         self.player_acc += per_second * ctx.input(|i| i.stable_dt).min(0.1);
         let step = self.player_acc.floor() as usize;
         self.player_acc -= step as f32;
