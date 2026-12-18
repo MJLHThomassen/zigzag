@@ -678,10 +678,6 @@ msgid "Jump Stitches"
 msgstr "Протяжки"
 
 #: src/studio/commands.rs
-msgid "Stitch Info"
-msgstr "Інформація про стібок"
-
-#: src/studio/commands.rs
 msgid "Density Map"
 msgstr "Карта щільності"
 
@@ -5354,14 +5350,6 @@ msgid "Jump stitches"
 msgstr "Протяжки"
 
 #: src/studio/chrome.rs
-msgid "Stitch info"
-msgstr "Інформація про стібок"
-
-#: src/studio/chrome.rs
-msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
-msgstr "Під час покрокового перегляду чи відтворення вишивки показує поруч із кількістю стібків, що це за стібок і яка його довжина"
-
-#: src/studio/chrome.rs
 msgid "Realistic thread"
 msgstr "Реалістичні нитки"
 
@@ -5463,30 +5451,6 @@ msgstr "Виділіть шари, щоб задати колір нитки"
 #: src/studio/chrome.rs
 msgid "{agent} (Cmd+K) · working"
 msgstr "{agent} (Cmd+K) · працює"
-
-#: src/studio/chrome.rs
-msgid "First stitch"
-msgstr "Перший стібок"
-
-#: src/studio/chrome.rs
-msgid "Thread change"
-msgstr "Зміна нитки"
-
-#: src/studio/chrome.rs
-msgid "Cut, then jump"
-msgstr "Обрізка, потім перехід"
-
-#: src/studio/chrome.rs src/studio/lettering.rs
-msgid "Jump"
-msgstr "Протяжка"
-
-#: src/studio/chrome.rs
-msgid "{length} · underlay"
-msgstr "{length} · підкладка"
-
-#: src/studio/chrome.rs
-msgid "{length} · travel"
-msgstr "{length} · переміщення"
 
 #: src/studio/chrome.rs src/studio/sew.rs src/studio/stitch_bar.rs
 msgid "Pause"
@@ -8113,6 +8077,10 @@ msgstr "Міжлітерний інтервал"
 #: src/studio/lettering.rs
 msgid "Link"
 msgstr "З’єднання"
+
+#: src/studio/lettering.rs
+msgid "Jump"
+msgstr "Протяжка"
 
 #: src/studio/lettering.rs
 msgid "Letters this near are joined by a jump, uncut: a loose thread to snip"
@@ -14016,3 +13984,27 @@ msgstr "Масштаб, %"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "Рівень масштабування"
+
+#~ msgid "Stitch Info"
+#~ msgstr "Інформація про стібок"
+
+#~ msgid "Stitch info"
+#~ msgstr "Інформація про стібок"
+
+#~ msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
+#~ msgstr "Під час покрокового перегляду чи відтворення вишивки показує поруч із кількістю стібків, що це за стібок і яка його довжина"
+
+#~ msgid "First stitch"
+#~ msgstr "Перший стібок"
+
+#~ msgid "Thread change"
+#~ msgstr "Зміна нитки"
+
+#~ msgid "Cut, then jump"
+#~ msgstr "Обрізка, потім перехід"
+
+#~ msgid "{length} · underlay"
+#~ msgstr "{length} · підкладка"
+
+#~ msgid "{length} · travel"
+#~ msgstr "{length} · переміщення"

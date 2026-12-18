@@ -670,10 +670,6 @@ msgid "Jump Stitches"
 msgstr "Sprungstiche"
 
 #: src/studio/commands.rs
-msgid "Stitch Info"
-msgstr "Stichinfo"
-
-#: src/studio/commands.rs
 msgid "Density Map"
 msgstr "Dichtekarte"
 
@@ -5080,14 +5076,6 @@ msgid "Jump stitches"
 msgstr "Sprungstiche"
 
 #: src/studio/chrome.rs
-msgid "Stitch info"
-msgstr "Stichinfo"
-
-#: src/studio/chrome.rs
-msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
-msgstr "Zeigt beim schrittweisen Durchgehen oder Abspielen neben der Stichzahl, was der aktuelle Stich ist und wie lang"
-
-#: src/studio/chrome.rs
 msgid "Realistic thread"
 msgstr "Realistisches Garn"
 
@@ -5187,30 +5175,6 @@ msgstr "Wähle Ebenen aus, um ihre Garnfarbe festzulegen"
 #: src/studio/chrome.rs
 msgid "{agent} (Cmd+K) · working"
 msgstr "{agent} (Cmd+K) · arbeitet"
-
-#: src/studio/chrome.rs
-msgid "First stitch"
-msgstr "Erster Stich"
-
-#: src/studio/chrome.rs
-msgid "Thread change"
-msgstr "Garnwechsel"
-
-#: src/studio/chrome.rs
-msgid "Cut, then jump"
-msgstr "Schneiden, dann springen"
-
-#: src/studio/chrome.rs src/studio/lettering.rs
-msgid "Jump"
-msgstr "Sprung"
-
-#: src/studio/chrome.rs
-msgid "{length} · underlay"
-msgstr "{length} · Unterlage"
-
-#: src/studio/chrome.rs
-msgid "{length} · travel"
-msgstr "{length} · Verbindung"
 
 #: src/studio/chrome.rs src/studio/sew.rs src/studio/stitch_bar.rs
 msgid "Pause"
@@ -7713,6 +7677,10 @@ msgstr "Buchstabenabstand"
 #: src/studio/lettering.rs
 msgid "Link"
 msgstr "Verbinden"
+
+#: src/studio/lettering.rs
+msgid "Jump"
+msgstr "Sprung"
 
 #: src/studio/lettering.rs
 msgid "Letters this near are joined by a jump, uncut: a loose thread to snip"
@@ -13315,3 +13283,27 @@ msgstr "Zoom %"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "Zoomstufe"
+
+#~ msgid "Stitch Info"
+#~ msgstr "Stichinfo"
+
+#~ msgid "Stitch info"
+#~ msgstr "Stichinfo"
+
+#~ msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
+#~ msgstr "Zeigt beim schrittweisen Durchgehen oder Abspielen neben der Stichzahl, was der aktuelle Stich ist und wie lang"
+
+#~ msgid "First stitch"
+#~ msgstr "Erster Stich"
+
+#~ msgid "Thread change"
+#~ msgstr "Garnwechsel"
+
+#~ msgid "Cut, then jump"
+#~ msgstr "Schneiden, dann springen"
+
+#~ msgid "{length} · underlay"
+#~ msgstr "{length} · Unterlage"
+
+#~ msgid "{length} · travel"
+#~ msgstr "{length} · Verbindung"

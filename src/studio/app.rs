@@ -3791,10 +3791,9 @@ impl Studio {
         if sewing.is_none()
             && !self.shows_shapes()
             && let Some(p) = self.player.filter(|&p| p > 0)
-            && let Some(np) = crate::stitch_bar::needle_point(&self.ed.design, p - 1)
-            && let Some(from) = np.from
+            && let Some((at, Some(from))) = crate::stitch_bar::needle_point(&self.ed.design, p - 1)
         {
-            let (a, b) = (self.ws.view.to_screen(rect, from), self.ws.view.to_screen(rect, np.at));
+            let (a, b) = (self.ws.view.to_screen(rect, from), self.ws.view.to_screen(rect, at));
             painter.line_segment([a, b], Stroke::new(4.0, Color32::from_rgba_unmultiplied(0, 0, 0, 140)));
             painter.line_segment([a, b], Stroke::new(2.0, Color32::from_rgb(255, 220, 40)));
         }

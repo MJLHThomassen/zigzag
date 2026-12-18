@@ -672,10 +672,6 @@ msgid "Jump Stitches"
 msgstr "জাম্প স্টিচ"
 
 #: src/studio/commands.rs
-msgid "Stitch Info"
-msgstr "ফোঁড়ের তথ্য"
-
-#: src/studio/commands.rs
 msgid "Density Map"
 msgstr "ডেনসিটি ম্যাপ"
 
@@ -5082,14 +5078,6 @@ msgid "Jump stitches"
 msgstr "জাম্প স্টিচ"
 
 #: src/studio/chrome.rs
-msgid "Stitch info"
-msgstr "ফোঁড়ের তথ্য"
-
-#: src/studio/chrome.rs
-msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
-msgstr "এমব্রয়ডারি ধাপে ধাপে চালানো বা প্লে করার সময়, ফোঁড়ের সংখ্যার পাশে দেখায় বর্তমান ফোঁড়টি কী এবং কত লম্বা"
-
-#: src/studio/chrome.rs
 msgid "Realistic thread"
 msgstr "আসল সুতার মতো"
 
@@ -5189,30 +5177,6 @@ msgstr "সুতার রং ঠিক করতে লেয়ার সি�
 #: src/studio/chrome.rs
 msgid "{agent} (Cmd+K) · working"
 msgstr "{agent} (Cmd+K) · কাজ করছে"
-
-#: src/studio/chrome.rs
-msgid "First stitch"
-msgstr "প্রথম ফোঁড়"
-
-#: src/studio/chrome.rs
-msgid "Thread change"
-msgstr "সুতো বদল"
-
-#: src/studio/chrome.rs
-msgid "Cut, then jump"
-msgstr "কাটুন, তারপর লাফ"
-
-#: src/studio/chrome.rs src/studio/lettering.rs
-msgid "Jump"
-msgstr "জাম্প"
-
-#: src/studio/chrome.rs
-msgid "{length} · underlay"
-msgstr "{length} · আন্ডারলে"
-
-#: src/studio/chrome.rs
-msgid "{length} · travel"
-msgstr "{length} · যাতায়াত"
 
 #: src/studio/chrome.rs src/studio/sew.rs src/studio/stitch_bar.rs
 msgid "Pause"
@@ -7715,6 +7679,10 @@ msgstr "অক্ষরের ফাঁক"
 #: src/studio/lettering.rs
 msgid "Link"
 msgstr "লিংক"
+
+#: src/studio/lettering.rs
+msgid "Jump"
+msgstr "জাম্প"
 
 #: src/studio/lettering.rs
 msgid "Letters this near are joined by a jump, uncut: a loose thread to snip"
@@ -13317,3 +13285,27 @@ msgstr "জুম %"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "জুমের মাত্রা"
+
+#~ msgid "Stitch Info"
+#~ msgstr "ফোঁড়ের তথ্য"
+
+#~ msgid "Stitch info"
+#~ msgstr "ফোঁড়ের তথ্য"
+
+#~ msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
+#~ msgstr "এমব্রয়ডারি ধাপে ধাপে চালানো বা প্লে করার সময়, ফোঁড়ের সংখ্যার পাশে দেখায় বর্তমান ফোঁড়টি কী এবং কত লম্বা"
+
+#~ msgid "First stitch"
+#~ msgstr "প্রথম ফোঁড়"
+
+#~ msgid "Thread change"
+#~ msgstr "সুতো বদল"
+
+#~ msgid "Cut, then jump"
+#~ msgstr "কাটুন, তারপর লাফ"
+
+#~ msgid "{length} · underlay"
+#~ msgstr "{length} · আন্ডারলে"
+
+#~ msgid "{length} · travel"
+#~ msgstr "{length} · যাতায়াত"

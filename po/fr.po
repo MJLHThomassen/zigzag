@@ -672,10 +672,6 @@ msgid "Jump Stitches"
 msgstr "Points sautés"
 
 #: src/studio/commands.rs
-msgid "Stitch Info"
-msgstr "Infos du point"
-
-#: src/studio/commands.rs
 msgid "Density Map"
 msgstr "Carte de densité"
 
@@ -5082,14 +5078,6 @@ msgid "Jump stitches"
 msgstr "Points sautés"
 
 #: src/studio/chrome.rs
-msgid "Stitch info"
-msgstr "Infos du point"
-
-#: src/studio/chrome.rs
-msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
-msgstr "Pendant la lecture ou le pas à pas de la broderie, indique à côté du nombre de points quel est le point actuel et sa longueur"
-
-#: src/studio/chrome.rs
 msgid "Realistic thread"
 msgstr "Fil réaliste"
 
@@ -5189,30 +5177,6 @@ msgstr "Sélectionnez des calques pour définir la couleur de leur fil"
 #: src/studio/chrome.rs
 msgid "{agent} (Cmd+K) · working"
 msgstr "{agent} (Cmd+K) · au travail"
-
-#: src/studio/chrome.rs
-msgid "First stitch"
-msgstr "Premier point"
-
-#: src/studio/chrome.rs
-msgid "Thread change"
-msgstr "Changement de fil"
-
-#: src/studio/chrome.rs
-msgid "Cut, then jump"
-msgstr "Coupe, puis saut"
-
-#: src/studio/chrome.rs src/studio/lettering.rs
-msgid "Jump"
-msgstr "Saut"
-
-#: src/studio/chrome.rs
-msgid "{length} · underlay"
-msgstr "{length} · sous-couche"
-
-#: src/studio/chrome.rs
-msgid "{length} · travel"
-msgstr "{length} · déplacement"
 
 #: src/studio/chrome.rs src/studio/sew.rs src/studio/stitch_bar.rs
 msgid "Pause"
@@ -7715,6 +7679,10 @@ msgstr "Espacement des lettres"
 #: src/studio/lettering.rs
 msgid "Link"
 msgstr "Lier"
+
+#: src/studio/lettering.rs
+msgid "Jump"
+msgstr "Saut"
 
 #: src/studio/lettering.rs
 msgid "Letters this near are joined by a jump, uncut: a loose thread to snip"
@@ -13317,3 +13285,27 @@ msgstr "Zoom %"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "Niveau de zoom"
+
+#~ msgid "Stitch Info"
+#~ msgstr "Infos du point"
+
+#~ msgid "Stitch info"
+#~ msgstr "Infos du point"
+
+#~ msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
+#~ msgstr "Pendant la lecture ou le pas à pas de la broderie, indique à côté du nombre de points quel est le point actuel et sa longueur"
+
+#~ msgid "First stitch"
+#~ msgstr "Premier point"
+
+#~ msgid "Thread change"
+#~ msgstr "Changement de fil"
+
+#~ msgid "Cut, then jump"
+#~ msgstr "Coupe, puis saut"
+
+#~ msgid "{length} · underlay"
+#~ msgstr "{length} · sous-couche"
+
+#~ msgid "{length} · travel"
+#~ msgstr "{length} · déplacement"

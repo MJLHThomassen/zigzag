@@ -672,10 +672,6 @@ msgid "Jump Stitches"
 msgstr "점프 스티치"
 
 #: src/studio/commands.rs
-msgid "Stitch Info"
-msgstr "스티치 정보"
-
-#: src/studio/commands.rs
 msgid "Density Map"
 msgstr "밀도 맵"
 
@@ -5016,14 +5012,6 @@ msgid "Jump stitches"
 msgstr "점프 스티치"
 
 #: src/studio/chrome.rs
-msgid "Stitch info"
-msgstr "스티치 정보"
-
-#: src/studio/chrome.rs
-msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
-msgstr "자수를 한 단계씩 넘기거나 재생할 때 스티치 수 옆에 현재 스티치의 종류와 길이를 표시합니다"
-
-#: src/studio/chrome.rs
 msgid "Realistic thread"
 msgstr "사실적인 실"
 
@@ -5123,30 +5111,6 @@ msgstr "실 색상을 설정할 레이어를 선택하십시오"
 #: src/studio/chrome.rs
 msgid "{agent} (Cmd+K) · working"
 msgstr "{agent}(Cmd+K) · 작업 중"
-
-#: src/studio/chrome.rs
-msgid "First stitch"
-msgstr "첫 스티치"
-
-#: src/studio/chrome.rs
-msgid "Thread change"
-msgstr "실 교체"
-
-#: src/studio/chrome.rs
-msgid "Cut, then jump"
-msgstr "실 자르고 점프"
-
-#: src/studio/chrome.rs src/studio/lettering.rs
-msgid "Jump"
-msgstr "점프"
-
-#: src/studio/chrome.rs
-msgid "{length} · underlay"
-msgstr "{length} · 밑실 깔기"
-
-#: src/studio/chrome.rs
-msgid "{length} · travel"
-msgstr "{length} · 이동"
 
 #: src/studio/chrome.rs src/studio/sew.rs src/studio/stitch_bar.rs
 msgid "Pause"
@@ -7619,6 +7583,10 @@ msgstr "글자 간격"
 #: src/studio/lettering.rs
 msgid "Link"
 msgstr "연결"
+
+#: src/studio/lettering.rs
+msgid "Jump"
+msgstr "점프"
 
 #: src/studio/lettering.rs
 msgid "Letters this near are joined by a jump, uncut: a loose thread to snip"
@@ -13179,3 +13147,27 @@ msgstr "확대/축소 %"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "확대/축소 비율"
+
+#~ msgid "Stitch Info"
+#~ msgstr "스티치 정보"
+
+#~ msgid "Stitch info"
+#~ msgstr "스티치 정보"
+
+#~ msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
+#~ msgstr "자수를 한 단계씩 넘기거나 재생할 때 스티치 수 옆에 현재 스티치의 종류와 길이를 표시합니다"
+
+#~ msgid "First stitch"
+#~ msgstr "첫 스티치"
+
+#~ msgid "Thread change"
+#~ msgstr "실 교체"
+
+#~ msgid "Cut, then jump"
+#~ msgstr "실 자르고 점프"
+
+#~ msgid "{length} · underlay"
+#~ msgstr "{length} · 밑실 깔기"
+
+#~ msgid "{length} · travel"
+#~ msgstr "{length} · 이동"

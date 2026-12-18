@@ -172,13 +172,6 @@ impl Studio {
                         {
                             self.prefs.save();
                         }
-                        if ui
-                            .checkbox(&mut self.prefs.stitch_info, tr("Stitch info"))
-                            .on_hover_text(tr("While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"))
-                            .changed()
-                        {
-                            self.prefs.save();
-                        }
                         // (Unticked while the CPU draws: it draws plainly.)
                         let possible = self.realistic_thread_possible();
                         let mut on = self.prefs.realistic_thread && possible;
@@ -540,27 +533,6 @@ impl Studio {
         });
     }
 
-    /// What stitch `i` (from 0) of the plan is, for beside the count:
-    /// how the thread gets there and how long the stitch is.
-    pub(crate) fn stitch_info(&self, i: usize) -> Option<String> {
-        use zigzag::edited::Layer;
-        let n = crate::stitch_bar::needle_point(&self.ed.design, i)?;
-        Some(match n.from {
-            None if i == 0 => tr("First stitch").to_string(),
-            None if n.run == 0 => tr("Thread change").to_string(),
-            None if n.trim => tr("Cut, then jump").to_string(),
-            None => tr("Jump").to_string(),
-            Some(from) => {
-                let len = crate::units::fmt_mm(from.dist(n.at) / 10.0);
-                match n.layer {
-                    Layer::Top => len,
-                    Layer::Underlay => tr!("{length} · underlay", length = len),
-                    Layer::Travel => tr!("{length} · travel", length = len),
-                }
-            }
-        })
-    }
-
     pub fn status_bar(&mut self, ui: &mut egui::Ui) {
         let p = pal_ui(ui);
         let total = self.ed.design.stitch_count();
@@ -651,12 +623,7 @@ impl Studio {
                     ui.label(count(pos.min(total)));
                 },
             );
-            // What the current stitch is, while it's stepped or played.
-            if self.prefs.stitch_info
-                && let Some(info) = self.player.filter(|&p| p > 0).and_then(|p| self.stitch_info(p - 1))
-            {
-                ui.label(egui::RichText::new(info).size(11.0).color(p.secondary));
-            }
+
             // Times the machine's own speed: 1× is as fast as it sews.
             egui::ComboBox::from_id_salt("speed")
                 .selected_text(egui::RichText::new(format!("{}×", self.speed)).size(11.0))

@@ -21,49 +21,20 @@ const SNAP: f32 = 4.0;
 const HOLD_DELAY: f64 = 0.4;
 const HOLD_EVERY: f64 = 1.0 / 12.0;
 
-/// What one needle point of the design is, in the order it's sewn.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct NeedlePoint {
-    /// Where it is (design units, 0.1 mm).
-    pub at: zigzag::geom::P,
-    /// The point the thread comes from: the one before it in its run, or
-    /// none at a run's start (the thread jumps or is cut and comes there).
-    pub from: Option<zigzag::geom::P>,
-    pub block: usize,
-    pub run: usize,
-    /// Its place in the run.
-    pub k: usize,
-    /// The thread is cut before its run.
-    pub trim: bool,
-    /// Top stitching, underlay or travel.
-    pub layer: zigzag::edited::Layer,
-}
-
-/// Needle point `i` (from 0) of `d`.
-pub(crate) fn needle_point(d: &zigzag::design::Design, i: usize) -> Option<NeedlePoint> {
+/// Needle point `i` (from 0) of `d`, in the order it's sewn: where it is
+/// (design units, 0.1 mm), and the point the thread comes from, the one
+/// before it in its run (none at a run's start, where the thread jumps or
+/// is cut and comes there).
+pub(crate) fn needle_point(
+    d: &zigzag::design::Design,
+    i: usize,
+) -> Option<(zigzag::geom::P, Option<zigzag::geom::P>)> {
     let mut left = i;
-    for (b, blk) in d.blocks.iter().enumerate() {
-        for (r, run) in blk.runs.iter().enumerate() {
-            let n = run.pts.len();
-            if left < n {
-                let k = left;
-                let layer = d
-                    .marks
-                    .iter()
-                    .find(|m| (m.block, m.run) == (b, r) && (m.from..m.to).contains(&k))
-                    .map_or(zigzag::edited::Layer::Top, |m| m.layer);
-                return Some(NeedlePoint {
-                    at: run.pts[k],
-                    from: k.checked_sub(1).map(|j| run.pts[j]),
-                    block: b,
-                    run: r,
-                    k,
-                    trim: run.trim_before,
-                    layer,
-                });
-            }
-            left -= n;
+    for run in d.blocks.iter().flat_map(|b| &b.runs) {
+        if left < run.pts.len() {
+            return Some((run.pts[left], left.checked_sub(1).map(|j| run.pts[j])));
         }
+        left -= run.pts.len();
     }
     None
 }
@@ -777,19 +748,6 @@ mod tests {
         assert_eq!(s.player, Some(2));
         s.hold_step(&ctx, None);
         assert_eq!(s.step_hold, None, "let go");
-    }
-
-    #[test]
-    fn the_current_stitch_is_described() {
-        let h = studio();
-        let s = h.state();
-        assert_eq!(s.stitch_info(0).as_deref(), Some("First stitch"));
-        let d = &s.ed.design;
-        let first_of_second_block: usize = d.blocks[0].runs.iter().map(|r| r.pts.len()).sum();
-        assert_eq!(s.stitch_info(first_of_second_block).as_deref(), Some("Thread change"));
-        let len = s.stitch_info(1).unwrap();
-        assert!(len.contains("mm"), "{len}");
-        assert_eq!(super::needle_point(d, d.stitch_count()), None);
     }
 
     #[test]

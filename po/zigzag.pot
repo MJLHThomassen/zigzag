@@ -669,10 +669,6 @@ msgid "Jump Stitches"
 msgstr ""
 
 #: src/studio/commands.rs
-msgid "Stitch Info"
-msgstr ""
-
-#: src/studio/commands.rs
 msgid "Density Map"
 msgstr ""
 
@@ -5079,14 +5075,6 @@ msgid "Jump stitches"
 msgstr ""
 
 #: src/studio/chrome.rs
-msgid "Stitch info"
-msgstr ""
-
-#: src/studio/chrome.rs
-msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
-msgstr ""
-
-#: src/studio/chrome.rs
 msgid "Realistic thread"
 msgstr ""
 
@@ -5185,30 +5173,6 @@ msgstr ""
 
 #: src/studio/chrome.rs
 msgid "{agent} (Cmd+K) · working"
-msgstr ""
-
-#: src/studio/chrome.rs
-msgid "First stitch"
-msgstr ""
-
-#: src/studio/chrome.rs
-msgid "Thread change"
-msgstr ""
-
-#: src/studio/chrome.rs
-msgid "Cut, then jump"
-msgstr ""
-
-#: src/studio/chrome.rs src/studio/lettering.rs
-msgid "Jump"
-msgstr ""
-
-#: src/studio/chrome.rs
-msgid "{length} · underlay"
-msgstr ""
-
-#: src/studio/chrome.rs
-msgid "{length} · travel"
 msgstr ""
 
 #: src/studio/chrome.rs src/studio/sew.rs src/studio/stitch_bar.rs
@@ -7711,6 +7675,10 @@ msgstr ""
 
 #: src/studio/lettering.rs
 msgid "Link"
+msgstr ""
+
+#: src/studio/lettering.rs
+msgid "Jump"
 msgstr ""
 
 #: src/studio/lettering.rs

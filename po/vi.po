@@ -672,10 +672,6 @@ msgid "Jump Stitches"
 msgstr "Mũi nhảy"
 
 #: src/studio/commands.rs
-msgid "Stitch Info"
-msgstr "Thông tin mũi"
-
-#: src/studio/commands.rs
 msgid "Density Map"
 msgstr "Bản đồ mật độ"
 
@@ -5016,14 +5012,6 @@ msgid "Jump stitches"
 msgstr "Mũi nhảy"
 
 #: src/studio/chrome.rs
-msgid "Stitch info"
-msgstr "Thông tin mũi"
-
-#: src/studio/chrome.rs
-msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
-msgstr "Khi chạy từng bước hoặc phát lại hình thêu, hiển thị bên cạnh số mũi đây là mũi gì và dài bao nhiêu"
-
-#: src/studio/chrome.rs
 msgid "Realistic thread"
 msgstr "Chỉ như thật"
 
@@ -5123,30 +5111,6 @@ msgstr "Chọn lớp để đặt màu chỉ"
 #: src/studio/chrome.rs
 msgid "{agent} (Cmd+K) · working"
 msgstr "{agent} (Cmd+K) · đang làm"
-
-#: src/studio/chrome.rs
-msgid "First stitch"
-msgstr "Mũi đầu tiên"
-
-#: src/studio/chrome.rs
-msgid "Thread change"
-msgstr "Đổi chỉ"
-
-#: src/studio/chrome.rs
-msgid "Cut, then jump"
-msgstr "Cắt chỉ, rồi nhảy"
-
-#: src/studio/chrome.rs src/studio/lettering.rs
-msgid "Jump"
-msgstr "Nhảy"
-
-#: src/studio/chrome.rs
-msgid "{length} · underlay"
-msgstr "{length} · lót"
-
-#: src/studio/chrome.rs
-msgid "{length} · travel"
-msgstr "{length} · di chuyển"
 
 #: src/studio/chrome.rs src/studio/sew.rs src/studio/stitch_bar.rs
 msgid "Pause"
@@ -7619,6 +7583,10 @@ msgstr "Khoảng cách chữ"
 #: src/studio/lettering.rs
 msgid "Link"
 msgstr "Nối chữ"
+
+#: src/studio/lettering.rs
+msgid "Jump"
+msgstr "Nhảy"
 
 #: src/studio/lettering.rs
 msgid "Letters this near are joined by a jump, uncut: a loose thread to snip"
@@ -13179,3 +13147,27 @@ msgstr "Thu phóng %"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "Mức thu phóng"
+
+#~ msgid "Stitch Info"
+#~ msgstr "Thông tin mũi"
+
+#~ msgid "Stitch info"
+#~ msgstr "Thông tin mũi"
+
+#~ msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
+#~ msgstr "Khi chạy từng bước hoặc phát lại hình thêu, hiển thị bên cạnh số mũi đây là mũi gì và dài bao nhiêu"
+
+#~ msgid "First stitch"
+#~ msgstr "Mũi đầu tiên"
+
+#~ msgid "Thread change"
+#~ msgstr "Đổi chỉ"
+
+#~ msgid "Cut, then jump"
+#~ msgstr "Cắt chỉ, rồi nhảy"
+
+#~ msgid "{length} · underlay"
+#~ msgstr "{length} · lót"
+
+#~ msgid "{length} · travel"
+#~ msgstr "{length} · di chuyển"

@@ -672,10 +672,6 @@ msgid "Jump Stitches"
 msgstr "Saltos"
 
 #: src/studio/commands.rs
-msgid "Stitch Info"
-msgstr "Info do ponto"
-
-#: src/studio/commands.rs
 msgid "Density Map"
 msgstr "Mapa de densidade"
 
@@ -5082,14 +5078,6 @@ msgid "Jump stitches"
 msgstr "Saltos"
 
 #: src/studio/chrome.rs
-msgid "Stitch info"
-msgstr "Info do ponto"
-
-#: src/studio/chrome.rs
-msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
-msgstr "Ao avançar passo a passo ou reproduzir o bordado, mostra ao lado da contagem qual é o ponto atual e seu comprimento"
-
-#: src/studio/chrome.rs
 msgid "Realistic thread"
 msgstr "Linha realista"
 
@@ -5189,30 +5177,6 @@ msgstr "Selecione camadas para definir a cor da linha"
 #: src/studio/chrome.rs
 msgid "{agent} (Cmd+K) · working"
 msgstr "{agent} (Cmd+K) · trabalhando"
-
-#: src/studio/chrome.rs
-msgid "First stitch"
-msgstr "Primeiro ponto"
-
-#: src/studio/chrome.rs
-msgid "Thread change"
-msgstr "Troca de linha"
-
-#: src/studio/chrome.rs
-msgid "Cut, then jump"
-msgstr "Corte, depois salto"
-
-#: src/studio/chrome.rs src/studio/lettering.rs
-msgid "Jump"
-msgstr "Salto"
-
-#: src/studio/chrome.rs
-msgid "{length} · underlay"
-msgstr "{length} · base"
-
-#: src/studio/chrome.rs
-msgid "{length} · travel"
-msgstr "{length} · deslocamento"
 
 #: src/studio/chrome.rs src/studio/sew.rs src/studio/stitch_bar.rs
 msgid "Pause"
@@ -7715,6 +7679,10 @@ msgstr "Espaçamento entre letras"
 #: src/studio/lettering.rs
 msgid "Link"
 msgstr "Ligar"
+
+#: src/studio/lettering.rs
+msgid "Jump"
+msgstr "Salto"
 
 #: src/studio/lettering.rs
 msgid "Letters this near are joined by a jump, uncut: a loose thread to snip"
@@ -13317,3 +13285,27 @@ msgstr "Zoom %"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "Nível de zoom"
+
+#~ msgid "Stitch Info"
+#~ msgstr "Info do ponto"
+
+#~ msgid "Stitch info"
+#~ msgstr "Info do ponto"
+
+#~ msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
+#~ msgstr "Ao avançar passo a passo ou reproduzir o bordado, mostra ao lado da contagem qual é o ponto atual e seu comprimento"
+
+#~ msgid "First stitch"
+#~ msgstr "Primeiro ponto"
+
+#~ msgid "Thread change"
+#~ msgstr "Troca de linha"
+
+#~ msgid "Cut, then jump"
+#~ msgstr "Corte, depois salto"
+
+#~ msgid "{length} · underlay"
+#~ msgstr "{length} · base"
+
+#~ msgid "{length} · travel"
+#~ msgstr "{length} · deslocamento"

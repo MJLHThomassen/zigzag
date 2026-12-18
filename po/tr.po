@@ -672,10 +672,6 @@ msgid "Jump Stitches"
 msgstr "Atlama Dikişleri"
 
 #: src/studio/commands.rs
-msgid "Stitch Info"
-msgstr "Dikiş bilgisi"
-
-#: src/studio/commands.rs
 msgid "Density Map"
 msgstr "Yoğunluk Haritası"
 
@@ -5082,14 +5078,6 @@ msgid "Jump stitches"
 msgstr "Atlama dikişleri"
 
 #: src/studio/chrome.rs
-msgid "Stitch info"
-msgstr "Dikiş bilgisi"
-
-#: src/studio/chrome.rs
-msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
-msgstr "Nakış adım adım ilerletilirken veya oynatılırken, dikiş sayısının yanında geçerli dikişin ne olduğunu ve uzunluğunu gösterir"
-
-#: src/studio/chrome.rs
 msgid "Realistic thread"
 msgstr "Gerçekçi iplik"
 
@@ -5189,30 +5177,6 @@ msgstr "İplik rengini ayarlamak için katman seçin"
 #: src/studio/chrome.rs
 msgid "{agent} (Cmd+K) · working"
 msgstr "{agent} (Cmd+K) · çalışıyor"
-
-#: src/studio/chrome.rs
-msgid "First stitch"
-msgstr "İlk dikiş"
-
-#: src/studio/chrome.rs
-msgid "Thread change"
-msgstr "İplik değişimi"
-
-#: src/studio/chrome.rs
-msgid "Cut, then jump"
-msgstr "Kes, sonra atla"
-
-#: src/studio/chrome.rs src/studio/lettering.rs
-msgid "Jump"
-msgstr "Atla"
-
-#: src/studio/chrome.rs
-msgid "{length} · underlay"
-msgstr "{length} · alt dikiş"
-
-#: src/studio/chrome.rs
-msgid "{length} · travel"
-msgstr "{length} · geçiş"
 
 #: src/studio/chrome.rs src/studio/sew.rs src/studio/stitch_bar.rs
 msgid "Pause"
@@ -7715,6 +7679,10 @@ msgstr "Harf aralığı"
 #: src/studio/lettering.rs
 msgid "Link"
 msgstr "Bağla"
+
+#: src/studio/lettering.rs
+msgid "Jump"
+msgstr "Atla"
 
 #: src/studio/lettering.rs
 msgid "Letters this near are joined by a jump, uncut: a loose thread to snip"
@@ -13317,3 +13285,27 @@ msgstr "Yakınlaştırma %"
 #: src/studio/zoom.rs
 msgid "Zoom level"
 msgstr "Yakınlaştırma düzeyi"
+
+#~ msgid "Stitch Info"
+#~ msgstr "Dikiş bilgisi"
+
+#~ msgid "Stitch info"
+#~ msgstr "Dikiş bilgisi"
+
+#~ msgid "While the stitch-out is stepped or played, say beside the stitch count what the current stitch is and how long"
+#~ msgstr "Nakış adım adım ilerletilirken veya oynatılırken, dikiş sayısının yanında geçerli dikişin ne olduğunu ve uzunluğunu gösterir"
+
+#~ msgid "First stitch"
+#~ msgstr "İlk dikiş"
+
+#~ msgid "Thread change"
+#~ msgstr "İplik değişimi"
+
+#~ msgid "Cut, then jump"
+#~ msgstr "Kes, sonra atla"
+
+#~ msgid "{length} · underlay"
+#~ msgstr "{length} · alt dikiş"
+
+#~ msgid "{length} · travel"
+#~ msgstr "{length} · geçiş"

@@ -226,9 +226,6 @@ pub struct Prefs {
     /// Draw the jump stitches between parts of a design (View › Jump
     /// Stitches): for every document, and kept from one launch to the next.
     pub show_jumps: bool,
-    /// Beside the stitch count while the stitch-out is stepped or played:
-    /// what the current stitch is, and how long (View › Stitch Info).
-    pub stitch_info: bool,
     /// Snap to other objects and the hoop while dragging (View › Smart
     /// Guides, ⌘U): kept the same way.
     pub smart_guides: bool,
@@ -303,7 +300,6 @@ impl Default for Prefs {
             share_defaults: None,
             advanced: true,
             show_jumps: true,
-            stitch_info: true,
             smart_guides: true,
             edit_connections: true,
             edit_direction: true,
@@ -472,9 +468,6 @@ impl Prefs {
         }
         if let Some(on) = v["show_jumps"].as_bool() {
             p.show_jumps = on;
-        }
-        if let Some(on) = v["stitch_info"].as_bool() {
-            p.stitch_info = on;
         }
         p.view = KeptView::from_json(&v["view"]);
         if let Some(on) = v["fabric_list"].as_bool() {
@@ -674,7 +667,6 @@ impl Prefs {
             "template_paper": self.template_paper.name(),
             "template_colors": self.template_colors,
         });
-        v["stitch_info"] = serde_json::json!(self.stitch_info);
         // (On its own: `json!` takes no more than it has.)
         v["font_preview_share"] = self.font_preview_share.into();
         v["view"] = self.view.to_json();
