@@ -1413,6 +1413,9 @@ impl Studio {
     /// The Settings window, while it's open: its sections down the left,
     /// the chosen one's settings beside them, Done at the foot.
     pub(crate) fn settings_window(&mut self, ctx: &egui::Context) {
+        if !self.settings_ui.open || self.settings_ui.section != Section::Account {
+            self.account.confirm_delete = None;
+        }
         if !self.settings_ui.open {
             return;
         }

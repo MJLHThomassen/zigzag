@@ -56,7 +56,7 @@ jobs:
       - name: Test the desktop interface and file handling
         run: |
           cargo test --locked -p zigzag --bin zigzag-studio --no-default-features \
-            --features gui,ble,cse,mac-app-store -- desktop_distribution mac_store:: \
+            --features gui,ble,cse,mac-app-store -- desktop_distribution mac_store:: share::tests::mac_store_ \
             commands::tests:: session::tests:: recent::tests:: browse::tests:: shortcuts::tests::
       - name: Build and inspect both architectures
         env:

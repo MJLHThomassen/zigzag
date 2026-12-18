@@ -1811,6 +1811,11 @@ mod tests {
                         401,
                         json!({ "error": { "code": "auth", "message": "Sign in." } }),
                     ),
+                    ("DELETE", ["v1", "me"]) => match s["delete_mode"].as_str() {
+                        Some("refuse") => (403, json!({ "error": { "message": "Denied." } })),
+                        Some("incomplete") => (200, json!({})),
+                        _ => (200, json!({ "ok": true })),
+                    },
                     ("POST", ["v1", "assets"]) => {
                         let id = format!("a{}", s["assets"].as_object().unwrap().len() + 1);
                         s["assets"][&id] = json!({ "access": "private", "etag": null });
@@ -2900,6 +2905,102 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
         panic!("the server never answered");
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn mac_store_account_deletion_needs_confirmation_and_a_server_ack() {
+        use egui_kittest::Harness;
+        use egui_kittest::kittest::Queryable;
+        let f = fake();
+        let dir = std::env::temp_dir().join(format!("zigzag-delete-account-{}", std::process::id()));
+        let mut studio = signed_in_studio(&f, &dir);
+        let email = "kelly@example.com";
+        let cache = dir.join("cloud-cache");
+        zigzag::cloud::designs::keep_list(&cache, email, &[], 0, 0);
+        studio.library.cache = Some(cache.clone());
+        let shares = dir.join("shares.json");
+        std::fs::write(&shares, json!({"shares":[
+            {"design":"a", "asset":"a1", "access":"link", "by":email},
+            {"design":"b", "asset":"b2", "access":"link", "by":"other@example.com"},
+            {"design":"c", "asset":"c3", "access":"link"}
+        ]}).to_string()).unwrap();
+        studio.share.store = Some(Store::at(shares.clone()));
+        std::fs::write(dir.join("local.svg"), "<svg/>").unwrap();
+        studio.open_settings(crate::settings::Section::Account);
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400.0, 1000.0))
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), studio);
+        settle(&mut h);
+        let attempts = || f.log.lock().unwrap().iter().filter(|s| *s == "DELETE /v1/me").count();
+        let delete = "Delete Account…";
+        let confirm = "Delete Permanently";
+        if !cfg!(feature = "mac-app-store") {
+            assert!(h.query_by_label(delete).is_none());
+            assert_eq!(attempts(), 0);
+            std::fs::remove_dir_all(dir).unwrap();
+            return;
+        }
+        assert!(h.query_by_label(confirm).is_none());
+        h.get_by_label(delete).click();
+        h.run_steps(2);
+        h.get_by_label("Cancel").click();
+        h.run_steps(2);
+        assert!(h.query_by_label(confirm).is_none());
+        assert_eq!(attempts(), 0);
+        for mode in ["refuse", "incomplete"] {
+            f.state.lock().unwrap()["delete_mode"] = json!(mode);
+            h.get_by_label(delete).click();
+            h.run_steps(2);
+            h.get_by_label(confirm).click();
+            settle(&mut h);
+            assert!(h.state().account.error.is_some());
+            assert!(h.state_mut().account.signed_in().is_some());
+            assert!(dir.join("account.json").exists());
+            assert!(cache.join("list.json").exists());
+            assert_eq!(Store::at(shares.clone()).shares.len(), 3);
+        }
+        assert_eq!(attempts(), 2);
+        f.state.lock().unwrap()["delete_mode"] = json!("ok");
+        h.get_by_label(delete).click();
+        h.run_steps(2);
+        h.get_by_label(confirm).click();
+        settle(&mut h);
+        assert_eq!(attempts(), 3);
+        assert!(h.state_mut().account.signed_in().is_none());
+        assert!(h.state().sync.session.is_none());
+        assert!(!dir.join("account.json").exists());
+        assert!(!cache.join("list.json").exists());
+        let kept = Store::at(shares).shares;
+        assert_eq!(kept.len(), 2);
+        assert!(kept.iter().all(|r| r.by.as_deref() != Some(email)));
+        // Guest deletion is separate. A failed request must keep the only
+        // credential that lets the user manage that guest's shares.
+        assert!(h.query_by_label("Delete Guest Account…").is_none());
+        let guest = "s".repeat(43);
+        h.state_mut().share.store().guest = Some(guest.clone());
+        h.state_mut().share.store().save();
+        h.run_steps(2);
+        for mode in ["refuse", "ok"] {
+            f.state.lock().unwrap()["delete_mode"] = json!(mode);
+            h.get_by_label("Delete Guest Account…").click();
+            h.run_steps(2);
+            h.get_by_label(confirm).click();
+            settle(&mut h);
+            let store = Store::at(dir.join("shares.json"));
+            if mode == "refuse" {
+                assert_eq!(store.guest, Some(guest.clone()));
+                assert_eq!(store.shares.len(), 2);
+            } else {
+                assert!(store.guest.is_none());
+                assert_eq!(store.shares.len(), 1);
+                assert_eq!(store.shares[0].by.as_deref(), Some("other@example.com"));
+            }
+        }
+        assert_eq!(attempts(), 5);
+        assert!(!f.log.lock().unwrap().iter().any(|s| s == "POST /v1/guest"));
+        assert_eq!(std::fs::read_to_string(dir.join("local.svg")).unwrap(), "<svg/>");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     /// Signed in, Settings › Account shows the screen name made for you,

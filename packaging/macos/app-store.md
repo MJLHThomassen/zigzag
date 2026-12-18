@@ -36,17 +36,16 @@ services. Local builds leave those services off by default.
 
 ## Set up Apple distribution
 
-1. In [App Store Connect](https://appstoreconnect.apple.com/apps/6841150393),
-   [add the macOS platform](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-platforms/)
-   to ZigZag Embroidery using `dev.zigzag.studio`. Use the desktop build
-   and Mac screenshots for the macOS version. Check the separate availability
-   setting for the iPad version on Apple silicon Macs.
+1. Use the [existing macOS version of ZigZag Embroidery](https://appstoreconnect.apple.com/apps/6841150393/distribution/macos/version/inflight)
+   under `dev.zigzag.studio`. Use the desktop build and Mac screenshots for
+   this platform. Leave the iPad version's Apple silicon Mac option off.
 2. Create a Mac App Store distribution provisioning profile for that
    explicit App ID. Include the Apple Distribution or Mac App Distribution
    certificate that will sign ZigZag. Obtain a Mac Installer Distribution
    certificate for the package. Export both identities with their private
    keys to one password-protected PKCS#12 file.
-3. Create a dedicated App Store Connect team API key with access to
+3. The Account Holder first needs to [request API access](https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-api/).
+   Create a dedicated App Store Connect team API key with access to
    [upload builds](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/).
    Review the key's team-wide access and keep the private key secure.
 4. Create a GitHub environment called `mac-app-store`. Restrict it to
@@ -87,6 +86,8 @@ Before submitting, test an Apple-signed build on a clean Mac. Open, save,
 overwrite, export and reopen files after restarting. Test a removable
 drive, Browse, recent files, fonts, the palette picker, stitch preview,
 sharing, and Bluetooth and local network machine transfers. Confirm that
-the updater and external agent controls are absent. Review the privacy
+the updater and external agent controls are absent. Check Settings ›
+Account › Delete Account using a disposable test account. Deletion removes
+cloud designs and credits across devices. Review the privacy
 manifest, account features, data disclosures, export compliance, age
 rating and review notes against the shipping build.

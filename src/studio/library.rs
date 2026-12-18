@@ -248,6 +248,18 @@ impl LibraryUi {
         self.conflict = None;
     }
 
+    /// Invalidate pending list writes before removing the deleted account's
+    /// cached listing and thumbnails. Leave local copies and other users alone.
+    pub(crate) fn forget_deleted_account(&self, email: &str) {
+        let Some(dir) = self.cache() else { return };
+        KEEP_ASKED.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let _one = KEEPING.lock();
+        if kept_list(&dir, email).is_some() {
+            keep_list(&dir, "", &[], 0, 0);
+            let _ = std::fs::remove_file(dir.join("list.json"));
+        }
+    }
+
     /// The designs' places in the order they're shown in.
     fn ordered(&mut self) -> std::rc::Rc<[usize]> {
         let items = self.items.as_deref().unwrap_or_default();
