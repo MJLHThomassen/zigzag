@@ -8,6 +8,8 @@
   zigzag.diy on a Mac or Linux, not yet from a store or on Windows.)
 - Dialogs grow to fit their buttons rather than lay one over another.
   The pattern dialog's buttons overlapped in Ukrainian on Linux.
+- Smaller dots and clearer lines make the Manual Stitches icon easier to
+  read in the Layers panel, stitch picker and Pen tool.
 
 ## 0.1.26 — 2026-12-17
 

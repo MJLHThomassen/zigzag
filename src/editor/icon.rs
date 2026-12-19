@@ -592,22 +592,7 @@ pub fn draw_kind(out: &mut Overlay, r: Rect, k: crate::params::Kind, c: Color32,
                 p.add(Shape::line(pts, s));
             }
         }
-        Kind::Manual => {
-            let pts = [
-                at(0.05, 0.75),
-                at(0.3, 0.2),
-                at(0.55, 0.65),
-                at(0.8, 0.15),
-                at(0.95, 0.5),
-            ];
-            p.add(Shape::line(
-                pts.to_vec(),
-                Stroke::new(1.0, c.gamma_multiply(0.8)),
-            ));
-            for q in pts {
-                p.circle_filled(q, 2.2, c);
-            }
-        }
+        Kind::Manual => p.icon(r, Icon::NeedlePoints, c, pixels_per_point),
     }
 }
 
@@ -1036,18 +1021,19 @@ pub fn draw(out: &mut Overlay, r: Rect, icon: Icon, c: Color32, pixels_per_point
         }
         Icon::NeedlePoints => {
             let pts = [
-                (0.06, 0.74),
-                (0.3, 0.24),
-                (0.52, 0.66),
-                (0.76, 0.2),
-                (0.94, 0.56),
+                at(0.09, 0.8),
+                at(0.295, 0.28),
+                at(0.5, 0.72),
+                at(0.705, 0.2),
+                at(0.91, 0.64),
             ];
-            p.add(Shape::line(
-                pts.iter().map(|&(x, y)| at(x, y)).collect(),
-                Stroke::new(s.width * 0.7, c.gamma_multiply(0.75)),
-            ));
-            for (x, y) in pts {
-                p.circle_filled(at(x, y), side * 0.1, c);
+            // Separate stitches keep sharp joins from poking through the dots.
+            let stitch = Stroke::new(side * 0.075, c);
+            for &pair in pts.array_windows() {
+                p.line_segment(pair, stitch);
+            }
+            for pt in pts {
+                p.circle_filled(pt, side * 0.085, c);
             }
         }
         Icon::AlignLeft | Icon::AlignCenter | Icon::AlignRight => {
