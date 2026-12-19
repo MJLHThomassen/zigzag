@@ -471,8 +471,7 @@ impl Report {
         self.stage = "session";
         self.code = "sign_in".into();
         if session.api.is_none() {
-            let login = session.login;
-            session.api = Some(cloud::account::session(&login.base, &login.device)?);
+            session.api = Some(session.login.api(session.id)?);
         }
         let api = session.api.as_ref().unwrap();
         let device = format!("{DEVICES}/{}", session.id);
@@ -802,10 +801,11 @@ impl History {
         self.pending = Some(rx);
         let ctx = ui.ctx().clone();
         let url = format!("{DEVICES}/{}", stick.id);
-        let base = login.base.clone();
-        let device = login.device.clone();
+        let login = Login { base: login.base.clone(), device: login.device.clone() };
+        let id = stick.id.clone();
         std::thread::spawn(move || {
-            let result = cloud::account::session(&base, &device)
+            let result = login
+                .api(&id)
                 .and_then(|api| get(&api, &url))
                 .and_then(|v| {
                     Ok(v["jobs"]

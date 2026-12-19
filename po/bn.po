@@ -3847,12 +3847,24 @@ msgid "OK"
 msgstr "ঠিক আছে"
 
 #: src/studio/account.rs
+msgid "ZigZag could not confirm account deletion."
+msgstr ""
+
+#: src/studio/account.rs
 msgid "We sent a new code. Use the newest one."
 msgstr "নতুন কোড পাঠানো হয়েছে। সবচেয়ে নতুনটি ব্যবহার করুন।"
 
 #: src/studio/account.rs
 msgid "Signed in as {email}."
 msgstr "{email} হিসেবে সাইন ইন হয়েছে।"
+
+#: src/studio/account.rs
+msgid "Guest account and its shared links deleted."
+msgstr ""
+
+#: src/studio/account.rs
+msgid "Account deleted. Files saved on this Mac are unchanged."
+msgstr ""
 
 #: src/studio/account.rs
 msgid "Signed out of zigzag.diy."
@@ -3929,6 +3941,30 @@ msgstr "কিছু আসেনি? স্প্যাম ফোল্ডা�
 #: src/studio/account.rs
 msgid "Talking to zigzag.diy…"
 msgstr "zigzag.diy-এর সঙ্গে যোগাযোগ হচ্ছে…"
+
+#: src/studio/account.rs
+msgid "Delete Account…"
+msgstr ""
+
+#: src/studio/account.rs
+msgid "Delete Guest Account…"
+msgstr ""
+
+#: src/studio/account.rs
+msgid "Permanently delete the ZigZag account for {email} on all devices?"
+msgstr ""
+
+#: src/studio/account.rs
+msgid "This removes cloud designs, shared links, connected devices, history and any remaining credits. Files saved on this Mac stay here. This cannot be undone."
+msgstr ""
+
+#: src/studio/account.rs
+msgid "Permanently delete the guest account created when you shared from this Mac? Its online designs and links will be removed. Local files stay here. This cannot be undone."
+msgstr ""
+
+#: src/studio/account.rs
+msgid "Delete Permanently"
+msgstr ""
 
 #: src/studio/agent.rs
 msgid "in Terminal"
@@ -4851,7 +4887,7 @@ msgstr "যুক্ত করা যায়নি: {error}"
 msgid "couldn't be read"
 msgstr "পড়া যায়নি"
 
-#: src/studio/browse.rs src/studio/wlan/connect/transfer.rs
+#: src/studio/browse.rs src/studio/wlan/connect/direct.rs src/studio/wlan/connect/transfer.rs
 msgid "Too big to be a machine file."
 msgstr "মেশিন ফাইল হওয়ার পক্ষে বেশি বড়।"
 
@@ -12592,6 +12628,38 @@ msgstr "সেলাই হয় না।"
 msgid "Saturation and brightness"
 msgstr "স্যাচুরেশন ও উজ্জ্বলতা"
 
+#: src/studio/wlan/connect/direct.rs
+msgid "That code isn't the one on the stick. Check it and try again."
+msgstr "এই কোডটি স্টিকে দেখানো কোডের সঙ্গে মেলে না। যাচাই করে আবার চেষ্টা করুন।"
+
+#: src/studio/wlan/connect/direct.rs
+msgid "The stick isn't showing a code. Hold its button for two seconds and try again."
+msgstr "স্টিকে কোনো কোড দেখাচ্ছে না। এর বোতামটি দুই সেকেন্ড চেপে ধরে আবার চেষ্টা করুন।"
+
+#: src/studio/wlan/connect/direct.rs
+msgid "Too many tries. Wait a minute, then try the code the stick shows now."
+msgstr "অনেকবার চেষ্টা করা হয়েছে। এক মিনিট অপেক্ষা করুন, তারপর স্টিকে এখন দেখানো কোডটি লিখুন।"
+
+#: src/studio/wlan/connect/direct.rs
+msgid "Couldn't reach the stick on this network."
+msgstr "এই নেটওয়ার্কে স্টিকের সঙ্গে যোগাযোগ করা যায়নি।"
+
+#: src/studio/wlan/connect/direct.rs
+msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
+msgstr "এই নেটওয়ার্কে কোনো স্টিক কোড দেখাচ্ছে না। এই কম্পিউটারটি স্টিকের একই ওয়াই-ফাইয়ে যুক্ত করুন।"
+
+#: src/studio/wlan/connect/direct.rs
+msgid "More than one stick is showing a code. Pair them one at a time."
+msgstr "একাধিক স্টিক কোড দেখাচ্ছে। একটি একটি করে পেয়ার করুন।"
+
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/transfer.rs
+msgid "The stick is full. Free up space and try again."
+msgstr "স্টিকে জায়গা নেই। কিছু জায়গা খালি করে আবার চেষ্টা করুন।"
+
+#: src/studio/wlan/connect/direct.rs
+msgid "The stick no longer knows this computer. Pair it again."
+msgstr "স্টিকটি আর এই কম্পিউটারকে চেনে না। আবার পেয়ার করুন।"
+
 #: src/studio/wlan/connect/files.rs src/studio/wlan/queue.rs
 msgid "The file list changed. Refresh and try again."
 msgstr "ফাইলের তালিকা বদলেছে। রিফ্রেশ করে আবার চেষ্টা করুন।"
@@ -12603,6 +12671,10 @@ msgstr "ফাইল"
 #: src/studio/wlan/connect/files.rs
 msgid "Manage files…"
 msgstr "ফাইল পরিচালনা…"
+
+#: src/studio/wlan/connect/files.rs
+msgid "Waiting for the machine to finish reading the stick…"
+msgstr "মেশিন স্টিক পড়া শেষ করার অপেক্ষায়…"
 
 #: src/studio/wlan/connect/files.rs
 msgid "Files on stick"
@@ -12825,10 +12897,6 @@ msgid "Delivery unconfirmed. Check the stick before sending again."
 msgstr "ফাইল পৌঁছেছে কি না নিশ্চিত নয়। আবার পাঠানোর আগে স্টিকটি দেখুন।"
 
 #: src/studio/wlan/connect/transfer.rs
-msgid "The stick is full. Free up space and try again."
-msgstr "স্টিকে জায়গা নেই। কিছু জায়গা খালি করে আবার চেষ্টা করুন।"
-
-#: src/studio/wlan/connect/transfer.rs
 msgid "The stick already has {file}. Check it before sending again."
 msgstr "স্টিকে {file} ইতিমধ্যেই আছে। আবার পাঠানোর আগে দেখে নিন।"
 
@@ -12865,12 +12933,20 @@ msgid "Unexpected response from ZigZag Connect."
 msgstr "ZigZag Connect থেকে অপ্রত্যাশিত উত্তর এসেছে।"
 
 #: src/studio/wlan/connect.rs
+msgid "Sign in to pair with this code, or use the eight digits the stick shows."
+msgstr "এই কোড দিয়ে পেয়ার করতে সাইন ইন করুন, অথবা স্টিকে দেখানো আটটি সংখ্যা ব্যবহার করুন।"
+
+#: src/studio/wlan/connect.rs
 msgid "What is ZigZag Connect?"
 msgstr "ZigZag Connect কী?"
 
 #: src/studio/wlan/connect.rs
 msgid "Pair a stick"
 msgstr "স্টিক পেয়ার করুন"
+
+#: src/studio/wlan/connect.rs
+msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
+msgstr "স্টিকের বোতামটি দুই সেকেন্ড চেপে ধরে রাখুন এবং দেখানো আটটি সংখ্যা লিখুন। এটি আপনার অ্যাকাউন্টে যোগ করতে “Add to ZigZag” এর নিচে দেখানো ছয়টি অক্ষর বা সংখ্যা লিখুন।"
 
 #: src/studio/wlan/connect.rs
 msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
@@ -12883,6 +12959,14 @@ msgstr "পেয়ার করুন"
 #: src/studio/wlan/connect.rs
 msgid "Sign in to pair a stick and see its status."
 msgstr "স্টিক পেয়ার করতে ও তার অবস্থা দেখতে সাইন ইন করুন।"
+
+#: src/studio/wlan/connect.rs
+msgid "Device"
+msgstr "ডিভাইস"
+
+#: src/studio/wlan/connect.rs
+msgid "On this network"
+msgstr "এই নেটওয়ার্কে"
 
 #: src/studio/wlan/connect.rs
 msgid "Online"

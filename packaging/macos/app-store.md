@@ -88,7 +88,9 @@ After Apple finishes processing, open the macOS version in App Store Connect.
 Choose the build from this run under **Build** and save the version. If a
 preview build is already selected, replace it with the release build.
 The Store bundle declares no non-exempt encryption. Recheck this if a
-change adds encryption beyond the services supplied by macOS.
+change adds encryption beyond the services supplied by macOS. Sending
+straight to a ZigZag Connect (the `connect-direct` feature) is encryption
+of ZigZag's own, so the Store build is made without it.
 
 Before submitting, test an Apple-signed build on a clean Mac. Open, save,
 overwrite, export and reopen files after restarting. Test a removable

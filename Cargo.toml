@@ -60,6 +60,8 @@ zigzag-cli = { path = "crates/cli", optional = true, default-features = false }
 zigzag-mcp = { path = "crates/mcp", optional = true }
 zigzag-editor = { workspace = true, optional = true }
 zigzag-studio-ui = { path = "crates/studio-ui", optional = true }
+# Sending to a ZigZag Connect directly, sealed end to end (connect-direct).
+zigzag-ecp = { path = "crates/ecp", optional = true }
 
 anyhow.workspace = true
 base64 = { workspace = true, optional = true }
@@ -143,6 +145,11 @@ ble = ["zigzag-core/ble", "zigzag-cli?/ble"]
 editor = ["dep:zigzag-editor", "zigzag-editor/editor"]
 render = ["editor", "zigzag-editor/render"]
 matte = ["dep:zigzag-matte", "zigzag-matte/matte"]
+# Sending straight to a ZigZag Connect on the same network, sealed by
+# ZigZag itself (crates/ecp). It's encryption of the app's own, which a
+# store has to be told of: the builds for the Mac App Store and the
+# Microsoft Store are made without it, and send through the account.
+connect-direct = ["gui-gl", "dep:zigzag-ecp"]
 # The studio on OpenGL alone, or with both OpenGL and wgpu (gui).
 gui = ["gui-gl", "wgpu"]
 gui-gl = [

@@ -130,7 +130,8 @@ if ! grep -q "<!-- Cargo.lock: $lock -->" THIRD-PARTY-NOTICES.md 2>/dev/null; th
     fi
 fi
 
-FEATURES="${FEATURES:-gui,ble}"
+# (connect-direct is left out of the Store build below: see Cargo.toml.)
+FEATURES="${FEATURES:-gui,ble,connect-direct}"
 BINS="zigzag-studio zigzag zigzag-mcp"
 args=(--release --features "$FEATURES" --bin zigzag-studio --bin zigzag --bin zigzag-mcp)
 if [[ $store == 1 ]]; then

@@ -3798,12 +3798,24 @@ msgid "OK"
 msgstr "OK"
 
 #: src/studio/account.rs
+msgid "ZigZag could not confirm account deletion."
+msgstr ""
+
+#: src/studio/account.rs
 msgid "We sent a new code. Use the newest one."
 msgstr "新しいコードを送信しました。最新のものを使ってください。"
 
 #: src/studio/account.rs
 msgid "Signed in as {email}."
 msgstr "{email} としてサインインしました。"
+
+#: src/studio/account.rs
+msgid "Guest account and its shared links deleted."
+msgstr ""
+
+#: src/studio/account.rs
+msgid "Account deleted. Files saved on this Mac are unchanged."
+msgstr ""
 
 #: src/studio/account.rs
 msgid "Signed out of zigzag.diy."
@@ -3880,6 +3892,30 @@ msgstr "届きませんか？迷惑メールフォルダと、アドレスのつ
 #: src/studio/account.rs
 msgid "Talking to zigzag.diy…"
 msgstr "zigzag.diy と通信中…"
+
+#: src/studio/account.rs
+msgid "Delete Account…"
+msgstr ""
+
+#: src/studio/account.rs
+msgid "Delete Guest Account…"
+msgstr ""
+
+#: src/studio/account.rs
+msgid "Permanently delete the ZigZag account for {email} on all devices?"
+msgstr ""
+
+#: src/studio/account.rs
+msgid "This removes cloud designs, shared links, connected devices, history and any remaining credits. Files saved on this Mac stay here. This cannot be undone."
+msgstr ""
+
+#: src/studio/account.rs
+msgid "Permanently delete the guest account created when you shared from this Mac? Its online designs and links will be removed. Local files stay here. This cannot be undone."
+msgstr ""
+
+#: src/studio/account.rs
+msgid "Delete Permanently"
+msgstr ""
 
 #: src/studio/agent.rs
 msgid "in Terminal"
@@ -4790,7 +4826,7 @@ msgstr "添付できませんでした：{error}"
 msgid "couldn't be read"
 msgstr "読み込めませんでした"
 
-#: src/studio/browse.rs src/studio/wlan/connect/transfer.rs
+#: src/studio/browse.rs src/studio/wlan/connect/direct.rs src/studio/wlan/connect/transfer.rs
 msgid "Too big to be a machine file."
 msgstr "ミシン用ファイルにしては大きすぎます。"
 
@@ -12455,6 +12491,38 @@ msgstr "縫いません。"
 msgid "Saturation and brightness"
 msgstr "彩度と明るさ"
 
+#: src/studio/wlan/connect/direct.rs
+msgid "That code isn't the one on the stick. Check it and try again."
+msgstr "このコードは USB メモリに表示されているものと一致しません。確認してから再試行してください。"
+
+#: src/studio/wlan/connect/direct.rs
+msgid "The stick isn't showing a code. Hold its button for two seconds and try again."
+msgstr "USB メモリにコードが表示されていません。ボタンを 2 秒間長押ししてから再試行してください。"
+
+#: src/studio/wlan/connect/direct.rs
+msgid "Too many tries. Wait a minute, then try the code the stick shows now."
+msgstr "試行回数が多すぎます。1 分待ってから、USB メモリに現在表示されているコードを入力してください。"
+
+#: src/studio/wlan/connect/direct.rs
+msgid "Couldn't reach the stick on this network."
+msgstr "このネットワークで USB メモリに接続できませんでした。"
+
+#: src/studio/wlan/connect/direct.rs
+msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
+msgstr "このネットワークにコードを表示している USB メモリがありません。このコンピュータを USB メモリと同じ Wi-Fi に接続してください。"
+
+#: src/studio/wlan/connect/direct.rs
+msgid "More than one stick is showing a code. Pair them one at a time."
+msgstr "複数の USB メモリがコードを表示しています。1 つずつペアリングしてください。"
+
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/transfer.rs
+msgid "The stick is full. Free up space and try again."
+msgstr "USB メモリがいっぱいです。空き容量を増やしてから再試行してください。"
+
+#: src/studio/wlan/connect/direct.rs
+msgid "The stick no longer knows this computer. Pair it again."
+msgstr "USB メモリがこのコンピュータを認識しなくなりました。もう一度ペアリングしてください。"
+
 #: src/studio/wlan/connect/files.rs src/studio/wlan/queue.rs
 msgid "The file list changed. Refresh and try again."
 msgstr "ファイル一覧が変更されました。更新してもう一度お試しください。"
@@ -12466,6 +12534,10 @@ msgstr "ファイル"
 #: src/studio/wlan/connect/files.rs
 msgid "Manage files…"
 msgstr "ファイルを管理…"
+
+#: src/studio/wlan/connect/files.rs
+msgid "Waiting for the machine to finish reading the stick…"
+msgstr "ミシンが USB メモリの読み取りを終えるのを待っています…"
 
 #: src/studio/wlan/connect/files.rs
 msgid "Files on stick"
@@ -12688,10 +12760,6 @@ msgid "Delivery unconfirmed. Check the stick before sending again."
 msgstr "受信を確認できません。再送信する前に USB メモリを確認してください。"
 
 #: src/studio/wlan/connect/transfer.rs
-msgid "The stick is full. Free up space and try again."
-msgstr "USB メモリがいっぱいです。空き容量を増やしてから再試行してください。"
-
-#: src/studio/wlan/connect/transfer.rs
 msgid "The stick already has {file}. Check it before sending again."
 msgstr "USB メモリに {file} がすでにあります。再送信する前に確認してください。"
 
@@ -12728,12 +12796,20 @@ msgid "Unexpected response from ZigZag Connect."
 msgstr "ZigZag Connect から予期しない応答がありました。"
 
 #: src/studio/wlan/connect.rs
+msgid "Sign in to pair with this code, or use the eight digits the stick shows."
+msgstr "このコードでペアリングするにはサインインするか、USB メモリに表示される 8 桁の数字を使用してください。"
+
+#: src/studio/wlan/connect.rs
 msgid "What is ZigZag Connect?"
 msgstr "ZigZag Connectとは？"
 
 #: src/studio/wlan/connect.rs
 msgid "Pair a stick"
 msgstr "USB メモリをペアリング"
+
+#: src/studio/wlan/connect.rs
+msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
+msgstr "USB メモリのボタンを 2 秒間長押しし、表示された 8 桁の数字を入力します。アカウントに追加するには、「Add to ZigZag」の下に表示された 6 文字を入力します。"
 
 #: src/studio/wlan/connect.rs
 msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
@@ -12746,6 +12822,14 @@ msgstr "ペアリング"
 #: src/studio/wlan/connect.rs
 msgid "Sign in to pair a stick and see its status."
 msgstr "サインインして USB メモリをペアリングし、状態を確認します。"
+
+#: src/studio/wlan/connect.rs
+msgid "Device"
+msgstr "デバイス"
+
+#: src/studio/wlan/connect.rs
+msgid "On this network"
+msgstr "このネットワーク上"
 
 #: src/studio/wlan/connect.rs
 msgid "Online"

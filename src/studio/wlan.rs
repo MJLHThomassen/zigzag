@@ -4445,7 +4445,9 @@ mod tests {
         assert!(!h.state().offers_connect());
         h.state_mut().open_settings(crate::settings::Section::Connect);
         h.run_steps(4);
-        h.get_by_label("Sign in to pair a stick and see its status.");
+        if !cfg!(feature = "connect-direct") {
+            h.get_by_label("Sign in to pair a stick and see its status.");
+        }
         h.get_by_label("Sign In…").click();
         h.run_steps(4);
         assert_eq!(h.state().settings_ui.section, crate::settings::Section::Account);

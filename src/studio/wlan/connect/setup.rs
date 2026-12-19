@@ -752,7 +752,16 @@ impl Studio {
             return;
         }
         let Some(account) = self.account.file().account.as_ref() else {
-            if !self.wlan.connect.email.is_empty() {
+            // With no account, there are still the sticks paired here.
+            if direct::any() {
+                let login = self.connect_local();
+                let panel = &mut self.wlan.connect;
+                panel.poll(ctx);
+                let due = panel.refresh.map_or(panel.error.is_none(), |t| t <= Instant::now());
+                if panel.pending.is_none() && due && !(badges_only && panel.listed) {
+                    panel.start(ctx, login, None);
+                }
+            } else if !self.wlan.connect.email.is_empty() {
                 self.wlan.connect = Default::default();
             }
             return;

@@ -3847,12 +3847,24 @@ msgid "OK"
 msgstr "OK"
 
 #: src/studio/account.rs
+msgid "ZigZag could not confirm account deletion."
+msgstr ""
+
+#: src/studio/account.rs
 msgid "We sent a new code. Use the newest one."
 msgstr "Nous avons envoyé un nouveau code. Utilisez le plus récent."
 
 #: src/studio/account.rs
 msgid "Signed in as {email}."
 msgstr "Connecté en tant que {email}."
+
+#: src/studio/account.rs
+msgid "Guest account and its shared links deleted."
+msgstr ""
+
+#: src/studio/account.rs
+msgid "Account deleted. Files saved on this Mac are unchanged."
+msgstr ""
 
 #: src/studio/account.rs
 msgid "Signed out of zigzag.diy."
@@ -3929,6 +3941,30 @@ msgstr "Rien reçu ? Vérifiez vos spams et l'orthographe de l'adresse."
 #: src/studio/account.rs
 msgid "Talking to zigzag.diy…"
 msgstr "Connexion à zigzag.diy…"
+
+#: src/studio/account.rs
+msgid "Delete Account…"
+msgstr ""
+
+#: src/studio/account.rs
+msgid "Delete Guest Account…"
+msgstr ""
+
+#: src/studio/account.rs
+msgid "Permanently delete the ZigZag account for {email} on all devices?"
+msgstr ""
+
+#: src/studio/account.rs
+msgid "This removes cloud designs, shared links, connected devices, history and any remaining credits. Files saved on this Mac stay here. This cannot be undone."
+msgstr ""
+
+#: src/studio/account.rs
+msgid "Permanently delete the guest account created when you shared from this Mac? Its online designs and links will be removed. Local files stay here. This cannot be undone."
+msgstr ""
+
+#: src/studio/account.rs
+msgid "Delete Permanently"
+msgstr ""
 
 #: src/studio/agent.rs
 msgid "in Terminal"
@@ -4851,7 +4887,7 @@ msgstr "Impossible de joindre cela : {error}"
 msgid "couldn't be read"
 msgstr "n'a pas pu être lu"
 
-#: src/studio/browse.rs src/studio/wlan/connect/transfer.rs
+#: src/studio/browse.rs src/studio/wlan/connect/direct.rs src/studio/wlan/connect/transfer.rs
 msgid "Too big to be a machine file."
 msgstr "Trop gros pour être un fichier machine."
 
@@ -12592,6 +12628,38 @@ msgstr "Non brodé."
 msgid "Saturation and brightness"
 msgstr "Saturation et luminosité"
 
+#: src/studio/wlan/connect/direct.rs
+msgid "That code isn't the one on the stick. Check it and try again."
+msgstr "Ce code n’est pas celui de la clé. Vérifiez-le et réessayez."
+
+#: src/studio/wlan/connect/direct.rs
+msgid "The stick isn't showing a code. Hold its button for two seconds and try again."
+msgstr "La clé n’affiche pas de code. Maintenez son bouton enfoncé pendant deux secondes et réessayez."
+
+#: src/studio/wlan/connect/direct.rs
+msgid "Too many tries. Wait a minute, then try the code the stick shows now."
+msgstr "Trop de tentatives. Attendez une minute, puis saisissez le code que la clé affiche maintenant."
+
+#: src/studio/wlan/connect/direct.rs
+msgid "Couldn't reach the stick on this network."
+msgstr "Impossible de joindre la clé sur ce réseau."
+
+#: src/studio/wlan/connect/direct.rs
+msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
+msgstr "Aucune clé de ce réseau n’affiche de code. Connectez cet ordinateur au même Wi-Fi que la clé."
+
+#: src/studio/wlan/connect/direct.rs
+msgid "More than one stick is showing a code. Pair them one at a time."
+msgstr "Plusieurs clés affichent un code. Associez-les une par une."
+
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/transfer.rs
+msgid "The stick is full. Free up space and try again."
+msgstr "La clé est pleine. Libérez de l’espace et réessayez."
+
+#: src/studio/wlan/connect/direct.rs
+msgid "The stick no longer knows this computer. Pair it again."
+msgstr "La clé ne reconnaît plus cet ordinateur. Associez-la de nouveau."
+
 #: src/studio/wlan/connect/files.rs src/studio/wlan/queue.rs
 msgid "The file list changed. Refresh and try again."
 msgstr "La liste des fichiers a changé. Actualisez-la et réessayez."
@@ -12603,6 +12671,10 @@ msgstr "Fichiers"
 #: src/studio/wlan/connect/files.rs
 msgid "Manage files…"
 msgstr "Gérer les fichiers…"
+
+#: src/studio/wlan/connect/files.rs
+msgid "Waiting for the machine to finish reading the stick…"
+msgstr "En attente que la machine ait fini de lire la clé…"
 
 #: src/studio/wlan/connect/files.rs
 msgid "Files on stick"
@@ -12825,10 +12897,6 @@ msgid "Delivery unconfirmed. Check the stick before sending again."
 msgstr "Transfert non confirmé. Vérifiez la clé avant de renvoyer le fichier."
 
 #: src/studio/wlan/connect/transfer.rs
-msgid "The stick is full. Free up space and try again."
-msgstr "La clé est pleine. Libérez de l’espace et réessayez."
-
-#: src/studio/wlan/connect/transfer.rs
 msgid "The stick already has {file}. Check it before sending again."
 msgstr "La clé contient déjà {file}. Vérifiez le fichier avant de le renvoyer."
 
@@ -12865,12 +12933,20 @@ msgid "Unexpected response from ZigZag Connect."
 msgstr "Réponse inattendue de ZigZag Connect."
 
 #: src/studio/wlan/connect.rs
+msgid "Sign in to pair with this code, or use the eight digits the stick shows."
+msgstr "Connectez-vous pour associer avec ce code, ou utilisez les huit chiffres affichés par la clé."
+
+#: src/studio/wlan/connect.rs
 msgid "What is ZigZag Connect?"
 msgstr "Qu’est-ce que ZigZag Connect ?"
 
 #: src/studio/wlan/connect.rs
 msgid "Pair a stick"
 msgstr "Associer une clé"
+
+#: src/studio/wlan/connect.rs
+msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
+msgstr "Maintenez le bouton de la clé enfoncé pendant deux secondes et saisissez les huit chiffres affichés. Pour l’ajouter à votre compte, saisissez les six caractères affichés sous « Add to ZigZag »."
 
 #: src/studio/wlan/connect.rs
 msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
@@ -12883,6 +12959,14 @@ msgstr "Associer"
 #: src/studio/wlan/connect.rs
 msgid "Sign in to pair a stick and see its status."
 msgstr "Connectez-vous pour associer une clé et voir son état."
+
+#: src/studio/wlan/connect.rs
+msgid "Device"
+msgstr "Appareil"
+
+#: src/studio/wlan/connect.rs
+msgid "On this network"
+msgstr "Sur ce réseau"
 
 #: src/studio/wlan/connect.rs
 msgid "Online"

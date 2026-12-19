@@ -1,5 +1,31 @@
 //! Settings and guided setup share the signed-in account and Connect API.
 //! Only the explicit Send button can create a transfer.
+#[cfg(feature = "connect-direct")]
+mod direct;
+/// A build for a store has none of it: every stick is reached through
+/// the account.
+#[cfg(not(feature = "connect-direct"))]
+mod direct {
+    use super::*;
+    pub(super) fn code(_: &str) -> Option<String> {
+        None
+    }
+    pub(super) fn same(_: &str, _: &str, _: &str) {}
+    pub(super) fn paired(_: Duration) -> Vec<(String, String, String, Option<String>)> {
+        Vec::new()
+    }
+    pub(super) fn any() -> bool {
+        false
+    }
+    pub(super) fn pair(_: &str) -> Result<(String, String, String), String> {
+        Err(bad_reply())
+    }
+    pub(super) fn api(_: &str) -> Option<Api> {
+        None
+    }
+}
+/// Whether this build sends to sticks itself.
+const DIRECT: bool = cfg!(feature = "connect-direct");
 mod files;
 mod firmware;
 mod list;
@@ -24,6 +50,12 @@ struct Stick {
     firmware: Option<String>,
     online: bool,
     ota: firmware::Status,
+    /// The name it announces itself by on a network.
+    host: Option<String>,
+    /// Paired with this ZigZag and on this network: sent to directly.
+    near: bool,
+    /// In the account, whose server looks for its updates.
+    account: bool,
 }
 
 fn bad_reply() -> String {
@@ -56,6 +88,9 @@ impl Stick {
             firmware: v["firmware"].as_str().map(str::to_owned),
             online: v["online"].as_bool().ok_or_else(bad_reply)?,
             ota: firmware::Status::read(v),
+            host: v["hostname"].as_str().map(str::to_owned),
+            near: false,
+            account: true,
         })
     }
 }
@@ -75,7 +110,12 @@ enum Reply {
     Updating,
 }
 
+/// Six characters pair through the account, as a stick's first firmware
+/// asks. Eight digits pair with the stick itself, on this network.
 fn pairing_code(input: &str) -> Option<String> {
+    if let Some(digits) = direct::code(input) {
+        return Some(digits);
+    }
     let code = input.replace([' ', '-'], "").to_ascii_uppercase();
     (code.len() == 6
         && code
@@ -110,7 +150,51 @@ fn file_path(stem: &str, ext: &str, beside: Option<&str>, files: &[Value]) -> Re
 }
 
 impl Login {
+    /// For a computer with no account: only sticks on its own network.
+    fn local() -> Self {
+        Self { base: String::new(), device: String::new() }
+    }
+
+    /// What answers for the stick `id`: the stick itself when it's paired
+    /// with this ZigZag and on this network, or else the account's server.
+    fn api(&self, id: &str) -> Result<Api, String> {
+        match direct::api(id) {
+            Some(api) => Ok(api),
+            None if self.device.is_empty() => Err(tr("Not connected").into()),
+            None => cloud::account::session(&self.base, &self.device),
+        }
+    }
+
+    /// The account's sticks, with the ones paired on this network.
+    fn sticks(&self, mut sticks: Vec<Stick>) -> Vec<Stick> {
+        for (id, host, name, firmware) in direct::paired(Duration::from_millis(1200)) {
+            let near = firmware.is_some();
+            // (What a stick says of its firmware is only shown, never acted on.)
+            let firmware = firmware.filter(|f| !f.is_empty());
+            match sticks.iter_mut().find(|s| s.host.as_deref() == Some(&host)) {
+                Some(s) => {
+                    direct::same(&s.id, &id, &s.name);
+                    s.near = near;
+                    s.online |= near;
+                }
+                None => sticks.push(Stick { id, name, firmware, online: near, near, ..Default::default() }),
+            }
+        }
+        sticks
+    }
+
     fn request(&self, code: Option<String>) -> Result<Reply, String> {
+        if let Some(code) = code.as_deref().filter(|c| c.len() == 8) {
+            let (id, name, firmware) = direct::pair(code)?;
+            let firmware = Some(firmware).filter(|f| !f.is_empty());
+            return Ok(Reply::Paired(Stick { id, name, firmware, online: true, near: true, ..Default::default() }));
+        }
+        if self.device.is_empty() {
+            return match code {
+                Some(_) => Err(tr("Sign in to pair with this code, or use the eight digits the stick shows.").into()),
+                None => Ok(Reply::Devices(self.sticks(Vec::new()))),
+            };
+        }
         let api = cloud::account::session(&self.base, &self.device)?;
         if let Some(code) = code {
             let v = api
@@ -120,11 +204,8 @@ impl Login {
         }
         let v = get(&api, DEVICES)?;
         let devices = v["devices"].as_array().ok_or_else(bad_reply)?;
-        devices
-            .iter()
-            .map(Stick::read)
-            .collect::<Result<_, _>>()
-            .map(Reply::Devices)
+        let sticks = devices.iter().map(Stick::read).collect::<Result<_, _>>()?;
+        Ok(Reply::Devices(self.sticks(sticks)))
     }
 }
 
@@ -142,6 +223,8 @@ pub(super) struct Panel {
     asks_status: bool,
     pub(super) error: Option<String>,
     paired: Option<String>,
+    /// Shown without an account.
+    local: bool,
     // Server device IDs are unique. Profile IDs survive renames.
     machines: std::collections::BTreeMap<String, String>,
     pairing_machine: Option<String>,
@@ -317,15 +400,17 @@ fn settings_title(ui: &mut egui::Ui) {
 
 fn pair_form(ui: &mut egui::Ui, input: &mut String, busy: bool) -> Option<String> {
     ui.strong(tr("Pair a stick"));
-    ui.label(tr(
-        "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”.",
-    ));
+    ui.label(if DIRECT {
+        tr("Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”.")
+    } else {
+        tr("Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”.")
+    });
     settings::row(ui, tr("Code"), |ui, label| {
         ui.add_enabled(
             !busy,
             egui::TextEdit::singleline(input)
                 .font(egui::TextStyle::Monospace)
-                .desired_width(95.0),
+                .desired_width(110.0),
         )
         .labelled_by(label);
         let code = pairing_code(input);
@@ -399,6 +484,19 @@ impl Studio {
                     .is_some_and(|p| p.based_on.as_deref().unwrap_or(&p.id) == "necchi-nch01ax"))
     }
 
+    /// With no account, the sticks paired on this network are still here.
+    pub(super) fn connect_local(&mut self) -> Login {
+        let panel = &mut self.wlan.connect;
+        if !panel.email.is_empty() || !panel.local {
+            *panel = Panel {
+                local: true,
+                machines: serde_json::from_value(stored()["connect"].clone()).unwrap_or_default(),
+                ..Default::default()
+            };
+        }
+        Login::local()
+    }
+
     fn connect_login(&mut self) -> Option<Login> {
         let a = self.account.signed_in()?;
         if self.wlan.connect.email != a.email {
@@ -438,9 +536,11 @@ impl Studio {
         &mut self,
         id: &str,
     ) -> Result<(Login, String, &'static str), String> {
-        let login = self
-            .connect_login()
-            .ok_or_else(|| tr("Sign In").to_owned())?;
+        let login = match self.connect_login() {
+            Some(login) => login,
+            None if self.wlan.connect.sticks.iter().any(|s| s.near) => self.connect_local(),
+            None => return Err(tr("Sign In").to_owned()),
+        };
         let stick = self
             .wlan
             .connect
@@ -464,13 +564,17 @@ impl Studio {
 
     pub(crate) fn settings_connect(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
-        if self.account.signed_in().is_none() {
-            self.wlan.connect = Default::default();
-            ui.horizontal(settings_title);
-            ui.label(tr("Sign in to pair a stick and see its status."));
-            return;
-        }
-        let Some(login) = self.connect_login() else {
+        let login = if self.account.signed_in().is_none() {
+            if !DIRECT {
+                self.wlan.connect = Default::default();
+                ui.horizontal(settings_title);
+                ui.label(tr("Sign in to pair a stick and see its status."));
+                return;
+            }
+            self.connect_local()
+        } else if let Some(login) = self.connect_login() {
+            login
+        } else {
             ui.horizontal(settings_title);
             ui.label(crate::share::no_server());
             return;
@@ -524,7 +628,7 @@ impl Studio {
             let connecting = panel.connecting(stick);
             let files_busy = panel.files_busy(&stick.id);
             ui.push_id(("firmware", &stick.id), |ui| {
-                ui.horizontal(|ui| {
+                settings::row(ui, tr("Device"), |ui, _| {
                     ui.strong(&stick.name);
                     if panel.error.is_some() {
                         ui.weak("—");
@@ -535,7 +639,11 @@ impl Studio {
                             ui.allocate_exact_size(egui::vec2(10., 14.), egui::Sense::hover());
                         ui.painter()
                             .circle_filled(dot.center(), 4., crate::sew::GOOD);
-                        response.on_hover_text(tr("Online"));
+                        if stick.near {
+                            ui.weak(tr("On this network"));
+                        } else {
+                            response.on_hover_text(tr("Online"));
+                        }
                     } else {
                         ui.weak(tr("Offline"));
                     }
@@ -797,7 +905,9 @@ mod tests {
             .unwrap();
         assert!(title.right() < help.left());
         assert!((title.center().y - help.center().y).abs() < 1.);
-        h.get_by_label("Sign in to pair a stick and see its status.");
+        if !DIRECT {
+            h.get_by_label("Sign in to pair a stick and see its status.");
+        }
     }
 
     #[test]
@@ -1105,7 +1215,8 @@ mod tests {
     #[test]
     fn code_and_drive_paths() {
         assert_eq!(pairing_code("abc-23d").as_deref(), Some("ABC23D"));
-        for invalid in ["", "ABCD", "12345678", "ABCDE0", "ABCDEFG"] {
+        assert_eq!(pairing_code("1234 5678"), DIRECT.then(|| "12345678".to_owned()));
+        for invalid in ["", "ABCD", "1234567", "ABCDE0", "ABCDEFG"] {
             assert_eq!(pairing_code(invalid), None);
         }
         assert_eq!(file_path("Badge", "pes", None, &[]).unwrap(), "Badge.pes");

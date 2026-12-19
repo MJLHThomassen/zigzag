@@ -9,9 +9,19 @@ struct File {
     path: String,
     bytes: u64,
     sha256: Option<String>,
+    /// The stick deletes it only if it's still this size.
+    sized: bool,
+}
+
+impl File {
+    /// A delete of it can't take a different file that got its name.
+    fn safe(&self) -> bool {
+        self.sha256.is_some() || self.sized
+    }
 }
 
 fn listing(value: &Value) -> Result<Vec<File>, String> {
+    let sized = value["sizedDelete"] == true;
     let mut files = Vec::new();
     for item in value["files"].as_array().ok_or_else(bad_reply)? {
         let path = item["path"].as_str().ok_or_else(bad_reply)?;
@@ -39,6 +49,7 @@ fn listing(value: &Value) -> Result<Vec<File>, String> {
                             .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
                 })
                 .map(str::to_owned),
+            sized,
         });
     }
     files.sort_by_cached_key(|f| f.path.to_lowercase());
@@ -56,18 +67,27 @@ fn manage(
     remove: &[File],
     mut deleted: impl FnMut(&File) -> Result<(), String>,
 ) -> Result<Vec<File>, String> {
-    let api = cloud::account::session(&login.base, &login.device)?;
+    let near = direct::api(id).is_some();
+    let api = login.api(id)?;
     let base = format!("{DEVICES}/{id}");
     let refresh = || listing(&get(&api, &format!("{base}/files?verify=1"))?);
     if remove.is_empty() {
-        return refresh();
+        let rows = refresh()?;
+        // A stick whose firmware doesn't yet say what each file holds
+        // when asked directly is asked through the account, if there is
+        // one: a delete needs that.
+        if near && !login.device.is_empty() && !rows.is_empty() && rows.iter().all(|f| !f.safe()) {
+            let api = cloud::account::session(&login.base, &login.device)?;
+            return listing(&get(&api, &format!("{base}/files?verify=1"))?);
+        }
+        return Ok(rows);
     }
     let changed = || tr("The file list changed. Refresh and try again.").to_owned();
     // Catch stale selections cheaply before a batch. The cached list may
     // omit digests. The stick still verifies every file under exclusive ownership.
     let files = listing(&get(&api, &format!("{base}/files"))?)?;
     if !remove.iter().all(|f| {
-        f.sha256.is_some()
+        f.safe()
             && files.iter().any(|now| {
                 now.path == f.path
                     && now.bytes == f.bytes
@@ -75,6 +95,24 @@ fn manage(
             })
     }) {
         return Err(changed());
+    }
+    // A stick asked directly takes them all at once, each only if it's
+    // still the size listed: the machine loses the drive once.
+    if remove.iter().all(|f| f.sized && f.sha256.is_none()) {
+        let wanted: Vec<Value> = remove.iter().map(|f| json!({"path": f.path, "size": f.bytes})).collect();
+        let reply = api
+            .json("POST", &format!("{base}/sized-delete"), &json!({"files": wanted}))
+            .map_err(|e| match e.status {
+                404 | 412 => changed(),
+                _ => e.say(),
+            })?;
+        if reply["ok"] != true {
+            return Err(bad_reply());
+        }
+        for f in remove {
+            deleted(f)?;
+        }
+        return refresh();
     }
     for f in remove {
         let digest = f.sha256.as_deref().ok_or_else(changed)?;
@@ -216,9 +254,16 @@ impl Files {
     ) {
         let available = stick.online && !stick.ota.active() && !stick.ota.queued && !transferring;
         let enabled = available && !self.busy();
+        // A delete goes on with the window closed: the stick does it once
+        // the machine has stopped reading.
+        let deleting = self.pending.is_some() && !self.remaining.is_empty();
         let clicked = settings::row(ui, tr("Files"), |ui, _| {
-            ui.add_enabled(stick.online, egui::Button::new(tr("Manage files…")))
-                .clicked()
+            let clicked = ui.add_enabled(stick.online, egui::Button::new(tr("Manage files…"))).clicked();
+            if deleting {
+                ui.spinner();
+                ui.weak(tr("Waiting for the machine to finish reading the stick…"));
+            }
+            clicked
         });
         self.opened |= clicked;
         if !self.opened {
@@ -243,6 +288,8 @@ impl Files {
                         ui.weak(tr("The machine is not ready."));
                     } else if !load && let Some(e) = &self.error {
                         ui.colored_label(pal_ui(ui).error, e);
+                    } else if deleting {
+                        ui.weak(tr("Waiting for the machine to finish reading the stick…"));
                     }
                     let can_delete = enabled && !load && self.error.is_none();
                     let rows = if load {
@@ -254,12 +301,12 @@ impl Files {
                         for (i, file) in rows.iter().enumerate() {
                             let row = list::Row::File {
                                 selected: self.selected.indices.contains(&i),
-                                deleting: self.remaining.front() == Some(&file.path),
+                                deleting: self.remaining.contains(&file.path),
                             };
                             let size = format!("{:.1} KB", file.bytes as f64 / 1024.);
                             if row.show(ui, i, &file.path, &size)
                                 && can_delete
-                                && file.sha256.is_some()
+                                && file.safe()
                             {
                                 self.selected.click(i, ui.input(|input| input.modifiers));
                             }
@@ -267,7 +314,7 @@ impl Files {
                         let loading = rows.is_empty() && (load || self.pending.is_some());
                         list::fill_files(ui, rows.len(), loading, can_delete && rows.is_empty());
                     });
-                    let verified = rows.iter().all(|f| f.sha256.is_some());
+                    let verified = rows.iter().all(|f| f.safe());
                     if !verified {
                         ui.weak(tr("Unverified files cannot be deleted."));
                     }
@@ -282,7 +329,7 @@ impl Files {
                                 .add_enabled(
                                     can_delete
                                         && !selected.is_empty()
-                                        && selected.iter().all(|&i| rows[i].sha256.is_some()),
+                                        && selected.iter().all(|&i| rows[i].safe()),
                                     egui::Button::new(tr("Delete…")),
                                 )
                                 .clicked()

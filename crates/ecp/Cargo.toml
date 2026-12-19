@@ -1,0 +1,17 @@
+[package]
+name = "zigzag-ecp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+description = "The app's side of the Embroidery Connection Protocol: pairing with a Wi-Fi USB stick, sealed sessions and queued designs."
+
+[dependencies]
+base64.workspace = true
+chacha20poly1305 = "0.11.0"
+getrandom = "0.4"
+p256 = { version = "0.14.0", default-features = false, features = ["arithmetic"] }
+serde_json.workspace = true
+sha2 = "0.11.3"
+x25519-dalek = { version = "3.0.0", features = ["static_secrets"] }

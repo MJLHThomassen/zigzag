@@ -3847,12 +3847,24 @@ msgid "OK"
 msgstr "Tamam"
 
 #: src/studio/account.rs
+msgid "ZigZag could not confirm account deletion."
+msgstr ""
+
+#: src/studio/account.rs
 msgid "We sent a new code. Use the newest one."
 msgstr "Yeni bir kod gönderdik. En yenisini kullanın."
 
 #: src/studio/account.rs
 msgid "Signed in as {email}."
 msgstr "{email} olarak oturum açıldı."
+
+#: src/studio/account.rs
+msgid "Guest account and its shared links deleted."
+msgstr ""
+
+#: src/studio/account.rs
+msgid "Account deleted. Files saved on this Mac are unchanged."
+msgstr ""
 
 #: src/studio/account.rs
 msgid "Signed out of zigzag.diy."
@@ -3929,6 +3941,30 @@ msgstr "Bir şey gelmedi mi? Spam klasörünü ve adresin doğru yazıldığın�
 #: src/studio/account.rs
 msgid "Talking to zigzag.diy…"
 msgstr "zigzag.diy ile bağlantı kuruluyor…"
+
+#: src/studio/account.rs
+msgid "Delete Account…"
+msgstr ""
+
+#: src/studio/account.rs
+msgid "Delete Guest Account…"
+msgstr ""
+
+#: src/studio/account.rs
+msgid "Permanently delete the ZigZag account for {email} on all devices?"
+msgstr ""
+
+#: src/studio/account.rs
+msgid "This removes cloud designs, shared links, connected devices, history and any remaining credits. Files saved on this Mac stay here. This cannot be undone."
+msgstr ""
+
+#: src/studio/account.rs
+msgid "Permanently delete the guest account created when you shared from this Mac? Its online designs and links will be removed. Local files stay here. This cannot be undone."
+msgstr ""
+
+#: src/studio/account.rs
+msgid "Delete Permanently"
+msgstr ""
 
 #: src/studio/agent.rs
 msgid "in Terminal"
@@ -4851,7 +4887,7 @@ msgstr "Bu eklenemedi: {error}"
 msgid "couldn't be read"
 msgstr "okunamadı"
 
-#: src/studio/browse.rs src/studio/wlan/connect/transfer.rs
+#: src/studio/browse.rs src/studio/wlan/connect/direct.rs src/studio/wlan/connect/transfer.rs
 msgid "Too big to be a machine file."
 msgstr "Bir makine dosyası için fazla büyük."
 
@@ -12592,6 +12628,38 @@ msgstr "Dikilmez."
 msgid "Saturation and brightness"
 msgstr "Doygunluk ve parlaklık"
 
+#: src/studio/wlan/connect/direct.rs
+msgid "That code isn't the one on the stick. Check it and try again."
+msgstr "Bu kod USB bellekteki kod değil. Kontrol edip tekrar deneyin."
+
+#: src/studio/wlan/connect/direct.rs
+msgid "The stick isn't showing a code. Hold its button for two seconds and try again."
+msgstr "USB bellek bir kod göstermiyor. Düğmesini iki saniye basılı tutup tekrar deneyin."
+
+#: src/studio/wlan/connect/direct.rs
+msgid "Too many tries. Wait a minute, then try the code the stick shows now."
+msgstr "Çok fazla deneme yapıldı. Bir dakika bekleyin, sonra USB belleğin şimdi gösterdiği kodu deneyin."
+
+#: src/studio/wlan/connect/direct.rs
+msgid "Couldn't reach the stick on this network."
+msgstr "Bu ağda USB belleğe ulaşılamadı."
+
+#: src/studio/wlan/connect/direct.rs
+msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
+msgstr "Bu ağdaki hiçbir USB bellek kod göstermiyor. Bu bilgisayarı USB bellekle aynı Wi-Fi ağına bağlayın."
+
+#: src/studio/wlan/connect/direct.rs
+msgid "More than one stick is showing a code. Pair them one at a time."
+msgstr "Birden fazla USB bellek kod gösteriyor. Onları tek tek eşleştirin."
+
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/transfer.rs
+msgid "The stick is full. Free up space and try again."
+msgstr "USB bellek dolu. Yer açıp tekrar deneyin."
+
+#: src/studio/wlan/connect/direct.rs
+msgid "The stick no longer knows this computer. Pair it again."
+msgstr "USB bellek artık bu bilgisayarı tanımıyor. Yeniden eşleştirin."
+
 #: src/studio/wlan/connect/files.rs src/studio/wlan/queue.rs
 msgid "The file list changed. Refresh and try again."
 msgstr "Dosya listesi değişti. Yenileyip tekrar deneyin."
@@ -12603,6 +12671,10 @@ msgstr "Dosyalar"
 #: src/studio/wlan/connect/files.rs
 msgid "Manage files…"
 msgstr "Dosyaları yönet…"
+
+#: src/studio/wlan/connect/files.rs
+msgid "Waiting for the machine to finish reading the stick…"
+msgstr "Makinenin USB belleği okumayı bitirmesi bekleniyor…"
 
 #: src/studio/wlan/connect/files.rs
 msgid "Files on stick"
@@ -12825,10 +12897,6 @@ msgid "Delivery unconfirmed. Check the stick before sending again."
 msgstr "Teslimat doğrulanamadı. Yeniden göndermeden önce USB belleği kontrol edin."
 
 #: src/studio/wlan/connect/transfer.rs
-msgid "The stick is full. Free up space and try again."
-msgstr "USB bellek dolu. Yer açıp tekrar deneyin."
-
-#: src/studio/wlan/connect/transfer.rs
 msgid "The stick already has {file}. Check it before sending again."
 msgstr "{file} zaten USB bellekte. Tekrar göndermeden önce kontrol edin."
 
@@ -12865,12 +12933,20 @@ msgid "Unexpected response from ZigZag Connect."
 msgstr "ZigZag Connect beklenmeyen bir yanıt verdi."
 
 #: src/studio/wlan/connect.rs
+msgid "Sign in to pair with this code, or use the eight digits the stick shows."
+msgstr "Bu kodla eşleştirmek için oturum açın veya USB belleğin gösterdiği sekiz rakamı kullanın."
+
+#: src/studio/wlan/connect.rs
 msgid "What is ZigZag Connect?"
 msgstr "ZigZag Connect nedir?"
 
 #: src/studio/wlan/connect.rs
 msgid "Pair a stick"
 msgstr "USB belleği eşleştir"
+
+#: src/studio/wlan/connect.rs
+msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
+msgstr "USB belleğin düğmesini iki saniye basılı tutun ve gösterdiği sekiz rakamı girin. Hesabınıza eklemek için “Add to ZigZag” altında görünen altı karakteri girin."
 
 #: src/studio/wlan/connect.rs
 msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
@@ -12883,6 +12959,14 @@ msgstr "Eşleştir"
 #: src/studio/wlan/connect.rs
 msgid "Sign in to pair a stick and see its status."
 msgstr "USB belleği eşleştirmek ve durumunu görmek için oturum açın."
+
+#: src/studio/wlan/connect.rs
+msgid "Device"
+msgstr "Cihaz"
+
+#: src/studio/wlan/connect.rs
+msgid "On this network"
+msgstr "Bu ağda"
 
 #: src/studio/wlan/connect.rs
 msgid "Online"
