@@ -5196,7 +5196,7 @@ msgid "Previous Stitch"
 msgstr ""
 
 #: src/studio/chrome.rs
-msgid "A stitch back, or ten with Shift: hold to keep going (←)"
+msgid "A stitch back, or ten with Shift: hold to keep going (Left arrow)"
 msgstr ""
 
 #: src/studio/chrome.rs
@@ -5204,7 +5204,7 @@ msgid "Next Stitch"
 msgstr ""
 
 #: src/studio/chrome.rs
-msgid "A stitch on, or ten with Shift: hold to keep going (→)"
+msgid "A stitch on, or ten with Shift: hold to keep going (Right arrow)"
 msgstr ""
 
 #: src/studio/chrome.rs

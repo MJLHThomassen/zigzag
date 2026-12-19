@@ -144,6 +144,9 @@ pub struct Studio {
     pub(crate) step_hold: Option<(isize, f64)>,
     /// The step button held down, if one, as the status bar last drew it.
     pub(crate) step_button: Option<isize>,
+    /// The arrows held to step, if one, as the canvas's keys last saw
+    /// them (see `step_keys`).
+    pub(crate) step_key: Option<isize>,
 
     /// An Open / Save As / Export panel on screen (a sheet on macOS).
     pub(crate) file_dialog: Option<crate::file_dialog::Pending>,
@@ -860,6 +863,7 @@ impl Studio {
             player_acc: 0.0,
             step_hold: None,
             step_button: None,
+            step_key: None,
             file_dialog: None,
             export_all_writing: None,
             title: String::new(),
@@ -2919,6 +2923,8 @@ impl Studio {
     }
 
     fn shortcuts(&mut self, ctx: &egui::Context) {
+        // (Set again below only if the keys get as far as the canvas's.)
+        self.step_key = None;
         if self.keys_dialog_takes_keys(ctx) {
             return;
         }
@@ -3023,7 +3029,7 @@ impl Studio {
 
     fn tick_player(&mut self, ctx: &egui::Context) {
         // A step button or arrow held: a stitch at a time.
-        let held = self.step_button.take().or_else(|| self.step_keys(ctx));
+        let held = self.step_button.take().or(self.step_key.take());
         self.hold_step(ctx, held);
         if !self.playing {
             return;

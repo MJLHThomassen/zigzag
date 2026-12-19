@@ -198,7 +198,9 @@ impl Studio {
 
     /// The arrows held to step the stitch-out, if they're its now: with
     /// the bar's focus, or on the canvas with nothing selected (with
-    /// something, they move it). A stitch each, ten with Shift.
+    /// something, an object or a picture, they move it). A stitch each,
+    /// ten with Shift. Asked by the canvas's keys (`layout_shortcuts`),
+    /// so never while a window that takes the keys is up.
     pub(crate) fn step_keys(&self, ctx: &egui::Context) -> Option<isize> {
         if self.ed.design.stitch_count() == 0 {
             return None;
@@ -206,6 +208,7 @@ impl Studio {
         let theirs = has_keys(ctx)
             || (!ctx.egui_wants_keyboard_input()
                 && self.sel_indices().is_empty()
+                && self.ed.selected_images().is_empty()
                 && self.ws.path_edit.selected.is_empty());
         if !theirs {
             return None;
@@ -743,6 +746,63 @@ mod tests {
         h.run_steps(2);
         assert_eq!(h.state().player, Some(10));
         assert_ne!(format!("{:?}", h.state().ed.doc.shapes[0].geometry), at);
+    }
+
+    #[test]
+    fn the_arrows_move_a_selected_picture_and_leave_a_window_alone() {
+        use base64::{Engine, engine::general_purpose::STANDARD};
+        use eframe::egui::Key;
+        let mut h = studio();
+        h.state_mut().set_selection(&[]);
+        let png = vectorcraft_trace::Raster::from_fn(4, 2, |_, _| [200, 100, 50, 255]).encode_png();
+        let src: std::sync::Arc<str> =
+            format!("data:image/png;base64,{}", STANDARD.encode(png)).into();
+        let mut id = String::new();
+        h.state_mut()
+            .structural(|d| {
+                id = d.add_reference(src.clone(), 200., 100.)?;
+                Ok(())
+            })
+            .unwrap();
+        h.state_mut().set_selection_ids(&[crate::layout::SelectionId::Image(id)]);
+        h.run_steps(2);
+        let at = h.state().ed.doc.images().unwrap()[0].bounds();
+        h.key_press(Key::ArrowRight);
+        h.run_steps(2);
+        assert_eq!(h.state().player, None, "the picture's, not the stitch-out's");
+        assert_ne!(h.state().ed.doc.images().unwrap()[0].bounds().min, at.min, "moved");
+        // A window that takes the keys (Designs) has them.
+        h.state_mut().set_selection(&[]);
+        h.state_mut().library.open = true;
+        h.run_steps(2);
+        h.key_press(Key::ArrowRight);
+        h.run_steps(2);
+        assert_eq!(h.state().player, None, "the window's");
+    }
+
+    #[test]
+    fn only_the_main_button_steps() {
+        let mut h = studio();
+        h.run_steps(2);
+        let at = h.get_by_label("Next Stitch").rect().center();
+        h.event(eframe::egui::Event::PointerButton {
+            pos: at,
+            button: eframe::egui::PointerButton::Secondary,
+            pressed: true,
+            modifiers: Default::default(),
+        });
+        h.run_steps(2);
+        h.event(eframe::egui::Event::PointerButton {
+            pos: at,
+            button: eframe::egui::PointerButton::Secondary,
+            pressed: false,
+            modifiers: Default::default(),
+        });
+        h.run_steps(2);
+        assert_eq!(h.state().player, None, "a right click isn't a step");
+        h.get_by_label("Next Stitch").click();
+        h.run_steps(3);
+        assert_eq!(h.state().player, Some(1));
     }
 
     #[test]

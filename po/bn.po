@@ -5199,16 +5199,16 @@ msgid "Previous Stitch"
 msgstr "আগের ফোঁড়"
 
 #: src/studio/chrome.rs
-msgid "A stitch back, or ten with Shift: hold to keep going (←)"
-msgstr "এক ফোঁড় পিছনে, Shift দিয়ে দশ: চালিয়ে যেতে চেপে রাখুন (←)"
+msgid "A stitch back, or ten with Shift: hold to keep going (Left arrow)"
+msgstr "এক ফোঁড় পিছনে, Shift দিয়ে দশ: চালিয়ে যেতে চেপে রাখুন (বাম তীর)"
 
 #: src/studio/chrome.rs
 msgid "Next Stitch"
 msgstr "পরের ফোঁড়"
 
 #: src/studio/chrome.rs
-msgid "A stitch on, or ten with Shift: hold to keep going (→)"
-msgstr "এক ফোঁড় সামনে, Shift দিয়ে দশ: চালিয়ে যেতে চেপে রাখুন (→)"
+msgid "A stitch on, or ten with Shift: hold to keep going (Right arrow)"
+msgstr "এক ফোঁড় সামনে, Shift দিয়ে দশ: চালিয়ে যেতে চেপে রাখুন (ডান তীর)"
 
 #: src/studio/chrome.rs
 msgid "On to where this stop ends, where the machine stops (.)"

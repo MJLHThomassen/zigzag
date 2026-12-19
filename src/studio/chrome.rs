@@ -576,23 +576,25 @@ impl Studio {
                 ui.add_enabled_ui(total > 0, |ui| {
                     let r = crate::theme::icon_control(ui, icon, label, false, 20.0)
                         .on_hover_text(help);
-                    if r.is_pointer_button_down_on() {
+                    // (Only the main button: a right click isn't a step.)
+                    if r.is_pointer_button_down_on() && ui.input(|i| i.pointer.primary_down()) {
                         self.step_button = Some(if ui.input(|i| i.modifiers.shift) { by * 10 } else { by });
                     }
                 });
             };
-            step_button(ui, Icon::ChevronLeft, tr("Previous Stitch"), tr("A stitch back, or ten with Shift: hold to keep going (←)"), -1);
+            step_button(ui, Icon::ChevronLeft, tr("Previous Stitch"), tr("A stitch back, or ten with Shift: hold to keep going (Left arrow)"), -1);
             self.stitch_bar(ui, 176.0);
             let mut step_button = |ui: &mut egui::Ui, icon, label, help, by: isize| {
                 ui.add_enabled_ui(total > 0, |ui| {
                     let r = crate::theme::icon_control(ui, icon, label, false, 20.0)
                         .on_hover_text(help);
-                    if r.is_pointer_button_down_on() {
+                    // (Only the main button: a right click isn't a step.)
+                    if r.is_pointer_button_down_on() && ui.input(|i| i.pointer.primary_down()) {
                         self.step_button = Some(if ui.input(|i| i.modifiers.shift) { by * 10 } else { by });
                     }
                 });
             };
-            step_button(ui, Icon::ChevronRight, tr("Next Stitch"), tr("A stitch on, or ten with Shift: hold to keep going (→)"), 1);
+            step_button(ui, Icon::ChevronRight, tr("Next Stitch"), tr("A stitch on, or ten with Shift: hold to keep going (Right arrow)"), 1);
             let pos = self.player.unwrap_or(total).min(total);
             ui.add_enabled_ui(pos < total, |ui| {
                 if crate::theme::icon_control(ui, Icon::StepForward, tr("Next Stop"), false, 20.0)
