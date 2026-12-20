@@ -155,7 +155,7 @@ const SETTINGS: &[(&str, &str)] = &[
     ("satin_edge_b_pct", "Click … ([[Options]]), choose [[Random]] under [[Edge]] and use [[Vary edge B]] for the opposite edge. Choose [[Straight]] to smooth both edges."),
     ("ripple_rows", "Select two open lines and click [[Ripple]] in **Stitch**, then set [[Rows]]. The count includes both edges."),
     ("ripple_reverse", "For a ripple between lines, use the right arrow for [[Forward]] or the left arrow for [[Reverse]] under [[Direction]] in **Stitch**."),
-    ("split_randomness", "For satin, click … ([[Options]]) in the **Stitch** panel to reach [[Vary split]], under [[Auto split]]."),
+    ("split_randomness", "For satin, click … ([[Options]]) in the **Stitch** panel and adjust the [[Vary split]] percentage beside the [[Auto split]] length."),
     ("lean", "For satin, click … ([[Options]]) in the **Stitch** panel to reach [[Lean]]."),
     ("even", "For satin, click … ([[Options]]) in the **Stitch** panel. The [[Stitches]] row has the [[Even]] box."),
     ("rails", "Nothing to set by hand: a column drawn with the **Satin Column** tool, or made by **Stitch › Break into Columns**, has its two rails marked already."),

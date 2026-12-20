@@ -9756,6 +9756,83 @@ mod tests {
     }
 
     #[test]
+    fn satin_auto_split_keeps_length_and_variation_together() {
+        use egui::accesskit::Role;
+        for compact in [false, true] {
+            let mut doc = three_red_squares();
+            for shape in &mut doc.shapes {
+                shape.params.kind = Some(Kind::Satin);
+                shape.params.split = Some(12.);
+            }
+            doc.shapes[0].params.split_random = Some(25.);
+            let mut h = compact_harness(PanelId::Stitch, doc);
+            h.state_mut().prefs.compact = compact;
+            h.state_mut().dock.heights[PanelId::Stitch.index()] = Some(800.);
+            h.state_mut().set_selection(&[0, 1]);
+            h.run_steps(10);
+            let undo = h.state().ed.undo.len();
+            toggle_satin_details(&mut h, "Stitch");
+            let check = |name| h.get_by_role_and_label(Role::CheckBox, name).rect();
+            assert!(check("Short stitches").bottom() < check("Even").top());
+            assert_eq!(h.state().ed.undo.len(), undo);
+            let slider = |h: &Harness<'_, Studio>| {
+                h.query_by_role_and_label(Role::Slider, "Vary split").map(|n| n.rect())
+            };
+            let bar = slider(&h);
+            assert_eq!(bar.is_none(), compact);
+            if let Some(bar) = bar {
+                assert!((32.0..=68.0).contains(&bar.width()), "{bar:?}");
+                h.drag_at(bar.center());
+                h.run_steps(2);
+                h.hover_at(bar.right_center());
+                h.run_steps(3);
+                h.drop_at(bar.right_center());
+                h.run_steps(4);
+            } else {
+                h.get_by_label("Vary split").click();
+                h.run_steps(3);
+                h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+                h.event(egui::Event::Text("100".into()));
+                h.run_steps(2);
+                h.key_press(egui::Key::Enter);
+                h.run_steps(4);
+            }
+            let amounts = |h: &Harness<'_, Studio>| {
+                [0, 1].map(|i| h.state().ed.doc.shapes[i].params.satin_split_random_pct())
+            };
+            assert_eq!(amounts(&h), [100.; 2]);
+            assert_eq!(slider(&h), bar);
+            let enabled = h.get_by_role_and_label(Role::CheckBox, "Auto split");
+            let length = h.get_by_role_and_label(Role::Slider, "Split length").rect();
+            let number = h.get_by_label(if compact { "Vary split" } else { "Vary split (%)" }).rect();
+            let mut row = vec![enabled.rect(), length];
+            row.extend(bar);
+            row.push(number);
+            for pair in row.windows(2) {
+                assert!(pair[0].right() < pair[1].left(), "{row:?}");
+                assert!((pair[0].center().y - pair[1].center().y).abs() < 1., "{row:?}");
+            }
+            assert!(h.output().shapes.iter().any(|s| matches!(&s.shape,
+                egui::Shape::Rect(r) if r.stroke.width > 0. && r.fill == Color32::TRANSPARENT
+                    && r.rect.shrink(5.).contains_rect(enabled.rect().union(number))
+            )), "compact={compact}: {row:?}");
+            enabled.click();
+            h.run_steps(6);
+            assert!(h.query_by_label("Vary split").is_none());
+            assert!(h.query_by_label("Split length").is_none());
+            h.get_by_role_and_label(Role::CheckBox, "Auto split").click();
+            h.run_steps(6);
+            assert_eq!(amounts(&h), [100.; 2]);
+            assert!(h.query_by_label("Vary split").is_some());
+            for _ in 0..3 {
+                h.state_mut().run_action(crate::commands::Action::Undo);
+                h.run_steps(4);
+            }
+            assert_eq!(amounts(&h), [25., 0.]);
+        }
+    }
+
+    #[test]
     fn satin_edge_mode_keeps_split_settings_and_recalls_each_side() {
         use egui::accesskit::Role;
         let mut doc = three_red_squares();
@@ -17144,6 +17221,12 @@ fn satin_stitch_controls(fm: &mut Form, pr: &mut Params, mixed: &Mixed, satin: &
     });
 
     fm.row(tr("Auto split"), |ui, lid| {
+        // Align the unlabeled checkbox with Short stitches and Even.
+        ui.spacing_mut().icon_spacing = ui.spacing().interact_size.y - ui.spacing().icon_width;
+        if !theme::narrow(ui) {
+            ui.spacing_mut().item_spacing.x = 6.;
+            ui.spacing_mut().button_padding.x = 6.;
+        }
         let mut on = pr.satin_split().is_some();
         let many = mixed.has(Setting::Split);
         if theme::check_of(ui, &mut on, "", many)
@@ -17169,13 +17252,49 @@ fn satin_stitch_controls(fm: &mut Form, pr: &mut Params, mixed: &Mixed, satin: &
                 pr.split = Some(v);
             }
         }
+        if pr.satin_split().is_some() || mixed.has(Setting::Split) || mixed.has(Setting::SplitRandom) {
+            let label = tr("Vary split");
+            let tip = tr("Vary where long stitches are split");
+            let many = mixed.has(Setting::SplitRandom);
+            let shown = pr.satin_split_random_pct();
+            let mut v = shown;
+            // Reserve the width of 100% so dragging never moves the track.
+            let narrow = theme::narrow(ui);
+            let font = ui.style().drag_value_text_style.resolve(ui.style());
+            let digits = ui.painter().layout_no_wrap("100%".into(), font, Color32::WHITE);
+            let room = ui.available_width() - digits.size().x.ceil();
+            let track_w = room - 2. * ui.spacing().button_padding.x - ui.spacing().item_spacing.x;
+            let track = !theme::compact(ui.ctx()) && !narrow && track_w >= 32.;
+            let (slid, back) = if track {
+                ui.spacing_mut().slider_width = track_w.min(68.);
+                let (r, reset) = theme::slider_home(ui, &mut v, many, 0.0..=100.0, 1., 0.);
+                let moved = theme::slid(&r);
+                r.accessible_name(label).on_hover_text(tip);
+                (moved, reset)
+            } else {
+                // Leave a clear gap between the two underlined values.
+                if narrow {
+                    ui.add_space(room.clamp(0., 6.));
+                }
+                (false, false)
+            };
+            if !slid {
+                v = shown;
+            }
+            let (field, typed) = theme::number_of(ui, &mut v, many, "%", |d| {
+                d.range(0.0..=100.0).speed(1.).fixed_decimals(0)
+            });
+            let changed = field.changed() || typed || slid;
+            let name = if track { format!("{label} (%)") } else { label.to_owned() };
+            field.accessible_name(name).on_hover_text(tip);
+            mixed.set(Setting::SplitRandom, changed || back);
+            if back {
+                pr.split_random = mixed.unset(0.);
+            } else if changed && (many || v != shown) {
+                pr.split_random = Some(v);
+            }
+        }
     });
-    if pr.satin_split().is_some() || mixed.has(Setting::Split) || mixed.has(Setting::SplitRandom) {
-        let vary_split = tr("Vary split");
-        fm.fit_narrow_label(vary_split);
-        set_row(fm, mixed, Setting::SplitRandom, vary_split, &mut pr.split_random, 0.0,
-            0.0..=100.0, "%", 1.0, tr("Vary where long stitches are split"));
-    }
     if satin.on_line {
         satin_corner_row(fm, pr, mixed, satin.show_corners);
     }

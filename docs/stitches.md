@@ -40,11 +40,13 @@ Satins wider than 7 mm are **auto-split** (shorter, staggered stitches) and
 use **auto spacing** (narrow columns more open, wide ones denser).
 
 The splits are staggered from stitch to stitch. If that shows as a moiré or
-as lines down a wide satin, click **…** (Options) in the Stitch panel and raise
-**Vary split** under **Auto split**. At about 25% the splits no longer repeat;
-more varies the stitch lengths further. No stitch gets longer than the Auto
-split length, so there can be a few more of them. The splits stay the same
-when you reopen or export the design.
+as lines down a wide satin, click **…** (Options) in the Stitch panel. In
+the **Auto split** row, adjust **Vary split** with the slider beside the
+length. In compact mode, drag the percentage or click it to type a value.
+At about 25% the splits no longer repeat. Higher values vary the stitch
+lengths further. No stitch gets longer than the Auto split length, so
+there can be a few more of them. The splits stay the same when you reopen
+or export the design.
 
 ## Fill styles
 
