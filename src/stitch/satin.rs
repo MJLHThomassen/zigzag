@@ -2176,8 +2176,11 @@ pub(crate) fn cornered_rails(
                 // On, square, to the far side of the next; which starts,
                 // square, at this one's inside.
                 let on = (meet(o1, d1, o2, d2)?.0 + meet(i1, d1, o2, d2)?.0) * 0.5;
+                // (From where the first of its rails reaches that edge:
+                // past a corner that isn't square, the other side then
+                // starts a little over it, and none of it is left bare.)
                 let (ai, bi) = (meet(i1, d1, a2, d2)?.1, meet(i1, d1, b2, d2)?.1);
-                let from = (ai + bi) * 0.5;
+                let from = ai.min(bi);
                 ends[k] = (on, on);
                 starts[next] = (from, from);
             }
