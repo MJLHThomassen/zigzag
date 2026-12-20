@@ -6255,27 +6255,6 @@ msgid "{n} line"
 msgid_plural "{n} lines"
 msgstr[0] "{n} 本の線"
 
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "自動"
-
-#: src/studio/dock.rs
-msgid "Hand sewn"
-msgstr "手縫い風"
-
-#: src/studio/dock.rs
-msgctxt "corners"
-msgid "Mitred"
-msgstr "留め継ぎ"
-
-#: src/studio/dock.rs
-msgid "Capped"
-msgstr "キャップ"
-
-#: src/studio/dock.rs
-msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
-msgstr "サテンが鋭い角をどう曲がるか。自動：ステッチが角のまわりに扇状に広がる。手縫い風：一方の列が角を越えて続き、次の列がそれに接して始まる。留め継ぎ：列どうしが斜めの線で合わさる。キャップ：角をキャップで覆う。"
-
 #: src/studio/dock.rs src/studio/lettering.rs src/studio/taskbar.rs
 msgid "Thread color"
 msgstr "糸の色"
@@ -6371,6 +6350,10 @@ msgstr "中心から始まり外側へ巻いていきます"
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "最初の列が始まる角(角度で回した列に対して)"
+
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "自動"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -6728,6 +6711,11 @@ msgstr "このテキストは重ねたストロークに設定されています
 
 #: src/studio/dock.rs
 msgctxt "corners"
+msgid "Mitred"
+msgstr "留め継ぎ"
+
+#: src/studio/dock.rs
+msgctxt "corners"
 msgid "Cut"
 msgstr "カット"
 
@@ -6758,6 +6746,18 @@ msgstr "S ステッチ"
 #: src/studio/dock.rs
 msgid "Zig-zag"
 msgstr "ジグザグ"
+
+#: src/studio/dock.rs
+msgid "Hand sewn"
+msgstr "手縫い風"
+
+#: src/studio/dock.rs
+msgid "Capped"
+msgstr "キャップ"
+
+#: src/studio/dock.rs
+msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
+msgstr "サテンが鋭い角をどう曲がるか。自動：ステッチが角のまわりに扇状に広がる。手縫い風：一方の列が角を越えて続き、次の列がそれに接して始まる。留め継ぎ：列どうしが斜めの線で合わさる。キャップ：角をキャップで覆う。"
 
 #: src/studio/dock.rs
 msgid "Curves"

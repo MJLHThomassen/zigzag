@@ -405,7 +405,7 @@ impl Studio {
                 // tool in hand too: the fill's angle, or the line its rows
                 // follow; or with Direct Selection: the object's points,
                 // its fill's line and its connection, as paths.
-                Ok(show @ ("stitch-panel" | "fill-angle" | "direct")) => {
+                Ok(show @ ("stitch-panel" | "satin-brushes" | "satin-corners" | "satin-options" | "fill-angle" | "direct")) => {
                     use crate::dock::PanelId;
                     for p in [
                         PanelId::Objects,

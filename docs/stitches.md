@@ -29,10 +29,11 @@ is open. The texture repeats on export. In SVG use `edgea=20_edgeb=0` for
 one textured edge.
 The underlay stays on its original path. Auto Split still controls long stitches.
 
-For a satin line with a sharp turn, choose **Corner** in the **Stitch**
-panel. **Auto** fans the stitches around the bend. **Hand sewn** extends
-the first column and starts the next against its side. **Mitred** joins
-the columns along a diagonal. **Capped** adds a separate cap over the turn.
+For a satin line or border, click **…** (Options) beside **Stitch** and
+choose **Corner** above **Edge**. **Auto** fans the stitches around the bend.
+**Hand sewn** extends the first column and starts the next against its
+side. **Mitred** joins the columns along a diagonal. **Capped** adds a
+separate cap over the turn.
 In SVG, use `corner=auto`, `corner=hand`, `corner=mitre` or `corner=cap`.
 
 Satins wider than 7 mm are **auto-split** (shorter, staggered stitches) and

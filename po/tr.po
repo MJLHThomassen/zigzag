@@ -6335,27 +6335,6 @@ msgid_plural "{n} lines"
 msgstr[0] "{n} çizgi"
 msgstr[1] "{n} çizgi"
 
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "Otomatik"
-
-#: src/studio/dock.rs
-msgid "Hand sewn"
-msgstr "El dikişi"
-
-#: src/studio/dock.rs
-msgctxt "corners"
-msgid "Mitred"
-msgstr "Gönyeli"
-
-#: src/studio/dock.rs
-msgid "Capped"
-msgstr "Kapaklı"
-
-#: src/studio/dock.rs
-msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
-msgstr "Saten keskin bir köşeyi nasıl döner. Otomatik: ilmekler köşenin etrafında yelpaze gibi açılır. El dikişi: bir sütun köşeyi geçer, sonraki ona dayanarak başlar. Gönyeli: sütunlar bir köşegende buluşur. Kapaklı: köşeyi bir kapak örter."
-
 #: src/studio/dock.rs src/studio/lettering.rs src/studio/taskbar.rs
 msgid "Thread color"
 msgstr "İplik rengi"
@@ -6451,6 +6430,10 @@ msgstr "Ortadan başlar ve dışa doğru sarılır"
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "İlk sıranın başladığı köşe (sıralar açıyla döndürülmüş hâliyle)"
+
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "Otomatik"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -6811,6 +6794,11 @@ msgstr "Bu metin artık sunulmayan örtüşen darbelere ayarlı: sütunlara gör
 
 #: src/studio/dock.rs
 msgctxt "corners"
+msgid "Mitred"
+msgstr "Gönyeli"
+
+#: src/studio/dock.rs
+msgctxt "corners"
 msgid "Cut"
 msgstr "Kesik"
 
@@ -6841,6 +6829,18 @@ msgstr "S dikişi"
 #: src/studio/dock.rs
 msgid "Zig-zag"
 msgstr "Zikzak"
+
+#: src/studio/dock.rs
+msgid "Hand sewn"
+msgstr "El dikişi"
+
+#: src/studio/dock.rs
+msgid "Capped"
+msgstr "Kapaklı"
+
+#: src/studio/dock.rs
+msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
+msgstr "Saten keskin bir köşeyi nasıl döner. Otomatik: ilmekler köşenin etrafında yelpaze gibi açılır. El dikişi: bir sütun köşeyi geçer, sonraki ona dayanarak başlar. Gönyeli: sütunlar bir köşegende buluşur. Kapaklı: köşeyi bir kapak örter."
 
 #: src/studio/dock.rs
 msgid "Curves"

@@ -6255,27 +6255,6 @@ msgid "{n} line"
 msgid_plural "{n} lines"
 msgstr[0] "{n} đường"
 
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "Tự động"
-
-#: src/studio/dock.rs
-msgid "Hand sewn"
-msgstr "Kiểu tay"
-
-#: src/studio/dock.rs
-msgctxt "corners"
-msgid "Mitred"
-msgstr "Vát"
-
-#: src/studio/dock.rs
-msgid "Capped"
-msgstr "Có nắp"
-
-#: src/studio/dock.rs
-msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
-msgstr "Cách satin đi qua một góc nhọn. Tự động: các mũi xòe quanh góc. Kiểu tay: một cột chạy quá góc và cột sau bắt đầu sát nó. Vát: các cột gặp nhau trên đường chéo. Có nắp: một nắp phủ lên góc."
-
 #: src/studio/dock.rs src/studio/lettering.rs src/studio/taskbar.rs
 msgid "Thread color"
 msgstr "Màu chỉ"
@@ -6371,6 +6350,10 @@ msgstr "Bắt đầu từ giữa và cuộn ra ngoài"
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "Góc mà hàng đầu tiên bắt đầu, sau khi xoay các hàng theo góc"
+
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "Tự động"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -6728,6 +6711,11 @@ msgstr "Chữ này đặt kiểu nét chồng nhau, kiểu không còn được 
 
 #: src/studio/dock.rs
 msgctxt "corners"
+msgid "Mitred"
+msgstr "Vát"
+
+#: src/studio/dock.rs
+msgctxt "corners"
 msgid "Cut"
 msgstr "Cắt"
 
@@ -6758,6 +6746,18 @@ msgstr "Mũi S"
 #: src/studio/dock.rs
 msgid "Zig-zag"
 msgstr "Zích zắc"
+
+#: src/studio/dock.rs
+msgid "Hand sewn"
+msgstr "Kiểu tay"
+
+#: src/studio/dock.rs
+msgid "Capped"
+msgstr "Có nắp"
+
+#: src/studio/dock.rs
+msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
+msgstr "Cách satin đi qua một góc nhọn. Tự động: các mũi xòe quanh góc. Kiểu tay: một cột chạy quá góc và cột sau bắt đầu sát nó. Vát: các cột gặp nhau trên đường chéo. Có nắp: một nắp phủ lên góc."
 
 #: src/studio/dock.rs
 msgid "Curves"

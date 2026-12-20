@@ -6621,10 +6621,13 @@ impl Studio {
         });
         let drawing = directs && self.ws.active_satin_guide_tool(&self.ed, i) == Some(false);
         let mut direction = None;
-        let mut edges = SatinEdgeControls::default();
+        let mut satin = SatinControls {
+            on_line: on_its_line && !mixed.has(Setting::Border),
+            ..Default::default()
+        };
         if current == Kind::Satin && (mixed.has(Setting::EdgeA) || mixed.has(Setting::EdgeB)) {
             let first = self.ed.doc.shapes[i].params.satin_edges() != [0.; 2];
-            edges.mixed = subjects[1..].iter().any(|&j| {
+            satin.mixed_edges = subjects[1..].iter().any(|&j| {
                 (self.ed.doc.shapes[j].params.satin_edges() != [0.; 2]) != first
             });
         }
@@ -6642,11 +6645,13 @@ impl Studio {
         let satin_id = ui.make_persistent_id(("satin-details", &of));
         if self.capture.is_some() && let Ok(show) = std::env::var("ZIGZAG_CAPTURE_SHOW")
         {
-            edges.show_styles = show == "stitch-styles";
-            if matches!(show.as_str(), "stitch-details" | "satin-edges" | "satin-edge-a" | "satin-edge-b") {
+            satin.show_brushes = show == "satin-brushes";
+            satin.show_styles = show == "stitch-styles";
+            satin.show_corners = show == "satin-corners";
+            if matches!(show.as_str(), "stitch-details" | "satin-options" | "satin-corners" | "satin-edges" | "satin-edge-a" | "satin-edge-b") {
                 ui.data_mut(|d| d.insert_temp(satin_id.with("stitch"), true));
             }
-            edges.preview = match show.as_str() {
+            satin.preview = match show.as_str() {
                 "satin-edge-a" => Some(Setting::EdgeA),
                 "satin-edge-b" => Some(Setting::EdgeB),
                 _ => None,
@@ -6888,15 +6893,19 @@ impl Studio {
                 }
                 // (Always there for a satin on its line: it's how a line
                 // gets a calligraphy pen's thick and thin.)
-                if on_its_line && !mixed.has(Setting::Border) && fm.basic() {
+                if satin.on_line && fm.basic() {
                     fm.row(trc("tool", "Brush"), |ui, lid| {
                         use zigzag::editor::tools::brush::brush_name;
                         use zigzag::stitch::satin::SatinBrush;
                         let many = mixed.has(Setting::Brush);
                         let nib = pr.satin_brush.unwrap_or_default();
                         let label = if many { theme::MIXED } else { brush_name(nib) };
-                        let menu = egui::ComboBox::from_id_salt("satin-brush").selected_text(label);
-                        stitch_menu(ui, lid, menu, label, |ui| {
+                        let menu = egui::ComboBox::from_id_salt("satin-brush");
+                        let compact = theme::length_slider_width(ui) < 100.;
+                        let icon = egui::Atom::paint([16., 16.], move |ui, args| {
+                            crate::flyout::RowIcon::Brush(nib).paint(ui.painter(), args.rect, args.fallback_text_color);
+                        });
+                        let items = |ui: &mut egui::Ui| {
                             ui.spacing_mut().item_spacing.y = 0.;
                             for brush in SatinBrush::ALL {
                                 let icon = crate::flyout::RowIcon::Brush(brush);
@@ -6920,7 +6929,23 @@ impl Studio {
                                     ui.close();
                                 }
                             }
-                        });
+                        };
+                        let shown = if compact {
+                            // Fit the nib and arrow. Keep the name for hover and assistive tools.
+                            ui.spacing_mut().button_padding.x = 5.;
+                            ui.spacing_mut().icon_width = 10.;
+                            let menu = if many { menu.selected_text(label) } else { menu.selected_text(icon) };
+                            let shown = menu.width(40.).show_ui(ui, items);
+                            theme::name_menu(shown.response.clone(), trc("tool", "Brush"), label);
+                            shown
+                        } else {
+                            ui.spacing_mut().button_padding.x = 6.;
+                            let menu = if many { menu.selected_text(label) } else { menu.selected_text((icon, label)) };
+                            stitch_menu(ui, lid, menu, label, items)
+                        };
+                        if satin.show_brushes {
+                            egui::Popup::open_id(ui.ctx(), egui::Popup::default_response_id(&shown.response));
+                        }
                     });
                     // A flat or an oval brush has an edge to hold: a
                     // calligraphy pen's angle.
@@ -6945,38 +6970,8 @@ impl Studio {
                             pr.set_satin_brush_angle(angle);
                         }
                     }
-                    // How it turns the sharp corners of its line (Pulse's
-                    // corner styles).
-                    fm.row(tr("Corner"), |ui, lid| {
-                        use zigzag::stitch::satin::SatinCorner;
-                        let many = mixed.has(Setting::CornerStyle);
-                        let now = pr.satin_corner.unwrap_or_default();
-                        let name = |c: SatinCorner| match c {
-                            SatinCorner::Auto => tr("Auto"),
-                            SatinCorner::HandSewn => tr("Hand sewn"),
-                            SatinCorner::Mitered => trc("corners", "Mitred"),
-                            SatinCorner::Capped => tr("Capped"),
-                        };
-                        let label = if many { theme::MIXED } else { name(now) };
-                        egui::ComboBox::from_id_salt("satin-corner")
-                            .selected_text(theme::value_text(ui, label))
-                            .width(ui.available_width().min(ui.spacing().combo_width))
-                            .truncate()
-                            .show_ui(ui, |ui| {
-                                for c in SatinCorner::ALL {
-                                    if ui.selectable_label(!many && now == c, name(c)).clicked() {
-                                        pr.satin_corner = (c != SatinCorner::Auto).then_some(c);
-                                        mixed.set(Setting::CornerStyle, true);
-                                        ui.close();
-                                    }
-                                }
-                            })
-                            .response
-                            .labelled_by(lid)
-                            .on_hover_text(tr("How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."));
-                    });
                 }
-                satin_stitch_rows(fm, pr, &mixed, satin_id.with("stitch"), &mut edges);
+                satin_stitch_rows(fm, pr, &mixed, satin_id.with("stitch"), &mut satin);
                 if fm.advanced(pr.colors.is_some() || mixed.has(Setting::Colors)) {
                     fm.row(tr("Threads"), |ui, _| {
                     // Multicolor satin: the threads across the column (up
@@ -7577,7 +7572,7 @@ impl Studio {
             theme::advanced_form(ui, "stitch-form", &mut rows);
         }
         if count == 1 {
-            self.dock_ui.satin_edge = edges.preview;
+            self.dock_ui.satin_edge = satin.preview;
         }
         if let Some(open) = coverage {
             self.set_coverage(&subjects, open);
@@ -7603,7 +7598,7 @@ impl Studio {
                 );
             }
         }
-        if let Some(random) = edges.chosen {
+        if let Some(random) = satin.chosen_edge {
             // Change the mode as one edit, keeping each object's own amounts.
             for &j in &subjects {
                 let shape = &mut self.ed.doc.shapes[j];
@@ -9825,11 +9820,71 @@ mod tests {
             let menu = |name| h.get_by_role_and_label(Role::ComboBox, name).rect();
             let brush = menu("Brush");
             let stitch = menu("Stitch");
-            assert_eq!(brush.x_range(), stitch.x_range(), "compact={compact}");
+            use egui_kittest::kittest::NodeT;
+            let selected = h.get_by_role_and_label(Role::ComboBox, "Brush");
+            assert_eq!(selected.accesskit_node().value().as_deref(), Some("Round"));
+            assert_eq!(brush.left(), stitch.left(), "compact={compact}");
+            if compact {
+                assert!(brush.width() <= 41. && brush.right() < stitch.right(), "{brush:?}");
+            } else {
+                assert_eq!(brush.right(), stitch.right());
+            }
             assert_eq!(menu("Underlay").x_range(), stitch.x_range(), "compact={compact}");
             assert!(stitch.right() < satin_arrow(&h, "Stitch").left());
             let density = h.get_by_role_and_label(Role::Slider, "Density").rect();
             assert_eq!(stitch.x_range(), density.x_range(), "compact={compact}");
+        }
+    }
+
+    #[test]
+    fn satin_corner_options_show_the_choice_and_apply_to_mixed_lines() {
+        use egui::accesskit::Role;
+        use egui_kittest::kittest::NodeT;
+        use zigzag::stitch::satin::SatinCorner;
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="40mm" viewBox="0 0 60 40">
+            <path id="a_satin_w=4" fill="none" stroke="#198874" stroke-width="4" d="M5 5V30H25"/>
+            <path id="b_satin_w=4_corner=mitre" fill="none" stroke="#198874" stroke-width="4" d="M35 5V30H55"/>
+        </svg>"##;
+        for compact in [false, true] {
+            let doc = zigzag::document::Document::from_svg(svg, "corners", None).unwrap();
+            let mut h = compact_harness(PanelId::Stitch, doc);
+            h.state_mut().prefs.compact = compact;
+            h.state_mut().prefs.set_fold("more-stitch", true);
+            h.state_mut().dock.heights[PanelId::Stitch.index()] = Some(800.);
+            h.state_mut().set_selection(&[0, 1]);
+            h.run_steps(10);
+            assert!(h.query_by_role_and_label(Role::ComboBox, "Corner").is_none());
+            toggle_satin_details(&mut h, "Stitch");
+            let menu = h.get_by_role_and_label(Role::ComboBox, "Corner");
+            assert_eq!(menu.accesskit_node().value().as_deref(), Some(theme::MIXED));
+            let edge = if compact {
+                h.get_by_role_and_label(Role::ComboBox, "Edge")
+            } else {
+                h.get_by_role_and_label(Role::Tab, "Straight")
+            };
+            assert!(menu.rect().bottom() < edge.rect().top());
+            let corners = |h: &Harness<'_, Studio>| [0, 1].map(|i| h.state().ed.doc.shapes[i].params.satin_corner);
+            let before = corners(&h);
+            assert_eq!(before, [None, Some(SatinCorner::Mitered)]);
+            for (label, expected) in [
+                ("Hand sewn", Some(SatinCorner::HandSewn)),
+                ("Mitred", Some(SatinCorner::Mitered)),
+                ("Capped", Some(SatinCorner::Capped)),
+                ("Auto", None),
+            ] {
+                h.get_by_role_and_label(Role::ComboBox, "Corner").click();
+                h.run_steps(4);
+                h.get_by_label(label).click();
+                h.run_steps(6);
+                assert_eq!(corners(&h), [expected; 2]);
+                let menu = h.get_by_role_and_label(Role::ComboBox, "Corner");
+                assert_eq!(menu.accesskit_node().value().as_deref(), Some(label));
+            }
+            for _ in 0..4 {
+                h.state_mut().run_action(crate::commands::Action::Undo);
+                h.run_steps(4);
+            }
+            assert_eq!(corners(&h), before);
         }
     }
 
@@ -16922,21 +16977,27 @@ fn stitch_menu<R>(
 }
 
 #[derive(Default)]
-struct SatinEdgeControls {
+struct SatinControls {
+    on_line: bool,
     // Different nonzero amounts still share the Random mode.
-    mixed: bool,
-    chosen: Option<bool>,
+    mixed_edges: bool,
+    chosen_edge: Option<bool>,
     preview: Option<Setting>,
+    show_brushes: bool,
     show_styles: bool,
+    show_corners: bool,
 }
 
-fn satin_stitch_rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, id: egui::Id, edges: &mut SatinEdgeControls) {
+fn satin_stitch_rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, id: egui::Id, satin: &mut SatinControls) {
     let changed = pr.short_stitches_on() != defaults::SHORT_STITCHES
         || pr.satin_even() != defaults::SATIN_EVEN
         || pr.satin_lean() != 0.0
         || pr.satin_split() != Some(defaults::SATIN_SPLIT)
         || pr.satin_split_random() != 0.0
         || pr.satin_edges() != [0.; 2]
+        || (satin.on_line
+            && (pr.satin_corner.is_some_and(|c| c != zigzag::stitch::satin::SatinCorner::Auto)
+                || mixed.has(Setting::CornerStyle)))
         || [
             Setting::ShortStitches,
             Setting::Even,
@@ -16974,26 +17035,72 @@ fn satin_stitch_rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, id: egui::Id
                 }
             }
         });
-        if edges.show_styles {
+        if satin.show_styles {
             egui::Popup::open_id(ui.ctx(), egui::Popup::default_response_id(&shown.response));
         }
     });
     // In a short dock the Edge selector can land just below the fold.
     // Reveal newly opened rows once, leaving subsequent scrolling alone.
-    let amounts = open && !edges.mixed && pr.satin_edges() != [0.; 2];
+    let amounts = open && !satin.mixed_edges && pr.satin_edges() != [0.; 2];
     let depth = u8::from(open) + u8::from(amounts);
     let previous = fm.ui.data_mut(|d| {
         std::mem::replace(d.get_temp_mut_or_default(id.with("depth")), depth)
     });
     if open {
-        fm.details(id, |fm| satin_stitch_controls(fm, pr, mixed, edges));
+        fm.details(id, |fm| satin_stitch_controls(fm, pr, mixed, satin));
         if depth > previous && fm.ui.cursor().top() > fm.ui.clip_rect().bottom() {
             fm.ui.scroll_to_cursor(None);
         }
     }
 }
 
-fn satin_stitch_controls(fm: &mut Form, pr: &mut Params, mixed: &Mixed, edges: &mut SatinEdgeControls) {
+fn satin_corner_row(fm: &mut Form, pr: &mut Params, mixed: &Mixed, show_menu: bool) {
+    use zigzag::stitch::satin::SatinCorner;
+    fm.row(tr("Corner"), |ui, lid| {
+        let many = mixed.has(Setting::CornerStyle);
+        let now = pr.satin_corner.unwrap_or_default();
+        let choice = |c, side| {
+            let name = match c {
+                SatinCorner::Auto => tr("Auto"),
+                SatinCorner::HandSewn => tr("Hand sewn"),
+                SatinCorner::Mitered => trc("corners", "Mitred"),
+                SatinCorner::Capped => tr("Capped"),
+            };
+            (satin_corner_icon(c, side), name)
+        };
+        let narrow = theme::narrow(ui);
+        if narrow {
+            ui.spacing_mut().button_padding.x = 3.;
+            ui.spacing_mut().icon_width = 10.;
+        }
+        ui.spacing_mut().icon_spacing = if narrow { 6. } else { 8. };
+        let menu = egui::ComboBox::from_id_salt("satin-corner");
+        let menu = if many {
+            menu.selected_text(theme::MIXED)
+        } else {
+            let (icon, name) = choice(now, 14.);
+            let text = egui::RichText::new(name);
+            menu.selected_text((icon, if narrow { text.size(11.) } else { text }))
+        };
+        let shown = menu.width(ui.available_width()).truncate().show_ui(ui, |ui| {
+            ui.spacing_mut().icon_spacing = 8.;
+            ui.spacing_mut().interact_size.y = 26.;
+            for c in SatinCorner::ALL {
+                if ui.selectable_label(!many && c == now, choice(c, 16.)).clicked() {
+                    pr.satin_corner = (c != SatinCorner::Auto).then_some(c);
+                    mixed.set(Setting::CornerStyle, true);
+                    ui.close();
+                }
+            }
+        });
+        if show_menu {
+            egui::Popup::open_id(ui.ctx(), egui::Popup::default_response_id(&shown.response));
+        }
+        shown.response.labelled_by(lid).on_hover_text(tr("How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."));
+    });
+}
+
+fn satin_stitch_controls(fm: &mut Form, pr: &mut Params, mixed: &Mixed, satin: &mut SatinControls) {
     fm.row(tr("Curves"), |ui, _| {
         let mut short = pr.short_stitches_on();
         let many = mixed.has(Setting::ShortStitches);
@@ -17069,6 +17176,9 @@ fn satin_stitch_controls(fm: &mut Form, pr: &mut Params, mixed: &Mixed, edges: &
         set_row(fm, mixed, Setting::SplitRandom, vary_split, &mut pr.split_random, 0.0,
             0.0..=100.0, "%", 1.0, tr("Vary where long stitches are split"));
     }
+    if satin.on_line {
+        satin_corner_row(fm, pr, mixed, satin.show_corners);
+    }
     // Edge texture applies even when no stitches are split.
     // Keep the last slider under the pointer when it reaches zero.
     let held = fm.ui.make_persistent_id("satin-edge-held");
@@ -17076,12 +17186,12 @@ fn satin_stitch_controls(fm: &mut Form, pr: &mut Params, mixed: &Mixed, edges: &
     let mut random = editing || pr.satin_edges() != [0.; 2];
     fm.row(tr("Edge"), |ui, _| {
         if theme::segmented_of(ui, "satin-edge", &mut random,
-            &[(false, tr("Straight")), (true, tr("Random"))], edges.mixed)
+            &[(false, tr("Straight")), (true, tr("Random"))], satin.mixed_edges)
         {
-            edges.chosen = Some(random);
+            satin.chosen_edge = Some(random);
         }
     });
-    if !random || edges.mixed || edges.chosen.is_some() {
+    if !random || satin.mixed_edges || satin.chosen_edge.is_some() {
         return;
     }
     let tip = tr("Random variation as a percentage of satin width, up to 2 mm.");
@@ -17091,7 +17201,7 @@ fn satin_stitch_controls(fm: &mut Form, pr: &mut Params, mixed: &Mixed, edges: &
     ] {
         fm.fit_narrow_label(label);
         if set_row(fm, mixed, setting, label, value, 0., 0.0..=40., "%", 1., tip) {
-            edges.preview = Some(setting);
+            satin.preview = Some(setting);
         }
     }
     if pr.satin_edges() == [0.; 2] && fm.ui.ctx().egui_is_using_pointer() {

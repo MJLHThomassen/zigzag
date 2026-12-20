@@ -6332,27 +6332,6 @@ msgid_plural "{n} lines"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Hand sewn"
-msgstr ""
-
-#: src/studio/dock.rs
-msgctxt "corners"
-msgid "Mitred"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Capped"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
-msgstr ""
-
 #: src/studio/dock.rs src/studio/lettering.rs src/studio/taskbar.rs
 msgid "Thread color"
 msgstr ""
@@ -6447,6 +6426,10 @@ msgstr ""
 
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
+msgstr ""
+
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -6808,6 +6791,11 @@ msgstr ""
 
 #: src/studio/dock.rs
 msgctxt "corners"
+msgid "Mitred"
+msgstr ""
+
+#: src/studio/dock.rs
+msgctxt "corners"
 msgid "Cut"
 msgstr ""
 
@@ -6837,6 +6825,18 @@ msgstr ""
 
 #: src/studio/dock.rs
 msgid "Zig-zag"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Hand sewn"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Capped"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
 msgstr ""
 
 #: src/studio/dock.rs

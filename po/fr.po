@@ -6335,27 +6335,6 @@ msgid_plural "{n} lines"
 msgstr[0] "{n} ligne"
 msgstr[1] "{n} lignes"
 
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "Auto"
-
-#: src/studio/dock.rs
-msgid "Hand sewn"
-msgstr "À la main"
-
-#: src/studio/dock.rs
-msgctxt "corners"
-msgid "Mitred"
-msgstr "Onglet"
-
-#: src/studio/dock.rs
-msgid "Capped"
-msgstr "Coiffé"
-
-#: src/studio/dock.rs
-msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
-msgstr "Comment le satin tourne dans un angle vif. Auto : les points se déploient en éventail autour. À la main : une colonne continue au-delà et la suivante commence contre elle. Onglet : les colonnes se rejoignent en diagonale. Coiffé : un capuchon couvre l'angle."
-
 #: src/studio/dock.rs src/studio/lettering.rs src/studio/taskbar.rs
 msgid "Thread color"
 msgstr "Couleur du fil"
@@ -6451,6 +6430,10 @@ msgstr "Commence au centre et s’enroule vers l’extérieur"
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "Le coin où commence la première rangée, selon l’angle des rangées"
+
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "Auto"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -6811,6 +6794,11 @@ msgstr "Ce texte est réglé sur des traits superposés, qui ne sont plus propos
 
 #: src/studio/dock.rs
 msgctxt "corners"
+msgid "Mitred"
+msgstr "Onglet"
+
+#: src/studio/dock.rs
+msgctxt "corners"
 msgid "Cut"
 msgstr "Coupé"
 
@@ -6841,6 +6829,18 @@ msgstr "Point S"
 #: src/studio/dock.rs
 msgid "Zig-zag"
 msgstr "Zigzag"
+
+#: src/studio/dock.rs
+msgid "Hand sewn"
+msgstr "À la main"
+
+#: src/studio/dock.rs
+msgid "Capped"
+msgstr "Coiffé"
+
+#: src/studio/dock.rs
+msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
+msgstr "Comment le satin tourne dans un angle vif. Auto : les points se déploient en éventail autour. À la main : une colonne continue au-delà et la suivante commence contre elle. Onglet : les colonnes se rejoignent en diagonale. Coiffé : un capuchon couvre l'angle."
 
 #: src/studio/dock.rs
 msgid "Curves"

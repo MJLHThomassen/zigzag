@@ -296,6 +296,52 @@ fn kind_stroke(p: &egui::Painter, c: Color32) -> Stroke {
     zigzag::editor::icon::kind_stroke(p.pixels_per_point(), c)
 }
 
+/// The same two satin columns in every swatch. Only the stitches at
+/// the bend change. Use the control's ink for hover, selection and themes.
+pub fn satin_corner_icon(corner: zigzag::stitch::satin::SatinCorner, side: f32) -> egui::Atom<'static> {
+    use zigzag::stitch::satin::SatinCorner;
+    egui::Atom::paint([side, side], move |ui, args| {
+        let p = ui.painter();
+        let stroke = kind_stroke(p, args.fallback_text_color);
+        // Align the bend to the optical center of the adjacent label.
+        let origin = args.rect.min + Vec2::new(0., 1.);
+        let at = |x, y| origin + Vec2::new(x, y) * (side / 18.);
+        let line = |x, y, u, v| p.line_segment([at(x, y), at(u, v)], stroke);
+
+        for t in [1., 4., 7.] {
+            line(1., t, 8., t);
+            line(18. - t, 10., 18. - t, 17.);
+        }
+        match corner {
+            SatinCorner::Auto => {
+                // Fan from the inside of the bend.
+                for i in 1..=3 {
+                    let (sin, cos) = (i as f32 * std::f32::consts::FRAC_PI_8).sin_cos();
+                    line(11. - 3. * cos, 7. + 3. * sin, 11. - 10. * cos, 7. + 10. * sin);
+                }
+            }
+            SatinCorner::HandSewn => {
+                for y in [10., 13., 16.] {
+                    line(1., y, 8., y);
+                }
+            }
+            SatinCorner::Mitered => {
+                // Shorten both runs up to their diagonal seam.
+                line(1., 10., 5., 10.);
+                line(8., 13., 8., 17.);
+                line(1., 13., 2., 13.);
+                line(5., 16., 5., 17.);
+                line(1., 17., 8., 10.);
+            }
+            SatinCorner::Capped => {
+                line(1., 10., 8., 17.);
+                line(1., 14., 4., 17.);
+                line(5., 10., 8., 13.);
+            }
+        }
+    })
+}
+
 /// A reference image's icon, where a layer has its stitch type's (and
 /// drawn with the same line, as wide): a picture between the corner marks
 /// artwork's lined up by. It's there to trace, not sewn.

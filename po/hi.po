@@ -6335,27 +6335,6 @@ msgid_plural "{n} lines"
 msgstr[0] "{n} लाइन"
 msgstr[1] "{n} लाइनें"
 
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "ऑटो"
-
-#: src/studio/dock.rs
-msgid "Hand sewn"
-msgstr "हाथ से सिला"
-
-#: src/studio/dock.rs
-msgctxt "corners"
-msgid "Mitred"
-msgstr "माइटर"
-
-#: src/studio/dock.rs
-msgid "Capped"
-msgstr "टोपीदार"
-
-#: src/studio/dock.rs
-msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
-msgstr "साटन किसी तीखे कोने पर कैसे मुड़ता है। ऑटो: टाँके कोने के चारों ओर पंखे की तरह फैलते हैं। हाथ से सिला: एक कॉलम कोने से आगे जाता है और अगला उससे सटकर शुरू होता है। माइटर: कॉलम एक तिरछी रेखा पर मिलते हैं। टोपीदार: एक टोपी कोने को ढकती है।"
-
 #: src/studio/dock.rs src/studio/lettering.rs src/studio/taskbar.rs
 msgid "Thread color"
 msgstr "धागे का रंग"
@@ -6451,6 +6430,10 @@ msgstr "बीच से शुरू होकर बाहर की ओर �
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "वह कोना जहाँ पहली पंक्ति शुरू होती है, कोण के अनुसार पंक्तियाँ घुमाने के बाद"
+
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "ऑटो"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -6811,6 +6794,11 @@ msgstr "यह टेक्स्ट ओवरलैप होते स्ट�
 
 #: src/studio/dock.rs
 msgctxt "corners"
+msgid "Mitred"
+msgstr "माइटर"
+
+#: src/studio/dock.rs
+msgctxt "corners"
 msgid "Cut"
 msgstr "कट"
 
@@ -6841,6 +6829,18 @@ msgstr "S-स्टिच"
 #: src/studio/dock.rs
 msgid "Zig-zag"
 msgstr "ज़िग-ज़ैग"
+
+#: src/studio/dock.rs
+msgid "Hand sewn"
+msgstr "हाथ से सिला"
+
+#: src/studio/dock.rs
+msgid "Capped"
+msgstr "टोपीदार"
+
+#: src/studio/dock.rs
+msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
+msgstr "साटन किसी तीखे कोने पर कैसे मुड़ता है। ऑटो: टाँके कोने के चारों ओर पंखे की तरह फैलते हैं। हाथ से सिला: एक कॉलम कोने से आगे जाता है और अगला उससे सटकर शुरू होता है। माइटर: कॉलम एक तिरछी रेखा पर मिलते हैं। टोपीदार: एक टोपी कोने को ढकती है।"
 
 #: src/studio/dock.rs
 msgid "Curves"

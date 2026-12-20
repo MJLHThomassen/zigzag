@@ -6335,27 +6335,6 @@ msgid_plural "{n} lines"
 msgstr[0] "{n}টি লাইন"
 msgstr[1] "{n}টি লাইন"
 
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "অটো"
-
-#: src/studio/dock.rs
-msgid "Hand sewn"
-msgstr "হাতে সেলাই"
-
-#: src/studio/dock.rs
-msgctxt "corners"
-msgid "Mitred"
-msgstr "মাইটার"
-
-#: src/studio/dock.rs
-msgid "Capped"
-msgstr "ঢাকনাযুক্ত"
-
-#: src/studio/dock.rs
-msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
-msgstr "স্যাটিন একটি তীক্ষ্ণ কোণে কীভাবে ঘোরে। অটো: ফোঁড়গুলি কোণের চারপাশে পাখার মতো ছড়ায়। হাতে সেলাই: একটি কলাম কোণ পেরিয়ে চলে, পরেরটি তার গায়ে শুরু হয়। মাইটার: কলামগুলি একটি কর্ণরেখায় মেলে। ঢাকনাযুক্ত: একটি ঢাকনা কোণটি ঢেকে দেয়।"
-
 #: src/studio/dock.rs src/studio/lettering.rs src/studio/taskbar.rs
 msgid "Thread color"
 msgstr "সুতার রং"
@@ -6451,6 +6430,10 @@ msgstr "মাঝখান থেকে শুরু করে বাইরে�
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "যে কোণে প্রথম সারি শুরু হয়, কোণ অনুযায়ী সারি ঘোরানোর পরে"
+
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "অটো"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -6811,6 +6794,11 @@ msgstr "এই টেক্সটে ওভারল্যাপ স্ট্র
 
 #: src/studio/dock.rs
 msgctxt "corners"
+msgid "Mitred"
+msgstr "মাইটার"
+
+#: src/studio/dock.rs
+msgctxt "corners"
 msgid "Cut"
 msgstr "কাট"
 
@@ -6841,6 +6829,18 @@ msgstr "S-স্টিচ"
 #: src/studio/dock.rs
 msgid "Zig-zag"
 msgstr "জিগজ্যাগ"
+
+#: src/studio/dock.rs
+msgid "Hand sewn"
+msgstr "হাতে সেলাই"
+
+#: src/studio/dock.rs
+msgid "Capped"
+msgstr "ঢাকনাযুক্ত"
+
+#: src/studio/dock.rs
+msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
+msgstr "স্যাটিন একটি তীক্ষ্ণ কোণে কীভাবে ঘোরে। অটো: ফোঁড়গুলি কোণের চারপাশে পাখার মতো ছড়ায়। হাতে সেলাই: একটি কলাম কোণ পেরিয়ে চলে, পরেরটি তার গায়ে শুরু হয়। মাইটার: কলামগুলি একটি কর্ণরেখায় মেলে। ঢাকনাযুক্ত: একটি ঢাকনা কোণটি ঢেকে দেয়।"
 
 #: src/studio/dock.rs
 msgid "Curves"
