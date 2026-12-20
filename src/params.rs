@@ -23,6 +23,7 @@
 //!   nibturn=A  how far a flat or an oval brush is turned from the way it's held
 //!              (flat: its edge at 45 degrees, oval: lying flat), degrees: with its
 //!              line as that's turned, or by the Angle it's given
+//!   corner=C   how a satin line turns sharp corners: auto, hand, mitre or cap
 //!   border     satin on a filled shape follows its outline instead of filling it
 //!              (couching: border=0 fills the shape with rows of yarn)
 //!   spiral     contour fill as one spiral from the center (Ink/Stitch's circular fill)
@@ -378,6 +379,10 @@ pub struct Params {
     /// degrees: with its line, so turning a stroke doesn't change its widths,
     /// and by the angle it's given (see [`Params::satin_brush_angle`]).
     pub satin_brush_turn: Option<f64>,
+    /// How a satin line or border turns its line's sharp corners (see
+    /// [`crate::stitch::satin::SatinCorner`]). Unset: Auto, fanned round.
+    /// `corner=mitre` in an id.
+    pub satin_corner: Option<crate::stitch::satin::SatinCorner>,
     pub repeats: Option<u32>,
     pub width: Option<f64>,
     pub border: Option<bool>,
@@ -776,6 +781,7 @@ impl Params {
             satin_position,
             satin_brush,
             satin_brush_turn,
+            satin_corner,
             repeats,
             width,
             border,
@@ -841,6 +847,7 @@ impl Params {
         hopt_f64(*satin_position, h);
         satin_brush.hash(h);
         hopt_f64(*satin_brush_turn, h);
+        satin_corner.hash(h);
         repeats.hash(h);
         hopt_f64(*width, h);
         border.hash(h);
@@ -1236,6 +1243,7 @@ impl Params {
             satin_position: child.satin_position.or(self.satin_position),
             satin_brush: child.satin_brush.or(self.satin_brush),
             satin_brush_turn: child.satin_brush_turn.or(self.satin_brush_turn),
+            satin_corner: child.satin_corner.or(self.satin_corner),
             repeats: child.repeats.or(self.repeats),
             width: child.width.or(self.width),
             border: child.border.or(self.border),
@@ -1418,6 +1426,7 @@ impl Params {
             "keep" => self.keep = flag.filter(|&on| on),
             "spiral" => self.spiral = flag,
             "nib" => self.satin_brush = crate::stitch::satin::SatinBrush::parse(v),
+            "corner" => self.satin_corner = crate::stitch::satin::SatinCorner::parse(v),
             "nibturn" => self.satin_brush_turn = num.filter(|v| v.is_finite()).map(|v| v % 180.0),
             "seq" => self.sequence = crate::stitch::couching::Sequence::parse(v),
             "from" => self.from = crate::stitch::couching::Start::parse(v),
@@ -1623,6 +1632,9 @@ impl Params {
         }
         if let Some(turn) = self.satin_brush_turn {
             t.push(format!("nibturn={}", fmt_num(turn)));
+        }
+        if let Some(corner) = self.satin_corner {
+            t.push(format!("corner={}", corner.name()));
         }
         if let Some(st) = self.style {
             t.push(format!("style={}", st.name()));

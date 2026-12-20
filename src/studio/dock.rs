@@ -6734,6 +6734,36 @@ impl Studio {
                             pr.set_satin_brush_angle(angle);
                         }
                     }
+                    // How it turns the sharp corners of its line (Pulse's
+                    // corner styles).
+                    fm.row(trc("satin", "Corners"), |ui, lid| {
+                        use zigzag::stitch::satin::SatinCorner;
+                        let many = mixed.has(Setting::CornerStyle);
+                        let now = pr.satin_corner.unwrap_or_default();
+                        let name = |c: SatinCorner| match c {
+                            SatinCorner::Auto => trc("corners", "Auto"),
+                            SatinCorner::HandSewn => trc("corners", "Hand sewn"),
+                            SatinCorner::Mitered => trc("corners", "Mitered"),
+                            SatinCorner::Capped => trc("corners", "Capped"),
+                        };
+                        let label = if many { theme::MIXED } else { name(now) };
+                        egui::ComboBox::from_id_salt("satin-corner")
+                            .selected_text(theme::value_text(ui, label))
+                            .width(ui.available_width().min(ui.spacing().combo_width))
+                            .truncate()
+                            .show_ui(ui, |ui| {
+                                for c in SatinCorner::ALL {
+                                    if ui.selectable_label(!many && now == c, name(c)).clicked() {
+                                        pr.satin_corner = (c != SatinCorner::Auto).then_some(c);
+                                        mixed.set(Setting::CornerStyle, true);
+                                        ui.close();
+                                    }
+                                }
+                            })
+                            .response
+                            .labelled_by(lid)
+                            .on_hover_text(tr("How the satin turns a sharp corner of its line. Auto: one column all the way round, its stitches fanning round the inside. Hand sewn: the column runs on square past the corner and the next starts square against its side. Mitered: both columns end on the line from the inside of the corner to its point, their stitches meeting along it. Capped: both end square where they meet inside, and a cap with its point cut off covers the corner. A tapered brush always turns as Auto."));
+                    });
                 }
                 satin_stitch_rows(fm, pr, &mixed, satin_id.with("stitch"));
                 if fm.advanced(pr.colors.is_some() || mixed.has(Setting::Colors)) {

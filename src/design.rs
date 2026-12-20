@@ -1712,6 +1712,52 @@ fn covered_satin_link(shape: &Shape, a: P, b: P) -> bool {
     })
 }
 
+/// A satin line's columns (see [`satin::brush_rails`]), turned round its
+/// sharp corners as `corner` says (see [`satin::cornered_rails`]): one
+/// column, or none if the line has no length, unless it has corners to
+/// turn that way.
+fn cornered(
+    line: &[P],
+    closed: bool,
+    width: f64,
+    at: f64,
+    brush: satin::SatinBrush,
+    turn: f64,
+    corner: satin::SatinCorner,
+) -> Vec<Sewn> {
+    if let Some(columns) = satin::cornered_rails(line, closed, width, at, brush, turn, corner) {
+        return lapped_among(columns);
+    }
+    let r = satin::brush_rails(line, closed, width, at, brush, turn);
+    if r.a.len() > 1 { vec![(r, satin::NO_LAPS)] } else { Vec::new() }
+}
+
+/// Columns sewn as one satin, each lapped where it ends against the side
+/// of another (see [`laps`]).
+fn lapped_among(columns: Vec<Rails>) -> Vec<Sewn> {
+    let outlines: Vec<(Polyline, Bounds)> = columns
+        .iter()
+        .filter(|r| !r.closed)
+        .map(|r| {
+            let ring = r.outline().remove(0);
+            let mut b = Bounds::empty();
+            ring.iter().for_each(|&q| b.add(q));
+            (ring, b)
+        })
+        .collect();
+    let inside = |q: P| {
+        outlines.iter().any(|(ring, b)| {
+            q.x >= b.min.x
+                && q.x <= b.max.x
+                && q.y >= b.min.y
+                && q.y <= b.max.y
+                && crate::geom::point_inside(std::slice::from_ref(ring), FillRule::EvenOdd, q)
+        })
+    };
+    let laps = laps(&columns, &inside);
+    columns.into_iter().zip(laps).collect()
+}
+
 fn automatic_satin_rails(shape: &Shape) -> Vec<Result<Sewn, (Vec<Polyline>, String)>> {
     let alone = |r: Rails| Ok((r, satin::NO_LAPS));
     let p = &shape.params;
@@ -1733,31 +1779,7 @@ fn automatic_satin_rails(shape: &Shape) -> Vec<Result<Sewn, (Vec<Polyline>, Stri
                         satin::rails_from_subpaths(own, p.satin_rails())
                     })
                     .collect();
-                let outlines: Vec<(Polyline, Bounds)> = columns
-                    .iter()
-                    .filter(|r| !r.closed)
-                    .map(|r| {
-                        let ring = r.outline().remove(0);
-                        let mut b = Bounds::empty();
-                        ring.iter().for_each(|&q| b.add(q));
-                        (ring, b)
-                    })
-                    .collect();
-                let inside = |q: P| {
-                    outlines.iter().any(|(ring, b)| {
-                        q.x >= b.min.x
-                            && q.x <= b.max.x
-                            && q.y >= b.min.y
-                            && q.y <= b.max.y
-                            && crate::geom::point_inside(
-                                std::slice::from_ref(ring),
-                                FillRule::EvenOdd,
-                                q,
-                            )
-                    })
-                };
-                let laps = laps(&columns, &inside);
-                return columns.into_iter().zip(laps).map(Ok).collect();
+                return lapped_among(columns).into_iter().map(Ok).collect();
             }
             let w = p.width.map(mm).unwrap_or(*width);
             // (A shape's outline is sewn along each of its edges: a shape
@@ -1771,14 +1793,15 @@ fn automatic_satin_rails(shape: &Shape) -> Vec<Result<Sewn, (Vec<Polyline>, Stri
             // (A subpath without length, a dot drawn as `M p L p`, has no
             // column to sew.)
             let closed: Vec<&Polyline> = lines.iter().filter(|(_, c)| *c).map(|(l, _)| l).collect();
+            let brush = p.satin_brush.unwrap_or_default();
+            let corner = p.satin_corner.unwrap_or_default();
             lines
                 .iter()
-                .map(|(l, c)| {
+                .flat_map(|(l, c)| {
                     let at = if *c { ring_position(&closed, l, at) } else { at };
-                    satin::brush_rails(l, *c, w, at, p.satin_brush.unwrap_or_default(), turn)
+                    cornered(l, *c, w, at, brush, turn, corner)
                 })
-                .filter(|r| r.a.len() > 1)
-                .map(alone)
+                .map(Ok)
                 .collect()
         }
         Geometry::Fill { rings, rule } => {
@@ -1787,20 +1810,14 @@ fn automatic_satin_rails(shape: &Shape) -> Vec<Result<Sewn, (Vec<Polyline>, Stri
                 let w = p.width.map(mm).unwrap_or(mm(defaults::OUTLINE_SATIN_WIDTH));
                 let all: Vec<&Polyline> =
                     plain.iter().chain(tangles.iter().flat_map(|(_, whole)| whole)).collect();
+                let (brush, corner) =
+                    (p.satin_brush.unwrap_or_default(), p.satin_corner.unwrap_or_default());
                 return all
                     .iter()
-                    .map(|r| {
-                        satin::brush_rails(
-                            r,
-                            true,
-                            w,
-                            ring_position(&all, r, at),
-                            p.satin_brush.unwrap_or_default(),
-                            turn,
-                        )
+                    .flat_map(|r| {
+                        cornered(r, true, w, ring_position(&all, r, at), brush, turn, corner)
                     })
-                    .filter(|r| r.a.len() > 1)
-                    .map(alone)
+                    .map(Ok)
                     .collect();
             }
             // Each part as one column if it is one; else as the columns

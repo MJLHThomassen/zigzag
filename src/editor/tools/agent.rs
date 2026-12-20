@@ -670,6 +670,7 @@ pub fn with_more_props(mut tool: Value) -> Value {
         "underlay_spacing_mm": { "type": ["number", "null"], "description": "Distance in mm between fill underlay rows or satin zigzag peaks (0.5 to 5). Smaller means denser. Null restores the automatic spacing." },
         "underlay_inset_mm": { "type": ["number", "null"], "description": "How far inside the shape's edge the underlay runs, 0 to 3 mm (0: on the edge; null: the stock 0.4). Satin: the contour and zigzag underlay (the center walk is on the middle), held to a quarter of the column's width so the two sides never cross. Fill: the underlay rows and edge walk. A tighter inset keeps the underlay from showing through at the edge; a looser one, from pushing the edge out." },
         "satin_brush": { "type": ["string", "null"], "enum": ["round", "flat", "oval", "tapered", null], "description": "The brush a satin stroke or border is drawn with; width_mm is its widest. Round (the default; null puts it back): one width all along. Flat: a nib held at 45 degrees, as in calligraphy, wide one way and half as wide the other. Oval: the same, softer, widest on upright lines. Tapered: thin at both ends. The nib turns with the object. A satin between two rails, and the columns of a filled shape, aren't changed by it." },
+        "satin_corner": { "type": ["string", "null"], "enum": ["auto", "hand", "mitre", "cap", null], "description": "How a satin stroke or border turns the sharp corners of its line (45 to 150 degrees of turn), as Pulse names them. Auto (the default; null puts it back): one column all the way round, its stitches fanning round the inside. Hand (Hand Sewn Corner): the column into the corner runs on square to the far side of the next, which starts square against it. Mitre (Mitered Corner): both columns end on the line from the inside of the corner to its outside point, their stitches square and meeting along it. Cap (Capped Corner): both end square where they meet inside, and a cap of its own covers the corner, its point cut off. A tapered brush always turns as Auto does." },
         "satin_brush_angle": { "type": ["number", "null"], "description": "The angle a flat or an oval satin_brush's edge is held at, degrees, like a calligraphy pen: 0 lying flat, 90 upright, anticlockwise as it's seen (45 leans like a slash). Lines across the edge sew at width_mm, lines along it thin. null: the brush's own (flat 45, oval 0). Choosing another satin_brush puts it back to that brush's own. Turning the object turns it too." },
         "satin_position_pct": { "type": ["number", "null"], "description": "Where a satin stroke or border sits on its line, 0 to 100: 0 all outside the edge, 50 centered on it (the default; null puts it back), 100 all inside. On a closed shape or a border, 100 is always inside. On an open line, 100 is left of the way it runs from its start to its end (a line drawn left to right goes up), and 100 − x puts it on the other side. An appliqué's cover takes it too, held to 25 to 75 (less on a cover under 3 mm wide) so it always covers the fabric's raw edge and the tack-down, which stay on the edge; get_design gives the position it's sewn at. A satin between two rails, and the columns of a filled shape, aren't moved by it." },
         "tile_mm": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "The motif's tile [width, height] in mm: how far apart its copies are (2 to 50). Null: the motif's own size, so copies touch." },
@@ -925,6 +926,9 @@ impl Workspace {
                 settings.insert("satin_position_pct".into(), json!(p.satin_position_pct()));
                 if let Some(brush) = p.satin_brush {
                     settings.insert("satin_brush".into(), json!(brush.name()));
+                }
+                if let Some(corner) = p.satin_corner {
+                    settings.insert("satin_corner".into(), json!(corner.name()));
                 }
                 if let Some(angle) = p.satin_brush_angle() {
                     settings.insert("satin_brush_angle".into(), json!((angle * 10.0).round() / 10.0));
@@ -3329,6 +3333,15 @@ impl Workspace {
                 _ => Some(v.as_str().and_then(crate::stitch::satin::SatinBrush::parse)
                     .ok_or("`satin_brush` must be round, flat, oval or tapered")?),
             });
+        }
+        if let Some(v) = args.get("satin_corner") {
+            use crate::stitch::satin::SatinCorner;
+            p.satin_corner = match v {
+                Value::Null => None,
+                _ => Some(v.as_str().and_then(SatinCorner::parse)
+                    .ok_or("`satin_corner` must be auto, hand, mitre or cap")?),
+            }
+            .filter(|c| *c != SatinCorner::Auto);
         }
         if let Some(v) = num("satin_brush_angle")? {
             if v.is_some() && p.satin_brush.and_then(|b| b.axis()).is_none() {

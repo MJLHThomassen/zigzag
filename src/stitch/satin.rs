@@ -1983,6 +1983,299 @@ fn untangle_rail(r: &mut [P], c: &[P], closed: bool, reach: f64) {
     }
 }
 
+/// How a satin line or border is sewn round a sharp corner of its line (a
+/// turn of [`CORNER_TURN`] or more): the corner styles of Pulse and Tajima
+/// DG/ML by Pulse.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum SatinCorner {
+    /// Auto Corner: one column all the way round, its stitches fanning
+    /// round the inside of the turn.
+    #[default]
+    Auto,
+    /// Hand Sewn Corner: the column into the corner runs on, square, to
+    /// the far side of the column out of it, which starts square against
+    /// its side, as a hand embroiderer turns a corner.
+    HandSewn,
+    /// Mitered Corner: the columns either side end on the line from the
+    /// inside of the corner to its outside point, the stitches meeting
+    /// along it.
+    Mitered,
+    /// Capped Corner: the columns either side end square where they meet
+    /// on the inside, and a cap of its own covers the corner, its stitches
+    /// across the corner's bisector and its point cut off.
+    Capped,
+}
+
+impl SatinCorner {
+    pub const ALL: [Self; 4] = [Self::Auto, Self::HandSewn, Self::Mitered, Self::Capped];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::HandSewn => "hand",
+            Self::Mitered => "mitre",
+            Self::Capped => "cap",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "hand" | "handsewn" => Some(Self::HandSewn),
+            "mitre" | "miter" | "mitered" | "mitred" => Some(Self::Mitered),
+            "cap" | "capped" => Some(Self::Capped),
+            "auto" => Some(Self::Auto),
+            _ => None,
+        }
+    }
+}
+
+/// A turn of a satin line's own line this sharp or sharper (degrees) is a
+/// corner, for [`SatinCorner`]; one sharper than [`CORNER_TURN_MOST`] is
+/// a hairpin, whose mitre would run far out of it: that's turned as
+/// [`SatinCorner::Auto`] does, whatever the style.
+pub const CORNER_TURN: f64 = 45.0;
+pub const CORNER_TURN_MOST: f64 = 150.0;
+
+/// How far along a cap from its inside corner to its outside point its
+/// point is cut off.
+const CAP_CUT: f64 = 0.5;
+
+/// Points of a line nearer than this (units) are one, for finding its
+/// corners.
+const CORNER_GAP: f64 = 0.5;
+
+/// A satin line's columns, each its own, with `corner`'s way round each
+/// of its corners (see [`SatinCorner`]): in the order they're sewn, a cap
+/// between the columns it covers the corner of. `None` if it has no
+/// corner to turn that way, or a corner too near another or an end for
+/// it: then it's the one column [`brush_rails`] makes.
+pub(crate) fn cornered_rails(
+    line: &[P],
+    closed: bool,
+    width: f64,
+    position: f64,
+    brush: SatinBrush,
+    turn: f64,
+    corner: SatinCorner,
+) -> Option<Vec<Rails>> {
+    // (A tapered brush thins to its ends: the line's, not each column's.)
+    if corner == SatinCorner::Auto || brush == SatinBrush::Tapered || width <= 0.0 {
+        return None;
+    }
+    let mut pts: Polyline = Vec::with_capacity(line.len());
+    for &q in line {
+        if pts.last().is_none_or(|l: &P| l.dist(q) > CORNER_GAP) {
+            pts.push(q);
+        }
+    }
+    let closed = closed && pts.len() > 2;
+    if closed && pts[0].dist(pts[pts.len() - 1]) <= CORNER_GAP {
+        pts.pop();
+    }
+    let n = pts.len();
+    if n < 3 {
+        return None;
+    }
+    let is_corner = |i: usize| -> bool {
+        let (prev, next) = if closed {
+            (pts[(i + n - 1) % n], pts[(i + 1) % n])
+        } else if i == 0 || i + 1 == n {
+            return false;
+        } else {
+            (pts[i - 1], pts[i + 1])
+        };
+        let (u, v) = ((pts[i] - prev).norm(), (next - pts[i]).norm());
+        let deg = cross(u, v).atan2(u.dot(v)).abs().to_degrees();
+        (CORNER_TURN..=CORNER_TURN_MOST).contains(&deg)
+    };
+    let corners: Vec<usize> = (0..n).filter(|&i| is_corner(i)).collect();
+    if corners.is_empty() {
+        return None;
+    }
+    // The line in pieces from corner to corner (a closed one's from its
+    // first corner round to it again).
+    let mut pieces: Vec<Polyline> = Vec::new();
+    if closed {
+        for (k, &i) in corners.iter().enumerate() {
+            let j = corners[(k + 1) % corners.len()];
+            let mut piece = vec![pts[i]];
+            let mut m = i;
+            loop {
+                m = (m + 1) % n;
+                piece.push(pts[m]);
+                if m == j {
+                    break;
+                }
+            }
+            pieces.push(piece);
+        }
+    } else {
+        let mut from = 0;
+        for &i in corners.iter().chain(std::iter::once(&(n - 1))) {
+            pieces.push(pts[from..=i].to_vec());
+            from = i;
+        }
+    }
+    // (A closed line's position is round its inside: each piece is told
+    // which side that is.)
+    let position = if closed {
+        let mut ring = pts.clone();
+        ring.push(pts[0]);
+        if left_is_inside(&ring) { position } else { 1.0 - position }
+    } else {
+        position
+    };
+    let mut columns: Vec<Rails> = pieces
+        .iter()
+        .map(|p| brush_rails(p, false, width, position, brush, turn))
+        .collect();
+    if columns.iter().any(|r| r.a.len() < 2 || r.b.len() < 2) {
+        return None;
+    }
+    // The way each piece runs out of its end and into its start.
+    let out_of = |p: &Polyline| (p[p.len() - 1] - p[p.len() - 2]).norm();
+    let into = |p: &Polyline| (p[1] - p[0]).norm();
+    let joins = if closed { pieces.len() } else { pieces.len() - 1 };
+    // What each end of each piece is cut to: how far on along the way it
+    // runs (or back, less than 0) its rails a and b end or start.
+    let mut ends = vec![(0.0, 0.0); pieces.len()];
+    let mut starts = vec![(0.0, 0.0); pieces.len()];
+    let mut caps: Vec<Option<Rails>> = vec![None; pieces.len()];
+    // Where a mitre's point is, at each end.
+    let mut tip_end: Vec<Option<P>> = vec![None; pieces.len()];
+    let mut tip_start: Vec<Option<P>> = vec![None; pieces.len()];
+    for k in 0..joins {
+        let next = (k + 1) % pieces.len();
+        let (d1, d2) = (out_of(&pieces[k]), into(&pieces[next]));
+        let (r1, r2) = (&columns[k], &columns[next]);
+        let (a1, b1) = (r1.a[r1.a.len() - 1], r1.b[r1.b.len() - 1]);
+        let (a2, b2) = (r2.a[0], r2.b[0]);
+        let ma = meet(a1, d1, a2, d2)?;
+        let mb = meet(b1, d1, b2, d2)?;
+        // (The outside of the corner is the rail whose two sides meet on
+        // past where it ends.)
+        let a_out = ma.0 > mb.0;
+        let (o1, o2, mo, i1, mi) =
+            if a_out { (a1, a2, ma, b1, mb) } else { (b1, b2, mb, a1, ma) };
+        if mo.0.abs().max(mo.1.abs()) > width * 3.0 {
+            return None;
+        }
+        match corner {
+            SatinCorner::Auto => unreachable!(),
+            SatinCorner::Mitered => {
+                // (Each column's inside rail runs on along the mitre to
+                // its outside point: the stitches stay square across
+                // the column, shortening into the point.)
+                ends[k] = (ma.0, mb.0);
+                starts[next] = (ma.1, mb.1);
+                let point = o1 + d1 * mo.0;
+                tip_end[k] = Some(point);
+                tip_start[next] = Some(point);
+            }
+            SatinCorner::HandSewn => {
+                // On, square, to the far side of the next; which starts,
+                // square, at this one's inside.
+                let on = (meet(o1, d1, o2, d2)?.0 + meet(i1, d1, o2, d2)?.0) * 0.5;
+                let (ai, bi) = (meet(i1, d1, a2, d2)?.1, meet(i1, d1, b2, d2)?.1);
+                let from = (ai + bi) * 0.5;
+                ends[k] = (on, on);
+                starts[next] = (from, from);
+            }
+            SatinCorner::Capped => {
+                ends[k] = (mi.0, mi.0);
+                starts[next] = (mi.1, mi.1);
+                let inner = i1 + d1 * mi.0;
+                let (p1, p2) = (o1 + d1 * mi.0, o2 + d2 * mi.1);
+                let point = o1 + d1 * mo.0;
+                let (c1, c2) = (p1.lerp(point, CAP_CUT), p2.lerp(point, CAP_CUT));
+                // (From the inside corner out along each column's
+                // outside edge, to the cut across the point.)
+                let (ra, rb) = (vec![inner, p1, c1], vec![inner, p2, c2]);
+                let sync = vec![(ra[0].dist(ra[1]), rb[0].dist(rb[1]))];
+                caps[k] = Some(Rails { a: ra, b: rb, closed: false, sync });
+            }
+        }
+    }
+    for (k, r) in columns.iter_mut().enumerate() {
+        let d1 = out_of(&pieces[k]);
+        let d0 = into(&pieces[k]);
+        let cut = cut_end(r, ends[k], d1, tip_end[k])?;
+        let back = reversed(&cut);
+        let cut = cut_end(&back, (-starts[k].0, -starts[k].1), -d0, tip_start[k])?;
+        *r = reversed(&cut);
+    }
+    let mut out = Vec::with_capacity(pieces.len() * 2);
+    for (r, cap) in columns.into_iter().zip(caps) {
+        out.push(r);
+        out.extend(cap);
+    }
+    Some(out)
+}
+
+/// Where lines `p + d s` and `q + e t` cross: `(s, t)`, if they do.
+fn meet(p: P, d: P, q: P, e: P) -> Option<(f64, f64)> {
+    let den = cross(d, e);
+    if den.abs() < 1e-9 {
+        return None;
+    }
+    Some((cross(q - p, e) / den, cross(q - p, d) / den))
+}
+
+/// Column `r` with its rails a and b ending `by.0` and `by.1` on (or back,
+/// less than 0) along `d`, the way it runs out of its end, from where they
+/// end: run on in a straight line, or cut short. With a `tip`, the rail cut
+/// shorter runs on from there to it, where the other ends (a mitre's
+/// point), and a rung across where it turns keeps the stitches square up
+/// to there. `None` if a rail would be cut back to nothing.
+fn cut_end(r: &Rails, by: (f64, f64), d: P, tip: Option<P>) -> Option<Rails> {
+    let cut = |rail: &[P], by: f64| -> Option<(Polyline, usize)> {
+        let end = rail[rail.len() - 1];
+        let to = end + d * by;
+        let mut kept = rail.len();
+        if by < 0.0 {
+            while kept > 0 && (rail[kept - 1] - end).dot(d) > by - 1e-6 {
+                kept -= 1;
+            }
+        }
+        if kept == 0 {
+            return None;
+        }
+        let mut out = rail[..kept].to_vec();
+        if out[kept - 1].dist(to) > 1e-6 {
+            out.push(to);
+        }
+        (out.len() > 1).then_some((out, kept))
+    };
+    let (mut a, ka) = cut(&r.a, by.0)?;
+    let (mut b, kb) = cut(&r.b, by.1)?;
+    // (Rungs on what both rails kept, as they were.)
+    let (ka, kb) = (polyline_length(&r.a[..ka]), polyline_length(&r.b[..kb]));
+    let mut sync: Vec<(f64, f64)> =
+        r.sync.iter().copied().filter(|s| s.0 < ka && s.1 < kb).collect();
+    if let Some(tip) = tip {
+        // The inside rail turns at its end, the outside one goes on past
+        // it: a rung from the turn square across.
+        let (la, lb) = (polyline_length(&a), polyline_length(&b));
+        let (a_in, inner) = if by.0 < by.1 { (true, by.0) } else { (false, by.1) };
+        let (lo, li, outer) = if a_in { (lb, la, by.1) } else { (la, lb, by.0) };
+        let across = lo - (outer - inner);
+        let rung = if a_in { (li, across) } else { (across, li) };
+        if across > 0.0 && sync.last().is_none_or(|s| s.0 < rung.0 && s.1 < rung.1) {
+            sync.push(rung);
+        }
+        let rail = if a_in { &mut a } else { &mut b };
+        if rail[rail.len() - 1].dist(tip) > 1e-6 {
+            rail.push(tip);
+        }
+    }
+    let (la, lb) = (polyline_length(&a), polyline_length(&b));
+    if la < 1.0 || lb < 1.0 {
+        return None;
+    }
+    sync.retain(|s| s.0 < la && s.1 < lb);
+    Some(Rails { a, b, closed: false, sync })
+}
+
 /// Subpath ends nearer than this (units) are one point: a loop drawn
 /// without being closed.
 const LOOP_GAP: f64 = 0.5;
@@ -2977,6 +3270,93 @@ mod tests {
         assert!(inside.iter().any(|q| q.dist(inner) < 1e-6), "{inside:?}");
         assert!(inside.iter().all(|q| q.x <= 85.0 + 1e-6), "{inside:?}");
         assert!(!crosses_itself(outside));
+    }
+
+    #[test]
+    fn corner_styles_turn_an_l_as_pulse_does() {
+        // An L, y down: right 100, then down 100 (a right turn), a 3 mm
+        // column centered on it, so the inside of the corner is at
+        // (85, 15) and its outside point at (115, -15).
+        let line = [P::new(0.0, 0.0), P::new(100.0, 0.0), P::new(100.0, 100.0)];
+        let at = |corner| {
+            cornered_rails(&line, false, 30.0, 0.5, SatinBrush::Round, 0.0, corner)
+        };
+        assert!(at(SatinCorner::Auto).is_none());
+        let ends = |r: &Rails| [r.a[r.a.len() - 1], r.b[r.b.len() - 1]];
+        let starts = |r: &Rails| [r.a[0], r.b[0]];
+        let near = |ps: [P; 2], want: [P; 2]| {
+            want.iter().all(|w| ps.iter().any(|q| q.dist(*w) < 1e-6))
+        };
+        let (inside, point) = (P::new(85.0, 15.0), P::new(115.0, -15.0));
+
+        // Mitered: two columns, both ending at the point, the inside
+        // rail turning at the inside corner and running along the mitre.
+        let m = at(SatinCorner::Mitered).unwrap();
+        assert_eq!(m.len(), 2);
+        assert!(ends(&m[0]).iter().all(|q| q.dist(point) < 1e-6), "{:?}", ends(&m[0]));
+        assert!(starts(&m[1]).iter().all(|q| q.dist(point) < 1e-6));
+        for r in &m {
+            assert!(r.a.iter().chain(&r.b).any(|q| q.dist(inside) < 1e-6));
+        }
+
+        // Hand sewn: the first runs on, square, to the far side of the
+        // second, which starts square against the first's inside edge.
+        let h = at(SatinCorner::HandSewn).unwrap();
+        assert_eq!(h.len(), 2);
+        assert!(near(ends(&h[0]), [P::new(115.0, -15.0), P::new(115.0, 15.0)]), "{:?}", ends(&h[0]));
+        assert!(near(starts(&h[1]), [P::new(85.0, 15.0), P::new(115.0, 15.0)]), "{:?}", starts(&h[1]));
+
+        // Capped: both end square at the inside corner, and a cap
+        // between them from it to a cut across the point.
+        let c = at(SatinCorner::Capped).unwrap();
+        assert_eq!(c.len(), 3);
+        assert!(near(ends(&c[0]), [P::new(85.0, -15.0), inside]), "{:?}", ends(&c[0]));
+        assert!(near(starts(&c[2]), [inside, P::new(115.0, 15.0)]), "{:?}", starts(&c[2]));
+        let cap = &c[1];
+        assert!(cap.a[0].dist(inside) < 1e-6 && cap.b[0].dist(inside) < 1e-6);
+        // (Its stitches lie across the corner's bisector.)
+        let across = (cap.a[1] - cap.b[1]).norm();
+        assert!(across.dot((point - inside).norm()).abs() < 1e-6);
+        assert!(near(ends(cap), [P::new(100.0, -15.0), P::new(115.0, 0.0)]), "{:?}", ends(cap));
+    }
+
+    #[test]
+    fn corner_styles_turn_every_corner_of_a_closed_line_and_only_corners() {
+        let square = [
+            P::new(0.0, 0.0),
+            P::new(200.0, 0.0),
+            P::new(200.0, 200.0),
+            P::new(0.0, 200.0),
+        ];
+        for (corner, n) in [
+            (SatinCorner::HandSewn, 4),
+            (SatinCorner::Mitered, 4),
+            (SatinCorner::Capped, 8),
+        ] {
+            for pos in [0.0, 0.5, 1.0] {
+                let r = cornered_rails(&square, true, 40.0, pos, SatinBrush::Round, 0.0, corner)
+                    .unwrap();
+                assert_eq!(r.len(), n, "{corner:?} {pos}");
+                assert!(r.iter().all(|c| !c.closed && c.a.len() > 1 && c.b.len() > 1));
+            }
+        }
+        // A gentle bend (30°), a hairpin (170°) and a tapered brush are
+        // turned as Auto turns them.
+        let bend = [P::new(0.0, 0.0), P::new(100.0, 0.0), P::new(186.6, 50.0)];
+        let hairpin = [P::new(0.0, 0.0), P::new(200.0, 0.0), P::new(0.0, 17.6)];
+        for line in [&bend[..], &hairpin[..]] {
+            assert!(cornered_rails(line, false, 30.0, 0.5, SatinBrush::Round, 0.0, SatinCorner::Mitered).is_none());
+        }
+        assert!(cornered_rails(&square, true, 40.0, 0.5, SatinBrush::Tapered, 0.0, SatinCorner::Capped).is_none());
+    }
+
+    #[test]
+    fn satin_corner_names_round_trip() {
+        for c in SatinCorner::ALL {
+            assert_eq!(SatinCorner::parse(c.name()), Some(c));
+        }
+        assert_eq!(SatinCorner::parse("miter"), Some(SatinCorner::Mitered));
+        assert_eq!(SatinCorner::parse("x"), None);
     }
 
     #[test]
