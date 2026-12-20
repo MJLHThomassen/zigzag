@@ -1949,6 +1949,19 @@ fn untangle_rail(r: &mut [P], c: &[P], closed: bool, reach: f64) {
     let m = if closed { n - 1 } else { n };
     let segs = if closed { m } else { n - 1 };
     let at = |k: usize| k % m;
+    // (Round a closed line, a crossing more than half way on is the rail
+    // coming round to meet itself: a small ring's inside, not a loop.)
+    let reach = if closed {
+        reach.min(polyline_length(c) * 0.5)
+    } else {
+        reach
+    };
+    // Where the rail runs back against the way the line goes: the loops to
+    // take out all do, somewhere; a rail on a line that crosses itself
+    // (and a line that is a rail) goes on with the line throughout.
+    let back: Vec<bool> = (0..segs)
+        .map(|k| (r[at(k + 1)] - r[at(k)]).dot(c[at(k + 1)] - c[at(k)]) < 0.0)
+        .collect();
     let mut i = 0;
     while i < segs {
         // The furthest segment within reach that crosses this one: past it,
@@ -1963,7 +1976,9 @@ fn untangle_rail(r: &mut [P], c: &[P], closed: bool, reach: f64) {
             }
             let (p, p2) = (r[at(i)], r[at(i + 1)]);
             let (q, q2) = (r[at(j)], r[at(j + 1)]);
-            if let Some(t) = seg_intersect(p, p2, q, q2) {
+            if let Some(t) = seg_intersect(p, p2, q, q2)
+                && (i..=j).any(|k| back[k % segs])
+            {
                 found = Some((j, p.lerp(p2, t)));
             }
             j += 1;
@@ -3258,6 +3273,53 @@ mod tests {
             let r = rails_from_centerline_at(&square, true, 40.0, pos);
             assert!(!crosses_itself(&r.a) && !crosses_itself(&r.b), "{pos}");
             assert!(r.a[0].dist(*r.a.last().unwrap()) < 1e-9);
+        }
+    }
+
+    fn ring_area(r: &[P]) -> f64 {
+        signed_area(r).abs()
+    }
+
+    #[test]
+    fn a_small_square_border_keeps_its_opening() {
+        // A 5 mm square with a 3 mm border: centered, its inside rail is a
+        // 2 mm square; all on the inside or the outside, none or 8 mm.
+        let square = [
+            P::new(0.0, 0.0),
+            P::new(50.0, 0.0),
+            P::new(50.0, 50.0),
+            P::new(0.0, 50.0),
+        ];
+        for (pos, inner) in [(0.5, 20.0), (0.25, 35.0), (0.0, 50.0)] {
+            for ring in [square.to_vec(), square.iter().rev().copied().collect()] {
+                let r = rails_from_centerline_at(&ring, true, 30.0, pos);
+                let (small, _) = if ring_area(&r.a) < ring_area(&r.b) { (&r.a, &r.b) } else { (&r.b, &r.a) };
+                let want = inner * inner;
+                assert!((ring_area(small) - want).abs() < want * 0.05 + 1.0, "{pos}: {} {small:?}", ring_area(small));
+            }
+        }
+    }
+
+    #[test]
+    fn a_line_that_crosses_itself_keeps_its_loop() {
+        // A line with a small curl in it, 4 mm across, that crosses itself;
+        // a 3 mm column on it. At 100% one rail is the line itself: it must
+        // be the line still, curl and all.
+        let mut line = vec![P::new(0.0, 0.0), P::new(100.0, 0.0)];
+        for k in 0..=32 {
+            let t = k as f64 / 32.0 * std::f64::consts::TAU;
+            line.push(P::new(100.0 + 20.0 * t.sin(), -20.0 + 20.0 * t.cos()));
+        }
+        line.push(P::new(200.0, 0.0));
+        line.dedup_by(|a, b| a.dist(*b) < 1e-9);
+        for pos in [0.0, 1.0] {
+            let r = rails_from_centerline_at(&line, false, 30.0, pos);
+            let on = if pos == 1.0 { &r.a } else { &r.b };
+            let c = crate::geom::resample_keep_corners(&line, 5.0);
+            assert_eq!(on.len(), c.len());
+            for (q, p) in on.iter().zip(&c) {
+                assert!(q.dist(*p) < 1e-6, "{pos}: {q:?} vs {p:?}");
+            }
         }
     }
 
