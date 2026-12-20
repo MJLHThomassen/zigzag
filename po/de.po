@@ -3838,7 +3838,7 @@ msgstr "OK"
 
 #: src/studio/account.rs
 msgid "ZigZag could not confirm account deletion."
-msgstr ""
+msgstr "ZigZag konnte die Kontolöschung nicht bestätigen."
 
 #: src/studio/account.rs
 msgid "We sent a new code. Use the newest one."
@@ -3850,11 +3850,11 @@ msgstr "Angemeldet als {email}."
 
 #: src/studio/account.rs
 msgid "Guest account and its shared links deleted."
-msgstr ""
+msgstr "Gastkonto und zugehörige Freigabelinks gelöscht."
 
 #: src/studio/account.rs
 msgid "Account deleted. Files saved on this Mac are unchanged."
-msgstr ""
+msgstr "Konto gelöscht. Die Dateien auf diesem Mac sind unverändert."
 
 #: src/studio/account.rs
 msgid "Signed out of zigzag.diy."
@@ -3934,27 +3934,27 @@ msgstr "Verbinde mit zigzag.diy…"
 
 #: src/studio/account.rs
 msgid "Delete Account…"
-msgstr ""
+msgstr "Konto löschen…"
 
 #: src/studio/account.rs
 msgid "Delete Guest Account…"
-msgstr ""
+msgstr "Gastkonto löschen…"
 
 #: src/studio/account.rs
 msgid "Permanently delete the ZigZag account for {email} on all devices?"
-msgstr ""
+msgstr "Das ZigZag-Konto für {email} auf allen Geräten endgültig löschen?"
 
 #: src/studio/account.rs
 msgid "This removes cloud designs, shared links, connected devices, history and any remaining credits. Files saved on this Mac stay here. This cannot be undone."
-msgstr ""
+msgstr "Damit werden Cloud-Designs, Freigabelinks, verknüpfte Geräte, der Verlauf und das restliche Guthaben entfernt. Dateien auf diesem Mac bleiben erhalten. Das lässt sich nicht rückgängig machen."
 
 #: src/studio/account.rs
 msgid "Permanently delete the guest account created when you shared from this Mac? Its online designs and links will be removed. Local files stay here. This cannot be undone."
-msgstr ""
+msgstr "Das Gastkonto, das beim Teilen auf diesem Mac erstellt wurde, endgültig löschen? Seine Online-Designs und Links werden entfernt. Lokale Dateien bleiben erhalten. Das lässt sich nicht rückgängig machen."
 
 #: src/studio/account.rs
 msgid "Delete Permanently"
-msgstr ""
+msgstr "Endgültig löschen"
 
 #: src/studio/agent.rs
 msgid "in Terminal"

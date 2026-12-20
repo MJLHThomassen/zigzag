@@ -3791,7 +3791,7 @@ msgstr "확인"
 
 #: src/studio/account.rs
 msgid "ZigZag could not confirm account deletion."
-msgstr ""
+msgstr "ZigZag에서 계정 삭제를 확인할 수 없습니다."
 
 #: src/studio/account.rs
 msgid "We sent a new code. Use the newest one."
@@ -3803,11 +3803,11 @@ msgstr "{email}(으)로 로그인했습니다."
 
 #: src/studio/account.rs
 msgid "Guest account and its shared links deleted."
-msgstr ""
+msgstr "게스트 계정과 해당 공유 링크를 삭제했습니다."
 
 #: src/studio/account.rs
 msgid "Account deleted. Files saved on this Mac are unchanged."
-msgstr ""
+msgstr "계정을 삭제했습니다. 이 Mac에 저장된 파일은 변경되지 않았습니다."
 
 #: src/studio/account.rs
 msgid "Signed out of zigzag.diy."
@@ -3887,27 +3887,27 @@ msgstr "zigzag.diy와 통신 중…"
 
 #: src/studio/account.rs
 msgid "Delete Account…"
-msgstr ""
+msgstr "계정 삭제…"
 
 #: src/studio/account.rs
 msgid "Delete Guest Account…"
-msgstr ""
+msgstr "게스트 계정 삭제…"
 
 #: src/studio/account.rs
 msgid "Permanently delete the ZigZag account for {email} on all devices?"
-msgstr ""
+msgstr "모든 기기에서 {email}의 ZigZag 계정을 영구적으로 삭제하시겠습니까?"
 
 #: src/studio/account.rs
 msgid "This removes cloud designs, shared links, connected devices, history and any remaining credits. Files saved on this Mac stay here. This cannot be undone."
-msgstr ""
+msgstr "클라우드 디자인, 공유 링크, 연결된 기기, 기록 및 남은 크레딧이 삭제됩니다. 이 Mac에 저장된 파일은 유지됩니다. 이 작업은 되돌릴 수 없습니다."
 
 #: src/studio/account.rs
 msgid "Permanently delete the guest account created when you shared from this Mac? Its online designs and links will be removed. Local files stay here. This cannot be undone."
-msgstr ""
+msgstr "이 Mac에서 공유할 때 생성된 게스트 계정을 영구적으로 삭제하시겠습니까? 해당 계정의 온라인 디자인과 링크가 삭제됩니다. 로컬 파일은 유지됩니다. 이 작업은 되돌릴 수 없습니다."
 
 #: src/studio/account.rs
 msgid "Delete Permanently"
-msgstr ""
+msgstr "영구 삭제"
 
 #: src/studio/agent.rs
 msgid "in Terminal"

@@ -3840,7 +3840,7 @@ msgstr "ঠিক আছে"
 
 #: src/studio/account.rs
 msgid "ZigZag could not confirm account deletion."
-msgstr ""
+msgstr "অ্যাকাউন্ট মুছে ফেলা হয়েছে কি না ZigZag তা নিশ্চিত করতে পারেনি।"
 
 #: src/studio/account.rs
 msgid "We sent a new code. Use the newest one."
@@ -3852,11 +3852,11 @@ msgstr "{email} হিসেবে সাইন ইন হয়েছে।"
 
 #: src/studio/account.rs
 msgid "Guest account and its shared links deleted."
-msgstr ""
+msgstr "অতিথি অ্যাকাউন্ট এবং এর শেয়ার করা লিঙ্কগুলো মুছে ফেলা হয়েছে।"
 
 #: src/studio/account.rs
 msgid "Account deleted. Files saved on this Mac are unchanged."
-msgstr ""
+msgstr "অ্যাকাউন্ট মুছে ফেলা হয়েছে। এই Mac-এ সংরক্ষিত ফাইলগুলো অপরিবর্তিত আছে।"
 
 #: src/studio/account.rs
 msgid "Signed out of zigzag.diy."
@@ -3936,27 +3936,27 @@ msgstr "zigzag.diy-এর সঙ্গে যোগাযোগ হচ্ছে�
 
 #: src/studio/account.rs
 msgid "Delete Account…"
-msgstr ""
+msgstr "অ্যাকাউন্ট মুছুন…"
 
 #: src/studio/account.rs
 msgid "Delete Guest Account…"
-msgstr ""
+msgstr "অতিথি অ্যাকাউন্ট মুছুন…"
 
 #: src/studio/account.rs
 msgid "Permanently delete the ZigZag account for {email} on all devices?"
-msgstr ""
+msgstr "সব ডিভাইস থেকে {email} এর ZigZag অ্যাকাউন্ট স্থায়ীভাবে মুছে ফেলবেন?"
 
 #: src/studio/account.rs
 msgid "This removes cloud designs, shared links, connected devices, history and any remaining credits. Files saved on this Mac stay here. This cannot be undone."
-msgstr ""
+msgstr "ক্লাউড ডিজাইন, শেয়ার করা লিঙ্ক, সংযুক্ত ডিভাইস, ইতিহাস এবং অবশিষ্ট ক্রেডিট মুছে ফেলা হবে। এই Mac-এ সংরক্ষিত ফাইলগুলো থেকে যাবে। এই কাজটি আর ফেরানো যাবে না।"
 
 #: src/studio/account.rs
 msgid "Permanently delete the guest account created when you shared from this Mac? Its online designs and links will be removed. Local files stay here. This cannot be undone."
-msgstr ""
+msgstr "এই Mac থেকে শেয়ার করার সময় তৈরি করা অতিথি অ্যাকাউন্টটি স্থায়ীভাবে মুছে ফেলবেন? এর অনলাইন ডিজাইন ও লিঙ্কগুলো মুছে ফেলা হবে। স্থানীয় ফাইলগুলো থেকে যাবে। এই কাজটি আর ফেরানো যাবে না।"
 
 #: src/studio/account.rs
 msgid "Delete Permanently"
-msgstr ""
+msgstr "স্থায়ীভাবে মুছুন"
 
 #: src/studio/agent.rs
 msgid "in Terminal"

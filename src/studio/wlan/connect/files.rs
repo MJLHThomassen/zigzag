@@ -61,6 +61,10 @@ enum Event {
     Finished(Result<Vec<File>, String>),
 }
 
+pub(super) fn changed() -> String {
+    tr("The file list changed. Refresh and try again.").to_owned()
+}
+
 fn manage(
     login: &Login,
     id: &str,
@@ -82,7 +86,6 @@ fn manage(
         }
         return Ok(rows);
     }
-    let changed = || tr("The file list changed. Refresh and try again.").to_owned();
     // Catch stale selections cheaply before a batch. The cached list may
     // omit digests. The stick still verifies every file under exclusive ownership.
     let files = listing(&get(&api, &format!("{base}/files"))?)?;

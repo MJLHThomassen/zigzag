@@ -3840,7 +3840,7 @@ msgstr "OK"
 
 #: src/studio/account.rs
 msgid "ZigZag could not confirm account deletion."
-msgstr ""
+msgstr "ZigZag kon niet bevestigen dat het account is verwijderd."
 
 #: src/studio/account.rs
 msgid "We sent a new code. Use the newest one."
@@ -3852,11 +3852,11 @@ msgstr "Ingelogd als {email}."
 
 #: src/studio/account.rs
 msgid "Guest account and its shared links deleted."
-msgstr ""
+msgstr "Het gastaccount en de bijbehorende gedeelde links zijn verwijderd."
 
 #: src/studio/account.rs
 msgid "Account deleted. Files saved on this Mac are unchanged."
-msgstr ""
+msgstr "Account verwijderd. De bestanden op deze Mac zijn ongewijzigd."
 
 #: src/studio/account.rs
 msgid "Signed out of zigzag.diy."
@@ -3936,27 +3936,27 @@ msgstr "Verbinden met zigzag.diy…"
 
 #: src/studio/account.rs
 msgid "Delete Account…"
-msgstr ""
+msgstr "Account verwijderen…"
 
 #: src/studio/account.rs
 msgid "Delete Guest Account…"
-msgstr ""
+msgstr "Gastaccount verwijderen…"
 
 #: src/studio/account.rs
 msgid "Permanently delete the ZigZag account for {email} on all devices?"
-msgstr ""
+msgstr "Het ZigZag-account van {email} op alle apparaten definitief verwijderen?"
 
 #: src/studio/account.rs
 msgid "This removes cloud designs, shared links, connected devices, history and any remaining credits. Files saved on this Mac stay here. This cannot be undone."
-msgstr ""
+msgstr "Hiermee verwijder je de cloudontwerpen, gedeelde links, gekoppelde apparaten, geschiedenis en resterende credits. De bestanden op deze Mac blijven bewaard. Je kunt dit niet ongedaan maken."
 
 #: src/studio/account.rs
 msgid "Permanently delete the guest account created when you shared from this Mac? Its online designs and links will be removed. Local files stay here. This cannot be undone."
-msgstr ""
+msgstr "Het gastaccount dat bij het delen vanaf deze Mac is aangemaakt definitief verwijderen? De online ontwerpen en links van dat account worden verwijderd. Lokale bestanden blijven bewaard. Je kunt dit niet ongedaan maken."
 
 #: src/studio/account.rs
 msgid "Delete Permanently"
-msgstr ""
+msgstr "Definitief verwijderen"
 
 #: src/studio/agent.rs
 msgid "in Terminal"

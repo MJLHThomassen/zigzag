@@ -3791,7 +3791,7 @@ msgstr "OK"
 
 #: src/studio/account.rs
 msgid "ZigZag could not confirm account deletion."
-msgstr ""
+msgstr "ZigZag không thể xác nhận việc xóa tài khoản."
 
 #: src/studio/account.rs
 msgid "We sent a new code. Use the newest one."
@@ -3803,11 +3803,11 @@ msgstr "Đã đăng nhập bằng {email}."
 
 #: src/studio/account.rs
 msgid "Guest account and its shared links deleted."
-msgstr ""
+msgstr "Đã xóa tài khoản khách và các liên kết chia sẻ của tài khoản này."
 
 #: src/studio/account.rs
 msgid "Account deleted. Files saved on this Mac are unchanged."
-msgstr ""
+msgstr "Đã xóa tài khoản. Các tệp lưu trên máy Mac này không thay đổi."
 
 #: src/studio/account.rs
 msgid "Signed out of zigzag.diy."
@@ -3887,27 +3887,27 @@ msgstr "Đang kết nối zigzag.diy…"
 
 #: src/studio/account.rs
 msgid "Delete Account…"
-msgstr ""
+msgstr "Xóa tài khoản…"
 
 #: src/studio/account.rs
 msgid "Delete Guest Account…"
-msgstr ""
+msgstr "Xóa tài khoản khách…"
 
 #: src/studio/account.rs
 msgid "Permanently delete the ZigZag account for {email} on all devices?"
-msgstr ""
+msgstr "Xóa vĩnh viễn tài khoản ZigZag của {email} trên mọi thiết bị?"
 
 #: src/studio/account.rs
 msgid "This removes cloud designs, shared links, connected devices, history and any remaining credits. Files saved on this Mac stay here. This cannot be undone."
-msgstr ""
+msgstr "Các mẫu trên đám mây, liên kết chia sẻ, thiết bị đã liên kết, lịch sử và tín dụng còn lại sẽ bị xóa. Các tệp lưu trên máy Mac này sẽ được giữ lại. Bạn không thể hoàn tác thao tác này."
 
 #: src/studio/account.rs
 msgid "Permanently delete the guest account created when you shared from this Mac? Its online designs and links will be removed. Local files stay here. This cannot be undone."
-msgstr ""
+msgstr "Xóa vĩnh viễn tài khoản khách được tạo khi bạn chia sẻ từ máy Mac này? Các mẫu trực tuyến và liên kết của tài khoản này sẽ bị xóa. Các tệp cục bộ sẽ được giữ lại. Bạn không thể hoàn tác thao tác này."
 
 #: src/studio/account.rs
 msgid "Delete Permanently"
-msgstr ""
+msgstr "Xóa vĩnh viễn"
 
 #: src/studio/agent.rs
 msgid "in Terminal"

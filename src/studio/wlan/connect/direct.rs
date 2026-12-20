@@ -246,6 +246,10 @@ fn refuse(status: u16, code: &str, message: String) -> (u16, Vec<u8>) {
     (status, json!({"error": {"code": code, "message": message}}).to_string().into_bytes())
 }
 
+pub(super) fn file_listing(reply: &Value) -> Value {
+    json!({"files": reply["files"], "sizedDelete": reply["sized_delete"] == true})
+}
+
 impl Stick {
     /// What the stick said no with, as the server would put it. `sure`
     /// is whether nothing can have been written.
@@ -307,21 +311,19 @@ impl Stick {
             // (The list the stick keeps: asking what each file holds would
             // take the drive from the machine, and a delete goes by size.)
             ("GET", Some("files")) => match session.ask("list", json!({}), b"") {
-                // (The stick checks each write itself: nothing is replaced
-                // unless its contents are the ones named.)
-                Ok(v) => (200, json!({"files": v["files"], "guardedWrites": true, "sizedDelete": v["sized_delete"] == true}).to_string().into_bytes()),
+                // ECP v1 only creates files. With no guarded replacement,
+                // the sender chooses a fresh name even if it has a receipt.
+                Ok(v) => (200, file_listing(&v).to_string().into_bytes()),
                 Err(e) => self.refused(e, true),
             },
             ("PUT" | "POST", Some("files")) => {
                 let (Some(name), Some((_, bytes))) = (field("path"), &req.body) else {
                     return refuse(400, "bad_request", bad_reply());
                 };
-                // Replacing is taking the old one away first, and only if
-                // it's still what was sent before.
-                if let Some(before) = field("if_sha256").filter(|d| d != "absent")
-                    && let Err(e) = session.ask("delete", json!({"path": name, "sha256": before}), b"")
-                {
-                    return self.refused(e, true);
+                // Never emulate replacement by deleting the old design first.
+                // The new upload can still fail or lose its connection.
+                if field("if_sha256").is_some_and(|d| d != "absent") {
+                    return refuse(412, "digest_mismatch", files::changed());
                 }
                 // (Written once the machine isn't reading: the stick holds
                 // the bytes meanwhile.)
@@ -417,6 +419,11 @@ mod tests {
         let jobs = api.call("GET", "/v1/connect/devices/server-name", None, &[]).unwrap();
         assert_eq!(jobs["jobs"][0]["id"], sent["job"]["id"]);
         assert_eq!(jobs["jobs"][0]["state"], "done");
+        assert!(listed(&api));
+        // An old receipt cannot make a direct resend remove the existing design.
+        let replace = put.replace("absent", &digest);
+        let refused = api.call("PUT", &replace, Some(("application/octet-stream", b"edited")), &[]).unwrap_err();
+        assert_eq!(refused.status, 412);
         assert!(listed(&api));
         // (A stick with the firmware for it deletes by size, several at once.)
         if std::env::var("ECP_SIZED").is_ok() {

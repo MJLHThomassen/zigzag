@@ -1,7 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.1.27 — Unreleased
 
+- Rename a group in Layers by double-clicking its name, pressing F2
+  or choosing **Rename**. Its row stays open through Undo and Redo.
+- Satin lines turn cleanly on the inside of corners at any Position,
+  and small rings keep their openings.
+- **View Options** follows the View menu and includes **Density map**
+  and **Sewing order**.
 - Couching is sewn as Brother sews it: from each triangle's point the
   needle goes in one straight stitch to the next triangle's point, round
   curves too, without first stitching down where the next triangle's

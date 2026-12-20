@@ -1034,6 +1034,12 @@ mod tests {
             resend(&r, &json!({"guardedWrites":true,"files":[]})),
             ("PUT".into(), "path=Badge.pes&if_sha256=absent".into())
         );
+        #[cfg(feature = "connect-direct")]
+        {
+            let local = direct::file_listing(&json!({"files":listed["files"],"sized_delete":true}));
+            assert_eq!(local["sizedDelete"], true);
+            assert_eq!(resend(&r, &local), ("POST".into(), "path=Badge-2.pes".into()));
+        }
         let mut other = Report::default();
         other.bind("unit-b", "pes", None, 999);
         assert_eq!(resend(&other, &listed), new);
