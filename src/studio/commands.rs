@@ -1763,7 +1763,7 @@ impl Studio {
         if self.lettering.typing.is_some() {
             return;
         }
-        let typing = ctx.egui_wants_keyboard_input();
+        let typing = crate::stitch_bar::typing(ctx);
         let native = self.native_menu_active();
         let mut todo = Vec::new();
         // No registry construction on frames without keyboard input.
@@ -1776,7 +1776,7 @@ impl Studio {
         }
         // 1, 2 and 3: the real size and the two zooms set in Settings ›
         // General, as Wilcom's 1 is Zoom 1:1. The same key again goes back.
-        if !ctx.egui_wants_keyboard_input() {
+        if !typing {
             let key = ctx.input_mut(|i| {
                 [(1, Key::Num1), (2, Key::Num2), (3, Key::Num3)]
                     .into_iter()

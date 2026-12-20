@@ -1336,7 +1336,7 @@ impl Studio {
         }
         // (Before the keys are left to a widget: the bar, focused, is one.)
         self.step_key = self.step_keys(ctx);
-        if ctx.egui_wants_keyboard_input() {
+        if crate::stitch_bar::typing(ctx) {
             self.layout.last_nudge = None;
             return;
         }

@@ -1619,6 +1619,11 @@ impl AgentState {
     }
 
     #[cfg(test)]
+    pub(crate) fn forget_models(&mut self) {
+        self.catalogs[self.kind.index()] = None;
+    }
+
+    #[cfg(test)]
     pub(crate) fn use_test_claude_models(&mut self) {
         self.catalogs[self.kind.index()] = Some(Catalog::claude(&serde_json::json!([
             {"value":"default","supportedEffortLevels":["high","max"]},
@@ -1636,6 +1641,14 @@ impl AgentState {
         self.catalog(ctx)
             .map(|c| c.efforts(chosen.as_deref()).to_vec())
             .unwrap_or_default()
+    }
+
+    /// Whether the agent's levels of effort are known: not while its
+    /// CLI is still being asked for them, nor when it couldn't say (an
+    /// older CLI, one not signed in). A level typed then is taken as
+    /// given, as a model's name is: the CLI refuses one it hasn't got.
+    pub fn efforts_known(&mut self, ctx: &egui::Context) -> bool {
+        self.catalog(ctx).is_some_and(|c| !c.models.is_empty() || !c.efforts(None).is_empty())
     }
 
     /// Look Codex's tool servers up (once, off the UI thread),

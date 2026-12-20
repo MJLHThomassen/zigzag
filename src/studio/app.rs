@@ -2130,7 +2130,7 @@ impl eframe::App for Studio {
             if now - self.menu_synced >= 0.1 || now < self.menu_synced {
                 // While typing (a field, or text on the canvas), the Edit
                 // menu's keys belong to the text.
-                let typing = ctx.egui_wants_keyboard_input() || self.lettering.typing.is_some();
+                let typing = crate::stitch_bar::typing(ctx) || self.lettering.typing.is_some();
                 m.sync(self, typing);
                 self.menu_synced = now;
             }
@@ -3061,7 +3061,7 @@ impl Studio {
         // (Not while the thread picker searches: Escape is its search's.)
         let searching = self.picker.is_some() && self.palettes.searching;
         // Cancel an active canvas drag/gesture before tool-specific keys or deselect.
-        if !ctx.egui_wants_keyboard_input()
+        if !crate::stitch_bar::typing(ctx)
             && !searching
             && ctx.input(|i| i.key_pressed(Key::Escape))
         {
@@ -3087,7 +3087,7 @@ impl Studio {
         }
         self.action_shortcuts(ctx);
         self.layout_shortcuts(ctx);
-        if !ctx.egui_wants_keyboard_input() && !searching && ctx.input(|i| i.key_pressed(Key::Escape)) {
+        if !crate::stitch_bar::typing(ctx) && !searching && ctx.input(|i| i.key_pressed(Key::Escape)) {
             if self.exit_stitch_edit() {
                 return;
             }
@@ -3508,6 +3508,9 @@ impl Studio {
         self.touch_navigate(ui.ctx(), &mut resp);
         // What the tools go by: the pointer on the canvas this frame.
         let mut input = crate::canvas_input::read(&resp, ui.ctx());
+        // (The stitch-out bar, clicked, has the arrows alone: Space still
+        // pans and plays.)
+        input.keyboard_taken = crate::stitch_bar::typing(ui.ctx());
         let outer = resp.rect;
         let rect = self.ruler_canvas(outer);
         input.rect = rect;

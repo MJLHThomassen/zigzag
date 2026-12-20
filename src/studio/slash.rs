@@ -290,7 +290,11 @@ impl Studio {
                     say(self, tr("Effort is back to the default.").into());
                 } else {
                     let levels = self.agent.efforts(ctx);
-                    if levels.contains(&arg) {
+                    let unknown = !self.agent.efforts_known(ctx)
+                        && !arg.is_empty()
+                        && arg.len() <= 12
+                        && arg.chars().all(|c| c.is_ascii_alphabetic());
+                    if levels.contains(&arg) || unknown {
                         self.agent.set_effort(Some(arg.clone()));
                         say(self, tr!("Effort {effort} from the next message.", effort = arg));
                     } else if levels.is_empty() {
@@ -622,6 +626,18 @@ mod tests {
         s.run_slash("/effort high", &ctx);
         assert!(matches!(s.agent.log.last(), Some(Entry::Info(t)) if t.starts_with("/effort default")));
         assert_eq!(s.agent.effort(), None);
+    }
+
+    #[test]
+    fn effort_is_taken_as_typed_until_the_agent_says_its_levels() {
+        let mut s = studio();
+        let ctx = egui::Context::default();
+        // (Still being asked, or it couldn't say.)
+        s.agent.forget_models();
+        s.run_slash("/effort high", &ctx);
+        assert_eq!(s.agent.effort(), Some("high"));
+        s.run_slash("/effort not a level", &ctx);
+        assert_eq!(s.agent.effort(), Some("high"));
     }
 
     #[test]

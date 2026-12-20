@@ -66,11 +66,27 @@ impl Design {
                         runs.last_mut().unwrap().pts.push(last);
                     } else {
                         let first = if start == 0. { a } else { a.lerp(b, start) };
-                        // Leave a jump between adjacent clipped rows (up to
-                        // 1 mm). Cutting at every row would add hundreds of
-                        // trims to a small fill. Never stitch across a gap.
+                        // A row that leaves the area and comes back in
+                        // beside where it left (up to 1 mm on): one stitch
+                        // along the area's edge, as the row's own turn is
+                        // one outside it. A jump there would be tied in
+                        // at every row, a pile of knots down the edge; a
+                        // cut, hundreds of trims in a small fill. Never
+                        // stitch across a wider gap.
+                        if runs.len() > initial_runs
+                            && let Some(run) = runs.last_mut()
+                            && run.pts.last().is_some_and(|p| p.dist(first) <= 10.)
+                        {
+                            if run.pts.last() != Some(&first) {
+                                run.pts.push(first);
+                            }
+                            run.pts.push(last);
+                            continuing = end == 1.;
+                            gap = !continuing;
+                            continue;
+                        }
                         let cut = if runs.len() > initial_runs {
-                            runs.last().unwrap().pts.last().unwrap().dist(first) > 10.
+                            true
                         } else {
                             !runs.is_empty() && (run.trim_before || gap || start > 0.)
                         };
@@ -107,7 +123,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn region_leaves_a_short_jump_between_adjacent_clipped_rows() {
+    fn region_turns_along_its_edge_between_adjacent_clipped_rows() {
         let d = Design {
             blocks: vec![Block {
                 color: [0; 3],
@@ -127,9 +143,19 @@ mod tests {
             min: P::new(-10., -10.),
             max: P::new(10., 10.),
         });
-        assert_eq!(sample.blocks[0].runs.len(), 2);
+        // One piece of thread, turning along the area's edge.
+        assert_eq!(sample.blocks[0].runs.len(), 1);
+        assert_eq!(
+            sample.blocks[0].runs[0].pts,
+            vec![P::new(-10., 0.), P::new(10., 0.), P::new(10., 4.), P::new(-10., 4.)]
+        );
         assert_eq!(sample.trim_count(), 0);
-        assert_eq!(sample.stitch_count(), 4);
+        // And so no lock at each row: the file has the sample's stitches
+        // and the locks at its two ends, nothing more.
+        let opt = crate::formats::StreamOptions::new(&Default::default(), 121.0);
+        let cmds = crate::formats::commands(&sample, &opt);
+        let jumps = cmds.iter().filter(|c| c.op == crate::formats::Op::Jump).count();
+        assert!(jumps <= 1, "{jumps} jumps");
         assert_eq!(d.test_region(d.bounds()).stitch_count(), d.stitch_count());
     }
 

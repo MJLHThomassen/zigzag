@@ -129,6 +129,21 @@ pub(crate) fn has_keys(ctx: &egui::Context) -> bool {
     ctx.memory(|m| m.focused() == Some(bar_id()))
 }
 
+/// Whether a widget that's typed in has the keyboard. The bar, clicked,
+/// has it for its arrows alone: Space, the tools' keys, Undo and the rest
+/// stay what they are on the canvas.
+pub(crate) fn typing(ctx: &egui::Context) -> bool {
+    ctx.egui_wants_keyboard_input() && !has_keys(ctx)
+}
+
+/// Whether the pointer is on a window or a bar floating over the canvas:
+/// the arrows, with nothing focused, aren't the stitch-out's there.
+fn over_a_window(ctx: &egui::Context) -> bool {
+    ctx.pointer_latest_pos()
+        .and_then(|p| ctx.layer_id_at(p))
+        .is_some_and(|l| l.order != egui::Order::Background)
+}
+
 impl Studio {
     /// Cached `(stops, stop_blocks)` computed once per plan (the core's).
     fn stops_and_blocks(&self) -> (std::sync::Arc<[usize]>, std::sync::Arc<[usize]>) {
@@ -180,7 +195,10 @@ impl Studio {
         match (held, self.step_hold) {
             (None, _) => self.step_hold = None,
             (Some(by), Some((was, next))) if was == by => {
-                if now >= next {
+                // (Held on past the last stitch, it stays there: only a
+                // new press starts again from the first.)
+                let done = by > 0 && self.player.is_none();
+                if now >= next && !done {
                     self.step_stitch(by);
                     // (Not more than one step a frame, after a slow one.)
                     self.step_hold = Some((by, next.max(now - HOLD_EVERY) + HOLD_EVERY));
@@ -208,6 +226,7 @@ impl Studio {
         }
         let theirs = has_keys(ctx)
             || (!ctx.egui_wants_keyboard_input()
+                && !over_a_window(ctx)
                 && self.sel_indices().is_empty()
                 && self.ed.selected_images().is_empty()
                 && self.ws.path_edit.selected.is_empty());
@@ -778,6 +797,69 @@ mod tests {
             h.key_press(Key::ArrowRight);
             h.run_steps(3);
             assert_eq!(h.state().player, Some(at + 1));
+        }
+
+        #[test]
+        fn the_clicked_bar_leaves_the_other_keys_what_they_were() {
+            let mut h = studio();
+            h.state_mut().set_selection(&[]);
+            h.run_steps(3);
+            h.get_by_label("Stitch position").click();
+            h.run_steps(3);
+            assert!(crate::stitch_bar::has_keys(&h.ctx));
+            assert!(!crate::stitch_bar::typing(&h.ctx));
+            // A tool's key, as on the canvas.
+            let pen = crate::shortcuts::bindings()
+                .into_iter()
+                .find(|b| b.target.action() == Some(crate::commands::Action::Tool(crate::app::Tool::Pen)))
+                .and_then(|b| b.default)
+                .unwrap();
+            h.key_press(pen.key);
+            h.run_steps(3);
+            assert_eq!(h.state().ws.tool, crate::app::Tool::Pen);
+            // And Space plays from where the bar was clicked.
+            h.state_mut().set_tool(crate::app::Tool::Select);
+            h.get_by_label("Stitch position").click();
+            h.run_steps(3);
+            assert!(!h.state().playing);
+            h.key_press(Key::Space);
+            h.run_steps(2);
+            assert!(h.state().playing, "Space plays");
+        }
+
+        #[test]
+        fn held_past_the_last_stitch_it_stays_there() {
+            let mut h = studio();
+            let ctx = h.ctx.clone();
+            let total = h.state().ed.design.stitch_count();
+            let s = h.state_mut();
+            s.player = Some(total - 2);
+            s.hold_step(&ctx, Some(1));
+            assert_eq!(s.player, Some(total - 1));
+            for _ in 0..4 {
+                s.step_hold = s.step_hold.map(|(by, _)| (by, f64::MIN));
+                s.hold_step(&ctx, Some(1));
+                assert_eq!(s.player, None, "the whole design, and no further");
+            }
+            // Let go and pressed again: from the first stitch.
+            s.hold_step(&ctx, None);
+            s.hold_step(&ctx, Some(1));
+            assert_eq!(s.player, Some(1));
+        }
+
+        #[test]
+        fn the_arrows_over_an_open_window_dont_step() {
+            let mut h = studio();
+            h.state_mut().set_selection(&[]);
+            h.state_mut().run_action(crate::commands::Action::PrintTemplate);
+            h.run_steps(4);
+            assert!(h.state().template.is_some());
+            let on = h.get_by_label("Cancel").rect().center();
+            h.hover_at(on);
+            h.run_steps(2);
+            h.key_press(Key::ArrowRight);
+            h.run_steps(2);
+            assert_eq!(h.state().player, None);
         }
 
         #[test]

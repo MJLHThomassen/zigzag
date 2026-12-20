@@ -1736,6 +1736,18 @@ fn cornered(
     if r.a.len() > 1 { vec![(r, satin::NO_LAPS)] } else { Vec::new() }
 }
 
+/// Whether `shape` is a satin line or border sewn round its sharp corners
+/// in columns of their own (a corner style but Auto's: see [`cornered`]).
+fn cornered_line(shape: &Shape) -> bool {
+    let p = &shape.params;
+    shape.joined.is_empty()
+        && p.satin_corner.is_some_and(|c| c != satin::SatinCorner::Auto)
+        && match &shape.geometry {
+            Geometry::Stroke { .. } => true,
+            Geometry::Fill { .. } => p.is_border(),
+        }
+}
+
 /// Columns sewn as one satin, each lapped where it ends against the side
 /// of another (see [`laps`]).
 fn lapped_among(columns: Vec<Rails>) -> Vec<Sewn> {
@@ -6145,6 +6157,36 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                         .collect()
                 })
         };
+        // A column of a line turned round its corners in columns (see
+        // [`cornered_line`]), sewn from its far end: the way to there down
+        // its own middle, under the stitches it's about to be given, as
+        // its underlay is. (`pts`: the piece as it'll be sewn, the first
+        // `under` of them underlay; it's sewn out along its underlay and
+        // back in its top stitching, so it leaves the thread where it
+        // took it up, and the next column begins at its other end. A way
+        // however long: none of it shows. Without it the thread was cut
+        // at each side longer than a hidden way may be, `travel_route`.)
+        let cornered_shape = is_satin && cornered_line(shape);
+        let along_own = |prev: P, pts: &[P], under: usize, c: usize, same_shape: bool| -> Option<Vec<P>> {
+            if !cornered_shape || under == 0 || pts.len() < under + 4 {
+                return None;
+            }
+            let top = &pts[under..];
+            if top[top.len() - 1].dist(pts[0]) > satin::AUTO_MAX_WIDTH {
+                return None;
+            }
+            let mut way = under_own(prev, top[0], c, same_shape)?;
+            // (The middle of each top stitch, one about every 3 mm.)
+            let mut last = top[0];
+            for w in top.windows(2) {
+                let mid = w[0].lerp(w[1], 0.5);
+                if mid.dist(last) >= 30.0 && mid.dist(pts[0]) >= 15.0 {
+                    way.push(mid);
+                    last = mid;
+                }
+            }
+            Some(way)
+        };
         // The groups in sewing order: one after another, or (a fill in
         // separate parts, with no start or end point to honour) part by
         // part, each part's groups together, nearest part next.
@@ -6534,6 +6576,10 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                             && let Some(&start) = pts.first()
                             && connect(p, start, false, k > 0 || same_shape).0.is_none()
                             && part.is_none_or(|c| under_own(p, start, c, k > 0 || same_shape).is_none())
+                            && part.is_none_or(|c| {
+                                let under = if turned { piece.under.1 } else { piece.under.0 };
+                                along_own(p, &pts, under, c, k > 0 || same_shape).is_none()
+                            })
                             && !prev_piece.is_some_and(|(a, ta)| link_hop(a, ta, i, turned))
                         {
                             cut_at.push(k);
@@ -6556,7 +6602,59 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                 let (mut expected, mut searches) = (None, 0);
                 // (The steps those searches took between them.)
                 let mut searched = 0;
-                if let Some(prep) = ColumnOrderPrep::new(&group, ks, from, opt, drawn) {
+                // A line turned round its corners in columns: they come
+                // in the order they go round it, each beginning where the
+                // one before ends, so there's no order to search for. One
+                // after another, each sewn from its far end and so left at
+                // the corner the next begins from (see `along_own`); or
+                // the other way round the line, whichever cuts less from
+                // where the thread is. (The search goes by which columns
+                // touch: it cut the thread at each long side, at every
+                // corner of a line with many, and took seconds over it.)
+                if cornered_shape && group.iter().all(|p| p.column.is_some() && p.alt.is_some()) {
+                    let mut round: Vec<usize> = (0..group.len()).collect();
+                    round.sort_by_key(|&i| group[i].column.map(|(c, _)| c));
+                    // (Each the way round that leaves the thread at the
+                    // corner it shares with the next: sewn from there and
+                    // back, if it has underlay; from its other end, if
+                    // it's too short for any.)
+                    let ends = |i: usize| {
+                        let p = &group[i];
+                        let (a, b) = (p.sewn.as_ref().unwrap_or(&p.pts), p.alt_sewn.as_ref().or(p.alt.as_ref()));
+                        let b = b.unwrap_or(a);
+                        [a[0], a[a.len() - 1], b[0], b[b.len() - 1]]
+                    };
+                    let shared = |i: usize, j: usize| {
+                        let theirs = ends(j);
+                        let far = |q: &P| theirs.iter().map(|t| t.dist(*q)).fold(f64::INFINITY, f64::min);
+                        ends(i).into_iter().min_by(|a, b| far(a).total_cmp(&far(b))).unwrap_or_default()
+                    };
+                    let chain = |order: &[usize]| -> PieceOrder {
+                        (0..order.len())
+                            .map(|k| {
+                                let i = order[k];
+                                let [_, plain, _, turned] = ends(i);
+                                let turn = if k + 1 < order.len() {
+                                    let to = shared(i, order[k + 1]);
+                                    turned.dist(to) < plain.dist(to)
+                                } else {
+                                    let from = shared(i, order[k - 1]);
+                                    turned.dist(from) > plain.dist(from)
+                                };
+                                (i, turn, None)
+                            })
+                            .collect()
+                    };
+                    let on = chain(&round);
+                    round.reverse();
+                    let back = chain(&round);
+                    let (on_cuts, back_cuts) = (try_out(&on).0, try_out(&back).0);
+                    best = Some(if back_cuts < on_cuts { (back_cuts, back) } else { (on_cuts, on) });
+                    expected = Some(0);
+                }
+                if best.is_none()
+                    && let Some(prep) = ColumnOrderPrep::new(&group, ks, from, opt, drawn)
+                {
                     for _ in 0..ORDER_SEARCHES {
                         let Some(plan) = prep.plan(reach, &known, kept, linked) else {
                             break;
@@ -7211,6 +7309,15 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                         && !from_start
                         && let Some(c) = satin_sewing
                         && let Some(way) = under_own(prev, start, c, same_shape)
+                    {
+                        across = Some(way);
+                        how.set(TravelHow::Under);
+                    }
+                    if across.is_none()
+                        && !cut_here
+                        && !from_start
+                        && let Some(c) = satin_sewing
+                        && let Some(way) = along_own(prev, &pts, under, c, same_shape)
                     {
                         across = Some(way);
                         how.set(TravelHow::Under);

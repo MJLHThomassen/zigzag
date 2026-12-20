@@ -283,30 +283,56 @@ impl StitchNumbers {
 fn number_outline(sp: &SubPath, sewn: &[P], row: &mut [usize]) {
     let (Some(first), Some(last)) = (sp.anchors.first(), sp.anchors.last()) else { return };
     let nearest = |p: P| (0..sewn.len()).min_by(|&a, &b| sewn[a].dist(p).total_cmp(&sewn[b].dist(p)));
-    let Some(mut at) = nearest(first.p) else { return };
-    let reverse = nearest(last.p).is_some_and(|end| end < at);
-    row[0] = at + 1;
-    for (j, w) in sp.anchors.windows(2).enumerate() {
-        let step = if w[0].h_out == w[0].p && w[1].h_in == w[1].p {
-            w[0].p.dist(w[1].p)
-        } else {
-            crate::bezier::sample(&sp.cubic(j, j + 1), 16).windows(2).map(|l| l[0].dist(l[1])).sum()
-        };
-        let (mut gone, mut best) = (0.0, (f64::INFINITY, at));
-        let mut n = at;
-        loop {
-            let cost = sewn[n].dist(w[1].p) + 0.1 * (gone - step).abs();
-            if cost < best.0 {
-                best = (cost, n);
+    let Some(start) = nearest(first.p) else { return };
+    // A closed outline is sewn round from wherever the thread came to it,
+    // not from its first point: the numbers go on past the last stitch to
+    // the first (the same place), and which way round is whichever fits
+    // the outline better. An open one is sewn from an end.
+    let ring = sp.closed && sewn.len() > 2 && sewn[0].dist(sewn[sewn.len() - 1]) < 1.0;
+    let walk = |reverse: bool, row: &mut [usize]| -> f64 {
+        // (Round a ring, the last stitch is the first again: not counted twice.)
+        let len = if ring { sewn.len() - 1 } else { sewn.len() };
+        let mut at = start.min(len - 1);
+        let mut total = 0.0;
+        row[0] = at + 1;
+        for (j, w) in sp.anchors.windows(2).enumerate() {
+            let step = if w[0].h_out == w[0].p && w[1].h_in == w[1].p {
+                w[0].p.dist(w[1].p)
+            } else {
+                crate::bezier::sample(&sp.cubic(j, j + 1), 16).windows(2).map(|l| l[0].dist(l[1])).sum()
+            };
+            let (mut gone, mut best) = (0.0, (f64::INFINITY, at));
+            let mut n = at;
+            // (Once round at most.)
+            for _ in 0..=len {
+                let cost = sewn[n].dist(w[1].p) + 0.1 * (gone - step).abs();
+                if cost < best.0 {
+                    best = (cost, n);
+                }
+                // Look up to 3 mm beyond the length of this segment.
+                if gone > step + 30.0 { break; }
+                let next = match n.checked_add_signed(if reverse { -1 } else { 1 }).filter(|&k| k < len) {
+                    Some(k) => k,
+                    None if ring => if reverse { len - 1 } else { 0 },
+                    None => break,
+                };
+                gone += sewn[n].dist(sewn[next]);
+                n = next;
             }
-            // Look up to 3 mm beyond the length of this segment.
-            if gone > step + 30.0 { break; }
-            let Some(next) = n.checked_add_signed(if reverse { -1 } else { 1 }).filter(|&k| k < sewn.len()) else { break };
-            gone += sewn[n].dist(sewn[next]);
-            n = next;
+            at = best.1;
+            total += best.0;
+            row[j + 1] = at + 1;
         }
-        at = best.1;
-        row[j + 1] = at + 1;
+        total
+    };
+    if ring {
+        let mut back = row.to_vec();
+        if walk(true, &mut back) < walk(false, row) {
+            row.copy_from_slice(&back);
+        }
+    } else {
+        let reverse = nearest(last.p).is_some_and(|end| end < start);
+        walk(reverse, row);
     }
 }
 
@@ -890,6 +916,36 @@ pub const EDITED_BLUE: Color32 = BLUE;
 mod tests {
     use super::*;
     use crate::document::Document;
+
+    #[test]
+    fn a_closed_outline_entered_at_another_corner_is_numbered_round() {
+        let path = crate::bezier::from_svg_d("M0 0 L200 0 L200 100 L0 100 Z");
+        let corners = [P::new(0., 0.), P::new(200., 0.), P::new(200., 100.), P::new(0., 100.)];
+        // Sewn a stitch every 2.5 mm from corner `from`, round `by` (1:
+        // as drawn, 3: the other way), back to where it began.
+        let sew = |from: usize, by: usize| {
+            let mut pts = vec![corners[from]];
+            for k in 0..4 {
+                let (a, b) = (corners[(from + k * by) % 4], corners[(from + (k + 1) * by) % 4]);
+                let n = (a.dist(b) / 25.0).round() as usize;
+                pts.extend((1..=n).map(|i| a.lerp(b, i as f64 / n as f64)));
+            }
+            pts
+        };
+        for (from, by) in [(0, 1), (2, 1), (1, 3), (2, 3), (3, 3)] {
+            let sewn = sew(from, by);
+            let mut row = vec![0; path[0].anchors.len()];
+            number_outline(&path[0], &sewn, &mut row);
+            for (c, n) in corners.iter().zip(&row) {
+                assert!(sewn[n - 1].dist(*c) < 0.01, "from {from} by {by}: {row:?}");
+            }
+            // Each corner its own stitch (the one sewn from, its first).
+            let mut seen = row[..4].to_vec();
+            seen.sort();
+            seen.dedup();
+            assert_eq!(seen.len(), 4, "from {from} by {by}: {row:?}");
+        }
+    }
 
     #[test]
     fn stitch_edit_path_refreshes_after_in_place_replan() {

@@ -202,3 +202,43 @@ fn satin_pick_outside_the_design() {
         }
     }
 }
+
+/// A line turned round its corners in columns is one piece of thread, as
+/// Auto's one column is: however long its sides (each longer here than a
+/// hidden way may be) and however many corners it has.
+#[test]
+fn a_cornered_satin_line_is_sewn_without_a_cut() {
+    let square = "M10 10 L110 10 L110 110 L10 110 Z".to_string();
+    let mut stairs = vec![(5.0, 100.0)];
+    let (mut x, mut y) = (5.0, 100.0);
+    for _ in 0..20 {
+        y -= 6.0;
+        stairs.push((x, y));
+        x += 6.0;
+        stairs.push((x, y));
+    }
+    stairs.extend([(x, 106.0), (5.0, 106.0)]);
+    let stairs = format!(
+        "M{} Z",
+        stairs.iter().map(|(x, y)| format!("{x} {y}")).collect::<Vec<_>>().join(" L")
+    );
+    let open = "M10 10 L110 10 L110 80 L40 80".to_string();
+    for (name, d) in [("square", &square), ("stairs", &stairs), ("open", &open)] {
+        for corner in ["auto", "mitre", "hand", "cap"] {
+            let text = format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" width="140mm" height="140mm" viewBox="0 0 140 140"><path id="l_satin_w=2_corner={corner}" d="{d}" fill="none" stroke="#000" stroke-width="2"/></svg>"##
+            );
+            let doc = Document::from_svg(&text, "corners", None).unwrap();
+            let plan = doc.plan();
+            assert_eq!(plan.trim_count(), 0, "{name}, {corner}");
+            let longest = plan
+                .blocks
+                .iter()
+                .flat_map(|b| &b.runs)
+                .flat_map(|r| r.pts.windows(2))
+                .map(|p| p[1].dist(p[0]) / 10.)
+                .fold(0., f64::max);
+            assert!(longest <= 7.01, "{name}, {corner}: a {longest} mm stitch");
+        }
+    }
+}
