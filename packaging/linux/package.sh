@@ -77,9 +77,9 @@ fi
 [[ $("$app/zigzag" --version) == "zigzag $version" ]]
 "$app/zigzag-studio" --help > "$evidence/studio-help.txt"
 grep -q 'usage: zigzag-studio' "$evidence/studio-help.txt"
-"$app/zigzag" convert "$source_dir/examples/badge.svg" -o "$evidence/badge.pes" -o "$evidence/badge.png"
-"$app/zigzag" info "$evidence/badge.pes" > "$evidence/pes-info.txt"
-test -s "$evidence/badge.png"
+"$app/zigzag" convert "$source_dir/examples/mosaic.svg" -o "$evidence/mosaic.pes" -o "$evidence/mosaic.png"
+"$app/zigzag" info "$evidence/mosaic.pes" > "$evidence/pes-info.txt"
+test -s "$evidence/mosaic.png"
 
 # Exercise the shipped bridge and its adjacent studio, without a display.
 python3 - "$app/zigzag-mcp" <<'PY'
@@ -102,7 +102,7 @@ mkdir -m 700 "$work/runtime"
 if ! timeout 60s xvfb-run -a -s '-screen 0 1440x1000x24' dbus-run-session -- \
     env -u WAYLAND_DISPLAY XDG_RUNTIME_DIR="$work/runtime" LIBGL_ALWAYS_SOFTWARE=1 \
     ZIGZAG_CAPTURE="$evidence" ZIGZAG_CAPTURE_STILL=2 ZIGZAG_CAPTURE_SHOW=settings \
-    "$app/zigzag-studio" "$source_dir/examples/badge.svg" --no-mcp \
+    "$app/zigzag-studio" "$source_dir/examples/mosaic.svg" --no-mcp \
     > "$evidence/studio-launch.log" 2>&1; then
     cat "$evidence/studio-launch.log" >&2
     exit 1

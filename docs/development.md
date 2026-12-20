@@ -109,9 +109,10 @@ skips them).
   regenerates both `.icns` files; `bash packaging/macos/make-icons.sh` does it
   separately. Finder and the unopened app use the light icon; while the studio
   runs, its Dock icon follows the app's theme.
-- **Screenshots and videos:** start the studio with `ZIGZAG_CAPTURE=<folder>`
-  and ⌃⌥⌘S saves the window as a full-resolution PNG; ⌃⌥⌘R starts and stops
-  recording it. `packaging/media/encode.sh <folder>/take-001 demo` turns a
+- For **screenshots and videos**, use [the mosaic](../examples/mosaic.svg).
+  Run `ZIGZAG_CAPTURE=<folder> zigzag-studio examples/mosaic.svg`.
+  Press ⌃⌥⌘S to save a full-resolution PNG or ⌃⌥⌘R to start and stop
+  recording. `packaging/media/encode.sh <folder>/take-001 demo` turns a
   recording into `demo.mp4` and `demo.gif` (needs ffmpeg).
 
 ## Mac app

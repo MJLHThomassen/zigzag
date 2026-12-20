@@ -3,7 +3,13 @@
 Every tool, panel and setting in the ZigZag window. For the stitch types, see
 [Stitches](stitches.md).
 
-![ZigZag](../examples/studio.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../examples/studio-dark.png">
+  <img alt="A four-color mosaic in ZigZag’s Thread view with the sewing sequence on the right" src="../examples/studio.png">
+</picture>
+
+Open the [mosaic SVG](../examples/mosaic.svg) in ZigZag or download its
+[printable worksheet](../examples/mosaic-worksheet.html).
 
 ```sh
 zigzag-studio [design.svg|logo.png ...] [--new-window] [--mcp-port 7878 | --no-mcp | --mcp-stdio]
