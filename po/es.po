@@ -463,7 +463,7 @@ msgstr "Crear contornos"
 msgid "Convert to Text"
 msgstr "Convertir en texto"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/issue_spot.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
 msgid "Stitch"
 msgstr "Puntada"
 
@@ -6175,6 +6175,12 @@ msgid_plural "{group} · {n} objects"
 msgstr[0] "{group} · {n} objeto"
 msgstr[1] "{group} · {n} objetos"
 
+#: src/studio/dock.rs
+msgid "{at} of {count} stitch"
+msgid_plural "{at} of {count} stitches"
+msgstr[0] "{at} de {count} puntada"
+msgstr[1] "{at} de {count} puntadas"
+
 #: src/studio/dock.rs src/studio/review.rs src/studio/sew.rs src/studio/trace_ui.rs src/studio/wlan.rs
 msgid "{count} stitch"
 msgid_plural "{count} stitches"
@@ -6854,7 +6860,7 @@ msgstr "Puntadas cortas"
 msgid "Shortens every other stitch on the inside of tight curves"
 msgstr "Acorta una de cada dos puntadas en el interior de las curvas cerradas"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/simplify.rs src/studio/stitch_edit.rs
+#: src/studio/dock.rs src/studio/issue_spot.rs src/studio/settings.rs src/studio/simplify.rs src/studio/stitch_edit.rs
 msgid "Stitches"
 msgstr "Puntadas"
 

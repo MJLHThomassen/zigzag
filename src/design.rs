@@ -9862,17 +9862,34 @@ impl Design {
         self.shape_spans(si)
             .into_iter()
             .map(|(b, r, from, end)| {
-                let mut layers = vec![crate::edited::Layer::Top; end - from];
-                for m in &self.marks {
-                    if (m.block, m.run) == (b, r) {
-                        for at in m.from.max(from)..m.to.min(end) {
-                            layers[at - from] = m.layer;
-                        }
-                    }
-                }
-                (self.blocks[b].runs[r].pts[from..end].to_vec(), layers)
+                (self.blocks[b].runs[r].pts[from..end].to_vec(), self.shape_layers(b, r, from, end))
             })
             .collect()
+    }
+
+    fn shape_layers(&self, b: usize, r: usize, from: usize, end: usize) -> Vec<crate::edited::Layer> {
+        let mut layers = vec![crate::edited::Layer::Top; end - from];
+        for m in &self.marks {
+            if (m.block, m.run) == (b, r) {
+                for at in m.from.max(from)..m.to.min(end) {
+                    layers[at - from] = m.layer;
+                }
+            }
+        }
+        layers
+    }
+
+    /// The points counted in `per_shape`, in sewing order, with their exact
+    /// positions in the plan. Thread carried between pieces is counted only
+    /// if the object's stitches have been kept as edited by hand.
+    pub fn numbered_stitches(&self, si: usize, edited: bool) -> impl Iterator<Item = ((usize, usize, usize), P)> + '_ {
+        self.shape_spans(si).into_iter().flat_map(move |(b, r, from, end)| {
+            let layers = self.shape_layers(b, r, from, end);
+            (from..end).zip(layers).filter_map(move |(k, layer)| {
+                (edited || layer != crate::edited::Layer::Travel)
+                    .then(|| ((b, r, k), self.blocks[b].runs[r].pts[k]))
+            })
+        })
     }
 
     /// For each of [`Design::shape_stitches`]'s runs, whether the machine

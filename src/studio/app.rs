@@ -3887,6 +3887,7 @@ impl Studio {
             }
         }
         self.draw_issue_spot(&ctx, &painter, rect);
+        self.draw_stitch_number(&painter, rect, &input);
         self.draw_rulers(&outer_painter, outer, rect, ruler_pointer);
         self.draw_snap(&painter, rect);
         self.isolation_bar(&ctx, ui.make_persistent_id("isolation-bar"), rect);

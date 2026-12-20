@@ -1594,6 +1594,9 @@ pub struct Place {
     pub lines: Vec<Vec<P>>,
     /// Needle points to mark.
     pub points: Vec<P>,
+    /// First needle of a continuous piece or individual stitch in the
+    /// plan. Coordinates alone cannot distinguish overlapping passes.
+    first: Option<Point>,
     /// Squares to mark (thread piled thick, holes bunched).
     pub squares: Vec<Bounds>,
     /// What's wrong here: "0.5 mm between cuts".
@@ -1603,6 +1606,28 @@ pub struct Place {
 }
 
 impl Place {
+    /// The object's one-based stitch numbers for a short, contiguous
+    /// place. Never guess at a range across objects, travel or missing points.
+    pub fn stitch_range(&self, design: &Design, shape: usize, edited: bool) -> Option<std::ops::RangeInclusive<usize>> {
+        const MAX_POINTS: usize = 5;
+        let first = self.first?;
+        if !(2..=MAX_POINTS).contains(&self.points.len()) {
+            return None;
+        }
+        let mut sewn = design.numbered_stitches(shape, edited).enumerate();
+        let (n, (_, q)) = sewn.find(|(_, (at, _))| *at == first)?;
+        if q != self.points[0] {
+            return None;
+        }
+        for (k, &p) in self.points.iter().enumerate().skip(1) {
+            let (_, (at, q)) = sewn.next()?;
+            if at != (first.0, first.1, first.2 + k) || p != q {
+                return None;
+            }
+        }
+        Some(n + 1..=n + self.points.len())
+    }
+
     /// The box round everything it marks (units).
     pub fn bounds(&self) -> Bounds {
         let mut b = Bounds::empty();
@@ -1803,6 +1828,7 @@ fn machine_scan(design: &Design, opt: &PlanOptions, keep: Option<(&str, Option<u
                         }
                     }
                     Place {
+                        first: Some((bi, ri, k)),
                         points: lines.iter().flatten().copied().collect(),
                         lines,
                         label: say!(AT_PIECE, n = stitches, length = dp(len / 10.0, 1)),
@@ -1842,6 +1868,7 @@ fn machine_scan(design: &Design, opt: &PlanOptions, keep: Option<(&str, Option<u
                 if d < shortest {
                     short.add(owner(bi, ri, k + 1), s[1], -d, || Place {
                         lines: vec![s.to_vec()],
+                        first: Some((bi, ri, k)),
                         points: s.to_vec(),
                         label: say!(AT_STITCH, length = dp(d / 10.0, 2)),
                         ..Default::default()
@@ -1850,6 +1877,7 @@ fn machine_scan(design: &Design, opt: &PlanOptions, keep: Option<(&str, Option<u
                 if d > long_stitch {
                     long.add(owner(bi, ri, k + 1), s[1], d, || Place {
                         lines: vec![s.to_vec()],
+                        first: Some((bi, ri, k)),
                         points: s.to_vec(),
                         label: say!(AT_STITCH, length = dp(d / 10.0, 1)),
                         ..Default::default()
@@ -3414,6 +3442,23 @@ mod tests {
     }
 
     #[test]
+    fn a_stitch_range_is_short_contiguous_and_counted_in_its_own_object() {
+        let pts: Vec<_> = (0..9).map(|i| P::new(i as f64, 0.0)).collect();
+        let mut design = sewn(vec![(pts.clone(), false)]);
+        design.marks.push(crate::design::Mark {
+            block: 0, run: 0, from: 1, to: 2, layer: crate::edited::Layer::Travel,
+        });
+        let mut place = Place { first: Some((0, 0, 2)), points: pts[2..7].to_vec(), ..Default::default() };
+        assert_eq!(place.stitch_range(&design, 0, false), Some(2..=6));
+        assert_eq!(place.stitch_range(&design, 0, true), Some(3..=7));
+        place.points.push(pts[7]);
+        assert_eq!(place.stitch_range(&design, 0, false), None);
+        place.first = Some((0, 0, 0));
+        place.points = pts[..3].to_vec();
+        assert_eq!(place.stitch_range(&design, 0, false), None);
+    }
+
+    #[test]
     fn the_stitches_themselves_are_checked_for_what_a_machine_cant_sew() {
         let opt = PlanOptions {
             min_stitch: 6.0,
@@ -3456,6 +3501,9 @@ mod tests {
         assert_eq!(at.len(), 2);
         assert_eq!(at[0].lines, vec![vec![P::new(75.0, 0.0), P::new(78.0, 0.0)]]);
         assert_eq!(at[0].label, "0.30 mm stitch");
+        assert_eq!(at[0].stitch_range(&short, 0, false), Some(4..=5));
+        assert_eq!(at[1].stitch_range(&short, 0, false), Some(10..=11));
+        assert_eq!(at[0].stitch_range(&short, 1, false), None);
         assert_eq!(at[1].lines, vec![vec![P::new(204.0, 0.0), P::new(200.0, 0.0)]]);
         let other = Issue { shape: Some(1), ..issue.clone() };
         assert!(places(&[], &short, &opt, [255; 3], &other).is_empty());

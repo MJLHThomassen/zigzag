@@ -461,7 +461,7 @@ msgstr "In Pfade umwandeln"
 msgid "Convert to Text"
 msgstr "In Text umwandeln"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/issue_spot.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
 msgid "Stitch"
 msgstr "Stich"
 
@@ -6173,6 +6173,12 @@ msgid_plural "{group} · {n} objects"
 msgstr[0] "{group} · {n} Objekt"
 msgstr[1] "{group} · {n} Objekte"
 
+#: src/studio/dock.rs
+msgid "{at} of {count} stitch"
+msgid_plural "{at} of {count} stitches"
+msgstr[0] "Stich {at} von {count}"
+msgstr[1] "Stich {at} von {count}"
+
 #: src/studio/dock.rs src/studio/review.rs src/studio/sew.rs src/studio/trace_ui.rs src/studio/wlan.rs
 msgid "{count} stitch"
 msgid_plural "{count} stitches"
@@ -6852,7 +6858,7 @@ msgstr "Kurze Stiche"
 msgid "Shortens every other stitch on the inside of tight curves"
 msgstr "Verkürzt jeden zweiten Stich an der Innenseite enger Kurven"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/simplify.rs src/studio/stitch_edit.rs
+#: src/studio/dock.rs src/studio/issue_spot.rs src/studio/settings.rs src/studio/simplify.rs src/studio/stitch_edit.rs
 msgid "Stitches"
 msgstr "Stiche"
 

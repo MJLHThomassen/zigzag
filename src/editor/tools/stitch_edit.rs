@@ -211,6 +211,105 @@ pub fn point_tool(tool: Tool) -> bool {
     matches!(tool, Tool::Direct | Tool::AddAnchor | Tool::DeleteAnchor | Tool::Lasso)
 }
 
+/// Stitch numbers for one version of the point tools' path. The tab and
+/// panel share the lookup, even for objects with many thousands of points.
+pub(super) struct StitchNumbers {
+    path: std::sync::Weak<BezPath>,
+    replans: u64,
+    numbers: Vec<Vec<usize>>,
+}
+
+impl StitchNumbers {
+    fn new(ed: &Editor, i: usize, path: &Arc<BezPath>, shown: Option<&Shown>) -> Self {
+        let shape = &ed.doc.shapes[i];
+        let edited = shape.stitches.is_some();
+        let mut cache = Self {
+            path: Arc::downgrade(path),
+            replans: ed.replans,
+            numbers: path.iter().map(|sp| vec![0; sp.anchors.len()]).collect(),
+        };
+        let total = ed.design.per_shape.get(i).copied().unwrap_or(0);
+        let mut sewn = ed.design.numbered_stitches(i, edited).take(total).enumerate().peekable();
+        if let Some(shown) = shown {
+            // A visible section may start halfway through a run, after
+            // hidden underlay. Generated travel has no number.
+            let mut sections = shown.sections.iter().enumerate().peekable();
+            for (r, run) in shown.runs.iter().enumerate() {
+                for (k, &p) in run.iter().enumerate() {
+                    if !edited && shown.layers[r][k] == Layer::Travel {
+                        continue;
+                    }
+                    let Some((n, _)) = sewn.next_if(|(_, (_, q))| q.dist(p) < 0.11) else {
+                        continue;
+                    };
+                    while sections.peek().is_some_and(|&(_, &(j, _, to))| (j, to) <= (r, k)) {
+                        sections.next();
+                    }
+                    if let Some(&(s, &(j, from, _))) = sections.peek()
+                        && r == j && k >= from
+                    {
+                        cache.numbers[s][k - from] = n + 1;
+                    }
+                }
+            }
+        } else if !edited && shape.params.kind == Some(Kind::Manual)
+            && !path.iter().flat_map(|sp| &sp.anchors).any(Anchor::has_handles)
+        {
+            // Manual paths may close back on their first point, or lose a
+            // stitch below the machine minimum. Only number points sewn.
+            for (sp, row) in path.iter().zip(&mut cache.numbers) {
+                for (a, number) in sp.anchors.iter().zip(row) {
+                    if let Some((n, _)) = sewn.next_if(|(_, (_, q))| q.dist(a.p) < 0.11) {
+                        *number = n + 1;
+                    }
+                }
+                if sp.closed && let Some(a) = sp.anchors.first() {
+                    sewn.next_if(|(_, (_, q))| q.dist(a.p) < 0.11);
+                }
+            }
+        } else {
+            let points: Vec<_> = sewn.map(|(_, (_, p))| p).collect();
+            for (sp, row) in path.iter().zip(&mut cache.numbers) {
+                number_outline(sp, &points, row);
+            }
+        }
+        cache
+    }
+}
+
+/// A running stitch or manual curve is sampled along the outline. Follow
+/// each subpath in its own sewing direction, using distance along the
+/// thread to distinguish different passes through the same place.
+fn number_outline(sp: &SubPath, sewn: &[P], row: &mut [usize]) {
+    let (Some(first), Some(last)) = (sp.anchors.first(), sp.anchors.last()) else { return };
+    let nearest = |p: P| (0..sewn.len()).min_by(|&a, &b| sewn[a].dist(p).total_cmp(&sewn[b].dist(p)));
+    let Some(mut at) = nearest(first.p) else { return };
+    let reverse = nearest(last.p).is_some_and(|end| end < at);
+    row[0] = at + 1;
+    for (j, w) in sp.anchors.windows(2).enumerate() {
+        let step = if w[0].h_out == w[0].p && w[1].h_in == w[1].p {
+            w[0].p.dist(w[1].p)
+        } else {
+            crate::bezier::sample(&sp.cubic(j, j + 1), 16).windows(2).map(|l| l[0].dist(l[1])).sum()
+        };
+        let (mut gone, mut best) = (0.0, (f64::INFINITY, at));
+        let mut n = at;
+        loop {
+            let cost = sewn[n].dist(w[1].p) + 0.1 * (gone - step).abs();
+            if cost < best.0 {
+                best = (cost, n);
+            }
+            // Look up to 3 mm beyond the length of this segment.
+            if gone > step + 30.0 { break; }
+            let Some(next) = n.checked_add_signed(if reverse { -1 } else { 1 }).filter(|&k| k < sewn.len()) else { break };
+            gone += sewn[n].dist(sewn[next]);
+            n = next;
+        }
+        at = best.1;
+        row[j + 1] = at + 1;
+    }
+}
+
 impl Workspace {
     /// The object whose stitches are being edited (its index), while it's
     /// still the one object selected.
@@ -309,6 +408,85 @@ impl Workspace {
             }
         }
         true
+    }
+
+    fn stitch_numbers(&self, ed: &Editor) -> Option<std::cell::Ref<'_, StitchNumbers>> {
+        if !ed.plan_is_current() || !ed.multi.is_empty() || !ed.images.is_empty() {
+            return None;
+        }
+        let i = ed.sel_index()?;
+        let shape = ed.doc.shapes.get(i)?;
+        if self.path_edit.points_of != Some(shape.uid) {
+            return None;
+        }
+        let shown = self.view_tools.stitch_edit.as_ref()
+            .filter(|e| e.uid == shape.uid)
+            .and_then(|e| e.path.as_ref().map(|(_, p)| p.as_ref()));
+        let path = if let Some(shown) = shown {
+            &shown.path
+        } else {
+            if !matches!(shape.params.kind, Some(Kind::Manual | Kind::Run)) {
+                return None;
+            }
+            let (rev, path) = self.path_edit.outlines.get(&shape.uid)?;
+            if *rev != ed.doc.rev() { return None; }
+            path.as_ref()?
+        };
+        let mut cache = self.path_edit.stitch_numbers.borrow_mut();
+        if cache.as_ref().is_none_or(|c| c.replans != ed.replans || c.path.as_ptr() != Arc::as_ptr(path)) {
+            *cache = Some(StitchNumbers::new(ed, i, path, shown));
+        }
+        drop(cache);
+        std::cell::Ref::filter_map(self.path_edit.stitch_numbers.borrow(), Option::as_ref).ok()
+    }
+
+    /// One point's position and one-based number in the selected object.
+    pub fn stitch_at(&self, ed: &Editor, (s, k): (usize, usize)) -> Option<(P, usize)> {
+        let cache = self.stitch_numbers(ed)?;
+        let n = *cache.numbers.get(s)?.get(k)?;
+        let p = cache.path.upgrade()?[s].anchors[k].p;
+        (n != 0).then_some((p, n))
+    }
+
+    /// The Stitch panel shows a number only for one picked needle point.
+    pub fn picked_stitch(&self, ed: &Editor) -> Option<usize> {
+        let &[at] = self.path_edit.selected.as_slice() else { return None };
+        self.stitch_at(ed, at).map(|(_, n)| n)
+    }
+
+    /// Pick an issue's exact pass, including underlay if necessary.
+    pub fn pick_stitch_range(&mut self, ed: &mut Editor, range: std::ops::RangeInclusive<usize>) -> bool {
+        if self.stitch_edit_index(ed).is_none() { return false; }
+        let pick = |ws: &mut Workspace, ed: &mut Editor| {
+            ws.editable_path(ed)?;
+            let cache = ws.stitch_numbers(ed)?;
+            let mut picked = Vec::new();
+            for (s, row) in cache.numbers.iter().enumerate() {
+                for (k, &n) in row.iter().enumerate() {
+                    if range.contains(&n) {
+                        picked.push((s, k));
+                    }
+                }
+            }
+            picked.iter().map(|&(s, k)| cache.numbers[s][k]).eq(range.clone()).then_some(picked)
+        };
+        if let Some(picked) = pick(self, ed) {
+            self.path_edit.selected = picked;
+            return true;
+        }
+        let hidden = self.view_tools.stitch_edit.as_ref()
+            .is_some_and(|e| !e.all && e.path.as_ref().is_some_and(|(_, p)| p.under));
+        if hidden {
+            let was = self.path_edit.selected.clone();
+            self.show_stitch_underlay(true);
+            if let Some(picked) = pick(self, ed) {
+                self.path_edit.selected = picked;
+                return true;
+            }
+            self.show_stitch_underlay(false);
+            self.path_edit.selected = was;
+        }
+        false
     }
 
     /// Hand the point tools the underlay and the thread carried under the

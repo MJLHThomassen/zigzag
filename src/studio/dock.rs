@@ -6086,6 +6086,7 @@ impl Studio {
                         Level::Info => (p.secondary, Icon::Info),
                     };
                     let is_hidden = k >= listed;
+                    let stitches = self.issue_stitches(issue);
                     let (c, name_c, text_c) = if is_hidden { (p.tertiary, p.secondary, p.tertiary) } else { (c, p.text, p.secondary) };
                     use crate::issue_spot::IssueAct;
                     // The whole row shows its issue: a wash under it when
@@ -6168,6 +6169,10 @@ impl Studio {
                                                 }
                                             });
                                         });
+                                        if let Some(range) = &stitches {
+                                            ui.add(egui::Label::new(egui::RichText::new(range)
+                                                .font(theme::semibold(12.0)).color(p.accent)).selectable(false));
+                                        }
                                         ui.add(
                                             egui::Label::new(egui::RichText::new(zigzag::checks::display_message(&issue.message)).size(12.0).color(text_c))
                                                 .wrap()
@@ -6213,6 +6218,9 @@ impl Studio {
                     r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr!("Issue: {name}", name = name)));
                     if r.clicked() {
                         pick = Some(k);
+                    }
+                    if stitches.is_some() {
+                        ui.painter().set(wash, egui::Shape::rect_filled(r.rect, 0.0, p.accent.gamma_multiply(0.09)));
                     }
                     if r.contains_pointer() {
                         ui.painter().set(wash, egui::Shape::rect_filled(r.rect, 0.0, p.hover));
@@ -6260,7 +6268,7 @@ impl Studio {
         of.iter().any(|&i| kind(i) != kind(of[0]))
     }
 
-    fn stitch_header(&self) -> Option<(String, String)> {
+    pub(crate) fn stitch_header(&self) -> Option<(String, String)> {
         let i = self.sel_index()?;
         let mut sel = self.sel_indices();
         let count = sel.len();
@@ -6297,11 +6305,19 @@ impl Studio {
             .iter()
             .map(|&j| self.ed.design.per_shape.get(j).copied().unwrap_or(0))
             .sum();
-        // (The count as `fmt_int` writes it: "12,480".)
-        Some((
-            what,
-            trn!("{count} stitch", "{count} stitches", n = stitches, count = fmt_int(stitches)),
-        ))
+        // (The count as `fmt_int` writes it: "12,480". With one needle point
+        // picked, which stitch it is: "560 of 12,480 stitches".)
+        let count = match self.ws.picked_stitch(&self.ed) {
+            Some(at) => trn!(
+                "{at} of {count} stitch",
+                "{at} of {count} stitches",
+                n = stitches,
+                at = fmt_int(at),
+                count = fmt_int(stitches)
+            ),
+            None => trn!("{count} stitch", "{count} stitches", n = stitches, count = fmt_int(stitches)),
+        };
+        Some((what, count))
     }
 
     fn stitch_body(&mut self, ui: &mut egui::Ui) {

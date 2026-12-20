@@ -35,7 +35,71 @@ use zigzag::i18n::tr;
 #[allow(unused_imports)]
 pub use zigzag::editor::tools::stitch_edit::*;
 
+/// Anchor the marker on the needle, even when the number flips to the
+/// left. Measure the visible digits so the gaps beside the square match.
+fn stitch_tab(painter: &egui::Painter, rect: Rect, at: Pos2, n: usize, picked: bool) {
+    const GAP: f32 = 7.0;
+    let white = Color32::WHITE;
+    let number = painter.layout_no_wrap(n.to_string(), crate::theme::semibold(12.5), white);
+    let ink = number.mesh_bounds;
+    let marker = Rect::from_center_size(at, Vec2::splat(7.0));
+    let right = marker.right() + GAP;
+    let x = if right + ink.width() + GAP > rect.right() {
+        marker.left() - GAP - ink.width()
+    } else {
+        right
+    };
+    let y = at.y.clamp(rect.top() + 10.0, rect.bottom() - 10.0);
+    let digits = Rect::from_min_size(Pos2::new(x, y - ink.height() / 2.0), ink.size());
+    let tab = Rect::from_x_y_ranges(
+        marker.left().min(digits.left()) - GAP..=marker.right().max(digits.right()) + GAP,
+        y - 10.0..=y + 10.0,
+    );
+    painter.rect(tab, 5.0, Color32::from_rgb(0, 101, 216), Stroke::new(1.0, white), egui::StrokeKind::Outside);
+    if picked {
+        painter.rect_filled(marker, 0.0, white);
+    } else {
+        painter.circle_stroke(at, 3.0, Stroke::new(1.4, white));
+    }
+    painter.galley(digits.min - ink.min.to_vec2(), number, white);
+}
+
 impl Studio {
+    pub(crate) fn draw_stitch_number(&mut self, painter: &egui::Painter, rect: Rect, input: &zigzag::editor::input::CanvasInput) {
+        let ctx = painter.ctx();
+        let hover = self.ws.path_edit.hovered_anchor.take();
+        let picked = self.ws.path_edit.selected.as_slice();
+        let show = point_tool(self.ws.tool) && self.ws.drag.is_none() && self.ws.path_edit.drag.is_none()
+            && !self.ws.window().distorting && rect.height() >= 20.0;
+        let id = egui::Id::unique("stitch-hover");
+        let preview = hover.filter(|_| show && picked.is_empty() && input.hovered && !input.down_on);
+        let at = if let Some(at) = preview {
+            let key = id.with((self.session.rec, self.ed.replans, self.ws.path_edit.points_of, at));
+            let start = ctx.data_mut(|data| {
+                let timer = data.get_temp_mut_or_insert_with(id, || (key, input.time));
+                if timer.0 != key { *timer = (key, input.time); }
+                timer.1
+            });
+            let left = start + 0.6 - input.time;
+            if left > 0.0 {
+                ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
+                return;
+            }
+            at
+        } else {
+            ctx.data_mut(|data| data.remove::<(egui::Id, f64)>(id));
+            let &[at] = picked else { return };
+            if !show { return; }
+            at
+        };
+        if let Some((p, n)) = self.ws.stitch_at(&self.ed, at) {
+            let pos = self.ws.view.to_screen(rect, p);
+            if rect.contains(pos) {
+                stitch_tab(painter, rect, pos, n, !picked.is_empty());
+            }
+        }
+    }
+
     pub(crate) fn say_stitch_edits_lost(&mut self, n: usize) {
         self.ws.say_stitch_edits_lost(n);
     }
@@ -1329,6 +1393,244 @@ mod tests {
         let offset = again.shapes[j].origin - h.state().ed.doc.shapes[i].origin;
         for (a, b) in d.shape_stitches(j).iter().flatten().zip(now.iter().flatten()) {
             assert!(a.dist(*b + offset) < 0.11, "{a:?} {b:?}");
+        }
+    }
+
+    /// With one needle point picked, the Stitch panel's header says which
+    /// of the object's stitches it is, in the order they're sewn; with
+    /// none or several, only how many there are.
+    #[test]
+    fn the_stitch_panel_says_which_stitch_is_picked() {
+        let count = |h: &Harness<'_, Studio>| h.state().stitch_header().unwrap().1;
+        let pick = |h: &mut Harness<'_, Studio>, at: &[(usize, usize)]| {
+            h.state_mut().ws.path_edit.selected = at.to_vec();
+            h.run_steps(2);
+        };
+        let (mut h, i) = studio();
+        let total = h.state().ed.design.per_shape[i];
+        let plain = format!("{total} stitches");
+        h.state_mut().run_action(Action::EditStitches);
+        h.run_steps(3);
+        assert_eq!(count(&h), plain);
+
+        // A fill: its underlay, out of sight, is counted before its rows.
+        let marked: Vec<(P, Layer)> = h.state().ed.design.shape_stitches_marked(i)
+            .into_iter().flat_map(|(run, of)| run.into_iter().zip(of)).collect();
+        let (s, k, q) = lone_point(&mut h);
+        let at = marked.iter().position(|(p, l)| *p == q && *l == Layer::Top).unwrap();
+        let n = marked[..=at].iter().filter(|(_, l)| *l != Layer::Travel).count();
+        assert!(n > k + 1, "underlay comes first");
+        { let at = on_screen(&h, q); click(&mut h, at); }
+        assert_eq!(h.state().ws.path_edit.selected, vec![(s, k)]);
+        assert_eq!(count(&h), format!("{n} of {total} stitches"));
+        let drawn = h.output().shapes.iter().any(|c| {
+            matches!(&c.shape, egui::Shape::Text(t) if t.galley.text() == format!("{n} of {total} stitches"))
+        });
+        assert!(drawn, "in the panel's header");
+        pick(&mut h, &[(s, k), (s, k + 1)]);
+        assert_eq!(count(&h), plain, "two picked");
+        let last = points(&mut h).iter().map(Vec::len).enumerate().last().unwrap();
+        pick(&mut h, &[(last.0, last.1 - 1)]);
+        assert_eq!(count(&h), format!("{total} of {total} stitches"));
+
+        // Edited by hand, it's numbered among the stitches kept.
+        let (from, onto) = (on_screen(&h, q), on_screen(&h, q + P::new(3.0, -4.0)));
+        drag(&mut h, from, onto);
+        planned(&mut h);
+        let total = h.state().ed.design.per_shape[i];
+        assert_eq!(count(&h), format!("{} of {total} stitches", at + 1));
+        pick(&mut h, &[]);
+        assert_eq!(count(&h), format!("{total} stitches"));
+    }
+
+    /// An opened machine file's objects are manual stitches: picked with
+    /// Direct Selection, with no mode to go into. Stitches the plan leaves
+    /// out as too short aren't numbered.
+    #[test]
+    fn a_manual_objects_picked_stitch_is_numbered() {
+        let (mut h, _) = studio();
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="20mm" viewBox="0 0 40 20">
+            <path id="line" d="M0 0 L3 0 L6 0 L6.05 0 L9 0 M9.5 0 L12 0 L12.05 0 L15 0" fill="none" stroke="#aa0000"/></svg>"##;
+        assert!(!h.state_mut().run_tool("add_svg", &json!({ "svg": svg, "replace": true })).is_error);
+        h.state_mut().set_selection(&[0]);
+        h.state_mut().run_action(Action::Kind(Kind::Manual));
+        h.state_mut().ws.request_tool(Tool::Direct);
+        planned(&mut h);
+        let total = h.state().ed.design.per_shape[0];
+        let runs = points(&mut h);
+        let sewn: Vec<P> = sewn(&h, 0).into_iter().flatten().collect();
+        assert_eq!(total, sewn.len());
+        for (s, run) in runs.iter().enumerate() {
+            for (k, q) in run.iter().enumerate() {
+                let Some(n) = sewn.iter().position(|p| p.dist(*q) < 0.01) else {
+                    continue;
+                };
+                h.state_mut().ws.path_edit.selected = vec![(s, k)];
+                h.run_steps(1);
+                assert_eq!(h.state().stitch_header().unwrap().1, format!("{} of {total} stitches", n + 1));
+            }
+        }
+        h.state_mut().ws.path_edit.selected.clear();
+        assert_eq!(h.state().stitch_header().unwrap().1, format!("{total} stitches"));
+    }
+
+    /// A run's outline points are numbered too, by the stitch there, and on
+    /// the same pass of the thread where the line comes back over itself.
+    /// The point clicked is drawn over the others at the same place.
+    #[test]
+    fn a_runs_picked_point_is_numbered_by_the_stitch_there() {
+        let (mut h, _) = studio();
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="20mm" viewBox="0 0 40 20">
+            <path id="line" d="M0 0 L10 0 L20 0 L20 5 L20 0 L10 0 L0 0 L0 10" fill="none" stroke="#aa0000"/></svg>"##;
+        assert!(!h.state_mut().run_tool("add_svg", &json!({ "svg": svg, "replace": true })).is_error);
+        h.state_mut().set_selection(&[0]);
+        h.state_mut().run_action(Action::Kind(Kind::Run));
+        h.state_mut().ws.request_tool(Tool::Direct);
+        h.state_mut().request_fit();
+        planned(&mut h);
+        let sewn: Vec<P> = sewn(&h, 0).into_iter().flatten().collect();
+        let total = h.state().ed.design.per_shape[0];
+        let run = points(&mut h)[0].clone();
+        assert_eq!((run.len(), total), (8, sewn.len()));
+        let mut last = 0;
+        for k in 0..run.len() {
+            h.state_mut().ws.path_edit.selected = vec![(0, k)];
+            h.run_steps(1);
+            let n = h.state().ws.picked_stitch(&h.state().ed).unwrap();
+            assert!(n > last, "point {k}: {n} after {last}");
+            // (Half a stitch off at most.)
+            assert!(sewn[n - 1].dist(run[k]) < 13.0, "point {k}: {:?} for {:?}", sewn[n - 1], run[k]);
+            assert_eq!(h.state().stitch_header().unwrap().1, format!("{n} of {total} stitches"));
+            last = n;
+        }
+        assert_eq!(last, total);
+
+        // Clicked where the line passes twice: the point picked shows.
+        h.state_mut().ws.path_edit.selected.clear();
+        let at = on_screen(&h, run[1]);
+        click(&mut h, at);
+        assert_eq!(h.state().ws.path_edit.selected.len(), 1);
+        let top = h.output().shapes.iter().rev().find_map(|c| match &c.shape {
+            egui::Shape::Rect(r) if r.rect.width() == 6.0 && r.rect.center().distance(at) < 0.5 => Some(r.fill),
+            _ => None,
+        });
+        assert_eq!(top, Some(BLUE), "filled in, not covered");
+    }
+
+    /// A curve among manual stitches, or stitches edited by hand, still
+    /// leaves every point of the line numbered.
+    #[test]
+    fn a_manual_line_with_a_curve_in_it_or_edited_by_hand_is_numbered() {
+        let (mut h, _) = studio();
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="20mm" viewBox="0 0 40 20">
+            <path id="line" d="M0 0 L3 0 L6 0 C6 6 12 6 12 0 L15 0 L12 0 L12 3" fill="none" stroke="#aa0000"/></svg>"##;
+        assert!(!h.state_mut().run_tool("add_svg", &json!({ "svg": svg, "replace": true })).is_error);
+        h.state_mut().set_selection(&[0]);
+        h.state_mut().run_action(Action::Kind(Kind::Manual));
+        h.state_mut().ws.request_tool(Tool::Direct);
+        planned(&mut h);
+        assert!(h.state_mut().editable_path().unwrap()[0].anchors.iter().any(|a| a.has_handles()));
+        let numbered = |h: &mut Harness<'_, Studio>| {
+            let sewn: Vec<P> = sewn(h, 0).into_iter().flatten().collect();
+            let run = points(h)[0].clone();
+            assert!(sewn.len() > run.len(), "the curve is sewn in several");
+            let mut last = 0;
+            for (k, q) in run.iter().enumerate() {
+                h.state_mut().ws.path_edit.selected = vec![(0, k)];
+                h.run_steps(1);
+                let n = h.state().ws.picked_stitch(&h.state().ed).unwrap_or_else(|| panic!("point {k} has no number"));
+                assert!(n > last && sewn[n - 1].dist(*q) < 0.2, "point {k}: {n} after {last}");
+                assert_eq!(h.state().stitch_header().unwrap().1, format!("{n} of {} stitches", sewn.len()));
+                last = n;
+            }
+            assert_eq!(last, sewn.len());
+        };
+        numbered(&mut h);
+        // The same stitches kept as edited by hand, picked outside the mode.
+        let (own, origin) = (sewn(&h, 0), h.state().ed.doc.shapes[0].origin);
+        let kept = Stitches::at_origin(&own, origin);
+        let s = h.state_mut();
+        s.ws.edit(&mut s.ed, |d| {
+            d.set_stitches(0, kept);
+            Ok(())
+        }).unwrap();
+        planned(&mut h);
+        assert!(h.state().ed.doc.shapes[0].stitches.is_some() && h.state().stitch_edit_index().is_none());
+        numbered(&mut h);
+    }
+
+    #[test]
+    fn a_single_stitch_tab_waits_for_hover_stays_on_click_and_hides_during_a_move() {
+        let (mut h, _) = studio();
+        h.state_mut().run_action(Action::EditStitches);
+        h.run_steps(3);
+        let (s, k, p) = lone_point(&mut h);
+        let at = on_screen(&h, p);
+        let tab = |h: &Harness<'_, Studio>| h.output().shapes.iter().find_map(|c| match &c.shape {
+            egui::Shape::Rect(r) if r.fill == Color32::from_rgb(0, 101, 216) => Some(r.rect),
+            _ => None,
+        });
+        h.hover_at(at);
+        h.run_steps(15);
+        assert_eq!(tab(&h), None);
+        h.run_steps(25);
+        let r = tab(&h).expect("a pause reveals the point");
+        assert!(r.contains(at));
+        h.hover_at(Pos2::ZERO);
+        h.run_steps(2);
+        assert_eq!(tab(&h), None);
+
+        click(&mut h, at);
+        h.hover_at(Pos2::ZERO);
+        h.run_steps(2);
+        let r = tab(&h).expect("still pinned");
+        let n = h.state().ws.picked_stitch(&h.state().ed).unwrap();
+        let square = h.output().shapes.iter().find_map(|c| match &c.shape {
+            egui::Shape::Rect(r) if r.fill == Color32::WHITE && r.rect.center().distance(at) < 0.5 => Some(r.rect),
+            _ => None,
+        }).unwrap();
+        assert_eq!(square.size(), Vec2::splat(7.0));
+        assert!((square.left() - r.left() - 7.0).abs() < 0.1);
+        assert!(h.output().shapes.iter().any(|c| matches!(&c.shape,
+            egui::Shape::Text(t) if t.galley.text() == n.to_string() && r.contains(t.pos))));
+        let to = on_screen(&h, p + P::new(3.0, -4.0));
+        h.hover_at(at);
+        h.step();
+        h.drag_at(at);
+        h.step();
+        h.hover_at(to);
+        h.run_steps(2);
+        assert!(h.state().ws.path_edit.drag.is_some());
+        assert_eq!(tab(&h), None);
+        h.drop_at(to);
+        planned(&mut h);
+        assert!(tab(&h).is_some_and(|r| r.contains(to)));
+        h.state_mut().ws.path_edit.selected = vec![(s, k), (s, k + 1)];
+        h.run_steps(40);
+        assert_eq!(tab(&h), None);
+    }
+
+    #[test]
+    fn skipped_travel_and_reversed_subpaths_do_not_shift_point_numbers() {
+        let (mut h, _) = studio();
+        for (kind, d, at, n) in [
+            (Kind::Manual, "M0 0 L0.05 0", (0, 0), None),
+            (Kind::Manual, "M0 0 L2 0 L2.2 0 L4 0", (0, 2), None),
+            (Kind::Manual, "M0 0 L3 0 L3.05 0 L6 0 M16 0 L19 0 L22 0", (1, 2), Some(6)),
+            (Kind::Run, "M0 0 L20 0 M17.5 1 L20 1", (1, 1), Some(11)),
+            (Kind::Run, "M0 0 L20 0 M0 2 L2 2 L2 1 L20 1", (1, 1), Some(20)),
+        ] {
+            let svg = format!(r##"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="20mm" viewBox="0 0 40 20">
+                <path id="line" d="{d}" fill="none" stroke="#aa0000"/></svg>"##);
+            let st = h.state_mut();
+            assert!(!st.run_tool("add_svg", &json!({ "svg": svg, "replace": true })).is_error);
+            st.set_selection(&[0]);
+            st.run_action(Action::Kind(kind));
+            st.ws.request_tool(Tool::Direct);
+            planned(&mut h);
+            h.state_mut().ws.path_edit.selected = vec![at];
+            let st = h.state();
+            assert_eq!(st.ws.picked_stitch(&st.ed), n, "{d}");
         }
     }
 }

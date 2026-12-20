@@ -32,6 +32,9 @@ struct SegmentHover {
 #[derive(Default)]
 pub struct PathEdit {
     segment_hover: Option<SegmentHover>,
+    /// Anchor under Direct Selection this frame, before the hover delay.
+    pub hovered_anchor: Option<AnchorRef>,
+    pub(super) stitch_numbers: std::cell::RefCell<Option<super::stitch_edit::StitchNumbers>>,
     /// Outlines read from the document, by object uid: (the document
     /// revision read at, the path, or None when it can't be edited point by
     /// point). Reading one re-parses the SVG, so it's done once per change.
@@ -2080,6 +2083,9 @@ impl Workspace {
                 }
             });
             if let Some(path) = path.as_ref().filter(|_| hit != Hit::Nothing) {
+                if let Hit::Anchor(at) = hit {
+                    self.path_edit.hovered_anchor = Some(at);
+                }
                 self.highlight_point(overlay, rect, path, hit);
                 direct_cursor(path, hit, true, mods.alt)
             } else if !stitches && !mods.shift
@@ -2670,6 +2676,9 @@ impl Workspace {
         let selected: std::collections::HashSet<AnchorRef> =
             self.path_edit.selected.iter().copied().collect();
         let seen = rect.expand(4.0);
+        // (The ones picked last, on top: where a path comes back to the same
+        // place, the points there later in it would cover them.)
+        let mut picked = Vec::new();
         for (s, sp) in path.iter().enumerate().take(shown) {
             for (k, a) in sp.anchors.iter().enumerate() {
                 let c = to(a.p);
@@ -2683,12 +2692,15 @@ impl Workspace {
                 }
                 let r = Rect::from_center_size(c, Vec2::splat(6.0));
                 if selected.contains(&(s, k)) {
-                    overlay.rect_filled(r, 0.0, BLUE);
+                    picked.push(r);
                 } else {
                     overlay.rect_filled(r, 0.0, Color32::WHITE);
                     overlay.rect_stroke(r, 0.0, Stroke::new(1.0, BLUE), StrokeKind::Inside);
                 }
             }
+        }
+        for r in picked {
+            overlay.rect_filled(r, 0.0, BLUE);
         }
         // The connection's straight stretches, each with a point at its
         // middle to pull out (not while something's being dragged).

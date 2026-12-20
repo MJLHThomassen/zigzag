@@ -469,7 +469,7 @@ msgstr "Перетворити на контури"
 msgid "Convert to Text"
 msgstr "Перетворити на текст"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/issue_spot.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
 msgid "Stitch"
 msgstr "Стібки"
 
@@ -6495,6 +6495,13 @@ msgstr[0] "{group} · Об’єктів: {n}"
 msgstr[1] "{group} · Об’єктів: {n}"
 msgstr[2] "{group} · Об’єктів: {n}"
 
+#: src/studio/dock.rs
+msgid "{at} of {count} stitch"
+msgid_plural "{at} of {count} stitches"
+msgstr[0] "Стібок {at} з {count}"
+msgstr[1] "Стібок {at} з {count}"
+msgstr[2] "Стібок {at} з {count}"
+
 #, python-brace-format
 #: src/studio/dock.rs src/studio/review.rs src/studio/sew.rs src/studio/trace_ui.rs src/studio/wlan.rs
 msgid "{count} stitch"
@@ -7185,7 +7192,7 @@ msgstr "Короткі стібки"
 msgid "Shortens every other stitch on the inside of tight curves"
 msgstr "Скорочує кожен другий стібок на внутрішньому боці крутих вигинів"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/simplify.rs src/studio/stitch_edit.rs
+#: src/studio/dock.rs src/studio/issue_spot.rs src/studio/settings.rs src/studio/simplify.rs src/studio/stitch_edit.rs
 msgid "Stitches"
 msgstr "Стібки"
 

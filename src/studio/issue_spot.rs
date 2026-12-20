@@ -52,6 +52,8 @@ pub struct Shown {
     /// Shown in its object's stitches, opened to edit (what's wrong is in
     /// the stitches themselves, and that's where it's put right).
     editing: bool,
+    /// A few consecutive needles selected by this issue, in its own object.
+    stitches: Option<std::ops::RangeInclusive<usize>>,
 }
 
 /// What can be done about an issue, from its row or beside its place.
@@ -353,9 +355,19 @@ impl Studio {
         if by_hand.is_none() && self.ws.view_tools.stitch_edit.is_some() {
             self.leave_stitch_edit();
         }
+        let mut stitches = None;
         match (&by_hand, issue.shape) {
             (Some((points, i)), _) => {
-                self.edit_stitches_at(*i, points);
+                let edited = self.ed.doc.shapes[*i].stitches.is_some();
+                let range = found.places[index].stitch_range(&self.ed.design, *i, edited);
+                if self.edit_stitches_at(*i, points)
+                    && let Some(range) = range
+                    && self.ws.pick_stitch_range(&mut self.ed, range.clone())
+                {
+                    // A length check measures the thread between needles.
+                    // Each stitch ends at the next numbered needle.
+                    stitches = Some(range.start() + 1..=*range.end());
+                }
             }
             (None, Some(i)) => self.set_selection(&[i]),
             _ => {}
@@ -402,6 +414,7 @@ impl Studio {
             index,
             rev: self.ed.doc.rev(),
             selection: self.sel_indices(),
+            stitches,
             editing: by_hand.is_some() && self.ws.view_tools.stitch_edit.is_some(),
         });
     }
@@ -723,6 +736,21 @@ impl Studio {
             painter.rect_filled(rect, 0.0, p.desk.gamma_multiply(0.8));
         }
         self.paint_issue(painter, rect, &shown.found, Some(shown.index), color(shown.found.issue.level));
+        // Keep picked squares visible over a short issue's highlighted thread.
+        if let Some(range) = &shown.stitches
+            && editing && self.ws.path_edit.drag.is_none()
+            && self.ws.path_edit.selected.len() <= range.end() - range.start() + 2
+        {
+            for &at in &self.ws.path_edit.selected {
+                if let Some((p, n)) = self.ws.stitch_at(&self.ed, at)
+                    && (range.contains(&n) || n + 1 == *range.start())
+                {
+                    let q = self.ws.view.to_screen(rect, p);
+                    let mark = Rect::from_center_size(q, egui::Vec2::splat(7.0));
+                    painter.rect(mark, 0.0, crate::stitch_edit::BLUE, Stroke::new(1.0, Color32::WHITE), egui::StrokeKind::Inside);
+                }
+            }
+        }
         self.issue_bar(ctx, rect, &shown);
     }
 
@@ -770,6 +798,25 @@ impl Studio {
         None
     }
 
+    /// Only the active place in Edit Stitches has a numbered highlight.
+    pub(crate) fn issue_stitches(&self, issue: &Issue) -> Option<String> {
+        use crate::widgets::fmt_int;
+        use zigzag::i18n::tr;
+        let shown = self.dock_ui.issue_shown.as_ref()?;
+        let range = shown.stitches.as_ref()?;
+        if !same(&shown.found.issue, issue) || self.stitch_edit_index() != issue.shape || !self.ed.plan_is_current()
+            || shown.rev != self.ed.doc.rev() || shown.found.replans != self.ed.replans
+        {
+            return None;
+        }
+        let start = fmt_int(*range.start());
+        Some(if range.start() == range.end() {
+            format!("{} {start}", tr("Stitch"))
+        } else {
+            format!("{} {start}–{}", tr("Stitches"), fmt_int(*range.end()))
+        })
+    }
+
     /// The bar of going through the issues, at the foot of the canvas
     /// (where it stays, whichever place is in view): back and on, which
     /// one this is of how many, whose and what's wrong there, and what
@@ -794,6 +841,10 @@ impl Studio {
         let what = match place {
             Some(pl) if !pl.label.is_empty() => zigzag::checks::display_message(&pl.label).into_owned(),
             _ => zigzag::checks::brief(&zigzag::checks::display_message(&issue.message)),
+        };
+        let what = match self.issue_stitches(issue) {
+            Some(range) => format!("{range} · {what}"),
+            None => what,
         };
         // (In its stitches: what to do with the points picked.)
         let what = if shown.editing {
@@ -1484,5 +1535,46 @@ mod tests {
             s = std::mem::replace(h.state_mut(), Studio::with_file(None, None));
         }
         zigzag::i18n::set_thread_language(None);
+    }
+
+    #[test]
+    fn an_issue_picks_the_exact_pass_and_names_only_short_ranges_in_stitch_edit() {
+        let mut h = harness();
+        let s = h.state_mut();
+        let runs = vec![
+            vec![P::new(0., 0.), P::new(20., 0.), P::new(40., 0.), P::new(200., 0.), P::new(40., 0.), P::new(20., 0.)],
+            vec![P::new(0., 80.), P::new(20., 80.), P::new(40., 80.), P::new(60., 80.)],
+        ];
+        let own = zigzag::edited::Stitches::at_origin(&runs, s.ed.doc.shapes[0].origin);
+        s.ws.edit(&mut s.ed, |d| {
+            d.set_stitches(0, own);
+            Ok(())
+        }).unwrap();
+        s.plan_now();
+        s.run_action(crate::commands::Action::ShowIssues);
+        let find = |what: &str| s.ed.issues.iter()
+            .find(|issue| issue.shape == Some(0) && issue.message.contains(what)).cloned().unwrap();
+        let long = find("too long: over");
+        let piece = find("hard to trim");
+        assert!(s.issue_stitches(&long).is_none());
+        s.show_issue(&long);
+        assert_eq!(s.issue_stitches(&long).as_deref(), Some("Stitch 4"));
+        assert_eq!(s.ws.path_edit.selected, [(0, 2), (0, 3)]);
+        s.show_issue(&long);
+        assert_eq!(s.issue_stitches(&long).as_deref(), Some("Stitch 5"));
+        assert_eq!(s.ws.path_edit.selected, [(0, 3), (0, 4)]);
+        s.show_issue(&piece);
+        assert_eq!(s.issue_stitches(&piece).as_deref(), Some("Stitches 8–10"));
+        assert!(s.issue_stitches(&long).is_none());
+        assert_eq!(s.ws.path_edit.selected.len(), 4);
+        h.run_steps(4);
+        assert!(h.output().shapes.iter().any(|c| matches!(&c.shape,
+            egui::Shape::Text(t) if t.galley.text() == "Stitches 8–10")));
+        let s = h.state_mut();
+        s.leave_stitch_edit();
+        assert!(s.issue_stitches(&piece).is_none());
+        let whole = issue(Some(0), None);
+        s.show_issue(&whole);
+        assert!(s.issue_stitches(&whole).is_none());
     }
 }
