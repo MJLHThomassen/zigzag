@@ -4114,12 +4114,16 @@ pub fn line_reach(s: &Shape) -> f64 {
                 } else {
                     *width
                 };
-                w / 2.0 + moved(w)
+                let lines = match &s.geometry {
+                    Geometry::Stroke { lines, .. } => lines.iter().map(|(l, c)| (l, *c)).collect(),
+                    _ => Vec::new(),
+                };
+                (w / 2.0 + moved(w)).max(corner_reach(s, lines, w))
             }
         }
-        Geometry::Fill { .. } if p.is_border() && p.kind == Some(Kind::Satin) => {
+        Geometry::Fill { rings, .. } if p.is_border() && p.kind == Some(Kind::Satin) => {
             let w = p.width.map(mm).unwrap_or(mm(defaults::OUTLINE_SATIN_WIDTH));
-            w / 2.0 + moved(w)
+            (w / 2.0 + moved(w)).max(corner_reach(s, rings.iter().map(|r| (r, true)).collect(), w))
         }
         Geometry::Fill { .. } if p.kind == Some(Kind::Applique) => {
             let w = p.width.map(mm).unwrap_or(mm(defaults::APPLIQUE_WIDTH));
@@ -4138,6 +4142,27 @@ pub fn line_reach(s: &Shape) -> f64 {
         // (A Blanket round a shape points its prongs in: nothing outside.)
         Geometry::Fill { .. } => 0.0,
     }
+}
+
+/// How far a satin's stitches reach from its lines where it turns their
+/// corners as its Corner setting says (see [`satin::cornered_reach`]): a
+/// mitre's point sticks out past half the width, and what's sewn after it
+/// there is sewn over it. 0 for Auto, which turns within that.
+fn corner_reach(s: &Shape, lines: Vec<(&Polyline, bool)>, w: f64) -> f64 {
+    let p = &s.params;
+    let corner = p.satin_corner.unwrap_or_default();
+    if p.kind != Some(Kind::Satin) || corner == satin::SatinCorner::Auto {
+        return 0.0;
+    }
+    let (brush, turn) = (p.satin_brush.unwrap_or_default(), p.satin_brush_turn.unwrap_or(0.0));
+    let at = p.satin_position_pct() / 100.0;
+    // (A closed line's position is taken round its inside, which this
+    // doesn't work out: both ways round, the further.)
+    lines
+        .iter()
+        .flat_map(|&(l, closed)| [at, 1.0 - at].map(|at| (l, closed, at)))
+        .filter_map(|(l, closed, at)| satin::cornered_reach(l, closed, w, at, brush, turn, corner))
+        .fold(0.0, f64::max)
 }
 
 fn geometry_bounds(s: &Shape) -> Bounds {
@@ -10532,6 +10557,34 @@ mod tests {
         // What's on top stays on top: the shirt after the body under it.
         let at = |i: usize| d.sew_order.iter().position(|&k| k == i).unwrap();
         assert!(at(0) < at(1));
+    }
+
+    #[test]
+    fn grouping_colors_keeps_a_fill_under_a_mitres_point() {
+        let red = [200, 0, 0];
+        let blue = [0, 0, 200];
+        // A blue satin line turning a square corner, 4 mm wide: mitred,
+        // its outside point is 2.8 mm out from the corner, past the 2 mm
+        // half width. A red square under that point, listed before it, and
+        // a blue square apart, listed first.
+        let line = |corner| {
+            let mut l = stroke(&[(0.0, 0.0), (100.0, 0.0), (100.0, 100.0)], 40.0, Kind::Satin);
+            (l.color, l.paint) = (blue, blue);
+            l.params.satin_corner = corner;
+            l
+        };
+        let under = shape(fill(sq(119.0, -119.0, 100.0)), Kind::Fill, red);
+        let apart = shape(fill(sq(800.0, 0.0, 50.0)), Kind::Fill, blue);
+        use satin::SatinCorner;
+        // (Fanned round, it's clear of the square: the blues sew together.)
+        assert_eq!(grouped_by_color(&[apart.clone(), under.clone(), line(None)]), vec![0, 2, 1]);
+        for corner in [SatinCorner::Mitered, SatinCorner::HandSewn] {
+            let mitred = line(Some(corner));
+            assert!(line_reach(&mitred) > 25.0, "{corner:?}");
+            let order = grouped_by_color(&[apart.clone(), under.clone(), mitred]);
+            let at = |i: usize| order.iter().position(|&k| k == i).unwrap();
+            assert!(at(1) < at(2), "{corner:?}: {order:?}");
+        }
     }
 
     #[test]

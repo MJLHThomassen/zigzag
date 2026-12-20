@@ -2230,6 +2230,49 @@ pub(crate) fn cornered_rails(
     Some(out)
 }
 
+/// How far a satin line's stitches reach from the line itself, units, where
+/// [`cornered_rails`] turns its corners: a mitre's point, or a hand sewn
+/// corner's column run on past it, sticks out further than half the column's
+/// width. `None` if it turns no corner that way (then half the width, moved
+/// by the position, is as far as it reaches).
+pub(crate) fn cornered_reach(
+    line: &[P],
+    closed: bool,
+    width: f64,
+    position: f64,
+    brush: SatinBrush,
+    turn: f64,
+    corner: SatinCorner,
+) -> Option<f64> {
+    let columns = cornered_rails(line, closed, width, position, brush, turn, corner)?;
+    let mut ring: Polyline = line.to_vec();
+    if closed && let Some(&first) = line.first() {
+        ring.push(first);
+    }
+    let from_line = |q: P| -> f64 {
+        ring.windows(2)
+            .map(|w| {
+                let (a, b) = (w[0], w[1]);
+                let ab = b - a;
+                let l2 = ab.dot(ab);
+                let t = if l2 > 1e-12 { ((q - a).dot(ab) / l2).clamp(0.0, 1.0) } else { 0.0 };
+                q.dist(a + ab * t)
+            })
+            .fold(f64::INFINITY, f64::min)
+    };
+    // (Only a column's ends are turned: within, it's as wide as ever.)
+    let ends = |rail: &Polyline| -> Vec<P> {
+        let n = rail.len();
+        if n <= 6 { rail.clone() } else { rail[..3].iter().chain(&rail[n - 3..]).copied().collect() }
+    };
+    let far = columns
+        .iter()
+        .flat_map(|r| ends(&r.a).into_iter().chain(ends(&r.b)))
+        .map(from_line)
+        .fold(0.0, f64::max);
+    far.is_finite().then_some(far)
+}
+
 /// Where lines `p + d s` and `q + e t` cross: `(s, t)`, if they do.
 fn meet(p: P, d: P, q: P, e: P) -> Option<(f64, f64)> {
     let den = cross(d, e);
