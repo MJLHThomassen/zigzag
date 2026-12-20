@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Step through the stitch-out one stitch at a time. The **Previous
+  Stitch** and **Next Stitch** arrows beside the stitch-out bar keep
+  stepping while held (Shift: ten at a time). **Left** and **Right** do
+  the same on the canvas when nothing is selected. The stitch just sewn
+  is highlighted.
+- The stitch-out plays at your machine's own speed: 1× is real time.
+  Each machine has a **Speed** in **Settings › Machines** (stitches a
+  minute). ZigZag's machines come with their published top speed, and
+  800 is used where none is known. Playback goes from 0.1× to 64×.
 - A ZigZag Connect on the same network is sent to directly, sealed end to
   end, with or without an account. Pair it in Settings with the eight
   digits it shows: it's then marked "On this network". (In ZigZag from
