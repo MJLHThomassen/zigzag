@@ -112,7 +112,7 @@ pub struct Corners {
     pub rev: u64,
     /// None: no widgets for this one (text, or more points than is useful).
     pub live: Option<LiveCorners>,
-    /// The corners of the uncut outline, each with the radius it's drawn at.
+    /// Turns eligible for a widget, each with the radius it's drawn at.
     pub corners: Vec<(bezier::Corner, f64)>,
     /// For each point of the path as drawn (per subpath), the anchor of
     /// the uncut outline it comes from: a rounded corner's two points come
@@ -232,6 +232,9 @@ pub fn locked_end() -> String {
 /// How far a corner's widget keeps from the corner's two sides, on screen
 /// (beyond the stitches of an outline sewn along them).
 pub const WIDGET_CLEAR_PX: f64 = 15.0;
+/// Below this change of direction a 40-point drag moves the edge by less
+/// than one point. Keep those joins editable as path points.
+const WIDGET_MIN_TURN_DEG: f64 = 25.0;
 /// Corners with a side shorter than this on screen show no widget.
 pub const WIDGET_SIDE_PX: f64 = 36.0;
 /// How near a widget takes the pointer, on screen.
@@ -777,8 +780,12 @@ impl Workspace {
         let mut from = Vec::new();
         if let (Some(live), Some(path)) = (&live, path) {
             let fitted = bezier::fitted_radii(&live.base, |r| live.radius(r));
+            // On a faceted curve the two outward tangents are almost
+            // opposite. Exclude those joins from both handles and group
+            // drags, without changing the saved outline or its live radii.
             corners = bezier::path_corners(&live.base)
                 .into_iter()
+                .filter(|c| c.cos() >= -WIDGET_MIN_TURN_DEG.to_radians().cos())
                 .map(|c| {
                     let r = fitted
                         .iter()
@@ -912,8 +919,8 @@ impl Workspace {
     /// The corner widgets of the selected object (as `editable_path` last
     /// read it): each corner worth one (sides long enough on screen) and
     /// where its circle sits: inside the corner, clear of its sides and of
-    /// an outline's stitches; at the centre of its round, once that's
-    /// further in. A rounded corner keeps its widget (its corner being the
+    /// an outline's stitches, close to the arc on large rounds.
+    /// A rounded corner keeps its widget (its corner being the
     /// one of the outline before it was rounded). Direct Selection shows
     /// the selected points' corners when there are any (those round
     /// together); the Selection tool shows every corner of the one shape
@@ -933,11 +940,12 @@ impl Workspace {
         let shown = (direct && !self.path_edit.selected.is_empty())
             .then(|| Self::corners_of_points(c, &self.path_edit.selected));
         let px = 10.0 / self.view.scale as f64;
-        let (clear, side) = match self.window().touch {
+        let (margin, side) = match self.window().touch {
             true => (TOUCH_WIDGET_CLEAR_PX, TOUCH_WIDGET_SIDE_PX),
             false => (WIDGET_CLEAR_PX, WIDGET_SIDE_PX),
         };
-        let clear = clear * px + self.outline_reach(ed);
+        let margin = margin * px;
+        let clear = margin + self.outline_reach(ed);
         c.corners
             .iter()
             .filter(|(c, _)| shown.as_ref().is_none_or(|s| s.contains(&c.at_ref)))
@@ -951,10 +959,17 @@ impl Workspace {
                 if cos <= 1e-9 || sin <= 1e-9 {
                     return None;
                 }
-                // Clear of both sides, no further than level with half
-                // the shorter one; or the centre of the round.
-                let inset = (clear / sin).min(c.lu.min(c.lv) / (2.0 * cos));
-                Some((c, c.at + b * ((r / sin).max(inset) / b.len())))
+                // Keep room for the neighbouring handle on short sides.
+                let room = c.lu.min(c.lv) / 4.0;
+                let inset = (clear / sin).min(room / cos);
+                // The arc crosses the bisector one radius before its
+                // centre. Follow the centre for small rounds, then stay
+                // near the arc even if several rounds share a centre.
+                let centre = r / sin;
+                let arc = centre - r;
+                let gap = (clear + margin).min(room);
+                let distance = inset.max(centre.min(arc + gap));
+                Some((c, c.at + b * (distance / b.len())))
             })
             .collect()
     }
@@ -1754,6 +1769,36 @@ impl Workspace {
         }
     }
 
+    /// Both selection tools need the first movement and the final pointer
+    /// position. A quick swipe can start and finish in the same frame.
+    fn track_corner_drag(
+        &mut self,
+        ed: &mut Editor,
+        input: &CanvasInput,
+        rect: Rect,
+        mods: DragMods,
+    ) -> bool {
+        if !self.path_edit.drag.as_ref().is_some_and(|d| matches!(d.grab, Grab::Corner)) {
+            return false;
+        }
+        if input.escape {
+            self.cancel_point_drag(ed);
+            return true;
+        }
+        if (input.dragged_by(Button::Primary) || input.drag_stopped())
+            && let Some(pos) = input.interact_pointer_pos()
+        {
+            self.update_point_drag(ed, self.view.to_design(rect, pos), mods);
+            self.repaint = true;
+        }
+        if input.drag_stopped() || !input.primary_down() {
+            self.end_point_drag(ed);
+        } else {
+            self.want_cursor(Glyph::CornerRadius);
+        }
+        true
+    }
+
     /// Corner widgets with the Selection tool: dragging one rounds every
     /// corner of the selected shape; a click on one picks that corner (it
     /// fills in), and a drag then rounds just the picked ones. Shift-click
@@ -1770,16 +1815,7 @@ impl Workspace {
         if self.tool != Tool::Select {
             return false;
         }
-        if self.path_edit.drag.is_some() {
-            if input.dragged_by(Button::Primary)
-                && let Some(pos) = input.interact_pointer_pos()
-            {
-                self.update_point_drag(ed, self.view.to_design(rect, pos), mods);
-                self.repaint = true;
-            }
-            if input.drag_stopped() || !input.primary_down() {
-                self.end_point_drag(ed);
-            }
+        if self.track_corner_drag(ed, input, rect, mods) {
             return true;
         }
         if self.drag.is_some() || self.marquee.is_some() {
@@ -1795,14 +1831,15 @@ impl Workspace {
         };
         let at = |s: &Workspace, ed: &Editor, pos: Option<Pos2>| s.corner_at(ed, s.view.to_design(rect, pos?));
         if input.drag_started_by(Button::Primary) {
-            let start = input.press_origin
-                .or(input.interact_pointer_pos());
-            let Some(c) = at(self, ed, start) else {
+            let Some(start) = input.press_origin.or(input.interact_pointer_pos()) else {
                 return false;
             };
-            let q = self.view.to_design(rect, start.unwrap_or_default());
+            let q = self.view.to_design(rect, start);
+            let Some(c) = self.corner_at(ed, q) else {
+                return false;
+            };
             self.begin_corner_drag(ed, path, c, q);
-            return self.path_edit.drag.is_some();
+            return self.track_corner_drag(ed, input, rect, mods);
         }
         if input.clicked() {
             let Some(c) = at(self, ed, input.interact_pointer_pos()) else {
@@ -1927,6 +1964,9 @@ impl Workspace {
                 },
                 Hit::Nothing => self.panning = true,
             }
+        }
+        if self.track_corner_drag(ed, input, rect, mods) {
+            return;
         }
         if input.dragged_by(Button::Primary)
             && let Some(pos) = input.interact_pointer_pos()
@@ -2068,7 +2108,6 @@ impl Workspace {
         let cursor = if let Some(drag) = &self.path_edit.drag {
             match drag.grab {
                 Grab::Segment { .. } => Glyph::Reshape,
-                Grab::Corner => Glyph::CornerRadius,
                 _ => Glyph::Hollow(false),
             }
         } else if let Some(h) = input.hover_pos().filter(|_| self.drag.is_none() && !self.panning) {
