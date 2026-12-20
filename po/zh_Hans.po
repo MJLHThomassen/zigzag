@@ -5358,7 +5358,7 @@ msgstr "绝对"
 msgid "Smooth"
 msgstr "平滑"
 
-#: src/studio/distort.rs
+#: src/studio/distort.rs src/studio/dock.rs
 msgid "Corner"
 msgstr "尖角"
 
@@ -6199,6 +6199,27 @@ msgid "{n} line"
 msgid_plural "{n} lines"
 msgstr[0] "{n} 条线"
 
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "自动"
+
+#: src/studio/dock.rs
+msgid "Hand sewn"
+msgstr "手缝式"
+
+#: src/studio/dock.rs
+msgctxt "corners"
+msgid "Mitred"
+msgstr "斜接"
+
+#: src/studio/dock.rs
+msgid "Capped"
+msgstr "加盖"
+
+#: src/studio/dock.rs
+msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
+msgstr "缎纹如何转过尖角。自动：针迹在角周围呈扇形展开。手缝式：一列越过拐角继续，下一列贴着它开始。斜接：各列在对角线上相接。加盖：用一块盖片覆盖拐角。"
+
 #: src/studio/dock.rs src/studio/lettering.rs src/studio/taskbar.rs
 msgid "Thread color"
 msgstr "绣线颜色"
@@ -6294,10 +6315,6 @@ msgstr "从中心开始向外盘绕"
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "第一行开始的角(按角度旋转后的行)"
-
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "自动"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -6640,11 +6657,6 @@ msgstr "重叠"
 #: src/studio/dock.rs
 msgid "This text is set to overlapping strokes, which are no longer offered: they leave more seams and piled satin than columns. Strokes puts it back."
 msgstr "此文字设为重叠笔画，该选项已不再提供：它比列产生更多接缝和堆叠的缎纹。选择“笔画”可将其恢复。"
-
-#: src/studio/dock.rs
-msgctxt "corners"
-msgid "Mitred"
-msgstr "斜接"
 
 #: src/studio/dock.rs
 msgctxt "corners"

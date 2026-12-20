@@ -5426,7 +5426,7 @@ msgstr "Absolu"
 msgid "Smooth"
 msgstr "Lisse"
 
-#: src/studio/distort.rs
+#: src/studio/distort.rs src/studio/dock.rs
 msgid "Corner"
 msgstr "Angle"
 
@@ -6279,6 +6279,27 @@ msgid_plural "{n} lines"
 msgstr[0] "{n} ligne"
 msgstr[1] "{n} lignes"
 
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "Auto"
+
+#: src/studio/dock.rs
+msgid "Hand sewn"
+msgstr "À la main"
+
+#: src/studio/dock.rs
+msgctxt "corners"
+msgid "Mitred"
+msgstr "Onglet"
+
+#: src/studio/dock.rs
+msgid "Capped"
+msgstr "Coiffé"
+
+#: src/studio/dock.rs
+msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
+msgstr "Comment le satin tourne dans un angle vif. Auto : les points se déploient en éventail autour. À la main : une colonne continue au-delà et la suivante commence contre elle. Onglet : les colonnes se rejoignent en diagonale. Coiffé : un capuchon couvre l'angle."
+
 #: src/studio/dock.rs src/studio/lettering.rs src/studio/taskbar.rs
 msgid "Thread color"
 msgstr "Couleur du fil"
@@ -6374,10 +6395,6 @@ msgstr "Commence au centre et s’enroule vers l’extérieur"
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "Le coin où commence la première rangée, selon l’angle des rangées"
-
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "Auto"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -6723,11 +6740,6 @@ msgstr "Superposés"
 #: src/studio/dock.rs
 msgid "This text is set to overlapping strokes, which are no longer offered: they leave more seams and piled satin than columns. Strokes puts it back."
 msgstr "Ce texte est réglé sur des traits superposés, qui ne sont plus proposés : ils laissent plus de raccords et de satin empilé que les colonnes. Traits le rétablit."
-
-#: src/studio/dock.rs
-msgctxt "corners"
-msgid "Mitred"
-msgstr "Onglet"
 
 #: src/studio/dock.rs
 msgctxt "corners"

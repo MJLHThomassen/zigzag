@@ -5426,7 +5426,7 @@ msgstr "Absoluut"
 msgid "Smooth"
 msgstr "Vloeiend"
 
-#: src/studio/distort.rs
+#: src/studio/distort.rs src/studio/dock.rs
 msgid "Corner"
 msgstr "Hoek"
 
@@ -6279,6 +6279,27 @@ msgid_plural "{n} lines"
 msgstr[0] "{n} lijn"
 msgstr[1] "{n} lijnen"
 
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "Auto"
+
+#: src/studio/dock.rs
+msgid "Hand sewn"
+msgstr "Met de hand"
+
+#: src/studio/dock.rs
+msgctxt "corners"
+msgid "Mitred"
+msgstr "Verstekhoek"
+
+#: src/studio/dock.rs
+msgid "Capped"
+msgstr "Afgedekt"
+
+#: src/studio/dock.rs
+msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
+msgstr "Hoe het satijn een scherpe hoek omgaat. Auto: de steken waaieren eromheen. Met de hand: één kolom loopt door en de volgende begint ertegen. Verstekhoek: de kolommen komen samen op een diagonaal. Afgedekt: een kap bedekt de hoek."
+
 #: src/studio/dock.rs src/studio/lettering.rs src/studio/taskbar.rs
 msgid "Thread color"
 msgstr "Garenkleur"
@@ -6374,10 +6395,6 @@ msgstr "Begint in het midden en draait naar buiten"
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "De hoek waar de eerste rij begint, zoals de hoek de rijen draait"
-
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "Auto"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -6723,11 +6740,6 @@ msgstr "Overlappend"
 #: src/studio/dock.rs
 msgid "This text is set to overlapping strokes, which are no longer offered: they leave more seams and piled satin than columns. Strokes puts it back."
 msgstr "Deze tekst staat op overlappende lijnen, die niet meer worden aangeboden: ze geven meer naden en opgestapelde satijnsteek dan kolommen. Lijnen zet het terug."
-
-#: src/studio/dock.rs
-msgctxt "corners"
-msgid "Mitred"
-msgstr "Verstekhoek"
 
 #: src/studio/dock.rs
 msgctxt "corners"

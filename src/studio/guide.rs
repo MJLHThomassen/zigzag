@@ -148,6 +148,7 @@ const SETTINGS: &[(&str, &str)] = &[
     ("width_mm", "In the **Stitch** panel, use [[Width]] for a satin stroke or border (expand [[Shape]] for a border), [[Cover]] for an appliqué or [[Prong]] for a blanket stitch."),
     ("satin_position_pct", "In the **Stitch** panel, find [[Position]] under [[Width]] for a satin stroke or border (expand [[Shape]] for a border), or under [[Cover]] for an appliqué."),
     ("satin_brush", "**Stitch** panel, [[Brush]] row (a satin stroke or border): Round, Flat, Oval or Tapered. For new strokes, the **Brush** tool's bar."),
+    ("satin_corner", "**Stitch** panel, [[Corner]] row under [[Brush]] (a satin stroke or border): Auto, Hand sewn, Mitred or Capped."),
     ("satin_brush_angle", "**Stitch** panel, the [[Angle]] row under [[Brush]], once Flat or Oval is chosen there: a calligraphy pen's angle. For new strokes, Angle in the **Brush** tool's bar."),
     ("split_mm", "For satin, expand [[Stitch]] in the **Stitch** panel to reach [[Auto split]]."),
     ("split_randomness", "For satin, expand [[Stitch]] in the **Stitch** panel to reach [[Randomness]], under [[Auto split]]."),

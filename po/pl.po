@@ -5494,7 +5494,7 @@ msgstr "Bezwzględnie"
 msgid "Smooth"
 msgstr "Gładkie"
 
-#: src/studio/distort.rs
+#: src/studio/distort.rs src/studio/dock.rs
 msgid "Corner"
 msgstr "Narożne"
 
@@ -6359,6 +6359,27 @@ msgstr[0] "{n} linia"
 msgstr[1] "{n} linie"
 msgstr[2] "{n} linii"
 
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "Auto"
+
+#: src/studio/dock.rs
+msgid "Hand sewn"
+msgstr "Ręcznie"
+
+#: src/studio/dock.rs
+msgctxt "corners"
+msgid "Mitred"
+msgstr "Ukośne"
+
+#: src/studio/dock.rs
+msgid "Capped"
+msgstr "Z nakładką"
+
+#: src/studio/dock.rs
+msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
+msgstr "Jak satyna skręca na ostrym rogu. Auto: ściegi rozchodzą się wachlarzem wokół niego. Ręcznie: jedna kolumna biegnie dalej, a następna zaczyna się przy niej. Ukośne: kolumny spotykają się na przekątnej. Z nakładką: nakładka przykrywa róg."
+
 #: src/studio/dock.rs src/studio/lettering.rs src/studio/taskbar.rs
 msgid "Thread color"
 msgstr "Kolor nici"
@@ -6454,10 +6475,6 @@ msgstr "Zaczyna w środku i zwija się na zewnątrz"
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "Róg, w którym zaczyna się pierwszy rząd, wg kąta obrotu rzędów"
-
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "Auto"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -6806,11 +6823,6 @@ msgstr "Nakładające się"
 #: src/studio/dock.rs
 msgid "This text is set to overlapping strokes, which are no longer offered: they leave more seams and piled satin than columns. Strokes puts it back."
 msgstr "Ten tekst ma ustawione nakładające się pociągnięcia, które nie są już dostępne: zostawiają więcej szwów i spiętrzonej satyny niż kolumny. Pociągnięcia przywracają go."
-
-#: src/studio/dock.rs
-msgctxt "corners"
-msgid "Mitred"
-msgstr "Ukośne"
 
 #: src/studio/dock.rs
 msgctxt "corners"

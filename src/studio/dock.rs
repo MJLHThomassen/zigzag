@@ -6736,15 +6736,15 @@ impl Studio {
                     }
                     // How it turns the sharp corners of its line (Pulse's
                     // corner styles).
-                    fm.row(trc("satin", "Corners"), |ui, lid| {
+                    fm.row(tr("Corner"), |ui, lid| {
                         use zigzag::stitch::satin::SatinCorner;
                         let many = mixed.has(Setting::CornerStyle);
                         let now = pr.satin_corner.unwrap_or_default();
                         let name = |c: SatinCorner| match c {
-                            SatinCorner::Auto => trc("corners", "Auto"),
-                            SatinCorner::HandSewn => trc("corners", "Hand sewn"),
-                            SatinCorner::Mitered => trc("corners", "Mitered"),
-                            SatinCorner::Capped => trc("corners", "Capped"),
+                            SatinCorner::Auto => tr("Auto"),
+                            SatinCorner::HandSewn => tr("Hand sewn"),
+                            SatinCorner::Mitered => trc("corners", "Mitred"),
+                            SatinCorner::Capped => tr("Capped"),
                         };
                         let label = if many { theme::MIXED } else { name(now) };
                         egui::ComboBox::from_id_salt("satin-corner")
@@ -6762,7 +6762,7 @@ impl Studio {
                             })
                             .response
                             .labelled_by(lid)
-                            .on_hover_text(tr("How the satin turns a sharp corner of its line. Auto: one column all the way round, its stitches fanning round the inside. Hand sewn: the column runs on square past the corner and the next starts square against its side. Mitered: both columns end on the line from the inside of the corner to its point, their stitches meeting along it. Capped: both end square where they meet inside, and a cap with its point cut off covers the corner. A tapered brush always turns as Auto."));
+                            .on_hover_text(tr("How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."));
                     });
                 }
                 satin_stitch_rows(fm, pr, &mixed, satin_id.with("stitch"));
