@@ -535,6 +535,31 @@ impl Studio {
         });
     }
 
+    fn stitch_step_button(
+        &mut self,
+        ui: &mut egui::Ui,
+        total: usize,
+        by: isize,
+        label: &str,
+        help: &str,
+    ) {
+        let icon = if by < 0 { Icon::ChevronLeft } else { Icon::ChevronRight };
+        ui.add_enabled_ui(total > 0, |ui| {
+            let r = crate::theme::icon_control(ui, icon, label, false, 20.0).on_hover_text(help);
+            let by = if ui.input(|i| i.modifiers.shift) { by * 10 } else { by };
+            if r.is_pointer_button_down_on() && ui.input(|i| i.pointer.primary_down()) {
+                self.step_button = Some(by);
+            } else if r.clicked()
+                && (!r.clicked_by(egui::PointerButton::Primary) || ui.input(|i| i.pointer.primary_pressed()))
+            {
+                // Keyboard, accessibility, or a complete click between frames.
+                // A longer press already stepped via hold_step before release.
+                self.step_stitch(by);
+                ui.ctx().request_repaint();
+            }
+        });
+    }
+
     pub fn status_bar(&mut self, ui: &mut egui::Ui) {
         let p = pal_ui(ui);
         let total = self.ed.design.stitch_count();
@@ -571,32 +596,15 @@ impl Studio {
                     self.jump_stop(false);
                 }
             });
-            // A stitch at a time, either side of the bar: held, it keeps
-            // stepping (see `hold_step`). From the whole design, back is
-            // from the last stitch and on from the first.
-            let mut step_button = |ui: &mut egui::Ui, icon, label, help, by: isize| {
-                ui.add_enabled_ui(total > 0, |ui| {
-                    let r = crate::theme::icon_control(ui, icon, label, false, 20.0)
-                        .on_hover_text(help);
-                    // (Only the main button: a right click isn't a step.)
-                    if r.is_pointer_button_down_on() && ui.input(|i| i.pointer.primary_down()) {
-                        self.step_button = Some(if ui.input(|i| i.modifiers.shift) { by * 10 } else { by });
-                    }
-                });
-            };
-            step_button(ui, Icon::ChevronLeft, tr("Previous Stitch"), tr("A stitch back, or ten with Shift: hold to keep going (Left arrow)"), -1);
+            self.stitch_step_button(
+                ui, total, -1, tr("Previous Stitch"),
+                tr("A stitch back, or ten with Shift: hold to keep going (Left arrow)"),
+            );
             self.stitch_bar(ui, 176.0);
-            let mut step_button = |ui: &mut egui::Ui, icon, label, help, by: isize| {
-                ui.add_enabled_ui(total > 0, |ui| {
-                    let r = crate::theme::icon_control(ui, icon, label, false, 20.0)
-                        .on_hover_text(help);
-                    // (Only the main button: a right click isn't a step.)
-                    if r.is_pointer_button_down_on() && ui.input(|i| i.pointer.primary_down()) {
-                        self.step_button = Some(if ui.input(|i| i.modifiers.shift) { by * 10 } else { by });
-                    }
-                });
-            };
-            step_button(ui, Icon::ChevronRight, tr("Next Stitch"), tr("A stitch on, or ten with Shift: hold to keep going (Right arrow)"), 1);
+            self.stitch_step_button(
+                ui, total, 1, tr("Next Stitch"),
+                tr("A stitch on, or ten with Shift: hold to keep going (Right arrow)"),
+            );
             let pos = self.player.unwrap_or(total).min(total);
             ui.add_enabled_ui(pos < total, |ui| {
                 if crate::theme::icon_control(ui, Icon::StepForward, tr("Next Stop"), false, 20.0)

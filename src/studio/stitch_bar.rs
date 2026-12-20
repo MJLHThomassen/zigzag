@@ -202,7 +202,8 @@ impl Studio {
     /// ten with Shift. Asked by the canvas's keys (`layout_shortcuts`),
     /// so never while a window that takes the keys is up.
     pub(crate) fn step_keys(&self, ctx: &egui::Context) -> Option<isize> {
-        if self.ed.design.stitch_count() == 0 {
+        // A modal can own the keyboard even when none of its fields has focus.
+        if ctx.memory(|m| m.top_modal_layer().is_some()) || self.ed.design.stitch_count() == 0 {
             return None;
         }
         let theirs = has_keys(ctx)
@@ -699,6 +700,115 @@ mod tests {
         assert_eq!(h.state().player, None);
         // (The bar's keys, not the selection's: nothing was moved.)
         assert_eq!(format!("{:?}", h.state().ed.doc.shapes[0].geometry), at);
+    }
+
+    mod playback_regressions {
+        use super::studio;
+        use eframe::egui::{Event, Key, PointerButton};
+        use egui_kittest::kittest::Queryable;
+
+        #[test]
+        fn settings_keeps_the_arrow_keys() {
+            let mut h = studio();
+            h.state_mut().set_selection(&[]);
+            h.state_mut().open_settings(crate::settings::Section::Machines);
+            h.run_steps(4);
+            assert!(h.ctx.memory(|m| m.top_modal_layer().is_some()));
+            h.key_press(Key::ArrowRight);
+            h.run_steps(2);
+            assert_eq!(h.state().player, None);
+        }
+
+        #[test]
+        fn a_click_between_frames_steps_once() {
+            let mut h = studio();
+            h.run_steps(3);
+            let pos = h.get_by_label("Next Stitch").rect().center();
+            h.hover_at(pos);
+            h.run_steps(2);
+            // Both events arrive in one frame when the UI is busy.
+            for pressed in [true, false] {
+                h.input_mut().events.push(Event::PointerButton {
+                    pos,
+                    button: PointerButton::Primary,
+                    pressed,
+                    modifiers: Default::default(),
+                });
+            }
+            h.run_steps(3);
+            assert_eq!(h.state().player, Some(1));
+            h.get_by_label("Next Stitch").click_modifiers(eframe::egui::Modifiers::SHIFT);
+            h.run_steps(3);
+            assert_eq!(h.state().player, Some(11));
+            h.get_by_label("Previous Stitch").click();
+            h.run_steps(3);
+            assert_eq!(h.state().player, Some(10));
+        }
+
+        #[test]
+        fn accesskit_activates_next_stitch() {
+            let mut h = studio();
+            h.run_steps(3);
+            h.get_by_label("Next Stitch").click_accesskit();
+            h.run_steps(3);
+            assert_eq!(h.state().player, Some(1));
+        }
+
+        #[test]
+        fn enter_activates_the_focused_step_button() {
+            let mut h = studio();
+            h.run_steps(3);
+            h.get_by_label("Next Stitch").focus();
+            h.run_steps(2);
+            assert!(h.ctx.egui_wants_keyboard_input());
+            h.key_press(Key::Enter);
+            h.run_steps(3);
+            assert_eq!(h.state().player, Some(1));
+        }
+
+        #[test]
+        fn clicking_the_bar_gives_it_the_arrows_even_with_a_selection() {
+            let mut h = studio();
+            h.state_mut().set_selection(&[0]);
+            h.run_steps(3);
+            h.get_by_label("Stitch position").click();
+            h.run_steps(3);
+            assert!(crate::stitch_bar::has_keys(&h.ctx));
+            let at = h.state().player.unwrap();
+            h.key_press(Key::ArrowRight);
+            h.run_steps(3);
+            assert_eq!(h.state().player, Some(at + 1));
+        }
+
+        #[test]
+        fn an_older_machine_restored_by_sync_uses_its_models_speed() {
+            let mut h = studio();
+            let v = serde_json::json!({ "machines": [
+                { "id": "my-xj1", "name": "My XJ1", "hoops": ["100x100"],
+                  "based_on": "brother-stellaire-xj1" },
+                { "id": "custom-xj1", "name": "Custom XJ1", "hoops": ["100x100"],
+                  "based_on": "brother-stellaire-xj1", "spm": 650 }
+            ] });
+            h.state_mut().ws.machines.set_mine_json(&v);
+            h.state_mut().choose_machine(Some("my-xj1"));
+            assert_eq!(h.state().spm(), 1050.0);
+            h.state_mut().choose_machine(Some("custom-xj1"));
+            assert_eq!(h.state().spm(), 650.0);
+        }
+
+        #[test]
+        fn ns1850d_uses_the_embroidery_speed() {
+            let mut h = studio();
+            h.state_mut().choose_machine(Some("brother-ns1850d"));
+            assert_eq!(h.state().spm(), 400.0);
+        }
+
+        #[test]
+        fn dream_machine_2_uses_the_embroidery_speed() {
+            let mut h = studio();
+            h.state_mut().choose_machine(Some("brother-dream-machine-2"));
+            assert_eq!(h.state().spm(), 1050.0);
+        }
     }
 
     #[test]
