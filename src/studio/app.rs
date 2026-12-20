@@ -1269,6 +1269,15 @@ impl Studio {
     pub fn apply_history(&mut self, h: History) -> bool {
         self.tell_ws();
         let r = self.ws.apply_history(&mut self.ed, h);
+        if r {
+            let before = match h {
+                History::Undo => self.ed.redo.last(),
+                History::Redo => self.ed.undo.last(),
+            };
+            if let Some((old, new)) = before.and_then(|d| group_rename(d, &self.ed.doc)) {
+                self.follow_group_rename(&old, &new);
+            }
+        }
         self.after_ws();
         r
     }
@@ -2924,7 +2933,7 @@ impl Studio {
             || self.ws.shapes.dialog.is_some()
             || self.trace.is_some()
             || self.template.is_some()
-            || self.dock_ui.flyout.is_some())
+            || (self.dock_ui.flyout.is_some() && self.renaming.is_none()))
             && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape))
         {
             if self.trace.as_mut().is_some_and(crate::trace_ui::TraceUi::cancel_crop) {
@@ -3559,7 +3568,7 @@ impl Studio {
                     self.stitch_point_menu(ui);
                 } else if self.satin_guide_context_menu(ui) {
                 } else if self.has_selection() {
-                    self.object_menu_items(ui);
+                    self.object_menu_items(ui, None);
                 } else {
                     use crate::commands::Action as A;
                     use crate::flyout::RowIcon;
@@ -3847,6 +3856,35 @@ pub(crate) fn satin_on_its_line(s: &Shape) -> bool {
         Geometry::Fill { .. } => s.params.is_border(),
         Geometry::Stroke { .. } => s.joined.is_empty() && !crate::canvas::is_two_rails(s),
     }
+}
+
+/// History stores documents. A group rename changes one id throughout
+/// the same group paths, keeping all objects in the same order.
+fn group_rename(before: &Document, after: &Document) -> Option<(String, String)> {
+    if before.rev() == after.rev() || before.shapes.len() != after.shapes.len() {
+        return None;
+    }
+    let mut renamed = None;
+    for (a, b) in before.shapes.iter().zip(&after.shapes) {
+        if a.uid != b.uid || a.groups.len() != b.groups.len() {
+            return None;
+        }
+        for (old, new) in a.groups.iter().zip(&b.groups) {
+            if old != new {
+                if renamed.is_some_and(|pair| pair != (old, new)) {
+                    return None;
+                }
+                renamed = Some((old, new));
+            }
+        }
+    }
+    let (old, new) = renamed?;
+    if before.shapes.iter().any(|s| s.groups.contains(new))
+        || after.shapes.iter().any(|s| s.groups.contains(old))
+    {
+        return None;
+    }
+    Some((old.clone(), new.clone()))
 }
 
 /// What's being renamed in the Layers list (see `Studio::renaming`).

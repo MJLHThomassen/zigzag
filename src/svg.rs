@@ -186,7 +186,9 @@ fn layer_ids_in(doc: &roxmltree::Document) -> std::collections::HashSet<String> 
         let top = n.ancestors().skip(1).filter(|a| a.is_element()).all(|a| {
             a.tag_name().name() == "svg" || a.attribute("id").is_some_and(is_wrapper_group)
         });
-        let named = layer_name(id) || n.attribute("data-name").is_some_and(layer_name);
+        // A group named in ZigZag can itself be called "Layer 1".
+        let named = !n.has_attribute(crate::document::GROUP_NAME_ATTR)
+            && (layer_name(id) || n.attribute("data-name").is_some_and(layer_name));
         let clipped = n.attribute("clip-path").is_some()
             || n.attribute("style")
                 .is_some_and(|s| s.contains("clip-path"));

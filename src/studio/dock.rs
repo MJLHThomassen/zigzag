@@ -3679,20 +3679,29 @@ impl Studio {
         // under a row that's closed, that row opened (the list is as it
         // was this frame, and has the row the next).
         let mut reveal_row: Option<usize> = None;
-        // An object just given a name field (F2, the menus' Rename): its
-        // row found, as the teacher's is, to have it there to type in.
-        if !sequence
-            && self.dock_ui.layers_reveal.is_none()
-            && let Some((RenameOf::Object(uid), _, true)) = &self.renaming
-        {
-            self.dock_ui.layers_reveal = Some((*uid, false, ui.input(|i| i.time)));
-        }
-        if let Some((uid, of_sequence, since)) = self.dock_ui.layers_reveal
-            && of_sequence == sequence
-        {
-            let fresh = ui.input(|i| i.time) - since < 1.5;
-            let at = self.ed.doc.shapes.iter().position(|s| s.uid == uid).filter(|_| fresh);
-            let row = at.and_then(|at| rows.iter().position(|r| matches!(r, ObjRow::Item { i, .. } if *i == at)));
+        // For Rename, find the field on the group's own row, even when
+        // that row is closed. Its member identifies which run to reveal.
+        let rename = self.renaming.as_ref().filter(|(_, _, fresh)| !sequence && *fresh);
+        let reveal = match rename {
+            Some((RenameOf::Object(uid), ..)) => Some((*uid, None)),
+            Some((RenameOf::Group(id, uid), ..)) => Some((*uid, Some(id))),
+            None => self.dock_ui.layers_reveal.and_then(|(uid, of_sequence, since)| {
+                if ui.input(|i| i.time) - since >= 1.5 {
+                    self.dock_ui.layers_reveal = None;
+                    return None;
+                }
+                (sequence == of_sequence).then_some((uid, None))
+            }),
+        };
+        if let Some((uid, group)) = reveal {
+            let at = self.ed.doc.shapes.iter().position(|s| s.uid == uid);
+            let row = at.and_then(|at| {
+                rows.iter().position(|r| match r {
+                    ObjRow::Item { i, .. } => group.is_none() && *i == at,
+                    ObjRow::Group { id, part, .. } => group == Some(id) && part.contains(&at),
+                    _ => false,
+                })
+            });
             let shut = at.filter(|_| row.is_none()).and_then(|at| {
                 rows.iter().find_map(|r| match r {
                     ObjRow::Group { id, part, open: false, block, .. } if part.contains(&at) => {
@@ -3712,7 +3721,9 @@ impl Studio {
                 }
                 None => {
                     reveal_row = row;
-                    self.dock_ui.layers_reveal = None;
+                    if rename.is_none() {
+                        self.dock_ui.layers_reveal = None;
+                    }
                 }
             }
         }
@@ -4449,11 +4460,16 @@ impl Studio {
                                 }
                             }
                             let menu = |ui: &mut egui::Ui, s: &mut Studio| {
+                                // Locked or hidden children aren't selected, but
+                                // Rename still belongs to the group we clicked.
+                                let rename = members.iter().min().filter(|_| block.is_none()).map(|&m| {
+                                    RenameOf::Group(id.clone(), s.ed.doc.shapes[m].uid)
+                                });
                                 if cols.compact {
                                     let of = menu_of(members, &all_sel);
-                                    s.row_menu_items(ui, &of, None, None);
+                                    s.row_menu_items(ui, &of, rename, None);
                                 } else {
-                                    s.object_menu_items(ui);
+                                    s.object_menu_items(ui, rename);
                                 }
                                 // (In a compact row's, they're left to the
                                 // panel's menu.)
@@ -5119,13 +5135,14 @@ impl Studio {
                         }
                     }
                     let mut menu = |ui: &mut egui::Ui, s: &mut Studio| {
+                        let rename = Some(RenameOf::Object(uid));
                         if cols.compact {
                             let of = menu_of(&[i], &all_sel);
-                            if let Some(c) = s.row_menu_items(ui, &of, Some(i), after_bar) {
+                            if let Some(c) = s.row_menu_items(ui, &of, rename, after_bar) {
                                 command = Some(c);
                             }
                         } else {
-                            s.object_menu_items(ui);
+                            s.object_menu_items(ui, rename);
                         }
                         if sequence && !cols.compact {
                             ui.separator();
@@ -5622,9 +5639,12 @@ impl Studio {
     /// Rename (F2, and the menus'): the name of what's selected as a field
     /// in Layers, to type a new one in. (Layers is brought out for it.)
     pub(crate) fn start_rename(&mut self) {
-        let Some(target) = self.rename_target() else {
-            return;
-        };
+        if let Some(target) = self.rename_target() {
+            self.start_rename_of(target);
+        }
+    }
+
+    fn start_rename_of(&mut self, target: RenameOf) {
         let name = match &target {
             RenameOf::Object(uid) => {
                 let Some(i) = self.ed.doc.shapes.iter().position(|s| s.uid == *uid) else {
@@ -5637,6 +5657,10 @@ impl Studio {
         };
         self.renaming = Some((target, name, true));
         self.dock.reveal(PanelId::Objects);
+        let place = self.dock.place_of(self.dock.lead_of(PanelId::Objects));
+        if place != Place::Float && self.dock_iconic(place) {
+            self.dock_ui.flyout = Some(PanelId::Objects);
+        }
     }
 
     /// Give group `g` the name typed for it in Layers (one undo step).
@@ -5654,22 +5678,29 @@ impl Studio {
             Ok(())
         }) {
             Ok(()) => {
-                if new != g {
-                    if self.layout.expanded.remove(g) {
-                        self.layout.expanded.insert(new.clone());
-                    }
-                    if let Some(open) = self.layout.open_runs.remove(g) {
-                        self.layout.open_runs.insert(new.clone(), open);
-                    }
-                    for x in self.ed.isolated.iter_mut().filter(|x| x.as_str() == g) {
-                        *x = new.clone();
-                    }
-                }
+                self.follow_group_rename(g, &new);
                 self.ed.restore_selection(&uids);
                 self.ed.names = self.ed.doc.object_names();
                 self.ws.status = tr!("Renamed to {name}.", name = name);
             }
             Err(e) => self.ws.status = tr!("Couldn't rename it: {error}.", error = e),
+        }
+    }
+
+    /// Keep the Layers rows and the group being edited across a rename
+    /// in either direction, including Undo and Redo.
+    pub(crate) fn follow_group_rename(&mut self, old: &str, new: &str) {
+        if old == new {
+            return;
+        }
+        if self.layout.expanded.remove(old) {
+            self.layout.expanded.insert(new.to_owned());
+        }
+        if let Some(open) = self.layout.open_runs.remove(old) {
+            self.layout.open_runs.insert(new.to_owned(), open);
+        }
+        for id in self.ed.isolated.iter_mut().filter(|id| id.as_str() == old) {
+            *id = new.to_owned();
         }
     }
 
@@ -5821,13 +5852,13 @@ impl Studio {
     /// A Compact row's menu (its ⋮, a right-click or a finger held on it):
     /// first what the row itself has no room for, for the layers `of` (its
     /// own, or the selection it's in), then the selection's. `rename`: the
-    /// one object it's of. `bar`: what the thread does after that. What's
-    /// hidden or locked can't be selected, so it's shown or unlocked here.
+    /// object or group of this row. `bar`: what the thread does after it.
+    /// Hidden or locked layers can be shown or unlocked here.
     fn row_menu_items(
         &mut self,
         ui: &mut egui::Ui,
         of: &[usize],
-        rename: Option<usize>,
+        rename: Option<RenameOf>,
         bar: Option<AfterBar>,
     ) -> Option<(usize, RowCommand)> {
         use crate::flyout::{RowIcon, menu_heading, menu_row, menu_separator};
@@ -5842,16 +5873,6 @@ impl Studio {
                 self.set_flag(of, flag, !on);
                 ui.close();
             }
-        }
-        // (The selection's own Rename, below, when it's this object.)
-        if let Some(i) = rename.filter(|&i| i < self.ed.doc.shapes.len())
-            && self.rename_target() != Some(RenameOf::Object(self.ed.doc.shapes[i].uid))
-            && menu_row(ui, RowIcon::Icon(Icon::Pencil), tr("Rename"), "", false, true).clicked()
-        {
-            let label = self.ed.names.get(i).cloned().unwrap_or_default();
-            let name = label.strip_suffix(" (outline)").unwrap_or(&label);
-            self.renaming = Some((RenameOf::Object(self.ed.doc.shapes[i].uid), name.to_string(), true));
-            ui.close();
         }
         let mut command = None;
         if let Some(bar) = bar {
@@ -5873,16 +5894,30 @@ impl Studio {
         }
         if of.iter().any(|&i| self.free(i)) {
             menu_separator(ui);
-            self.object_menu_items(ui);
+            self.object_menu_items(ui, rename);
+        } else if let Some(target) = rename {
+            self.rename_row(ui, target);
         }
         command
     }
 
-    pub fn object_menu_items(&mut self, ui: &mut egui::Ui) {
+    fn rename_row(&mut self, ui: &mut egui::Ui, target: RenameOf) {
+        use crate::flyout::{RowIcon, menu_row};
+        if menu_row(ui, RowIcon::Icon(Icon::Pencil), tr("Rename"), "", false, true).clicked() {
+            self.start_rename_of(target);
+            ui.close();
+        }
+    }
+
+    pub(crate) fn object_menu_items(&mut self, ui: &mut egui::Ui, row: Option<RenameOf>) {
         use crate::commands::Action as A;
         use crate::flyout::{RowIcon, menu_heading, menu_row, menu_separator};
         let Some(i) = self.sel_index() else {
-            ui.label(tr("Nothing selected"));
+            if let Some(target) = row {
+                self.rename_row(ui, target);
+            } else {
+                ui.label(tr("Nothing selected"));
+            }
             return;
         };
         ui.set_min_width(240.0);
@@ -5908,7 +5943,12 @@ impl Studio {
         menu_separator(ui);
         self.action_row(ui, A::Group, tr("Group"), RowIcon::None);
         self.action_row(ui, A::Ungroup, tr("Ungroup"), RowIcon::None);
-        self.action_row(ui, A::Rename, tr("Rename"), RowIcon::Icon(Icon::Pencil));
+        // Show the keyboard shortcut only when it would rename this row.
+        if let Some(target) = row.filter(|t| self.rename_target().as_ref() != Some(t)) {
+            self.rename_row(ui, target);
+        } else {
+            self.action_row(ui, A::Rename, tr("Rename"), RowIcon::Icon(Icon::Pencil));
+        }
         menu_separator(ui);
         self.action_row(ui, A::FlipH, tr("Flip Horizontal"), RowIcon::Icon(Icon::FlipH));
         self.action_row(ui, A::FlipV, tr("Flip Vertical"), RowIcon::Icon(Icon::FlipV));
@@ -11035,6 +11075,13 @@ mod tests {
         assert_eq!(open(&h), [true, true]);
         h.state_mut().toggle_run("set", 0);
         assert_eq!(open(&h), [true, false]);
+        // A rename, undone or redone, preserves each run separately.
+        h.state_mut().rename_group("set", "Wings");
+        assert_eq!(open(&h), [true, false]);
+        assert!(h.state_mut().apply_history(crate::app::History::Undo));
+        assert_eq!(open(&h), [true, false]);
+        assert!(h.state_mut().apply_history(crate::app::History::Redo));
+        assert_eq!(open(&h), [true, false]);
     }
 
     #[test]
@@ -11439,20 +11486,21 @@ mod tests {
         );
     }
 
-    /// A group is renamed as an object is: a double-click on its name in
-    /// Layers (on the rest of its row it opens and closes), F2, or Rename
-    /// in its row's menu. Its row stays open under its new name.
-    #[test]
-    fn a_group_is_renamed_by_double_click_f2_and_its_menu() {
-        use egui_kittest::kittest::NodeT;
-        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="40mm" viewBox="0 0 100 40">
+    fn rename_fixture(extra_rows: usize) -> Harness<'static, Studio> {
+        let mut svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="40mm" viewBox="0 0 100 40">
             <g id="pair">
               <rect id="left" x="5" y="5" width="15" height="15" fill="#c00000"/>
               <rect id="right" x="25" y="5" width="15" height="15" fill="#00a000"/>
             </g>
-            <rect id="solo" x="45" y="5" width="15" height="15" fill="#0000c0"/>
-        </svg>"##;
-        let doc = zigzag::document::Document::from_svg(svg, "t", None).unwrap();
+            <rect id="solo" x="45" y="5" width="15" height="15" fill="#0000c0"/>"##
+            .to_string();
+        for i in 0..extra_rows {
+            svg.push_str(&format!(
+                r##"<rect id="extra{i}" x="{i}" y="22" width="2" height="2" fill="#0000c0"/>"##
+            ));
+        }
+        svg.push_str("</svg>");
+        let doc = zigzag::document::Document::from_svg(&svg, "t", None).unwrap();
         let mut h = Harness::builder()
             .with_size(Vec2::new(1400.0, 900.0))
             .with_step_dt(1.0 / 60.0)
@@ -11460,16 +11508,92 @@ mod tests {
                 |ui, s: &mut Studio| s.frame(ui),
                 Studio::with_file(None, None),
             );
-        h.state_mut().dock.active[crate::dock::PanelId::Objects.index()] = Some(crate::dock::PanelId::Objects);
+        h.state_mut().dock.active[PanelId::Objects.index()] = Some(PanelId::Objects);
         h.state_mut().set_document(doc);
         h.run_steps(4);
+        h
+    }
+
+    fn rename_pair_from_menu(h: &mut Harness<'_, Studio>) {
+        let at = layer_row(h, "pair").center();
+        h.hover_at(at);
+        h.run_steps(1);
+        for pressed in [true, false] {
+            h.event(egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Secondary,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            });
+            h.run_steps(1);
+        }
+        h.run_steps(3);
+        h.get_by_label("Rename").click();
+        h.run_steps(4);
+    }
+
+    #[test]
+    fn group_menu_renames_the_group_even_with_a_locked_child() {
+        for compact in [false, true] {
+            let mut h = rename_fixture(0);
+            h.state_mut().prefs.compact = compact;
+            h.state_mut().ed.doc.shapes[0].params.lock = Some(true);
+            h.run_steps(4);
+            rename_pair_from_menu(&mut h);
+            assert!(matches!(&h.state().renaming, Some((RenameOf::Group(g, _), _, _)) if g == "pair"));
+            h.get_by_label("Layer name").type_text("Wings");
+            h.run_steps(2);
+            h.key_press(egui::Key::Enter);
+            h.run_steps(4);
+            assert_eq!(h.state().ed.doc.shapes[1].groups, ["Wings"]);
+            assert_eq!(h.state().ed.names[1], "right");
+        }
+    }
+
+    #[test]
+    fn f2_reveals_an_offscreen_group_and_preserves_its_open_state() {
+        for open in [false, true] {
+            let mut h = rename_fixture(60);
+            if !open {
+                h.state_mut().toggle_run("pair", 0);
+            }
+            h.state_mut().set_selection(&[0, 1]);
+            h.run_steps(5);
+            assert!(h.query_by_label("pair").is_none());
+            h.key_press(egui::Key::F2);
+            h.run_steps(30);
+            h.get_by_label("Layer name").type_text("Wings");
+            h.run_steps(2);
+            h.key_press(egui::Key::Enter);
+            h.run_steps(4);
+            assert_eq!(h.state().ed.doc.shapes[0].groups, ["Wings"]);
+            assert_eq!(h.state().run_open("Wings", 0), open);
+        }
+    }
+
+    #[test]
+    fn f2_opens_layers_from_icons_and_escape_cancels_rename() {
+        let mut h = rename_fixture(0);
+        h.state_mut().dock.iconic = [true, true];
+        h.state_mut().set_selection(&[0, 1]);
+        h.run_steps(5);
+        h.key_press(egui::Key::F2);
+        h.run_steps(15);
+        h.get_by_label("Layer name").type_text("Wings");
+        h.run_steps(2);
+        h.key_press(egui::Key::Escape);
+        h.run_steps(4);
+        assert!(h.state().renaming.is_none());
+        assert_eq!(h.state().ed.doc.shapes[0].groups, ["pair"]);
+    }
+
+    /// A group is renamed as an object is: a double-click on its name in
+    /// Layers (on the rest of its row it opens and closes), F2, or Rename
+    /// in its row's menu. Its row stays open under its new name.
+    #[test]
+    fn a_group_is_renamed_by_double_click_f2_and_its_menu() {
+        let mut h = rename_fixture(0);
         const A_WHILE: usize = 45;
-        let row = |h: &Harness<'_, Studio>, name: &str| {
-            h.query_all_by_label(name)
-                .find(|n| n.accesskit_node().role() == egui::accesskit::Role::ListItem)
-                .unwrap()
-                .rect()
-        };
         let click = |h: &mut Harness<'_, Studio>, at: Pos2, times: usize| {
             h.hover_at(at);
             h.run_steps(1);
@@ -11485,7 +11609,8 @@ mod tests {
         assert!(h.state().layout.expanded.contains("pair"));
         // A double-click on the group's name: a field with its name in it,
         // and the group stays open.
-        let name = Pos2::new(row(&h, "pair").left() + GUTTER + 70.0, row(&h, "pair").center().y);
+        let pair = layer_row(&h, "pair");
+        let name = Pos2::new(pair.left() + GUTTER + 70.0, pair.center().y);
         click(&mut h, name, 2);
         assert!(
             matches!(&h.state().renaming, Some((RenameOf::Group(g, _), name, _)) if g == "pair" && name == "pair"),
@@ -11502,11 +11627,15 @@ mod tests {
         assert!(h.state().ed.doc.to_svg().unwrap().contains("id=\"Wings\""));
         // (Still open, under its new id.)
         assert!(h.state().layout.expanded.contains("Wings"));
-        assert!(row(&h, "Wings").height() > 0.0);
+        assert!(layer_row(&h, "Wings").height() > 0.0);
         // One undo step.
         assert!(h.state_mut().apply_history(crate::app::History::Undo));
         h.run_steps(3);
         assert_eq!(h.state().group_label(&h.state().ed.doc.shapes[0].groups[0]), "pair");
+        assert!(h.state().run_open("pair", 0));
+        assert!(h.state_mut().apply_history(crate::app::History::Redo));
+        assert!(h.state().run_open("Wings", 0));
+        assert!(h.state_mut().apply_history(crate::app::History::Undo));
         // F2 with one object selected: its name.
         h.run_steps(A_WHILE);
         h.state_mut().set_selection(&[2]);
@@ -11532,25 +11661,7 @@ mod tests {
         h.run_steps(4);
         // Rename in the group row's menu.
         h.run_steps(A_WHILE);
-        let at = row(&h, "pair").center();
-        h.hover_at(at);
-        h.run_steps(1);
-        h.event(egui::Event::PointerButton {
-            pos: at,
-            button: egui::PointerButton::Secondary,
-            pressed: true,
-            modifiers: egui::Modifiers::NONE,
-        });
-        h.run_steps(1);
-        h.event(egui::Event::PointerButton {
-            pos: at,
-            button: egui::PointerButton::Secondary,
-            pressed: false,
-            modifiers: egui::Modifiers::NONE,
-        });
-        h.run_steps(3);
-        h.get_by_label("Rename").click();
-        h.run_steps(4);
+        rename_pair_from_menu(&mut h);
         assert!(matches!(h.state().renaming, Some((RenameOf::Group(..), _, _))));
         h.get_by_label("Layer name").type_text("Left and right");
         h.run_steps(2);
