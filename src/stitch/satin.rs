@@ -1883,11 +1883,7 @@ pub(crate) fn brush_rails(
     };
     let mut a: Polyline = Vec::with_capacity(n);
     let mut b: Polyline = Vec::with_capacity(n);
-    // Each point's two offsets belong together: a sync at every one keeps the
-    // stitches square to the centerline round bends, where the inner rail is
-    // shorter than the outer.
-    let mut sync = Vec::with_capacity(n);
-    let (mut la, mut lb) = (0.0, 0.0);
+    let mut widest: f64 = 0.0;
     for i in 0..n {
         let t = tangent(i);
         if length > 0.0 && i > 0 {
@@ -1904,21 +1900,87 @@ pub(crate) fn brush_rails(
             (c[i] - c[i.saturating_sub(1)]).norm()
         };
         let miter = (1.0 / t.dot(seg).abs().max(0.5)).min(2.0);
-        let (pa, pb) = (
-            c[i] + t.perp() * ((half - left) * miter),
-            c[i] - t.perp() * ((half + left) * miter),
-        );
-        if let (Some(&qa), Some(&qb)) = (a.last(), b.last()) {
-            la += pa.dist(qa);
-            lb += pb.dist(qb);
-            if i + 1 < n {
-                sync.push((la, lb));
-            }
+        widest = widest.max(width);
+        a.push(c[i] + t.perp() * ((half - left) * miter));
+        b.push(c[i] - t.perp() * ((half + left) * miter));
+    }
+    // On the inside of a corner (or of a bend tighter than the rail's
+    // distance from the line) the offsets of the points either side of it
+    // overshoot one another, and the rail runs back on itself in a little
+    // loop: the stitches there pile up. Each rail instead turns where its
+    // two sides meet, as the line itself does when it is a rail (position
+    // 0 or 100), wherever the column sits on it.
+    let reach = widest * UNTANGLE_REACH;
+    untangle_rail(&mut a, &c, closed, reach);
+    untangle_rail(&mut b, &c, closed, reach);
+    // Each point's two offsets belong together: a sync at every one keeps the
+    // stitches square to the centerline round bends, where the inner rail is
+    // shorter than the outer.
+    let mut sync = Vec::with_capacity(n);
+    let (mut la, mut lb) = (0.0, 0.0);
+    for i in 1..n {
+        la += a[i].dist(a[i - 1]);
+        lb += b[i].dist(b[i - 1]);
+        if i + 1 < n {
+            sync.push((la, lb));
         }
-        a.push(pa);
-        b.push(pb);
     }
     Rails { a, b, closed, sync }
+}
+
+/// How far along the line, in column widths, a rail's loop round the inside
+/// of a corner is looked for: enough for a turn of 160° (whose loop runs
+/// 2.8 widths each side of it), and short of where a line that crosses
+/// itself has rails that rightly cross too.
+const UNTANGLE_REACH: f64 = 6.0;
+
+/// Take out the loops a rail offset from line `c` (one point for each of
+/// its points) makes where it runs back on itself, within `reach` along the
+/// line: the points of each loop all go to where it crosses itself, so the
+/// rail keeps its count of points and each its partner on the other rail.
+/// A closed rail's (first point again at the end) loop may run over its
+/// start.
+fn untangle_rail(r: &mut [P], c: &[P], closed: bool, reach: f64) {
+    let n = r.len();
+    if n < 4 || reach <= 0.0 {
+        return;
+    }
+    // Points on a closed rail, its last (the first again) not counted.
+    let m = if closed { n - 1 } else { n };
+    let segs = if closed { m } else { n - 1 };
+    let at = |k: usize| k % m;
+    let mut i = 0;
+    while i < segs {
+        // The furthest segment within reach that crosses this one: past it,
+        // the rail goes on the way it was going.
+        let mut found: Option<(usize, P)> = None;
+        let mut along = 0.0;
+        let mut j = i + 2;
+        while j < i + segs - 1 && (closed || j < segs) {
+            along += c[at(j - 1)].dist(c[at(j)]);
+            if along > reach {
+                break;
+            }
+            let (p, p2) = (r[at(i)], r[at(i + 1)]);
+            let (q, q2) = (r[at(j)], r[at(j + 1)]);
+            if let Some(t) = seg_intersect(p, p2, q, q2) {
+                found = Some((j, p.lerp(p2, t)));
+            }
+            j += 1;
+        }
+        match found {
+            Some((j, x)) => {
+                for k in i + 1..=j {
+                    r[at(k)] = x;
+                }
+                i = j;
+            }
+            None => i += 1,
+        }
+    }
+    if closed {
+        r[n - 1] = r[0];
+    }
 }
 
 /// Subpath ends nearer than this (units) are one point: a loop drawn
@@ -2854,6 +2916,67 @@ mod tests {
         let a = rails_from_centerline(&ring, true, 20.0);
         let b = rails_from_centerline_at(&ring, true, 20.0, 0.5);
         assert_eq!((a.a, a.b, a.sync), (b.a, b.b, b.sync));
+    }
+
+    /// Whether a polyline crosses itself (segments that aren't neighbours).
+    fn crosses_itself(r: &[P]) -> bool {
+        let n = r.len();
+        (0..n.saturating_sub(1)).any(|i| {
+            (i + 2..n - 1).any(|j| {
+                r[i].dist(r[i + 1]) > 1e-9
+                    && r[j].dist(r[j + 1]) > 1e-9
+                    && seg_intersect(r[i], r[i + 1], r[j], r[j + 1])
+                        .is_some_and(|t| t > 1e-6 && t < 1.0 - 1e-6)
+            })
+        })
+    }
+
+    #[test]
+    fn rails_turn_the_inside_of_a_corner_without_looping_wherever_the_column_sits() {
+        // A sharp V (about 110° of turn) and a hairpin-ish one (150°), each
+        // way round, a 4 mm column centered, off to one side and the other.
+        for tip in [P::new(100.0, 0.0), P::new(100.0, 150.0)] {
+            for back in [P::new(40.0, 60.0), P::new(150.0, 40.0)] {
+                for flip in [false, true] {
+                    let mut line = vec![P::new(0.0, 60.0), tip, back];
+                    if flip {
+                        line.reverse();
+                    }
+                    for pos in [0.0, 0.25, 0.5, 0.75, 1.0] {
+                        let r = rails_from_centerline_at(&line, false, 40.0, pos);
+                        assert!(!crosses_itself(&r.a), "a loops at {pos} {line:?}");
+                        assert!(!crosses_itself(&r.b), "b loops at {pos} {line:?}");
+                        assert_eq!(r.a.len(), r.b.len());
+                    }
+                }
+            }
+        }
+        // A closed square, its corners (one where it starts) all turned.
+        let square = [
+            P::new(0.0, 0.0),
+            P::new(200.0, 0.0),
+            P::new(200.0, 200.0),
+            P::new(0.0, 200.0),
+        ];
+        for pos in [0.0, 0.5, 1.0] {
+            let r = rails_from_centerline_at(&square, true, 40.0, pos);
+            assert!(!crosses_itself(&r.a) && !crosses_itself(&r.b), "{pos}");
+            assert!(r.a[0].dist(*r.a.last().unwrap()) < 1e-9);
+        }
+    }
+
+    #[test]
+    fn untangled_inside_of_a_corner_meets_where_its_sides_cross() {
+        // An L turned 90° left (y down: from going right to going up), the
+        // column centered: the inside rail (a, left of travel) turns at
+        // (85, -15), 1.5 mm in from the corner each way.
+        let line = [P::new(0.0, 0.0), P::new(100.0, 0.0), P::new(100.0, -100.0)];
+        let r = rails_from_centerline_at(&line, false, 30.0, 0.5);
+        let inner = P::new(85.0, -15.0);
+        let (inside, outside) = if r.a[0].y < 0.0 { (&r.a, &r.b) } else { (&r.b, &r.a) };
+        assert!(inside.iter().any(|q| q.dist(inner) < 1e-6), "{inside:?}");
+        assert!(inside.iter().all(|q| q.x <= 85.0 + 1e-6), "{inside:?}");
+        assert!(!crosses_itself(outside));
     }
 
     #[test]
