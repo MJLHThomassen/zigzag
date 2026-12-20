@@ -5482,7 +5482,7 @@ msgstr "Absoluto"
 msgid "Smooth"
 msgstr "Suave"
 
-#: src/studio/distort.rs
+#: src/studio/distort.rs src/studio/dock.rs
 msgid "Corner"
 msgstr "Canto"
 
@@ -6335,6 +6335,27 @@ msgid_plural "{n} lines"
 msgstr[0] "{n} linha"
 msgstr[1] "{n} linhas"
 
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "Auto"
+
+#: src/studio/dock.rs
+msgid "Hand sewn"
+msgstr "À mão"
+
+#: src/studio/dock.rs
+msgctxt "corners"
+msgid "Mitred"
+msgstr "Chanfrado"
+
+#: src/studio/dock.rs
+msgid "Capped"
+msgstr "Com tampa"
+
+#: src/studio/dock.rs
+msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
+msgstr "Como o cetim contorna um canto agudo. Auto: os pontos se abrem em leque ao redor. À mão: uma coluna continua além e a próxima começa encostada nela. Chanfrado: as colunas se encontram numa diagonal. Com tampa: uma tampa cobre o canto."
+
 #: src/studio/dock.rs src/studio/lettering.rs src/studio/taskbar.rs
 msgid "Thread color"
 msgstr "Cor da linha"
@@ -6430,10 +6451,6 @@ msgstr "Começa no centro e se enrola para fora"
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "O canto onde começa a primeira fileira, conforme o ângulo gira as fileiras"
-
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "Auto"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -6791,11 +6808,6 @@ msgstr "Sobrepostos"
 #: src/studio/dock.rs
 msgid "This text is set to overlapping strokes, which are no longer offered: they leave more seams and piled satin than columns. Strokes puts it back."
 msgstr "Este texto usa traços sobrepostos, que não são mais oferecidos: eles deixam mais emendas e cetim acumulado do que colunas. Traços volta ao normal."
-
-#: src/studio/dock.rs
-msgctxt "corners"
-msgid "Mitred"
-msgstr "Chanfrado"
 
 #: src/studio/dock.rs
 msgctxt "corners"

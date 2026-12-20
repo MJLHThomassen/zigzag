@@ -6945,6 +6945,36 @@ impl Studio {
                             pr.set_satin_brush_angle(angle);
                         }
                     }
+                    // How it turns the sharp corners of its line (Pulse's
+                    // corner styles).
+                    fm.row(tr("Corner"), |ui, lid| {
+                        use zigzag::stitch::satin::SatinCorner;
+                        let many = mixed.has(Setting::CornerStyle);
+                        let now = pr.satin_corner.unwrap_or_default();
+                        let name = |c: SatinCorner| match c {
+                            SatinCorner::Auto => tr("Auto"),
+                            SatinCorner::HandSewn => tr("Hand sewn"),
+                            SatinCorner::Mitered => trc("corners", "Mitred"),
+                            SatinCorner::Capped => tr("Capped"),
+                        };
+                        let label = if many { theme::MIXED } else { name(now) };
+                        egui::ComboBox::from_id_salt("satin-corner")
+                            .selected_text(theme::value_text(ui, label))
+                            .width(ui.available_width().min(ui.spacing().combo_width))
+                            .truncate()
+                            .show_ui(ui, |ui| {
+                                for c in SatinCorner::ALL {
+                                    if ui.selectable_label(!many && now == c, name(c)).clicked() {
+                                        pr.satin_corner = (c != SatinCorner::Auto).then_some(c);
+                                        mixed.set(Setting::CornerStyle, true);
+                                        ui.close();
+                                    }
+                                }
+                            })
+                            .response
+                            .labelled_by(lid)
+                            .on_hover_text(tr("How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."));
+                    });
                 }
                 satin_stitch_rows(fm, pr, &mixed, satin_id.with("stitch"), &mut edges);
                 if fm.advanced(pr.colors.is_some() || mixed.has(Setting::Colors)) {

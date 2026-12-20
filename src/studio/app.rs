@@ -4060,6 +4060,7 @@ pub(crate) enum Setting {
     Position,
     Brush,
     BrushAngle,
+    CornerStyle,
     Motif,
     Tile,
     Layout,
@@ -4071,7 +4072,7 @@ pub(crate) enum Setting {
 }
 
 impl Setting {
-    pub(crate) const ALL: [Setting; 46] = [
+    pub(crate) const ALL: [Setting; 47] = [
         Setting::Angle,
         Setting::Spacing,
         Setting::Len,
@@ -4110,6 +4111,7 @@ impl Setting {
         Setting::Position,
         Setting::Brush,
         Setting::BrushAngle,
+        Setting::CornerStyle,
         Setting::Motif,
         Setting::Tile,
         Setting::Layout,
@@ -4239,6 +4241,11 @@ impl Setting {
             Setting::Brush => {
                 kind == Kind::Satin && both(&satin_on_its_line)
                     && p.satin_brush.unwrap_or_default() != q.satin_brush.unwrap_or_default()
+            }
+            Setting::CornerStyle => {
+                kind == Kind::Satin
+                    && both(&satin_on_its_line)
+                    && p.satin_corner.unwrap_or_default() != q.satin_corner.unwrap_or_default()
             }
             // (Of the same brush: different ones are different brushes.)
             Setting::BrushAngle => {
@@ -4443,6 +4450,7 @@ pub(crate) fn share_changes_with(
         if brush {
             p.satin_brush_turn = now.satin_brush_turn;
         }
+        share!(satin_corner: CornerStyle);
     }
     if now.motif.is_none() && (was.motif.is_some() || set == Some(Setting::Motif)) {
         p.clear_pattern();

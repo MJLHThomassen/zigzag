@@ -5482,7 +5482,7 @@ msgstr "एब्सोल्यूट"
 msgid "Smooth"
 msgstr "स्मूद"
 
-#: src/studio/distort.rs
+#: src/studio/distort.rs src/studio/dock.rs
 msgid "Corner"
 msgstr "कोना"
 
@@ -6335,6 +6335,27 @@ msgid_plural "{n} lines"
 msgstr[0] "{n} लाइन"
 msgstr[1] "{n} लाइनें"
 
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "ऑटो"
+
+#: src/studio/dock.rs
+msgid "Hand sewn"
+msgstr "हाथ से सिला"
+
+#: src/studio/dock.rs
+msgctxt "corners"
+msgid "Mitred"
+msgstr "माइटर"
+
+#: src/studio/dock.rs
+msgid "Capped"
+msgstr "टोपीदार"
+
+#: src/studio/dock.rs
+msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
+msgstr "साटन किसी तीखे कोने पर कैसे मुड़ता है। ऑटो: टाँके कोने के चारों ओर पंखे की तरह फैलते हैं। हाथ से सिला: एक कॉलम कोने से आगे जाता है और अगला उससे सटकर शुरू होता है। माइटर: कॉलम एक तिरछी रेखा पर मिलते हैं। टोपीदार: एक टोपी कोने को ढकती है।"
+
 #: src/studio/dock.rs src/studio/lettering.rs src/studio/taskbar.rs
 msgid "Thread color"
 msgstr "धागे का रंग"
@@ -6430,10 +6451,6 @@ msgstr "बीच से शुरू होकर बाहर की ओर �
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "वह कोना जहाँ पहली पंक्ति शुरू होती है, कोण के अनुसार पंक्तियाँ घुमाने के बाद"
-
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "ऑटो"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -6791,11 +6808,6 @@ msgstr "ओवरलैप"
 #: src/studio/dock.rs
 msgid "This text is set to overlapping strokes, which are no longer offered: they leave more seams and piled satin than columns. Strokes puts it back."
 msgstr "यह टेक्स्ट ओवरलैप होते स्ट्रोक पर सेट है, जो अब नहीं मिलते: इनमें कॉलम से ज़्यादा जोड़ और साटन की मोटी परतें बनती हैं। इसे वापस लाने के लिए “स्ट्रोक” चुनें।"
-
-#: src/studio/dock.rs
-msgctxt "corners"
-msgid "Mitred"
-msgstr "माइटर"
 
 #: src/studio/dock.rs
 msgctxt "corners"

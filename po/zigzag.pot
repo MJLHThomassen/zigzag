@@ -5479,7 +5479,7 @@ msgstr ""
 msgid "Smooth"
 msgstr ""
 
-#: src/studio/distort.rs
+#: src/studio/distort.rs src/studio/dock.rs
 msgid "Corner"
 msgstr ""
 
@@ -6332,6 +6332,27 @@ msgid_plural "{n} lines"
 msgstr[0] ""
 msgstr[1] ""
 
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Hand sewn"
+msgstr ""
+
+#: src/studio/dock.rs
+msgctxt "corners"
+msgid "Mitred"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Capped"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
+msgstr ""
+
 #: src/studio/dock.rs src/studio/lettering.rs src/studio/taskbar.rs
 msgid "Thread color"
 msgstr ""
@@ -6426,10 +6447,6 @@ msgstr ""
 
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
-msgstr ""
-
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -6787,11 +6804,6 @@ msgstr ""
 
 #: src/studio/dock.rs
 msgid "This text is set to overlapping strokes, which are no longer offered: they leave more seams and piled satin than columns. Strokes puts it back."
-msgstr ""
-
-#: src/studio/dock.rs
-msgctxt "corners"
-msgid "Mitred"
 msgstr ""
 
 #: src/studio/dock.rs

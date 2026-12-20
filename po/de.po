@@ -5480,7 +5480,7 @@ msgstr "Absolut"
 msgid "Smooth"
 msgstr "Übergang"
 
-#: src/studio/distort.rs
+#: src/studio/distort.rs src/studio/dock.rs
 msgid "Corner"
 msgstr "Ecke"
 
@@ -6333,6 +6333,27 @@ msgid_plural "{n} lines"
 msgstr[0] "{n} Linie"
 msgstr[1] "{n} Linien"
 
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "Auto"
+
+#: src/studio/dock.rs
+msgid "Hand sewn"
+msgstr "Handgenäht"
+
+#: src/studio/dock.rs
+msgctxt "corners"
+msgid "Mitred"
+msgstr "Gehrung"
+
+#: src/studio/dock.rs
+msgid "Capped"
+msgstr "Abgedeckt"
+
+#: src/studio/dock.rs
+msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
+msgstr "Wie der Satin eine scharfe Ecke umrundet. Auto: Die Stiche fächern sich um sie herum. Handgenäht: Eine Säule läuft über die Ecke hinaus, die nächste beginnt an ihr. Gehrung: Die Säulen treffen sich auf einer Diagonale. Abgedeckt: Eine Kappe deckt die Ecke ab."
+
 #: src/studio/dock.rs src/studio/lettering.rs src/studio/taskbar.rs
 msgid "Thread color"
 msgstr "Garnfarbe"
@@ -6428,10 +6449,6 @@ msgstr "Beginnt in der Mitte und windet sich nach außen"
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "Die Ecke, in der die erste Reihe beginnt, so wie der Winkel die Reihen dreht"
-
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "Auto"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -6789,11 +6806,6 @@ msgstr "Überlappend"
 #: src/studio/dock.rs
 msgid "This text is set to overlapping strokes, which are no longer offered: they leave more seams and piled satin than columns. Strokes puts it back."
 msgstr "Dieser Text ist auf überlappende Striche eingestellt, die nicht mehr angeboten werden: Sie hinterlassen mehr Nähte und aufgetürmten Satinstich als Säulen. „Striche“ stellt ihn zurück."
-
-#: src/studio/dock.rs
-msgctxt "corners"
-msgid "Mitred"
-msgstr "Gehrung"
 
 #: src/studio/dock.rs
 msgctxt "corners"

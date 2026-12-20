@@ -5482,7 +5482,7 @@ msgstr "Absoluto"
 msgid "Smooth"
 msgstr "Suave"
 
-#: src/studio/distort.rs
+#: src/studio/distort.rs src/studio/dock.rs
 msgid "Corner"
 msgstr "Esquina"
 
@@ -6335,6 +6335,27 @@ msgid_plural "{n} lines"
 msgstr[0] "{n} línea"
 msgstr[1] "{n} líneas"
 
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "Auto"
+
+#: src/studio/dock.rs
+msgid "Hand sewn"
+msgstr "A mano"
+
+#: src/studio/dock.rs
+msgctxt "corners"
+msgid "Mitred"
+msgstr "Inglete"
+
+#: src/studio/dock.rs
+msgid "Capped"
+msgstr "Con tapa"
+
+#: src/studio/dock.rs
+msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
+msgstr "Cómo gira el satén en una esquina aguda. Auto: las puntadas se abren en abanico alrededor. A mano: una columna sigue más allá y la siguiente empieza contra ella. Inglete: las columnas se unen en una diagonal. Con tapa: una tapa cubre la esquina."
+
 #: src/studio/dock.rs src/studio/lettering.rs src/studio/taskbar.rs
 msgid "Thread color"
 msgstr "Color de hilo"
@@ -6430,10 +6451,6 @@ msgstr "Empieza en el centro y se enrolla hacia fuera"
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "La esquina donde empieza la primera fila, según el ángulo gira las filas"
-
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "Auto"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -6791,11 +6808,6 @@ msgstr "Superpuestos"
 #: src/studio/dock.rs
 msgid "This text is set to overlapping strokes, which are no longer offered: they leave more seams and piled satin than columns. Strokes puts it back."
 msgstr "Este texto usa trazos superpuestos, que ya no se ofrecen: dejan más costuras y satén amontonado que las columnas. Trazos lo restablece."
-
-#: src/studio/dock.rs
-msgctxt "corners"
-msgid "Mitred"
-msgstr "Inglete"
 
 #: src/studio/dock.rs
 msgctxt "corners"

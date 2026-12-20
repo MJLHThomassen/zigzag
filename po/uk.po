@@ -5767,7 +5767,7 @@ msgstr "Абсолютне"
 msgid "Smooth"
 msgstr "Плавна"
 
-#: src/studio/distort.rs
+#: src/studio/distort.rs src/studio/dock.rs
 msgid "Corner"
 msgstr "Кутова"
 
@@ -6660,6 +6660,27 @@ msgstr[0] "Ліній: {n}"
 msgstr[1] "Ліній: {n}"
 msgstr[2] "Ліній: {n}"
 
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "Авто"
+
+#: src/studio/dock.rs
+msgid "Hand sewn"
+msgstr "Вручну"
+
+#: src/studio/dock.rs
+msgctxt "corners"
+msgid "Mitred"
+msgstr "Діагональний стик"
+
+#: src/studio/dock.rs
+msgid "Capped"
+msgstr "З накладкою"
+
+#: src/studio/dock.rs
+msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
+msgstr "Як сатин огинає гострий кут. Авто: стібки розходяться віялом навколо нього. Вручну: одна колона йде далі, наступна починається впритул до неї. Діагональний стик: колони сходяться по діагоналі. З накладкою: кут закриває накладка."
+
 #: src/studio/dock.rs src/studio/lettering.rs src/studio/taskbar.rs
 msgid "Thread color"
 msgstr "Колір нитки"
@@ -6755,10 +6776,6 @@ msgstr "Починає з середини і закручується назо�
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "Кут, з якого починається перший ряд, після повороту рядів на кут"
-
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "Авто"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -7122,11 +7139,6 @@ msgstr "З перекриттям"
 #: src/studio/dock.rs
 msgid "This text is set to overlapping strokes, which are no longer offered: they leave more seams and piled satin than columns. Strokes puts it back."
 msgstr "Для цього тексту використано застарілий режим штрихів із перекриттям: порівняно з колонками він утворює більше стиків і нашарувань сатину. Виберіть «Штрихи», щоб повернути цей режим."
-
-#: src/studio/dock.rs
-msgctxt "corners"
-msgid "Mitred"
-msgstr "Діагональний стик"
 
 #: src/studio/dock.rs
 msgctxt "corners"
