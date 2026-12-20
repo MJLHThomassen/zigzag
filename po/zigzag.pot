@@ -232,6 +232,10 @@ msgstr ""
 msgid "Ungroup"
 msgstr ""
 
+#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs
+msgid "Rename"
+msgstr ""
+
 #: src/studio/commands.rs src/studio/dock.rs src/studio/reference_images.rs
 msgid "Lock"
 msgstr ""
@@ -5573,6 +5577,10 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/studio/dock.rs
+msgid "Layer name"
+msgstr ""
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr ""
 
@@ -5964,10 +5972,6 @@ msgstr ""
 msgid "After this object"
 msgstr ""
 
-#: src/studio/dock.rs
-msgid "Layer name"
-msgstr ""
-
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Add"
 msgstr ""
@@ -6034,10 +6038,6 @@ msgstr ""
 
 #: src/studio/dock.rs
 msgid "Click again to turn its stitching off."
-msgstr ""
-
-#: src/studio/dock.rs src/studio/settings.rs
-msgid "Rename"
 msgstr ""
 
 #: src/studio/dock.rs
