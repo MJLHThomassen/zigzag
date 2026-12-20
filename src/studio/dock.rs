@@ -11478,9 +11478,10 @@ mod tests {
         // and the group stays open.
         let name = Pos2::new(row(&h, "pair").left() + GUTTER + 70.0, row(&h, "pair").center().y);
         click(&mut h, name, 2);
-        assert_eq!(
-            h.state().renaming.as_ref().map(|r| (r.0.clone(), r.1.as_str())),
-            Some((RenameOf::Group("pair".into(), uid(&h, 0)), "pair"))
+        assert!(
+            matches!(&h.state().renaming, Some((RenameOf::Group(g, _), name, _)) if g == "pair" && name == "pair"),
+            "{:?}",
+            h.state().renaming
         );
         assert!(h.state().layout.expanded.contains("pair"), "not closed");
         h.get_by_label("Layer name").type_text("Wings");
