@@ -2122,22 +2122,6 @@ msgstr "Зменш розмір на 50%"
 msgid "Check it for problems before I sew"
 msgstr "Перевір на наявність проблем перед вишиванням"
 
-#: src/studio/agent.rs
-msgid "The latest Fable model"
-msgstr "Найновіша модель Fable"
-
-#: src/studio/agent.rs
-msgid "The latest Opus model"
-msgstr "Найновіша модель Opus"
-
-#: src/studio/agent.rs
-msgid "The latest Sonnet model"
-msgstr "Найновіша модель Sonnet"
-
-#: src/studio/agent.rs
-msgid "The latest Haiku model: the quickest"
-msgstr "Найновіша модель Haiku: найшвидша"
-
 #: src/studio/agent.rs src/studio/share.rs
 msgid "Recommended"
 msgstr "Рекомендовано"
@@ -4292,6 +4276,10 @@ msgstr "Codex скасував редагування, оскільки потр
 #: src/studio/agent.rs
 msgid "{tool} failed."
 msgstr "Помилка {tool}."
+
+#: src/studio/agent.rs
+msgid "Choose another model in Settings › Agent or update Codex, then try again."
+msgstr "Виберіть іншу модель у розділі «Налаштування › Агент» або оновіть Codex і спробуйте ще раз."
 
 #: src/studio/agent.rs
 msgid "Codex is still finishing an earlier run of this chat, so it can't carry on yet. Wait a moment and send again, or start a new chat with /new."

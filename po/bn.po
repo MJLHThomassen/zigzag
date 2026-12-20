@@ -2105,22 +2105,6 @@ msgstr "মাপ অর্ধেক করুন"
 msgid "Check it for problems before I sew"
 msgstr "সেলাইয়ের আগে সমস্যা আছে কি না দেখুন"
 
-#: src/studio/agent.rs
-msgid "The latest Fable model"
-msgstr "সর্বশেষ Fable মডেল"
-
-#: src/studio/agent.rs
-msgid "The latest Opus model"
-msgstr "সর্বশেষ Opus মডেল"
-
-#: src/studio/agent.rs
-msgid "The latest Sonnet model"
-msgstr "সর্বশেষ Sonnet মডেল"
-
-#: src/studio/agent.rs
-msgid "The latest Haiku model: the quickest"
-msgstr "সর্বশেষ Haiku মডেল: সবচেয়ে দ্রুত"
-
 #: src/studio/agent.rs src/studio/share.rs
 msgid "Recommended"
 msgstr "প্রস্তাবিত"
@@ -4115,6 +4099,10 @@ msgstr "Codex এডিট বাতিল করেছে: ZigZag-এর টু
 #: src/studio/agent.rs
 msgid "{tool} failed."
 msgstr "{tool} ব্যর্থ হয়েছে।"
+
+#: src/studio/agent.rs
+msgid "Choose another model in Settings › Agent or update Codex, then try again."
+msgstr "সেটিংস › এজেন্ট-এ অন্য মডেল বেছে নিন বা Codex আপডেট করুন, তারপর আবার চেষ্টা করুন।"
 
 #: src/studio/agent.rs
 msgid "Codex is still finishing an earlier run of this chat, so it can't carry on yet. Wait a moment and send again, or start a new chat with /new."

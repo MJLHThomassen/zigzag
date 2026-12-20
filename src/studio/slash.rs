@@ -288,12 +288,18 @@ impl Studio {
                 if arg == "default" {
                     self.agent.set_effort(None);
                     say(self, tr("Effort is back to the default.").into());
-                } else if self.agent.efforts(ctx).contains(&arg) {
-                    self.agent.set_effort(Some(arg.clone()));
-                    say(self, tr!("Effort {effort} from the next message.", effort = arg));
                 } else {
-                    let all = self.agent.efforts(ctx).join(", ");
-                    say(self, tr!("Effort can be {efforts} or default.", efforts = all));
+                    let levels = self.agent.efforts(ctx);
+                    if levels.contains(&arg) {
+                        self.agent.set_effort(Some(arg.clone()));
+                        say(self, tr!("Effort {effort} from the next message.", effort = arg));
+                    } else if levels.is_empty() {
+                        let about = tr!("Whatever {agent} uses on its own", agent = self.agent.kind.name());
+                        say(self, format!("/effort default — {about}"));
+                    } else {
+                        let all = levels.join(", ");
+                        say(self, tr!("Effort can be {efforts} or default.", efforts = all));
+                    }
                 }
             }
             "agent" => {
@@ -555,6 +561,7 @@ mod tests {
         let mut s = Studio::with_file(None, None);
         s.agent.config = None; // don't save choices
         s.agent.kind = AgentKind::Claude;
+        s.agent.use_test_claude_models();
         s.agent.found = [
             Some(Some(PathBuf::from("/usr/local/bin/claude"))),
             Some(None),
@@ -610,6 +617,10 @@ mod tests {
         assert_eq!(s.agent.effort(), Some("high"), "Claude has no ultra");
         assert!(matches!(s.agent.log.last(), Some(Entry::Info(t)) if t.contains("max")));
         s.run_slash("/effort default", &ctx);
+        assert_eq!(s.agent.effort(), None);
+        s.run_slash("/model by-name", &ctx);
+        s.run_slash("/effort high", &ctx);
+        assert!(matches!(s.agent.log.last(), Some(Entry::Info(t)) if t.starts_with("/effort default")));
         assert_eq!(s.agent.effort(), None);
     }
 

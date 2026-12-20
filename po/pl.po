@@ -2116,22 +2116,6 @@ msgstr "Zmniejsz o połowę"
 msgid "Check it for problems before I sew"
 msgstr "Sprawdź, czy są problemy, zanim zacznę haftować"
 
-#: src/studio/agent.rs
-msgid "The latest Fable model"
-msgstr "Najnowszy model Fable"
-
-#: src/studio/agent.rs
-msgid "The latest Opus model"
-msgstr "Najnowszy model Opus"
-
-#: src/studio/agent.rs
-msgid "The latest Sonnet model"
-msgstr "Najnowszy model Sonnet"
-
-#: src/studio/agent.rs
-msgid "The latest Haiku model: the quickest"
-msgstr "Najnowszy model Haiku: najszybszy"
-
 #: src/studio/agent.rs src/studio/share.rs
 msgid "Recommended"
 msgstr "Zalecane"
@@ -4165,6 +4149,10 @@ msgstr "Codex anulował edycję: chciał zgody na narzędzia ZigZag, o którą n
 #: src/studio/agent.rs
 msgid "{tool} failed."
 msgstr "{tool} – niepowodzenie."
+
+#: src/studio/agent.rs
+msgid "Choose another model in Settings › Agent or update Codex, then try again."
+msgstr "Wybierz inny model w sekcji Ustawienia › Agent lub uaktualnij Codex i spróbuj ponownie."
 
 #: src/studio/agent.rs
 msgid "Codex is still finishing an earlier run of this chat, so it can't carry on yet. Wait a moment and send again, or start a new chat with /new."

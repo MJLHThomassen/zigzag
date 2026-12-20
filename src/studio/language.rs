@@ -240,9 +240,6 @@ mod tests {
         for idea in crate::agent::NEW_IDEAS.iter().chain(crate::agent::CHANGE_IDEAS) {
             add(None, idea, None, agent);
         }
-        for m in crate::agent::CLAUDE_MODELS {
-            add(None, m.2, None, agent);
-        }
         for t in crate::agent::AgentKind::install_texts() {
             add(None, t, None, agent);
         }

@@ -2102,22 +2102,6 @@ msgstr ""
 msgid "Check it for problems before I sew"
 msgstr ""
 
-#: src/studio/agent.rs
-msgid "The latest Fable model"
-msgstr ""
-
-#: src/studio/agent.rs
-msgid "The latest Opus model"
-msgstr ""
-
-#: src/studio/agent.rs
-msgid "The latest Sonnet model"
-msgstr ""
-
-#: src/studio/agent.rs
-msgid "The latest Haiku model: the quickest"
-msgstr ""
-
 #: src/studio/agent.rs src/studio/share.rs
 msgid "Recommended"
 msgstr ""
@@ -4111,6 +4095,10 @@ msgstr ""
 
 #: src/studio/agent.rs
 msgid "{tool} failed."
+msgstr ""
+
+#: src/studio/agent.rs
+msgid "Choose another model in Settings › Agent or update Codex, then try again."
 msgstr ""
 
 #: src/studio/agent.rs

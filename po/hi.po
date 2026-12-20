@@ -2105,22 +2105,6 @@ msgstr "इसका साइज़ आधा करें"
 msgid "Check it for problems before I sew"
 msgstr "सिलने से पहले इसमें समस्याएँ देखें"
 
-#: src/studio/agent.rs
-msgid "The latest Fable model"
-msgstr "सबसे नया Fable मॉडल"
-
-#: src/studio/agent.rs
-msgid "The latest Opus model"
-msgstr "सबसे नया Opus मॉडल"
-
-#: src/studio/agent.rs
-msgid "The latest Sonnet model"
-msgstr "सबसे नया Sonnet मॉडल"
-
-#: src/studio/agent.rs
-msgid "The latest Haiku model: the quickest"
-msgstr "सबसे नया Haiku मॉडल: सबसे तेज़"
-
 #: src/studio/agent.rs src/studio/share.rs
 msgid "Recommended"
 msgstr "सुझाया गया"
@@ -4115,6 +4099,10 @@ msgstr "Codex ने बदलाव रद्द किया: उसे ZigZag
 #: src/studio/agent.rs
 msgid "{tool} failed."
 msgstr "{tool} नहीं चला।"
+
+#: src/studio/agent.rs
+msgid "Choose another model in Settings › Agent or update Codex, then try again."
+msgstr "सेटिंग › एजेंट में कोई दूसरा मॉडल चुनें या Codex अपडेट करें, फिर दोबारा कोशिश करें।"
 
 #: src/studio/agent.rs
 msgid "Codex is still finishing an earlier run of this chat, so it can't carry on yet. Wait a moment and send again, or start a new chat with /new."

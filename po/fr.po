@@ -2105,22 +2105,6 @@ msgstr "Réduisez-le de moitié"
 msgid "Check it for problems before I sew"
 msgstr "Vérifiez qu’il n’y a pas de problème avant que je brode"
 
-#: src/studio/agent.rs
-msgid "The latest Fable model"
-msgstr "Le dernier modèle Fable"
-
-#: src/studio/agent.rs
-msgid "The latest Opus model"
-msgstr "Le dernier modèle Opus"
-
-#: src/studio/agent.rs
-msgid "The latest Sonnet model"
-msgstr "Le dernier modèle Sonnet"
-
-#: src/studio/agent.rs
-msgid "The latest Haiku model: the quickest"
-msgstr "Le dernier modèle Haiku : le plus rapide"
-
 #: src/studio/agent.rs src/studio/share.rs
 msgid "Recommended"
 msgstr "Recommandé"
@@ -4115,6 +4099,10 @@ msgstr "Codex a annulé la modification : il voulait une autorisation pour les o
 #: src/studio/agent.rs
 msgid "{tool} failed."
 msgstr "Échec de {tool}."
+
+#: src/studio/agent.rs
+msgid "Choose another model in Settings › Agent or update Codex, then try again."
+msgstr "Choisissez un autre modèle dans Réglages › Agent ou mettez à jour Codex, puis réessayez."
 
 #: src/studio/agent.rs
 msgid "Codex is still finishing an earlier run of this chat, so it can't carry on yet. Wait a moment and send again, or start a new chat with /new."

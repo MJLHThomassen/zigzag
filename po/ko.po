@@ -2094,22 +2094,6 @@ msgstr "크기를 절반으로 줄여 줘"
 msgid "Check it for problems before I sew"
 msgstr "수놓기 전에 문제가 없는지 확인해 줘"
 
-#: src/studio/agent.rs
-msgid "The latest Fable model"
-msgstr "최신 Fable 모델"
-
-#: src/studio/agent.rs
-msgid "The latest Opus model"
-msgstr "최신 Opus 모델"
-
-#: src/studio/agent.rs
-msgid "The latest Sonnet model"
-msgstr "최신 Sonnet 모델"
-
-#: src/studio/agent.rs
-msgid "The latest Haiku model: the quickest"
-msgstr "최신 Haiku 모델: 가장 빠름"
-
 #: src/studio/agent.rs src/studio/share.rs
 msgid "Recommended"
 msgstr "권장"
@@ -4065,6 +4049,10 @@ msgstr "Codex가 편집을 취소했습니다. ZigZag 도구에 대한 승인이
 #: src/studio/agent.rs
 msgid "{tool} failed."
 msgstr "{tool} 실패."
+
+#: src/studio/agent.rs
+msgid "Choose another model in Settings › Agent or update Codex, then try again."
+msgstr "설정 › 에이전트에서 다른 모델을 선택하거나 Codex를 업데이트한 후 다시 시도하세요."
 
 #: src/studio/agent.rs
 msgid "Codex is still finishing an earlier run of this chat, so it can't carry on yet. Wait a moment and send again, or start a new chat with /new."

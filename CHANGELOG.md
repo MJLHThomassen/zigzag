@@ -10,6 +10,11 @@
   The pattern dialog's buttons overlapped in Ukrainian on Linux.
 - Smaller dots and clearer lines make the Manual Stitches icon easier to
   read in the Layers panel, stitch picker and Pen tool.
+- **Teach me** now uses the same model and effort as the rest of the
+  Agent panel. On **Default**, the agent chooses. This fixes lessons
+  that could fail because ZigZag picked a model Codex couldn't use
+  with your ChatGPT account. **Settings › Agent** and `/model` list
+  the models reported by the installed agent.
 
 ## 0.1.26 — 2026-12-17
 

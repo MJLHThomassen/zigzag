@@ -2392,8 +2392,7 @@ impl Studio {
         }
         if model.as_deref() != self.agent.model() {
             self.agent.set_model(model, &ctx);
-        }
-        if effort.as_deref() != self.agent.effort() {
+        } else if effort.as_deref() != self.agent.effort() {
             self.agent.set_effort(effort);
         }
 

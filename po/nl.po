@@ -2105,22 +2105,6 @@ msgstr "Maak het half zo groot"
 msgid "Check it for problems before I sew"
 msgstr "Controleer het op problemen voordat ik borduur"
 
-#: src/studio/agent.rs
-msgid "The latest Fable model"
-msgstr "Het nieuwste Fable-model"
-
-#: src/studio/agent.rs
-msgid "The latest Opus model"
-msgstr "Het nieuwste Opus-model"
-
-#: src/studio/agent.rs
-msgid "The latest Sonnet model"
-msgstr "Het nieuwste Sonnet-model"
-
-#: src/studio/agent.rs
-msgid "The latest Haiku model: the quickest"
-msgstr "Het nieuwste Haiku-model: het snelst"
-
 #: src/studio/agent.rs src/studio/share.rs
 msgid "Recommended"
 msgstr "Aanbevolen"
@@ -4115,6 +4099,10 @@ msgstr "Codex heeft de bewerking geannuleerd: het wilde toestemming voor de gere
 #: src/studio/agent.rs
 msgid "{tool} failed."
 msgstr "{tool} mislukt."
+
+#: src/studio/agent.rs
+msgid "Choose another model in Settings › Agent or update Codex, then try again."
+msgstr "Kies een ander model in Instellingen › Agent of werk Codex bij en probeer het opnieuw."
 
 #: src/studio/agent.rs
 msgid "Codex is still finishing an earlier run of this chat, so it can't carry on yet. Wait a moment and send again, or start a new chat with /new."

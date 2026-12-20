@@ -2094,22 +2094,6 @@ msgstr "Thu nhỏ còn một nửa"
 msgid "Check it for problems before I sew"
 msgstr "Kiểm tra lỗi trước khi tôi thêu"
 
-#: src/studio/agent.rs
-msgid "The latest Fable model"
-msgstr "Mô hình Fable mới nhất"
-
-#: src/studio/agent.rs
-msgid "The latest Opus model"
-msgstr "Mô hình Opus mới nhất"
-
-#: src/studio/agent.rs
-msgid "The latest Sonnet model"
-msgstr "Mô hình Sonnet mới nhất"
-
-#: src/studio/agent.rs
-msgid "The latest Haiku model: the quickest"
-msgstr "Mô hình Haiku mới nhất: nhanh nhất"
-
 #: src/studio/agent.rs src/studio/share.rs
 msgid "Recommended"
 msgstr "Khuyên dùng"
@@ -4065,6 +4049,10 @@ msgstr "Codex đã hủy thay đổi: nó cần được cho phép dùng công c
 #: src/studio/agent.rs
 msgid "{tool} failed."
 msgstr "{tool} bị lỗi."
+
+#: src/studio/agent.rs
+msgid "Choose another model in Settings › Agent or update Codex, then try again."
+msgstr "Chọn mô hình khác trong Cài đặt › Trợ lý hoặc cập nhật Codex, rồi thử lại."
 
 #: src/studio/agent.rs
 msgid "Codex is still finishing an earlier run of this chat, so it can't carry on yet. Wait a moment and send again, or start a new chat with /new."

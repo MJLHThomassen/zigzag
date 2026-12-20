@@ -2094,22 +2094,6 @@ msgstr "半分のサイズにして"
 msgid "Check it for problems before I sew"
 msgstr "縫う前に問題がないか確認して"
 
-#: src/studio/agent.rs
-msgid "The latest Fable model"
-msgstr "最新の Fable モデル"
-
-#: src/studio/agent.rs
-msgid "The latest Opus model"
-msgstr "最新の Opus モデル"
-
-#: src/studio/agent.rs
-msgid "The latest Sonnet model"
-msgstr "最新の Sonnet モデル"
-
-#: src/studio/agent.rs
-msgid "The latest Haiku model: the quickest"
-msgstr "最新の Haiku モデル：最も高速"
-
 #: src/studio/agent.rs src/studio/share.rs
 msgid "Recommended"
 msgstr "おすすめ"
@@ -4065,6 +4049,10 @@ msgstr "Codex が編集をキャンセルしました：ZigZag のツールの�
 #: src/studio/agent.rs
 msgid "{tool} failed."
 msgstr "{tool} が失敗しました。"
+
+#: src/studio/agent.rs
+msgid "Choose another model in Settings › Agent or update Codex, then try again."
+msgstr "「設定 › エージェント」で別のモデルを選ぶか、Codex を更新してから、もう一度お試しください。"
 
 #: src/studio/agent.rs
 msgid "Codex is still finishing an earlier run of this chat, so it can't carry on yet. Wait a moment and send again, or start a new chat with /new."

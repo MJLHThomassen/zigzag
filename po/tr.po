@@ -2105,22 +2105,6 @@ msgstr "Yarı boyuta getir"
 msgid "Check it for problems before I sew"
 msgstr "Dikmeden önce sorunları kontrol et"
 
-#: src/studio/agent.rs
-msgid "The latest Fable model"
-msgstr "En yeni Fable modeli"
-
-#: src/studio/agent.rs
-msgid "The latest Opus model"
-msgstr "En yeni Opus modeli"
-
-#: src/studio/agent.rs
-msgid "The latest Sonnet model"
-msgstr "En yeni Sonnet modeli"
-
-#: src/studio/agent.rs
-msgid "The latest Haiku model: the quickest"
-msgstr "En yeni Haiku modeli: en hızlısı"
-
 #: src/studio/agent.rs src/studio/share.rs
 msgid "Recommended"
 msgstr "Önerilen"
@@ -4115,6 +4099,10 @@ msgstr "Codex düzenlemeyi iptal etti: ZigZag’ın araçları için onay istedi
 #: src/studio/agent.rs
 msgid "{tool} failed."
 msgstr "{tool} başarısız oldu."
+
+#: src/studio/agent.rs
+msgid "Choose another model in Settings › Agent or update Codex, then try again."
+msgstr "Ayarlar › Ajan’da başka bir model seçin veya Codex’i güncelleyip yeniden deneyin."
 
 #: src/studio/agent.rs
 msgid "Codex is still finishing an earlier run of this chat, so it can't carry on yet. Wait a moment and send again, or start a new chat with /new."
