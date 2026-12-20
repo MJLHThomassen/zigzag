@@ -531,15 +531,13 @@ pub fn draw_kind(out: &mut Overlay, r: Rect, k: crate::params::Kind, c: Color32,
             p.add(Shape::line(smooth, s));
         }
         Kind::Ripple => {
-            // Three nested rounded shapes, far apart.
-            for k in 0..3 {
-                let inset = k as f32 * r.height().min(r.width()) * 0.22;
-                p.rect_stroke(
-                    r.shrink(inset + 1.0),
-                    10.0 - k as f32 * 3.0,
-                    Stroke::new(1.0, c),
-                    epaint::StrokeKind::Inside,
-                );
+            // Parallel waves distinguish open rows from closed contours.
+            for y in [0.24, 0.5, 0.76] {
+                let row = (0..=16).map(|i| {
+                    let x = i as f32 / 16.;
+                    at(x, y - 0.12 * (x * std::f32::consts::TAU).sin())
+                }).collect();
+                p.add(Shape::line(row, s));
             }
         }
         Kind::Cross => {

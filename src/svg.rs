@@ -1307,6 +1307,12 @@ fn import_path(path: &usvg::Path, inherited: &Inherit, out: &mut Vec<Shape>) {
         if lines.is_empty() {
             return;
         }
+        // Open ripples need two rails. A single Ink/Stitch guide or a
+        // closed path keeps its visible running line.
+        let mut params = params;
+        if kind == Kind::Ripple && (lines.len() < 2 || lines.iter().take(2).any(|(_, closed)| *closed)) {
+            params.kind = Some(Kind::Run);
+        }
         if let Some(made) = push(
             out,
             path.id(),

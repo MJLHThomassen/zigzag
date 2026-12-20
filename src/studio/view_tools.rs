@@ -660,10 +660,17 @@ mod tests {
         h.run_steps(2);
         h.state_mut().replan();
         let plain = h.state().ed.design.per_shape[swoosh];
+        let open_styles = |h: &mut egui_kittest::Harness<'_, Studio>| {
+            h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Stitch").click();
+            h.run_steps(4);
+        };
+        open_styles(&mut h);
+        assert!(h.query_by_label("Short stitches").is_none());
         h.get_by_label("Zig-zag").click();
         h.run_steps(2);
         h.state_mut().replan();
         assert!(h.state().ed.design.per_shape[swoosh] < plain);
+        open_styles(&mut h);
         h.get_by_label("S-stitch").click();
         h.run_steps(2);
         h.state_mut().replan();

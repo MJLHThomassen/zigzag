@@ -56,6 +56,7 @@ pub(crate) enum Then {
         after: crate::tabs::AfterSave,
     },
     Export(&'static str),
+    TestRegion,
     /// File › Export Names…: the folder its files go in, and a list of
     /// names to read.
     NamesFolder,
@@ -383,6 +384,10 @@ impl Studio {
 
     fn file_taken(&mut self, then: Then, path: Option<PathBuf>, status: Option<String>) {
         self.chooser_closed(status);
+        if then == Then::TestRegion {
+            self.save_test_region(path);
+            return;
+        }
         let Some(path) = path else {
             return;
         };
@@ -420,6 +425,7 @@ impl Studio {
                 // already be in front.
                 return;
             }
+            Then::TestRegion => unreachable!("handled cancellation above"),
             Then::Export("all") => {
                 self.remember_export_folder(&path);
                 self.export_all_in_background(path)

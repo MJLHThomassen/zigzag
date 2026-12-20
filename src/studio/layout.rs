@@ -785,6 +785,37 @@ impl Studio {
         }
     }
 
+    pub fn detach_outline_selected(&mut self) {
+        let indices = self.sel_indices();
+        let mut made = Vec::new();
+        match self.structural(|d| {
+            made = d.detach_outlines(&indices)?;
+            Ok(())
+        }) {
+            Ok(()) => {
+                self.set_selection(&made);
+                self.ws.status = tr("Outline detached. Use Scissors to cut it.").into();
+            }
+            Err(e) => self.ws.status = e.to_string(),
+        }
+    }
+
+    pub fn ripple_selected(&mut self) {
+        let indices = self.subjects();
+        let mut made = 0;
+        match self.structural(|d| {
+            made = d.make_ripple(&indices)?;
+            Ok(())
+        }) {
+            Ok(()) => {
+                self.set_selection(&[made]);
+                self.dock.reveal(crate::dock::PanelId::Stitch);
+                self.ws.status = tr("Adjust the rows in Stitch.").into();
+            }
+            Err(e) => self.ws.status = e.to_string(),
+        }
+    }
+
     pub fn outline_stroke_selected(&mut self) {
         let idx = self.sel_indices();
         let mut new = Vec::new();

@@ -660,6 +660,10 @@ pub fn with_more_props(mut tool: Value) -> Value {
     let extra = json!({
         "texture": { "type": ["string", "null"], "enum": ["standard", "natural", "fur", "thread_painting", null], "description": "Fill preset. Sets stagger, randomness, feather_mm, feather_side and feather_position before individual overrides. Fur feathers both ends, thread_painting just the end. Both feather inside by default." },
         "stagger": { "type": ["integer", "null"], "minimum": 1, "maximum": 8, "description": "Fill rows before the needle pattern repeats, usually 4. Use 1 to align." },
+        "satin_edge_a_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 40, "description": "Vary the first edge by this percentage of the satin width, capped at 2 mm. Repeatable, independent of auto-split." },
+        "satin_edge_b_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 40, "description": "Variation on the second satin edge, in percent." },
+        "ripple_rows": { "type": ["integer", "null"], "minimum": 2, "maximum": 100, "description": "On a two-rail ripple, total running stitch rows including both edges." },
+        "ripple_reverse": { "type": ["boolean", "null"], "description": "Sew the two-rail ripple in reverse order." },
         "split_randomness": { "type": ["number", "null"], "minimum": 0, "maximum": 100, "description": "Satin: how much where long stitches are split varies from stitch to stitch, percent (default 0: a regular stagger). About 25 or more breaks up a moire or lines down a wide satin; no stitch gets longer than split_mm, and there can be a few more of them. Needs auto-split on." },
         "randomness": { "type": ["number", "null"], "minimum": 0, "maximum": 100, "description": "Fill stitch length and position variation in percent. Repeatable." },
         "feather_mm": { "type": ["number", "null"], "minimum": 0, "maximum": 5, "description": "Maximum variation of fill row ends in mm. Zero for crisp edges." },
@@ -937,6 +941,8 @@ impl Workspace {
                 settings.insert("short_stitches".into(), json!(p.short_stitches_on()));
                 settings.insert("split_mm".into(), json!(p.satin_split().unwrap_or(0.0)));
                 settings.insert("split_randomness".into(), json!(p.satin_split_random_pct()));
+                settings.insert("satin_edge_a_pct".into(), json!(p.edge_a.unwrap_or(0.)));
+                settings.insert("satin_edge_b_pct".into(), json!(p.edge_b.unwrap_or(0.)));
                 settings.insert("lean".into(), json!(p.satin_lean()));
                 settings.insert("even".into(), json!(p.satin_even()));
                 if let Some((a, b)) = p.rails {
@@ -1007,6 +1013,10 @@ impl Workspace {
             }
             Kind::Meander => {
                 settings.insert("spacing_mm".into(), json!(p.meander_spacing()));
+            }
+            Kind::Ripple if matches!(s.geometry, Geometry::Stroke { .. }) => {
+                settings.insert("ripple_rows".into(), json!(p.ripple_count()));
+                settings.insert("ripple_reverse".into(), json!(p.ripple_reverse.unwrap_or(false)));
             }
             Kind::Ripple => {
                 settings.insert("spacing_mm".into(), json!(p.ripple_spacing()));
@@ -3397,6 +3407,18 @@ impl Workspace {
         }
         if let Some(v) = num("split_mm")? {
             p.split = v.map(|x| x.max(0.0));
+        }
+        if let Some(v) = num("satin_edge_a_pct")? {
+            p.edge_a = v.map(|x| x.clamp(0., 40.));
+        }
+        if let Some(v) = num("satin_edge_b_pct")? {
+            p.edge_b = v.map(|x| x.clamp(0., 40.));
+        }
+        if let Some(v) = num("ripple_rows")? {
+            p.ripple_lines = v.map(|x| x.round().clamp(2., 100.));
+        }
+        if let Some(v) = flag("ripple_reverse")? {
+            p.ripple_reverse = v;
         }
         if let Some(v) = num("split_randomness")? {
             p.split_random = v.map(|x| x.clamp(0.0, 100.0));

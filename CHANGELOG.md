@@ -8,6 +8,12 @@
   and small rings keep their openings.
 - **View Options** follows the View menu and includes **Density map**
   and **Sewing order**.
+- Detach an outline to cut or edit it independently, or switch off just the fill.
+- Move and resize a sample of the planned stitches, including satin, with **File › Export › Export Test Area**.
+- Sew adjustable ripple rows between two lines. Import Ink/Stitch ripples
+  drawn as two open rails, including their line count.
+- Choose a satin style from the **Stitch** dropdown. Click **…** (Options) beside it and choose **Straight** or **Random** under **Edge**. Random reveals a slider for each side. Hover over one to see its edge on the canvas.
+- **Vary split** controls where long satin stitches split. It was called **Randomness**.
 - Couching is sewn as Brother sews it: from each triangle's point the
   needle goes in one straight stitch to the next triangle's point, round
   curves too, without first stitching down where the next triangle's

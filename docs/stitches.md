@@ -7,6 +7,7 @@
 | **Fill** (tatami) | Staggered rows, any angle, with underlay (edge walk + rows) and pull compensation | Filled shapes |
 | **Satin** | Zigzag column between two rails, with center/contour/zigzag underlay, pull compensation and short stitches on tight curves; plain, S-stitch or zig-zag top stitching; an even zigzag (each step shared between the stitch over and the stitch back; `even=0` for one straight across and one stepping); stitches square across or leaning (`lean=8`); several threads across the column (multicolor satin) | Strokes (any width); Ink/Stitch-style two-rail paths with rungs (open rails or closed ones, a ring; the rails are the pair every rung crosses, or the ones `rails=1+2` names); **filled shapes**: rings use inner/outer outline, bars and crescents split at their tips, letters and other shapes that branch or have a counter are read as strokes by their chordal axis (the middle line of the triangulated outline: a P a stem and a bowl, a T a bar and a stem), cut into columns where the branches part, corners squared, one stroke run on and the other ended against it (the default, Corners: Cut; also what a shape that can't be read as strokes is, a square or a dot); or, with `cut=0` (Corners: Auto), read as strokes by their chordal axis, each stroke a column with its stitches square across it, corners mitred and a stroke cut off at a slant ended along the cut, unless a corner is too sharp to mitre cleanly (the point of a V) or a join can't be read clearly, when it's cut (`mitred`, Corners: Mitred, mitres every corner); or `border` follows the outline |
 | **Run** | Running stitch, single, double (out and back) or triple | Strokes and outlines |
+| **Ripple Between Lines** | Alternating running stitch rows between two open lines. Set the total with `ripplerows=8` (2–100), and use `ripplereverse=1` to start at the opposite end of the stitch sequence. | Two rails on one stroked path |
 | **Contour** | Rows that follow the outline inward, or one spiral out from the center (Ink/Stitch's circular fill). **Coverage** is Solid, or Open for light running-stitch rows spaced apart (`ripple` in ids and agent tools) | Filled shapes |
 | **Blanket** | E-stitch: a line with prongs into the shape | Edges, appliqué |
 | **Couching** | Yarn held down by small triangles, each pointing the way the line is sewn, for Brother's couching foot "Y" (Stellaire, Luminaire); the thread is cut and the machine stops before each line, so the yarn can be cut and laid at the next. A filled shape can also be filled with yarn (`border=0`): in a spiral, from the edge in or the center out, or in zigzag rows, from any corner and ending opposite it or back at the start | Strokes, outlines and filled shapes |
@@ -16,12 +17,24 @@
 | **Cross-stitch** | A grid of X's, sewn as rows of half-crosses out and back | Filled shapes |
 | **Tartan** | Woven stripes in several threads (a mirrored sett you edit in the panel), each thread its own color block | Filled shapes |
 
+Select a satin object. In the **Stitch** panel, open the **Stitch** menu to
+choose **Satin**, **S-stitch** or **Zig-zag**. Click **…** (Options) beside it
+to reveal settings shared by all three styles.
+Under **Edge**, **Straight** follows the original edges. Choose **Random**
+to reveal **Vary edge A** and **Vary edge B**. Both start at 15% of the satin
+width. Hover over a slider to see which edge it affects. Set either side to
+0% for a smooth edge, or vary it up to 40% (capped at 2 mm). Choosing
+**Straight** and then **Random** restores the amounts while the document
+is open. The texture repeats on export. In SVG use `edgea=20_edgeb=0` for
+one textured edge.
+The underlay stays on its original path. Auto Split still controls long stitches.
+
 Satins wider than 7 mm are **auto-split** (shorter, staggered stitches) and
 use **auto spacing** (narrow columns more open, wide ones denser).
 
 The splits are staggered from stitch to stitch. If that shows as a moiré or
-as lines down a wide satin, raise **Randomness** under **Auto split** (expand
-**Stitch** in the Stitch panel). At about 25% the splits no longer repeat;
+as lines down a wide satin, click **…** (Options) in the Stitch panel and raise
+**Vary split** under **Auto split**. At about 25% the splits no longer repeat;
 more varies the stitch lengths further. No stitch gets longer than the Auto
 split length, so there can be a few more of them. The splits stay the same
 when you reopen or export the design.

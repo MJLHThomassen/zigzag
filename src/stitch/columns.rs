@@ -2013,6 +2013,7 @@ fn stitched(r: &Rails) -> Polyline {
         short_stitches: p.short_stitches_on(),
         split: p.satin_split().map(|m| m * 10.0),
         split_random: p.satin_split_random(),
+        edges: p.satin_edges(),
         style: p.satin_style(),
         lean: p.satin_lean().to_radians(),
         even: p.satin_even(),

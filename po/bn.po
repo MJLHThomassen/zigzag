@@ -108,6 +108,10 @@ msgid "Production Worksheet (HTML)…"
 msgstr "প্রোডাকশন ওয়ার্কশিট (HTML)…"
 
 #: src/studio/commands.rs
+msgid "Export Test Area…"
+msgstr "পরীক্ষার অংশ রপ্তানি করুন…"
+
+#: src/studio/commands.rs
 msgid "Export All Formats…"
 msgstr "সব ফরম্যাটে এক্সপোর্ট…"
 
@@ -179,7 +183,7 @@ msgstr "স্টিচ সেটিংস কপি"
 msgid "Paste Stitch Settings"
 msgstr "স্টিচ সেটিংস পেস্ট"
 
-#: src/studio/app.rs src/studio/commands.rs
+#: src/studio/app.rs src/studio/commands.rs src/studio/test_region.rs
 msgid "Select All"
 msgstr "সব সিলেক্ট"
 
@@ -272,6 +276,14 @@ msgid "Add Outline"
 msgstr "আউটলাইন যোগ"
 
 #: src/studio/commands.rs src/studio/dock.rs
+msgid "Detach Outline"
+msgstr "সীমানা আলাদা করুন"
+
+#: src/studio/commands.rs
+msgid "Ripple Between Lines"
+msgstr "দুই রেখার মাঝে ঢেউ"
+
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Remove Outline"
 msgstr "আউটলাইন বাদ"
 
@@ -339,7 +351,7 @@ msgstr "মার্জ"
 msgid "Crop"
 msgstr "ক্রপ"
 
-#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "Outline"
 msgstr "আউটলাইন"
 
@@ -459,7 +471,7 @@ msgstr "স্টিচ"
 msgid "Stitch Type"
 msgstr "স্টিচের ধরন"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/widgets.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs src/studio/widgets.rs
 msgid "Fill"
 msgstr "ফিল"
 
@@ -507,7 +519,7 @@ msgstr "কাউচিং"
 msgid "Manual Stitches"
 msgstr "ম্যানুয়াল স্টিচ"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/palettes.rs
 msgid "Don't Stitch"
 msgstr "সেলাই নয়"
 
@@ -3870,7 +3882,7 @@ msgstr "অ্যাকাউন্ট"
 msgid "Screen name"
 msgstr "স্ক্রিন নাম"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
 msgid "Cancel"
 msgstr "বাতিল"
 
@@ -4967,7 +4979,7 @@ msgstr "Explorer-এ দেখান"
 msgid "Show in Folder"
 msgstr "ফোল্ডারে দেখান"
 
-#: src/studio/browse.rs src/studio/personalise.rs
+#: src/studio/browse.rs src/studio/personalise.rs src/studio/test_region.rs
 msgid "{n} stitch"
 msgid_plural "{n} stitches"
 msgstr[0] "{n} স্টিচ"
@@ -4979,7 +4991,7 @@ msgid_plural "{n} colors"
 msgstr[0] "{n} রং"
 msgstr[1] "{n} রং"
 
-#: src/studio/browse.rs src/studio/chrome.rs src/studio/dock.rs src/studio/trace_ui.rs
+#: src/studio/browse.rs src/studio/chrome.rs src/studio/dock.rs src/studio/test_region.rs src/studio/trace_ui.rs
 msgid "{n} trim"
 msgid_plural "{n} trims"
 msgstr[0] "{n} ট্রিম"
@@ -5053,7 +5065,7 @@ msgstr "এক্সপোর্ট করা ফাইলে এই সীম�
 msgid "Check by the limits in a stitch limits file (.json): a shop's, or your own from another computer."
 msgstr "একটি স্টিচ সীমার ফাইল (.json) অনুযায়ী চেক করুন: কোনো দোকানের, বা অন্য কম্পিউটার থেকে আপনার নিজের।"
 
-#: src/studio/check_limits.rs
+#: src/studio/check_limits.rs src/studio/test_region.rs
 msgid "Export…"
 msgstr "এক্সপোর্ট…"
 
@@ -5205,16 +5217,11 @@ msgstr "PES ফাইলটি একটি ইউএসবি ড্রাই�
 msgid "Import the PES file in MyPatterns."
 msgstr "MyPatterns-এ PES ফাইলটি আমদানি করুন।"
 
-#: src/studio/chrome.rs src/studio/flyout.rs
-msgctxt "tool"
-msgid "Rotate"
-msgstr "ঘোরান"
-
 #: src/studio/chrome.rs
 msgid "Thread Color: several"
 msgstr "সুতার রং: একাধিক"
 
-#: src/studio/chrome.rs src/studio/teach/drawing.rs
+#: src/studio/chrome.rs src/studio/teach/drawing.rs src/studio/thread_parts.rs
 msgid "Thread Color"
 msgstr "সুতার রং"
 
@@ -5229,6 +5236,11 @@ msgstr "একাধিক সুতা · সিলেক্ট করা স�
 #: src/studio/chrome.rs
 msgid "Select layers to set their thread color"
 msgstr "সুতার রং ঠিক করতে লেয়ার সিলেক্ট করুন"
+
+#: src/studio/chrome.rs src/studio/flyout.rs
+msgctxt "tool"
+msgid "Rotate"
+msgstr "ঘোরান"
 
 #: src/studio/chrome.rs
 msgid "{agent} (Cmd+K) · working"
@@ -5551,7 +5563,7 @@ msgstr "X উল্টান"
 msgid "Reflect Y"
 msgstr "Y উল্টান"
 
-#: src/studio/distort.rs
+#: src/studio/distort.rs src/studio/dock.rs
 msgid "Random"
 msgstr "এলোমেলো"
 
@@ -6137,7 +6149,7 @@ msgstr "সমস্যাটি দেখুন"
 msgid "Show it on the canvas: what's wrong lit up, the rest faded back"
 msgstr "ক্যানভাসে দেখান: সমস্যার জায়গা উজ্জ্বল, বাকিটা ফিকে"
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/threads.rs
 msgid "Restore"
 msgstr "ফিরিয়ে আনুন"
 
@@ -6176,6 +6188,10 @@ msgstr "ট্রেস সম্পাদনা করুন"
 #: src/studio/dock.rs
 msgid "The selected objects have different stitch types. Pick one to use it for all of them."
 msgstr "সিলেক্ট করা অবজেক্টগুলোর স্টিচের ধরন আলাদা। সবগুলোর জন্য একটি বাছুন।"
+
+#: src/studio/dock.rs
+msgid "Join both lines into one path using the first thread."
+msgstr "প্রথম সুতো দিয়ে রেখা দুটি এক পথে জুড়ুন।"
 
 #: src/studio/dock.rs
 msgid "{n} of the {count} selected can have this stitch type."
@@ -6520,6 +6536,18 @@ msgid "How close the wandering line comes to itself"
 msgstr "আঁকাবাঁকা লাইন নিজের কতটা কাছে আসে"
 
 #: src/studio/dock.rs
+msgid "Rows"
+msgstr "সারি"
+
+#: src/studio/dock.rs
+msgid "Includes both edges."
+msgstr "দুই প্রান্তসহ।"
+
+#: src/studio/dock.rs
+msgid "Running stitch length"
+msgstr "রানিং ফোঁড়ের দৈর্ঘ্য"
+
+#: src/studio/dock.rs
 msgid "Distance between the rows"
 msgstr "সারির মাঝের দূরত্ব"
 
@@ -6735,7 +6763,7 @@ msgstr "লেয়ার অপশন"
 msgid "The last object in this thread: the thread ends here anyway"
 msgstr "এই সুতার শেষ অবজেক্ট: সুতা এমনিতেই এখানে শেষ"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/share.rs
+#: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "None"
 msgstr "কোনোটি নয়"
 
@@ -6781,6 +6809,18 @@ msgstr "মাইটার: অক্ষরের প্রতিটি স্�
 #: src/studio/dock.rs
 msgid "Where the satin sits on the edge: 0 all outside, 50 centered, 100 all inside. On an open line, 100 is left of the way it was drawn"
 msgstr "কিনারায় সাটিন কোথায় বসবে: 0 পুরো বাইরে, 50 মাঝখানে, 100 পুরো ভেতরে। খোলা লাইনে 100 মানে আঁকার দিকের বাঁয়ে"
+
+#: src/studio/dock.rs
+msgid "Forward"
+msgstr "সামনে"
+
+#: src/studio/dock.rs
+msgid "Reverse"
+msgstr "বিপরীতে"
+
+#: src/studio/dock.rs
+msgid "Options"
+msgstr "বিকল্প"
 
 #: src/studio/dock.rs
 msgid "S-stitch"
@@ -6835,12 +6875,28 @@ msgid "Split length"
 msgstr "স্প্লিটের দৈর্ঘ্য"
 
 #: src/studio/dock.rs
-msgid "Randomness"
-msgstr "এলোমেলোভাব"
+msgid "Vary split"
+msgstr "স্প্লিটের ভিন্নতা"
 
 #: src/studio/dock.rs
 msgid "Vary where long stitches are split"
 msgstr "লম্বা স্টিচ কোথায় ভাগ হবে তা বদলান"
+
+#: src/studio/dock.rs
+msgid "Straight"
+msgstr "সোজা"
+
+#: src/studio/dock.rs
+msgid "Random variation as a percentage of satin width, up to 2 mm."
+msgstr "স্যাটিনের প্রস্থের শতাংশ হিসেবে এলোমেলো পরিবর্তন, সর্বোচ্চ ২ মিমি।"
+
+#: src/studio/dock.rs
+msgid "Vary edge A"
+msgstr "প্রান্ত A বদলান"
+
+#: src/studio/dock.rs
+msgid "Vary edge B"
+msgstr "প্রান্ত B বদলান"
 
 #: src/studio/dock.rs
 msgctxt "underlay"
@@ -7023,6 +7079,10 @@ msgid "Rows before the needle positions repeat"
 msgstr "সুঁইয়ের অবস্থান পুনরাবৃত্তির আগে সারির সংখ্যা"
 
 #: src/studio/dock.rs
+msgid "Randomness"
+msgstr "এলোমেলোভাব"
+
+#: src/studio/dock.rs
 msgid "Vary stitch lengths within each row"
 msgstr "প্রতি সারিতে ফোঁড়ের দৈর্ঘ্য বদলান"
 
@@ -7090,7 +7150,7 @@ msgstr "কপির সারিগুলোর মাঝের দূরত্
 msgid "Fit spacing to motif"
 msgstr "মোটিফের মাপ অনুযায়ী ফাঁক ঠিক করুন"
 
-#: src/studio/export_all.rs src/studio/file_dialog.rs
+#: src/studio/export_all.rs src/studio/file_dialog.rs src/studio/test_region.rs
 msgid "Couldn't export {file}: {error}"
 msgstr "{file} এক্সপোর্ট করা যায়নি: {error}"
 
@@ -7116,7 +7176,7 @@ msgstr "{formats} বাদ পড়েছে। ফরম্যাটের �
 msgid "A file dialog is open. Press Esc here to cancel it."
 msgstr "একটি ফাইল ডায়ালগ খোলা আছে। বাতিল করতে এখানে Esc চাপুন।"
 
-#: src/studio/file_dialog.rs
+#: src/studio/file_dialog.rs src/studio/test_region.rs
 msgid "Exported {file}"
 msgstr "{file} এক্সপোর্ট হয়েছে"
 
@@ -7525,6 +7585,14 @@ msgid "Couldn't lay the line: {error}"
 msgstr "লাইন বসানো যায়নি: {error}"
 
 #: src/studio/layout.rs
+msgid "Outline detached. Use Scissors to cut it."
+msgstr "সীমানা আলাদা হয়েছে। কাঁচি দিয়ে কাটুন।"
+
+#: src/studio/layout.rs
+msgid "Adjust the rows in Stitch."
+msgstr "সেলাই প্যানেলে সারি বদলান।"
+
+#: src/studio/layout.rs
 msgid "Outlined {n} line into shapes."
 msgid_plural "Outlined {n} lines into shapes."
 msgstr[0] "{n}টি লাইন আউটলাইন করে শেপ করা হয়েছে।"
@@ -7572,7 +7640,7 @@ msgid_plural "Added {n} outlines: a running stitch round the edge. Its stitch, t
 msgstr[0] "{n}টি আউটলাইন যোগ হয়েছে: কিনারা ধরে রানিং স্টিচ। এর স্টিচ, সুতা ও চওড়া টাস্ক বারের দ্বিতীয় সারিতে।"
 msgstr[1] "{n}টি আউটলাইন যোগ হয়েছে: কিনারা ধরে রানিং স্টিচ। এর স্টিচ, সুতা ও চওড়া টাস্ক বারের দ্বিতীয় সারিতে।"
 
-#: src/studio/layout.rs src/studio/taskbar.rs
+#: src/studio/layout.rs src/studio/taskbar.rs src/studio/thread_parts.rs
 msgid "Couldn't add an outline: {error}"
 msgstr "আউটলাইন যোগ করা যায়নি: {error}"
 
@@ -8825,7 +8893,7 @@ msgid_plural "{n} names"
 msgstr[0] "{n}টি নাম"
 msgstr[1] "{n}টি নাম"
 
-#: src/studio/personalise.rs
+#: src/studio/personalise.rs src/studio/test_region.rs
 msgid "Format"
 msgstr "ফরম্যাট"
 
@@ -11268,7 +11336,7 @@ msgstr "এক শেপে ইউনাইট (পাথফাইন্ডা�
 msgid "Outline thread"
 msgstr "আউটলাইনের সুতা"
 
-#: src/studio/taskbar.rs
+#: src/studio/taskbar.rs src/studio/thread_parts.rs
 msgid "Outline thread: {name}"
 msgstr "আউটলাইনের সুতা: {name}"
 
@@ -11758,6 +11826,26 @@ msgstr "টেমপ্লেট {file}-এ সংরক্ষিত হয়�
 #: src/studio/template_ui.rs
 msgid "Couldn't save the template: {error}"
 msgstr "টেমপ্লেট সংরক্ষণ করা যায়নি: {error}"
+
+#: src/studio/test_region.rs
+msgid "Export Test Area"
+msgstr "পরীক্ষার অংশ রপ্তানি করুন"
+
+#: src/studio/test_region.rs
+msgid "Drag a rectangle to test part of the design. The original stays unchanged."
+msgstr "নকশার একটা অংশ পরীক্ষা করতে আয়তক্ষেত্র টানুন। মূল নকশা অপরিবর্তিত থাকবে।"
+
+#: src/studio/test_region.rs
+msgid "Select an area with stitches."
+msgstr "সেলাই আছে এমন অংশ বাছুন।"
+
+#: src/studio/test_region.rs
+msgid "Choose a smaller area to fit the hoop."
+msgstr "হুপে আঁটে এমন ছোট অংশ বাছুন।"
+
+#: src/studio/test_region.rs
+msgid "Centered in the hoop. Cutting across rows can add trims."
+msgstr "হুপের মাঝখানে। সারি কাটলে আরও বার সুতো কাটতে হতে পারে।"
 
 #: src/studio/theme.rs
 msgctxt "panel"
@@ -12541,6 +12629,10 @@ msgid "Couldn't look for updates"
 msgstr "আপডেট খোঁজা যায়নি"
 
 #: src/studio/widgets.rs
+msgid "Ripple"
+msgstr "ঢেউ"
+
+#: src/studio/widgets.rs
 msgid "Tatami fill: rows of stitches that cover an area. Best for shapes wider than ~{width}. (F)"
 msgstr "তাতামি ফিল: সারি সারি স্টিচে এলাকা ভরে। ~{width}-এর বেশি চওড়া শেপের জন্য সবচেয়ে ভালো। (F)"
 
@@ -12563,6 +12655,10 @@ msgstr "রানিং স্টিচ: ডিটেইল ও সূক্ষ�
 #: src/studio/widgets.rs
 msgid "Don't stitch this object. (X)"
 msgstr "এই অবজেক্ট সেলাই হবে না। (X)"
+
+#: src/studio/widgets.rs
+msgid "Rows between two open lines."
+msgstr "দুটি খোলা রেখার মাঝে সারি।"
 
 #: src/studio/widgets.rs
 msgid "Contour fill: rows that follow the outline inward, like ripples, or a spiral out from the center. Good for organic shapes. (C)"

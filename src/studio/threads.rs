@@ -4,6 +4,7 @@
 
 pub use zigzag::editor::threads::*;
 use crate::app::Studio;
+use crate::palettes::PalettePick;
 use crate::theme::{caption, pal_ui};
 use crate::widgets::fmt_int;
 use eframe::egui::{self, Color32, Sense, Stroke, Vec2};
@@ -21,25 +22,19 @@ pub enum SelThread {
 }
 
 impl Studio {
-    /// The one object the thread picker was opened for, if it wasn't
-    /// opened for the selection (see `picker_for`): a shape's outline.
-    pub fn picker_outline(&self) -> Option<usize> {
+    /// The owner uid stays stable as an outline is created, undone or redone.
+    /// Never keep targeting its outline after the selection changes.
+    fn outline_owner(&self) -> Option<usize> {
         self.picker?;
         let uid = self.picker_for?;
-        let o = self.ed.doc.shapes.iter().position(|s| s.uid == uid)?;
-        // (Still the outline of the one shape selected: not after the
-        // selection moved on, or in another document.)
-        match self.subjects()[..] {
-            [shape] if self.outline_index(shape) == Some(o) => Some(o),
-            _ => None,
-        }
+        let [fill] = self.subjects()[..] else { return None };
+        (self.ed.doc.shapes[fill].uid == uid && self.takes_outline(fill)).then_some(fill)
     }
 
-    /// Open the thread picker at `at`: for the selection, or for the one
-    /// object `outline` names (its uid).
-    pub fn open_picker(&mut self, at: egui::Pos2, outline: Option<usize>) {
+    /// Open for the selection or the outline of the supplied shape uid.
+    pub fn open_picker(&mut self, at: egui::Pos2, owner: Option<usize>) {
         self.picker = Some(at);
-        self.picker_for = outline;
+        self.picker_for = owner;
     }
 
     /// Close the thread picker.
@@ -52,8 +47,8 @@ impl Studio {
     /// for, or the selection (but for an outline selected along with its
     /// shape, whose thread is its own).
     pub fn picker_targets(&self) -> Vec<usize> {
-        match self.picker_outline() {
-            Some(o) => vec![o],
+        match self.outline_owner() {
+            Some(i) => self.outline_index(i).into_iter().collect(),
             None => self.subjects(),
         }
     }
@@ -167,10 +162,13 @@ impl Studio {
     /// color field. Edits apply to every selected object.
     pub fn thread_picker(&mut self, ui: &mut egui::Ui) {
         use crate::theme::space;
-        let sel = self.picker_targets();
-        let for_outline = self.picker_outline().is_some();
-        let p = pal_ui(ui);
         ui.set_width(PICKER_W);
+        let sel = self.picker_targets();
+        let owner = self.outline_owner();
+        let for_outline = owner.is_some();
+        let paired = for_outline || matches!(sel.as_slice(), [i] if self.takes_outline(*i));
+        let new_outline = for_outline && sel.is_empty();
+        let p = pal_ui(ui);
         ui.spacing_mut().item_spacing.y = space::S;
         // Space between sections, on top of the usual item spacing.
         let section = |ui: &mut egui::Ui| ui.add_space(space::M - space::S);
@@ -185,7 +183,9 @@ impl Studio {
                 }
             });
         };
-        let Some(&first) = sel.first() else {
+        // With no outline yet, borrow the fill color as the initial custom
+        // color. No selection edit is made until a thread is picked.
+        let Some(first) = sel.first().copied().or(owner) else {
             ui.horizontal(|ui| {
                 crate::theme::caption(ui, tr("Select objects to choose their thread."));
                 close(self, ui);
@@ -194,6 +194,9 @@ impl Studio {
         };
         let mut c = self.ed.doc.shapes[first].color;
         let before = c;
+        let disabled = new_outline || (paired && !self.part_on(first));
+        let part = if for_outline { tr("Outline") } else { tr("Fill") };
+        let locked = paired && self.ed.doc.shapes[first].params.locked();
         // Several threads selected: there's no one color to show, and
         // whatever is picked goes to them all.
         let mixed = !for_outline && self.selection_thread() == SelThread::Mixed;
@@ -205,6 +208,13 @@ impl Studio {
             if mixed {
                 let (r, _) = ui.allocate_exact_size(Vec2::splat(36.0), Sense::hover());
                 paint_mixed(ui.painter(), r, 3.0, &p);
+            } else if disabled {
+                let (r, _) = ui.allocate_exact_size(Vec2::splat(36.), Sense::hover());
+                if for_outline {
+                    crate::thread_parts::paint_empty_outline(ui, r);
+                } else {
+                    crate::thread_parts::paint_slash(ui, r, false);
+                }
             } else {
                 swatch(ui, c, 36.0, false);
             }
@@ -231,11 +241,31 @@ impl Studio {
                         );
                         return;
                     }
+                    if disabled {
+                        ui.label([part, tr("None")].join(" · "));
+                        if new_outline {
+                            caption(ui, tr("Find outline color"));
+                            return;
+                        }
+                        ui.horizontal(|ui| {
+                            ui.add_enabled_ui(!locked, |ui| {
+                                let chip = swatch(ui, c, 14., false).on_hover_text(self.thread_title(c));
+                                let restore = ui.small_button(tr("Restore"));
+                                picked = chip.clicked() || restore.clicked();
+                            });
+                        });
+                        return;
+                    }
                     let (by, name, number) = named(brand, c);
-                    let b = by.label();
+                    let name = label(name, number);
+                    let title = if paired {
+                        [part, &name].join(" · ")
+                    } else {
+                        format!("{} {name}", by.label())
+                    };
                     ui.add(
                         egui::Label::new(
-                            egui::RichText::new(format!("{b} {}", label(name, number)))
+                            egui::RichText::new(title)
                                 .size(13.0)
                                 .color(p.text),
                         )
@@ -249,13 +279,26 @@ impl Studio {
         crate::theme::section_break(ui);
         // (Search finds threads by name or number, in the chooser's place.)
         let hint = if for_outline { tr("Find outline color") } else { tr("Find color") };
-        if let Some(t) = self.palette_section(ui, (!mixed).then_some(c), "picker", Some(hint)) {
-            c = t;
-            picked = true;
+        let current = (!mixed && !disabled).then_some(c);
+        if locked {
+            ui.disable();
+        }
+        match self.palette_section(ui, current, "picker", Some(hint), paired) {
+            Some(PalettePick::Thread(t)) => {
+                c = t;
+                picked = true;
+            }
+            Some(PalettePick::NoThread) => {
+                if !new_outline {
+                    self.set_part_thread(first, None);
+                }
+                return;
+            }
+            None => {}
         }
         // The same thread in other makers' charts (of My Charts: with one,
         // none).
-        if !mixed && !picked && Brand::shown().len() > 1 {
+        if !mixed && !disabled && !picked && Brand::shown().len() > 1 {
             crate::theme::section_break(ui);
             if let Some(t) = self.thread_matches(ui, c) {
                 c = t;
@@ -271,7 +314,15 @@ impl Studio {
             crate::widgets::compact_color_picker(ui, &mut c);
         }
         // (Picking the first layer's own thread still changes the others.)
-        if c != before || (mixed && picked) {
+        if new_outline {
+            if picked || c != before {
+                self.start_outline(first, c, true);
+            }
+            return;
+        }
+        if disabled && (c != before || picked) {
+            self.set_part_thread(first, Some(c));
+        } else if !locked && (c != before || (mixed && picked)) {
             for &i in &sel {
                 self.ed.doc.shapes[i].color = c;
             }
@@ -282,7 +333,11 @@ impl Studio {
             .any(|&i| self.ed.doc.shapes[i].color != self.ed.doc.shapes[i].paint)
         {
             section(ui);
-            if ui.button(tr("Use the SVG's Color")).clicked() {
+            if ui.add_enabled(!locked, egui::Button::new(tr("Use the SVG's Color"))).clicked() {
+                if disabled {
+                    self.set_part_thread(first, Some(self.ed.doc.shapes[first].paint));
+                    return;
+                }
                 for &i in &sel {
                     self.ed.doc.shapes[i].color = self.ed.doc.shapes[i].paint;
                 }
@@ -555,7 +610,7 @@ impl Studio {
         crate::theme::section_break(ui);
         let has_sel = !selected.is_empty();
         let current = selected.first().map(|&i| self.ed.doc.shapes[i].color);
-        if let Some(c) = self.palette_section(ui, current, "threads", None) {
+        if let Some(PalettePick::Thread(c)) = self.palette_section(ui, current, "threads", None, false) {
             if has_sel {
                 for &i in &selected {
                     self.ed.doc.shapes[i].color = c;

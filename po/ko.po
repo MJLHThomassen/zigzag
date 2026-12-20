@@ -108,6 +108,10 @@ msgid "Production Worksheet (HTML)…"
 msgstr "작업 지시서(HTML)…"
 
 #: src/studio/commands.rs
+msgid "Export Test Area…"
+msgstr "시험 영역 내보내기…"
+
+#: src/studio/commands.rs
 msgid "Export All Formats…"
 msgstr "모든 형식 내보내기…"
 
@@ -179,7 +183,7 @@ msgstr "스티치 설정 복사"
 msgid "Paste Stitch Settings"
 msgstr "스티치 설정 붙여넣기"
 
-#: src/studio/app.rs src/studio/commands.rs
+#: src/studio/app.rs src/studio/commands.rs src/studio/test_region.rs
 msgid "Select All"
 msgstr "전체 선택"
 
@@ -272,6 +276,14 @@ msgid "Add Outline"
 msgstr "윤곽선 추가"
 
 #: src/studio/commands.rs src/studio/dock.rs
+msgid "Detach Outline"
+msgstr "윤곽선 분리"
+
+#: src/studio/commands.rs
+msgid "Ripple Between Lines"
+msgstr "선 사이 물결"
+
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Remove Outline"
 msgstr "윤곽선 제거"
 
@@ -339,7 +351,7 @@ msgstr "병합"
 msgid "Crop"
 msgstr "자르기"
 
-#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "Outline"
 msgstr "윤곽선"
 
@@ -459,7 +471,7 @@ msgstr "스티치"
 msgid "Stitch Type"
 msgstr "스티치 유형"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/widgets.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs src/studio/widgets.rs
 msgid "Fill"
 msgstr "채우기"
 
@@ -507,7 +519,7 @@ msgstr "카우칭"
 msgid "Manual Stitches"
 msgstr "수동 스티치"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/palettes.rs
 msgid "Don't Stitch"
 msgstr "스티치 안 함"
 
@@ -3821,7 +3833,7 @@ msgstr "계정"
 msgid "Screen name"
 msgstr "표시 이름"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
 msgid "Cancel"
 msgstr "취소"
 
@@ -4904,7 +4916,7 @@ msgstr "탐색기에서 보기"
 msgid "Show in Folder"
 msgstr "폴더에서 보기"
 
-#: src/studio/browse.rs src/studio/personalise.rs
+#: src/studio/browse.rs src/studio/personalise.rs src/studio/test_region.rs
 msgid "{n} stitch"
 msgid_plural "{n} stitches"
 msgstr[0] "{n}땀"
@@ -4914,7 +4926,7 @@ msgid "{n} color"
 msgid_plural "{n} colors"
 msgstr[0] "{n}색"
 
-#: src/studio/browse.rs src/studio/chrome.rs src/studio/dock.rs src/studio/trace_ui.rs
+#: src/studio/browse.rs src/studio/chrome.rs src/studio/dock.rs src/studio/test_region.rs src/studio/trace_ui.rs
 msgid "{n} trim"
 msgid_plural "{n} trims"
 msgstr[0] "실 자르기 {n}회"
@@ -4987,7 +4999,7 @@ msgstr "내보낸 파일에서 이 제한을 부르는 이름입니다. 예: 가
 msgid "Check by the limits in a stitch limits file (.json): a shop's, or your own from another computer."
 msgstr "스티치 제한 파일(.json)의 제한으로 검사합니다: 가게의 파일이나 다른 컴퓨터에서 만든 내 파일."
 
-#: src/studio/check_limits.rs
+#: src/studio/check_limits.rs src/studio/test_region.rs
 msgid "Export…"
 msgstr "내보내기…"
 
@@ -5139,16 +5151,11 @@ msgstr "PES 파일을 USB 메모리에 복사하세요."
 msgid "Import the PES file in MyPatterns."
 msgstr "MyPatterns에서 PES 파일을 가져오세요."
 
-#: src/studio/chrome.rs src/studio/flyout.rs
-msgctxt "tool"
-msgid "Rotate"
-msgstr "회전"
-
 #: src/studio/chrome.rs
 msgid "Thread Color: several"
 msgstr "실 색상: 여러 개"
 
-#: src/studio/chrome.rs src/studio/teach/drawing.rs
+#: src/studio/chrome.rs src/studio/teach/drawing.rs src/studio/thread_parts.rs
 msgid "Thread Color"
 msgstr "실 색상"
 
@@ -5163,6 +5170,11 @@ msgstr "여러 실 · 클릭하여 선택한 모든 레이어에 하나 지정"
 #: src/studio/chrome.rs
 msgid "Select layers to set their thread color"
 msgstr "실 색상을 설정할 레이어를 선택하십시오"
+
+#: src/studio/chrome.rs src/studio/flyout.rs
+msgctxt "tool"
+msgid "Rotate"
+msgstr "회전"
 
 #: src/studio/chrome.rs
 msgid "{agent} (Cmd+K) · working"
@@ -5483,7 +5495,7 @@ msgstr "X 뒤집기"
 msgid "Reflect Y"
 msgstr "Y 뒤집기"
 
-#: src/studio/distort.rs
+#: src/studio/distort.rs src/studio/dock.rs
 msgid "Random"
 msgstr "무작위"
 
@@ -6060,7 +6072,7 @@ msgstr "문제 보기"
 msgid "Show it on the canvas: what's wrong lit up, the rest faded back"
 msgstr "캔버스에 표시: 문제 부분은 강조하고 나머지는 흐리게"
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/threads.rs
 msgid "Restore"
 msgstr "복원"
 
@@ -6097,6 +6109,10 @@ msgstr "트레이스 편집"
 #: src/studio/dock.rs
 msgid "The selected objects have different stitch types. Pick one to use it for all of them."
 msgstr "선택한 오브젝트의 스티치 유형이 서로 다릅니다. 하나를 고르면 모두에 적용됩니다."
+
+#: src/studio/dock.rs
+msgid "Join both lines into one path using the first thread."
+msgstr "첫 번째 실로 두 선을 하나의 경로로 합칩니다."
 
 #: src/studio/dock.rs
 msgid "{n} of the {count} selected can have this stitch type."
@@ -6440,6 +6456,18 @@ msgid "How close the wandering line comes to itself"
 msgstr "구불거리는 선이 자기 자신에 얼마나 가까이 오는지"
 
 #: src/studio/dock.rs
+msgid "Rows"
+msgstr "행 수"
+
+#: src/studio/dock.rs
+msgid "Includes both edges."
+msgstr "양쪽 가장자리를 포함합니다."
+
+#: src/studio/dock.rs
+msgid "Running stitch length"
+msgstr "러닝 스티치 길이"
+
+#: src/studio/dock.rs
 msgid "Distance between the rows"
 msgstr "줄 사이의 거리"
 
@@ -6652,7 +6680,7 @@ msgstr "레이어 옵션"
 msgid "The last object in this thread: the thread ends here anyway"
 msgstr "이 실의 마지막 오브젝트: 실이 여기서 끝납니다"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/share.rs
+#: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "None"
 msgstr "없음"
 
@@ -6698,6 +6726,18 @@ msgstr "연귀: 글자의 각 획이 별도의 열이 되고, 두 획이 모퉁�
 #: src/studio/dock.rs
 msgid "Where the satin sits on the edge: 0 all outside, 50 centered, 100 all inside. On an open line, 100 is left of the way it was drawn"
 msgstr "새틴이 가장자리의 어디에 놓이는지. 0이면 완전히 바깥, 50이면 가운데, 100이면 완전히 안쪽. 열린 선에서는 100이 그린 방향의 왼쪽"
+
+#: src/studio/dock.rs
+msgid "Forward"
+msgstr "정방향"
+
+#: src/studio/dock.rs
+msgid "Reverse"
+msgstr "역방향"
+
+#: src/studio/dock.rs
+msgid "Options"
+msgstr "옵션"
 
 #: src/studio/dock.rs
 msgid "S-stitch"
@@ -6752,12 +6792,28 @@ msgid "Split length"
 msgstr "분할 길이"
 
 #: src/studio/dock.rs
-msgid "Randomness"
-msgstr "무작위성"
+msgid "Vary split"
+msgstr "분할 변동"
 
 #: src/studio/dock.rs
 msgid "Vary where long stitches are split"
 msgstr "긴 스티치를 분할하는 위치를 다양하게 조절합니다"
+
+#: src/studio/dock.rs
+msgid "Straight"
+msgstr "균일"
+
+#: src/studio/dock.rs
+msgid "Random variation as a percentage of satin width, up to 2 mm."
+msgstr "새틴 너비의 백분율로 최대 2mm까지 무작위로 변경합니다."
+
+#: src/studio/dock.rs
+msgid "Vary edge A"
+msgstr "가장자리 A 변화"
+
+#: src/studio/dock.rs
+msgid "Vary edge B"
+msgstr "가장자리 B 변화"
 
 #: src/studio/dock.rs
 msgctxt "underlay"
@@ -6940,6 +6996,10 @@ msgid "Rows before the needle positions repeat"
 msgstr "바늘 위치가 반복될 때까지의 줄 수"
 
 #: src/studio/dock.rs
+msgid "Randomness"
+msgstr "무작위성"
+
+#: src/studio/dock.rs
 msgid "Vary stitch lengths within each row"
 msgstr "각 줄에서 땀 길이를 다양하게 조절합니다"
 
@@ -7007,7 +7067,7 @@ msgstr "복사본 줄 사이의 간격"
 msgid "Fit spacing to motif"
 msgstr "모티프 크기에 맞게 간격 조정"
 
-#: src/studio/export_all.rs src/studio/file_dialog.rs
+#: src/studio/export_all.rs src/studio/file_dialog.rs src/studio/test_region.rs
 msgid "Couldn't export {file}: {error}"
 msgstr "{file}을(를) 내보낼 수 없습니다: {error}"
 
@@ -7032,7 +7092,7 @@ msgstr "{formats} 형식을 건너뛰었습니다. 형식별 제한은 README.tx
 msgid "A file dialog is open. Press Esc here to cancel it."
 msgstr "파일 대화 상자가 열려 있습니다. 여기서 Esc를 누르면 취소됩니다."
 
-#: src/studio/file_dialog.rs
+#: src/studio/file_dialog.rs src/studio/test_region.rs
 msgid "Exported {file}"
 msgstr "내보냄: {file}"
 
@@ -7437,6 +7497,14 @@ msgid "Couldn't lay the line: {error}"
 msgstr "선을 놓을 수 없습니다: {error}"
 
 #: src/studio/layout.rs
+msgid "Outline detached. Use Scissors to cut it."
+msgstr "윤곽선을 분리했습니다. 가위로 자르세요."
+
+#: src/studio/layout.rs
+msgid "Adjust the rows in Stitch."
+msgstr "스티치에서 행 수를 조정하세요."
+
+#: src/studio/layout.rs
 msgid "Outlined {n} line into shapes."
 msgid_plural "Outlined {n} lines into shapes."
 msgstr[0] "선 {n}개를 모양으로 윤곽화했습니다."
@@ -7480,7 +7548,7 @@ msgid "Added {n} outline: a running stitch round the edge. Its stitch, thread an
 msgid_plural "Added {n} outlines: a running stitch round the edge. Its stitch, thread and width are in the task bar's second row."
 msgstr[0] "윤곽선 {n}개 추가: 가장자리를 두르는 런 스티치입니다. 스티치, 실, 폭은 작업 표시줄 두 번째 줄에 있습니다."
 
-#: src/studio/layout.rs src/studio/taskbar.rs
+#: src/studio/layout.rs src/studio/taskbar.rs src/studio/thread_parts.rs
 msgid "Couldn't add an outline: {error}"
 msgstr "윤곽선을 추가할 수 없습니다: {error}"
 
@@ -8715,7 +8783,7 @@ msgid "{n} name"
 msgid_plural "{n} names"
 msgstr[0] "이름 {n}개"
 
-#: src/studio/personalise.rs
+#: src/studio/personalise.rs src/studio/test_region.rs
 msgid "Format"
 msgstr "형식"
 
@@ -11139,7 +11207,7 @@ msgstr "하나의 모양으로 합치기(패스파인더)"
 msgid "Outline thread"
 msgstr "윤곽선 실"
 
-#: src/studio/taskbar.rs
+#: src/studio/taskbar.rs src/studio/thread_parts.rs
 msgid "Outline thread: {name}"
 msgstr "윤곽선 실: {name}"
 
@@ -11629,6 +11697,26 @@ msgstr "템플릿을 저장했습니다: {file}"
 #: src/studio/template_ui.rs
 msgid "Couldn't save the template: {error}"
 msgstr "템플릿을 저장할 수 없습니다: {error}"
+
+#: src/studio/test_region.rs
+msgid "Export Test Area"
+msgstr "시험 영역 내보내기"
+
+#: src/studio/test_region.rs
+msgid "Drag a rectangle to test part of the design. The original stays unchanged."
+msgstr "사각형을 드래그해 디자인의 일부를 시험합니다. 원본은 유지됩니다."
+
+#: src/studio/test_region.rs
+msgid "Select an area with stitches."
+msgstr "스티치가 있는 영역을 선택하세요."
+
+#: src/studio/test_region.rs
+msgid "Choose a smaller area to fit the hoop."
+msgstr "자수틀에 맞게 더 작은 영역을 선택하세요."
+
+#: src/studio/test_region.rs
+msgid "Centered in the hoop. Cutting across rows can add trims."
+msgstr "틀 중앙에 배치합니다. 행을 가로지르면 실 자르기가 늘어날 수 있습니다."
 
 #: src/studio/theme.rs
 msgctxt "panel"
@@ -12404,6 +12492,10 @@ msgid "Couldn't look for updates"
 msgstr "업데이트를 확인할 수 없음"
 
 #: src/studio/widgets.rs
+msgid "Ripple"
+msgstr "물결"
+
+#: src/studio/widgets.rs
 msgid "Tatami fill: rows of stitches that cover an area. Best for shapes wider than ~{width}. (F)"
 msgstr "타타미 채우기: 영역을 덮는 스티치 줄. 폭이 약 {width}보다 넓은 모양에 적합합니다. (F)"
 
@@ -12426,6 +12518,10 @@ msgstr "런 스티치: 세부와 가는 윤곽선을 위한 가는 선. (R)"
 #: src/studio/widgets.rs
 msgid "Don't stitch this object. (X)"
 msgstr "이 오브젝트를 수놓지 않습니다. (X)"
+
+#: src/studio/widgets.rs
+msgid "Rows between two open lines."
+msgstr "두 열린 선 사이에 행을 만듭니다."
 
 #: src/studio/widgets.rs
 msgid "Contour fill: rows that follow the outline inward, like ripples, or a spiral out from the center. Good for organic shapes. (C)"

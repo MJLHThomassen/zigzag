@@ -313,16 +313,11 @@ impl Studio {
                 }
                 None => tr("The machine you're making designs for: its hoops, the file it reads and what it asks of the stitches. Every design open is set up for it.").to_string(),
             };
-            // (In a narrow panel the menu takes the row, shortening the
-            // machine's name to fit.)
-            let narrow = crate::theme::narrow(ui);
             self.update_connect(ui.ctx(), true);
             let paired = here.as_deref().is_some_and(|id| self.paired_machine(id));
             let name = self.machine_label().unwrap_or(tr("Any machine").into());
-            egui::ComboBox::from_id_salt("machine")
+            crate::theme::document_menu(ui, "machine")
                 .selected_text(machine_value(crate::theme::value_text(ui, name), paired))
-                .wrap_mode(egui::TextWrapMode::Truncate)
-                .width(if narrow { ui.available_width().min(170.0) } else { 142.0 })
                 // (Tall enough that, the brands folded, Machine Settings at
                 // the end is in reach without scrolling; within the theme's
                 // `default_area_size`, or its last rows are cut off.)

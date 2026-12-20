@@ -6,7 +6,7 @@ use crate::widgets::*;
 use eframe::egui::{self, Color32, Key, Pos2, Rect, Sense, Stroke, Vec2};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
-use zigzag::editor::objects::offered_as;
+use zigzag::editor::objects::shown_kind;
 use zigzag::checks::Level;
 use zigzag::design::{self, Design};
 use zigzag::document::Document;
@@ -103,12 +103,8 @@ pub struct Studio {
     pub(crate) snap_memo: Option<Snap>,
     /// The thread color picker is open, anchored at this point.
     pub(crate) picker: Option<Pos2>,
-    /// The picker is for this object (its uid) rather than the selection:
-    /// a shape's outline, opened from the outline's row of the task bar.
-    /// Set by [`Studio::open_picker`] alone, which every way of opening
-    /// the picker goes through, so one opened for the selection is never
-    /// left pointing at an outline; and it holds only while that outline's
-    /// shape is what's selected.
+    /// When editing an outline, its owning shape's uid. An outline
+    /// needn't exist yet. None targets the selection's normal thread.
     pub(crate) picker_for: Option<usize>,
     pub(crate) lettering: crate::lettering::LetteringState,
     /// Fonts beyond the computer's: the catalogue, downloads, and the
@@ -190,6 +186,7 @@ pub struct Studio {
     pub(crate) rehearsal: crate::rehearse::Rehearsal,
     /// File › Export Names…, while it's open.
     pub(crate) names_window: Option<crate::personalise::NamesWindow>,
+    pub(crate) test_region: Option<crate::test_region::TestRegion>,
     /// The stitches as the machine is sewing them, tessellated.
     pub(crate) sew_mesh: std::cell::RefCell<Option<canvas::StitchMesh>>,
     /// Stitches drawn up to a limit (the player, a sew in progress).
@@ -334,6 +331,66 @@ impl Studio {
                 // Its Recent tab (File › Open Recent › Show More…).
                 Ok("recent") => s.open_recent_gallery(),
                 Ok("select") => s.select_index(Some(0)),
+                Ok(show @ ("paired" | "paired-off" | "paired-outline" | "outline-off" | "paired-idle" | "edge-satin" | "satin-edges" | "satin-edge-a" | "satin-edge-b" | "export-menu")) => {
+                    use crate::dock::PanelId;
+                    if s.dock.visible(PanelId::Agent) { s.dock.toggle(PanelId::Agent); }
+                    s.dock.task_bar = show == "paired-idle";
+                    if show != "export-menu" {
+                        s.select_index(Some(0));
+                        s.dock.reveal(PanelId::Stitch);
+                    }
+                    if show.starts_with("satin-edge") {
+                        s.dock.heights[PanelId::Stitch.index()] = Some(770.);
+                        for panel in [PanelId::Objects, PanelId::Sequence, PanelId::Transform, PanelId::Threads, PanelId::Document] {
+                            if s.dock.visible(panel) { s.dock.toggle(panel); }
+                        }
+                    }
+                    if let Some((fill, outline)) = s.thread_pair() {
+                        match show {
+                            "paired-off" | "edge-satin" => s.set_part_thread(fill, None),
+                            "outline-off" => if let Some(o) = outline { s.set_part_thread(o, None); },
+                            _ => {}
+                        }
+                        if show == "edge-satin" {
+                            s.set_kind_selected(zigzag::params::Kind::Satin);
+                        } else if matches!(show, "paired" | "paired-off" | "paired-outline" | "outline-off") {
+                            let uid = matches!(show, "paired-outline" | "outline-off")
+                                .then_some(s.ed.doc.shapes[fill].uid);
+                            s.open_picker(Pos2::new(51., 485.), uid);
+                        }
+                    }
+                }
+                Ok(show @ ("test-region" | "detach-outline" | "stitch-settings" | "stitch-details" | "stitch-styles" | "ripple-lines" | "make-ripple" | "outline-only" | "cut-outline")) => {
+                    use crate::dock::PanelId;
+                    if s.dock.visible(PanelId::Agent) { s.dock.toggle(PanelId::Agent); }
+                    s.dock.task_bar = false;
+                    s.dock.reveal(PanelId::Stitch);
+                    if show == "test-region" {
+                        s.open_test_region();
+                    } else if matches!(show, "ripple-lines" | "make-ripple") && s.ed.doc.shapes.len() >= 2 {
+                        s.set_selection(&[0, 1]);
+                        if show == "make-ripple" { s.ripple_selected(); }
+                    } else {
+                        s.select_index(Some(0));
+                        if matches!(show, "detach-outline" | "cut-outline") {
+                            s.detach_outline_selected();
+                        }
+                        if show == "cut-outline" && let Some(i) = s.sel_index() {
+                            let mut keep = None;
+                            let _ = s.structural(|d| {
+                                let open = d.scissors(i, 0, 0, 0.8)?;
+                                let pieces = d.scissors(open[0], 0, 1, 0.93)?;
+                                if let [a, b] = pieces[..] {
+                                    keep = Some(d.shapes[b].uid);
+                                    d.delete(a)?;
+                                }
+                                Ok(())
+                            });
+                            s.select_index(s.ed.doc.shapes.iter().position(|x| Some(x.uid) == keep));
+                        }
+                        if show == "outline-only" { s.set_kind_selected(Kind::Skip); }
+                    }
+                }
                 Ok(view @ ("lettering" | "font-explorer" | "font-compare" | "font-zoom")) => {
                     s.dock.reveal(crate::dock::PanelId::Lettering);
                     if view != "lettering" {
@@ -884,6 +941,7 @@ impl Studio {
             wlan: Default::default(),
             rehearsal: Default::default(),
             names_window: None,
+            test_region: None,
             sew_mesh: Default::default(),
             limited_mesh: Default::default(),
             preview_sewn_mesh: Default::default(),
@@ -1062,6 +1120,7 @@ impl Studio {
         // and one being worked out was for that.)
         let here = self.session.rec;
         self.dock_ui.fix_tried.retain(|t| t.tab != here);
+        self.dock_ui.satin_amounts.retain(|&(tab, _), _| tab != here);
         self.dock_ui.auto_fixing = None;
         self.ed.replace(doc);
         self.hoop_to_fit();
@@ -1542,9 +1601,18 @@ impl Studio {
 
     /// Set the stitch type of every selected object that can take it.
     pub fn set_kind_selected(&mut self, kind: Kind) {
-        // (Not an outline selected along with its shape: its stitch type is
-        // its own.)
-        self.set_kind_of(&self.subjects(), kind);
+        let subjects = self.subjects();
+        if let Some(o) = self.outline_only(&subjects) {
+            if kind == Kind::Skip {
+                self.set_part_thread(o, None);
+                return;
+            }
+            if zigzag::editor::objects::takes_kind(&self.ed.doc.shapes[o], kind) {
+                self.set_kind_of(&[o], kind);
+                return;
+            }
+        }
+        self.set_kind_of(&subjects, kind);
     }
 
     /// Make those of the objects `of` that can be sewn as `kind` so.
@@ -1602,7 +1670,10 @@ impl Studio {
             }
             for i in idx {
                 if !photos.contains(&d.shapes[i].uid) {
+                    let filled = matches!(d.shapes[i].geometry, Geometry::Fill { .. });
                     let p = &mut d.shapes[i].params;
+                    p.resume_fill = (kind == Kind::Skip && filled)
+                        .then(|| p.stitch_style());
                     p.kind = Some(kind);
                     if kind == Kind::Fill {
                         p.clear_pattern();
@@ -1649,7 +1720,7 @@ impl Studio {
             .copied()
             .filter(|&i| {
                 let now = self.ed.doc.shapes[i].params.stitch_style();
-                self.ed.doc.trace_id(i).is_none() && now != kind && offered_as(now) == Kind::Contour
+                self.ed.doc.trace_id(i).is_none() && now != kind && shown_kind(&self.ed.doc.shapes[i]) == Kind::Contour
             })
             .collect();
         if idx.is_empty() {
@@ -1700,9 +1771,9 @@ impl Studio {
     /// Edit › Select Same Stitch Type.
     pub fn select_same_kind(&mut self) {
         let Some(i) = self.sel_index() else { return };
-        let kind = offered_as(self.ed.doc.shapes[i].params.stitch_style());
+        let kind = shown_kind(&self.ed.doc.shapes[i]);
         let same: Vec<usize> = (0..self.ed.doc.shapes.len())
-            .filter(|&j| offered_as(self.ed.doc.shapes[j].params.stitch_style()) == kind)
+            .filter(|&j| shown_kind(&self.ed.doc.shapes[j]) == kind)
             .collect();
         let n = same.len();
         self.set_selection(&same);
@@ -2045,6 +2116,7 @@ impl eframe::App for Studio {
                 // changes itself, as closing the window does.)
                 if a == crate::commands::Action::Quit
                     || !self.previewing()
+                        && self.test_region.is_none()
                         && self.names_window.is_none()
                         && self.lettering.explorer.is_none()
                         && !self.teach.busy()
@@ -2842,6 +2914,7 @@ impl Studio {
         self.distort_window(&ctx);
         self.design_window(&ctx);
         self.names_window(&ctx);
+        self.test_region_window(&ctx);
         self.machine_window(&ctx);
         self.rehearsal_window(&ctx);
         self.cleanup_window(&ctx);
@@ -2930,6 +3003,7 @@ impl Studio {
     fn modal_open(&self) -> bool {
         self.pattern_editor.is_some()
             || self.previewing()
+            || self.test_region.is_some()
             || self.names_window.is_some()
             || self.lettering.explorer.is_some()
             || self.guide_window_open()
@@ -3797,6 +3871,21 @@ impl Studio {
         }
         self.draw_path_brackets(&painter, rect);
         self.draw_markers(&painter, rect);
+        // A and B follow the path, so either edge can be on top. Use the
+        // planner's rails even when the selected shape is an outline only.
+        if let Some(side) = self.dock_ui.satin_edge.take()
+            && let [i] = self.stitch_subjects()[..]
+            && self.ed.doc.shapes[i].params.stitch_style() == Kind::Satin
+        {
+            let info = self.ws.satin_info(&self.ed, i);
+            let accent = crate::theme::pal_ui(ui).accent;
+            for (a, b) in &info.rails {
+                let edge = if side == Setting::EdgeA { a } else { b };
+                let pts: Vec<_> = edge.iter().map(|&p| self.ws.view.to_screen(rect, p)).collect();
+                painter.add(egui::Shape::line(pts.clone(), Stroke::new(4., Color32::WHITE)));
+                painter.add(egui::Shape::line(pts, Stroke::new(2., accent)));
+            }
+        }
         self.draw_issue_spot(&ctx, &painter, rect);
         self.draw_rulers(&outer_painter, outer, rect, ruler_pointer);
         self.draw_snap(&painter, rect);
@@ -3858,7 +3947,7 @@ impl Studio {
             resp.on_hover_text_at_pointer(format!(
                 "{} · {}",
                 self.ed.names.get(i).cloned().unwrap_or_default(),
-                kind_name(offered_as(shape.params.stitch_style()))
+                kind_name(zigzag::editor::objects::shown_kind(shape))
             ));
         }
     }
@@ -3941,6 +4030,10 @@ pub(crate) enum Setting {
     ShortStitches,
     Split,
     SplitRandom,
+    EdgeA,
+    EdgeB,
+    RippleRows,
+    RippleReverse,
     Lean,
     Even,
     Spiral,
@@ -3978,7 +4071,7 @@ pub(crate) enum Setting {
 }
 
 impl Setting {
-    pub(crate) const ALL: [Setting; 42] = [
+    pub(crate) const ALL: [Setting; 46] = [
         Setting::Angle,
         Setting::Spacing,
         Setting::Len,
@@ -3987,6 +4080,10 @@ impl Setting {
         Setting::ShortStitches,
         Setting::Split,
         Setting::SplitRandom,
+        Setting::EdgeA,
+        Setting::EdgeB,
+        Setting::RippleRows,
+        Setting::RippleReverse,
         Setting::Lean,
         Setting::Even,
         Setting::Spiral,
@@ -4078,6 +4175,10 @@ impl Setting {
             Setting::Repeats => p.run_repeats() != q.run_repeats(),
             Setting::ShortStitches => p.short_stitches_on() != q.short_stitches_on(),
             Setting::Split => p.satin_split() != q.satin_split(),
+            Setting::EdgeA => p.satin_edges()[0] != q.satin_edges()[0],
+            Setting::EdgeB => p.satin_edges()[1] != q.satin_edges()[1],
+            Setting::RippleRows => p.ripple_count() != q.ripple_count(),
+            Setting::RippleReverse => p.ripple_reverse.unwrap_or(false) != q.ripple_reverse.unwrap_or(false),
             Setting::SplitRandom => p.satin_split_random() != q.satin_split_random(),
             Setting::Lean => p.satin_lean() != q.satin_lean(),
             Setting::Even => p.satin_even() != q.satin_even(),
@@ -4296,6 +4397,7 @@ pub(crate) fn share_changes_with(
         angle: Angle, spacing: Spacing, len: Len, pull: Pull, underlay_inset: UnderlayInset,
         underlay_spacing: UnderlaySpacing, repeats: Repeats,
         short_stitches: ShortStitches, split: Split, split_random: SplitRandom, lean: Lean, even: Even, spiral: Spiral,
+        edge_a: EdgeA, edge_b: EdgeB, ripple_lines: RippleRows, ripple_reverse: RippleReverse,
         sequence: Sequence, from: From, back: Back,
         style: Style, colors: Colors, sett: Sett, cell: Cell, fade: Fade,
         stagger: Stagger, randomness: Randomness, feather: Feather, feather_side: FeatherSide,

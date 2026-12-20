@@ -661,6 +661,7 @@ impl Studio {
         };
         // (A lesson given in it goes with it.)
         self.teach_closing(rec);
+        self.dock_ui.satin_amounts.retain(|&(tab, _), _| tab != rec);
         self.detach_pattern_tabs(rec);
         self.images.cancel_import_for(rec);
         if self.tab_count() == 1 {

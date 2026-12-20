@@ -43,6 +43,7 @@ pub enum Action {
     /// File › Export Names…: one machine file for each name on a list,
     /// set in the design's text (see `personalise`).
     ExportNames,
+    ExportTestRegion,
     /// File › Share…: a page for the design at zigzag.diy.
     Share,
     /// File › Open from Cloud…: your designs kept online, in your zigzag.diy account.
@@ -125,6 +126,8 @@ pub enum Action {
     AddOutline,
     /// Object › Path › Remove Outline: a shape's outline, taken off.
     RemoveOutline,
+    DetachOutline,
+    MakeRipple,
     /// Stitch › Break into Columns: a satin shape as the columns it's sewn
     /// as, two-rail satins of their own to adjust.
     BreakIntoColumns,
@@ -329,6 +332,7 @@ pub fn menus() -> Vec<(&'static str, Vec<Entry>)> {
         None,
     ));
     export.push(Sep);
+    export.push(Item(Action::ExportTestRegion, "Export Test Area…", None));
     export.push(Item(Action::Export("all"), "Export All Formats…", None));
     let kinds = vec![
         Item(Action::Kind(Kind::Fill), "Fill", plain(Key::F)),
@@ -452,6 +456,8 @@ pub fn menus() -> Vec<(&'static str, Vec<Entry>)> {
                     vec![
                         Item(Action::OffsetPath, "Offset Path…", None),
                         Item(Action::AddOutline, "Add Outline", None),
+                        Item(Action::DetachOutline, "Detach Outline", None),
+                        Item(Action::MakeRipple, "Ripple Between Lines", None),
                         Item(Action::RemoveOutline, "Remove Outline", None),
                         Item(Action::OutlineStroke, "Outline Stroke", None),
                         Item(Action::NarrowToSatin, "Narrow to Satin Width", None),
@@ -938,6 +944,8 @@ pub struct MenuState {
     any_grouped: bool,
     can_rename: bool,
     has_removable_outline: bool,
+    can_detach: bool,
+    can_ripple: bool,
     has_route_pair: bool,
     can_create_pattern: bool,
     has_sel_fill: bool,
@@ -1008,6 +1016,8 @@ impl Studio {
             any_grouped,
             can_rename: self.rename_target().is_some(),
             has_removable_outline,
+            can_detach: has_removable_outline || sel.iter().any(|&i| self.ed.doc.shapes[i].outline),
+            can_ripple: self.ed.doc.can_make_ripple(&subjects),
             has_route_pair,
             can_create_pattern,
             has_sel_fill,
@@ -1063,7 +1073,7 @@ impl Studio {
                 !self.ed.doc.shapes.is_empty()
             }
             Action::FixIssues => self.can_auto_fix(),
-            Action::Export(_) | Action::PrintWorksheet | Action::PrintTemplate | Action::PlayPause => has_design,
+            Action::Export(_) | Action::ExportTestRegion | Action::PrintWorksheet | Action::PrintTemplate | Action::PlayPause => has_design,
             Action::ExportNames => !self.ed.doc.text_objects().is_empty(),
             Action::PrevStop => has_design && self.player != Some(0),
             Action::NextStop => has_design && self.player.is_some(),
@@ -1105,6 +1115,8 @@ impl Studio {
             Action::Group => ms.subjects_len >= 2,
             Action::Ungroup => ms.any_grouped,
             Action::Rename => ms.can_rename,
+            Action::DetachOutline => ms.can_detach,
+            Action::MakeRipple => ms.can_ripple,
             Action::RemoveOutline => ms.has_removable_outline,
             Action::NextTab | Action::PreviousTab => self.tab_count() > 1,
             Action::Kind(Kind::Photo) => ms.has_sel_photo,
@@ -1192,7 +1204,7 @@ impl Studio {
                 !self.ed.doc.shapes.is_empty()
             }
             Action::FixIssues => self.can_auto_fix(),
-            Action::Export(_) | Action::PrintWorksheet | Action::PrintTemplate | Action::PlayPause => has_design,
+            Action::Export(_) | Action::ExportTestRegion | Action::PrintWorksheet | Action::PrintTemplate | Action::PlayPause => has_design,
             Action::ExportNames => !self.ed.doc.text_objects().is_empty(),
             Action::PrevStop => has_design && self.player != Some(0),
             Action::NextStop => has_design && self.player.is_some(),
@@ -1234,6 +1246,9 @@ impl Studio {
             Action::Group => self.subjects().len() >= 2,
             Action::Ungroup => has_sel && self.any_grouped(&self.sel_indices()),
             Action::Rename => self.rename_target().is_some(),
+            Action::DetachOutline => self.sel_indices().iter().any(|&i|
+                self.ed.doc.shapes[i].outline || self.outline_index(i).is_some()),
+            Action::MakeRipple => self.ed.doc.can_make_ripple(&self.subjects()),
             Action::RemoveOutline => {
                 let subjects = self.subjects();
                 if subjects.is_empty() {
@@ -1302,9 +1317,9 @@ impl Studio {
             Action::ToggleRightDock => self.dock.right,
             Action::Tool(t) => self.ws.tool == t,
             Action::Kind(k) => self
-                .sel_index()
+                .outline_only(&self.subjects()).or_else(|| self.sel_index())
                 .is_some_and(|i| {
-                    zigzag::editor::objects::offered_as(self.ed.doc.shapes[i].params.stitch_style()) == k
+                    zigzag::editor::objects::shown_kind(&self.ed.doc.shapes[i]) == k
                 }),
             _ => return None,
         })
@@ -1424,6 +1439,7 @@ impl Studio {
             Action::PrintWorksheet => self.print_worksheet(),
             Action::PrintTemplate => self.open_template(),
             Action::ExportNames => self.open_names_window(),
+            Action::ExportTestRegion => self.open_test_region(),
             Action::Share => self.open_share(),
             Action::OpenFromCloud => self.open_library(),
             Action::Browse => self.open_browse(),
@@ -1568,6 +1584,8 @@ impl Studio {
             Action::EditStitches => self.enter_stitch_edit(),
             Action::DiscardStitchEdits => self.discard_stitch_edits(),
             Action::RemoveOutline => self.remove_outline_selected(),
+            Action::DetachOutline => self.detach_outline_selected(),
+            Action::MakeRipple => self.ripple_selected(),
             Action::ReleaseCompound => self.release_compound_selected(),
             Action::SimplifyPath => self.open_simplify_dialog(),
             Action::Distort(kind) => self.open_distort_dialog(kind),
@@ -1974,6 +1992,13 @@ impl Studio {
                         })
                         .response;
                     self.menu_reveal(&sub, tr(*title));
+                    if self.capture.as_ref().and_then(|c| c.menu.as_deref())
+                        .is_some_and(|m| m.split(" › ").nth(1) == Some(*title))
+                    {
+                        let id = egui::containers::menu::SubMenu::id_from_widget_id(sub.id);
+                        egui::containers::menu::MenuState::mark_shown(ctx, id);
+                        egui::containers::menu::MenuState::from_ui(ui, |state, _| state.open_item = Some(id));
+                    }
                 }
                 MachineRow => {
                     if let Some(label) = self.machine_export_label() {

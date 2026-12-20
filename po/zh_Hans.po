@@ -108,6 +108,10 @@ msgid "Production Worksheet (HTML)…"
 msgstr "生产工单（HTML）…"
 
 #: src/studio/commands.rs
+msgid "Export Test Area…"
+msgstr "导出试绣区域…"
+
+#: src/studio/commands.rs
 msgid "Export All Formats…"
 msgstr "导出所有格式…"
 
@@ -179,7 +183,7 @@ msgstr "拷贝针迹设置"
 msgid "Paste Stitch Settings"
 msgstr "粘贴针迹设置"
 
-#: src/studio/app.rs src/studio/commands.rs
+#: src/studio/app.rs src/studio/commands.rs src/studio/test_region.rs
 msgid "Select All"
 msgstr "全选"
 
@@ -272,6 +276,14 @@ msgid "Add Outline"
 msgstr "添加轮廓"
 
 #: src/studio/commands.rs src/studio/dock.rs
+msgid "Detach Outline"
+msgstr "分离轮廓"
+
+#: src/studio/commands.rs
+msgid "Ripple Between Lines"
+msgstr "线间波纹"
+
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Remove Outline"
 msgstr "移除轮廓"
 
@@ -339,7 +351,7 @@ msgstr "合并"
 msgid "Crop"
 msgstr "裁剪"
 
-#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "Outline"
 msgstr "轮廓"
 
@@ -459,7 +471,7 @@ msgstr "针迹"
 msgid "Stitch Type"
 msgstr "针迹类型"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/widgets.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs src/studio/widgets.rs
 msgid "Fill"
 msgstr "填充"
 
@@ -507,7 +519,7 @@ msgstr "钉线绣"
 msgid "Manual Stitches"
 msgstr "手动针迹"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/palettes.rs
 msgid "Don't Stitch"
 msgstr "不绣"
 
@@ -3821,7 +3833,7 @@ msgstr "账户"
 msgid "Screen name"
 msgstr "昵称"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
 msgid "Cancel"
 msgstr "取消"
 
@@ -4904,7 +4916,7 @@ msgstr "在资源管理器中显示"
 msgid "Show in Folder"
 msgstr "在文件夹中显示"
 
-#: src/studio/browse.rs src/studio/personalise.rs
+#: src/studio/browse.rs src/studio/personalise.rs src/studio/test_region.rs
 msgid "{n} stitch"
 msgid_plural "{n} stitches"
 msgstr[0] "{n} 针"
@@ -4914,7 +4926,7 @@ msgid "{n} color"
 msgid_plural "{n} colors"
 msgstr[0] "{n} 种颜色"
 
-#: src/studio/browse.rs src/studio/chrome.rs src/studio/dock.rs src/studio/trace_ui.rs
+#: src/studio/browse.rs src/studio/chrome.rs src/studio/dock.rs src/studio/test_region.rs src/studio/trace_ui.rs
 msgid "{n} trim"
 msgid_plural "{n} trims"
 msgstr[0] "{n} 次剪线"
@@ -4987,7 +4999,7 @@ msgstr "这些限制在导出的文件中的名称，例如你店铺的名字。
 msgid "Check by the limits in a stitch limits file (.json): a shop's, or your own from another computer."
 msgstr "按针迹限制文件（.json）中的限制检查：可以是店铺的，也可以是你在另一台电脑上的。"
 
-#: src/studio/check_limits.rs
+#: src/studio/check_limits.rs src/studio/test_region.rs
 msgid "Export…"
 msgstr "导出…"
 
@@ -5139,16 +5151,11 @@ msgstr "将 PES 文件复制到 U 盘。"
 msgid "Import the PES file in MyPatterns."
 msgstr "在 MyPatterns 中导入 PES 文件。"
 
-#: src/studio/chrome.rs src/studio/flyout.rs
-msgctxt "tool"
-msgid "Rotate"
-msgstr "旋转"
-
 #: src/studio/chrome.rs
 msgid "Thread Color: several"
 msgstr "绣线颜色：多种"
 
-#: src/studio/chrome.rs src/studio/teach/drawing.rs
+#: src/studio/chrome.rs src/studio/teach/drawing.rs src/studio/thread_parts.rs
 msgid "Thread Color"
 msgstr "绣线颜色"
 
@@ -5163,6 +5170,11 @@ msgstr "多种绣线 · 点按为所有所选图层选一种"
 #: src/studio/chrome.rs
 msgid "Select layers to set their thread color"
 msgstr "选择图层以设定其绣线颜色"
+
+#: src/studio/chrome.rs src/studio/flyout.rs
+msgctxt "tool"
+msgid "Rotate"
+msgstr "旋转"
 
 #: src/studio/chrome.rs
 msgid "{agent} (Cmd+K) · working"
@@ -5483,7 +5495,7 @@ msgstr "对称 X"
 msgid "Reflect Y"
 msgstr "对称 Y"
 
-#: src/studio/distort.rs
+#: src/studio/distort.rs src/studio/dock.rs
 msgid "Random"
 msgstr "随机"
 
@@ -6060,7 +6072,7 @@ msgstr "查看问题"
 msgid "Show it on the canvas: what's wrong lit up, the rest faded back"
 msgstr "在画布上显示：突出问题所在，其余部分变暗"
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/threads.rs
 msgid "Restore"
 msgstr "恢复"
 
@@ -6097,6 +6109,10 @@ msgstr "编辑描摹"
 #: src/studio/dock.rs
 msgid "The selected objects have different stitch types. Pick one to use it for all of them."
 msgstr "所选对象的针迹类型不同。选择一种即可用于全部对象。"
+
+#: src/studio/dock.rs
+msgid "Join both lines into one path using the first thread."
+msgstr "使用第一条线的绣线将两条线合为一条路径。"
 
 #: src/studio/dock.rs
 msgid "{n} of the {count} selected can have this stitch type."
@@ -6440,6 +6456,18 @@ msgid "How close the wandering line comes to itself"
 msgstr "蜿蜒线与自身的最近距离"
 
 #: src/studio/dock.rs
+msgid "Rows"
+msgstr "行数"
+
+#: src/studio/dock.rs
+msgid "Includes both edges."
+msgstr "包含两侧边缘。"
+
+#: src/studio/dock.rs
+msgid "Running stitch length"
+msgstr "平针针长"
+
+#: src/studio/dock.rs
 msgid "Distance between the rows"
 msgstr "行之间的距离"
 
@@ -6652,7 +6680,7 @@ msgstr "图层选项"
 msgid "The last object in this thread: the thread ends here anyway"
 msgstr "此线的最后一个对象：线本来就在此处结束"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/share.rs
+#: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "None"
 msgstr "无"
 
@@ -6698,6 +6726,18 @@ msgstr "斜接：字母的每一笔都是单独的一列，两笔在拐角相遇
 #: src/studio/dock.rs
 msgid "Where the satin sits on the edge: 0 all outside, 50 centered, 100 all inside. On an open line, 100 is left of the way it was drawn"
 msgstr "缎面相对边缘的位置：0 完全在外侧，50 居中，100 完全在内侧。开放线条上，100 在绘制方向的左侧"
+
+#: src/studio/dock.rs
+msgid "Forward"
+msgstr "正向"
+
+#: src/studio/dock.rs
+msgid "Reverse"
+msgstr "反向"
+
+#: src/studio/dock.rs
+msgid "Options"
+msgstr "选项"
 
 #: src/studio/dock.rs
 msgid "S-stitch"
@@ -6752,12 +6792,28 @@ msgid "Split length"
 msgstr "分割长度"
 
 #: src/studio/dock.rs
-msgid "Randomness"
-msgstr "随机度"
+msgid "Vary split"
+msgstr "分割变化"
 
 #: src/studio/dock.rs
 msgid "Vary where long stitches are split"
 msgstr "随机变化长针迹的分割位置"
+
+#: src/studio/dock.rs
+msgid "Straight"
+msgstr "平直"
+
+#: src/studio/dock.rs
+msgid "Random variation as a percentage of satin width, up to 2 mm."
+msgstr "按缎面绣宽度的百分比随机变化，最多 2 毫米。"
+
+#: src/studio/dock.rs
+msgid "Vary edge A"
+msgstr "边缘 A 变化"
+
+#: src/studio/dock.rs
+msgid "Vary edge B"
+msgstr "边缘 B 变化"
 
 #: src/studio/dock.rs
 msgctxt "underlay"
@@ -6940,6 +6996,10 @@ msgid "Rows before the needle positions repeat"
 msgstr "针落点重复前的行数"
 
 #: src/studio/dock.rs
+msgid "Randomness"
+msgstr "随机度"
+
+#: src/studio/dock.rs
 msgid "Vary stitch lengths within each row"
 msgstr "随机变化每行内的针迹长度"
 
@@ -7007,7 +7067,7 @@ msgstr "副本各行之间的间距"
 msgid "Fit spacing to motif"
 msgstr "使间距与图案大小一致"
 
-#: src/studio/export_all.rs src/studio/file_dialog.rs
+#: src/studio/export_all.rs src/studio/file_dialog.rs src/studio/test_region.rs
 msgid "Couldn't export {file}: {error}"
 msgstr "无法导出 {file}：{error}"
 
@@ -7032,7 +7092,7 @@ msgstr "已跳过 {formats}。各格式的限制请参阅 README.txt。"
 msgid "A file dialog is open. Press Esc here to cancel it."
 msgstr "文件对话框已打开。在此处按 Esc 可取消。"
 
-#: src/studio/file_dialog.rs
+#: src/studio/file_dialog.rs src/studio/test_region.rs
 msgid "Exported {file}"
 msgstr "已导出 {file}"
 
@@ -7437,6 +7497,14 @@ msgid "Couldn't lay the line: {error}"
 msgstr "无法铺设线条：{error}"
 
 #: src/studio/layout.rs
+msgid "Outline detached. Use Scissors to cut it."
+msgstr "轮廓已分离。可用剪刀剪开。"
+
+#: src/studio/layout.rs
+msgid "Adjust the rows in Stitch."
+msgstr "在针迹面板中调整行数。"
+
+#: src/studio/layout.rs
 msgid "Outlined {n} line into shapes."
 msgid_plural "Outlined {n} lines into shapes."
 msgstr[0] "已将 {n} 条线条轮廓化为形状。"
@@ -7480,7 +7548,7 @@ msgid "Added {n} outline: a running stitch round the edge. Its stitch, thread an
 msgid_plural "Added {n} outlines: a running stitch round the edge. Its stitch, thread and width are in the task bar's second row."
 msgstr[0] "已添加 {n} 个轮廓：沿边缘绣一圈平针。其针迹、绣线和宽度在任务栏的第二行。"
 
-#: src/studio/layout.rs src/studio/taskbar.rs
+#: src/studio/layout.rs src/studio/taskbar.rs src/studio/thread_parts.rs
 msgid "Couldn't add an outline: {error}"
 msgstr "无法添加轮廓：{error}"
 
@@ -8715,7 +8783,7 @@ msgid "{n} name"
 msgid_plural "{n} names"
 msgstr[0] "{n} 个姓名"
 
-#: src/studio/personalise.rs
+#: src/studio/personalise.rs src/studio/test_region.rs
 msgid "Format"
 msgstr "格式"
 
@@ -11139,7 +11207,7 @@ msgstr "合成一个形状（路径查找器）"
 msgid "Outline thread"
 msgstr "轮廓绣线"
 
-#: src/studio/taskbar.rs
+#: src/studio/taskbar.rs src/studio/thread_parts.rs
 msgid "Outline thread: {name}"
 msgstr "轮廓绣线：{name}"
 
@@ -11629,6 +11697,26 @@ msgstr "已存储模板：{file}"
 #: src/studio/template_ui.rs
 msgid "Couldn't save the template: {error}"
 msgstr "无法存储模板：{error}"
+
+#: src/studio/test_region.rs
+msgid "Export Test Area"
+msgstr "导出试绣区域"
+
+#: src/studio/test_region.rs
+msgid "Drag a rectangle to test part of the design. The original stays unchanged."
+msgstr "拖出矩形试绣部分图案。原图案保持不变。"
+
+#: src/studio/test_region.rs
+msgid "Select an area with stitches."
+msgstr "请选择有针迹的区域。"
+
+#: src/studio/test_region.rs
+msgid "Choose a smaller area to fit the hoop."
+msgstr "请选择较小的区域以适合绣框。"
+
+#: src/studio/test_region.rs
+msgid "Centered in the hoop. Cutting across rows can add trims."
+msgstr "居中放入绣框。横跨针迹行裁剪可能会增加剪线次数。"
 
 #: src/studio/theme.rs
 msgctxt "panel"
@@ -12404,6 +12492,10 @@ msgid "Couldn't look for updates"
 msgstr "无法检查更新"
 
 #: src/studio/widgets.rs
+msgid "Ripple"
+msgstr "波纹"
+
+#: src/studio/widgets.rs
 msgid "Tatami fill: rows of stitches that cover an area. Best for shapes wider than ~{width}. (F)"
 msgstr "榻榻米填充：成排的针迹覆盖一片区域。最适合宽于约 {width}的形状。（F）"
 
@@ -12426,6 +12518,10 @@ msgstr "平针：用于细节和精细轮廓的细线。（R）"
 #: src/studio/widgets.rs
 msgid "Don't stitch this object. (X)"
 msgstr "不绣此对象。（X）"
+
+#: src/studio/widgets.rs
+msgid "Rows between two open lines."
+msgstr "两条开放线之间的针迹行。"
 
 #: src/studio/widgets.rs
 msgid "Contour fill: rows that follow the outline inward, like ripples, or a spiral out from the center. Good for organic shapes. (C)"

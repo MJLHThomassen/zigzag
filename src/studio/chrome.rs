@@ -319,6 +319,65 @@ impl Studio {
         }
     }
 
+    fn single_thread_swatch(&mut self, ui: &mut egui::Ui) -> Rect {
+        let p = pal_ui(ui);
+        use crate::threads::SelThread;
+        let thread = self.selection_thread();
+        let sense = if thread == SelThread::None {
+            Sense::hover()
+        } else {
+            Sense::click()
+        };
+        let (r, resp) = ui.allocate_exact_size(Vec2::splat(crate::thread_parts::SWATCH_SIDE), sense);
+        resp.widget_info(|| {
+            egui::WidgetInfo::labeled(
+                egui::Role::Button,
+                thread != SelThread::None,
+                if thread == SelThread::Mixed {
+                    tr("Thread Color: several")
+                } else {
+                    tr("Thread Color")
+                },
+            )
+        });
+        match thread {
+            SelThread::One(c) => {
+                ui.painter().rect_filled(r, 5.0, crate::canvas::color32(c));
+                ui.painter().rect_stroke(
+                    r,
+                    5.0,
+                    Stroke::new(1.0, Color32::from_black_alpha(70)),
+                    egui::StrokeKind::Inside,
+                );
+            }
+            // Layers in different threads: no one color to show.
+            SelThread::Mixed => crate::threads::paint_mixed(ui.painter(), r, 5.0, &p),
+            SelThread::None => {
+                // No selection: an empty swatch with a slash, like "None".
+                crate::threads::paint_none(ui.painter(), r, 5.0, &p);
+            }
+        }
+        let resp = resp.on_hover_text(match thread {
+            SelThread::One(c) => tr!(
+                "Thread: {name} · click to change",
+                name = crate::threads::named(self.brand, c).1
+            ),
+            SelThread::Mixed => {
+                tr("Several threads · click to pick one for all the selected layers").into()
+            }
+            SelThread::None => tr("Select layers to set their thread color").into(),
+        });
+        if resp.clicked() {
+            // (Open for an outline, it becomes the selection's.)
+            if self.picker.is_some() && self.picker_for.is_none() {
+                self.close_picker();
+            } else {
+                self.open_picker(r.right_top() + Vec2::new(10.0, -8.0), None);
+            }
+        }
+        r
+    }
+
     /// The vertical tool strip, Illustrator-style.
     pub fn tool_strip(&mut self, ui: &mut egui::Ui) {
         let p = pal_ui(ui);
@@ -407,63 +466,12 @@ impl Studio {
             if icon_button(ui, Icon::ZoomFit, tr("Zoom to Fit"), false, 30.0).clicked() {
                 self.request_fit();
             }
-            // The selection's thread, like Illustrator's fill swatch: click
-            // it for the color picker.
             ui.add_space(10.0);
-            use crate::threads::SelThread;
-            let thread = self.selection_thread();
-            let sense = if thread == SelThread::None {
-                Sense::hover()
+            let r = if let Some(pair) = self.thread_pair() {
+                self.paired_swatches(ui, pair)
             } else {
-                Sense::click()
+                self.single_thread_swatch(ui)
             };
-            let (r, resp) = ui.allocate_exact_size(Vec2::splat(24.0), sense);
-            resp.widget_info(|| {
-                egui::WidgetInfo::labeled(
-                    egui::Role::Button,
-                    thread != SelThread::None,
-                    if thread == SelThread::Mixed {
-                        tr("Thread Color: several")
-                    } else {
-                        tr("Thread Color")
-                    },
-                )
-            });
-            match thread {
-                SelThread::One(c) => {
-                    ui.painter().rect_filled(r, 5.0, crate::canvas::color32(c));
-                    ui.painter().rect_stroke(
-                        r,
-                        5.0,
-                        Stroke::new(1.0, Color32::from_black_alpha(70)),
-                        egui::StrokeKind::Inside,
-                    );
-                }
-                // Layers in different threads: no one color to show.
-                SelThread::Mixed => crate::threads::paint_mixed(ui.painter(), r, 5.0, &p),
-                SelThread::None => {
-                    // No selection: an empty swatch with a slash, like "None".
-                    crate::threads::paint_none(ui.painter(), r, 5.0, &p);
-                }
-            }
-            let resp = resp.on_hover_text(match thread {
-                SelThread::One(c) => tr!(
-                    "Thread: {name} · click to change",
-                    name = crate::threads::named(self.brand, c).1
-                ),
-                SelThread::Mixed => {
-                    tr("Several threads · click to pick one for all the selected layers").into()
-                }
-                SelThread::None => tr("Select layers to set their thread color").into(),
-            });
-            if resp.clicked() {
-                // (Open for an outline, it becomes the selection's.)
-                if self.picker.is_some() && self.picker_for.is_none() {
-                    self.close_picker();
-                } else {
-                    self.open_picker(r.right_top() + Vec2::new(10.0, -8.0), None);
-                }
-            }
             // A floating panel rather than a popup, so the palette menus
             // inside it can open their own popups.
             if let Some(at) = self.picker {

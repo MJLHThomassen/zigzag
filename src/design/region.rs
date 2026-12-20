@@ -1,0 +1,177 @@
+//! Sample the finished plan, including overlaps, underlay and manual edits.
+//! Rebuilding the design from cropped outlines would change all three.
+use super::{Block, Design, Run};
+use crate::geom::{Bounds, P};
+
+/// The interval on a stitch inside the box. A stitch can cross both sides
+/// of the box without either of its needle points falling inside.
+fn interval(a: P, b: P, rect: Bounds) -> Option<(f64, f64)> {
+    let (mut enter, mut leave) = (0.0_f64, 1.0_f64);
+    for (from, to, lo, hi) in [
+        (a.x, b.x, rect.min.x, rect.max.x),
+        (a.y, b.y, rect.min.y, rect.max.y),
+    ] {
+        if from == to {
+            if from < lo || from > hi {
+                return None;
+            }
+        } else {
+            let t = (lo - from) / (to - from);
+            let u = (hi - from) / (to - from);
+            enter = enter.max(t.min(u));
+            leave = leave.min(t.max(u));
+            if enter >= leave {
+                return None;
+            }
+        }
+    }
+    Some((enter, leave))
+}
+
+impl Design {
+    /// An export-only stitch plan in the original coordinates. The caller
+    /// can center it on the hoop independently of the source document.
+    pub fn test_region(&self, rect: Bounds) -> Design {
+        let mut out = Design {
+            name: self.name.clone(),
+            ..Default::default()
+        };
+        if rect.width() <= 0. || rect.height() <= 0. {
+            return out;
+        }
+        for (index, block) in self.blocks.iter().enumerate() {
+            let mut runs: Vec<Run> = Vec::new();
+            let mut gap = false;
+            for run in &block.runs {
+                let initial_runs = runs.len();
+                let mut continuing = false;
+                for pair in run.pts.windows(2) {
+                    let (a, b) = (pair[0], pair[1]);
+                    if a == b {
+                        continue;
+                    }
+                    let Some((start, end)) = interval(a, b, rect) else {
+                        continuing = false;
+                        gap = true;
+                        continue;
+                    };
+                    let last = if end == 1. { b } else { a.lerp(b, end) };
+                    if continuing && start == 0. {
+                        runs.last_mut().unwrap().pts.push(last);
+                    } else {
+                        let first = if start == 0. { a } else { a.lerp(b, start) };
+                        // Leave a jump between adjacent clipped rows (up to
+                        // 1 mm). Cutting at every row would add hundreds of
+                        // trims to a small fill. Never stitch across a gap.
+                        let cut = if runs.len() > initial_runs {
+                            runs.last().unwrap().pts.last().unwrap().dist(first) > 10.
+                        } else {
+                            !runs.is_empty() && (run.trim_before || gap || start > 0.)
+                        };
+                        runs.push(Run {
+                            pts: vec![first, last],
+                            trim_before: cut,
+                        });
+                    }
+                    continuing = end == 1.;
+                    gap = !continuing;
+                }
+            }
+            if !runs.is_empty() {
+                if let Some(thread) = self.vp3_threads.get(&index) {
+                    out.vp3_threads.insert(out.blocks.len(), thread.clone());
+                }
+                out.blocks.push(Block {
+                    color: block.color,
+                    runs,
+                });
+            }
+        }
+        out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn region_leaves_a_short_jump_between_adjacent_clipped_rows() {
+        let d = Design {
+            blocks: vec![Block {
+                color: [0; 3],
+                runs: vec![Run {
+                    pts: vec![
+                        P::new(-20., 0.),
+                        P::new(20., 0.),
+                        P::new(20., 4.),
+                        P::new(-20., 4.),
+                    ],
+                    trim_before: false,
+                }],
+            }],
+            ..Default::default()
+        };
+        let sample = d.test_region(Bounds {
+            min: P::new(-10., -10.),
+            max: P::new(10., 10.),
+        });
+        assert_eq!(sample.blocks[0].runs.len(), 2);
+        assert_eq!(sample.trim_count(), 0);
+        assert_eq!(sample.stitch_count(), 4);
+        assert_eq!(d.test_region(d.bounds()).stitch_count(), d.stitch_count());
+    }
+
+    #[test]
+    fn region_keeps_overlaps_and_cuts_the_thread_on_reentry() {
+        let line = |y| vec![P::new(-250., y), P::new(250., y)];
+        let block = |color, pts| Block {
+            color,
+            runs: vec![Run {
+                pts,
+                trim_before: false,
+            }],
+        };
+        let d = Design {
+            blocks: vec![
+                block([1; 3], line(-200.)),
+                block([2; 3], line(0.)),
+                block(
+                    [3; 3],
+                    vec![
+                        P::new(-20., 0.),
+                        P::new(5., 0.),
+                        P::new(200., 0.),
+                        P::new(200., 200.),
+                        P::new(0., 0.),
+                    ],
+                ),
+            ],
+            ..Default::default()
+        };
+        let rect = Bounds {
+            min: P::new(-100., -100.),
+            max: P::new(100., 100.),
+        };
+        let mut out = d.test_region(rect);
+        assert_eq!(d.bounds().width(), 500.);
+        assert_eq!(out.blocks.len(), 2);
+        assert_eq!(out.blocks[0].color, [2; 3]);
+        assert_eq!(
+            out.blocks[0].runs[0].pts,
+            vec![P::new(-100., 0.), P::new(100., 0.)]
+        );
+        let runs = &out.blocks[1].runs;
+        assert_eq!(runs.len(), 2);
+        assert_eq!(runs[0].pts[1], P::new(5., 0.));
+        assert!(runs[1].trim_before);
+        assert_eq!(runs[1].pts[0], P::new(100., 100.));
+        out.center();
+        for ext in ["pes", "dst", "jef", "vp3"] {
+            let bytes = crate::formats::write_format(&out, ext).unwrap();
+            let file = crate::formats::read::read_stitch_file(&bytes, ext).unwrap();
+            assert!(!file.incomplete, "{ext}");
+            assert!(!file.blocks.is_empty(), "{ext}");
+        }
+    }
+}

@@ -818,6 +818,17 @@ pub fn check_of(ui: &mut egui::Ui, on: &mut bool, label: &str, mixed: bool) -> R
     r
 }
 
+/// Machine, Fabric and Hoop share a longer field for names and dimensions.
+/// Bound the label too, since a combo box's width is only its minimum.
+pub fn document_menu(ui: &mut egui::Ui, id: impl egui::AsIdSalt) -> egui::ComboBox<'static> {
+    let width = ui.available_width().min(170.0);
+    // A compact row shares its UI with the label and already clips at the edge.
+    if !narrow(ui) {
+        ui.set_max_width(width);
+    }
+    egui::ComboBox::from_id_salt(id).width(width).truncate()
+}
+
 /// What a menu is set to, as it says it: underlined in a narrow panel
 /// (see [`ShowValue`]).
 pub fn value_text(ui: &egui::Ui, now: impl Into<String>) -> egui::RichText {
@@ -923,6 +934,11 @@ pub fn slider_w(ui: &egui::Ui, usual: f32, more: f32) -> f32 {
 
 /// What a length's unit, where it shows, takes from its slider.
 pub const UNIT_W: f32 = 16.0;
+
+/// The track alone, leaving the value column free for a field or button.
+pub fn length_slider_width(ui: &egui::Ui) -> f32 {
+    slider_w(ui, 100.0, if drops_units(ui) { 0.0 } else { UNIT_W })
+}
 
 /// How far in a form's controls start (past its labels' column), for
 /// something under them that isn't a row of its own.
@@ -1481,26 +1497,17 @@ impl Form<'_> {
         label: &str,
         id: egui::Id,
         changed: Option<bool>,
+        options_label: Option<&str>,
         add: impl FnOnce(&mut egui::Ui, egui::Id) -> R,
     ) -> (R, bool) {
         self.row(label, |ui, lid| {
-            // Keep the selector's width and widget id stable when choosing
-            // a mode with no details, even while its menu is still open.
-            let width = disclosure_width(ui);
-            let result = ui.allocate_ui_with_layout(
-                Vec2::new(width, DISCLOSURE_SIDE),
-                egui::Layout::left_to_right(egui::Align::Center),
-                |ui| {
-                    ui.set_width(width);
-                    add(ui, lid)
-                },
-            ).inner;
+            let result = add(ui, lid);
             let Some(changed) = changed else {
                 return (result, false);
             };
             let mut open = ui.data(|d| d.get_temp::<bool>(id).unwrap_or(false));
             let tip = if open { zigzag::i18n::tr("Collapse") } else { zigzag::i18n::tr("Expand") };
-            if disclosure_button(ui, label, tip, &mut open, changed) {
+            if disclosure_button(ui, options_label.unwrap_or(label), options_label.unwrap_or(tip), &mut open, changed) {
                 ui.data_mut(|d| d.insert_temp(id, open));
             }
             (result, open)
@@ -1794,8 +1801,11 @@ pub fn value_row_of(
         let length = suffix == " mm";
         let decimals = if step >= 1.0 { 0 } else if step >= 0.1 { 1 } else { 2 };
         let suffix = unit(ui, suffix);
-        let more = if (length && !drops_units(ui)) || (!length && suffix.len() > 2) { UNIT_W } else { 0.0 };
-        ui.spacing_mut().slider_width = slider_w(ui, 100.0, more);
+        ui.spacing_mut().slider_width = if length {
+            length_slider_width(ui)
+        } else {
+            slider_w(ui, 100.0, if suffix.len() > 2 { UNIT_W } else { 0.0 })
+        };
         let (r, back) = slider_home(ui, &mut v, mixed, range.clone(), step, usual);
         let r = r.labelled_by(lid);
         let r = if tip.is_empty() {
@@ -1839,12 +1849,7 @@ pub fn value_row_of(
     })
 }
 
-const DISCLOSURE_SIDE: f32 = 22.0;
-
-/// Leave a button and the standard gap to the right of a selector.
-pub fn disclosure_width(ui: &egui::Ui) -> f32 {
-    (ui.available_width() - DISCLOSURE_SIDE - ui.spacing().item_spacing.x).clamp(0.0, 180.0)
-}
+const DISCLOSURE_WIDTH: f32 = 42.0;
 
 pub fn disclosure_button(
     ui: &mut egui::Ui,
@@ -1853,15 +1858,30 @@ pub fn disclosure_button(
     open: &mut bool,
     changed: bool,
 ) -> bool {
-    let icon = if *open { Icon::ChevronDown } else { Icon::ChevronRight };
-    let (rect, r) = ui.allocate_exact_size(Vec2::splat(DISCLOSURE_SIDE), Sense::click());
+    // In a compact row the gap shares the space left for the button.
+    let size = Vec2::new(ui.available_width().clamp(34., DISCLOSURE_WIDTH), 22.);
+    let (rect, r) = ui.allocate_exact_size(size, Sense::click());
     r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label));
     let clicked = r.clicked();
     if clicked {
         *open = !*open;
     }
     ui.ctx().accesskit_node_builder(r.id, |node| node.set_expanded(*open));
-    paint_icon_control(ui, rect, &r, icon, false, changed);
+    let p = pal_ui(ui);
+    if r.is_pointer_button_down_on() || r.hovered() {
+        ui.painter().rect_filled(rect, 5., if r.is_pointer_button_down_on() { p.pressed } else { p.hover });
+    }
+    let color = if !ui.is_enabled() { p.tertiary } else if changed { p.accent } else { p.secondary };
+    let mid = rect.center();
+    for dx in [-5., 0., 5.] {
+        ui.painter().circle_filled(mid + Vec2::new(dx - 7., 0.), 1.5, color);
+    }
+    let chevron = mid + Vec2::new(10., 0.);
+    let dy = if *open { -1.65 } else { 1.65 };
+    ui.painter().add(egui::Shape::line(
+        vec![chevron + Vec2::new(-3.5, -dy), chevron + Vec2::new(0., dy), chevron + Vec2::new(3.5, -dy)],
+        Stroke::new(1.45, color),
+    ));
     r.on_hover_text(tip);
     clicked
 }

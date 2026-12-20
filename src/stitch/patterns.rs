@@ -164,6 +164,33 @@ pub fn meander(
     out
 }
 
+/// Open ripples between a pair of editable rails. Sample corresponding
+/// points (including rung constraints), then sew alternate rows backwards.
+/// Include the joins in the length limit, even across a wide gap.
+pub fn between_rails(
+    lines: &[(Polyline, bool)], marked: Option<(usize, usize)>,
+    count: usize, len: f64, reverse: bool,
+) -> Option<Polyline> {
+    let r = super::satin::rails_from_subpaths(lines, marked.or_else(|| (lines.len() == 2).then_some((0, 1))))?;
+    if r.closed { return None; }
+    let samples = super::satin::pairs(&r, 3.0);
+    if samples.len() < 2 { return None; }
+    let mut run = Vec::<P>::new();
+    let n = count.clamp(2, 100);
+    for k in 0..n {
+        let t = k as f64 / (n - 1) as f64;
+        let mut row: Polyline = samples.iter().map(|(a, b)| a.lerp(*b, t)).collect();
+        if k % 2 == 1 { row.reverse(); }
+        if let Some(&last) = run.last() {
+            let join = super::stroke::running(&[last, row[0]], false, len, 1);
+            run.extend(join.iter().skip(1).take(join.len().saturating_sub(2)));
+        }
+        run.extend(super::stroke::running(&row, false, len, 1));
+    }
+    if reverse { run.reverse(); }
+    Some(run)
+}
+
 /// Ripple: running-stitch rows `spacing` apart that follow the outline
 /// inward, like contour fill but open (`spacing` is 1 mm and up) and
 /// joined into one continuous spiral when `spiral` is set. Returns the
@@ -458,6 +485,22 @@ mod tests {
         // It visits all four corners of the square.
         let near = |x: f64, y: f64| runs.iter().flatten().any(|p| p.dist(P::new(x, y)) < 45.0);
         assert!(near(0.0, 0.0) && near(200.0, 0.0) && near(0.0, 200.0) && near(200.0, 200.0));
+    }
+
+    #[test]
+    fn ripple_runs_alternate_and_reverse_as_a_whole() {
+        let rails = [
+            (vec![P::new(0., 0.), P::new(100., 0.)], false),
+            (vec![P::new(100., 80.), P::new(0., 80.)], false),
+        ];
+        let run = between_rails(&rails, None, 3, 20., false).unwrap();
+        let mut reverse = between_rails(&rails, None, 3, 20., true).unwrap();
+        reverse.reverse();
+        assert_eq!(run, reverse);
+        assert_eq!(run.first(), Some(&P::new(0., 0.)));
+        assert_eq!(run.last(), Some(&P::new(100., 80.)));
+        assert!(run.contains(&P::new(0., 40.)));
+        assert!(run.windows(2).all(|p| p[0].dist(p[1]) <= 20.01));
     }
 
     #[test]

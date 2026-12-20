@@ -114,6 +114,10 @@ msgid "Production Worksheet (HTML)…"
 msgstr "Технологічна карта (HTML)…"
 
 #: src/studio/commands.rs
+msgid "Export Test Area…"
+msgstr "Експортувати пробну ділянку…"
+
+#: src/studio/commands.rs
 msgid "Export All Formats…"
 msgstr "Експортувати усі формати…"
 
@@ -185,7 +189,7 @@ msgstr "Копіювати параметри стібків"
 msgid "Paste Stitch Settings"
 msgstr "Вставити параметри стібків"
 
-#: src/studio/app.rs src/studio/commands.rs
+#: src/studio/app.rs src/studio/commands.rs src/studio/test_region.rs
 msgid "Select All"
 msgstr "Виділити все"
 
@@ -278,6 +282,14 @@ msgid "Add Outline"
 msgstr "Додати обведення"
 
 #: src/studio/commands.rs src/studio/dock.rs
+msgid "Detach Outline"
+msgstr "Від’єднати контур"
+
+#: src/studio/commands.rs
+msgid "Ripple Between Lines"
+msgstr "Хвилі між лініями"
+
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Remove Outline"
 msgstr "Видалити обведення"
 
@@ -345,7 +357,7 @@ msgstr "Злити"
 msgid "Crop"
 msgstr "Кадрувати"
 
-#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "Outline"
 msgstr "Контур"
 
@@ -465,7 +477,7 @@ msgstr "Стібки"
 msgid "Stitch Type"
 msgstr "Тип стібків"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/widgets.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs src/studio/widgets.rs
 msgid "Fill"
 msgstr "Заповнення"
 
@@ -513,7 +525,7 @@ msgstr "Прикріп"
 msgid "Manual Stitches"
 msgstr "Ручні стібки"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/palettes.rs
 msgid "Don't Stitch"
 msgstr "Не вишивати"
 
@@ -4030,7 +4042,7 @@ msgstr "Обліковий запис"
 msgid "Screen name"
 msgstr "Публічне ім’я"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
 msgid "Cancel"
 msgstr "Скасувати"
 
@@ -5226,7 +5238,7 @@ msgid "Show in Folder"
 msgstr "Показати в папці"
 
 #, python-brace-format
-#: src/studio/browse.rs src/studio/personalise.rs
+#: src/studio/browse.rs src/studio/personalise.rs src/studio/test_region.rs
 msgid "{n} stitch"
 msgid_plural "{n} stitches"
 msgstr[0] "Стібків: {n}"
@@ -5242,7 +5254,7 @@ msgstr[1] "Кольорів: {n}"
 msgstr[2] "Кольорів: {n}"
 
 #, python-brace-format
-#: src/studio/browse.rs src/studio/chrome.rs src/studio/dock.rs src/studio/trace_ui.rs
+#: src/studio/browse.rs src/studio/chrome.rs src/studio/dock.rs src/studio/test_region.rs src/studio/trace_ui.rs
 msgid "{n} trim"
 msgid_plural "{n} trims"
 msgstr[0] "Обрізань: {n}"
@@ -5321,7 +5333,7 @@ msgstr "Назва цих обмежень у файлі експорту, на�
 msgid "Check by the limits in a stitch limits file (.json): a shop's, or your own from another computer."
 msgstr "Перевіряти за обмеженнями з файлу обмежень стібків (.json): вашої майстерні або власного файлу з іншого комп’ютера."
 
-#: src/studio/check_limits.rs
+#: src/studio/check_limits.rs src/studio/test_region.rs
 msgid "Export…"
 msgstr "Експортувати…"
 
@@ -5477,16 +5489,11 @@ msgstr "Скопіюйте файл PES на USB-накопичувач."
 msgid "Import the PES file in MyPatterns."
 msgstr "Імпортуйте файл PES у MyPatterns."
 
-#: src/studio/chrome.rs src/studio/flyout.rs
-msgctxt "tool"
-msgid "Rotate"
-msgstr "Обертати"
-
 #: src/studio/chrome.rs
 msgid "Thread Color: several"
 msgstr "Колір нитки: кілька"
 
-#: src/studio/chrome.rs src/studio/teach/drawing.rs
+#: src/studio/chrome.rs src/studio/teach/drawing.rs src/studio/thread_parts.rs
 msgid "Thread Color"
 msgstr "Колір нитки"
 
@@ -5502,6 +5509,11 @@ msgstr "Кілька ниток · клацніть, щоб вибрати од�
 #: src/studio/chrome.rs
 msgid "Select layers to set their thread color"
 msgstr "Виділіть шари, щоб задати колір нитки"
+
+#: src/studio/chrome.rs src/studio/flyout.rs
+msgctxt "tool"
+msgid "Rotate"
+msgstr "Обертати"
 
 #, python-brace-format
 #: src/studio/chrome.rs
@@ -5836,7 +5848,7 @@ msgstr "Віддзеркалити по осі X"
 msgid "Reflect Y"
 msgstr "Віддзеркалити по осі Y"
 
-#: src/studio/distort.rs
+#: src/studio/distort.rs src/studio/dock.rs
 msgid "Random"
 msgstr "Випадково"
 
@@ -6454,7 +6466,7 @@ msgstr "Переглянути проблемку"
 msgid "Show it on the canvas: what's wrong lit up, the rest faded back"
 msgstr "Показати на полотні: підсвітити проблемну ділянку, приглушивши решту дизайну"
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/threads.rs
 msgid "Restore"
 msgstr "Відновити"
 
@@ -6498,6 +6510,10 @@ msgstr "Редагувати трасування"
 #: src/studio/dock.rs
 msgid "The selected objects have different stitch types. Pick one to use it for all of them."
 msgstr "Виділені об’єкти мають різні типи стібків. Виберіть один тип для всіх."
+
+#: src/studio/dock.rs
+msgid "Join both lines into one path using the first thread."
+msgstr "Об’єднати обидві лінії в один шлях ниткою першої лінії."
 
 #, python-brace-format
 #: src/studio/dock.rs
@@ -6845,6 +6861,18 @@ msgid "How close the wandering line comes to itself"
 msgstr "Відстань між сусідніми ділянками звивистої лінії"
 
 #: src/studio/dock.rs
+msgid "Rows"
+msgstr "Ряди"
+
+#: src/studio/dock.rs
+msgid "Includes both edges."
+msgstr "Включно з обома краями."
+
+#: src/studio/dock.rs
+msgid "Running stitch length"
+msgstr "Довжина прямого стібка"
+
+#: src/studio/dock.rs
 msgid "Distance between the rows"
 msgstr "Крок між рядами"
 
@@ -7066,7 +7094,7 @@ msgstr "Параметри шару"
 msgid "The last object in this thread: the thread ends here anyway"
 msgstr "Останній об’єкт цієї нитки: нитка в будь-якому разі закінчується тут"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/share.rs
+#: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "None"
 msgstr "Немає"
 
@@ -7112,6 +7140,18 @@ msgstr "Діагональний стик: кожен штрих літери у
 #: src/studio/dock.rs
 msgid "Where the satin sits on the edge: 0 all outside, 50 centered, 100 all inside. On an open line, 100 is left of the way it was drawn"
 msgstr "Розташування сатину відносно краю: 0 – повністю зовні, 50 – по центру, 100 – повністю всередині. Для незамкненої лінії 100 означає розташування ліворуч від напрямку її побудови"
+
+#: src/studio/dock.rs
+msgid "Forward"
+msgstr "Уперед"
+
+#: src/studio/dock.rs
+msgid "Reverse"
+msgstr "Назад"
+
+#: src/studio/dock.rs
+msgid "Options"
+msgstr "Параметри"
 
 #: src/studio/dock.rs
 msgid "S-stitch"
@@ -7166,12 +7206,28 @@ msgid "Split length"
 msgstr "Довжина поділу"
 
 #: src/studio/dock.rs
-msgid "Randomness"
-msgstr "Випадковість"
+msgid "Vary split"
+msgstr "Зміна поділу"
 
 #: src/studio/dock.rs
 msgid "Vary where long stitches are split"
 msgstr "Змінювати місця розділення довгих стібків"
+
+#: src/studio/dock.rs
+msgid "Straight"
+msgstr "Рівний"
+
+#: src/studio/dock.rs
+msgid "Random variation as a percentage of satin width, up to 2 mm."
+msgstr "Випадкова зміна у відсотках ширини гладді, до 2 мм."
+
+#: src/studio/dock.rs
+msgid "Vary edge A"
+msgstr "Змінювати край A"
+
+#: src/studio/dock.rs
+msgid "Vary edge B"
+msgstr "Змінювати край B"
 
 #: src/studio/dock.rs
 msgctxt "underlay"
@@ -7354,6 +7410,10 @@ msgid "Rows before the needle positions repeat"
 msgstr "Кількість рядів, після якої положення проколів повторюються"
 
 #: src/studio/dock.rs
+msgid "Randomness"
+msgstr "Випадковість"
+
+#: src/studio/dock.rs
 msgid "Vary stitch lengths within each row"
 msgstr "Змінювати довжину стібків у кожному ряду"
 
@@ -7422,7 +7482,7 @@ msgid "Fit spacing to motif"
 msgstr "Підігнати крок під мотив"
 
 #, python-brace-format
-#: src/studio/export_all.rs src/studio/file_dialog.rs
+#: src/studio/export_all.rs src/studio/file_dialog.rs src/studio/test_region.rs
 msgid "Couldn't export {file}: {error}"
 msgstr "Не вдалося експортувати {file}: {error}"
 
@@ -7453,7 +7513,7 @@ msgid "A file dialog is open. Press Esc here to cancel it."
 msgstr "Відкрито діалогове вікно роботи з файлами. Натисніть Esc, щоб закрити його."
 
 #, python-brace-format
-#: src/studio/file_dialog.rs
+#: src/studio/file_dialog.rs src/studio/test_region.rs
 msgid "Exported {file}"
 msgstr "Експортовано {file}"
 
@@ -7900,6 +7960,14 @@ msgstr[2] "Заповнень зі зміненими напрямними: {n}.
 msgid "Couldn't lay the line: {error}"
 msgstr "Не вдалося розмістити лінію: {error}"
 
+#: src/studio/layout.rs
+msgid "Outline detached. Use Scissors to cut it."
+msgstr "Контур від’єднано. Розріжте його ножицями."
+
+#: src/studio/layout.rs
+msgid "Adjust the rows in Stitch."
+msgstr "Налаштуйте ряди на панелі «Стібок»."
+
 #, python-brace-format
 #: src/studio/layout.rs
 msgid "Outlined {n} line into shapes."
@@ -7960,7 +8028,7 @@ msgstr[1] "Додано обведень: {n}. Обведення виконую
 msgstr[2] "Додано обведень: {n}. Обведення виконуються строчкою вздовж краю. Тип стібків, нитку та ширину можна налаштувати в другому рядку контекстної панелі."
 
 #, python-brace-format
-#: src/studio/layout.rs src/studio/taskbar.rs
+#: src/studio/layout.rs src/studio/taskbar.rs src/studio/thread_parts.rs
 msgid "Couldn't add an outline: {error}"
 msgstr "Не вдалося додати обведення: {error}"
 
@@ -9302,7 +9370,7 @@ msgstr[0] "Імен: {n}"
 msgstr[1] "Імен: {n}"
 msgstr[2] "Імен: {n}"
 
-#: src/studio/personalise.rs
+#: src/studio/personalise.rs src/studio/test_region.rs
 msgid "Format"
 msgstr "Формат"
 
@@ -11866,7 +11934,7 @@ msgid "Outline thread"
 msgstr "Нитка обведення"
 
 #, python-brace-format
-#: src/studio/taskbar.rs
+#: src/studio/taskbar.rs src/studio/thread_parts.rs
 msgid "Outline thread: {name}"
 msgstr "Нитка обведення: {name}"
 
@@ -12367,6 +12435,26 @@ msgstr "Шаблон збережено в {file}"
 #: src/studio/template_ui.rs
 msgid "Couldn't save the template: {error}"
 msgstr "Не вдалося зберегти шаблон: {error}"
+
+#: src/studio/test_region.rs
+msgid "Export Test Area"
+msgstr "Експортувати пробну ділянку"
+
+#: src/studio/test_region.rs
+msgid "Drag a rectangle to test part of the design. The original stays unchanged."
+msgstr "Виділіть прямокутник, щоб перевірити частину дизайну. Оригінал не зміниться."
+
+#: src/studio/test_region.rs
+msgid "Select an area with stitches."
+msgstr "Виберіть ділянку зі стібками."
+
+#: src/studio/test_region.rs
+msgid "Choose a smaller area to fit the hoop."
+msgstr "Виберіть меншу ділянку, яка вміститься в п’яльця."
+
+#: src/studio/test_region.rs
+msgid "Centered in the hoop. Cutting across rows can add trims."
+msgstr "По центру п’ялець. Перетин рядів може додати обрізки нитки."
 
 #: src/studio/theme.rs
 msgctxt "panel"
@@ -13217,6 +13305,10 @@ msgid "Couldn't look for updates"
 msgstr "Не вдалося перевірити наявність оновлень"
 
 #: src/studio/widgets.rs
+msgid "Ripple"
+msgstr "Хвилі"
+
+#: src/studio/widgets.rs
 msgid "Tatami fill: rows of stitches that cover an area. Best for shapes wider than ~{width}. (F)"
 msgstr "Заповнення татамі: ряди стібків, що заповнюють площу фігури. Найкраще підходить для фігур завширшки понад ~{width}. (F)"
 
@@ -13239,6 +13331,10 @@ msgstr "Строчка: тонка лінія для деталей і тонк�
 #: src/studio/widgets.rs
 msgid "Don't stitch this object. (X)"
 msgstr "Не вишивати цей об’єкт. (X)"
+
+#: src/studio/widgets.rs
+msgid "Rows between two open lines."
+msgstr "Ряди між двома незамкненими лініями."
 
 #: src/studio/widgets.rs
 msgid "Contour fill: rows that follow the outline inward, like ripples, or a spiral out from the center. Good for organic shapes. (C)"

@@ -108,6 +108,10 @@ msgid "Production Worksheet (HTML)…"
 msgstr "Scheda di produzione (HTML)…"
 
 #: src/studio/commands.rs
+msgid "Export Test Area…"
+msgstr "Esporta area di prova…"
+
+#: src/studio/commands.rs
 msgid "Export All Formats…"
 msgstr "Esporta tutti i formati…"
 
@@ -179,7 +183,7 @@ msgstr "Copia impostazioni punto"
 msgid "Paste Stitch Settings"
 msgstr "Incolla impostazioni punto"
 
-#: src/studio/app.rs src/studio/commands.rs
+#: src/studio/app.rs src/studio/commands.rs src/studio/test_region.rs
 msgid "Select All"
 msgstr "Seleziona tutto"
 
@@ -272,6 +276,14 @@ msgid "Add Outline"
 msgstr "Aggiungi contorno"
 
 #: src/studio/commands.rs src/studio/dock.rs
+msgid "Detach Outline"
+msgstr "Separa contorno"
+
+#: src/studio/commands.rs
+msgid "Ripple Between Lines"
+msgstr "Onde tra linee"
+
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Remove Outline"
 msgstr "Rimuovi contorno"
 
@@ -339,7 +351,7 @@ msgstr "Fondi"
 msgid "Crop"
 msgstr "Ritaglia"
 
-#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "Outline"
 msgstr "Contorno"
 
@@ -459,7 +471,7 @@ msgstr "Punto"
 msgid "Stitch Type"
 msgstr "Tipo di punto"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/widgets.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs src/studio/widgets.rs
 msgid "Fill"
 msgstr "Riempimento"
 
@@ -507,7 +519,7 @@ msgstr "Couching"
 msgid "Manual Stitches"
 msgstr "Punti manuali"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/palettes.rs
 msgid "Don't Stitch"
 msgstr "Non ricamare"
 
@@ -3870,7 +3882,7 @@ msgstr "Account"
 msgid "Screen name"
 msgstr "Nome visualizzato"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
 msgid "Cancel"
 msgstr "Annulla"
 
@@ -4967,7 +4979,7 @@ msgstr "Mostra in Esplora risorse"
 msgid "Show in Folder"
 msgstr "Mostra nella cartella"
 
-#: src/studio/browse.rs src/studio/personalise.rs
+#: src/studio/browse.rs src/studio/personalise.rs src/studio/test_region.rs
 msgid "{n} stitch"
 msgid_plural "{n} stitches"
 msgstr[0] "{n} punto"
@@ -4979,7 +4991,7 @@ msgid_plural "{n} colors"
 msgstr[0] "{n} colore"
 msgstr[1] "{n} colori"
 
-#: src/studio/browse.rs src/studio/chrome.rs src/studio/dock.rs src/studio/trace_ui.rs
+#: src/studio/browse.rs src/studio/chrome.rs src/studio/dock.rs src/studio/test_region.rs src/studio/trace_ui.rs
 msgid "{n} trim"
 msgid_plural "{n} trims"
 msgstr[0] "{n} taglio"
@@ -5053,7 +5065,7 @@ msgstr "Come si chiamano questi limiti nel file in cui vengono esportati: il nom
 msgid "Check by the limits in a stitch limits file (.json): a shop's, or your own from another computer."
 msgstr "Controlla secondo i limiti di un file di limiti dei punti (.json): quelli di un laboratorio, o i tuoi da un altro computer."
 
-#: src/studio/check_limits.rs
+#: src/studio/check_limits.rs src/studio/test_region.rs
 msgid "Export…"
 msgstr "Esporta…"
 
@@ -5205,16 +5217,11 @@ msgstr "Copia il file PES su una chiavetta USB."
 msgid "Import the PES file in MyPatterns."
 msgstr "Importa il file PES in MyPatterns."
 
-#: src/studio/chrome.rs src/studio/flyout.rs
-msgctxt "tool"
-msgid "Rotate"
-msgstr "Ruota"
-
 #: src/studio/chrome.rs
 msgid "Thread Color: several"
 msgstr "Colore filo: più colori"
 
-#: src/studio/chrome.rs src/studio/teach/drawing.rs
+#: src/studio/chrome.rs src/studio/teach/drawing.rs src/studio/thread_parts.rs
 msgid "Thread Color"
 msgstr "Colore filo"
 
@@ -5229,6 +5236,11 @@ msgstr "Più fili · fai clic per sceglierne uno per tutti i livelli selezionati
 #: src/studio/chrome.rs
 msgid "Select layers to set their thread color"
 msgstr "Seleziona i livelli per impostare il colore del filo"
+
+#: src/studio/chrome.rs src/studio/flyout.rs
+msgctxt "tool"
+msgid "Rotate"
+msgstr "Ruota"
 
 #: src/studio/chrome.rs
 msgid "{agent} (Cmd+K) · working"
@@ -5551,7 +5563,7 @@ msgstr "Rifletti X"
 msgid "Reflect Y"
 msgstr "Rifletti Y"
 
-#: src/studio/distort.rs
+#: src/studio/distort.rs src/studio/dock.rs
 msgid "Random"
 msgstr "Casuale"
 
@@ -6137,7 +6149,7 @@ msgstr "Mostra problema"
 msgid "Show it on the canvas: what's wrong lit up, the rest faded back"
 msgstr "Mostralo sull'area di lavoro: il difetto evidenziato, il resto attenuato"
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/threads.rs
 msgid "Restore"
 msgstr "Ripristina"
 
@@ -6176,6 +6188,10 @@ msgstr "Modifica tracciato"
 #: src/studio/dock.rs
 msgid "The selected objects have different stitch types. Pick one to use it for all of them."
 msgstr "Gli oggetti selezionati hanno tipi di punto diversi. Scegline uno per usarlo su tutti."
+
+#: src/studio/dock.rs
+msgid "Join both lines into one path using the first thread."
+msgstr "Unisci le due linee in un tracciato con il primo filo."
 
 #: src/studio/dock.rs
 msgid "{n} of the {count} selected can have this stitch type."
@@ -6520,6 +6536,18 @@ msgid "How close the wandering line comes to itself"
 msgstr "Quanto la linea sinuosa si avvicina a sé stessa"
 
 #: src/studio/dock.rs
+msgid "Rows"
+msgstr "Righe"
+
+#: src/studio/dock.rs
+msgid "Includes both edges."
+msgstr "Include entrambi i bordi."
+
+#: src/studio/dock.rs
+msgid "Running stitch length"
+msgstr "Lunghezza del punto filza"
+
+#: src/studio/dock.rs
 msgid "Distance between the rows"
 msgstr "Distanza tra le file"
 
@@ -6735,7 +6763,7 @@ msgstr "Opzioni livello"
 msgid "The last object in this thread: the thread ends here anyway"
 msgstr "L’ultimo oggetto di questo filo: il filo finisce qui comunque"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/share.rs
+#: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "None"
 msgstr "Nessuno"
 
@@ -6781,6 +6809,18 @@ msgstr "Angolati: ogni tratto di una lettera è una colonna a sé, e dove due si
 #: src/studio/dock.rs
 msgid "Where the satin sits on the edge: 0 all outside, 50 centered, 100 all inside. On an open line, 100 is left of the way it was drawn"
 msgstr "Dove sta il raso rispetto al bordo: 0 tutto fuori, 50 centrato, 100 tutto dentro. Su una linea aperta, 100 è a sinistra del verso in cui è stata disegnata"
+
+#: src/studio/dock.rs
+msgid "Forward"
+msgstr "Avanti"
+
+#: src/studio/dock.rs
+msgid "Reverse"
+msgstr "Indietro"
+
+#: src/studio/dock.rs
+msgid "Options"
+msgstr "Opzioni"
 
 #: src/studio/dock.rs
 msgid "S-stitch"
@@ -6835,12 +6875,28 @@ msgid "Split length"
 msgstr "Lunghezza divisione"
 
 #: src/studio/dock.rs
-msgid "Randomness"
-msgstr "Variabilità"
+msgid "Vary split"
+msgstr "Varia divisione"
 
 #: src/studio/dock.rs
 msgid "Vary where long stitches are split"
 msgstr "Varia dove si dividono i punti lunghi"
+
+#: src/studio/dock.rs
+msgid "Straight"
+msgstr "Dritto"
+
+#: src/studio/dock.rs
+msgid "Random variation as a percentage of satin width, up to 2 mm."
+msgstr "Variazione casuale in percentuale della larghezza del raso, fino a 2 mm."
+
+#: src/studio/dock.rs
+msgid "Vary edge A"
+msgstr "Varia bordo A"
+
+#: src/studio/dock.rs
+msgid "Vary edge B"
+msgstr "Varia bordo B"
 
 #: src/studio/dock.rs
 msgctxt "underlay"
@@ -7023,6 +7079,10 @@ msgid "Rows before the needle positions repeat"
 msgstr "Righe prima che si ripetano i punti di penetrazione"
 
 #: src/studio/dock.rs
+msgid "Randomness"
+msgstr "Variabilità"
+
+#: src/studio/dock.rs
 msgid "Vary stitch lengths within each row"
 msgstr "Varia la lunghezza dei punti in ogni riga"
 
@@ -7090,7 +7150,7 @@ msgstr "Quanto distano le file di copie"
 msgid "Fit spacing to motif"
 msgstr "Adatta la spaziatura al motivo"
 
-#: src/studio/export_all.rs src/studio/file_dialog.rs
+#: src/studio/export_all.rs src/studio/file_dialog.rs src/studio/test_region.rs
 msgid "Couldn't export {file}: {error}"
 msgstr "Impossibile esportare {file}: {error}"
 
@@ -7116,7 +7176,7 @@ msgstr "Formati esclusi ({formats}). Consulta README.txt per i limiti dei format
 msgid "A file dialog is open. Press Esc here to cancel it."
 msgstr "È aperta una finestra di dialogo dei file. Premi Esc qui per annullarla."
 
-#: src/studio/file_dialog.rs
+#: src/studio/file_dialog.rs src/studio/test_region.rs
 msgid "Exported {file}"
 msgstr "Esportato {file}"
 
@@ -7525,6 +7585,14 @@ msgid "Couldn't lay the line: {error}"
 msgstr "Impossibile stendere la linea: {error}"
 
 #: src/studio/layout.rs
+msgid "Outline detached. Use Scissors to cut it."
+msgstr "Contorno separato. Usa le forbici per tagliarlo."
+
+#: src/studio/layout.rs
+msgid "Adjust the rows in Stitch."
+msgstr "Regola le righe in Punto."
+
+#: src/studio/layout.rs
 msgid "Outlined {n} line into shapes."
 msgid_plural "Outlined {n} lines into shapes."
 msgstr[0] "{n} linea trasformata in forme."
@@ -7572,7 +7640,7 @@ msgid_plural "Added {n} outlines: a running stitch round the edge. Its stitch, t
 msgstr[0] "{n} contorno aggiunto: un punto filza lungo il bordo. Punto, filo e larghezza sono nella seconda riga della barra attività."
 msgstr[1] "{n} contorni aggiunti: un punto filza lungo il bordo. Punto, filo e larghezza sono nella seconda riga della barra attività."
 
-#: src/studio/layout.rs src/studio/taskbar.rs
+#: src/studio/layout.rs src/studio/taskbar.rs src/studio/thread_parts.rs
 msgid "Couldn't add an outline: {error}"
 msgstr "Impossibile aggiungere un contorno: {error}"
 
@@ -8825,7 +8893,7 @@ msgid_plural "{n} names"
 msgstr[0] "{n} nome"
 msgstr[1] "{n} nomi"
 
-#: src/studio/personalise.rs
+#: src/studio/personalise.rs src/studio/test_region.rs
 msgid "Format"
 msgstr "Formato"
 
@@ -11268,7 +11336,7 @@ msgstr "Unisci in un'unica forma (Elaborazione tracciati)"
 msgid "Outline thread"
 msgstr "Filo contorno"
 
-#: src/studio/taskbar.rs
+#: src/studio/taskbar.rs src/studio/thread_parts.rs
 msgid "Outline thread: {name}"
 msgstr "Filo contorno: {name}"
 
@@ -11758,6 +11826,26 @@ msgstr "Sagoma salvata in {file}"
 #: src/studio/template_ui.rs
 msgid "Couldn't save the template: {error}"
 msgstr "Impossibile salvare la sagoma: {error}"
+
+#: src/studio/test_region.rs
+msgid "Export Test Area"
+msgstr "Esporta area di prova"
+
+#: src/studio/test_region.rs
+msgid "Drag a rectangle to test part of the design. The original stays unchanged."
+msgstr "Traccia un rettangolo per provare parte del disegno. L’originale non cambia."
+
+#: src/studio/test_region.rs
+msgid "Select an area with stitches."
+msgstr "Seleziona un’area con punti."
+
+#: src/studio/test_region.rs
+msgid "Choose a smaller area to fit the hoop."
+msgstr "Scegli un’area più piccola che entri nel telaio."
+
+#: src/studio/test_region.rs
+msgid "Centered in the hoop. Cutting across rows can add trims."
+msgstr "Centrata nel telaio. Tagliare le righe può aggiungere tagli del filo."
 
 #: src/studio/theme.rs
 msgctxt "panel"
@@ -12541,6 +12629,10 @@ msgid "Couldn't look for updates"
 msgstr "Impossibile cercare aggiornamenti"
 
 #: src/studio/widgets.rs
+msgid "Ripple"
+msgstr "Onde"
+
+#: src/studio/widgets.rs
 msgid "Tatami fill: rows of stitches that cover an area. Best for shapes wider than ~{width}. (F)"
 msgstr "Riempimento tatami: file di punti che coprono un'area. Ideale per forme più larghe di ~{width}. (F)"
 
@@ -12563,6 +12655,10 @@ msgstr "Punto filza: una linea sottile per dettagli e contorni fini. (R)"
 #: src/studio/widgets.rs
 msgid "Don't stitch this object. (X)"
 msgstr "Non ricamare questo oggetto. (X)"
+
+#: src/studio/widgets.rs
+msgid "Rows between two open lines."
+msgstr "Righe tra due linee aperte."
 
 #: src/studio/widgets.rs
 msgid "Contour fill: rows that follow the outline inward, like ripples, or a spiral out from the center. Good for organic shapes. (C)"

@@ -6,7 +6,6 @@
 //! shown again from the Window menu. The layout is remembered.
 
 use crate::app::{Mixed, RenameOf, Setting, Studio, Tool};
-use zigzag::editor::objects::offered_as;
 use zigzag::stitch::motif::WarningAt;
 pub(crate) use zigzag::editor::sequence::{BlockPin, SeqRun};
 use crate::commands::Flag;
@@ -390,6 +389,10 @@ pub struct DockUi {
     /// The issue pointed at in the Issues list this frame, to ring on the
     /// canvas.
     pub issue_hovered: Option<zigzag::checks::Issue>,
+    /// While a variation slider is in use, show its side of the satin.
+    pub(crate) satin_edge: Option<Setting>,
+    /// Last amounts before choosing Straight, by document and shape.
+    pub(crate) satin_amounts: std::collections::HashMap<(u32, usize), [Option<f64>; 2]>,
     /// The issue last clicked there, shown until something changes.
     pub issue_shown: Option<crate::issue_spot::Shown>,
     /// The places of the issue last pointed at or clicked, for the plan
@@ -5792,7 +5795,7 @@ impl Studio {
     fn kind_bar(&self, ui: &mut egui::Ui, of: &[usize], more: egui::Id) -> Option<Kind> {
         const FEW: usize = 4;
         let shapes = || of.iter().filter_map(|&i| self.ed.doc.shapes.get(i));
-        let kind = |s: &zigzag::svg::Shape| offered_as(s.params.stitch_style());
+        let kind = zigzag::editor::objects::shown_kind;
         let first = shapes().next().map(kind)?;
         let current = shapes().all(|s| kind(s) == first).then_some(first);
         let filled = shapes().any(|s| matches!(s.geometry, Geometry::Fill { .. }));
@@ -5924,7 +5927,7 @@ impl Studio {
         ui.spacing_mut().item_spacing.y = 0.0;
         // Stitch types, each with its icon; a square beside the current one.
         menu_heading(ui, tr("Stitch Type"));
-        let current = offered_as(self.ed.doc.shapes[i].params.stitch_style());
+        let current = zigzag::editor::objects::shown_kind(&self.ed.doc.shapes[i]);
         for k in allowed_kinds(&self.ed.doc.shapes[i]) {
             if menu_row(ui, RowIcon::Kind(k), kind_label(k), "", current == k, true).clicked() {
                 self.set_kind_selected(k);
@@ -5996,6 +5999,9 @@ impl Studio {
                     RowIcon::None,
                 );
             }
+        }
+        if self.ed.doc.shapes[i].outline || self.outline_index(i).is_some() {
+            self.action_row(ui, A::DetachOutline, tr("Detach Outline"), RowIcon::None);
         }
         // A filled shape with no outline yet: offer one.
         if self.can_outline(i) {
@@ -6278,8 +6284,13 @@ impl Studio {
             self.ed.names.get(i).cloned().unwrap_or_default()
         };
         // (A shape selected with its own outline is the shape.)
-        let what = match self.subjects()[..] {
-            [only] if count > 1 => self.ed.names.get(only).cloned().unwrap_or_default(),
+        let subjects = self.subjects();
+        let what = match self.outline_only(&subjects) {
+            Some(o) => {
+                sel = vec![o];
+                self.ed.names.get(o).cloned().unwrap_or_default()
+            }
+            None if count > 1 && subjects.len() == 1 => self.ed.names.get(subjects[0]).cloned().unwrap_or_default(),
             _ => what,
         };
         let stitches: usize = sel
@@ -6296,8 +6307,7 @@ impl Studio {
     fn stitch_body(&mut self, ui: &mut egui::Ui) {
         ui.spacing_mut().item_spacing.y = theme::space::S;
         let p = pal_ui(ui);
-        // (A shape selected with its own outline is the shape.)
-        let subjects = self.subjects();
+        let subjects = self.stitch_subjects();
         let Some(&i) = subjects.first() else {
             let collapse = self.dock.stitch_types_collapse;
             stitch_type_guide(ui, collapse, &mut self.dock.stitch_order);
@@ -6335,13 +6345,14 @@ impl Studio {
             subjects.iter().all(|&j| self.ed.doc.shapes[j].params.step == first).then_some(first)
         };
         let count = subjects.len();
-        let current = offered_as(self.ed.doc.shapes[i].params.stitch_style());
+        let shown_kind = |j: usize| zigzag::editor::objects::shown_kind(&self.ed.doc.shapes[j]);
+        let current = shown_kind(i);
         // (All selected sewn the same way: then clicking it again turns them
         // off. Mixed, none is the one in use, and any of them makes all
         // those that can be sewn so this type.)
         let all_current = subjects
             .iter()
-            .all(|&j| offered_as(self.ed.doc.shapes[j].params.stitch_style()) == current);
+            .all(|&j| shown_kind(j) == current);
         // The stitch type: the main decision for every object. For multi-
         // selection, count how many selected objects can take each kind.
         let n_fills = subjects
@@ -6354,9 +6365,14 @@ impl Studio {
             let s = &self.ed.doc.shapes[j];
             s.photo.is_some() && s.params.kind == Some(Kind::Photo)
         });
+        // A pair of open lines can become a ripple. Put it in the
+        // otherwise unavailable Contour slot, both before and after joining.
+        let rail_ripple = all_current && current == Kind::Ripple;
+        let make_ripple = !rail_ripple && self.ed.doc.can_make_ripple(&subjects);
         let takes = |k: Kind| match k {
             Kind::Satin | Kind::Run | Kind::Blanket | Kind::Couching | Kind::Manual | Kind::Skip => count,
             Kind::Photo => n_photos,
+            Kind::Ripple if make_ripple || rail_ripple => count,
             _ => n_fills,
         };
         let filled = matches!(self.ed.doc.shapes[i].geometry, Geometry::Fill { .. });
@@ -6380,6 +6396,7 @@ impl Studio {
                 crate::widgets::in_order(&crate::widgets::ALL_KINDS, &self.dock.stitch_order)
                     .into_iter()
                     .filter(|&k| k != Kind::Skip)
+                    .map(|k| if k == Kind::Contour && (make_ripple || rail_ripple) { Kind::Ripple } else { k })
                     .chain((n_photos > 0).then_some(Kind::Photo))
                     .collect();
             // (In the Compact layout, the first two rows of them until More's
@@ -6412,7 +6429,9 @@ impl Studio {
                         } else {
                             let on = all_current && k == current;
                             let r = kind_tile(ui, k, on, true, tile_w, 52.0);
-                            let r = if on {
+                            let r = if k == Kind::Ripple && make_ripple && count == 2 {
+                                r.on_hover_text(tr("Join both lines into one path using the first thread."))
+                            } else if on {
                                 r.on_hover_text(format!(
                                     "{}\n{}",
                                     kind_help(k, filled),
@@ -6495,7 +6514,11 @@ impl Studio {
             }
         }
         if let Some(k) = kind_clicked {
-            self.set_kind_selected(k);
+            if k == Kind::Ripple && make_ripple {
+                self.ripple_selected();
+            } else {
+                self.set_kind_selected(k);
+            }
             return;
         }
         // Mixed, they've no settings in common: a fill's spacing is between
@@ -6598,6 +6621,13 @@ impl Studio {
         });
         let drawing = directs && self.ws.active_satin_guide_tool(&self.ed, i) == Some(false);
         let mut direction = None;
+        let mut edges = SatinEdgeControls::default();
+        if current == Kind::Satin && (mixed.has(Setting::EdgeA) || mixed.has(Setting::EdgeB)) {
+            let first = self.ed.doc.shapes[i].params.satin_edges() != [0.; 2];
+            edges.mixed = subjects[1..].iter().any(|&j| {
+                (self.ed.doc.shapes[j].params.satin_edges() != [0.; 2]) != first
+            });
+        }
         let pr = &mut self.ed.doc.shapes[i].params;
         let warnings = if matches!(current, Kind::Fill | Kind::Motif) && !mixed.has(Setting::Motif) {
             design::shape_motif(pr).map(|m| {
@@ -6610,6 +6640,18 @@ impl Studio {
         let details_id = ui.make_persistent_id(("fill-style-details", &of));
         let underlay_id = ui.make_persistent_id(("underlay-details", &of));
         let satin_id = ui.make_persistent_id(("satin-details", &of));
+        if self.capture.is_some() && let Ok(show) = std::env::var("ZIGZAG_CAPTURE_SHOW")
+        {
+            edges.show_styles = show == "stitch-styles";
+            if matches!(show.as_str(), "stitch-details" | "satin-edges" | "satin-edge-a" | "satin-edge-b") {
+                ui.data_mut(|d| d.insert_temp(satin_id.with("stitch"), true));
+            }
+            edges.preview = match show.as_str() {
+                "satin-edge-a" => Some(Setting::EdgeA),
+                "satin-edge-b" => Some(Setting::EdgeB),
+                _ => None,
+            };
+        }
         let mut rows = |fm: &mut Form| match current {
             Kind::Fill => {
                 if fm.basic() {
@@ -6853,37 +6895,32 @@ impl Studio {
                         let many = mixed.has(Setting::Brush);
                         let nib = pr.satin_brush.unwrap_or_default();
                         let label = if many { theme::MIXED } else { brush_name(nib) };
-                        egui::ComboBox::from_id_salt("satin-brush")
-                            .selected_text(theme::value_text(ui, label))
-                            .width(ui.available_width().min(ui.spacing().combo_width))
-                            .truncate()
-                            .show_value(ui, |ui| {
-                                ui.spacing_mut().item_spacing.y = 0.;
-                                for brush in SatinBrush::ALL {
-                                    let icon = crate::flyout::RowIcon::Brush(brush);
-                                    if crate::flyout::menu_row(
-                                        ui,
-                                        icon,
-                                        brush_name(brush),
-                                        "",
-                                        !many && nib == brush,
-                                        true,
-                                    )
-                                    .clicked()
-                                    {
-                                        // (Another brush is held its own
-                                        // way to begin with.)
-                                        if many || nib != brush {
-                                            pr.satin_brush_turn = None;
-                                        }
-                                        pr.satin_brush = Some(brush);
-                                        mixed.set(Setting::Brush, true);
-                                        ui.close();
+                        let menu = egui::ComboBox::from_id_salt("satin-brush").selected_text(label);
+                        stitch_menu(ui, lid, menu, label, |ui| {
+                            ui.spacing_mut().item_spacing.y = 0.;
+                            for brush in SatinBrush::ALL {
+                                let icon = crate::flyout::RowIcon::Brush(brush);
+                                if crate::flyout::menu_row(
+                                    ui,
+                                    icon,
+                                    brush_name(brush),
+                                    "",
+                                    !many && nib == brush,
+                                    true,
+                                )
+                                .clicked()
+                                {
+                                    // (Another brush is held its own
+                                    // way to begin with.)
+                                    if many || nib != brush {
+                                        pr.satin_brush_turn = None;
                                     }
+                                    pr.satin_brush = Some(brush);
+                                    mixed.set(Setting::Brush, true);
+                                    ui.close();
                                 }
-                            })
-                            .response
-                            .labelled_by(lid);
+                            }
+                        });
                     });
                     // A flat or an oval brush has an edge to hold: a
                     // calligraphy pen's angle.
@@ -6909,7 +6946,7 @@ impl Studio {
                         }
                     }
                 }
-                satin_stitch_rows(fm, pr, &mixed, satin_id.with("stitch"));
+                satin_stitch_rows(fm, pr, &mixed, satin_id.with("stitch"), &mut edges);
                 if fm.advanced(pr.colors.is_some() || mixed.has(Setting::Colors)) {
                     fm.row(tr("Threads"), |ui, _| {
                     // Multicolor satin: the threads across the column (up
@@ -6939,8 +6976,7 @@ impl Studio {
                         changed |= ui.color_edit_button_srgb(c).changed();
                     }
                     if colors.len() < 4
-                        && ui
-                            .add(egui::Button::new("+").small())
+                        && thread_button(ui, Icon::Plus, "+")
                             .on_hover_text(tr("Add a thread: the column is split across its width, one strip per thread"))
                             .clicked()
                     {
@@ -6952,8 +6988,7 @@ impl Studio {
                         changed = true;
                     }
                     if (many || !colors.is_empty())
-                        && ui
-                            .add(egui::Button::new("−").small())
+                        && thread_button(ui, Icon::Minus, "−")
                             .on_hover_text(tr("Remove the last thread"))
                             .clicked()
                     {
@@ -7325,6 +7360,21 @@ impl Studio {
                     );
                 }
             }
+            Kind::Ripple if rail_ripple => {
+                if fm.basic() {
+                    set_row(fm, &mixed, Setting::RippleRows, tr("Rows"), &mut pr.ripple_lines,
+                        8., 2.0..=100., "", 1., tr("Includes both edges."));
+                    fm.row(tr("Direction"), |ui, _| {
+                        let mut reverse = pr.ripple_reverse.unwrap_or(false);
+                        if mixed_choice(&mixed, Setting::RippleReverse, |many|
+                            ripple_direction(ui, &mut reverse, many)) {
+                            pr.ripple_reverse = Some(reverse);
+                        }
+                    });
+                    set_row(fm, &mixed, Setting::Len, tr("Length"), &mut pr.len,
+                        f.run_len, 1.0..=5., " mm", 0.1, tr("Running stitch length"));
+                }
+            }
             Kind::Ripple => {
                 if fm.basic() {
                     coverage_row(fm, true, false, &mut coverage);
@@ -7496,12 +7546,18 @@ impl Studio {
         if how == (Advanced::Folded { open: true }) && left_out > 0 {
             theme::advanced_form(ui, "stitch-form", &mut rows);
         }
+        if count == 1 {
+            self.dock_ui.satin_edge = edges.preview;
+        }
         if let Some(open) = coverage {
             self.set_coverage(&subjects, open);
             return;
         }
         if let Some(at) = pick_thread {
-            self.open_picker(at, None);
+            let owner = self.thread_pair().and_then(|(fill, edge)| {
+                (edge == Some(i)).then_some(self.ed.doc.shapes[fill].uid)
+            });
+            self.open_picker(at, owner);
         }
         if let Some(was) = was
             && (self.ed.doc.shapes[i].params != was || mixed.was_set().is_some())
@@ -7515,6 +7571,24 @@ impl Studio {
                     mixed.was_set(),
                     mixed.tile_axis(),
                 );
+            }
+        }
+        if let Some(random) = edges.chosen {
+            // Change the mode as one edit, keeping each object's own amounts.
+            for &j in &subjects {
+                let shape = &mut self.ed.doc.shapes[j];
+                let key = (self.session.rec, shape.uid);
+                let p = &mut shape.params;
+                if random == (p.satin_edges() != [0.; 2]) {
+                    continue;
+                }
+                if random {
+                    [p.edge_a, p.edge_b] = self.dock_ui.satin_amounts.get(&key)
+                        .copied().unwrap_or([Some(15.); 2]);
+                } else {
+                    self.dock_ui.satin_amounts.insert(key, [p.edge_a, p.edge_b]);
+                    [p.edge_a, p.edge_b] = [mixed.unset(0.); 2];
+                }
             }
         }
         if let Some(texture) = preset {
@@ -7881,14 +7955,12 @@ impl Studio {
                 self.machine_rows(fm);
                 // (`FABRICS`' names and notes are the library's: translated here.)
                 fm.row(tr("Fabric"), |ui, lid| {
-                    egui::ComboBox::from_id_salt("fabric")
+                    theme::document_menu(ui, "fabric")
                         .selected_text(theme::value_text(ui, if theme::snug(ui) {
                             before_note(tr(fabric.name))
                         } else {
                             tr(fabric.name)
                         }))
-                        .width(ui.available_width().min(170.0))
-                        .truncate()
                         .show_value(ui, |ui| {
                             for f in FABRICS {
                                 ui.selectable_value(
@@ -7911,14 +7983,12 @@ impl Studio {
                     .flatten();
                 let custom = self.hoop_custom || listed_label.is_none();
                 fm.row(tr("Hoop"), |ui, lid| {
-                    egui::ComboBox::from_id_salt("hoop")
+                    theme::document_menu(ui, "hoop")
                         .selected_text(theme::value_text(ui, match listed_label.as_deref() {
                             Some(name) if theme::snug(ui) => before_note(name),
                             Some(name) => name,
                             None => trc("hoop", "Custom"),
                         }))
-                        .width(ui.available_width().min(170.0))
-                        .truncate()
                         .height(400.0)
                         .show_value(ui, |ui| {
                             let hoops = self.hoop_menu();
@@ -8802,6 +8872,33 @@ mod tests {
     }
 
     #[test]
+    fn satin_thread_buttons_align_and_add_or_remove_a_color() {
+        for compact in [false, true] {
+            let mut h = compact_harness(PanelId::Stitch, wide_satin_stroke());
+            h.state_mut().dock.heights[PanelId::Stitch.index()] = Some(700.);
+            h.state_mut().prefs.compact = compact;
+            h.state_mut().prefs.set_fold("more-stitch", true);
+            h.state_mut().set_selection(&[0]);
+            h.run_steps(10);
+            let button = |h: &Harness<'_, Studio>, mark: &str| {
+                let y = h.get_by_role_and_label(egui::accesskit::Role::Label, "Threads").rect().center().y;
+                h.query_all_by_label(mark)
+                    .find(|n| n.rect().y_range().contains(y))
+                    .unwrap_or_else(|| panic!("missing {mark} at {y} in compact={compact}"))
+                    .rect()
+            };
+            let add = button(&h, "+");
+            press_at(&mut h, add.center());
+            let colors = &h.state().ed.doc.shapes[0].params.colors;
+            assert_eq!(colors.as_ref().map(Vec::len), Some(2), "compact={compact} add={add:?}");
+            let remove = button(&h, "−");
+            assert_eq!(button(&h, "+").y_range(), remove.y_range());
+            press_at(&mut h, remove.center());
+            assert!(h.state().ed.doc.shapes[0].params.colors.is_none(), "compact={compact} remove={remove:?}");
+        }
+    }
+
+    #[test]
     fn pattern_fill_starters_are_pickable_and_edit_as_copies() {
         let mut h = compact_harness(PanelId::Stitch, three_squares());
         h.state_mut().set_selection(&[0]);
@@ -9558,7 +9655,7 @@ mod tests {
 
     fn satin_arrow(h: &Harness<'_, Studio>, label: &str) -> Rect {
         use egui_kittest::kittest::NodeT;
-        // The Stitch panel itself can also be a button.
+        let label = if label == "Stitch" { "Options" } else { label };
         h.query_all_by_role_and_label(egui::accesskit::Role::Button, label)
             .find(|n| n.accesskit_node().supports_expand_collapse())
             .unwrap_or_else(|| panic!("no {label} disclosure"))
@@ -9592,18 +9689,25 @@ mod tests {
             h.state_mut().set_selection(&[0]);
             h.run_steps(10);
 
-            let right = satin_arrow(&h, "Underlay").right();
+            let underlay = satin_arrow(&h, "Underlay");
             for (name, last_tab, first, last) in [
                 ("Shape", "Border", "Corners", "Corners"),
-                ("Stitch", "Zig-zag", "Short stitches", "Randomness"),
+                ("Stitch", "", "Short stitches", "Edge"),
                 ("Underlay", "", "Inset", "Zigzag gap"),
             ] {
                 let arrow = satin_arrow(&h, name);
+                assert!(!h.output().shapes.iter().any(|s| matches!(&s.shape,
+                    egui::Shape::Rect(r) if r.rect == arrow && r.stroke.width > 0.0
+                )), "unexpected border on {name} in compact={compact}");
+                assert!(arrow.width() > arrow.height(), "room for {name}'s ellipsis and chevron");
+                assert_eq!(arrow.x_range(), underlay.x_range(), "{name} compact={compact}");
+                if name == "Stitch" {
+                    assert!(h.query_by_label("Zig-zag").is_none());
+                }
                 let control = h.query_by_role_and_label(Role::Tab, last_tab)
                     .or_else(|| h.query_by_role_and_label(Role::ComboBox, name))
                     .unwrap_or_else(|| panic!("no {name} selector in compact={compact}"))
                     .rect();
-                assert!((arrow.right() - right).abs() < 1.0, "{name} {arrow:?} vs {right}");
                 assert!(control.right() < arrow.left() && control.y_range().contains(arrow.center().y),
                     "{name} compact={compact}: {control:?} {arrow:?}");
                 toggle_satin_details(&mut h, name);
@@ -9627,6 +9731,174 @@ mod tests {
     }
 
     #[test]
+    fn satin_edge_mode_keeps_split_settings_and_recalls_each_side() {
+        use egui::accesskit::Role;
+        let mut doc = three_red_squares();
+        for s in &mut doc.shapes {
+            s.params.kind = Some(Kind::Satin);
+            s.params.split_random = Some(32.);
+        }
+        doc.shapes[1].params.edge_b = Some(27.);
+        let mut h = compact_harness(PanelId::Stitch, doc);
+        h.state_mut().prefs.compact = false;
+        h.state_mut().dock.heights[PanelId::Stitch.index()] = Some(800.);
+        h.state_mut().set_selection(&[0, 1]);
+        h.run_steps(8);
+        toggle_satin_details(&mut h, "Stitch");
+        let amounts = |h: &Harness<'_, Studio>| {
+            [0, 1].map(|j| h.state().ed.doc.shapes[j].params.satin_edges())
+        };
+        let sliders = |h: &Harness<'_, Studio>, visible| {
+            for label in ["Vary edge A", "Vary edge B"] {
+                assert_eq!(h.query_by_role_and_label(Role::Slider, label).is_some(), visible);
+            }
+        };
+        let choose = |h: &mut Harness<'_, Studio>, mode: &str| {
+            h.get_by_role_and_label(Role::Tab, mode).click();
+            h.run_steps(6);
+        };
+        let original = amounts(&h);
+        let undo = h.state().ed.undo.len();
+        sliders(&h, false);
+        choose(&mut h, "Random");
+        sliders(&h, true);
+        let varied = [[0.15; 2], [0., 0.27]];
+        assert_eq!(amounts(&h), varied);
+        assert_eq!(h.state().ed.undo.len(), undo + 1);
+        choose(&mut h, "Straight");
+        sliders(&h, false);
+        assert_eq!(amounts(&h), [[0.; 2]; 2]);
+        choose(&mut h, "Random");
+        sliders(&h, true);
+        assert_eq!(amounts(&h), varied);
+        assert!(h.state().ed.doc.shapes.iter().all(|s| s.params.split_random == Some(32.)));
+        for expected in [[[0.; 2]; 2], varied, original] {
+            h.state_mut().run_action(crate::commands::Action::Undo);
+            h.run_steps(4);
+            assert_eq!(amounts(&h), expected);
+        }
+    }
+
+    #[test]
+    fn satin_brush_and_stitch_menus_align_in_both_layouts() {
+        use egui::accesskit::Role;
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="70mm" height="40mm" viewBox="0 0 70 40">
+          <path id="ribbon_satin_w=5_lean=5" fill="none" stroke="#008888" stroke-width="5" d="M5 20 Q35 5 65 20"/>
+        </svg>"##;
+        let doc = zigzag::document::Document::from_svg(svg, "ribbon", None).unwrap();
+        let mut h = compact_harness(PanelId::Stitch, doc);
+        h.state_mut().prefs.set_fold("more-stitch", true);
+        h.state_mut().set_selection(&[0]);
+        for compact in [false, true] {
+            h.state_mut().prefs.compact = compact;
+            h.run_steps(10);
+            let menu = |name| h.get_by_role_and_label(Role::ComboBox, name).rect();
+            let brush = menu("Brush");
+            let stitch = menu("Stitch");
+            assert_eq!(brush.x_range(), stitch.x_range(), "compact={compact}");
+            assert_eq!(menu("Underlay").x_range(), stitch.x_range(), "compact={compact}");
+            assert!(stitch.right() < satin_arrow(&h, "Stitch").left());
+            let density = h.get_by_role_and_label(Role::Slider, "Density").rect();
+            assert_eq!(stitch.x_range(), density.x_range(), "compact={compact}");
+        }
+    }
+
+    #[test]
+    fn opening_satin_edges_reveals_the_controls_in_a_short_panel() {
+        use egui::accesskit::Role;
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="70mm" height="40mm" viewBox="0 0 70 40">
+          <path id="ribbon_satin_w=5" fill="none" stroke="#008888" stroke-width="5" d="M5 20 Q35 5 65 20"/>
+        </svg>"##;
+        let doc = zigzag::document::Document::from_svg(svg, "ribbon", None).unwrap();
+        let mut h = compact_harness(PanelId::Stitch, doc);
+        h.state_mut().prefs.compact = false;
+        h.state_mut().dock.heights[PanelId::Stitch.index()] = Some(400.);
+        h.state_mut().set_selection(&[0]);
+        h.run_steps(10);
+        let foot = h.get_by_label("Stitch panel height").rect().top();
+        let start = satin_arrow(&h, "Stitch").top();
+        toggle_satin_details(&mut h, "Stitch");
+        h.run_steps(25);
+        let random = h.get_by_role_and_label(Role::Tab, "Random");
+        assert!(random.rect().bottom() <= foot);
+        assert!(satin_arrow(&h, "Stitch").top() < start);
+        random.click();
+        h.run_steps(30);
+        let last = h.get_by_role_and_label(Role::Slider, "Vary edge B").rect();
+        assert!(last.bottom() <= foot, "{last:?} below {foot}");
+    }
+
+    #[test]
+    fn satin_edge_can_be_dragged_through_zero_without_auto_split() {
+        use egui::accesskit::Role;
+        let mut doc = three_red_squares();
+        let p = &mut doc.shapes[0].params;
+        p.kind = Some(Kind::Satin);
+        p.edge_a = Some(20.);
+        p.split = Some(0.);
+        let mut h = compact_harness(PanelId::Stitch, doc);
+        h.state_mut().prefs.compact = false;
+        h.state_mut().dock.heights[PanelId::Stitch.index()] = Some(800.);
+        h.state_mut().set_selection(&[0]);
+        h.run_steps(8);
+        toggle_satin_details(&mut h, "Stitch");
+        assert!(h.query_by_label("Vary split").is_none());
+        let bar = h.get_by_role_and_label(Role::Slider, "Vary edge A").rect();
+        h.hover_at(bar.center());
+        h.run_steps(2);
+        h.drag_at(bar.center());
+        h.run_steps(1);
+        h.hover_at(bar.left_center());
+        h.run_steps(4);
+        assert_eq!(h.state().ed.doc.shapes[0].params.satin_edges(), [0.; 2]);
+        assert!(h.query_by_label("Vary edge A").is_some());
+        h.hover_at(bar.right_center());
+        h.run_steps(2);
+        h.drop_at(bar.right_center());
+        h.run_steps(4);
+        assert_eq!(h.state().ed.doc.shapes[0].params.satin_edges(), [0.4, 0.]);
+        h.get_by_role_and_label(Role::Tab, "Straight").click();
+        h.run_steps(4);
+        assert!(h.query_by_label("Vary edge A").is_none());
+        assert_eq!(h.state().ed.doc.shapes[0].params.satin_edges(), [0.; 2]);
+        assert_eq!(h.state().ed.doc.shapes[0].params.satin_split(), None);
+    }
+
+    #[test]
+    fn satin_edge_sliders_show_the_corresponding_rail_without_editing() {
+        use egui::accesskit::Role;
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="50mm" viewBox="0 0 80 50">
+          <path id="band_satin_w=5_edgea=20_edgeb=10" fill="none" stroke="#840053" stroke-width="5" d="M5 12 C30 42 48 10 74 20"/>
+        </svg>"##;
+        let doc = zigzag::document::Document::from_svg(svg, "band", None).unwrap();
+        let mut h = compact_harness(PanelId::Stitch, doc);
+        h.state_mut().dock.heights[PanelId::Stitch.index()] = Some(760.);
+        h.state_mut().prefs.compact = false;
+        h.state_mut().set_selection(&[0]);
+        h.run_steps(8);
+        let undo = h.state().ed.undo.len();
+        toggle_satin_details(&mut h, "Stitch");
+        let info = h.state().ws.satin_info(&h.state().ed, 0);
+        let (a, b) = &info.rails[0];
+        let shown = |h: &Harness<'_, Studio>, edge: &[zigzag::geom::P]| {
+            let ws = &h.state().ws;
+            let first = ws.view.to_screen(ws.canvas_rect, edge[0]);
+            h.output().shapes.iter().any(|s| matches!(&s.shape, egui::Shape::Path(p)
+                if p.stroke.width == 4. && p.points.first().is_some_and(|q| q.distance(first) < 0.5)))
+        };
+        for (name, near, far) in [("Vary edge A", a, b), ("Vary edge B", b, a)] {
+            let pos = h.get_by_role_and_label(Role::Slider, name).rect().center();
+            h.hover_at(pos);
+            h.run_steps(4);
+            assert!(shown(&h, near) && !shown(&h, far), "{name}");
+        }
+        h.hover_at(h.state().ws.canvas_rect.center());
+        h.run_steps(4);
+        assert!(!shown(&h, a) && !shown(&h, b));
+        assert_eq!(h.state().ed.undo.len(), undo);
+    }
+
+    #[test]
     fn satin_disclosures_follow_the_shape_and_keep_edits() {
         use egui::accesskit::Role;
         for compact in [false, true] {
@@ -9643,12 +9915,25 @@ mod tests {
             h.state_mut().set_selection(&[0]);
             h.run_steps(10);
             let undo = h.state().ed.undo.len();
-            for label in ["Corners", "Short stitches", "Even", "Lean", "Auto split", "Inset"] {
+            for label in ["Corners", "Short stitches", "Even", "Lean", "Auto split", "Vary edge A", "Vary edge B", "Inset"] {
                 assert!(h.query_by_label(label).is_none(), "{label} starts folded");
             }
             toggle_satin_details(&mut h, "Stitch");
-            for label in ["Short stitches", "Even", "Lean", "Auto split", "Randomness"] {
+            for label in ["Short stitches", "Even", "Lean", "Auto split", "Vary split", "Edge"] {
                 assert!(h.query_by_label(label).is_some(), "{label} opens with Stitch");
+            }
+            for label in ["Vary edge A", "Vary edge B"] {
+                assert!(h.query_by_label(label).is_none(), "{label} waits for Random");
+            }
+            if let Some(menu) = h.query_by_role_and_label(Role::ComboBox, "Edge") {
+                menu.click();
+                h.run_steps(6);
+                assert!(h.query_by_label("Random").is_some());
+                h.get_by_label("Straight").click();
+                h.run_steps(4);
+            } else {
+                assert!(h.query_by_role_and_label(Role::Tab, "Straight").is_some());
+                assert!(h.query_by_role_and_label(Role::Tab, "Random").is_some());
             }
             toggle_satin_details(&mut h, "Shape");
             assert!(h.query_by_label("Corners").is_some());
@@ -12280,6 +12565,10 @@ mod tests {
             h.run_steps(4);
 
             let menu = h.get_by_role_and_label(Role::ComboBox, "Fill Style").rect();
+            let spacing = h.get_by_role_and_label(Role::Slider, "Spacing").rect();
+            assert_eq!(menu.x_range(), spacing.x_range(), "compact={compact}");
+            let options = h.get_by_label("Hide fill settings").rect();
+            assert!(options.width() > options.height() && options.left() > menu.right());
             let first = h.get_by_role_and_label(Role::Slider, "Stagger").rect();
             let last = if texture == Texture::FUR {
                 h.get_by_label("Position").rect()
@@ -13131,6 +13420,133 @@ mod tests {
     }
 
     #[test]
+    fn stitch_tools_outline_color_creates_one_edge_and_leaves_the_fill_alone() {
+        use egui_kittest::kittest::Queryable;
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="70mm" height="40mm" viewBox="0 0 70 40"><rect id="badge_contour" x="5" y="5" width="25" height="25" fill="#00d66c"/></svg>"##;
+        let doc = zigzag::document::Document::from_svg(svg, "badge", None).unwrap();
+        let mut h = compact_harness(PanelId::Stitch, doc);
+        h.state_mut().select_index(Some(0));
+        h.run_steps(4);
+        h.get_by_label("Outline thread: None").click();
+        h.run_steps(5);
+        let (c, name, number) = crate::threads::chart(h.state().brand)[10];
+        h.get_by_label(&crate::threads::label(name, number)).click();
+        h.run_steps(6);
+        assert_eq!(h.state().picker_targets(), [1]);
+        assert_eq!(h.state().ed.doc.shapes[0].params.kind, Some(Kind::Contour));
+        assert_eq!(h.state().ed.doc.shapes[0].color, [0, 214, 108]);
+        assert_eq!(h.state().ed.doc.shapes[1].color, c);
+        assert_eq!(h.state().ed.undo.len(), 1);
+        h.get_by_label("None").click();
+        h.run_steps(5);
+        assert!(!h.state().outline_on(0));
+        h.get_by_label("Restore").click();
+        h.run_steps(5);
+        assert!(h.state().outline_on(0));
+        assert_eq!(h.state().ed.doc.shapes.len(), 2);
+    }
+
+    #[test]
+    fn stitch_tools_detach_and_turn_a_fill_back_on_without_losing_its_style() {
+        use egui_kittest::kittest::Queryable;
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="70mm" height="40mm" viewBox="0 0 70 40"><rect id="badge_contour_stroke.satin" x="5" y="5" width="25" height="25" fill="#00d66c" stroke="#008080" stroke-width="2"/></svg>"##;
+        let doc = zigzag::document::Document::from_svg(svg, "badge", None).unwrap();
+        let mut h = compact_harness(PanelId::Stitch, doc);
+        h.state_mut().select_index(Some(0));
+        h.run_steps(4);
+        assert!(h.query_by_label("Turn Fill Off").is_none());
+        assert!(h.query_by_label("Detach Outline").is_none());
+        h.get_by_label("Thread Color").click();
+        h.run_steps(6);
+        h.get_by_label("None").click();
+        h.run_steps(5);
+        let saved = h.state().ed.doc.to_svg().unwrap();
+        let doc = zigzag::document::Document::from_svg(&saved, "badge", None).unwrap();
+        assert_eq!(doc.shapes.len(), 2);
+        assert_eq!(doc.shapes[0].params.kind, Some(Kind::Skip));
+        assert_eq!(doc.shapes[1].params.kind, Some(Kind::Satin));
+        h.state_mut().close_picker();
+        h.state_mut().set_document(doc);
+        h.state_mut().select_index(Some(0));
+        h.run_steps(5);
+        h.get_by_label("Thread Color").click();
+        h.run_steps(6);
+        h.get_by_label("Restore").click();
+        h.run_steps(5);
+        assert_eq!(h.state().ed.doc.shapes[0].params.kind, Some(Kind::Contour));
+        let name = h.state().thread_title(h.state().ed.doc.shapes[1].color);
+        h.get_by_label(&format!("Outline thread: {name}")).click();
+        h.run_steps(5);
+        assert_eq!(h.state().picker_targets(), [1]);
+        h.get_by_label("None").click();
+        h.run_steps(5);
+        assert!(!h.state().outline_on(0));
+        assert_eq!(h.state().ed.doc.shapes[1].params.kind, Some(Kind::Satin));
+        let (c, name, number) = crate::threads::chart(h.state().brand)[10];
+        let uid = h.state().ed.doc.shapes[1].uid;
+        let old = h.state().ed.doc.shapes[1].color;
+        let undo = h.state().ed.undo.len();
+        h.get_by_label(&crate::threads::label(name, number)).click();
+        h.run_steps(5);
+        assert!(h.state().outline_on(0));
+        assert_eq!(h.state().ed.doc.shapes[1].uid, uid);
+        assert_eq!(h.state().ed.doc.shapes[1].color, c);
+        assert_eq!(h.state().ed.doc.shapes[0].color, [0, 214, 108]);
+        assert_eq!(h.state().ed.undo.len(), undo + 1);
+        h.state_mut().close_picker();
+        h.state_mut().run_action(crate::commands::Action::Undo);
+        h.run_steps(4);
+        assert!(!h.state().outline_on(0));
+        assert_eq!(h.state().ed.doc.shapes[1].color, old);
+        h.state_mut().run_action(crate::commands::Action::Redo);
+        h.run_steps(4);
+        assert!(h.state().outline_on(0));
+        assert_eq!(h.state().ed.doc.shapes[1].color, c);
+        h.state_mut().run_action(crate::commands::Action::DetachOutline);
+        h.run_steps(5);
+        let i = h.state().sel_index().unwrap();
+        assert!(!h.state().ed.doc.shapes[i].outline);
+        assert_eq!(h.state().ed.doc.shapes[i].params.kind, Some(Kind::Satin));
+    }
+
+    #[test]
+    fn stitch_tools_make_a_ripple_from_two_lines_and_reverse_it() {
+        use egui_kittest::kittest::{NodeT, Queryable};
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="70mm" height="40mm" viewBox="0 0 70 40"><path stroke="#00d66c" d="M5 5 H60" fill="none"/><path stroke="#00d66c" d="M5 27 H60" fill="none"/></svg>"##;
+        let doc = zigzag::document::Document::from_svg(svg, "rails", None).unwrap();
+        let mut h = compact_harness(PanelId::Stitch, doc);
+        h.state_mut().select_index(Some(0));
+        h.run_steps(4);
+        assert!(h.query_by_label("Ripple").is_none());
+        h.state_mut().set_selection(&[0, 1]);
+        h.run_steps(5);
+        assert!(h.query_by_label("Ripple Between Lines").is_none());
+        let tile = h.get_by_label("Ripple").rect();
+        h.get_by_label("Ripple").click();
+        h.run_steps(5);
+        assert_eq!(h.state().ed.doc.shapes.len(), 1);
+        assert_eq!(h.state().ed.doc.shapes[0].params.kind, Some(Kind::Ripple));
+        assert!(h.query_by_label("Ripple Between Lines").is_none());
+        assert_eq!(h.get_by_label("Ripple").rect().left(), tile.left());
+        assert_eq!(h.get_by_label("Forward").accesskit_node().toggled(), Some(egui::accesskit::Toggled::True));
+        h.get_by_label("Reverse").click();
+        h.run_steps(5);
+        assert_eq!(h.state().ed.doc.shapes[0].params.ripple_reverse, Some(true));
+        h.get_by_label("Ripple").click();
+        h.run_steps(4);
+        assert_eq!(h.state().ed.doc.shapes[0].params.kind, Some(Kind::Skip));
+        h.get_by_label("Ripple").click();
+        h.run_steps(4);
+        assert_eq!(h.state().ed.doc.shapes[0].params.kind, Some(Kind::Ripple));
+        assert_eq!(h.state().ed.doc.shapes[0].params.ripple_reverse, Some(true));
+        for _ in 0..4 {
+            h.state_mut().run_action(crate::commands::Action::Undo);
+            h.run_steps(4);
+        }
+        assert_eq!(h.state().ed.doc.shapes.len(), 2, "both original lines return");
+    }
+
+    #[test]
     fn open_contour_is_contour_with_its_coverage_open() {
         use crate::commands::Action;
         use egui_kittest::kittest::{NodeT, Queryable};
@@ -13583,6 +13999,19 @@ mod tests {
         h.get_by_label("Hide").click();
         h.run_steps(6);
         assert!(h.state().ed.doc.shapes[1].params.hidden());
+    }
+
+    #[test]
+    fn document_menus_align_in_both_layouts() {
+        use egui::accesskit::Role;
+        let mut h = compact_harness(PanelId::Document, three_squares());
+        for compact in [false, true] {
+            h.state_mut().prefs.compact = compact;
+            h.run_steps(10);
+            let field = |name| h.get_by_role_and_label(Role::ComboBox, name).rect().x_range();
+            assert_eq!(field("Machine"), field("Fabric"), "compact={compact}");
+            assert_eq!(field("Hoop"), field("Fabric"), "compact={compact}");
+        }
     }
 
     /// In a narrow panel a setting is one line, its name beside it, its
@@ -16249,6 +16678,16 @@ fn before_note(name: &str) -> &str {
     name.split(['(', '（', '·']).next().map(str::trim).filter(|n| !n.is_empty()).unwrap_or(name)
 }
 
+/// Center both marks in the button, independent of the font's baseline.
+fn thread_button(ui: &mut egui::Ui, icon: Icon, label: &str) -> egui::Response {
+    let mark = egui::Atom::paint([8., 15.], move |ui, args| {
+        icons::paint(ui.painter(), args.rect, icon, args.fallback_text_color);
+    });
+    let r = ui.add(egui::Button::new(mark).small());
+    r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label));
+    r
+}
+
 /// Only filled satins that can switch between a column and a border
 /// have a Shape selector. Its details follow the selected shape.
 fn satin_shape_rows(
@@ -16273,19 +16712,23 @@ fn satin_shape_rows(
     } else {
         Some(!pr.satin_cut() || mixed.has(Setting::Corners))
     };
-    let (_, open) = fm.disclosure_row(tr("Shape"), id, details, |ui, _| {
-        let mut border = pr.is_border();
-        if mixed_choice(mixed, Setting::Border, |many| {
-            theme::segmented_of(
-                ui,
-                "satin-shape",
-                &mut border,
-                &[(false, tr("Column")), (true, tr("Border"))],
-                many,
-            )
-        }) {
-            pr.border = border.then_some(true);
-        }
+    let (_, open) = fm.disclosure_row(tr("Shape"), id, details, None, |ui, _| {
+        let width = theme::length_slider_width(ui);
+        ui.scope(|ui| {
+            ui.set_width(width);
+            let mut border = pr.is_border();
+            if mixed_choice(mixed, Setting::Border, |many| {
+                theme::segmented_of(
+                    ui,
+                    "satin-shape",
+                    &mut border,
+                    &[(false, tr("Column")), (true, tr("Border"))],
+                    many,
+                )
+            }) {
+                pr.border = border.then_some(true);
+            }
+        });
     });
     // (Overlapping strokes aren't offered: they leave more letters
     // with seams and satin piled three deep than columns do. An
@@ -16392,49 +16835,135 @@ fn satin_dimensions(
     }
 }
 
-fn satin_stitch_rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, id: egui::Id) {
+/// Mirror the arrow and the starting point together. The accessible
+/// labels stay the same in a compact dock and a full-width one.
+fn ripple_direction(ui: &mut egui::Ui, reverse: &mut bool, mixed: bool) -> bool {
+    let p = theme::pal_ui(ui);
+    let size = Vec2::new(76.0_f32.min(ui.available_width()), 24.);
+    let (bar, _) = ui.allocate_exact_size(size, Sense::hover());
+    ui.painter().rect_filled(bar, 6., p.control);
+    for (back, label) in [(false, tr("Forward")), (true, tr("Reverse"))] {
+        let sign = if back { -1. } else { 1. };
+        let center = bar.center() - Vec2::new(sign * bar.width() * 0.25, 0.);
+        let rect = Rect::from_center_size(center, Vec2::new(bar.width() * 0.5, bar.height()));
+        let response = ui.interact(rect, ui.scope_id().with(("ripple-direction", back)), Sense::click())
+            .on_hover_text(label);
+        let active = !mixed && *reverse == back;
+        response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, ui.is_enabled(), active, label));
+        if active || response.hovered() {
+            let fill = if !active { p.hover } else if p.dark { Color32::from_gray(99) } else { Color32::WHITE };
+            ui.painter().rect_filled(rect.shrink(2.), 4., fill);
+        }
+        let ink = if active { p.text } else { p.secondary };
+        let dx = Vec2::new(7. * sign, 0.);
+        ui.painter().circle_filled(center - dx, 1.9, ink);
+        ui.painter().line_segment([center - dx, center + dx], Stroke::new(1.45, ink));
+        for dy in [-4., 4.] {
+            ui.painter().line_segment([center + dx, center + Vec2::new(3. * sign, dy)], Stroke::new(1.45, ink));
+        }
+        if response.clicked() && !active {
+            *reverse = back;
+            return true;
+        }
+    }
+    false
+}
+
+/// Bound the closed selector to the slider track. ComboBox::width alone
+/// sets a minimum, so long names could push the details button out of line.
+fn stitch_menu<R>(
+    ui: &mut egui::Ui,
+    lid: egui::Id,
+    menu: egui::ComboBox<'_>,
+    tip: &str,
+    items: impl FnOnce(&mut egui::Ui) -> R,
+) -> egui::InnerResponse<Option<R>> {
+    let width = theme::length_slider_width(ui);
+    ui.scope(|ui| {
+        ui.set_width(width);
+        if theme::narrow(ui) {
+            ui.spacing_mut().button_padding.x = 3.;
+            ui.spacing_mut().icon_width = 10.;
+        }
+        let mut shown = menu.width(width).truncate().show_ui(ui, items);
+        shown.response = shown.response.labelled_by(lid).on_hover_text(tip);
+        shown
+    }).inner
+}
+
+#[derive(Default)]
+struct SatinEdgeControls {
+    // Different nonzero amounts still share the Random mode.
+    mixed: bool,
+    chosen: Option<bool>,
+    preview: Option<Setting>,
+    show_styles: bool,
+}
+
+fn satin_stitch_rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, id: egui::Id, edges: &mut SatinEdgeControls) {
     let changed = pr.short_stitches_on() != defaults::SHORT_STITCHES
         || pr.satin_even() != defaults::SATIN_EVEN
         || pr.satin_lean() != 0.0
         || pr.satin_split() != Some(defaults::SATIN_SPLIT)
         || pr.satin_split_random() != 0.0
+        || pr.satin_edges() != [0.; 2]
         || [
             Setting::ShortStitches,
             Setting::Even,
             Setting::Lean,
             Setting::Split,
             Setting::SplitRandom,
+            Setting::EdgeA,
+            Setting::EdgeB,
         ]
         .into_iter()
         .any(|s| mixed.has(s));
     if !fm.rare(changed || pr.style.is_some() || mixed.has(Setting::Style)) {
         return;
     }
-    let (_, open) = fm.disclosure_row(tr("Stitch"), id, Some(changed), |ui, _| {
+    let (_, open) = fm.disclosure_row(tr("Stitch"), id, Some(changed), Some(tr("Options")), |ui, lid| {
         use zigzag::stitch::satin::SatinStyle;
-        let mut st = pr.satin_style();
-        if mixed_choice(mixed, Setting::Style, |many| {
-            theme::segmented_of(
-                ui,
-                "satin-stitch",
-                &mut st,
-                &[
-                    (SatinStyle::Plain, tr("Satin")),
-                    (SatinStyle::SStitch, tr("S-stitch")),
-                    (SatinStyle::Zigzag, tr("Zig-zag")),
-                ],
-                many,
-            )
-        }) {
-            pr.style = (st != SatinStyle::Plain).then_some(st);
+        let choices = [
+            (SatinStyle::Plain, tr("Satin")),
+            (SatinStyle::SStitch, tr("S-stitch")),
+            (SatinStyle::Zigzag, tr("Zig-zag")),
+        ];
+        let many = mixed.has(Setting::Style);
+        let current = pr.satin_style();
+        let label = choices.iter().find(|(v, _)| !many && *v == current)
+            .map_or(theme::MIXED, |(_, name)| *name);
+        // Keep the menu arrow visible even in Compact. The ellipsis
+        // opens the settings shared by all three styles.
+        let menu = egui::ComboBox::from_id_salt("satin-stitch").selected_text(label);
+        let shown = stitch_menu(ui, lid, menu, label, |ui| {
+            for (style, name) in choices {
+                let selected = !many && current == style;
+                if ui.selectable_label(selected, name).clicked() && !selected {
+                    mixed.set(Setting::Style, true);
+                    pr.style = (style != SatinStyle::Plain).then_some(style);
+                }
+            }
+        });
+        if edges.show_styles {
+            egui::Popup::open_id(ui.ctx(), egui::Popup::default_response_id(&shown.response));
         }
     });
+    // In a short dock the Edge selector can land just below the fold.
+    // Reveal newly opened rows once, leaving subsequent scrolling alone.
+    let amounts = open && !edges.mixed && pr.satin_edges() != [0.; 2];
+    let depth = u8::from(open) + u8::from(amounts);
+    let previous = fm.ui.data_mut(|d| {
+        std::mem::replace(d.get_temp_mut_or_default(id.with("depth")), depth)
+    });
     if open {
-        fm.details(id, |fm| satin_stitch_controls(fm, pr, mixed));
+        fm.details(id, |fm| satin_stitch_controls(fm, pr, mixed, edges));
+        if depth > previous && fm.ui.cursor().top() > fm.ui.clip_rect().bottom() {
+            fm.ui.scroll_to_cursor(None);
+        }
     }
 }
 
-fn satin_stitch_controls(fm: &mut Form, pr: &mut Params, mixed: &Mixed) {
+fn satin_stitch_controls(fm: &mut Form, pr: &mut Params, mixed: &Mixed, edges: &mut SatinEdgeControls) {
     fm.row(tr("Curves"), |ui, _| {
         let mut short = pr.short_stitches_on();
         let many = mixed.has(Setting::ShortStitches);
@@ -16505,10 +17034,38 @@ fn satin_stitch_controls(fm: &mut Form, pr: &mut Params, mixed: &Mixed) {
         }
     });
     if pr.satin_split().is_some() || mixed.has(Setting::Split) || mixed.has(Setting::SplitRandom) {
-        let randomness = tr("Randomness");
-        fm.fit_narrow_label(randomness);
-        set_row(fm, mixed, Setting::SplitRandom, randomness, &mut pr.split_random, 0.0,
+        let vary_split = tr("Vary split");
+        fm.fit_narrow_label(vary_split);
+        set_row(fm, mixed, Setting::SplitRandom, vary_split, &mut pr.split_random, 0.0,
             0.0..=100.0, "%", 1.0, tr("Vary where long stitches are split"));
+    }
+    // Edge texture applies even when no stitches are split.
+    // Keep the last slider under the pointer when it reaches zero.
+    let held = fm.ui.make_persistent_id("satin-edge-held");
+    let editing = fm.ui.data_mut(|d| d.remove_temp::<bool>(held)).unwrap_or(false);
+    let mut random = editing || pr.satin_edges() != [0.; 2];
+    fm.row(tr("Edge"), |ui, _| {
+        if theme::segmented_of(ui, "satin-edge", &mut random,
+            &[(false, tr("Straight")), (true, tr("Random"))], edges.mixed)
+        {
+            edges.chosen = Some(random);
+        }
+    });
+    if !random || edges.mixed || edges.chosen.is_some() {
+        return;
+    }
+    let tip = tr("Random variation as a percentage of satin width, up to 2 mm.");
+    for (setting, label, value) in [
+        (Setting::EdgeA, tr("Vary edge A"), &mut pr.edge_a),
+        (Setting::EdgeB, tr("Vary edge B"), &mut pr.edge_b),
+    ] {
+        fm.fit_narrow_label(label);
+        if set_row(fm, mixed, setting, label, value, 0., 0.0..=40., "%", 1., tip) {
+            edges.preview = Some(setting);
+        }
+    }
+    if pr.satin_edges() == [0.; 2] && fm.ui.ctx().egui_is_using_pointer() {
+        fm.ui.data_mut(|d| d.insert_temp(held, true));
     }
 }
 
@@ -16549,7 +17106,7 @@ fn underlay_rows(
         return;
     }
     let details = (inset || gap).then_some(changed);
-    let (picked, open) = fm.disclosure_row(tr("Underlay"), details_id, details, |ui, lid| {
+    let (picked, open) = fm.disclosure_row(tr("Underlay"), details_id, details, None, |ui, lid| {
         if satin_width.is_some() {
             let parts = &[
                 (
@@ -16668,15 +17225,14 @@ fn underlay_menu(
     } else {
         listed(parts.iter().filter(|x| now & x.0 != 0).map(|x| x.1))
     };
-    let width = ui.available_width().min(180.0);
-    theme::checks_menu(ui, id, lid, &said, &said, None, width, |ui| {
-        let a = automatic(ui);
-        a.or(each(ui))
-    })
-    .flatten()
+    let menu = egui::ComboBox::from_id_salt(id)
+        .selected_text(&said)
+        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
+    stitch_menu(ui, lid, menu, &said, |ui| automatic(ui).or(each(ui))).inner.flatten()
 }
 
 /// A [`value_row`] for setting `s` of everything selected (see [`Mixed`]).
+/// Returns whether its slider is hovered or being dragged.
 #[allow(clippy::too_many_arguments)]
 fn set_row(
     fm: &mut Form,
@@ -16689,7 +17245,7 @@ fn set_row(
     suffix: &str,
     step: f64,
     tip: &str,
-) {
+) -> bool {
     let many = mixed.has(s);
     let (r, set) =
         theme::value_row_of(fm, label, value, default, range, suffix, step, tip, many);
@@ -16698,6 +17254,7 @@ fn set_row(
         *value = mixed.unset((default / step).round() * step);
     }
     mixed.set(s, set);
+    r.hovered() || r.dragged()
 }
 
 /// Whether one was chosen for setting `s` of everything selected, by
@@ -17074,15 +17631,13 @@ fn texture_rows(
         // Keep the disclosure independent of the values. Tuning a slider
         // can change the preset name without closing the controls.
         let mut open = ui.data(|d| d.get_temp::<bool>(details_id).unwrap_or(false));
-        let width = theme::disclosure_width(ui);
-        let menu = egui::ComboBox::from_id_salt("fill-style").width(width).truncate();
-        let text = theme::value_text(ui, label);
-        let menu = if many || width < 100.0 {
-            menu.selected_text(text)
+        let menu = egui::ComboBox::from_id_salt("fill-style");
+        let menu = if many || theme::length_slider_width(ui) < 100.0 {
+            menu.selected_text(label)
         } else {
-            menu.selected_text((fill_style_icon(t), text))
+            menu.selected_text((fill_style_icon(t), label))
         };
-        menu.show_value(ui, |ui| {
+        stitch_menu(ui, lid, menu, label, |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             for (v, name) in choices {
                 let icon = crate::flyout::RowIcon::FillStyle(v);
@@ -17094,10 +17649,7 @@ fn texture_rows(
                     ui.close();
                 }
             }
-        })
-        .response
-        .labelled_by(lid)
-        .on_hover_text(label);
+        });
         let tip = if open { tr("Hide fill settings") } else { tr("Show fill settings") };
         theme::disclosure_button(ui, tip, tip, &mut open, false);
         ui.data_mut(|d| d.insert_temp(details_id, open));
@@ -17135,21 +17687,16 @@ fn fill_style_controls(fm: &mut Form, pr: &mut Params, mixed: &Mixed) {
                 (FeatherSide::Both, tr("Both")),
             ];
             let label = if many { theme::MIXED } else { choices.iter().find(|x| x.0 == t.side).unwrap().1 };
-            egui::ComboBox::from_id_salt("feather-side")
-                .selected_text(theme::value_text(ui, label))
-                .width(ui.available_width().min(ui.spacing().combo_width))
-                .truncate()
-                .show_value(ui, |ui| {
-                    for (side, name) in choices {
-                        if ui.selectable_label(!many && side == t.side, name).clicked() {
-                            pr.feather_side = Some(side);
-                            mixed.set(Setting::FeatherSide, true);
-                        }
+            let menu = egui::ComboBox::from_id_salt("feather-side").selected_text(label);
+            let tip = tr("Start and end follow the fill direction");
+            stitch_menu(ui, lid, menu, tip, |ui| {
+                for (side, name) in choices {
+                    if ui.selectable_label(!many && side == t.side, name).clicked() {
+                        pr.feather_side = Some(side);
+                        mixed.set(Setting::FeatherSide, true);
                     }
-                })
-                .response
-                .labelled_by(lid)
-                .on_hover_text(tr("Start and end follow the fill direction"));
+                }
+            });
         });
         fm.row(tr("Position"), |ui, _| {
             let mut position = t.position;
@@ -17235,20 +17782,15 @@ fn motif_rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, warnings: &[(Warnin
         let now = pr.layout.unwrap_or_default();
         let many = mixed.has(Setting::Layout);
         let shown = if many { theme::MIXED } else { tr(now.label()) };
-        egui::ComboBox::from_id_salt("motif-layout")
-            .selected_text(theme::value_text(ui, shown))
-            .width(ui.available_width().min(ui.spacing().combo_width))
-            .truncate()
-            .show_value(ui, |ui| {
-                for l in zigzag::stitch::motif::Layout::ALL {
-                    if ui.selectable_label(!many && l == now, tr(l.label())).clicked() {
-                        mixed.set(Setting::Layout, true);
-                        pr.layout = (l != Default::default()).then_some(l);
-                    }
+        let menu = egui::ComboBox::from_id_salt("motif-layout").selected_text(shown);
+        stitch_menu(ui, lid, menu, shown, |ui| {
+            for l in zigzag::stitch::motif::Layout::ALL {
+                if ui.selectable_label(!many && l == now, tr(l.label())).clicked() {
+                    mixed.set(Setting::Layout, true);
+                    pr.layout = (l != Default::default()).then_some(l);
                 }
-            })
-            .response
-            .labelled_by(lid);
+            }
+        });
     });
 }
 

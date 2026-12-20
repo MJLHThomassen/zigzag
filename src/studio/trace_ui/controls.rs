@@ -1,5 +1,7 @@
 use super::*;
 use crate::icons::Icon;
+use crate::crop_box::{GRAB, crop_on_screen, follow_crop, handles};
+pub(super) use crate::crop_box::{CropDrag, WHOLE};
 
 pub(super) use crate::preview_zoom::PreviewZoom;
 use crate::preview_zoom::{square, tool, INSET};
@@ -429,7 +431,7 @@ impl TraceUi {
     /// that, inside the box moves it, outside draws a new one.
     pub(super) fn drag_crop(&mut self, ui: &mut egui::Ui, img: egui::Rect) {
         let r = ui.interact(img.expand(GRAB), ui.scope_id().with("trace-crop"), egui::Sense::drag());
-        self.follow_crop(ui, img, &r);
+        follow_crop(&mut self.crop_box, &mut self.crop_drag, ui, img, &r);
         let keep = crop_on_screen(img, self.crop_box);
         let painter = ui.painter();
         let pos = egui::pos2;
@@ -457,151 +459,19 @@ impl TraceUi {
             let id = ui.scope_id().with(("trace-crop-handle", k));
             if buttons.intersects(at) || ui.ctx().is_being_dragged(id) {
                 let r = ui.interact(at, id, egui::Sense::drag());
-                self.follow_crop(ui, img, &r);
+                follow_crop(&mut self.crop_box, &mut self.crop_drag, ui, img, &r);
                 paint_handle(ui.painter(), p);
             }
         }
     }
-
-    /// Take what's dragged by `r` of the crop box over the picture at `img`.
-    fn follow_crop(&mut self, ui: &egui::Ui, img: egui::Rect, r: &egui::Response) {
-        let at = |p: egui::Pos2| {
-            let v = (p - img.min) / img.size();
-            egui::pos2(v.x.clamp(0., 1.), v.y.clamp(0., 1.))
-        };
-        let on_screen = |c| crop_on_screen(img, c);
-        if r.drag_started()
-            && let Some(p) = ui.input(|i| i.pointer.press_origin())
-        {
-            let was = self.crop_box;
-            self.crop_drag = Some(CropDrag { grab: grab_at(p, on_screen(was), was == WHOLE), from: at(p), was });
-        }
-        if r.dragged()
-            && let (Some(d), Some(p)) = (self.crop_drag, r.interact_pointer_pos())
-        {
-            self.crop_box = d.to(at(p));
-        }
-        if r.drag_stopped()
-            && let Some(d) = self.crop_drag.take()
-        {
-            // (A click, or a box dragged shut, leaves it as it was.)
-            let size = on_screen(self.crop_box).size();
-            if size.x < 4. || size.y < 4. {
-                self.crop_box = d.was;
-            }
-        }
-        // The pointer says what a drag takes hold of.
-        let grab = self.crop_drag.map(|d| d.grab).or_else(|| {
-            Some(grab_at(r.hover_pos()?, on_screen(self.crop_box), self.crop_box == WHOLE))
-        });
-        if let Some(grab) = grab {
-            use egui::CursorIcon as C;
-            ui.ctx().set_cursor_icon(match grab {
-                Grab::New => C::Crosshair,
-                Grab::Move => C::Move,
-                Grab::Sides { l, t, r, b } if (l && t) || (r && b) => C::ResizeNwSe,
-                Grab::Sides { l, t, r, b } if (r && t) || (l && b) => C::ResizeNeSw,
-                Grab::Sides { l, r, .. } if l || r => C::ResizeHorizontal,
-                Grab::Sides { .. } => C::ResizeVertical,
-            });
-        }
-    }
 }
 
-/// The crop box round the whole picture.
-pub(super) const WHOLE: [f32; 4] = [0., 0., 1., 1.];
 /// The crop box and its handles, yellow to show on any picture.
 const CROP_COLOR: Color32 = Color32::from_rgb(0xff, 0xd4, 0x00);
 const HANDLE: f32 = 9.;
-/// How near a side or handle, on screen, a drag takes hold of it.
-const GRAB: f32 = 8.;
-
-/// The box `c` over the picture at `img`.
-fn crop_on_screen(img: egui::Rect, [l, t, r, b]: [f32; 4]) -> egui::Rect {
-    egui::Rect::from_min_max(img.lerp_inside(egui::vec2(l, t)), img.lerp_inside(egui::vec2(r, b)))
-}
-
-/// Where the handles of the box at `k` are: its corners and sides.
-fn handles(k: egui::Rect) -> [egui::Pos2; 8] {
-    [
-        k.left_top(),
-        k.center_top(),
-        k.right_top(),
-        k.right_center(),
-        k.right_bottom(),
-        k.center_bottom(),
-        k.left_bottom(),
-        k.left_center(),
-    ]
-}
 
 fn paint_handle(painter: &egui::Painter, p: egui::Pos2) {
     let r = egui::Rect::from_center_size(p, Vec2::splat(HANDLE));
     painter.rect_filled(r, 0., CROP_COLOR);
     painter.rect_stroke(r, 0., egui::Stroke::new(1., Color32::from_gray(34)), egui::StrokeKind::Inside);
-}
-
-/// What a drag on the crop box takes hold of.
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Grab {
-    /// A new box, from where it started.
-    New,
-    /// The box, moved whole.
-    Move,
-    /// Its sides (two, at a corner).
-    Sides { l: bool, t: bool, r: bool, b: bool },
-}
-
-/// The crop box being dragged: by what, from where, and as it was.
-#[derive(Clone, Copy, Debug)]
-pub(super) struct CropDrag {
-    grab: Grab,
-    from: egui::Pos2,
-    was: [f32; 4],
-}
-
-impl CropDrag {
-    /// The box with the pointer at `to`.
-    fn to(&self, to: egui::Pos2) -> [f32; 4] {
-        let [l, t, r, b] = self.was;
-        let [x0, y0, x1, y1] = match self.grab {
-            Grab::New => [self.from.x, self.from.y, to.x, to.y],
-            Grab::Move => {
-                let dx = (to.x - self.from.x).clamp(-l, 1. - r);
-                let dy = (to.y - self.from.y).clamp(-t, 1. - b);
-                [l + dx, t + dy, r + dx, b + dy]
-            }
-            Grab::Sides { l: gl, t: gt, r: gr, b: gb } => [
-                if gl { to.x } else { l },
-                if gt { to.y } else { t },
-                if gr { to.x } else { r },
-                if gb { to.y } else { b },
-            ],
-        };
-        // (Whichever way it was dragged.)
-        [x0.min(x1), y0.min(y1), x0.max(x1), y0.max(y1)]
-    }
-}
-
-/// What a press at `p` takes hold of, with the box on screen at `k`.
-/// `whole`: it's round the whole picture, with nowhere to move to, so a
-/// drag across it draws a new one.
-fn grab_at(p: egui::Pos2, k: egui::Rect, whole: bool) -> Grab {
-    if !k.expand(GRAB).contains(p) {
-        return Grab::New;
-    }
-    // (The nearer side, of a box narrower than the reach.)
-    let near = |v: f32, side: f32, other: f32| {
-        (v - side).abs() <= GRAB && (v - side).abs() <= (v - other).abs()
-    };
-    let (l, t) = (near(p.x, k.min.x, k.max.x), near(p.y, k.min.y, k.max.y));
-    let r = !l && near(p.x, k.max.x, k.min.x);
-    let b = !t && near(p.y, k.max.y, k.min.y);
-    if l || t || r || b {
-        Grab::Sides { l, t, r, b }
-    } else if whole {
-        Grab::New
-    } else {
-        Grab::Move
-    }
 }

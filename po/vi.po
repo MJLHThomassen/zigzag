@@ -108,6 +108,10 @@ msgid "Production Worksheet (HTML)…"
 msgstr "Phiếu thêu (HTML)…"
 
 #: src/studio/commands.rs
+msgid "Export Test Area…"
+msgstr "Xuất vùng may thử…"
+
+#: src/studio/commands.rs
 msgid "Export All Formats…"
 msgstr "Xuất mọi định dạng…"
 
@@ -179,7 +183,7 @@ msgstr "Sao chép cài đặt mũi"
 msgid "Paste Stitch Settings"
 msgstr "Dán cài đặt mũi"
 
-#: src/studio/app.rs src/studio/commands.rs
+#: src/studio/app.rs src/studio/commands.rs src/studio/test_region.rs
 msgid "Select All"
 msgstr "Chọn tất cả"
 
@@ -272,6 +276,14 @@ msgid "Add Outline"
 msgstr "Thêm viền"
 
 #: src/studio/commands.rs src/studio/dock.rs
+msgid "Detach Outline"
+msgstr "Tách đường viền"
+
+#: src/studio/commands.rs
+msgid "Ripple Between Lines"
+msgstr "Gợn sóng giữa hai đường"
+
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Remove Outline"
 msgstr "Bỏ viền"
 
@@ -339,7 +351,7 @@ msgstr "Gộp"
 msgid "Crop"
 msgstr "Cắt theo hình"
 
-#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "Outline"
 msgstr "Lấy viền"
 
@@ -459,7 +471,7 @@ msgstr "Mũi"
 msgid "Stitch Type"
 msgstr "Kiểu mũi"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/widgets.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs src/studio/widgets.rs
 msgid "Fill"
 msgstr "Tatami"
 
@@ -507,7 +519,7 @@ msgstr "Đính sợi"
 msgid "Manual Stitches"
 msgstr "Mũi thủ công"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/palettes.rs
 msgid "Don't Stitch"
 msgstr "Không thêu"
 
@@ -3821,7 +3833,7 @@ msgstr "Tài khoản"
 msgid "Screen name"
 msgstr "Tên hiển thị"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
 msgid "Cancel"
 msgstr "Hủy"
 
@@ -4904,7 +4916,7 @@ msgstr "Hiện trong Explorer"
 msgid "Show in Folder"
 msgstr "Hiện trong thư mục"
 
-#: src/studio/browse.rs src/studio/personalise.rs
+#: src/studio/browse.rs src/studio/personalise.rs src/studio/test_region.rs
 msgid "{n} stitch"
 msgid_plural "{n} stitches"
 msgstr[0] "{n} mũi"
@@ -4914,7 +4926,7 @@ msgid "{n} color"
 msgid_plural "{n} colors"
 msgstr[0] "{n} màu"
 
-#: src/studio/browse.rs src/studio/chrome.rs src/studio/dock.rs src/studio/trace_ui.rs
+#: src/studio/browse.rs src/studio/chrome.rs src/studio/dock.rs src/studio/test_region.rs src/studio/trace_ui.rs
 msgid "{n} trim"
 msgid_plural "{n} trims"
 msgstr[0] "{n} lần cắt chỉ"
@@ -4987,7 +4999,7 @@ msgstr "Tên của bộ giới hạn này trong file được xuất ra: ví d�
 msgid "Check by the limits in a stitch limits file (.json): a shop's, or your own from another computer."
 msgstr "Kiểm tra theo giới hạn trong một file giới hạn mũi (.json): của một xưởng, hoặc của chính bạn từ máy tính khác."
 
-#: src/studio/check_limits.rs
+#: src/studio/check_limits.rs src/studio/test_region.rs
 msgid "Export…"
 msgstr "Xuất…"
 
@@ -5139,16 +5151,11 @@ msgstr "Sao chép tệp PES vào USB."
 msgid "Import the PES file in MyPatterns."
 msgstr "Nhập tệp PES vào MyPatterns."
 
-#: src/studio/chrome.rs src/studio/flyout.rs
-msgctxt "tool"
-msgid "Rotate"
-msgstr "Xoay"
-
 #: src/studio/chrome.rs
 msgid "Thread Color: several"
 msgstr "Màu chỉ: nhiều màu"
 
-#: src/studio/chrome.rs src/studio/teach/drawing.rs
+#: src/studio/chrome.rs src/studio/teach/drawing.rs src/studio/thread_parts.rs
 msgid "Thread Color"
 msgstr "Màu chỉ"
 
@@ -5163,6 +5170,11 @@ msgstr "Nhiều màu chỉ · nhấp để chọn một màu cho mọi lớp đa
 #: src/studio/chrome.rs
 msgid "Select layers to set their thread color"
 msgstr "Chọn lớp để đặt màu chỉ"
+
+#: src/studio/chrome.rs src/studio/flyout.rs
+msgctxt "tool"
+msgid "Rotate"
+msgstr "Xoay"
 
 #: src/studio/chrome.rs
 msgid "{agent} (Cmd+K) · working"
@@ -5483,7 +5495,7 @@ msgstr "Đối xứng X"
 msgid "Reflect Y"
 msgstr "Đối xứng Y"
 
-#: src/studio/distort.rs
+#: src/studio/distort.rs src/studio/dock.rs
 msgid "Random"
 msgstr "Ngẫu nhiên"
 
@@ -6060,7 +6072,7 @@ msgstr "Xem lỗi"
 msgid "Show it on the canvas: what's wrong lit up, the rest faded back"
 msgstr "Hiện trên vùng vẽ: chỗ lỗi sáng lên, phần còn lại mờ đi"
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/threads.rs
 msgid "Restore"
 msgstr "Khôi phục"
 
@@ -6097,6 +6109,10 @@ msgstr "Chỉnh sửa bản đồ nét"
 #: src/studio/dock.rs
 msgid "The selected objects have different stitch types. Pick one to use it for all of them."
 msgstr "Các đối tượng đang chọn có kiểu mũi khác nhau. Chọn một kiểu để dùng cho tất cả."
+
+#: src/studio/dock.rs
+msgid "Join both lines into one path using the first thread."
+msgstr "Ghép hai đường thành một đường dẫn dùng chỉ của đường đầu tiên."
 
 #: src/studio/dock.rs
 msgid "{n} of the {count} selected can have this stitch type."
@@ -6440,6 +6456,18 @@ msgid "How close the wandering line comes to itself"
 msgstr "Đường ngoằn ngoèo chạy gần chính nó đến mức nào"
 
 #: src/studio/dock.rs
+msgid "Rows"
+msgstr "Số hàng"
+
+#: src/studio/dock.rs
+msgid "Includes both edges."
+msgstr "Tính cả hai mép."
+
+#: src/studio/dock.rs
+msgid "Running stitch length"
+msgstr "Chiều dài mũi chạy"
+
+#: src/studio/dock.rs
 msgid "Distance between the rows"
 msgstr "Khoảng cách giữa các hàng"
 
@@ -6652,7 +6680,7 @@ msgstr "Tùy chọn lớp"
 msgid "The last object in this thread: the thread ends here anyway"
 msgstr "Đối tượng cuối dùng chỉ này: dù sao chỉ cũng kết thúc ở đây"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/share.rs
+#: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "None"
 msgstr "Không"
 
@@ -6698,6 +6726,18 @@ msgstr "Vát: mỗi nét chữ là một cột riêng, hai nét gặp nhau ở g
 #: src/studio/dock.rs
 msgid "Where the satin sits on the edge: 0 all outside, 50 centered, 100 all inside. On an open line, 100 is left of the way it was drawn"
 msgstr "Satin nằm ở đâu so với mép: 0 là hẳn bên ngoài, 50 là giữa, 100 là hẳn bên trong. Với đường hở, 100 là bên trái theo chiều vẽ"
+
+#: src/studio/dock.rs
+msgid "Forward"
+msgstr "Xuôi"
+
+#: src/studio/dock.rs
+msgid "Reverse"
+msgstr "Ngược"
+
+#: src/studio/dock.rs
+msgid "Options"
+msgstr "Tùy chọn"
 
 #: src/studio/dock.rs
 msgid "S-stitch"
@@ -6752,12 +6792,28 @@ msgid "Split length"
 msgstr "Độ dài chia"
 
 #: src/studio/dock.rs
-msgid "Randomness"
-msgstr "Ngẫu nhiên"
+msgid "Vary split"
+msgstr "Biến đổi điểm chia"
 
 #: src/studio/dock.rs
 msgid "Vary where long stitches are split"
 msgstr "Thay đổi vị trí chia các mũi dài"
+
+#: src/studio/dock.rs
+msgid "Straight"
+msgstr "Thẳng"
+
+#: src/studio/dock.rs
+msgid "Random variation as a percentage of satin width, up to 2 mm."
+msgstr "Thay đổi ngẫu nhiên theo phần trăm chiều rộng satin, tối đa 2 mm."
+
+#: src/studio/dock.rs
+msgid "Vary edge A"
+msgstr "Biến đổi mép A"
+
+#: src/studio/dock.rs
+msgid "Vary edge B"
+msgstr "Biến đổi mép B"
 
 #: src/studio/dock.rs
 msgctxt "underlay"
@@ -6940,6 +6996,10 @@ msgid "Rows before the needle positions repeat"
 msgstr "Số hàng trước khi vị trí kim lặp lại"
 
 #: src/studio/dock.rs
+msgid "Randomness"
+msgstr "Ngẫu nhiên"
+
+#: src/studio/dock.rs
 msgid "Vary stitch lengths within each row"
 msgstr "Thay đổi chiều dài mũi thêu trong từng hàng"
 
@@ -7007,7 +7067,7 @@ msgstr "Các hàng bản sao cách nhau bao xa"
 msgid "Fit spacing to motif"
 msgstr "Chỉnh khoảng cách vừa với họa tiết"
 
-#: src/studio/export_all.rs src/studio/file_dialog.rs
+#: src/studio/export_all.rs src/studio/file_dialog.rs src/studio/test_region.rs
 msgid "Couldn't export {file}: {error}"
 msgstr "Không xuất được {file}: {error}"
 
@@ -7032,7 +7092,7 @@ msgstr "Đã bỏ qua {formats}. Xem README.txt để biết giới hạn của 
 msgid "A file dialog is open. Press Esc here to cancel it."
 msgstr "Đang mở một hộp thoại file. Nhấn Esc ở đây để hủy."
 
-#: src/studio/file_dialog.rs
+#: src/studio/file_dialog.rs src/studio/test_region.rs
 msgid "Exported {file}"
 msgstr "Đã xuất {file}"
 
@@ -7437,6 +7497,14 @@ msgid "Couldn't lay the line: {error}"
 msgstr "Không đặt được đường hướng: {error}"
 
 #: src/studio/layout.rs
+msgid "Outline detached. Use Scissors to cut it."
+msgstr "Đã tách đường viền. Dùng kéo để cắt."
+
+#: src/studio/layout.rs
+msgid "Adjust the rows in Stitch."
+msgstr "Chỉnh hàng trong bảng Mũi thêu."
+
+#: src/studio/layout.rs
 msgid "Outlined {n} line into shapes."
 msgid_plural "Outlined {n} lines into shapes."
 msgstr[0] "Đã chuyển {n} đường nét thành hình."
@@ -7480,7 +7548,7 @@ msgid "Added {n} outline: a running stitch round the edge. Its stitch, thread an
 msgid_plural "Added {n} outlines: a running stitch round the edge. Its stitch, thread and width are in the task bar's second row."
 msgstr[0] "Đã thêm {n} viền: một đường mũi chạy quanh mép. Kiểu mũi, chỉ và bề rộng nằm ở hàng thứ hai của thanh tác vụ."
 
-#: src/studio/layout.rs src/studio/taskbar.rs
+#: src/studio/layout.rs src/studio/taskbar.rs src/studio/thread_parts.rs
 msgid "Couldn't add an outline: {error}"
 msgstr "Không thêm được viền: {error}"
 
@@ -8715,7 +8783,7 @@ msgid "{n} name"
 msgid_plural "{n} names"
 msgstr[0] "{n} tên"
 
-#: src/studio/personalise.rs
+#: src/studio/personalise.rs src/studio/test_region.rs
 msgid "Format"
 msgstr "Định dạng"
 
@@ -11139,7 +11207,7 @@ msgstr "Hợp nhất thành một hình (Pathfinder)"
 msgid "Outline thread"
 msgstr "Chỉ viền"
 
-#: src/studio/taskbar.rs
+#: src/studio/taskbar.rs src/studio/thread_parts.rs
 msgid "Outline thread: {name}"
 msgstr "Chỉ viền: {name}"
 
@@ -11629,6 +11697,26 @@ msgstr "Đã lưu mẫu vào {file}"
 #: src/studio/template_ui.rs
 msgid "Couldn't save the template: {error}"
 msgstr "Không lưu được mẫu: {error}"
+
+#: src/studio/test_region.rs
+msgid "Export Test Area"
+msgstr "Xuất vùng may thử"
+
+#: src/studio/test_region.rs
+msgid "Drag a rectangle to test part of the design. The original stays unchanged."
+msgstr "Kéo một hình chữ nhật để thêu thử một phần mẫu. Bản gốc không thay đổi."
+
+#: src/studio/test_region.rs
+msgid "Select an area with stitches."
+msgstr "Chọn vùng có mũi thêu."
+
+#: src/studio/test_region.rs
+msgid "Choose a smaller area to fit the hoop."
+msgstr "Chọn vùng nhỏ hơn để vừa khung thêu."
+
+#: src/studio/test_region.rs
+msgid "Centered in the hoop. Cutting across rows can add trims."
+msgstr "Căn giữa khung thêu. Cắt ngang các hàng có thể làm tăng số lần cắt chỉ."
 
 #: src/studio/theme.rs
 msgctxt "panel"
@@ -12404,6 +12492,10 @@ msgid "Couldn't look for updates"
 msgstr "Không tìm được bản cập nhật"
 
 #: src/studio/widgets.rs
+msgid "Ripple"
+msgstr "Gợn sóng"
+
+#: src/studio/widgets.rs
 msgid "Tatami fill: rows of stitches that cover an area. Best for shapes wider than ~{width}. (F)"
 msgstr "Tatami: các hàng mũi phủ kín một vùng. Hợp nhất với hình rộng hơn ~{width}. (F)"
 
@@ -12426,6 +12518,10 @@ msgstr "Mũi chạy: đường mảnh cho chi tiết và viền nhỏ. (R)"
 #: src/studio/widgets.rs
 msgid "Don't stitch this object. (X)"
 msgstr "Không thêu đối tượng này. (X)"
+
+#: src/studio/widgets.rs
+msgid "Rows between two open lines."
+msgstr "Các hàng giữa hai đường hở."
 
 #: src/studio/widgets.rs
 msgid "Contour fill: rows that follow the outline inward, like ripples, or a spiral out from the center. Good for organic shapes. (C)"

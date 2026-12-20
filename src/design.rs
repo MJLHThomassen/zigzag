@@ -21,6 +21,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 pub mod measure;
+mod region;
 
 /// A continuous sequence of stitches.
 #[derive(Clone, Debug)]
@@ -2840,6 +2841,7 @@ fn satin_pieces_strip(
                     short_stitches: p.short_stitches_on(),
                     split: p.satin_split().map(mm),
                     split_random: p.satin_split_random(),
+                    edges: p.satin_edges(),
                     style: p.satin_style(),
                     lean: p.satin_lean().to_radians(),
                     even: p.satin_even(),
@@ -3224,6 +3226,7 @@ fn applique_runs(rings: &[Polyline], shape: &Shape, opt: &PlanOptions) -> ShapeR
         short_stitches: false,
         split: None,
         split_random: 0.0,
+        edges: [0.; 2],
         style: Default::default(),
         lean: 0.0,
         even: false,
@@ -3249,6 +3252,7 @@ fn applique_runs(rings: &[Polyline], shape: &Shape, opt: &PlanOptions) -> ShapeR
         short_stitches: p.short_stitches_on(),
         split: None,
         split_random: 0.0,
+        edges: [0.; 2],
         style: Default::default(),
         lean: 0.0,
         even: p.satin_even(),
@@ -3565,6 +3569,16 @@ fn shape_runs(
             },
             Some((rings.clone(), *rule)),
         ),
+        (Geometry::Stroke { lines, .. }, Kind::Ripple) => {
+            let len = mm(p.run_len(f));
+            let pieces = match crate::stitch::patterns::between_rails(
+                lines, p.satin_rails(), p.ripple_count(), len, p.ripple_reverse == Some(true),
+            ) {
+                Some(pts) => vec![Piece::fixed(pts)],
+                None => lines.iter().map(|(l, c)| Piece::reversible(running(l, *c, len, 1))).collect(),
+            };
+            ShapeRuns::new(vec![pieces], None)
+        }
         (Geometry::Fill { rings, .. }, Kind::Applique) => applique_runs(rings, shape, opt),
         (
             Geometry::Fill { rings, rule },

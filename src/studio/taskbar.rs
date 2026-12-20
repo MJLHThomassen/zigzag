@@ -84,8 +84,9 @@ impl Studio {
         let single = (idx.len() == 1).then(|| idx[0]);
         let mut top = Vec::new();
         // How it's stitched: the common type, a menu of the others.
-        let kind = self.task_bar_kind(&idx);
-        let allowed = self.task_bar_kinds(&idx);
+        let sewn = self.stitch_subjects();
+        let kind = self.task_bar_kind(&sewn);
+        let allowed = self.task_bar_kinds(&sewn);
         top.push(Item::Menu {
             id: "kind",
             name: tr("Stitch type").into(),
@@ -101,7 +102,9 @@ impl Studio {
         });
         // The thread: click for the picker.
         use crate::threads::SelThread;
-        let thread = self.selection_thread();
+        let thread = self.outline_only(&idx)
+            .map(|o| SelThread::One(self.ed.doc.shapes[o].color))
+            .unwrap_or_else(|| self.selection_thread());
         top.push(Item::Thread {
             id: "thread",
             name: if thread == SelThread::Mixed {
@@ -195,7 +198,7 @@ impl Studio {
         // outline's thread and opens and closes its row (the outline
         // stays; the struck-through outline in its row takes it off).
         let (outlinable, on) = self.outline_state(&idx);
-        if outlinable {
+        if outlinable && self.outline_only(&idx).is_none() {
             let thread = single
                 .filter(|_| on)
                 .and_then(|i| self.outline_index(i))
@@ -211,7 +214,7 @@ impl Studio {
         // it's sewn, its thread, its width). Only then: a shape without
         // one shows nothing of it.
         let outline = single
-            .filter(|&i| self.outline_on(i) && !self.layout.outline_row_closed)
+            .filter(|&i| self.outline_only(&idx).is_none() && self.outline_on(i) && !self.layout.outline_row_closed)
             .and_then(|i| self.outline_index(i))
             .map(|o| {
                 let s = &self.ed.doc.shapes[o];
@@ -284,7 +287,7 @@ impl Studio {
     fn task_bar_kind(&self, idx: &[usize]) -> Option<zigzag::params::Kind> {
         let kinds: Vec<_> = idx
             .iter()
-            .map(|&i| zigzag::editor::objects::offered_as(self.ed.doc.shapes[i].params.stitch_style()))
+            .map(|&i| zigzag::editor::objects::shown_kind(&self.ed.doc.shapes[i]))
             .collect();
         kinds
             .first()
@@ -320,7 +323,7 @@ impl Studio {
                 }
             }
             Change::Choose("kind", k) => {
-                act = self.task_bar_kinds(&idx).get(*k).map(|&k| Action::Kind(k));
+                act = self.task_bar_kinds(&self.stitch_subjects()).get(*k).map(|&k| Action::Kind(k));
             }
             Change::Text("font", _)
             | Change::Set("size", _)
@@ -579,11 +582,13 @@ impl Studio {
                 // The thread picker opens above the bar, for the shape
                 // (open for its outline, it becomes the shape's)…
                 Change::Press("thread") => {
-                    if self.picker.is_some() && self.picker_for.is_none() {
+                    let idx = self.subjects();
+                    let owner = self.outline_only(&idx).map(|_| self.ed.doc.shapes[idx[0]].uid);
+                    if self.picker.is_some() && self.picker_for == owner {
                         self.close_picker();
                     } else {
                         let at = egui::pos2(r.left(), (r.top() - 440.0).max(canvas.top() + space::M));
-                        self.open_picker(at, None);
+                        self.open_picker(at, owner);
                     }
                 }
                 // …or for the outline alone (open for the shape, it
@@ -592,8 +597,7 @@ impl Studio {
                     let Some(uid) = self
                         .subjects()
                         .first()
-                        .and_then(|&i| self.outline_index(i))
-                        .map(|o| self.ed.doc.shapes[o].uid)
+                        .map(|&i| self.ed.doc.shapes[i].uid)
                     else {
                         continue;
                     };
@@ -1013,7 +1017,7 @@ mod tests {
         // Open for the shape, the outline's swatch makes it the outline's.
         h.state_mut().open_picker(egui::pos2(300.0, 300.0), None);
         assert_eq!(h.state().picker_targets(), [shape]);
-        let uid = h.state().ed.doc.shapes[outline].uid;
+        let uid = h.state().ed.doc.shapes[shape].uid;
         h.state_mut()
             .open_picker(egui::pos2(300.0, 300.0), Some(uid));
         assert_eq!(h.state().picker_targets(), [outline]);

@@ -122,6 +122,56 @@ mod tests {
     }
 
     #[test]
+    fn a_closed_pen_shape_can_be_just_a_satin_outline_from_the_toolbar() {
+        use egui_kittest::kittest::Queryable;
+        use crate::commands::Action;
+        let mut h = studio();
+        let c = h.state().ws.canvas_rect.center();
+        for v in [Vec2::ZERO, Vec2::new(112., 0.), Vec2::new(55., 82.), Vec2::ZERO] {
+            click(&mut h, c + v);
+        }
+        let (i, edge) = h.state().thread_pair().expect("closed Pen shape");
+        assert_eq!(edge, None);
+        let color = h.state().ed.doc.shapes[i].color;
+        let undo = h.state().ed.undo.len();
+        h.get_by_label("Outline thread: None").click();
+        h.run_steps(5);
+        assert!(h.state().picker_targets().is_empty());
+        h.get_by_label("None").click();
+        h.run_steps(4);
+        assert_eq!(h.state().ed.undo.len(), undo);
+        assert_eq!(h.state().ed.doc.shapes.len(), 1);
+        h.get_by_label("Thread Color").click();
+        h.run_steps(6);
+        h.get_by_label("None").click();
+        h.run_steps(6);
+        let (fill, Some(o)) = h.state().thread_pair().unwrap() else { panic!("missing edge") };
+        assert_eq!(h.state().ed.undo.len(), undo + 1);
+        assert_eq!(h.state().ed.doc.shapes[fill].params.kind, Some(Kind::Skip));
+        assert!(!h.state().ed.doc.shapes[fill].params.hidden());
+        assert_eq!(h.state().ed.doc.shapes[o].params.kind, Some(Kind::Run));
+        assert_eq!(h.state().ed.doc.shapes[o].color, color);
+        h.state_mut().close_picker();
+        h.run_steps(4);
+        // The Pen also has a Satin mode. Click the Stitch tile in the right dock.
+        h.query_all_by_label("Satin")
+            .max_by(|a, b| a.rect().left().total_cmp(&b.rect().left()))
+            .unwrap().click();
+        h.run_steps(5);
+        assert_eq!(h.state().ed.doc.shapes[o].params.kind, Some(Kind::Satin));
+        assert_eq!(h.state().ed.doc.shapes[fill].params.kind, Some(Kind::Skip));
+        assert_eq!(h.state().action_checked(Action::Kind(Kind::Satin)), Some(true));
+        assert_eq!(h.state().ed.design.per_shape[fill], 0);
+        assert!(h.state().ed.design.per_shape[o] > 0);
+        for _ in 0..2 {
+            h.state_mut().run_action(Action::Undo);
+            h.run_steps(4);
+        }
+        assert_eq!(h.state().ed.doc.shapes.len(), 1);
+        assert_eq!(h.state().ed.doc.shapes[i].params.kind, Some(Kind::Fill));
+    }
+
+    #[test]
     fn option_drag_breaks_the_handle_and_clicking_the_last_point_makes_a_corner() {
         let mut h = studio();
         let c = h.state().ws.canvas_rect.center();

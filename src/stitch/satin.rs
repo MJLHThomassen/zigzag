@@ -75,6 +75,8 @@ pub struct SatinParams {
     /// How far those splits (and the needle points of `rows`) stray from
     /// their regular stagger, 0 to 1.
     pub split_random: f64,
+    /// Maximum variation of the top stitches on each rail, as fractions of width.
+    pub edges: [f64; 2],
     /// How the top stitches cross the column.
     pub style: SatinStyle,
     /// How far the top stitches lean from square across the column,
@@ -1374,10 +1376,19 @@ fn top_square(r: &Rails, spacing: f64, p: &SatinParams) -> Polyline {
             let (fa, fb) = (short(da, db, every), short(db, da, every));
             (a2, b2) = (a2.lerp(b2, fa), b2.lerp(a2, fb));
         }
-        top.push(a2);
-        top.push(b2);
+        top.push(vary_edge(a2, b2, p.edges[0], k, 0));
+        top.push(vary_edge(b2, a2, p.edges[1], k, 1));
     }
     top
+}
+
+// A stable offset along the stitch, applied before auto-splitting. Limit
+// travel on very wide columns and keep the underlay on the original rails.
+fn vary_edge(q: P, other: P, amount: f64, k: usize, side: u64) -> P {
+    if amount <= 0.0 { return q; }
+    let delta = (2.0 * noise(k as i64, 100 + side) - 1.0) * amount;
+    let bound = 20.0 / q.dist(other).max(1.0);
+    q.lerp(other, delta.clamp(-bound, bound))
 }
 
 /// The top stitches as a true zigzag: the needle points on rail b fall
@@ -1419,7 +1430,8 @@ fn top_even(
         if first {
             top.push(other);
         }
-        top.push(q);
+        let side = usize::from(!on_a);
+        top.push(vary_edge(q, other, p.edges[side], k, side as u64));
         if last {
             top.push(other);
         }
@@ -2756,6 +2768,7 @@ mod tests {
             short_stitches: true,
             split: None,
             split_random: 0.0,
+            edges: [0.; 2],
             style: Default::default(),
             lean: 0.0,
             even: false,
@@ -3619,6 +3632,30 @@ mod tests {
     }
 
     #[test]
+    fn textured_edges_are_repeatable_independent_and_bounded() {
+        let rails = rails_from_centerline(&[P::new(0., 0.), P::new(200., 0.)], false, 100.);
+        let mut p = params(0);
+        let clean = top_even(&rails, 4., &p, None);
+        p.edges = [0.4, 0.];
+        let varied = top_even(&rails, 4., &p, None);
+        assert_eq!(varied, top_even(&rails, 4., &p, None));
+        assert_ne!(clean, varied);
+        assert_eq!(clean.len(), varied.len());
+        let mut sides = [false; 2];
+        for (&a, &b) in clean.iter().zip(&varied) {
+            assert!(a.dist(b) <= 20.0001);
+            if a != b { sides[(a.y > 0.) as usize] = true; }
+        }
+        assert_ne!(sides[0], sides[1]);
+        p.edges = [0., 0.4];
+        let other = top_even(&rails, 4., &p, None);
+        assert_ne!(other, clean);
+        for ((a, b), c) in clean.iter().zip(&varied).zip(&other) {
+            assert!(a == b || a == c);
+        }
+    }
+
+    #[test]
     fn a_narrow_columns_stitches_are_pulled_out_less() {
         // 3 units of pull a side: all of it on a stitch 4 mm long, but only
         // a tenth of a hairline's 0.5 mm, which would otherwise sew nearly
@@ -4173,6 +4210,7 @@ mod tests {
                             short_stitches: true,
                             split,
                             split_random: 0.4,
+                            edges: [0.; 2],
                             style,
                             lean: 0.1,
                             even,

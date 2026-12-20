@@ -33,8 +33,18 @@ pub fn offered_as(k: Kind) -> Kind {
     if k == Kind::Ripple { Kind::Contour } else { k }
 }
 
+/// Open contour on filled shapes and rows between rails on strokes
+/// share a saved kind, but have different controls.
+pub fn shown_kind(s: &Shape) -> Kind {
+    let k = s.params.stitch_style();
+    if matches!(s.geometry, Geometry::Stroke { .. }) { k } else { offered_as(k) }
+}
+
 /// Whether `s` can be sewn as `k` (offered by that name or not).
 pub fn takes_kind(s: &Shape, k: Kind) -> bool {
+    if k == Kind::Ripple && let Geometry::Stroke { lines, .. } = &s.geometry {
+        return lines.len() >= 2 && lines.iter().take(2).all(|(l,c)| !c && l.len() >= 2);
+    }
     allowed_kinds(s).contains(&offered_as(k))
 }
 
@@ -46,14 +56,15 @@ pub fn allowed_kinds(s: &Shape) -> Vec<Kind> {
             ALL_KINDS.into_iter().chain([Kind::Photo]).collect()
         }
         Geometry::Fill { .. } => ALL_KINDS.to_vec(),
-        Geometry::Stroke { .. } => vec![
-            Kind::Satin,
-            Kind::Run,
-            Kind::Blanket,
-            Kind::Couching,
-            Kind::Manual,
-            Kind::Skip,
-        ],
+        Geometry::Stroke { .. } => {
+            let mut kinds = vec![
+                Kind::Satin, Kind::Run, Kind::Blanket, Kind::Couching, Kind::Manual, Kind::Skip,
+            ];
+            if takes_kind(s, Kind::Ripple) {
+                kinds.insert(2, Kind::Ripple);
+            }
+            kinds
+        }
     }
 }
 
@@ -749,6 +760,8 @@ impl Editor {
                     p.feather_position = from.feather_position;
                 }
                 if p.kind == Some(Kind::Satin) && from.kind == Some(Kind::Satin) {
+                    p.edge_a = from.edge_a;
+                    p.edge_b = from.edge_b;
                     p.satin_brush = from.satin_brush;
                     p.satin_brush_turn = from.satin_brush_turn;
                 }
@@ -760,6 +773,10 @@ impl Editor {
                 p.short_stitches = from.short_stitches;
                 p.split = from.split;
                 p.split_random = from.split_random;
+                if p.kind == Some(Kind::Ripple) {
+                    p.ripple_lines = from.ripple_lines;
+                    p.ripple_reverse = from.ripple_reverse;
+                }
                 p.lean = from.lean;
                 p.even = from.even;
                 p.style = from.style.clone();

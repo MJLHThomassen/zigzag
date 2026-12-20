@@ -353,6 +353,8 @@ use crate::stitch::fill::{FeatherPosition, FeatherSide, Texture};
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Params {
     pub kind: Option<Kind>,
+    /// Stitch type restored when an outlined shape's fill is switched back on.
+    pub resume_fill: Option<Kind>,
     pub angle: Option<f64>,
     pub spacing: Option<f64>,
     pub len: Option<f64>,
@@ -388,6 +390,12 @@ pub struct Params {
     pub split: Option<f64>,
     /// How much where they're split varies from stitch to stitch, percent.
     pub split_random: Option<f64>,
+    /// Random satin edge variation as a percent of the stitch width.
+    pub edge_a: Option<f64>,
+    pub edge_b: Option<f64>,
+    /// Running stitch rows interpolated between two open rails.
+    pub ripple_lines: Option<f64>,
+    pub ripple_reverse: Option<bool>,
     /// How far a satin's stitches lean from square across the column,
     /// degrees (−60 to 60).
     pub lean: Option<f64>,
@@ -763,7 +771,7 @@ impl Params {
             }
         }
         let Params {
-            kind,
+            kind, resume_fill,
             angle,
             spacing,
             len,
@@ -784,6 +792,7 @@ impl Params {
             order,
             split,
             split_random,
+            edge_a, edge_b, ripple_lines, ripple_reverse,
             lean,
             even,
             cut,
@@ -829,6 +838,7 @@ impl Params {
             keep,
         } = self;
         kind.hash(h);
+        resume_fill.hash(h);
         hopt_f64(*angle, h);
         hopt_f64(*spacing, h);
         hopt_f64(*len, h);
@@ -849,6 +859,10 @@ impl Params {
         order.hash(h);
         hopt_f64(*split, h);
         hopt_f64(*split_random, h);
+        hopt_f64(*edge_a, h);
+        hopt_f64(*edge_b, h);
+        hopt_f64(*ripple_lines, h);
+        ripple_reverse.hash(h);
         hopt_f64(*lean, h);
         even.hash(h);
         cut.hash(h);
@@ -994,7 +1008,15 @@ impl Params {
     pub fn satin_split_random_pct(&self) -> f64 {
         self.split_random.unwrap_or(0.0).clamp(0.0, 100.0)
     }
-    /// The same as a share, 0 to 1, as it's sewn: none where they aren't.
+    /// Top stitch variation per edge, as fractions of satin width.
+    pub fn satin_edges(&self) -> [f64; 2] {
+        [self.edge_a, self.edge_b].map(|v| v.unwrap_or(0.0).clamp(0., 40.) / 100.)
+    }
+
+    pub fn ripple_count(&self) -> usize {
+        self.ripple_lines.unwrap_or(8.).round().clamp(2., 100.) as usize
+    }
+
     pub fn satin_split_random(&self) -> f64 {
         self.satin_split().map_or(0.0, |_| self.satin_split_random_pct() / 100.0)
     }
@@ -1224,6 +1246,7 @@ impl Params {
     pub fn merged(&self, child: &Params) -> Params {
         Params {
             kind: child.kind.or(self.kind),
+            resume_fill: child.resume_fill,
             angle: child.angle.or(self.angle),
             spacing: child.spacing.or(self.spacing),
             len: child.len.or(self.len),
@@ -1244,6 +1267,10 @@ impl Params {
             order: child.order.or(self.order),
             split: child.split.or(self.split),
             split_random: child.split_random.or(self.split_random),
+            edge_a: child.edge_a.or(self.edge_a),
+            edge_b: child.edge_b.or(self.edge_b),
+            ripple_lines: child.ripple_lines.or(self.ripple_lines),
+            ripple_reverse: child.ripple_reverse.or(self.ripple_reverse),
             lean: child.lean.or(self.lean),
             even: child.even.or(self.even),
             cut: child.cut.or(self.cut),
@@ -1397,6 +1424,11 @@ impl Params {
             "t" | "thread" => self.thread = parse_hex(v),
             "o" | "order" => self.order = num.filter(|v| *v >= 0.0).map(|v| v as u32),
             "split" => self.split = num.filter(|v| *v >= 0.0),
+            "resumefill" => self.resume_fill = Kind::parse(v).filter(|k| !matches!(k, Kind::Skip | Kind::Photo)),
+            "edgea" => self.edge_a = num.map(|v| v.clamp(0., 40.)),
+            "edgeb" => self.edge_b = num.map(|v| v.clamp(0., 40.)),
+            "ripplerows" => self.ripple_lines = num.map(|v| v.round().clamp(2., 100.)),
+            "ripplereverse" => self.ripple_reverse = num.map(|v| v != 0.),
             "splitrandom" => self.split_random = num.map(|v| v.clamp(0.0, 100.0)),
             "lean" => self.lean = num.map(|v| v.clamp(-MAX_LEAN, MAX_LEAN)),
             "even" => self.even = flag,
@@ -1516,6 +1548,9 @@ impl Params {
         if let Some(k) = self.kind {
             t.push(k.name().to_string());
         }
+        if let Some(k) = self.resume_fill {
+            t.push(format!("resumefill={}", k.name()));
+        }
         if self.border == Some(true) {
             t.push("border".into());
         } else if self.border == Some(false) {
@@ -1583,6 +1618,10 @@ impl Params {
         num("r", self.repeats.map(|r| r as f64));
         num("split", self.split);
         num("splitrandom", self.split_random);
+        num("edgea", self.edge_a);
+        num("edgeb", self.edge_b);
+        num("ripplerows", self.ripple_lines);
+        num("ripplereverse", self.ripple_reverse.map(|b| u8::from(b) as f64));
         num("lean", self.lean.filter(|l| *l != 0.0));
         num("st", self.start);
         num("en", self.end);
@@ -1995,6 +2034,8 @@ mod tests {
             repeats: Some(3),
             split: Some(0.0),
             split_random: Some(25.0),
+            edge_a: Some(16.), edge_b: Some(28.),
+            ripple_lines: Some(12.), ripple_reverse: Some(true),
             lean: Some(-8.0),
             even: Some(false),
             overlap: Some(true),

@@ -8,7 +8,7 @@ pub use zigzag::editor::objects::kind_name;
 
 /// A stitch type's name as it's shown, in the language in use.
 pub fn kind_label(k: Kind) -> &'static str {
-    tr(kind_name(zigzag::editor::objects::offered_as(k)))
+    if k == Kind::Ripple { tr("Ripple") } else { tr(kind_name(k)) }
 }
 
 fn satin_widths() -> String {
@@ -30,6 +30,7 @@ pub fn kind_help(k: Kind, on_filled_shape: bool) -> String {
         (Kind::Run, true) => tr("Running stitch along the outline: a thin line. (R)"),
         (Kind::Run, false) => tr("Running stitch: a thin line for details and fine outlines. (R)"),
         (Kind::Skip, _) => tr("Don't stitch this object. (X)"),
+        (Kind::Ripple, false) => tr("Rows between two open lines."),
         (Kind::Contour | Kind::Ripple, _) => {
             tr("Contour fill: rows that follow the outline inward, like ripples, or a spiral out from the center. Good for organic shapes. (C)")
         }
@@ -339,7 +340,8 @@ pub fn kind_blurb(k: Kind) -> String {
         Kind::Fill => return tr!("Rows of stitches covering an area wider than ~{width}.", width = crate::units::fmt_mm(7.0)),
         Kind::Satin => return tr!("Glossy columns {width} wide: borders, letters, rings.", width = satin_widths()),
         Kind::Run => tr("A line of stitches for details; triple run is bolder."),
-        Kind::Contour | Kind::Ripple => tr("Rows following the outline inward."),
+        Kind::Contour => tr("Rows following the outline inward."),
+        Kind::Ripple => tr("Rows between two open lines."),
         Kind::Blanket => tr("A line with prongs, for appliqué and patch edges."),
         Kind::Couching => tr("Yarn held down along a line, with the couching foot."),
         Kind::Applique => tr("Fabric instead of stitches, with stops to place and trim it."),
