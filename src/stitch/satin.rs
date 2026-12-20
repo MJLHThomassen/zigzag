@@ -1884,6 +1884,18 @@ pub(crate) fn brush_rails(
     let mut a: Polyline = Vec::with_capacity(n);
     let mut b: Polyline = Vec::with_capacity(n);
     let mut widest: f64 = 0.0;
+    // Round a closed line, the way in: -perp, or perp where it runs the
+    // other way round. A column wider than the shape is deep goes no
+    // further in than just short of its middle (see [`inradius`]), so that
+    // its inside rail comes to a small ring there and its stitches meet in
+    // the middle, as they do when it is only just narrow enough.
+    let inward = if flip { 1.0 } else { -1.0 };
+    let deepest = if closed {
+        inradius(&c, |i| tangent(i).perp() * inward, width)
+            .map_or(f64::INFINITY, |r| (r - 1.0).max(r * 0.9))
+    } else {
+        f64::INFINITY
+    };
     for i in 0..n {
         let t = tangent(i);
         if length > 0.0 && i > 0 {
@@ -1901,8 +1913,10 @@ pub(crate) fn brush_rails(
         };
         let miter = (1.0 / t.dot(seg).abs().max(0.5)).min(2.0);
         widest = widest.max(width);
-        a.push(c[i] + t.perp() * ((half - left) * miter));
-        b.push(c[i] - t.perp() * ((half + left) * miter));
+        // How far each rail is off the line, along perp.
+        let held = |off: f64| if off * inward > deepest { deepest * inward } else { off };
+        a.push(c[i] + t.perp() * (held(half - left) * miter));
+        b.push(c[i] + t.perp() * (held(-(half + left)) * miter));
     }
     // On the inside of a corner (or of a bend tighter than the rail's
     // distance from the line) the offsets of the points either side of it
@@ -1926,6 +1940,31 @@ pub(crate) fn brush_rails(
         }
     }
     Rails { a, b, closed, sync }
+}
+
+/// The radius of the largest circle inside closed line `c` (its first
+/// point again at the end), `inward` giving the way in at each point; or
+/// `None` if that's at least `enough`. Each point's is the largest circle
+/// that touches the line there and has none of its other points inside.
+fn inradius(c: &[P], inward: impl Fn(usize) -> P, enough: f64) -> Option<f64> {
+    let m = c.len().saturating_sub(1);
+    let mut deepest: f64 = 0.0;
+    for i in 0..m {
+        let (p, n) = (c[i], inward(i));
+        let mut r = f64::INFINITY;
+        for &v in &c[..m] {
+            let w = v - p;
+            let k = w.dot(n);
+            if k > 1e-9 {
+                r = r.min(w.dot(w) / (2.0 * k));
+            }
+        }
+        deepest = deepest.max(r);
+        if deepest >= enough {
+            return None;
+        }
+    }
+    (deepest > 0.0).then_some(deepest)
 }
 
 /// How far along the line, in column widths, a rail's loop round the inside
@@ -3000,6 +3039,30 @@ mod tests {
                 let (small, _) = if ring_area(&r.a) < ring_area(&r.b) { (&r.a, &r.b) } else { (&r.b, &r.a) };
                 let want = inner * inner;
                 assert!((ring_area(small) - want).abs() < want * 0.05 + 1.0, "{pos}: {} {small:?}", ring_area(small));
+            }
+        }
+    }
+
+    #[test]
+    fn a_border_wider_than_its_shape_meets_in_the_middle() {
+        // A 5 mm square with a border too wide for it (more than its 2.5 mm
+        // inradius on the inside): the inside rail comes to the middle,
+        // whichever way round the square runs, not off to one side.
+        let square = [
+            P::new(0.0, 0.0),
+            P::new(50.0, 0.0),
+            P::new(50.0, 50.0),
+            P::new(0.0, 50.0),
+        ];
+        let mid = P::new(25.0, 25.0);
+        for (w, pos) in [(50.0, 0.5), (61.0, 0.5), (86.0, 0.5), (100.0, 0.5), (40.0, 1.0), (80.0, 0.75)] {
+            for ring in [square.to_vec(), square.iter().rev().copied().collect()] {
+                let r = rails_from_centerline_at(&ring, true, w, pos);
+                let (inner, outer) = if ring_area(&r.a) < ring_area(&r.b) { (&r.a, &r.b) } else { (&r.b, &r.a) };
+                assert!(inner.iter().all(|q| q.dist(mid) < 2.0), "{w} {pos}: {inner:?}");
+                // (The outside goes as far out as asked.)
+                let out = (w * (1.0 - pos)).max(0.0);
+                assert!(outer.iter().any(|q| (q.x + out).abs() < 1e-6), "{w} {pos}");
             }
         }
     }
