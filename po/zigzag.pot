@@ -25,6 +25,10 @@ msgid "Clear Menu"
 msgstr ""
 
 #: src/studio/commands.rs
+msgid "Show More…"
+msgstr ""
+
+#: src/studio/commands.rs
 msgid "Browse…"
 msgstr ""
 
@@ -230,6 +234,10 @@ msgstr ""
 
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Ungroup"
+msgstr ""
+
+#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs
+msgid "Rename"
 msgstr ""
 
 #: src/studio/commands.rs src/studio/dock.rs src/studio/reference_images.rs
@@ -2678,7 +2686,7 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
-#: src/cloud/designs.rs
+#: src/cloud/designs.rs src/studio/library.rs
 msgid "Recent"
 msgstr ""
 
@@ -4857,6 +4865,20 @@ msgid "Refresh"
 msgstr ""
 
 #: src/studio/browse.rs
+msgid "Designs you open or save show here."
+msgstr ""
+
+#: src/studio/browse.rs src/studio/library.rs src/studio/wlan/connect/files.rs
+msgid "{n} selected"
+msgstr ""
+
+#: src/studio/browse.rs src/studio/wlan.rs src/studio/wlan/queue.rs
+msgid "{n} design"
+msgid_plural "{n} designs"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/studio/browse.rs
 msgid "Enclosing Folder"
 msgstr ""
 
@@ -4876,16 +4898,6 @@ msgstr ""
 msgid "No embroidery files here. ZigZag shows PES, PEC, DST, EXP, JEF, VP3, ZHS and CSE files, and the folders they may be in."
 msgstr ""
 
-#: src/studio/browse.rs src/studio/library.rs
-msgid "Modified"
-msgstr ""
-
-#: src/studio/browse.rs src/studio/wlan.rs src/studio/wlan/queue.rs
-msgid "{n} design"
-msgid_plural "{n} designs"
-msgstr[0] ""
-msgstr[1] ""
-
 #: src/studio/browse.rs
 msgid "{designs}, {folders}"
 msgstr ""
@@ -4896,12 +4908,20 @@ msgid_plural "{n} folders"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/studio/browse.rs src/studio/library.rs src/studio/wlan/connect/files.rs
-msgid "{n} selected"
+#: src/studio/browse.rs src/studio/library.rs
+msgid "Modified"
 msgstr ""
 
 #: src/studio/browse.rs
 msgid "Send to Device…"
+msgstr ""
+
+#: src/studio/browse.rs src/studio/settings.rs
+msgid "Clear History"
+msgstr ""
+
+#: src/studio/browse.rs
+msgid "Remove from Recent"
 msgstr ""
 
 #: src/studio/browse.rs
@@ -4940,6 +4960,10 @@ msgstr[1] ""
 
 #: src/studio/browse.rs
 msgid "Can't be read: {why}"
+msgstr ""
+
+#: src/studio/browse.rs
+msgid "Moved or deleted"
 msgstr ""
 
 #: src/studio/browse.rs src/studio/wlan/queue.rs
@@ -5067,6 +5091,14 @@ msgid "View Options"
 msgstr ""
 
 #: src/studio/chrome.rs
+msgid "Realistic thread"
+msgstr ""
+
+#: src/studio/chrome.rs
+msgid "Only when stitches are drawn on the GPU (Settings › General)."
+msgstr ""
+
+#: src/studio/chrome.rs
 msgid "Needle points"
 msgstr ""
 
@@ -5075,11 +5107,11 @@ msgid "Jump stitches"
 msgstr ""
 
 #: src/studio/chrome.rs
-msgid "Realistic thread"
+msgid "Density map"
 msgstr ""
 
 #: src/studio/chrome.rs
-msgid "Only when stitches are drawn on the GPU (Settings › General)."
+msgid "Sewing order"
 msgstr ""
 
 #: src/studio/chrome.rs
@@ -5565,6 +5597,10 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/studio/dock.rs
+msgid "Layer name"
+msgstr ""
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr ""
 
@@ -5956,10 +5992,6 @@ msgstr ""
 msgid "After this object"
 msgstr ""
 
-#: src/studio/dock.rs
-msgid "Layer name"
-msgstr ""
-
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Add"
 msgstr ""
@@ -6026,10 +6058,6 @@ msgstr ""
 
 #: src/studio/dock.rs
 msgid "Click again to turn its stitching off."
-msgstr ""
-
-#: src/studio/dock.rs src/studio/settings.rs
-msgid "Rename"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -9854,10 +9882,6 @@ msgstr ""
 
 #: src/studio/settings.rs
 msgid "Keep chats on this computer"
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Clear History"
 msgstr ""
 
 #: src/studio/settings.rs

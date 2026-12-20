@@ -28,6 +28,10 @@ msgid "Clear Menu"
 msgstr "Borrar menú"
 
 #: src/studio/commands.rs
+msgid "Show More…"
+msgstr "Mostrar más…"
+
+#: src/studio/commands.rs
 msgid "Browse…"
 msgstr "Explorar…"
 
@@ -234,6 +238,10 @@ msgstr "Agrupar"
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Ungroup"
 msgstr "Desagrupar"
+
+#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs
+msgid "Rename"
+msgstr "Renombrar"
 
 #: src/studio/commands.rs src/studio/dock.rs src/studio/reference_images.rs
 msgid "Lock"
@@ -2681,7 +2689,7 @@ msgstr "Máquina"
 msgid "Language"
 msgstr "Idioma"
 
-#: src/cloud/designs.rs
+#: src/cloud/designs.rs src/studio/library.rs
 msgid "Recent"
 msgstr "Recientes"
 
@@ -4860,6 +4868,20 @@ msgid "Refresh"
 msgstr "Actualizar"
 
 #: src/studio/browse.rs
+msgid "Designs you open or save show here."
+msgstr "Aquí aparecen los diseños que abres o guardas."
+
+#: src/studio/browse.rs src/studio/library.rs src/studio/wlan/connect/files.rs
+msgid "{n} selected"
+msgstr "Selección ({n})"
+
+#: src/studio/browse.rs src/studio/wlan.rs src/studio/wlan/queue.rs
+msgid "{n} design"
+msgid_plural "{n} designs"
+msgstr[0] "{n} diseño"
+msgstr[1] "{n} diseños"
+
+#: src/studio/browse.rs
 msgid "Enclosing Folder"
 msgstr "Carpeta superior"
 
@@ -4879,16 +4901,6 @@ msgstr "Mirando en la carpeta…"
 msgid "No embroidery files here. ZigZag shows PES, PEC, DST, EXP, JEF, VP3, ZHS and CSE files, and the folders they may be in."
 msgstr "No hay archivos de bordado aquí. ZigZag muestra archivos PES, PEC, DST, EXP, JEF, VP3, ZHS y CSE, y las carpetas donde pueden estar."
 
-#: src/studio/browse.rs src/studio/library.rs
-msgid "Modified"
-msgstr "Modificado"
-
-#: src/studio/browse.rs src/studio/wlan.rs src/studio/wlan/queue.rs
-msgid "{n} design"
-msgid_plural "{n} designs"
-msgstr[0] "{n} diseño"
-msgstr[1] "{n} diseños"
-
 #: src/studio/browse.rs
 msgid "{designs}, {folders}"
 msgstr "{designs}, {folders}"
@@ -4899,13 +4911,21 @@ msgid_plural "{n} folders"
 msgstr[0] "{n} carpeta"
 msgstr[1] "{n} carpetas"
 
-#: src/studio/browse.rs src/studio/library.rs src/studio/wlan/connect/files.rs
-msgid "{n} selected"
-msgstr "Selección ({n})"
+#: src/studio/browse.rs src/studio/library.rs
+msgid "Modified"
+msgstr "Modificado"
 
 #: src/studio/browse.rs
 msgid "Send to Device…"
 msgstr "Enviar al dispositivo…"
+
+#: src/studio/browse.rs src/studio/settings.rs
+msgid "Clear History"
+msgstr "Borrar historial"
+
+#: src/studio/browse.rs
+msgid "Remove from Recent"
+msgstr "Quitar de recientes"
 
 #: src/studio/browse.rs
 msgid "Import into This Design"
@@ -4944,6 +4964,10 @@ msgstr[1] "{n} cortes"
 #: src/studio/browse.rs
 msgid "Can't be read: {why}"
 msgstr "No se puede leer: {why}"
+
+#: src/studio/browse.rs
+msgid "Moved or deleted"
+msgstr "Movido o eliminado"
 
 #: src/studio/browse.rs src/studio/wlan/queue.rs
 msgid "Can't be read"
@@ -5070,6 +5094,14 @@ msgid "View Options"
 msgstr "Opciones de visualización"
 
 #: src/studio/chrome.rs
+msgid "Realistic thread"
+msgstr "Hilo realista"
+
+#: src/studio/chrome.rs
+msgid "Only when stitches are drawn on the GPU (Settings › General)."
+msgstr "Solo cuando las puntadas se dibujan en la GPU (Ajustes › General)."
+
+#: src/studio/chrome.rs
 msgid "Needle points"
 msgstr "Puntos de aguja"
 
@@ -5078,12 +5110,12 @@ msgid "Jump stitches"
 msgstr "Puntadas de salto"
 
 #: src/studio/chrome.rs
-msgid "Realistic thread"
-msgstr "Hilo realista"
+msgid "Density map"
+msgstr "Mapa de densidad"
 
 #: src/studio/chrome.rs
-msgid "Only when stitches are drawn on the GPU (Settings › General)."
-msgstr "Solo cuando las puntadas se dibujan en la GPU (Ajustes › General)."
+msgid "Sewing order"
+msgstr "Orden de bordado"
 
 #: src/studio/chrome.rs
 msgid "Thread width"
@@ -5568,6 +5600,10 @@ msgstr[0] "{effect}: {n} trazado."
 msgstr[1] "{effect}: {n} trazados."
 
 #: src/studio/dock.rs
+msgid "Layer name"
+msgstr "Nombre de capa"
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr "Configuración"
 
@@ -5959,10 +5995,6 @@ msgstr "Después de este objeto: lo decide ZigZag"
 msgid "After this object"
 msgstr "Después de este objeto"
 
-#: src/studio/dock.rs
-msgid "Layer name"
-msgstr "Nombre de capa"
-
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Add"
 msgstr "Añadir"
@@ -6030,10 +6062,6 @@ msgstr "Más tipos de puntada"
 #: src/studio/dock.rs
 msgid "Click again to turn its stitching off."
 msgstr "Haz clic otra vez para dejar de bordarlo."
-
-#: src/studio/dock.rs src/studio/settings.rs
-msgid "Rename"
-msgstr "Renombrar"
 
 #: src/studio/dock.rs
 msgid "Nothing selected"
@@ -9858,10 +9886,6 @@ msgstr "Historial"
 #: src/studio/settings.rs
 msgid "Keep chats on this computer"
 msgstr "Guardar los chats en este ordenador"
-
-#: src/studio/settings.rs
-msgid "Clear History"
-msgstr "Borrar historial"
 
 #: src/studio/settings.rs
 msgid "Forget every kept chat"

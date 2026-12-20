@@ -28,6 +28,10 @@ msgid "Clear Menu"
 msgstr "Effacer le menu"
 
 #: src/studio/commands.rs
+msgid "Show More…"
+msgstr "Afficher plus…"
+
+#: src/studio/commands.rs
 msgid "Browse…"
 msgstr "Parcourir…"
 
@@ -234,6 +238,10 @@ msgstr "Grouper"
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Ungroup"
 msgstr "Dégrouper"
+
+#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs
+msgid "Rename"
+msgstr "Renommer"
 
 #: src/studio/commands.rs src/studio/dock.rs src/studio/reference_images.rs
 msgid "Lock"
@@ -2681,7 +2689,7 @@ msgstr "Machine"
 msgid "Language"
 msgstr "Langue"
 
-#: src/cloud/designs.rs
+#: src/cloud/designs.rs src/studio/library.rs
 msgid "Recent"
 msgstr "Récents"
 
@@ -4860,6 +4868,20 @@ msgid "Refresh"
 msgstr "Actualiser"
 
 #: src/studio/browse.rs
+msgid "Designs you open or save show here."
+msgstr "Les motifs que vous ouvrez ou enregistrez s’affichent ici."
+
+#: src/studio/browse.rs src/studio/library.rs src/studio/wlan/connect/files.rs
+msgid "{n} selected"
+msgstr "Sélection ({n})"
+
+#: src/studio/browse.rs src/studio/wlan.rs src/studio/wlan/queue.rs
+msgid "{n} design"
+msgid_plural "{n} designs"
+msgstr[0] "{n} dessin"
+msgstr[1] "{n} dessins"
+
+#: src/studio/browse.rs
 msgid "Enclosing Folder"
 msgstr "Dossier parent"
 
@@ -4879,16 +4901,6 @@ msgstr "Lecture du dossier…"
 msgid "No embroidery files here. ZigZag shows PES, PEC, DST, EXP, JEF, VP3, ZHS and CSE files, and the folders they may be in."
 msgstr "Aucun fichier de broderie ici. ZigZag affiche les fichiers PES, PEC, DST, EXP, JEF, VP3, ZHS et CSE, et les dossiers qui peuvent en contenir."
 
-#: src/studio/browse.rs src/studio/library.rs
-msgid "Modified"
-msgstr "Modifié"
-
-#: src/studio/browse.rs src/studio/wlan.rs src/studio/wlan/queue.rs
-msgid "{n} design"
-msgid_plural "{n} designs"
-msgstr[0] "{n} dessin"
-msgstr[1] "{n} dessins"
-
 #: src/studio/browse.rs
 msgid "{designs}, {folders}"
 msgstr "{designs}, {folders}"
@@ -4899,13 +4911,21 @@ msgid_plural "{n} folders"
 msgstr[0] "{n} dossier"
 msgstr[1] "{n} dossiers"
 
-#: src/studio/browse.rs src/studio/library.rs src/studio/wlan/connect/files.rs
-msgid "{n} selected"
-msgstr "Sélection ({n})"
+#: src/studio/browse.rs src/studio/library.rs
+msgid "Modified"
+msgstr "Modifié"
 
 #: src/studio/browse.rs
 msgid "Send to Device…"
 msgstr "Envoyer à l’appareil…"
+
+#: src/studio/browse.rs src/studio/settings.rs
+msgid "Clear History"
+msgstr "Effacer l’historique"
+
+#: src/studio/browse.rs
+msgid "Remove from Recent"
+msgstr "Retirer des récents"
 
 #: src/studio/browse.rs
 msgid "Import into This Design"
@@ -4944,6 +4964,10 @@ msgstr[1] "{n} coupes"
 #: src/studio/browse.rs
 msgid "Can't be read: {why}"
 msgstr "Illisible : {why}"
+
+#: src/studio/browse.rs
+msgid "Moved or deleted"
+msgstr "Déplacé ou supprimé"
 
 #: src/studio/browse.rs src/studio/wlan/queue.rs
 msgid "Can't be read"
@@ -5070,6 +5094,14 @@ msgid "View Options"
 msgstr "Options d’affichage"
 
 #: src/studio/chrome.rs
+msgid "Realistic thread"
+msgstr "Fil réaliste"
+
+#: src/studio/chrome.rs
+msgid "Only when stitches are drawn on the GPU (Settings › General)."
+msgstr "Seulement quand les points sont dessinés avec le GPU (Réglages › Général)."
+
+#: src/studio/chrome.rs
 msgid "Needle points"
 msgstr "Points d’aiguille"
 
@@ -5078,12 +5110,12 @@ msgid "Jump stitches"
 msgstr "Points sautés"
 
 #: src/studio/chrome.rs
-msgid "Realistic thread"
-msgstr "Fil réaliste"
+msgid "Density map"
+msgstr "Carte de densité"
 
 #: src/studio/chrome.rs
-msgid "Only when stitches are drawn on the GPU (Settings › General)."
-msgstr "Seulement quand les points sont dessinés avec le GPU (Réglages › Général)."
+msgid "Sewing order"
+msgstr "Ordre de broderie"
 
 #: src/studio/chrome.rs
 msgid "Thread width"
@@ -5568,6 +5600,10 @@ msgstr[0] "{effect} : {n} tracé."
 msgstr[1] "{effect} : {n} tracés."
 
 #: src/studio/dock.rs
+msgid "Layer name"
+msgstr "Nom du calque"
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr "Configuration"
 
@@ -5959,10 +5995,6 @@ msgstr "Après cet objet : ZigZag décide"
 msgid "After this object"
 msgstr "Après cet objet"
 
-#: src/studio/dock.rs
-msgid "Layer name"
-msgstr "Nom du calque"
-
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Add"
 msgstr "Ajouter"
@@ -6030,10 +6062,6 @@ msgstr "Plus de types de point"
 #: src/studio/dock.rs
 msgid "Click again to turn its stitching off."
 msgstr "Cliquez à nouveau pour ne plus le broder."
-
-#: src/studio/dock.rs src/studio/settings.rs
-msgid "Rename"
-msgstr "Renommer"
 
 #: src/studio/dock.rs
 msgid "Nothing selected"
@@ -9858,10 +9886,6 @@ msgstr "Historique"
 #: src/studio/settings.rs
 msgid "Keep chats on this computer"
 msgstr "Garder les discussions sur cet ordinateur"
-
-#: src/studio/settings.rs
-msgid "Clear History"
-msgstr "Effacer l’historique"
 
 #: src/studio/settings.rs
 msgid "Forget every kept chat"

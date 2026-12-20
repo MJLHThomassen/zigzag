@@ -28,6 +28,10 @@ msgid "Clear Menu"
 msgstr "Wis menu"
 
 #: src/studio/commands.rs
+msgid "Show More…"
+msgstr "Meer tonen…"
+
+#: src/studio/commands.rs
 msgid "Browse…"
 msgstr "Bladeren…"
 
@@ -234,6 +238,10 @@ msgstr "Groepeer"
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Ungroup"
 msgstr "Hef groep op"
+
+#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs
+msgid "Rename"
+msgstr "Wijzig naam"
 
 #: src/studio/commands.rs src/studio/dock.rs src/studio/reference_images.rs
 msgid "Lock"
@@ -2681,7 +2689,7 @@ msgstr "Machine"
 msgid "Language"
 msgstr "Taal"
 
-#: src/cloud/designs.rs
+#: src/cloud/designs.rs src/studio/library.rs
 msgid "Recent"
 msgstr "Recent"
 
@@ -4860,6 +4868,20 @@ msgid "Refresh"
 msgstr "Vernieuw"
 
 #: src/studio/browse.rs
+msgid "Designs you open or save show here."
+msgstr "Ontwerpen die je opent of bewaart, verschijnen hier."
+
+#: src/studio/browse.rs src/studio/library.rs src/studio/wlan/connect/files.rs
+msgid "{n} selected"
+msgstr "{n} geselecteerd"
+
+#: src/studio/browse.rs src/studio/wlan.rs src/studio/wlan/queue.rs
+msgid "{n} design"
+msgid_plural "{n} designs"
+msgstr[0] "{n} ontwerp"
+msgstr[1] "{n} ontwerpen"
+
+#: src/studio/browse.rs
 msgid "Enclosing Folder"
 msgstr "Bovenliggende map"
 
@@ -4879,16 +4901,6 @@ msgstr "Map wordt gelezen…"
 msgid "No embroidery files here. ZigZag shows PES, PEC, DST, EXP, JEF, VP3, ZHS and CSE files, and the folders they may be in."
 msgstr "Geen borduurbestanden hier. ZigZag toont PES-, PEC-, DST-, EXP-, JEF-, VP3-, ZHS- en CSE-bestanden, en de mappen waar ze in kunnen staan."
 
-#: src/studio/browse.rs src/studio/library.rs
-msgid "Modified"
-msgstr "Gewijzigd"
-
-#: src/studio/browse.rs src/studio/wlan.rs src/studio/wlan/queue.rs
-msgid "{n} design"
-msgid_plural "{n} designs"
-msgstr[0] "{n} ontwerp"
-msgstr[1] "{n} ontwerpen"
-
 #: src/studio/browse.rs
 msgid "{designs}, {folders}"
 msgstr "{designs}, {folders}"
@@ -4899,13 +4911,21 @@ msgid_plural "{n} folders"
 msgstr[0] "{n} map"
 msgstr[1] "{n} mappen"
 
-#: src/studio/browse.rs src/studio/library.rs src/studio/wlan/connect/files.rs
-msgid "{n} selected"
-msgstr "{n} geselecteerd"
+#: src/studio/browse.rs src/studio/library.rs
+msgid "Modified"
+msgstr "Gewijzigd"
 
 #: src/studio/browse.rs
 msgid "Send to Device…"
 msgstr "Naar apparaat sturen…"
+
+#: src/studio/browse.rs src/studio/settings.rs
+msgid "Clear History"
+msgstr "Wis geschiedenis"
+
+#: src/studio/browse.rs
+msgid "Remove from Recent"
+msgstr "Verwijderen uit recent"
 
 #: src/studio/browse.rs
 msgid "Import into This Design"
@@ -4944,6 +4964,10 @@ msgstr[1] "{n} keer afknippen"
 #: src/studio/browse.rs
 msgid "Can't be read: {why}"
 msgstr "Niet leesbaar: {why}"
+
+#: src/studio/browse.rs
+msgid "Moved or deleted"
+msgstr "Verplaatst of verwijderd"
 
 #: src/studio/browse.rs src/studio/wlan/queue.rs
 msgid "Can't be read"
@@ -5070,6 +5094,14 @@ msgid "View Options"
 msgstr "Weergaveopties"
 
 #: src/studio/chrome.rs
+msgid "Realistic thread"
+msgstr "Realistisch garen"
+
+#: src/studio/chrome.rs
+msgid "Only when stitches are drawn on the GPU (Settings › General)."
+msgstr "Alleen als steken op de GPU worden getekend (Instellingen › Algemeen)."
+
+#: src/studio/chrome.rs
 msgid "Needle points"
 msgstr "Naaldpunten"
 
@@ -5078,12 +5110,12 @@ msgid "Jump stitches"
 msgstr "Sprongsteken"
 
 #: src/studio/chrome.rs
-msgid "Realistic thread"
-msgstr "Realistisch garen"
+msgid "Density map"
+msgstr "Dichtheidskaart"
 
 #: src/studio/chrome.rs
-msgid "Only when stitches are drawn on the GPU (Settings › General)."
-msgstr "Alleen als steken op de GPU worden getekend (Instellingen › Algemeen)."
+msgid "Sewing order"
+msgstr "Borduurvolgorde"
 
 #: src/studio/chrome.rs
 msgid "Thread width"
@@ -5568,6 +5600,10 @@ msgstr[0] "{effect}: {n} pad."
 msgstr[1] "{effect}: {n} paden."
 
 #: src/studio/dock.rs
+msgid "Layer name"
+msgstr "Laagnaam"
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr "Instellen"
 
@@ -5959,10 +5995,6 @@ msgstr "Na dit object: ZigZag beslist"
 msgid "After this object"
 msgstr "Na dit object"
 
-#: src/studio/dock.rs
-msgid "Layer name"
-msgstr "Laagnaam"
-
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Add"
 msgstr "Voeg toe"
@@ -6030,10 +6062,6 @@ msgstr "Meer steeksoorten"
 #: src/studio/dock.rs
 msgid "Click again to turn its stitching off."
 msgstr "Klik nogmaals om het niet te borduren."
-
-#: src/studio/dock.rs src/studio/settings.rs
-msgid "Rename"
-msgstr "Wijzig naam"
 
 #: src/studio/dock.rs
 msgid "Nothing selected"
@@ -9858,10 +9886,6 @@ msgstr "Geschiedenis"
 #: src/studio/settings.rs
 msgid "Keep chats on this computer"
 msgstr "Bewaar chats op deze computer"
-
-#: src/studio/settings.rs
-msgid "Clear History"
-msgstr "Wis geschiedenis"
 
 #: src/studio/settings.rs
 msgid "Forget every kept chat"

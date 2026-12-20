@@ -28,6 +28,10 @@ msgid "Clear Menu"
 msgstr "Wyczyść menu"
 
 #: src/studio/commands.rs
+msgid "Show More…"
+msgstr "Pokaż więcej…"
+
+#: src/studio/commands.rs
 msgid "Browse…"
 msgstr "Przeglądaj…"
 
@@ -234,6 +238,10 @@ msgstr "Grupuj"
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Ungroup"
 msgstr "Rozgrupuj"
+
+#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs
+msgid "Rename"
+msgstr "Zmień nazwę"
 
 #: src/studio/commands.rs src/studio/dock.rs src/studio/reference_images.rs
 msgid "Lock"
@@ -2692,7 +2700,7 @@ msgstr "Maszyna"
 msgid "Language"
 msgstr "Język"
 
-#: src/cloud/designs.rs
+#: src/cloud/designs.rs src/studio/library.rs
 msgid "Recent"
 msgstr "Ostatnie"
 
@@ -4921,6 +4929,21 @@ msgid "Refresh"
 msgstr "Odśwież"
 
 #: src/studio/browse.rs
+msgid "Designs you open or save show here."
+msgstr "Tu pojawiają się wzory, które otwierasz lub zapisujesz."
+
+#: src/studio/browse.rs src/studio/library.rs src/studio/wlan/connect/files.rs
+msgid "{n} selected"
+msgstr "Wybrano {n}"
+
+#: src/studio/browse.rs src/studio/wlan.rs src/studio/wlan/queue.rs
+msgid "{n} design"
+msgid_plural "{n} designs"
+msgstr[0] "{n} projekt"
+msgstr[1] "{n} projekty"
+msgstr[2] "{n} projektów"
+
+#: src/studio/browse.rs
 msgid "Enclosing Folder"
 msgstr "Folder nadrzędny"
 
@@ -4940,17 +4963,6 @@ msgstr "Czytanie folderu…"
 msgid "No embroidery files here. ZigZag shows PES, PEC, DST, EXP, JEF, VP3, ZHS and CSE files, and the folders they may be in."
 msgstr "Brak plików haftu. ZigZag pokazuje pliki PES, PEC, DST, EXP, JEF, VP3, ZHS i CSE oraz foldery, w których mogą być."
 
-#: src/studio/browse.rs src/studio/library.rs
-msgid "Modified"
-msgstr "Zmieniono"
-
-#: src/studio/browse.rs src/studio/wlan.rs src/studio/wlan/queue.rs
-msgid "{n} design"
-msgid_plural "{n} designs"
-msgstr[0] "{n} projekt"
-msgstr[1] "{n} projekty"
-msgstr[2] "{n} projektów"
-
 #: src/studio/browse.rs
 msgid "{designs}, {folders}"
 msgstr "{designs}, {folders}"
@@ -4962,13 +4974,21 @@ msgstr[0] "{n} folder"
 msgstr[1] "{n} foldery"
 msgstr[2] "{n} folderów"
 
-#: src/studio/browse.rs src/studio/library.rs src/studio/wlan/connect/files.rs
-msgid "{n} selected"
-msgstr "Wybrano {n}"
+#: src/studio/browse.rs src/studio/library.rs
+msgid "Modified"
+msgstr "Zmieniono"
 
 #: src/studio/browse.rs
 msgid "Send to Device…"
 msgstr "Wyślij do urządzenia…"
+
+#: src/studio/browse.rs src/studio/settings.rs
+msgid "Clear History"
+msgstr "Wyczyść historię"
+
+#: src/studio/browse.rs
+msgid "Remove from Recent"
+msgstr "Usuń z ostatnich"
 
 #: src/studio/browse.rs
 msgid "Import into This Design"
@@ -5010,6 +5030,10 @@ msgstr[2] "{n} obcięć"
 #: src/studio/browse.rs
 msgid "Can't be read: {why}"
 msgstr "Nie można odczytać: {why}"
+
+#: src/studio/browse.rs
+msgid "Moved or deleted"
+msgstr "Przeniesiony lub usunięty"
 
 #: src/studio/browse.rs src/studio/wlan/queue.rs
 msgid "Can't be read"
@@ -5136,6 +5160,14 @@ msgid "View Options"
 msgstr "Opcje widoku"
 
 #: src/studio/chrome.rs
+msgid "Realistic thread"
+msgstr "Realistyczna nić"
+
+#: src/studio/chrome.rs
+msgid "Only when stitches are drawn on the GPU (Settings › General)."
+msgstr "Tylko gdy ściegi są rysowane na GPU (Ustawienia › Ogólne)."
+
+#: src/studio/chrome.rs
 msgid "Needle points"
 msgstr "Wkłucia igły"
 
@@ -5144,12 +5176,12 @@ msgid "Jump stitches"
 msgstr "Przeskoki"
 
 #: src/studio/chrome.rs
-msgid "Realistic thread"
-msgstr "Realistyczna nić"
+msgid "Density map"
+msgstr "Mapa gęstości"
 
 #: src/studio/chrome.rs
-msgid "Only when stitches are drawn on the GPU (Settings › General)."
-msgstr "Tylko gdy ściegi są rysowane na GPU (Ustawienia › Ogólne)."
+msgid "Sewing order"
+msgstr "Kolejność haftowania"
 
 #: src/studio/chrome.rs
 msgid "Thread width"
@@ -5638,6 +5670,10 @@ msgstr[1] "{effect}: {n} ścieżki."
 msgstr[2] "{effect}: {n} ścieżek."
 
 #: src/studio/dock.rs
+msgid "Layer name"
+msgstr "Nazwa warstwy"
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr "Konfiguracja"
 
@@ -6033,10 +6069,6 @@ msgstr "Po tym obiekcie: decyduje ZigZag"
 msgid "After this object"
 msgstr "Po tym obiekcie"
 
-#: src/studio/dock.rs
-msgid "Layer name"
-msgstr "Nazwa warstwy"
-
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Add"
 msgstr "Dodaj"
@@ -6106,10 +6138,6 @@ msgstr "Więcej rodzajów ściegu"
 #: src/studio/dock.rs
 msgid "Click again to turn its stitching off."
 msgstr "Kliknij ponownie, aby go nie haftować."
-
-#: src/studio/dock.rs src/studio/settings.rs
-msgid "Rename"
-msgstr "Zmień nazwę"
 
 #: src/studio/dock.rs
 msgid "Nothing selected"
@@ -9979,10 +10007,6 @@ msgstr "Historia"
 #: src/studio/settings.rs
 msgid "Keep chats on this computer"
 msgstr "Zachowuj czaty na tym komputerze"
-
-#: src/studio/settings.rs
-msgid "Clear History"
-msgstr "Wyczyść historię"
 
 #: src/studio/settings.rs
 msgid "Forget every kept chat"
