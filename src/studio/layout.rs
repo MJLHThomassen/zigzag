@@ -1303,11 +1303,14 @@ impl Studio {
         ))) {
             self.layout.last_nudge = None;
         }
+        // (Before the keys are left to a widget: the bar, focused, is one.)
+        self.step_key = self.step_keys(ctx);
         if ctx.egui_wants_keyboard_input() {
             self.layout.last_nudge = None;
             return;
         }
-        // (The stitch-out bar with the keyboard: the arrows are its.)
+        // (The stitch-out bar with the keyboard: the arrows are its. With
+        // nothing selected they're the stitch-out's on the canvas too.)
         let bar = crate::stitch_bar::has_keys(ctx);
         // A picture from another app's clipboard: traced, or sewn as a
         // photo, in the Trace Image window, as a placed file is. (Not

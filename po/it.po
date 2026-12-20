@@ -239,6 +239,10 @@ msgstr "Raggruppa"
 msgid "Ungroup"
 msgstr "Separa"
 
+#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs
+msgid "Rename"
+msgstr "Rinomina"
+
 #: src/studio/commands.rs src/studio/dock.rs src/studio/reference_images.rs
 msgid "Lock"
 msgstr "Blocca"
@@ -5223,12 +5227,28 @@ msgid "Back to where this stop began (,)"
 msgstr "Torna all’inizio di questo stop (,)"
 
 #: src/studio/chrome.rs
+msgid "Previous Stitch"
+msgstr "Punto precedente"
+
+#: src/studio/chrome.rs
+msgid "A stitch back, or ten with Shift: hold to keep going (Left arrow)"
+msgstr "Un punto indietro, o dieci con Maiusc: tieni premuto per continuare (freccia sinistra)"
+
+#: src/studio/chrome.rs
+msgid "Next Stitch"
+msgstr "Punto successivo"
+
+#: src/studio/chrome.rs
+msgid "A stitch on, or ten with Shift: hold to keep going (Right arrow)"
+msgstr "Un punto avanti, o dieci con Maiusc: tieni premuto per continuare (freccia destra)"
+
+#: src/studio/chrome.rs
 msgid "On to where this stop ends, where the machine stops (.)"
 msgstr "Vai alla fine di questo stop, dove la macchina si ferma (.)"
 
-#: src/studio/chrome.rs src/studio/rehearse.rs
-msgid "Playback speed"
-msgstr "Velocità di riproduzione"
+#: src/studio/chrome.rs
+msgid "Playback speed: 1× is as fast as the machine sews ({spm} spm)"
+msgstr "Velocità di riproduzione: 1× è la velocità di ricamo della macchina ({spm} ppm)"
 
 #: src/studio/chrome.rs
 msgid "~{minutes} min"
@@ -5578,6 +5598,10 @@ msgid "{effect} on {n} path."
 msgid_plural "{effect} on {n} paths."
 msgstr[0] "{effect}: {n} tracciato."
 msgstr[1] "{effect}: {n} tracciati."
+
+#: src/studio/dock.rs
+msgid "Layer name"
+msgstr "Nome livello"
 
 #: src/studio/dock.rs
 msgid "Setup"
@@ -5971,10 +5995,6 @@ msgstr "Dopo questo oggetto: decide ZigZag"
 msgid "After this object"
 msgstr "Dopo questo oggetto"
 
-#: src/studio/dock.rs
-msgid "Layer name"
-msgstr "Nome livello"
-
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Add"
 msgstr "Aggiungi"
@@ -6042,10 +6062,6 @@ msgstr "Altri tipi di punto"
 #: src/studio/dock.rs
 msgid "Click again to turn its stitching off."
 msgstr "Fai di nuovo clic per non ricamarlo."
-
-#: src/studio/dock.rs src/studio/settings.rs
-msgid "Rename"
-msgstr "Rinomina"
 
 #: src/studio/dock.rs
 msgid "Nothing selected"
@@ -9099,6 +9115,10 @@ msgstr "Una parte è fuori dal telaio: spostala dentro, o scegli Centrato."
 msgid "Disconnect"
 msgstr "Disconnetti"
 
+#: src/studio/rehearse.rs
+msgid "Playback speed"
+msgstr "Velocità di riproduzione"
+
 #: src/studio/rehearse.rs src/studio/sew.rs
 msgid "Connect to a Simulated Machine"
 msgstr "Connetti a una macchina simulata"
@@ -9564,6 +9584,18 @@ msgstr "Punto min."
 #: src/studio/settings.rs
 msgid "No stitch shorter than this, for machines that drop short stitches. Fill rows closer together than this are sewn every second row and then the rows between, and other short stitches are merged into their neighbours."
 msgstr "Nessun punto più corto di così, per le macchine che saltano i punti corti. Le file di riempimento più vicine di così vengono ricamate una sì e una no e poi quelle in mezzo, e gli altri punti corti vengono uniti ai vicini."
+
+#: src/studio/settings.rs
+msgid "Speed"
+msgstr "Velocità"
+
+#: src/studio/settings.rs
+msgid "How fast this machine sews, in stitches a minute. The stitch-out plays at this speed at 1×."
+msgstr "La velocità di ricamo di questa macchina, in punti al minuto. A 1× il ricamo viene riprodotto a questa velocità."
+
+#: src/studio/settings.rs
+msgid "{spm} spm"
+msgstr "{spm} ppm"
 
 #: src/studio/settings.rs
 msgid "The Skitch uses its own lock stitches."
