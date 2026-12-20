@@ -28,6 +28,10 @@ msgid "Clear Menu"
 msgstr "메뉴 지우기"
 
 #: src/studio/commands.rs
+msgid "Show More…"
+msgstr "더 보기…"
+
+#: src/studio/commands.rs
 msgid "Browse…"
 msgstr "찾아보기…"
 
@@ -2658,7 +2662,7 @@ msgstr "자수기"
 msgid "Language"
 msgstr "언어"
 
-#: src/cloud/designs.rs
+#: src/cloud/designs.rs src/studio/library.rs
 msgid "Recent"
 msgstr "최근"
 
@@ -4827,6 +4831,19 @@ msgid "Refresh"
 msgstr "새로 고침"
 
 #: src/studio/browse.rs
+msgid "Designs you open or save show here."
+msgstr "열거나 저장한 디자인이 여기에 표시됩니다."
+
+#: src/studio/browse.rs src/studio/library.rs src/studio/wlan/connect/files.rs
+msgid "{n} selected"
+msgstr "{n}개 선택됨"
+
+#: src/studio/browse.rs src/studio/wlan.rs src/studio/wlan/queue.rs
+msgid "{n} design"
+msgid_plural "{n} designs"
+msgstr[0] "디자인 {n}개"
+
+#: src/studio/browse.rs
 msgid "Enclosing Folder"
 msgstr "상위 폴더"
 
@@ -4846,15 +4863,6 @@ msgstr "폴더를 읽는 중…"
 msgid "No embroidery files here. ZigZag shows PES, PEC, DST, EXP, JEF, VP3, ZHS and CSE files, and the folders they may be in."
 msgstr "여기에 자수 파일이 없습니다. ZigZag는 PES, PEC, DST, EXP, JEF, VP3, ZHS, CSE 파일과 그 파일이 있을 수 있는 폴더를 보여 줍니다."
 
-#: src/studio/browse.rs src/studio/library.rs
-msgid "Modified"
-msgstr "수정일"
-
-#: src/studio/browse.rs src/studio/wlan.rs src/studio/wlan/queue.rs
-msgid "{n} design"
-msgid_plural "{n} designs"
-msgstr[0] "디자인 {n}개"
-
 #: src/studio/browse.rs
 msgid "{designs}, {folders}"
 msgstr "{designs}, {folders}"
@@ -4864,13 +4872,21 @@ msgid "{n} folder"
 msgid_plural "{n} folders"
 msgstr[0] "폴더 {n}개"
 
-#: src/studio/browse.rs src/studio/library.rs src/studio/wlan/connect/files.rs
-msgid "{n} selected"
-msgstr "{n}개 선택됨"
+#: src/studio/browse.rs src/studio/library.rs
+msgid "Modified"
+msgstr "수정일"
 
 #: src/studio/browse.rs
 msgid "Send to Device…"
 msgstr "기기로 보내기…"
+
+#: src/studio/browse.rs src/studio/settings.rs
+msgid "Clear History"
+msgstr "기록 지우기"
+
+#: src/studio/browse.rs
+msgid "Remove from Recent"
+msgstr "최근 항목에서 제거"
 
 #: src/studio/browse.rs
 msgid "Import into This Design"
@@ -4906,6 +4922,10 @@ msgstr[0] "실 자르기 {n}회"
 #: src/studio/browse.rs
 msgid "Can't be read: {why}"
 msgstr "읽을 수 없음: {why}"
+
+#: src/studio/browse.rs
+msgid "Moved or deleted"
+msgstr "이동되었거나 삭제됨"
 
 #: src/studio/browse.rs src/studio/wlan/queue.rs
 msgid "Can't be read"
@@ -5032,6 +5052,14 @@ msgid "View Options"
 msgstr "보기 옵션"
 
 #: src/studio/chrome.rs
+msgid "Realistic thread"
+msgstr "사실적인 실"
+
+#: src/studio/chrome.rs
+msgid "Only when stitches are drawn on the GPU (Settings › General)."
+msgstr "스티치를 GPU로 그릴 때만 사용할 수 있습니다(설정 › 일반)."
+
+#: src/studio/chrome.rs
 msgid "Needle points"
 msgstr "바늘 땀"
 
@@ -5040,12 +5068,12 @@ msgid "Jump stitches"
 msgstr "점프 스티치"
 
 #: src/studio/chrome.rs
-msgid "Realistic thread"
-msgstr "사실적인 실"
+msgid "Density map"
+msgstr "밀도 맵"
 
 #: src/studio/chrome.rs
-msgid "Only when stitches are drawn on the GPU (Settings › General)."
-msgstr "스티치를 GPU로 그릴 때만 사용할 수 있습니다(설정 › 일반)."
+msgid "Sewing order"
+msgstr "자수 순서"
 
 #: src/studio/chrome.rs
 msgid "Thread width"
@@ -9761,10 +9789,6 @@ msgstr "기록"
 #: src/studio/settings.rs
 msgid "Keep chats on this computer"
 msgstr "이 컴퓨터에 채팅 보관"
-
-#: src/studio/settings.rs
-msgid "Clear History"
-msgstr "기록 지우기"
 
 #: src/studio/settings.rs
 msgid "Forget every kept chat"
