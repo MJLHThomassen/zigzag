@@ -1683,11 +1683,16 @@ impl Document {
         for &i in &strokes {
             let s = &self.shapes[i];
             if s.params.locked() { bail!("unlock the outline before detaching it"); }
-            let Geometry::Stroke { width, .. } = &s.geometry else { bail!("expected a stroke") };
+            let Geometry::Stroke { width, lines } = &s.geometry else { bail!("expected a stroke") };
+            let mut params = s.params.clone();
+            if lines.len() > 1 {
+                params.rails = None;
+                params.centerlines = Some(true);
+            }
             made.push(super::build::Made {
                 beside: i, name: format!("{}_outline", self.name_of(i)),
                 path: self.usvg_path(&tree, i)?.0, color: s.color,
-                params: s.params.clone(), keep: None, line: Some(*width / 10.),
+                params, keep: None, line: Some(*width / 10.),
             });
             edits.push(s.stitches.clone());
         }

@@ -226,3 +226,33 @@ fn paint_part(ui: &egui::Ui, rect: Rect, c: [u8; 3], outline: bool, on: bool) {
         painter.rect_filled(rect.shrink(4.), 1., p.dock);
     }
 }
+
+#[test]
+fn turning_off_a_fill_preserves_manual_points_through_reopen() {
+    use zigzag::{document::Document, edited::Stitches, geom::P};
+    for outline in ["", r##"stroke="#060" stroke-width="0.4""##] {
+        let xml = format!(
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="60mm" viewBox="0 0 60 60">
+            <rect x="5" y="5" width="20" height="20" fill="#900" {outline}/></svg>"##
+        );
+        let mut doc = Document::from_svg(&xml, "manual", None).unwrap();
+        let edits = Stitches::new(&[vec![P::new(0., 0.), P::new(7., 0.), P::new(7., 9.)]]).unwrap();
+        doc.set_stitches(0, Some(edits.clone()));
+        let mut studio = Studio::with_file(None, None);
+        studio.set_document(doc);
+        let color = studio.ed.doc.shapes[0].color;
+        studio.set_part_thread(0, None);
+        assert!(studio.ed.doc.edited_by_hand(0));
+        let saved = studio.ed.doc.to_svg().unwrap();
+        studio.set_document(Document::from_svg(&saved, "disabled", None).unwrap());
+        let p = &studio.ed.doc.shapes[0].params;
+        assert_eq!(p.kind, Some(Kind::Skip));
+        assert_eq!(p.resume_fill, Some(Kind::Fill));
+        studio.set_part_thread(0, Some(color));
+        assert_eq!(studio.ed.doc.shapes[0].params.kind, Some(Kind::Fill));
+        assert_eq!(
+            studio.ed.doc.shapes[0].stitches.as_deref(),
+            Some(edits.as_ref())
+        );
+    }
+}

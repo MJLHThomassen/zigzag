@@ -9,19 +9,16 @@ struct File {
     path: String,
     bytes: u64,
     sha256: Option<String>,
-    /// The stick deletes it only if it's still this size.
-    sized: bool,
 }
 
 impl File {
     /// A delete of it can't take a different file that got its name.
     fn safe(&self) -> bool {
-        self.sha256.is_some() || self.sized
+        self.sha256.is_some()
     }
 }
 
 fn listing(value: &Value) -> Result<Vec<File>, String> {
-    let sized = value["sizedDelete"] == true;
     let mut files = Vec::new();
     for item in value["files"].as_array().ok_or_else(bad_reply)? {
         let path = item["path"].as_str().ok_or_else(bad_reply)?;
@@ -49,7 +46,6 @@ fn listing(value: &Value) -> Result<Vec<File>, String> {
                             .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
                 })
                 .map(str::to_owned),
-            sized,
         });
     }
     files.sort_by_cached_key(|f| f.path.to_lowercase());
@@ -71,6 +67,9 @@ fn manage(
     remove: &[File],
     mut deleted: impl FnMut(&File) -> Result<(), String>,
 ) -> Result<Vec<File>, String> {
+    if remove.iter().any(|f| !f.safe()) {
+        return Err(changed());
+    }
     let near = direct::api(id).is_some();
     let api = login.api(id)?;
     let base = format!("{DEVICES}/{id}");
@@ -90,33 +89,16 @@ fn manage(
     // omit digests. The stick still verifies every file under exclusive ownership.
     let files = listing(&get(&api, &format!("{base}/files"))?)?;
     if !remove.iter().all(|f| {
-        f.safe()
-            && files.iter().any(|now| {
-                now.path == f.path
-                    && now.bytes == f.bytes
-                    && (now.sha256.is_none() || now.sha256 == f.sha256)
-            })
+        files.iter().any(|now| {
+            now.path == f.path
+                && now.bytes == f.bytes
+                && (now.sha256.is_none() || now.sha256 == f.sha256)
+        })
     }) {
         return Err(changed());
     }
-    // A stick asked directly takes them all at once, each only if it's
-    // still the size listed: the machine loses the drive once.
-    if remove.iter().all(|f| f.sized && f.sha256.is_none()) {
-        let wanted: Vec<Value> = remove.iter().map(|f| json!({"path": f.path, "size": f.bytes})).collect();
-        let reply = api
-            .json("POST", &format!("{base}/sized-delete"), &json!({"files": wanted}))
-            .map_err(|e| match e.status {
-                404 | 412 => changed(),
-                _ => e.say(),
-            })?;
-        if reply["ok"] != true {
-            return Err(bad_reply());
-        }
-        for f in remove {
-            deleted(f)?;
-        }
-        return refresh();
-    }
+    // Only the stick can check identity atomically with removal. A newer
+    // design may have both the listed name and the listed byte count.
     for f in remove {
         let digest = f.sha256.as_deref().ok_or_else(changed)?;
         // A distinct route prevents older servers from silently ignoring the condition.
@@ -725,7 +707,9 @@ mod tests {
     #[test]
     fn older_sticks_list_files_but_cannot_delete() {
         use egui_kittest::kittest::Queryable;
-        let rows = listing(&json!({"files":[{"path":"A.pes","size":4},{"path":"B.pes","size":4,"sha256":"invalid"}]})).unwrap();
+        let rows = listing(&json!({"sizedDelete":true,"files":[{"path":"A.pes","size":4},{"path":"B.pes","size":4,"sha256":"invalid"}]})).unwrap();
+        assert!(rows.iter().all(|f| !f.safe()));
+        assert_eq!(manage(&Login::local(), "unit", &rows, |_| panic!("unverified delete")).unwrap_err(), changed());
         assert!(rows.iter().all(|f| f.sha256.is_none()));
         let mut files = Files {
             opened: true,

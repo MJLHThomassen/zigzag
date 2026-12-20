@@ -3,7 +3,7 @@
 
 use super::AgentKind;
 use serde_json::{Value, json};
-use std::io::{self, BufRead, BufReader, Write};
+use std::io::{self, BufRead, BufReader, Read, Write};
 use std::path::Path;
 use std::process::{ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::mpsc;
@@ -243,16 +243,35 @@ pub(super) fn lookup(kind: AgentKind, program: &Path, path: Option<&str>, dir: &
                 drop(input);
                 Ok(Catalog::antigravity(output))
             });
-            if !list.models.is_empty()
-                && let Ok(out) = command().arg("--help").output()
-            {
-                // The current CLI writes help to stderr.
-                let help = [out.stdout, out.stderr].concat();
-                list.default_efforts = agy_efforts(&String::from_utf8_lossy(&help));
+            if !list.models.is_empty() {
+                list.default_efforts = help_efforts(command(), Duration::from_secs(2));
             }
             list
         }
     }
+}
+
+/// Help can go to either stream. Drain both through one pipe, within a
+/// separate deadline so a stuck help command cannot lose the model list.
+fn help_efforts(mut cmd: Command, timeout: Duration) -> Vec<String> {
+    let Ok((reader, writer)) = io::pipe() else { return Vec::new() };
+    let Ok(err) = writer.try_clone() else { return Vec::new() };
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        cmd.process_group(0);
+    }
+    let Ok(child) = cmd.arg("--help").stdin(Stdio::null()).stdout(writer).stderr(err).spawn() else {
+        return Vec::new();
+    };
+    drop(cmd);
+    collect(child, timeout, move || {
+        let mut help = Vec::new();
+        if reader.take(1024 * 1024).read_to_end(&mut help).is_err() {
+            return Vec::new();
+        }
+        agy_efforts(&String::from_utf8_lossy(&help))
+    })
 }
 
 /// Keep stdin open for interactive protocols until the last reply. A
@@ -276,11 +295,19 @@ fn query(
     };
     let input = child.stdin.take().unwrap();
     let output = BufReader::new(child.stdout.take().unwrap());
+    collect(child, Duration::from_secs(12), move || read(input, output).unwrap_or_default())
+}
+
+fn collect<T: Default + Send + 'static>(
+    mut child: std::process::Child,
+    timeout: Duration,
+    read: impl FnOnce() -> T + Send + 'static,
+) -> T {
     let (tx, rx) = mpsc::channel();
     std::thread::spawn(move || {
-        let _ = tx.send(read(input, output).unwrap_or_default());
+        let _ = tx.send(read());
     });
-    let result = rx.recv_timeout(Duration::from_secs(12));
+    let result = rx.recv_timeout(timeout);
     if result.is_ok() {
         // Give it a moment to exit on EOF.
         for _ in 0..20 {
@@ -288,7 +315,7 @@ fn query(
                 return if status.success() {
                     result.unwrap_or_default()
                 } else {
-                    Catalog::default()
+                    T::default()
                 };
             }
             std::thread::sleep(Duration::from_millis(25));
@@ -360,6 +387,22 @@ mod tests {
             ["short", "long"]
         );
         assert!(agy_efforts("other flags").is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn help_reads_stderr_and_times_out_independently() {
+        let shell = |script: &str| {
+            let mut cmd = Command::new("/bin/sh");
+            cmd.args(["-c", script]);
+            cmd
+        };
+        let help = shell("echo '--effort   Reasoning (short|long)' >&2");
+        assert_eq!(help_efforts(help, Duration::from_secs(2)), ["short", "long"]);
+        let before = std::time::Instant::now();
+        let options = help_efforts(shell("exec sleep 8"), Duration::from_millis(100));
+        assert!(options.is_empty());
+        assert!(before.elapsed() < Duration::from_secs(5));
     }
 
     #[test]

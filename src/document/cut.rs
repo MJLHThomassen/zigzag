@@ -93,7 +93,7 @@ fn column_indices(s: &Shape) -> Option<(usize, usize)> {
     let Geometry::Stroke { lines, .. } = &s.geometry else {
         return None;
     };
-    if s.part != Part::Stroke || s.outline || s.params.kind != Some(Kind::Satin) {
+    if s.part != Part::Stroke || !s.can_pair_rails() || s.params.kind != Some(Kind::Satin) {
         return None;
     }
     s.params

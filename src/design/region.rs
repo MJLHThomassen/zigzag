@@ -29,6 +29,12 @@ fn interval(a: P, b: P, rect: Bounds) -> Option<(f64, f64)> {
 }
 
 impl Design {
+    /// Whole plans tie off before a deliberate jump. Machine files already
+    /// contain their locks. A clipped sample can contain both kinds of jump.
+    pub(crate) fn tie_before_jump(&self, block: usize, run: usize) -> bool {
+        !self.stitch_shapes.is_empty() || self.sample_jump_locks.binary_search(&(block, run)).is_ok()
+    }
+
     /// An export-only stitch plan in the original coordinates. The caller
     /// can center it on the hoop independently of the source document.
     pub fn test_region(&self, rect: Bounds) -> Design {
@@ -42,7 +48,7 @@ impl Design {
         for (index, block) in self.blocks.iter().enumerate() {
             let mut runs: Vec<Run> = Vec::new();
             let mut gap = false;
-            for run in &block.runs {
+            for (ri, run) in block.runs.iter().enumerate() {
                 let initial_runs = runs.len();
                 let mut continuing = false;
                 for pair in run.pts.windows(2) {
@@ -68,6 +74,11 @@ impl Design {
                         } else {
                             !runs.is_empty() && (run.trim_before || gap || start > 0.)
                         };
+                        if !cut && initial_runs > 0 && runs.len() == initial_runs
+                            && self.tie_before_jump(index, ri)
+                        {
+                            out.sample_jump_locks.push((out.blocks.len(), runs.len()));
+                        }
                         runs.push(Run {
                             pts: vec![first, last],
                             trim_before: cut,

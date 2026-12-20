@@ -1037,7 +1037,7 @@ mod tests {
         #[cfg(feature = "connect-direct")]
         {
             let local = direct::file_listing(&json!({"files":listed["files"],"sized_delete":true}));
-            assert_eq!(local["sizedDelete"], true);
+            assert!(local.get("sizedDelete").is_none());
             assert_eq!(resend(&r, &local), ("POST".into(), "path=Badge-2.pes".into()));
         }
         let mut other = Report::default();

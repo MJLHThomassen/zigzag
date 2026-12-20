@@ -2384,7 +2384,7 @@ impl Workspace {
         // they're told apart when it doesn't.)
         let rails: Option<(usize, usize)> = match &s.geometry {
             Geometry::Stroke { lines, .. }
-                if s.params.kind == Some(Kind::Satin) && !s.outline && lines.len() >= 2 =>
+                if s.params.kind == Some(Kind::Satin) && s.can_pair_rails() && lines.len() >= 2 =>
             {
                 crate::stitch::satin::rails_of_subpaths(lines, s.params.satin_rails())
             }

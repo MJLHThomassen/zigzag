@@ -247,7 +247,7 @@ fn refuse(status: u16, code: &str, message: String) -> (u16, Vec<u8>) {
 }
 
 pub(super) fn file_listing(reply: &Value) -> Value {
-    json!({"files": reply["files"], "sizedDelete": reply["sized_delete"] == true})
+    json!({"files": reply["files"]})
 }
 
 impl Stick {
@@ -308,14 +308,21 @@ impl Stick {
 
     fn act(&self, session: &mut Session, req: &cloud::Request, what: Option<&str>, field: &dyn Fn(&str) -> Option<String>) -> (u16, Vec<u8>) {
         match (req.method.as_str(), what) {
-            // (The list the stick keeps: asking what each file holds would
-            // take the drive from the machine, and a delete goes by size.)
-            ("GET", Some("files")) => match session.ask("list", json!({}), b"") {
-                // ECP v1 only creates files. With no guarded replacement,
-                // the sender chooses a fresh name even if it has a receipt.
-                Ok(v) => (200, file_listing(&v).to_string().into_bytes()),
-                Err(e) => self.refused(e, true),
-            },
+            ("GET", Some("files")) => {
+                // Keep ordinary send/rename listings cheap. Manage Files
+                // explicitly requests the contents it will confirm against.
+                let result = if field("verify").as_deref() == Some("1") {
+                    session.patiently("list", json!({"sha256": true}), b"", &mut patience())
+                } else {
+                    session.ask("list", json!({}), b"")
+                };
+                match result {
+                    // ECP v1 only creates files. Even a verified listing
+                    // must not advertise guarded replacement on a resend.
+                    Ok(v) => (200, file_listing(&v).to_string().into_bytes()),
+                    Err(e) => self.refused(e, true),
+                }
+            }
             ("PUT" | "POST", Some("files")) => {
                 let (Some(name), Some((_, bytes))) = (field("path"), &req.body) else {
                     return refuse(400, "bad_request", bad_reply());
@@ -348,16 +355,6 @@ impl Stick {
                     return refuse(400, "bad_request", bad_reply());
                 };
                 match session.patiently("delete", json!({"path": name, "sha256": digest}), b"", &mut patience()) {
-                    Ok(_) => (200, json!({"ok": true}).to_string().into_bytes()),
-                    Err(e) => self.refused(e, false),
-                }
-            }
-            ("POST", Some("sized-delete")) => {
-                let files = req.body.as_ref().and_then(|(_, b)| serde_json::from_slice::<Value>(b).ok()).map(|v| v["files"].clone());
-                let Some(files) = files.filter(Value::is_array) else {
-                    return refuse(400, "bad_request", bad_reply());
-                };
-                match session.patiently("delete", json!({"files": files}), b"", &mut patience()) {
                     Ok(_) => (200, json!({"ok": true}).to_string().into_bytes()),
                     Err(e) => self.refused(e, false),
                 }
@@ -425,17 +422,9 @@ mod tests {
         let refused = api.call("PUT", &replace, Some(("application/octet-stream", b"edited")), &[]).unwrap_err();
         assert_eq!(refused.status, 412);
         assert!(listed(&api));
-        // (A stick with the firmware for it deletes by size, several at once.)
-        if std::env::var("ECP_SIZED").is_ok() {
-            let sized = |size: usize| api.json("POST", "/v1/connect/devices/server-name/sized-delete", &json!({"files": [{"path": "Direct test.pes", "size": size}]}));
-            assert_eq!(api.call("GET", files, None, &[]).unwrap()["sizedDelete"], true);
-            let t = Instant::now();
-            assert_eq!(sized(1).unwrap_err().status, 412);
-            assert_eq!(sized(bytes.len()).unwrap()["ok"], true);
-            eprintln!("sized deletes took {:?}", t.elapsed());
-            assert!(!listed(&api));
-            return;
-        }
+        let verified = api.call("GET", &format!("{files}?verify=1"), None, &[]).unwrap();
+        assert!(verified["files"].as_array().unwrap().iter()
+            .any(|f| f["path"] == "Direct test.pes" && f["sha256"] == digest));
         // The name is taken now, and only its own contents take it away.
         let again = api.call("PUT", &put, Some(("application/octet-stream", &bytes)), &[]).unwrap_err();
         assert_eq!((again.status, again.code.as_str()), (409, "exists"));

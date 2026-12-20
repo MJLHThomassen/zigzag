@@ -73,6 +73,9 @@ pub struct Design {
     /// Travel to a shape counts as its. Empty for a design that wasn't
     /// planned from shapes (a machine file read back).
     pub stitch_shapes: Vec<Vec<Vec<(usize, usize)>>>,
+    /// Export samples keep only source jumps needing a tie-off, in (block, run)
+    /// order. Their additional short jumps between clipped rows stay untied.
+    pub sample_jump_locks: Vec<(usize, usize)>,
     /// The stitches that only take the thread somewhere (from one piece
     /// of stitching to the start of the next, without a cut), longer than
     /// a hop: where each is, for checking that none lies over finished
@@ -1785,8 +1788,7 @@ fn automatic_satin_rails(shape: &Shape) -> Vec<Result<Sewn, (Vec<Polyline>, Stri
             let w = p.width.map(mm).unwrap_or(*width);
             // (A shape's outline is sewn along each of its edges: a shape
             // in two parts, or with a hole, isn't a column between them.)
-            if !shape.outline
-                && !shape.is_single_line()
+            if shape.can_pair_rails()
                 && let Some(r) = satin::rails_from_subpaths(lines, p.satin_rails())
             {
                 return vec![alone(r)];
@@ -4168,15 +4170,31 @@ fn corner_reach(s: &Shape, lines: Vec<(&Polyline, bool)>, w: f64) -> f64 {
     if p.kind != Some(Kind::Satin) || corner == satin::SatinCorner::Auto {
         return 0.0;
     }
+    // Hit testing and layer ordering ask repeatedly, even for distant paths.
+    // Hash the geometry and settings, never a transient shape address or UID.
+    thread_local! {
+        static REACH: RefCell<HashMap<u64, f64>> = RefCell::new(HashMap::new());
+    }
+    let key = satin_key(s);
+    if let Some(r) = REACH.with(|cache| cache.borrow().get(&key).copied()) {
+        return r;
+    }
     let (brush, turn) = (p.satin_brush.unwrap_or_default(), p.satin_brush_turn.unwrap_or(0.0));
     let at = p.satin_position_pct() / 100.0;
-    // (A closed line's position is taken round its inside, which this
-    // doesn't work out: both ways round, the further.)
-    lines
-        .iter()
-        .flat_map(|&(l, closed)| [at, 1.0 - at].map(|at| (l, closed, at)))
-        .filter_map(|(l, closed, at)| satin::cornered_reach(l, closed, w, at, brush, turn, corner))
-        .fold(0.0, f64::max)
+    // A closed line's inside depends on nesting. Measure both directions
+    // only for off-center closed lines.
+    let reach = lines.into_iter().flat_map(|(l, closed)| {
+        let positions = [Some(at), (closed && at != 0.5).then_some(1.0 - at)];
+        positions.into_iter().flatten().filter_map(move |pos| {
+            satin::cornered_reach(l, closed, w, pos, brush, turn, corner)
+        })
+    }).fold(0.0, f64::max);
+    REACH.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        if cache.len() >= 1024 { cache.clear(); }
+        cache.insert(key, reach);
+    });
+    reach
 }
 
 fn geometry_bounds(s: &Shape) -> Bounds {
@@ -4224,8 +4242,7 @@ fn satin_column(s: &Shape) -> Option<(&Vec<(Polyline, bool)>, f64)> {
     match &s.geometry {
         Geometry::Stroke { lines, width }
             if p.kind == Some(Kind::Satin)
-                && !s.outline
-                && !s.is_single_line()
+                && s.can_pair_rails()
                 && !s.groups.is_empty()
                 && p.start.is_none()
                 && p.end.is_none()
@@ -4426,6 +4443,33 @@ fn edges(g: &Geometry) -> Vec<(P, P)> {
     out
 }
 
+/// A stroke ripple's sewn rows, including the connecting stitches. Picking
+/// and ordering use these lines, never a solid area between the rails.
+pub fn ripple_path(shape: &Shape, fabric: &Fabric) -> Option<Arc<Polyline>> {
+    let p = &shape.params;
+    if p.kind != Some(Kind::Ripple) { return None; }
+    let Geometry::Stroke { lines, .. } = &shape.geometry else { return None };
+    let len = mm(p.run_len(fabric));
+    let key = (satin_key(shape), len.to_bits());
+    thread_local! {
+        static ROWS: RefCell<HashMap<(u64, u64), Arc<Polyline>>> = RefCell::new(HashMap::new());
+    }
+    if let Some(path) = ROWS.with(|cache| cache.borrow().get(&key).cloned()) {
+        return Some(path);
+    }
+    let path = Arc::new(crate::stitch::patterns::between_rails(
+        lines, p.satin_rails(), p.ripple_count(), len, p.ripple_reverse == Some(true),
+    )?);
+    ROWS.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        if cache.len() >= 32 || cache.values().map(|v| v.len()).sum::<usize>() > 250_000 {
+            cache.clear();
+        }
+        cache.insert(key, path.clone());
+    });
+    Some(path)
+}
+
 /// Pre-extracted edges of a geometry with per-edge AABBs for fast [`object_gap_edges`].
 struct ShapeEdges {
     segs: Vec<((P, P), f64, f64, f64, f64)>,
@@ -4436,12 +4480,11 @@ struct ShapeEdges {
 }
 
 impl ShapeEdges {
-    fn of(shape: &Shape) -> Self {
+    fn of(shape: &Shape, fabric: &Fabric) -> Self {
         let p = &shape.params;
         if let Geometry::Stroke { lines, .. } = &shape.geometry
             && p.kind == Some(Kind::Satin)
-            && !shape.outline
-            && !shape.is_single_line()
+            && shape.can_pair_rails()
             && let Some(rails) = satin::rails_from_subpaths(lines, p.satin_rails())
         {
             let rings = rails.outline();
@@ -4457,7 +4500,10 @@ impl ShapeEdges {
             }
             return ShapeEdges { segs, half_width: 0.0, cover: Some(rings) };
         }
-        let raw = edges(&shape.geometry);
+        let raw = match ripple_path(shape, fabric) {
+            Some(path) => path.windows(2).map(|w| (w[0], w[1])).collect(),
+            None => edges(&shape.geometry),
+        };
         let half_width = line_reach(shape);
         let segs = raw
             .into_iter()
@@ -4684,14 +4730,14 @@ fn shorten_travel(shapes: &[Shape], order: &mut [usize], opt: &PlanOptions) {
             }
         }
         if end - at >= 3 {
-            short_tour(shapes, &bounds, &mut order[at..end]);
+            short_tour(shapes, &bounds, &mut order[at..end], &opt.fabric);
         }
         at = end;
     }
 }
 
 /// [`shorten_travel`] for one stretch.
-fn short_tour(shapes: &[Shape], bounds: &[Bounds], stretch: &mut [usize]) {
+fn short_tour(shapes: &[Shape], bounds: &[Bounds], stretch: &mut [usize], fabric: &Fabric) {
     let m = stretch.len();
     let b: Vec<Bounds> = stretch.iter().map(|&i| bounds[i]).collect();
     let exact = m <= TOUR_MAX;
@@ -4711,10 +4757,10 @@ fn short_tour(shapes: &[Shape], bounds: &[Bounds], stretch: &mut [usize]) {
                     boxes
                 } else {
                     if cached_edges[x].is_none() {
-                        cached_edges[x] = Some(ShapeEdges::of(&shapes[stretch[x]]));
+                        cached_edges[x] = Some(ShapeEdges::of(&shapes[stretch[x]], fabric));
                     }
                     if cached_edges[y].is_none() {
-                        cached_edges[y] = Some(ShapeEdges::of(&shapes[stretch[y]]));
+                        cached_edges[y] = Some(ShapeEdges::of(&shapes[stretch[y]], fabric));
                     }
                     object_gap_edges(
                         &shapes[stretch[x]].geometry,
@@ -5243,7 +5289,7 @@ pub fn plan_cached(
 fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanCache) -> Design {
     use std::hash::{Hash, Hasher};
     let geo_keys: Vec<u64> = shapes.iter().map(|s| geometry_key(&s.geometry)).collect();
-    let layer_keys: Vec<u64> = shapes.iter().zip(&geo_keys).map(|(s, &k)| layer_key(s, k)).collect();
+    let layer_keys: Vec<u64> = shapes.iter().zip(&geo_keys).map(|(s, &k)| layer_key(s, k, &opt.fabric)).collect();
     let order = sew_order(shapes, opt, &layer_keys, &mut cache.layered);
     let kept = &cache.kept;
     kept.begin(shapes);
@@ -5318,6 +5364,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
         blends: Vec::new(),
         routes: Vec::new(),
         stitch_shapes: Vec::new(),
+        sample_jump_locks: Vec::new(),
         travels: Vec::new(),
         satin_columns: Vec::new(),
         arrivals: Vec::new(),
@@ -9537,22 +9584,28 @@ fn extend_run(run: &mut Polyline, pts: impl IntoIterator<Item = P>, min: f64) ->
 /// on top. Returns shape indices.
 pub fn grouped_by_color(shapes: &[Shape]) -> Vec<usize> {
     let order: Vec<usize> = (0..shapes.len()).collect();
-    let keys: Vec<u64> = shapes.iter().map(|s| layer_key(s, geometry_key(&s.geometry))).collect();
-    fewest_changes(shapes, &order, &keys, &mut Layered::default(), &PlanOptions::default())
+    let opt = PlanOptions::default();
+    let keys: Vec<u64> = shapes.iter().map(|s| layer_key(s, geometry_key(&s.geometry), &opt.fabric)).collect();
+    fewest_changes(shapes, &order, &keys, &mut Layered::default(), &opt)
 }
 
 /// An object's key in [`Layered`]: its geometry's (`geo`) and how far its
 /// stitches reach off its lines ([`line_reach`]: a satin's position moves
 /// it without moving the geometry).
-fn layer_key(s: &Shape, geo: u64) -> u64 {
+fn layer_key(s: &Shape, geo: u64, fabric: &Fabric) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = hasher();
     geo.hash(&mut h);
     line_reach(s).to_bits().hash(&mut h);
     let two_rail = matches!(s.geometry, Geometry::Stroke { .. })
         && s.params.kind == Some(Kind::Satin)
-        && !s.outline
-        && !s.is_single_line();
+        && s.can_pair_rails();
+    if s.params.kind == Some(Kind::Ripple) && matches!(s.geometry, Geometry::Stroke { .. }) {
+        s.params.satin_rails().hash(&mut h);
+        s.params.ripple_count().hash(&mut h);
+        s.params.ripple_reverse.hash(&mut h);
+        s.params.run_len(fabric).to_bits().hash(&mut h);
+    }
     two_rail.hash(&mut h);
     if two_rail {
         s.params.satin_rails().hash(&mut h);
@@ -9632,7 +9685,7 @@ fn fewest_changes(
                 None => {
                     for k in [x, y] {
                         if edges[k].is_none() {
-                            edges[k] = Some(ShapeEdges::of(at(k)));
+                            edges[k] = Some(ShapeEdges::of(at(k), &opt.fabric));
                         }
                     }
                     objects_within(
@@ -12268,8 +12321,8 @@ mod tests {
             Kind::Fill,
             [0, 0, 200],
         );
-        let ea = ShapeEdges::of(&big);
-        let eb = ShapeEdges::of(&compound);
+        let ea = ShapeEdges::of(&big, &crate::params::FABRICS[0]);
+        let eb = ShapeEdges::of(&compound, &crate::params::FABRICS[0]);
         assert!(objects_within(&big.geometry, &ea, &compound.geometry, &eb, LAYERED));
         assert_eq!(object_gap_edges(&big.geometry, &ea, &compound.geometry, &eb), 0.0);
     }
@@ -12357,10 +12410,10 @@ mod tests {
         // (The geometry is the same: the layering cache must still tell.)
         let mut line = stroke(&[(0.0, 50.0), (200.0, 50.0)], 30.0, Kind::Satin);
         let geo = geometry_key(&line.geometry);
-        let centered = layer_key(&line, geo);
+        let centered = layer_key(&line, geo, &crate::params::FABRICS[0]);
         line.params.satin_position = Some(100.0);
         assert_eq!(geometry_key(&line.geometry), geo);
-        assert_ne!(layer_key(&line, geo), centered);
+        assert_ne!(layer_key(&line, geo, &crate::params::FABRICS[0]), centered);
     }
 
     #[test]

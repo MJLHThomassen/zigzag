@@ -183,15 +183,16 @@ impl Editor {
     /// pick the two on the canvas. The outline by itself is picked from
     /// its row in Layers.
     pub fn pick(&self, p: crate::geom::P, tol: f64) -> Option<usize> {
-        use super::hit::hit_test_where;
+        use super::hit::hit_test_on;
+        let fabric = self.doc.settings.fabric();
         if self.scope().is_some() {
-            if let Some(i) = hit_test_where(&self.doc.shapes, p, tol, |i| self.in_scope(i) && self.free(i)) {
+            if let Some(i) = hit_test_on(&self.doc.shapes, p, tol, &fabric, |i| self.in_scope(i) && self.free(i)) {
                 return Some(self.shape_of(i));
             }
-            return hit_test_where(&self.doc.shapes, p, tol, |i| !self.in_scope(i) && self.free(i))
+            return hit_test_on(&self.doc.shapes, p, tol, &fabric, |i| !self.in_scope(i) && self.free(i))
                 .map(|i| self.shape_of(i));
         }
-        hit_test_where(&self.doc.shapes, p, tol, |i| self.free(i)).map(|i| self.shape_of(i))
+        hit_test_on(&self.doc.shapes, p, tol, &fabric, |i| self.free(i)).map(|i| self.shape_of(i))
     }
 
     /// Whether object `i` is a shape that can have an outline: a filled
@@ -539,6 +540,8 @@ pub fn touches_box(s: &Shape, lo: crate::geom::P, hi: crate::geom::P) -> bool {
                 .any(|r| (0..r.len()).any(|k| crosses(r[k], r[(k + 1) % r.len()], 0.0)))
                 || crate::geom::point_inside(rings, *rule, lo)
         }
+        Geometry::Stroke { .. } if crate::design::ripple_path(s, &crate::params::FABRICS[0])
+            .is_some_and(|path| path.windows(2).any(|w| crosses(w[0], w[1], reach))) => true,
         Geometry::Stroke { lines, .. } => lines.iter().any(|(l, closed)| {
             if l.len() == 1 {
                 within(l[0], reach)
@@ -760,6 +763,7 @@ impl Editor {
                     p.feather_position = from.feather_position;
                 }
                 if p.kind == Some(Kind::Satin) && from.kind == Some(Kind::Satin) {
+                    p.satin_corner = from.satin_corner;
                     p.edge_a = from.edge_a;
                     p.edge_b = from.edge_b;
                     p.satin_brush = from.satin_brush;

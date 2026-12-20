@@ -107,6 +107,13 @@ impl Shape {
         self.part == Part::Fill && matches!(self.geometry, Geometry::Stroke { .. })
     }
 
+    /// Whether subpaths can form a satin column. Explicit rail selection
+    /// takes precedence over a detached outline's independent centerlines.
+    pub fn can_pair_rails(&self) -> bool {
+        !self.outline && !self.is_single_line()
+            && (self.params.centerlines != Some(true) || self.params.satin_rails().is_some())
+    }
+
     /// Only keep an explicit off setting when a group would turn it on.
     pub fn trim_before_setting(&self, on: bool) -> Option<bool> {
         if on {

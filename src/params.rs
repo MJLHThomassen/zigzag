@@ -424,6 +424,8 @@ pub struct Params {
     /// counted from 1 (the rest are rungs). Unset: worked out from what
     /// crosses what.
     pub rails: Option<(u32, u32)>,
+    /// Subpaths of a detached outline are independent lines, even around a hole.
+    pub centerlines: Option<bool>,
     /// Where on the outline sewing starts and ends (0–1 along it; see
     /// [`crate::design::outline_at`]), like Ink/Stitch's start and end
     /// commands.
@@ -804,7 +806,7 @@ impl Params {
             cut,
             mitred,
             overlap,
-            rails,
+            rails, centerlines,
             start,
             end,
             spiral,
@@ -876,6 +878,7 @@ impl Params {
         mitred.hash(h);
         overlap.hash(h);
         rails.hash(h);
+        centerlines.hash(h);
         hopt_f64(*start, h);
         hopt_f64(*end, h);
         spiral.hash(h);
@@ -1285,6 +1288,7 @@ impl Params {
             mitred: child.mitred.or(self.mitred),
             overlap: child.overlap.or(self.overlap),
             rails: child.rails.or(self.rails),
+            centerlines: child.centerlines.or(self.centerlines),
             start: child.start.or(self.start),
             end: child.end.or(self.end),
             spiral: child.spiral.or(self.spiral),
@@ -1443,6 +1447,7 @@ impl Params {
             "overlap" => self.overlap = flag,
             "cut" => self.cut = flag,
             "mitred" => self.mitred = flag,
+            "centerlines" => self.centerlines = flag.filter(|&v| v),
             "rails" => {
                 self.rails = v.split_once('+').and_then(|(a, b)| {
                     let (a, b) = (a.parse::<u32>().ok()?, b.parse::<u32>().ok()?);
@@ -1662,6 +1667,9 @@ impl Params {
             Some(true) => t.push("mitred".into()),
             Some(false) => t.push("mitred=0".into()),
             None => {}
+        }
+        if self.centerlines == Some(true) {
+            t.push("centerlines=1".into());
         }
         if let Some((a, b)) = self.rails {
             t.push(format!("rails={a}+{b}"));

@@ -528,7 +528,7 @@ fn build_commands(
                 });
                 mark(out.len(), owner);
             } else if ri > 0
-                && !d.stitch_shapes.is_empty()
+                && d.tie_before_jump(bi, ri)
                 && let Some(p) = pos
                 && p != start
             {

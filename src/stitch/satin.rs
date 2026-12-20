@@ -2300,17 +2300,54 @@ pub(crate) fn cornered_reach(
     if closed && let Some(&first) = line.first() {
         ring.push(first);
     }
-    let from_line = |q: P| -> f64 {
-        ring.windows(2)
-            .map(|w| {
-                let (a, b) = (w[0], w[1]);
-                let ab = b - a;
+    // Bound contiguous spans of the line. Visit the nearer span first,
+    // then skip any whose box is farther than the nearest segment so far.
+    // This avoids a full scan for every tip on a path with many corners.
+    use crate::geom::Bounds;
+    const LEAF: usize = 8;
+    let base = (ring.len() - 1).div_ceil(LEAF).next_power_of_two();
+    let mut boxes = vec![Bounds::empty(); 2 * base];
+    for (i, pair) in ring.windows(2).enumerate() {
+        let b = &mut boxes[base + i / LEAF];
+        b.add(pair[0]);
+        b.add(pair[1]);
+    }
+    for i in (1..base).rev() {
+        for child in [boxes[2 * i], boxes[2 * i + 1]] {
+            if !child.is_empty() {
+                boxes[i].add(child.min);
+                boxes[i].add(child.max);
+            }
+        }
+    }
+    fn nearest(q: P, line: &[P], boxes: &[Bounds], i: usize, mut best: f64) -> f64 {
+        let base = boxes.len() / 2;
+        if i >= base {
+            let start = (i - base) * LEAF;
+            for w in line[start..].windows(2).take(LEAF) {
+                let ab = w[1] - w[0];
                 let l2 = ab.dot(ab);
-                let t = if l2 > 1e-12 { ((q - a).dot(ab) / l2).clamp(0.0, 1.0) } else { 0.0 };
-                q.dist(a + ab * t)
-            })
-            .fold(f64::INFINITY, f64::min)
-    };
+                let t = if l2 > 1e-12 { ((q - w[0]).dot(ab) / l2).clamp(0.0, 1.0) } else { 0.0 };
+                let d = q - (w[0] + ab * t);
+                best = best.min(d.dot(d));
+            }
+            return best;
+        }
+        let bound = |j: usize| {
+            let b = boxes[j];
+            let x = (b.min.x - q.x).max(q.x - b.max.x).max(0.0);
+            let y = (b.min.y - q.y).max(q.y - b.max.y).max(0.0);
+            (x * x + y * y, j)
+        };
+        let (a, b) = (bound(i * 2), bound(i * 2 + 1));
+        for (dist, j) in if a.0 < b.0 { [a, b] } else { [b, a] } {
+            if dist < best {
+                best = nearest(q, line, boxes, j, best);
+            }
+        }
+        best
+    }
+    let from_line = |q| nearest(q, &ring, &boxes, 1, f64::INFINITY).sqrt();
     // (Only a column's ends are turned: within, it's as wide as ever.)
     let ends = |rail: &Polyline| -> Vec<P> {
         let n = rail.len();

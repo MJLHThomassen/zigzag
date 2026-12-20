@@ -52,6 +52,8 @@ struct Stick {
     ota: firmware::Status,
     /// The name it announces itself by on a network.
     host: Option<String>,
+    /// Local pairing ID when the row is also known by an account ID.
+    local_id: Option<String>,
     /// Paired with this ZigZag and on this network: sent to directly.
     near: bool,
     /// In the account, whose server looks for its updates.
@@ -89,6 +91,7 @@ impl Stick {
             online: v["online"].as_bool().ok_or_else(bad_reply)?,
             ota: firmware::Status::read(v),
             host: v["hostname"].as_str().map(str::to_owned),
+            local_id: None,
             near: false,
             account: true,
         })
@@ -105,6 +108,7 @@ fn get(api: &Api, path: &str) -> Result<Value, String> {
 }
 
 enum Reply {
+    Nearby(Vec<Stick>),
     Devices(Vec<Stick>),
     Paired(Stick),
     Updating,
@@ -165,47 +169,62 @@ impl Login {
         }
     }
 
-    /// The account's sticks, with the ones paired on this network.
-    fn sticks(&self, mut sticks: Vec<Stick>) -> Vec<Stick> {
-        for (id, host, name, firmware) in direct::paired(Duration::from_millis(1200)) {
-            let near = firmware.is_some();
-            // (What a stick says of its firmware is only shown, never acted on.)
-            let firmware = firmware.filter(|f| !f.is_empty());
-            match sticks.iter_mut().find(|s| s.host.as_deref() == Some(&host)) {
-                Some(s) => {
-                    direct::same(&s.id, &id, &s.name);
-                    s.near = near;
-                    s.online |= near;
+    fn local_sticks() -> Vec<Stick> {
+        if !direct::any() { return Vec::new(); }
+        direct::paired(Duration::from_millis(1200)).into_iter()
+            .map(|(id, host, name, firmware)| {
+                let near = firmware.is_some();
+                Stick {
+                    id, host: Some(host), name, firmware: firmware.filter(|f| !f.is_empty()),
+                    online: near, near, ..Default::default()
                 }
-                None => sticks.push(Stick { id, name, firmware, online: near, near, ..Default::default() }),
+            }).collect()
+    }
+
+    /// Alias both IDs only when the account and local pairing agree about
+    /// the announced host. The local ID survives sign-out and offline use.
+    fn merge(mut sticks: Vec<Stick>, local: Vec<Stick>) -> Vec<Stick> {
+        for stick in local {
+            if let Some(s) = sticks.iter_mut().find(|s| s.account && s.host.is_some()
+                && s.host == stick.host && s.local_id.is_none())
+            {
+                direct::same(&s.id, &stick.id, &s.name);
+                s.local_id = Some(stick.id);
+                s.near = stick.near;
+                s.online |= stick.near;
+            } else {
+                sticks.push(stick);
             }
         }
         sticks
     }
 
-    fn request(&self, code: Option<String>) -> Result<Reply, String> {
-        if let Some(code) = code.as_deref().filter(|c| c.len() == 8) {
-            let (id, name, firmware) = direct::pair(code)?;
-            let firmware = Some(firmware).filter(|f| !f.is_empty());
-            return Ok(Reply::Paired(Stick { id, name, firmware, online: true, near: true, ..Default::default() }));
-        }
-        if self.device.is_empty() {
-            return match code {
-                Some(_) => Err(tr("Sign in to pair with this code, or use the eight digits the stick shows.").into()),
-                None => Ok(Reply::Devices(self.sticks(Vec::new()))),
-            };
-        }
-        let api = cloud::account::session(&self.base, &self.device)?;
+    fn request(&self, code: Option<String>, nearby: &dyn Fn(Vec<Stick>)) -> Result<Reply, String> {
         if let Some(code) = code {
-            let v = api
-                .json("POST", "/v1/connect/link", &json!({"code": code}))
-                .map_err(|e| e.say())?;
+            if code.len() == 8 {
+                let (id, name, firmware) = direct::pair(&code)?;
+                let firmware = Some(firmware).filter(|f| !f.is_empty());
+                return Ok(Reply::Paired(Stick { id, name, firmware, online: true, near: true, ..Default::default() }));
+            }
+            if self.device.is_empty() {
+                return Err(tr("Sign in to pair with this code, or use the eight digits the stick shows.").into());
+            }
+            let api = cloud::account::session(&self.base, &self.device)?;
+            let v = api.json("POST", "/v1/connect/link", &json!({"code": code})).map_err(|e| e.say())?;
             return Stick::read(&v["device"]).map(Reply::Paired);
         }
+        let local = Self::local_sticks();
+        if self.device.is_empty() {
+            return Ok(Reply::Devices(local));
+        }
+        // Publish LAN results first. A slow or failed account session
+        // cannot prevent sending to a stick on this network.
+        if !local.is_empty() { nearby(local.clone()); }
+        let api = cloud::account::session(&self.base, &self.device)?;
         let v = get(&api, DEVICES)?;
         let devices = v["devices"].as_array().ok_or_else(bad_reply)?;
         let sticks = devices.iter().map(Stick::read).collect::<Result<_, _>>()?;
-        Ok(Reply::Devices(self.sticks(sticks)))
+        Ok(Reply::Devices(Self::merge(sticks, local)))
     }
 }
 
@@ -236,12 +255,40 @@ pub(super) struct Panel {
 
 impl Panel {
     fn assign(&mut self, id: &str, machine: &str) {
-        self.machines.insert(id.to_owned(), machine.to_owned());
-        store(|v| v["connect"][id] = machine.into());
+        let local = self.sticks.iter().find(|s| s.id == id).and_then(|s| s.local_id.clone());
+        let ids = [Some(id), local.as_deref()];
+        for key in ids.into_iter().flatten() {
+            self.machines.insert(key.to_owned(), machine.to_owned());
+        }
+        store(|v| {
+            for key in ids.into_iter().flatten() {
+                v["connect"][key] = machine.into();
+            }
+        });
+    }
+
+    fn machine_for(&self, stick: &Stick) -> Option<&String> {
+        stick.local_id.as_ref().and_then(|id| self.machines.get(id))
+            .or_else(|| self.machines.get(&stick.id))
     }
 
     fn matches(&self, stick: &Stick, machine: &str) -> bool {
-        self.machines.get(&stick.id).is_some_and(|id| id == machine)
+        self.machine_for(stick).is_some_and(|id| id == machine)
+    }
+
+    fn remember_assignments(&mut self) {
+        // Migrate an existing account-only assignment to the local ID.
+        // A choice made offline wins when the account comes back.
+        for stick in &self.sticks {
+            let Some(local) = &stick.local_id else { continue };
+            let Some(machine) = self.machine_for(stick).cloned() else { continue };
+            for id in [local, &stick.id] {
+                if self.machines.get(id) != Some(&machine) {
+                    self.machines.insert(id.clone(), machine.clone());
+                    store(|v| v["connect"][id] = machine.clone().into());
+                }
+            }
+        }
     }
 
     fn paired_machine(&self, id: &str) -> bool {
@@ -280,7 +327,7 @@ impl Panel {
 
     fn start(&mut self, ctx: &egui::Context, login: Login, code: Option<String>) {
         let (asks_status, error) = (code.is_none(), self.error.take());
-        self.run(ctx, move || login.request(code));
+        self.run(ctx, move |nearby| login.request(code, nearby));
         self.asks_status = asks_status;
         if asks_status {
             // (What went wrong stays said until the stick answers.)
@@ -291,7 +338,7 @@ impl Panel {
     fn run(
         &mut self,
         ctx: &egui::Context,
-        request: impl FnOnce() -> Result<Reply, String> + Send + 'static,
+        request: impl FnOnce(&dyn Fn(Vec<Stick>)) -> Result<Reply, String> + Send + 'static,
     ) {
         let (tx, rx) = mpsc::channel();
         self.pending = Some(rx);
@@ -299,13 +346,33 @@ impl Panel {
         self.error = None;
         let ctx = ctx.clone();
         std::thread::spawn(move || {
-            let _ = tx.send(request());
+            let reply = request(&|local| {
+                let _ = tx.send(Ok(Reply::Nearby(local)));
+                ctx.request_repaint();
+            });
+            let _ = tx.send(reply);
             ctx.request_repaint();
         });
     }
 
     fn files_busy(&self, id: &str) -> bool {
         self.files.get(id).is_some_and(files::Files::busy)
+    }
+
+    fn update_local(&mut self, ctx: &egui::Context, login: Login, badges_only: bool) {
+        // A badge has no periodic refresh. Once populated, only drain
+        // outstanding work. Never reschedule a dormant status deadline.
+        if badges_only && self.listed && self.pending.is_none() {
+            for files in self.files.values_mut() {
+                files.poll();
+            }
+            return;
+        }
+        self.poll(ctx);
+        let due = self.refresh.map_or(self.error.is_none(), |t| t <= Instant::now());
+        if self.pending.is_none() && due && !(badges_only && self.listed) {
+            self.start(ctx, login, None);
+        }
     }
 
     fn poll(&mut self, ctx: &egui::Context) {
@@ -318,9 +385,28 @@ impl Panel {
                 Err(mpsc::TryRecvError::Empty) => return,
                 Err(_) => Err(bad_reply()),
             };
-            self.pending = None;
-            self.refresh = Some(Instant::now() + Duration::from_secs(15));
+            if !matches!(result, Ok(Reply::Nearby(_))) {
+                self.pending = None;
+                self.refresh = Some(Instant::now() + Duration::from_secs(15));
+            }
             match result {
+                Ok(Reply::Nearby(local)) => {
+                    // Keep merged rows under their account IDs during a refresh
+                    // so file operations and transfer progress stay attached.
+                    for stick in local {
+                        if let Some(s) = self.sticks.iter_mut().find(|s| {
+                            s.id == stick.id || s.local_id.as_ref() == Some(&stick.id)
+                        }) {
+                            s.near = stick.near;
+                            s.online = stick.online || (s.account && s.online && self.error.is_none());
+                        } else {
+                            self.sticks.push(stick);
+                        }
+                    }
+                    // The final result may already be queued in the same frame.
+                    ctx.request_repaint();
+                    return;
+                }
                 Ok(Reply::Updating) => {
                     self.refresh = Some(Instant::now() + Duration::from_secs(2));
                 }
@@ -334,6 +420,7 @@ impl Panel {
                         self.assign(&stick.id, &machine);
                     }
                     self.sticks = sticks;
+                    self.remember_assignments();
                     self.listed = true;
                     self.error = None;
                     if self
@@ -363,6 +450,11 @@ impl Panel {
                 Err(e) => {
                     self.pairing_machine = None;
                     self.connecting_until = None;
+                    if self.asks_status {
+                        for stick in &mut self.sticks {
+                            stick.online = stick.near;
+                        }
+                    }
                     self.error = Some(e);
                     // A lost POST response is ambiguous. Reconcile from the stick's
                     // queue, never repeat the command automatically.
@@ -463,7 +555,7 @@ impl Studio {
             .sticks
             .iter()
             .filter_map(|stick| {
-                let profile = self.ws.machines.find(panel.machines.get(&stick.id)?)?;
+                let profile = self.ws.machines.find(panel.machine_for(stick)?)?;
                 (profile.link != Some("skitch") && profile.format.is_some_and(|ext| ext != "pen"))
                     .then_some((stick.online, profile.id.as_str()))
             })
@@ -630,7 +722,7 @@ impl Studio {
             ui.push_id(("firmware", &stick.id), |ui| {
                 settings::row(ui, tr("Device"), |ui, _| {
                     ui.strong(&stick.name);
-                    if panel.error.is_some() {
+                    if panel.error.is_some() && !stick.near {
                         ui.weak("—");
                     } else if connecting {
                         ui.spinner().on_hover_text(tr("Connecting…"));
@@ -658,9 +750,7 @@ impl Studio {
                 }
             });
             settings::row(ui, tr("Machine"), |ui, label| {
-                let current = panel
-                    .machines
-                    .get(&stick.id)
+                let current = panel.machine_for(stick)
                     .and_then(|id| self.ws.machines.find(id));
                 egui::ComboBox::from_id_salt(("connect-machine", &stick.id))
                     .selected_text(crate::machines::machine_value(
@@ -722,7 +812,7 @@ impl Studio {
         if let Some(request) = install {
             if let Some(stick) = panel.sticks.iter_mut().find(|s| s.id == request.id) {
                 stick.ota.begin();
-                panel.run(&ctx, move || request.submit(login));
+                panel.run(&ctx, move |_| request.submit(login));
             }
         } else if !busy
             && (pair.is_some() || refresh || (due && (panel.code.is_empty() || panel.updating())))
@@ -793,6 +883,64 @@ impl Studio {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nearby_stick_is_available_before_a_failed_account_lookup_finishes() {
+        let ctx = egui::Context::default();
+        let mut panel = Panel { asks_status: true, ..Default::default() };
+        panel.assign("local", "machine");
+        let (tx, rx) = mpsc::channel();
+        panel.pending = Some(rx);
+        let local = Stick { id: "local".into(), near: true, online: true, ..Default::default() };
+        tx.send(Ok(Reply::Nearby(vec![local]))).unwrap();
+        panel.poll(&ctx);
+        assert!(panel.pending.is_some() && panel.paired_machine("machine"));
+        assert!(panel.sticks[0].online);
+        tx.send(Err("offline".into())).unwrap();
+        panel.poll(&ctx);
+        assert!(panel.pending.is_none() && panel.error.is_some());
+        assert!(panel.sticks[0].near && panel.sticks[0].online);
+        assert!(panel.paired_machine("machine"));
+    }
+
+    #[test]
+    fn assignments_follow_a_stick_across_account_changes() {
+        let host = Some("desk".to_string());
+        let local = Stick { id: "local-test".into(), host: host.clone(), near: true, online: true, ..Default::default() };
+        let remote = Stick { id: "remote-test".into(), host, account: true, ..Default::default() };
+        for id in [&remote.id, &local.id] {
+            let mut panel = Panel::default();
+            panel.assign(id, "machine");
+            panel.sticks = Login::merge(vec![remote.clone()], vec![local.clone()]);
+            assert_eq!(panel.sticks.len(), 1);
+            assert!(panel.paired_machine("machine"));
+            panel.remember_assignments();
+            assert!(panel.matches(&local, "machine"));
+            panel.assign(&remote.id, "other");
+            assert!(panel.matches(&local, "other"));
+            panel.sticks = vec![local.clone()];
+            panel.assign(&local.id, "offline-choice");
+            panel.sticks = Login::merge(vec![remote.clone()], vec![local.clone()]);
+            panel.remember_assignments();
+            assert!(panel.paired_machine("offline-choice"));
+            assert!(panel.matches(&remote, "offline-choice"));
+        }
+    }
+
+    #[test]
+    fn idle_local_badge_does_not_repaint_an_expired_deadline() {
+        let mut panel = Panel {
+            listed: true, local: true, refresh: Some(Instant::now() - Duration::from_secs(1)),
+            ..Default::default()
+        };
+        let ctx = egui::Context::default();
+        for _ in 0..6 {
+            ctx.run_ui(Default::default(), |_| panel.update_local(&ctx, Login::local(), true))
+                .textures_delta.clear();
+        }
+        assert!(panel.pending.is_none());
+        assert!(!ctx.has_requested_repaint());
+    }
 
     #[test]
     fn progress_belongs_to_the_active_stick_button() {
@@ -1290,11 +1438,11 @@ mod tests {
             base,
             device: "unit".into(),
         };
-        let Reply::Paired(paired) = login.request(Some("ABC234".into())).unwrap() else {
+        let Reply::Paired(paired) = login.request(Some("ABC234".into()), &|_| {}).unwrap() else {
             panic!()
         };
         assert_eq!(paired.name, "Desk");
-        let Reply::Devices(sticks) = login.request(None).unwrap() else {
+        let Reply::Devices(sticks) = login.request(None, &|_| {}).unwrap() else {
             panic!()
         };
         assert_eq!(sticks[0].firmware.as_deref(), Some("0.2.7"));
