@@ -549,7 +549,9 @@ impl Studio {
         let p = pal_ui(ui);
         let total = self.ed.design.stitch_count();
         ui.horizontal_centered(|ui| {
-            ui.spacing_mut().item_spacing.x = 8.0;
+            // (egui puts the spacing set when an item is laid out after it:
+            // Play and Stop sit close as a pair, 8 px on to the steps.)
+            ui.spacing_mut().item_spacing.x = 2.0;
             let icon = if self.playing {
                 Icon::Pause
             } else {
@@ -571,7 +573,7 @@ impl Studio {
             });
             // Stop, beside it: the needle goes and the whole design shows
             // again. Only while it plays or is paused part way.
-            ui.spacing_mut().item_spacing.x = 2.0;
+            ui.spacing_mut().item_spacing.x = 8.0;
             ui.add_enabled_ui(self.playing || self.player.is_some(), |ui| {
                 if crate::theme::icon_control(ui, Icon::Stop, tr("Stop Stitch-Out"), false, 22.0)
                     .on_hover_text(tr("Stop the stitch-out and show the whole design (Esc)"))
