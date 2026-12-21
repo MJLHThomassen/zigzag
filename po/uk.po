@@ -13456,7 +13456,7 @@ msgstr "Не вишивається."
 msgid "Saturation and brightness"
 msgstr "Насиченість і яскравість"
 
-#: src/studio/wlan/connect/direct.rs
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/nearby.rs
 msgid "That code isn't the one on the stick. Check it and try again."
 msgstr "Цей код не збігається з кодом на модулі. Перевірте його та повторіть спробу."
 
@@ -13468,17 +13468,9 @@ msgstr "Модуль не показує код. Тримаючи його ек�
 msgid "Too many tries. Wait a minute, then try the code the stick shows now."
 msgstr "Забагато спроб. Зачекайте хвилину, а потім введіть код, який модуль показує зараз."
 
-#: src/studio/wlan/connect/direct.rs
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/nearby.rs
 msgid "Couldn't reach the stick on this network."
 msgstr "Не вдалося зв’язатися з модулем у цій мережі."
-
-#: src/studio/wlan/connect/direct.rs
-msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
-msgstr "Жоден модуль у цій мережі не показує код. Підключіть цей комп’ютер до тієї самої мережі Wi-Fi, що й модуль."
-
-#: src/studio/wlan/connect/direct.rs
-msgid "More than one stick is showing a code. Pair them one at a time."
-msgstr "Код показують кілька модулів. З’єднуйте їх по одному."
 
 #: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/transfer.rs
 msgid "The stick is full. Free up space and try again."
@@ -13588,6 +13580,26 @@ msgstr "Час"
 msgid "No files on the stick."
 msgstr "На модулі немає файлів."
 
+#: src/studio/wlan/connect/nearby.rs
+msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
+msgstr "Жоден модуль у цій мережі не показує код. Підключіть цей комп’ютер до тієї самої мережі Wi-Fi, що й модуль."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "More than one stick is showing a code. Pair them one at a time."
+msgstr "Код показують кілька модулів. З’єднуйте їх по одному."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "This stick needs newer firmware to pair with these digits. Enter the six characters it shows under “Add to ZigZag”."
+msgstr "Щоб створити пару за цими цифрами, модулю потрібна новіша прошивка. Введіть шість символів, які він показує під «Add to ZigZag»."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "The stick can't be added now. It may be in an account already, updating, or have cloud access off."
+msgstr "Зараз модуль не можна додати. Можливо, він уже в обліковому записі, оновлюється або має вимкнений доступ до хмари."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "The stick couldn't reach zigzag.diy. Check its Wi-Fi and try again."
+msgstr "Модуль не зміг підключитися до zigzag.diy. Перевірте його Wi-Fi та повторіть спробу."
+
 #: src/studio/wlan/connect/setup.rs
 msgid "ZigZag account"
 msgstr "Обліковий запис ZigZag"
@@ -13637,8 +13649,8 @@ msgid "Plug in the stick and join ZigZag-Setup on your phone. If setup doesn’t
 msgstr "Під’єднайте модуль і підключіть телефон до мережі ZigZag-Setup. Якщо налаштування не відкриються, перейдіть на телефоні за адресою 192.168.4.1."
 
 #: src/studio/wlan/connect/setup.rs
-msgid "Already see “Add to ZigZag” on the stick? Continue to the next step."
-msgstr "Модуль уже показує «Add to ZigZag»? Перейдіть до наступного кроку."
+msgid "Is the stick already on Wi-Fi? Continue to the next step."
+msgstr "Модуль уже підключено до Wi-Fi? Перейдіть до наступного кроку."
 
 #: src/studio/wlan/connect/setup.rs
 msgid "Continue to sign in"
@@ -13687,10 +13699,6 @@ msgstr "Надіслати код"
 #: src/studio/wlan/connect/setup.rs
 msgid "Enter the pairing code"
 msgstr "Введіть код з’єднання"
-
-#: src/studio/wlan/connect/setup.rs
-msgid "Use the code shown on your stick under “Add to ZigZag”."
-msgstr "Використайте код, показаний на модулі під «Add to ZigZag»."
 
 #: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
 msgid "With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows."
@@ -13791,10 +13799,6 @@ msgstr "Що таке ZigZag Connect?"
 #: src/studio/wlan/connect.rs
 msgid "Pair a stick"
 msgstr "З’єднати модуль"
-
-#: src/studio/wlan/connect.rs
-msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
-msgstr "Підключіть модуль до Wi-Fi. Введіть шість символів, показаних під «Add to ZigZag»."
 
 #: src/studio/wlan/connect.rs
 msgid "Pair"

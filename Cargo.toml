@@ -60,8 +60,9 @@ zigzag-cli = { path = "crates/cli", optional = true, default-features = false }
 zigzag-mcp = { path = "crates/mcp", optional = true }
 zigzag-editor = { workspace = true, optional = true }
 zigzag-studio-ui = { path = "crates/studio-ui", optional = true }
-# Sending to a ZigZag Connect directly, sealed end to end (connect-direct).
-zigzag-ecp = { path = "crates/ecp", optional = true }
+# Finding a ZigZag Connect on this network, and with connect-direct
+# sending to it directly, sealed end to end.
+zigzag-ecp = { path = "crates/ecp", optional = true, default-features = false }
 
 anyhow.workspace = true
 base64 = { workspace = true, optional = true }
@@ -148,13 +149,14 @@ matte = ["dep:zigzag-matte", "zigzag-matte/matte"]
 # Sending straight to a ZigZag Connect on the same network, sealed by
 # ZigZag itself (crates/ecp). It's encryption of the app's own, which a
 # store has to be told of: the builds for the Mac App Store and the
-# Microsoft Store are made without it, and send through the account.
-connect-direct = ["gui-gl", "dep:zigzag-ecp"]
+# Microsoft Store are made without it. They pair with the same eight
+# digits, but only to add the stick to the account, and send through that.
+connect-direct = ["gui-gl", "zigzag-ecp/sealed"]
 # The studio on OpenGL alone, or with both OpenGL and wgpu (gui).
 gui = ["gui-gl", "wgpu"]
 gui-gl = [
     "editor", "dep:zigzag-matte", "zigzag-core/gui-gl", "dep:zigzag-studio-ui", "zigzag-studio-ui/gui-gl",
-    "dep:base64", "dep:flate2", "dep:resvg", "dep:serde", "dep:serde_json",
+    "dep:zigzag-ecp", "dep:base64", "dep:flate2", "dep:resvg", "dep:serde", "dep:serde_json",
     "dep:ttf-parser", "dep:usvg", "dep:vectorcraft-trace", "dep:png", "dep:gif",
     "dep:eframe", "dep:sys-locale", "dep:rfd", "dep:windows-sys", "dep:sha2", "dep:raw-window-handle", "dep:tiny_http", "dep:portable-pty",
     "dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation",

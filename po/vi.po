@@ -12640,7 +12640,7 @@ msgstr "Không thêu."
 msgid "Saturation and brightness"
 msgstr "Độ bão hòa và độ sáng"
 
-#: src/studio/wlan/connect/direct.rs
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/nearby.rs
 msgid "That code isn't the one on the stick. Check it and try again."
 msgstr "Mã đó không phải mã trên USB. Hãy kiểm tra rồi thử lại."
 
@@ -12652,17 +12652,9 @@ msgstr "USB không hiển thị mã. Để màn hình hướng về phía bạn 
 msgid "Too many tries. Wait a minute, then try the code the stick shows now."
 msgstr "Thử quá nhiều lần. Hãy đợi một phút rồi nhập mã mà USB đang hiển thị."
 
-#: src/studio/wlan/connect/direct.rs
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/nearby.rs
 msgid "Couldn't reach the stick on this network."
 msgstr "Không thể kết nối với USB trên mạng này."
-
-#: src/studio/wlan/connect/direct.rs
-msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
-msgstr "Không có USB nào trên mạng này đang hiển thị mã. Hãy kết nối máy tính này với cùng mạng Wi-Fi với USB."
-
-#: src/studio/wlan/connect/direct.rs
-msgid "More than one stick is showing a code. Pair them one at a time."
-msgstr "Có nhiều USB đang hiển thị mã. Hãy ghép nối từng cái một."
 
 #: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/transfer.rs
 msgid "The stick is full. Free up space and try again."
@@ -12772,6 +12764,26 @@ msgstr "Thời gian"
 msgid "No files on the stick."
 msgstr "Không có tệp trên USB."
 
+#: src/studio/wlan/connect/nearby.rs
+msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
+msgstr "Không có USB nào trên mạng này đang hiển thị mã. Hãy kết nối máy tính này với cùng mạng Wi-Fi với USB."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "More than one stick is showing a code. Pair them one at a time."
+msgstr "Có nhiều USB đang hiển thị mã. Hãy ghép nối từng cái một."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "This stick needs newer firmware to pair with these digits. Enter the six characters it shows under “Add to ZigZag”."
+msgstr "USB này cần firmware mới hơn để ghép nối bằng các chữ số này. Nhập sáu ký tự hiển thị dưới “Add to ZigZag”."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "The stick can't be added now. It may be in an account already, updating, or have cloud access off."
+msgstr "Hiện không thể thêm USB. Có thể USB đã ở trong một tài khoản, đang cập nhật hoặc đã tắt quyền truy cập đám mây."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "The stick couldn't reach zigzag.diy. Check its Wi-Fi and try again."
+msgstr "USB không thể kết nối với zigzag.diy. Kiểm tra Wi-Fi của USB rồi thử lại."
+
 #: src/studio/wlan/connect/setup.rs
 msgid "ZigZag account"
 msgstr "Tài khoản ZigZag"
@@ -12821,8 +12833,8 @@ msgid "Plug in the stick and join ZigZag-Setup on your phone. If setup doesn’t
 msgstr "Cắm USB và kết nối điện thoại với ZigZag-Setup. Nếu trang thiết lập không mở, hãy truy cập 192.168.4.1 trên điện thoại."
 
 #: src/studio/wlan/connect/setup.rs
-msgid "Already see “Add to ZigZag” on the stick? Continue to the next step."
-msgstr "USB đã hiện “Add to ZigZag”? Hãy sang bước tiếp theo."
+msgid "Is the stick already on Wi-Fi? Continue to the next step."
+msgstr "USB đã kết nối Wi-Fi? Hãy sang bước tiếp theo."
 
 #: src/studio/wlan/connect/setup.rs
 msgid "Continue to sign in"
@@ -12871,10 +12883,6 @@ msgstr "Gửi mã đăng nhập"
 #: src/studio/wlan/connect/setup.rs
 msgid "Enter the pairing code"
 msgstr "Nhập mã ghép nối"
-
-#: src/studio/wlan/connect/setup.rs
-msgid "Use the code shown on your stick under “Add to ZigZag”."
-msgstr "Dùng mã trên USB bên dưới “Add to ZigZag”."
 
 #: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
 msgid "With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows."
@@ -12975,10 +12983,6 @@ msgstr "ZigZag Connect là gì?"
 #: src/studio/wlan/connect.rs
 msgid "Pair a stick"
 msgstr "Ghép nối USB"
-
-#: src/studio/wlan/connect.rs
-msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
-msgstr "Kết nối USB với Wi-Fi. Nhập sáu ký tự hiển thị dưới “Add to ZigZag”."
 
 #: src/studio/wlan/connect.rs
 msgid "Pair"

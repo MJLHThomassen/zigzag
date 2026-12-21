@@ -12775,7 +12775,7 @@ msgstr ""
 msgid "Saturation and brightness"
 msgstr ""
 
-#: src/studio/wlan/connect/direct.rs
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/nearby.rs
 msgid "That code isn't the one on the stick. Check it and try again."
 msgstr ""
 
@@ -12787,16 +12787,8 @@ msgstr ""
 msgid "Too many tries. Wait a minute, then try the code the stick shows now."
 msgstr ""
 
-#: src/studio/wlan/connect/direct.rs
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/nearby.rs
 msgid "Couldn't reach the stick on this network."
-msgstr ""
-
-#: src/studio/wlan/connect/direct.rs
-msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
-msgstr ""
-
-#: src/studio/wlan/connect/direct.rs
-msgid "More than one stick is showing a code. Pair them one at a time."
 msgstr ""
 
 #: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/transfer.rs
@@ -12907,6 +12899,26 @@ msgstr ""
 msgid "No files on the stick."
 msgstr ""
 
+#: src/studio/wlan/connect/nearby.rs
+msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
+msgstr ""
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "More than one stick is showing a code. Pair them one at a time."
+msgstr ""
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "This stick needs newer firmware to pair with these digits. Enter the six characters it shows under “Add to ZigZag”."
+msgstr ""
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "The stick can't be added now. It may be in an account already, updating, or have cloud access off."
+msgstr ""
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "The stick couldn't reach zigzag.diy. Check its Wi-Fi and try again."
+msgstr ""
+
 #: src/studio/wlan/connect/setup.rs
 msgid "ZigZag account"
 msgstr ""
@@ -12956,7 +12968,7 @@ msgid "Plug in the stick and join ZigZag-Setup on your phone. If setup doesn’t
 msgstr ""
 
 #: src/studio/wlan/connect/setup.rs
-msgid "Already see “Add to ZigZag” on the stick? Continue to the next step."
+msgid "Is the stick already on Wi-Fi? Continue to the next step."
 msgstr ""
 
 #: src/studio/wlan/connect/setup.rs
@@ -13005,10 +13017,6 @@ msgstr ""
 
 #: src/studio/wlan/connect/setup.rs
 msgid "Enter the pairing code"
-msgstr ""
-
-#: src/studio/wlan/connect/setup.rs
-msgid "Use the code shown on your stick under “Add to ZigZag”."
 msgstr ""
 
 #: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
@@ -13109,10 +13117,6 @@ msgstr ""
 
 #: src/studio/wlan/connect.rs
 msgid "Pair a stick"
-msgstr ""
-
-#: src/studio/wlan/connect.rs
-msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
 msgstr ""
 
 #: src/studio/wlan/connect.rs

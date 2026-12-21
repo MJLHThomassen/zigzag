@@ -12778,7 +12778,7 @@ msgstr "সেলাই হয় না।"
 msgid "Saturation and brightness"
 msgstr "স্যাচুরেশন ও উজ্জ্বলতা"
 
-#: src/studio/wlan/connect/direct.rs
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/nearby.rs
 msgid "That code isn't the one on the stick. Check it and try again."
 msgstr "এই কোডটি স্টিকে দেখানো কোডের সঙ্গে মেলে না। যাচাই করে আবার চেষ্টা করুন।"
 
@@ -12790,17 +12790,9 @@ msgstr "স্টিকে কোনো কোড দেখাচ্ছে ন�
 msgid "Too many tries. Wait a minute, then try the code the stick shows now."
 msgstr "অনেকবার চেষ্টা করা হয়েছে। এক মিনিট অপেক্ষা করুন, তারপর স্টিকে এখন দেখানো কোডটি লিখুন।"
 
-#: src/studio/wlan/connect/direct.rs
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/nearby.rs
 msgid "Couldn't reach the stick on this network."
 msgstr "এই নেটওয়ার্কে স্টিকের সঙ্গে যোগাযোগ করা যায়নি।"
-
-#: src/studio/wlan/connect/direct.rs
-msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
-msgstr "এই নেটওয়ার্কে কোনো স্টিক কোড দেখাচ্ছে না। এই কম্পিউটারটি স্টিকের একই ওয়াই-ফাইয়ে যুক্ত করুন।"
-
-#: src/studio/wlan/connect/direct.rs
-msgid "More than one stick is showing a code. Pair them one at a time."
-msgstr "একাধিক স্টিক কোড দেখাচ্ছে। একটি একটি করে পেয়ার করুন।"
 
 #: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/transfer.rs
 msgid "The stick is full. Free up space and try again."
@@ -12910,6 +12902,26 @@ msgstr "সময়"
 msgid "No files on the stick."
 msgstr "স্টিকে কোনো ফাইল নেই।"
 
+#: src/studio/wlan/connect/nearby.rs
+msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
+msgstr "এই নেটওয়ার্কে কোনো স্টিক কোড দেখাচ্ছে না। এই কম্পিউটারটি স্টিকের একই ওয়াই-ফাইয়ে যুক্ত করুন।"
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "More than one stick is showing a code. Pair them one at a time."
+msgstr "একাধিক স্টিক কোড দেখাচ্ছে। একটি একটি করে পেয়ার করুন।"
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "This stick needs newer firmware to pair with these digits. Enter the six characters it shows under “Add to ZigZag”."
+msgstr "এই সংখ্যা দিয়ে যুক্ত করতে স্টিকটির নতুন ফার্মওয়্যার দরকার। এতে “Add to ZigZag” এর নিচে দেখানো ছয়টি অক্ষর বা সংখ্যা লিখুন।"
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "The stick can't be added now. It may be in an account already, updating, or have cloud access off."
+msgstr "স্টিকটি এখন যোগ করা যাচ্ছে না। এটি হয়তো ইতিমধ্যেই কোনো অ্যাকাউন্টে আছে, আপডেট হচ্ছে বা এর ক্লাউড অ্যাক্সেস বন্ধ আছে।"
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "The stick couldn't reach zigzag.diy. Check its Wi-Fi and try again."
+msgstr "স্টিকটি zigzag.diy-তে পৌঁছাতে পারেনি। এর Wi-Fi দেখে আবার চেষ্টা করুন।"
+
 #: src/studio/wlan/connect/setup.rs
 msgid "ZigZag account"
 msgstr "ZigZag অ্যাকাউন্ট"
@@ -12959,8 +12971,8 @@ msgid "Plug in the stick and join ZigZag-Setup on your phone. If setup doesn’t
 msgstr "স্টিক লাগান এবং ফোনে ZigZag-Setup নেটওয়ার্কে যুক্ত হন। সেটআপ না খুললে ফোনে 192.168.4.1 খুলুন।"
 
 #: src/studio/wlan/connect/setup.rs
-msgid "Already see “Add to ZigZag” on the stick? Continue to the next step."
-msgstr "স্টিকে “Add to ZigZag” দেখা যাচ্ছে? পরের ধাপে যান।"
+msgid "Is the stick already on Wi-Fi? Continue to the next step."
+msgstr "স্টিক কি আগে থেকেই Wi-Fi-তে যুক্ত? পরের ধাপে যান।"
 
 #: src/studio/wlan/connect/setup.rs
 msgid "Continue to sign in"
@@ -13009,10 +13021,6 @@ msgstr "সাইন ইন কোড পাঠান"
 #: src/studio/wlan/connect/setup.rs
 msgid "Enter the pairing code"
 msgstr "পেয়ারিং কোড লিখুন"
-
-#: src/studio/wlan/connect/setup.rs
-msgid "Use the code shown on your stick under “Add to ZigZag”."
-msgstr "স্টিকে “Add to ZigZag” এর নিচে দেখানো কোড ব্যবহার করুন।"
 
 #: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
 msgid "With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows."
@@ -13113,10 +13121,6 @@ msgstr "ZigZag Connect কী?"
 #: src/studio/wlan/connect.rs
 msgid "Pair a stick"
 msgstr "স্টিক পেয়ার করুন"
-
-#: src/studio/wlan/connect.rs
-msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
-msgstr "স্টিকটি ওয়াই-ফাইয়ে যুক্ত করুন। “Add to ZigZag” এর নিচে দেখানো ছয়টি অক্ষর বা সংখ্যা লিখুন।"
 
 #: src/studio/wlan/connect.rs
 msgid "Pair"

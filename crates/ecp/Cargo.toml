@@ -7,11 +7,24 @@ license.workspace = true
 publish = false
 description = "The app's side of the Embroidery Connection Protocol: pairing with a Wi-Fi USB stick, sealed sessions and queued designs."
 
+[features]
+default = ["sealed"]
+# The encryption: pairing with a stick itself and talking to it sealed.
+sealed = ["dep:chacha20poly1305", "dep:getrandom", "dep:p256", "dep:sha2", "dep:x25519-dalek"]
+
 [dependencies]
 base64.workspace = true
-chacha20poly1305 = "0.11.0"
-getrandom = "0.4"
-p256 = { version = "0.14.0", default-features = false, features = ["arithmetic"] }
+chacha20poly1305 = { version = "0.11.0", optional = true }
+getrandom = { version = "0.4", optional = true }
+p256 = { version = "0.14.0", default-features = false, features = ["arithmetic"], optional = true }
 serde_json.workspace = true
-sha2 = "0.11.3"
-x25519-dalek = { version = "3.0.0", features = ["static_secrets"] }
+sha2 = { version = "0.11.3", optional = true }
+x25519-dalek = { version = "3.0.0", features = ["static_secrets"], optional = true }
+
+[[test]]
+name = "stick"
+required-features = ["sealed"]
+
+[[example]]
+name = "stick"
+required-features = ["sealed"]

@@ -12776,7 +12776,7 @@ msgstr "Wird nicht gestickt."
 msgid "Saturation and brightness"
 msgstr "Sättigung und Helligkeit"
 
-#: src/studio/wlan/connect/direct.rs
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/nearby.rs
 msgid "That code isn't the one on the stick. Check it and try again."
 msgstr "Das ist nicht der Code auf dem Stick. Prüfe ihn und versuche es erneut."
 
@@ -12788,17 +12788,9 @@ msgstr "Der Stick zeigt keinen Code. Halte ihn mit dem Bildschirm zu dir und dem
 msgid "Too many tries. Wait a minute, then try the code the stick shows now."
 msgstr "Zu viele Versuche. Warte eine Minute und gib dann den Code ein, den der Stick jetzt zeigt."
 
-#: src/studio/wlan/connect/direct.rs
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/nearby.rs
 msgid "Couldn't reach the stick on this network."
 msgstr "Der Stick ist in diesem Netzwerk nicht erreichbar."
-
-#: src/studio/wlan/connect/direct.rs
-msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
-msgstr "Kein Stick in diesem Netzwerk zeigt einen Code. Verbinde diesen Computer mit demselben WLAN wie den Stick."
-
-#: src/studio/wlan/connect/direct.rs
-msgid "More than one stick is showing a code. Pair them one at a time."
-msgstr "Mehrere Sticks zeigen einen Code. Kopple sie nacheinander."
 
 #: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/transfer.rs
 msgid "The stick is full. Free up space and try again."
@@ -12908,6 +12900,26 @@ msgstr "Zeit"
 msgid "No files on the stick."
 msgstr "Keine Dateien auf dem Stick."
 
+#: src/studio/wlan/connect/nearby.rs
+msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
+msgstr "Kein Stick in diesem Netzwerk zeigt einen Code. Verbinde diesen Computer mit demselben WLAN wie den Stick."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "More than one stick is showing a code. Pair them one at a time."
+msgstr "Mehrere Sticks zeigen einen Code. Kopple sie nacheinander."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "This stick needs newer firmware to pair with these digits. Enter the six characters it shows under “Add to ZigZag”."
+msgstr "Der Stick braucht neuere Firmware, um sich mit diesen Ziffern zu koppeln. Gib die sechs Zeichen ein, die er unter „Add to ZigZag“ zeigt."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "The stick can't be added now. It may be in an account already, updating, or have cloud access off."
+msgstr "Der Stick kann gerade nicht hinzugefügt werden. Vielleicht gehört er schon zu einem Konto, wird aktualisiert oder sein Cloud-Zugriff ist aus."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "The stick couldn't reach zigzag.diy. Check its Wi-Fi and try again."
+msgstr "Der Stick konnte zigzag.diy nicht erreichen. Prüfe sein WLAN und versuche es erneut."
+
 #: src/studio/wlan/connect/setup.rs
 msgid "ZigZag account"
 msgstr "ZigZag-Konto"
@@ -12957,8 +12969,8 @@ msgid "Plug in the stick and join ZigZag-Setup on your phone. If setup doesn’t
 msgstr "Stecke den Stick ein und verbinde dein Handy mit ZigZag-Setup. Öffnet sich die Einrichtung nicht, rufe auf dem Handy 192.168.4.1 auf."
 
 #: src/studio/wlan/connect/setup.rs
-msgid "Already see “Add to ZigZag” on the stick? Continue to the next step."
-msgstr "Zeigt der Stick schon „Add to ZigZag“? Dann weiter zum nächsten Schritt."
+msgid "Is the stick already on Wi-Fi? Continue to the next step."
+msgstr "Ist der Stick schon im WLAN? Dann weiter zum nächsten Schritt."
 
 #: src/studio/wlan/connect/setup.rs
 msgid "Continue to sign in"
@@ -13007,10 +13019,6 @@ msgstr "Anmeldecode senden"
 #: src/studio/wlan/connect/setup.rs
 msgid "Enter the pairing code"
 msgstr "Kopplungscode eingeben"
-
-#: src/studio/wlan/connect/setup.rs
-msgid "Use the code shown on your stick under “Add to ZigZag”."
-msgstr "Gib den Code unter „Add to ZigZag“ auf dem Stick ein."
 
 #: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
 msgid "With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows."
@@ -13111,10 +13119,6 @@ msgstr "Was ist ZigZag Connect?"
 #: src/studio/wlan/connect.rs
 msgid "Pair a stick"
 msgstr "Stick koppeln"
-
-#: src/studio/wlan/connect.rs
-msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
-msgstr "Verbinde den Stick mit dem WLAN. Gib die sechs Zeichen unter „Add to ZigZag“ ein."
 
 #: src/studio/wlan/connect.rs
 msgid "Pair"

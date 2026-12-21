@@ -12778,7 +12778,7 @@ msgstr "Sin bordar."
 msgid "Saturation and brightness"
 msgstr "Saturación y brillo"
 
-#: src/studio/wlan/connect/direct.rs
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/nearby.rs
 msgid "That code isn't the one on the stick. Check it and try again."
 msgstr "Ese código no es el de la memoria USB. Revísalo e inténtalo de nuevo."
 
@@ -12790,17 +12790,9 @@ msgstr "La memoria USB no muestra ningún código. Con la pantalla hacia ti y el
 msgid "Too many tries. Wait a minute, then try the code the stick shows now."
 msgstr "Demasiados intentos. Espera un minuto y prueba con el código que muestra ahora la memoria USB."
 
-#: src/studio/wlan/connect/direct.rs
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/nearby.rs
 msgid "Couldn't reach the stick on this network."
 msgstr "No se pudo acceder a la memoria USB en esta red."
-
-#: src/studio/wlan/connect/direct.rs
-msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
-msgstr "Ninguna memoria USB de esta red muestra un código. Conecta este ordenador a la misma red Wi-Fi que la memoria USB."
-
-#: src/studio/wlan/connect/direct.rs
-msgid "More than one stick is showing a code. Pair them one at a time."
-msgstr "Más de una memoria USB muestra un código. Vincúlalas de una en una."
 
 #: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/transfer.rs
 msgid "The stick is full. Free up space and try again."
@@ -12910,6 +12902,26 @@ msgstr "Hora"
 msgid "No files on the stick."
 msgstr "No hay archivos en la memoria USB."
 
+#: src/studio/wlan/connect/nearby.rs
+msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
+msgstr "Ninguna memoria USB de esta red muestra un código. Conecta este ordenador a la misma red Wi-Fi que la memoria USB."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "More than one stick is showing a code. Pair them one at a time."
+msgstr "Más de una memoria USB muestra un código. Vincúlalas de una en una."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "This stick needs newer firmware to pair with these digits. Enter the six characters it shows under “Add to ZigZag”."
+msgstr "Esta memoria USB necesita un firmware más reciente para emparejarse con estos dígitos. Introduce los seis caracteres que muestra bajo «Add to ZigZag»."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "The stick can't be added now. It may be in an account already, updating, or have cloud access off."
+msgstr "La memoria USB no se puede añadir ahora. Puede que ya esté en una cuenta, se esté actualizando o tenga desactivado el acceso a la nube."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "The stick couldn't reach zigzag.diy. Check its Wi-Fi and try again."
+msgstr "La memoria USB no pudo conectar con zigzag.diy. Comprueba su Wi-Fi e inténtalo de nuevo."
+
 #: src/studio/wlan/connect/setup.rs
 msgid "ZigZag account"
 msgstr "Cuenta de ZigZag"
@@ -12959,8 +12971,8 @@ msgid "Plug in the stick and join ZigZag-Setup on your phone. If setup doesn’t
 msgstr "Conecta la memoria y únete a ZigZag-Setup en el móvil. Si no se abre la configuración, visita 192.168.4.1 en el móvil."
 
 #: src/studio/wlan/connect/setup.rs
-msgid "Already see “Add to ZigZag” on the stick? Continue to the next step."
-msgstr "¿Ya ves «Add to ZigZag» en la memoria? Continúa con el siguiente paso."
+msgid "Is the stick already on Wi-Fi? Continue to the next step."
+msgstr "¿La memoria ya está conectada al Wi-Fi? Continúa con el siguiente paso."
 
 #: src/studio/wlan/connect/setup.rs
 msgid "Continue to sign in"
@@ -13009,10 +13021,6 @@ msgstr "Enviar código de acceso"
 #: src/studio/wlan/connect/setup.rs
 msgid "Enter the pairing code"
 msgstr "Introduce el código de vinculación"
-
-#: src/studio/wlan/connect/setup.rs
-msgid "Use the code shown on your stick under “Add to ZigZag”."
-msgstr "Usa el código que aparece en la memoria bajo «Add to ZigZag»."
 
 #: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
 msgid "With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows."
@@ -13113,10 +13121,6 @@ msgstr "¿Qué es ZigZag Connect?"
 #: src/studio/wlan/connect.rs
 msgid "Pair a stick"
 msgstr "Vincular una memoria USB"
-
-#: src/studio/wlan/connect.rs
-msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
-msgstr "Conecta la memoria USB a la red Wi-Fi. Introduce los seis caracteres que aparecen bajo «Add to ZigZag»."
 
 #: src/studio/wlan/connect.rs
 msgid "Pair"

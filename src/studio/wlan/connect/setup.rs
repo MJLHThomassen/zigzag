@@ -221,7 +221,7 @@ impl Studio {
         let s = &mut self.wlan.setup;
         ui.horizontal_top(|ui| {
             ui.add_space(4.);
-            stick_screen(ui,true,false,false);
+            stick_screen(ui,true,false);
             ui.add_space(6.);
             ui.vertical(|ui| {
                 ui.set_width(ui.available_width());
@@ -234,7 +234,7 @@ impl Studio {
         if s.wifi_help {
             ui.label(tr("Plug in the stick and join ZigZag-Setup on your phone. If setup doesn’t open, visit 192.168.4.1 on your phone."));
             ui.label(tr(
-                "Already see “Add to ZigZag” on the stick? Continue to the next step.",
+                "Is the stick already on Wi-Fi? Continue to the next step.",
             ));
         }
         theme::hline(ui);
@@ -398,7 +398,7 @@ impl Studio {
         }
         ui.horizontal_top(|ui| {
             ui.add_space(4.);
-            stick_screen(ui, false, waiting, DIRECT);
+            stick_screen(ui, false, waiting);
             ui.add_space(6.);
             ui.vertical(|ui| {
                 ui.set_width(ui.available_width());
@@ -410,9 +410,7 @@ impl Studio {
                 );
                 // (Paired once: signed in, ZigZag adds it to the account
                 // itself. An older stick's six characters are still taken.)
-                ui.label(if !DIRECT {
-                    tr("Use the code shown on your stick under “Add to ZigZag”.")
-                } else if guest {
+                ui.label(if guest {
                     tr("With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows.")
                 } else {
                     tr("With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows. It's added to your account too, to send from anywhere.")
@@ -423,10 +421,10 @@ impl Studio {
                     egui::TextEdit::singleline(&mut s.code)
                         .id_salt("device-pairing-code")
                         .align(egui::Align2::CENTER_CENTER)
-                        .hint_text(if DIRECT { "1234 5678" } else { "ABC 123" })
+                        .hint_text("1234 5678")
                         .font(egui::FontId::monospace(28.))
                         // (Eight digits, and the space they're shown with.)
-                        .char_limit(if DIRECT { 9 } else { 8 })
+                        .char_limit(9)
                         .desired_width(177.)
                         .margin(egui::Margin::symmetric(10, 5))
                         .interactive(!waiting),
@@ -594,7 +592,7 @@ fn setup_steps(ui: &mut Ui, page: Stage, sign_in: bool) {
 /// A small outline of the physical stick. The QR symbol carries no data.
 /// (`digits`: the code it shows is the eight that pair it with this
 /// computer, not an account's six characters.)
-fn stick_screen(ui: &mut Ui, wifi: bool, linked: bool, digits: bool) {
+fn stick_screen(ui: &mut Ui, wifi: bool, linked: bool) {
     use egui::{Align2, FontId, Rect, Stroke, StrokeKind, Vec2};
     let (r, resp) = ui.allocate_exact_size(Vec2::new(50., 90.), Sense::hover());
     let paint = ui.painter();
@@ -646,8 +644,7 @@ fn stick_screen(ui: &mut Ui, wifi: bool, linked: bool, digits: bool) {
     } else if linked {
         draw_check(ui, at(25., 37.), 21., ink);
     } else {
-        let rows = if digits { [("1234", 29.), ("5678", 45.)] } else { [("ABC", 29.), ("123", 45.)] };
-        for (code, y) in rows {
+        for (code, y) in [("1234", 29.), ("5678", 45.)] {
             paint.text(
                 at(25., y),
                 Align2::CENTER_CENTER,

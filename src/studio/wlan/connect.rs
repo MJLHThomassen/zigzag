@@ -3,13 +3,10 @@
 #[cfg(feature = "connect-direct")]
 mod direct;
 /// A build for a store has none of it: every stick is reached through
-/// the account.
+/// the account, which its eight digits add it to (see `nearby`).
 #[cfg(not(feature = "connect-direct"))]
 mod direct {
     use super::*;
-    pub(super) fn code(_: &str) -> Option<String> {
-        None
-    }
     pub(super) fn same(_: &str, _: &str, _: &str) {}
     pub(super) fn paired(_: Duration) -> Vec<(String, String, String, Option<String>)> {
         Vec::new()
@@ -61,6 +58,7 @@ pub(super) const DIRECT: bool = cfg!(feature = "connect-direct");
 mod files;
 mod firmware;
 mod list;
+mod nearby;
 mod setup;
 use firmware::Install;
 mod transfer;
@@ -158,10 +156,10 @@ enum Reply {
     Updating,
 }
 
-/// Six characters pair through the account, as a stick's first firmware
-/// asks. Eight digits pair with the stick itself, on this network.
+/// The eight digits a stick shows. Or six characters, which add a stick on
+/// older firmware to the account.
 fn pairing_code(input: &str) -> Option<String> {
-    if let Some(digits) = direct::code(input) {
+    if let Some(digits) = zigzag_ecp::pairing_code(input) {
         return Some(digits);
     }
     let code = input.replace([' ', '-'], "").to_ascii_uppercase();
@@ -246,8 +244,8 @@ impl Login {
     }
 
     fn request(&self, code: Option<String>, nearby: &dyn Fn(Vec<Stick>)) -> Result<Reply, String> {
-        if let Some(code) = code {
-            if code.len() == 8 {
+        if let Some(mut code) = code {
+            if DIRECT && code.len() == 8 {
                 let (id, name, firmware) = direct::pair(&code)?;
                 let firmware = Some(firmware).filter(|f| !f.is_empty());
                 return Ok(Reply::Paired(Stick { id, name, firmware, online: true, near: true, own: true, ..Default::default() }));
@@ -256,6 +254,9 @@ impl Login {
                 return Err(tr("Sign in to pair with this code, or use the eight digits the stick shows.").into());
             }
             let api = cloud::account::session(&self.base, &self.device)?;
+            if code.len() == 8 {
+                code = nearby::account_code(&code)?;
+            }
             let v = api.json("POST", "/v1/connect/link", &json!({"code": code})).map_err(|e| e.say())?;
             return Stick::read(&v["device"]).map(Reply::Paired);
         }
@@ -551,11 +552,7 @@ fn settings_title(ui: &mut egui::Ui) {
 
 fn pair_form(ui: &mut egui::Ui, input: &mut String, busy: bool) -> Option<String> {
     ui.strong(tr("Pair a stick"));
-    ui.label(if DIRECT {
-        tr("With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows.")
-    } else {
-        tr("Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”.")
-    });
+    ui.label(tr("With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows."));
     settings::row(ui, tr("Code"), |ui, label| {
         ui.add_enabled(
             !busy,
@@ -1547,7 +1544,7 @@ mod tests {
     #[test]
     fn code_and_drive_paths() {
         assert_eq!(pairing_code("abc-23d").as_deref(), Some("ABC23D"));
-        assert_eq!(pairing_code("1234 5678"), DIRECT.then(|| "12345678".to_owned()));
+        assert_eq!(pairing_code("1234 5678").as_deref(), Some("12345678"));
         for invalid in ["", "ABCD", "1234567", "ABCDE0", "ABCDEFG"] {
             assert_eq!(pairing_code(invalid), None);
         }

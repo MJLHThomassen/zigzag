@@ -90,7 +90,11 @@ preview build is already selected, replace it with the release build.
 The Store bundle declares no non-exempt encryption. Recheck this if a
 change adds encryption beyond the services supplied by macOS. Sending
 straight to a ZigZag Connect (the `connect-direct` feature) is encryption
-of ZigZag's own, so the Store build is made without it.
+of ZigZag's own, so the Store build is made without it. It takes the
+same eight digits from a stick, but only to add the stick to the account:
+plain HTTP on the local network, nothing sealed (`connect/nearby.rs`).
+Its `zigzag-ecp` has no cryptography crates in it (the `sealed` feature is
+off): check with `cargo tree` if that crate changes.
 
 Before submitting, test an Apple-signed build on a clean Mac. Open, save,
 overwrite, export and reopen files after restarting. Test a removable

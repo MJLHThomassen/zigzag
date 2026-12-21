@@ -12640,7 +12640,7 @@ msgstr "수놓지 않음."
 msgid "Saturation and brightness"
 msgstr "채도 및 밝기"
 
-#: src/studio/wlan/connect/direct.rs
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/nearby.rs
 msgid "That code isn't the one on the stick. Check it and try again."
 msgstr "이 코드는 USB 메모리에 표시된 코드와 다릅니다. 확인한 후 다시 시도하세요."
 
@@ -12652,17 +12652,9 @@ msgstr "USB 메모리에 코드가 표시되지 않습니다. 화면이 자신�
 msgid "Too many tries. Wait a minute, then try the code the stick shows now."
 msgstr "시도 횟수가 너무 많습니다. 1분 기다린 후 USB 메모리에 지금 표시된 코드를 입력하세요."
 
-#: src/studio/wlan/connect/direct.rs
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/nearby.rs
 msgid "Couldn't reach the stick on this network."
 msgstr "이 네트워크에서 USB 메모리에 연결할 수 없습니다."
-
-#: src/studio/wlan/connect/direct.rs
-msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
-msgstr "이 네트워크에 코드를 표시 중인 USB 메모리가 없습니다. 이 컴퓨터를 USB 메모리와 같은 Wi-Fi에 연결하세요."
-
-#: src/studio/wlan/connect/direct.rs
-msgid "More than one stick is showing a code. Pair them one at a time."
-msgstr "여러 USB 메모리가 코드를 표시하고 있습니다. 하나씩 페어링하세요."
 
 #: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/transfer.rs
 msgid "The stick is full. Free up space and try again."
@@ -12772,6 +12764,26 @@ msgstr "시간"
 msgid "No files on the stick."
 msgstr "스틱에 파일이 없습니다."
 
+#: src/studio/wlan/connect/nearby.rs
+msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
+msgstr "이 네트워크에 코드를 표시 중인 USB 메모리가 없습니다. 이 컴퓨터를 USB 메모리와 같은 Wi-Fi에 연결하세요."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "More than one stick is showing a code. Pair them one at a time."
+msgstr "여러 USB 메모리가 코드를 표시하고 있습니다. 하나씩 페어링하세요."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "This stick needs newer firmware to pair with these digits. Enter the six characters it shows under “Add to ZigZag”."
+msgstr "이 숫자로 페어링하려면 USB 메모리에 최신 펌웨어가 필요합니다. “Add to ZigZag” 아래에 표시된 여섯 글자를 입력하세요."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "The stick can't be added now. It may be in an account already, updating, or have cloud access off."
+msgstr "지금은 USB 메모리를 추가할 수 없습니다. 이미 계정에 있거나, 업데이트 중이거나, 클라우드 액세스가 꺼져 있을 수 있습니다."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "The stick couldn't reach zigzag.diy. Check its Wi-Fi and try again."
+msgstr "USB 메모리가 zigzag.diy에 연결하지 못했습니다. Wi-Fi를 확인하고 다시 시도하세요."
+
 #: src/studio/wlan/connect/setup.rs
 msgid "ZigZag account"
 msgstr "ZigZag 계정"
@@ -12821,8 +12833,8 @@ msgid "Plug in the stick and join ZigZag-Setup on your phone. If setup doesn’t
 msgstr "USB 메모리를 꽂고 휴대폰에서 ZigZag-Setup에 연결하세요. 설정이 열리지 않으면 휴대폰에서 192.168.4.1을 여세요."
 
 #: src/studio/wlan/connect/setup.rs
-msgid "Already see “Add to ZigZag” on the stick? Continue to the next step."
-msgstr "이미 “Add to ZigZag”이 표시되나요? 다음 단계로 넘어가세요."
+msgid "Is the stick already on Wi-Fi? Continue to the next step."
+msgstr "이미 Wi-Fi에 연결되어 있나요? 다음 단계로 넘어가세요."
 
 #: src/studio/wlan/connect/setup.rs
 msgid "Continue to sign in"
@@ -12871,10 +12883,6 @@ msgstr "로그인 코드 보내기"
 #: src/studio/wlan/connect/setup.rs
 msgid "Enter the pairing code"
 msgstr "페어링 코드 입력"
-
-#: src/studio/wlan/connect/setup.rs
-msgid "Use the code shown on your stick under “Add to ZigZag”."
-msgstr "USB 메모리의 “Add to ZigZag” 아래에 표시된 코드를 사용하세요."
 
 #: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
 msgid "With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows."
@@ -12975,10 +12983,6 @@ msgstr "ZigZag Connect란?"
 #: src/studio/wlan/connect.rs
 msgid "Pair a stick"
 msgstr "USB 메모리 페어링"
-
-#: src/studio/wlan/connect.rs
-msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
-msgstr "USB 메모리를 Wi-Fi에 연결하고 “Add to ZigZag” 아래에 표시된 여섯 글자를 입력하세요."
 
 #: src/studio/wlan/connect.rs
 msgid "Pair"

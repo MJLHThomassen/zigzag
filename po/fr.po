@@ -12778,7 +12778,7 @@ msgstr "Non brodé."
 msgid "Saturation and brightness"
 msgstr "Saturation et luminosité"
 
-#: src/studio/wlan/connect/direct.rs
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/nearby.rs
 msgid "That code isn't the one on the stick. Check it and try again."
 msgstr "Ce code n’est pas celui de la clé. Vérifiez-le et réessayez."
 
@@ -12790,17 +12790,9 @@ msgstr "La clé n’affiche pas de code. Écran face à vous et connecteur USB v
 msgid "Too many tries. Wait a minute, then try the code the stick shows now."
 msgstr "Trop de tentatives. Attendez une minute, puis saisissez le code que la clé affiche maintenant."
 
-#: src/studio/wlan/connect/direct.rs
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/nearby.rs
 msgid "Couldn't reach the stick on this network."
 msgstr "Impossible de joindre la clé sur ce réseau."
-
-#: src/studio/wlan/connect/direct.rs
-msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
-msgstr "Aucune clé de ce réseau n’affiche de code. Connectez cet ordinateur au même Wi-Fi que la clé."
-
-#: src/studio/wlan/connect/direct.rs
-msgid "More than one stick is showing a code. Pair them one at a time."
-msgstr "Plusieurs clés affichent un code. Associez-les une par une."
 
 #: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/transfer.rs
 msgid "The stick is full. Free up space and try again."
@@ -12910,6 +12902,26 @@ msgstr "Heure"
 msgid "No files on the stick."
 msgstr "Aucun fichier sur la clé."
 
+#: src/studio/wlan/connect/nearby.rs
+msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
+msgstr "Aucune clé de ce réseau n’affiche de code. Connectez cet ordinateur au même Wi-Fi que la clé."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "More than one stick is showing a code. Pair them one at a time."
+msgstr "Plusieurs clés affichent un code. Associez-les une par une."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "This stick needs newer firmware to pair with these digits. Enter the six characters it shows under “Add to ZigZag”."
+msgstr "Cette clé a besoin d’un firmware plus récent pour être associée avec ces chiffres. Saisissez les six caractères affichés sous « Add to ZigZag »."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "The stick can't be added now. It may be in an account already, updating, or have cloud access off."
+msgstr "La clé ne peut pas être ajoutée pour l’instant. Elle est peut-être déjà dans un compte, en cours de mise à jour, ou son accès au cloud est désactivé."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "The stick couldn't reach zigzag.diy. Check its Wi-Fi and try again."
+msgstr "La clé n’a pas pu joindre zigzag.diy. Vérifiez son Wi-Fi et réessayez."
+
 #: src/studio/wlan/connect/setup.rs
 msgid "ZigZag account"
 msgstr "Compte ZigZag"
@@ -12959,8 +12971,8 @@ msgid "Plug in the stick and join ZigZag-Setup on your phone. If setup doesn’t
 msgstr "Branchez la clé et rejoignez ZigZag-Setup sur votre téléphone. Si la configuration ne s’ouvre pas, accédez à 192.168.4.1 sur le téléphone."
 
 #: src/studio/wlan/connect/setup.rs
-msgid "Already see “Add to ZigZag” on the stick? Continue to the next step."
-msgstr "La clé affiche déjà « Add to ZigZag » ? Passez à l’étape suivante."
+msgid "Is the stick already on Wi-Fi? Continue to the next step."
+msgstr "La clé est déjà connectée au Wi-Fi ? Passez à l’étape suivante."
 
 #: src/studio/wlan/connect/setup.rs
 msgid "Continue to sign in"
@@ -13009,10 +13021,6 @@ msgstr "Envoyer le code"
 #: src/studio/wlan/connect/setup.rs
 msgid "Enter the pairing code"
 msgstr "Saisissez le code d’association"
-
-#: src/studio/wlan/connect/setup.rs
-msgid "Use the code shown on your stick under “Add to ZigZag”."
-msgstr "Utilisez le code affiché sur la clé sous « Add to ZigZag »."
 
 #: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
 msgid "With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows."
@@ -13113,10 +13121,6 @@ msgstr "Qu’est-ce que ZigZag Connect ?"
 #: src/studio/wlan/connect.rs
 msgid "Pair a stick"
 msgstr "Associer une clé"
-
-#: src/studio/wlan/connect.rs
-msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
-msgstr "Connectez la clé au Wi-Fi. Saisissez les six caractères affichés sous « Add to ZigZag »."
 
 #: src/studio/wlan/connect.rs
 msgid "Pair"

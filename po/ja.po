@@ -12640,7 +12640,7 @@ msgstr "縫いません。"
 msgid "Saturation and brightness"
 msgstr "彩度と明るさ"
 
-#: src/studio/wlan/connect/direct.rs
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/nearby.rs
 msgid "That code isn't the one on the stick. Check it and try again."
 msgstr "このコードは USB メモリに表示されているものと一致しません。確認してから再試行してください。"
 
@@ -12652,17 +12652,9 @@ msgstr "USB メモリにコードが表示されていません。画面を手�
 msgid "Too many tries. Wait a minute, then try the code the stick shows now."
 msgstr "試行回数が多すぎます。1 分待ってから、USB メモリに現在表示されているコードを入力してください。"
 
-#: src/studio/wlan/connect/direct.rs
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/nearby.rs
 msgid "Couldn't reach the stick on this network."
 msgstr "このネットワークで USB メモリに接続できませんでした。"
-
-#: src/studio/wlan/connect/direct.rs
-msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
-msgstr "このネットワークにコードを表示している USB メモリがありません。このコンピュータを USB メモリと同じ Wi-Fi に接続してください。"
-
-#: src/studio/wlan/connect/direct.rs
-msgid "More than one stick is showing a code. Pair them one at a time."
-msgstr "複数の USB メモリがコードを表示しています。1 つずつペアリングしてください。"
 
 #: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/transfer.rs
 msgid "The stick is full. Free up space and try again."
@@ -12772,6 +12764,26 @@ msgstr "時刻"
 msgid "No files on the stick."
 msgstr "スティックにファイルがありません。"
 
+#: src/studio/wlan/connect/nearby.rs
+msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
+msgstr "このネットワークにコードを表示している USB メモリがありません。このコンピュータを USB メモリと同じ Wi-Fi に接続してください。"
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "More than one stick is showing a code. Pair them one at a time."
+msgstr "複数の USB メモリがコードを表示しています。1 つずつペアリングしてください。"
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "This stick needs newer firmware to pair with these digits. Enter the six characters it shows under “Add to ZigZag”."
+msgstr "この数字でペアリングするには、USB メモリのファームウェアを更新する必要があります。「Add to ZigZag」の下に表示された 6 文字を入力してください。"
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "The stick can't be added now. It may be in an account already, updating, or have cloud access off."
+msgstr "現在、USB メモリを追加できません。すでにアカウントに追加されているか、更新中か、クラウドアクセスがオフの可能性があります。"
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "The stick couldn't reach zigzag.diy. Check its Wi-Fi and try again."
+msgstr "USB メモリが zigzag.diy に接続できませんでした。Wi-Fi を確認してから再試行してください。"
+
 #: src/studio/wlan/connect/setup.rs
 msgid "ZigZag account"
 msgstr "ZigZag アカウント"
@@ -12821,8 +12833,8 @@ msgid "Plug in the stick and join ZigZag-Setup on your phone. If setup doesn’t
 msgstr "USB メモリを挿し、スマートフォンを ZigZag-Setup に接続します。設定画面が開かない場合は、スマートフォンで 192.168.4.1 を開きます。"
 
 #: src/studio/wlan/connect/setup.rs
-msgid "Already see “Add to ZigZag” on the stick? Continue to the next step."
-msgstr "すでに「Add to ZigZag」が表示されていれば、次へ進みます。"
+msgid "Is the stick already on Wi-Fi? Continue to the next step."
+msgstr "すでに Wi-Fi に接続されていれば、次へ進みます。"
 
 #: src/studio/wlan/connect/setup.rs
 msgid "Continue to sign in"
@@ -12871,10 +12883,6 @@ msgstr "サインインコードを送信"
 #: src/studio/wlan/connect/setup.rs
 msgid "Enter the pairing code"
 msgstr "ペアリングコードを入力"
-
-#: src/studio/wlan/connect/setup.rs
-msgid "Use the code shown on your stick under “Add to ZigZag”."
-msgstr "USB メモリの「Add to ZigZag」の下に表示されたコードを使います。"
 
 #: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
 msgid "With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows."
@@ -12975,10 +12983,6 @@ msgstr "ZigZag Connectとは？"
 #: src/studio/wlan/connect.rs
 msgid "Pair a stick"
 msgstr "USB メモリをペアリング"
-
-#: src/studio/wlan/connect.rs
-msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
-msgstr "USB メモリを Wi-Fi に接続し、「Add to ZigZag」の下に表示された 6 文字を入力します。"
 
 #: src/studio/wlan/connect.rs
 msgid "Pair"

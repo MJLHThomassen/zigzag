@@ -2,24 +2,9 @@
 //! and no server between. A stick paired here answers the same calls the
 //! server does, so sending and the file list don't care which they have.
 use super::*;
+use super::nearby::{Out, none_open, several_open};
 use std::collections::BTreeMap;
 use zigzag_ecp::{self as ecp, Carrier, Refused, Session, net, store::Store};
-
-/// The app's own way out (the system's curl), for the protocol's requests.
-struct Out;
-
-impl net::Http for Out {
-    fn send(&self, method: &str, url: &str, headers: &[(&str, &str)], body: Option<&[u8]>, max_time: Duration) -> Result<(u16, Vec<u8>), String> {
-        let content = headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("content-type")).map_or("application/octet-stream", |(_, v)| v);
-        cloud::send(&cloud::Request {
-            method: method.into(),
-            url: url.into(),
-            headers: headers.iter().filter(|(k, _)| !k.eq_ignore_ascii_case("content-type")).map(|(k, v)| (k.to_string(), v.to_string())).collect(),
-            body: body.map(|b| (content.to_owned(), b.to_vec())),
-            max_time,
-        })
-    }
-}
 
 /// A stick that answered on this network.
 #[derive(Clone)]
@@ -410,11 +395,6 @@ fn unreachable() -> String {
     tr("Couldn't reach the stick on this network.").into()
 }
 
-/// The eight digits a stick shows, however they were typed.
-pub(super) fn code(typed: &str) -> Option<String> {
-    ecp::pairing_code(typed)
-}
-
 /// Pairs with the stick on this network that's showing a code, and
 /// returns its own name and the one it announces. The code never leaves
 /// this computer.
@@ -422,8 +402,8 @@ pub(super) fn pair(code: &str) -> Result<(String, String, String), String> {
     let open: Vec<Near> = look(Duration::from_millis(1500)).into_iter().filter(|n| n.info.pairing_open).collect();
     let stick = match open.as_slice() {
         [one] => one.clone(),
-        [] => return Err(tr("No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick.").into()),
-        _ => return Err(tr("More than one stick is showing a code. Pair them one at a time.").into()),
+        [] => return Err(none_open()),
+        _ => return Err(several_open()),
     };
     let key = state().store()?.key.clone();
     let carrier = net::Local { http: &Out, address: stick.address.clone() };
