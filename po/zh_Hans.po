@@ -4772,6 +4772,14 @@ msgid "Select a Fill object, then drag to set its stitch direction"
 msgstr "选择一个填充对象，然后拖移以设定其针迹方向"
 
 #: src/studio/app.rs
+msgid "Click the line to add a color, drag one to move it · Double-click one for its thread · Drag across the fill to aim it · Esc to finish"
+msgstr "单击线条添加颜色，拖动可移动 · 双击颜色选择绣线 · 在填充上拖动可调整方向 · Esc 完成"
+
+#: src/studio/app.rs
+msgid "Click a Fill object to give it a gradient, or drag across it to aim one"
+msgstr "单击填充对象为其添加渐变，或在其上拖动以调整方向"
+
+#: src/studio/app.rs
 msgid "Click to reshape how the thread gets here"
 msgstr "点按以调整线到达这里的路线"
 
@@ -5180,6 +5188,11 @@ msgctxt "tool"
 msgid "Rotate"
 msgstr "旋转"
 
+#: src/studio/chrome.rs src/studio/flyout.rs
+msgctxt "tool"
+msgid "Gradient"
+msgstr "渐变"
+
 #: src/studio/chrome.rs
 msgid "{agent} (Cmd+K) · working"
 msgstr "{agent}（Cmd+K）· 工作中"
@@ -5333,6 +5346,51 @@ msgstr "预览面料"
 #: src/studio/cloth_view.rs
 msgid "The fabric to preview on, in that color (saved with the design; doesn't change the stitches)"
 msgstr "以该颜色预览的面料（随设计保存，不会改变针迹）"
+
+#: src/studio/color_stops.rs
+msgid "Color stops"
+msgstr "色标"
+
+#: src/studio/color_stops.rs
+msgid "Click to add a color. Drag it to move it, or off the bar to remove it."
+msgstr "单击可添加颜色。拖动可移动，拖出色条可移除。"
+
+#: src/studio/color_stops.rs
+msgid "Gradient"
+msgstr "渐变"
+
+#: src/studio/color_stops.rs
+msgctxt "one color"
+msgid "Solid"
+msgstr "纯色"
+
+#: src/studio/color_stops.rs src/studio/dock.rs src/studio/layout.rs
+msgid "Position"
+msgstr "位置"
+
+#: src/studio/color_stops.rs
+msgid "Where this color is along the fill"
+msgstr "此颜色在填充中的位置"
+
+#: src/studio/color_stops.rs
+msgid "How much of the thread is sewn at this color: 0% is bare fabric"
+msgstr "此颜色处绣线的绣制量：0% 为露出布料"
+
+#: src/studio/color_stops.rs src/studio/dock.rs src/studio/reference_images.rs
+msgid "Opacity"
+msgstr "不透明度"
+
+#: src/studio/color_stops.rs
+msgid "Remove this color"
+msgstr "移除此颜色"
+
+#: src/studio/color_stops.rs
+msgid "Reverse Gradient"
+msgstr "反转渐变"
+
+#: src/studio/color_stops.rs
+msgid "Only a Fill object can have a gradient."
+msgstr "只有填充对象才能有渐变。"
 
 #: src/studio/commands.rs src/studio/tabs.rs
 msgid "New document."
@@ -5830,10 +5888,6 @@ msgstr "同一绣线的图层重新按最短路径刺绣。"
 msgid "No layers yet. Open or drop an SVG, add text, or draw with the pen."
 msgstr "还没有图层。打开或拖入一个 SVG、添加文字，或用钢笔绘制。"
 
-#: src/studio/dock.rs src/studio/reference_images.rs
-msgid "Opacity"
-msgstr "不透明度"
-
 #: src/studio/dock.rs
 msgid "Image opacity"
 msgstr "图像不透明度"
@@ -6151,22 +6205,6 @@ msgstr "间距"
 msgid "Row spacing: smaller is denser"
 msgstr "行距：越小越密"
 
-#: src/studio/dock.rs
-msgid "Fade"
-msgstr "渐隐"
-
-#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
-msgid "Flip"
-msgstr "翻转"
-
-#: src/studio/dock.rs
-msgid "Opens the rows up across the shape, down to bare cloth at 100%"
-msgstr "让行距沿形状逐渐变疏，100% 时露出布面"
-
-#: src/studio/dock.rs
-msgid "Fade from the other side"
-msgstr "从另一侧渐隐"
-
 #: src/studio/dock.rs src/studio/shapes.rs
 msgid "Length"
 msgstr "长度"
@@ -6447,10 +6485,6 @@ msgstr "覆盖"
 #: src/studio/dock.rs
 msgid "Satin cover width"
 msgstr "缎纹覆盖宽度"
-
-#: src/studio/dock.rs src/studio/layout.rs
-msgid "Position"
-msgstr "位置"
 
 #: src/studio/dock.rs
 msgid "Where the cover sits on the cut edge: under 50 more outside, over 50 more inside. It always covers the raw edge and the tack-down"
@@ -6987,6 +7021,10 @@ msgstr "S 形行：将线条作为波浪从一侧铺到另一侧"
 #: src/studio/dock.rs
 msgid "A line laid or bent by hand, with the Fill Angle tool (G) or the path tools"
 msgstr "用填充角度工具 (G) 或路径工具手动铺设或弯曲的线条"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Flip"
+msgstr "翻转"
 
 #: src/studio/dock.rs
 msgid "Turn an arc, a peak or a wave over"
@@ -8459,6 +8497,10 @@ msgstr "{hex} · 接近 {name}"
 #: src/studio/palettes.rs
 msgid "Palette {n}"
 msgstr "色板 {n}"
+
+#: src/studio/palettes.rs
+msgid "Bare fabric"
+msgstr "露出布料"
 
 #: src/studio/palettes.rs
 msgid "Palette"

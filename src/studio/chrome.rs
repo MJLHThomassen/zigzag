@@ -343,6 +343,10 @@ impl Studio {
         match thread {
             SelThread::One(c) => {
                 ui.painter().rect_filled(r, 5.0, crate::canvas::color32(c));
+                if let Some((stops, own)) = self.selection_gradient(ui.ctx()) {
+                    let cloth = self.ed.doc.settings.cloth;
+                    crate::color_stops::paint(ui.painter(), r.shrink(1.0), &stops, own, cloth);
+                }
                 ui.painter().rect_stroke(
                     r,
                     5.0,
@@ -373,6 +377,7 @@ impl Studio {
                 self.close_picker();
             } else {
                 self.open_picker(r.right_top() + Vec2::new(10.0, -8.0), None);
+                self.keep_picker_clear(ui.ctx());
             }
         }
         r
@@ -457,6 +462,14 @@ impl Studio {
                 if r.clicked() {
                     self.set_tool(t);
                 }
+                // Gradient after Fill Angle, whose rows it goes across.
+                // (Not one of `TOOLS`: it has no key of its own.)
+                if t == Tool::Angle {
+                    let on = self.ws.tool == Tool::Gradient;
+                    if icon_button(ui, Icon::Gradient, trc("tool", "Gradient"), on, 30.0).clicked() {
+                        self.set_tool(Tool::Gradient);
+                    }
+                }
             }
             ui.add_space(6.0);
             let (r, _) = ui.allocate_exact_size(Vec2::new(22.0, 1.0), Sense::hover());
@@ -484,7 +497,11 @@ impl Studio {
                             .inner_margin(crate::theme::pad())
                             .show(ui, |ui| self.thread_picker(ui));
                     });
-                // A click anywhere else closes it (but not one in its menus).
+                // A click anywhere else closes it (but not one in its menus,
+                // or on its gradient's line on the canvas).
+                let on_line = ctx
+                    .input(|i| i.pointer.interact_pos())
+                    .is_some_and(|p| self.over_gradient_line(&ctx, p));
                 let outside = ctx.input(|i| {
                     i.pointer.any_pressed()
                         && i.pointer
@@ -492,6 +509,7 @@ impl Studio {
                             .is_some_and(|p| {
                                 !area.response.rect.contains(p)
                                     && !r.contains(p)
+                                    && !on_line
                                     && !self.palettes.search_rect.is_some_and(|s| s.contains(p))
                             })
                 });

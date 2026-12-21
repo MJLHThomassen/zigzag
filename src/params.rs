@@ -44,6 +44,9 @@
 //!              background, 0 to 1
 //!   stagger=N random=PCT feather=MM featherside=start|end|both   fill texture
 //!   featherposition=inside|outside   shorten or extend the selected row ends
+//!   stops=own:0+RRGGBB:60  fill: the threads it blends through and where each
+//!              is across the shape, percent (`own`: the object's own color).
+//!              own:100:40 opens the rows up to 40% there, :0 to bare cloth
 //!   fade=PCT   fill: the rows open up across the shape, to bare cloth at 100
 //!              (negative: from the other side)
 //!   ss=0|1     short stitches on tight satin curves
@@ -465,6 +468,10 @@ pub struct Params {
     /// negative: from the other side; 0: not at all, said outright, as an
     /// object in a group that fades does). See [`crate::stitch::fill::FillParams::fade`].
     pub fade: Option<f64>,
+    /// A fill that blends from thread to thread across the shape (the way
+    /// `fade` goes, which it takes the place of): in order of place, two at
+    /// least. See [`Params::fill_stops`].
+    pub stops: Option<Vec<FadeStop>>,
     /// Optional overrides inherit independently from the group.
     pub stagger: Option<u32>,
     pub randomness: Option<f64>,
@@ -837,6 +844,7 @@ impl Params {
             sett,
             cell,
             fade,
+            stops,
             stagger,
             randomness,
             feather,
@@ -918,6 +926,12 @@ impl Params {
         }
         hopt_f64(*cell, h);
         hopt_f64(*fade, h);
+        stops.as_ref().map(Vec::len).hash(h);
+        for FadeStop { color, at, opacity } in stops.iter().flatten() {
+            color.hash(h);
+            fbits(*at).hash(h);
+            fbits(*opacity).hash(h);
+        }
         stagger.hash(h);
         hopt_f64(*randomness, h);
         hopt_f64(*feather, h);
@@ -1147,7 +1161,7 @@ impl Params {
     /// edge walk or rows under one that does would show through where it
     /// opens up, as an outline round bare cloth).
     pub fn fill_underlay_on(&self) -> bool {
-        self.underlay_on() && self.fill_fade() == 0.0
+        self.underlay_on() && !self.fill_opens()
     }
     /// The underlay passes sewn under a fill (see [`fill_underlay`]): those
     /// it asks for, and none under one that fades.
@@ -1252,15 +1266,83 @@ impl Params {
     /// when it was one sews solid, also where part of it is filled instead
     /// (what's under it is cut away as under any of its kind).
     pub fn fill_fade(&self) -> f64 {
-        if !matches!(self.kind, None | Some(Kind::Fill)) {
+        if !matches!(self.kind, None | Some(Kind::Fill)) || self.fill_stops().is_some() {
             return 0.0;
         }
         self.fade.unwrap_or(0.0).clamp(-100.0, 100.0) / 100.0
     }
+    /// Whether what's under a fill shows where its rows open up: it fades,
+    /// or a color stop isn't opaque. (Then it has no underlay and hides
+    /// nothing under it. One that only goes from thread to thread covers
+    /// as any fill does.)
+    pub fn fill_opens(&self) -> bool {
+        self.fill_fade() != 0.0 || self.fill_stops().is_some_and(|s| s.iter().any(|s| s.opacity < 100.0))
+    }
+    /// The color stops a fill goes through, which [`Params::fill_fade`]
+    /// gives way to.
+    pub fn fill_stops(&self) -> Option<&[FadeStop]> {
+        if !matches!(self.kind, None | Some(Kind::Fill)) {
+            return None;
+        }
+        self.stops.as_deref().filter(|s| s.len() >= 2)
+    }
+    /// Its gradient the other way round.
+    pub fn reverse_gradient(&mut self) {
+        self.fade = self.fade.map(|v| -v);
+        if let Some(stops) = &mut self.stops {
+            stops.reverse();
+            stops.iter_mut().for_each(|s| s.at = 100.0 - s.at);
+        }
+    }
+    /// A fill's gradient as stops, to show and edit: the ones it has, or
+    /// what its `fade` comes to.
+    pub fn gradient(&self) -> Option<Vec<FadeStop>> {
+        if let Some(stops) = self.fill_stops() {
+            return Some(stops.to_vec());
+        }
+        let fade = self.fill_fade() * 100.0;
+        let ends = if fade < 0.0 { (100.0 + fade, 100.0) } else { (100.0, 100.0 - fade) };
+        (fade != 0.0).then(|| {
+            [(0.0, ends.0), (100.0, ends.1)]
+                .map(|(at, opacity)| FadeStop { color: None, at, opacity })
+                .to_vec()
+        })
+    }
+    /// [`Params::fill_stops`] for an object whose thread is `own`: each
+    /// thread once, in the order they're sewn (its own, then the others
+    /// from the start), and the stops, for [`crate::stitch::fill::Blend`].
+    pub fn blend_threads(&self, own: [u8; 3]) -> Option<(Vec<[u8; 3]>, Vec<crate::stitch::fill::Stop>)> {
+        let mut threads = vec![own];
+        let stops = self
+            .fill_stops()?
+            .iter()
+            .map(|s| {
+                // (Bare, it has no thread there to change: see `Blend`.)
+                if s.opacity <= 0.0 {
+                    return crate::stitch::fill::Stop { at: s.at / 100.0, thread: 0, opacity: 0.0 };
+                }
+                let c = s.color.unwrap_or(own);
+                let thread = threads.iter().position(|t| *t == c).unwrap_or_else(|| {
+                    threads.push(c);
+                    threads.len() - 1
+                });
+                crate::stitch::fill::Stop { at: s.at / 100.0, thread, opacity: s.opacity / 100.0 }
+            })
+            .collect();
+        Some((threads, stops))
+    }
+    /// The thread it leaves in the needle, where it's sewn in several: a
+    /// multicolor satin's last, or a blended fill's.
+    pub fn last_thread(&self, own: [u8; 3]) -> Option<[u8; 3]> {
+        match self.kind {
+            Some(Kind::Satin) => self.colors.as_ref().filter(|c| c.len() >= 2)?.last().copied(),
+            _ => self.blend_threads(own)?.0.last().copied(),
+        }
+    }
     /// A fill's stitches hide what's sewn beneath them: no further apart
     /// than `within` (mm), with no faded or feathered areas.
     pub fn fill_hides(&self, f: &Fabric, within: f64) -> bool {
-        self.fill_spacing(f) <= within && self.fill_fade() == 0.0 && self.fill_texture().feather_mm == 0.0
+        self.fill_spacing(f) <= within && !self.fill_opens() && self.fill_texture().feather_mm == 0.0
     }
     /// Cross-stitch cell, mm.
     pub fn cross_cell(&self) -> f64 {
@@ -1350,6 +1432,7 @@ impl Params {
             sett: child.sett.clone().or_else(|| self.sett.clone()),
             cell: child.cell.or(self.cell),
             fade: child.fade.or(self.fade),
+            stops: child.stops.clone().or_else(|| self.stops.clone()),
             stagger: child.stagger.or(self.stagger),
             randomness: child.randomness.or(self.randomness),
             feather: child.feather.or(self.feather),
@@ -1550,6 +1633,7 @@ impl Params {
             "cell" => self.cell = num.filter(|v| *v >= 1.0),
             // (`fade=0` is kept: it's how an object in a group that fades
             // says it doesn't.)
+            "stops" => self.stops = parse_stops(v),
             "fade" => self.fade = num.map(|v| v.clamp(-100.0, 100.0)),
             "stagger" => self.stagger = num.map(|x| (x.round() as u32).clamp(1, Texture::MAX_STAGGER)),
             "random" => self.randomness = num.map(|x| x.clamp(0.0, 100.0)),
@@ -1742,6 +1826,13 @@ impl Params {
         if let Some(st) = self.style {
             t.push(format!("style={}", st.name()));
         }
+        if let Some(stops) = &self.stops {
+            let each = stops.iter().map(|s| {
+                let c = s.color.map_or("own".into(), |c| format!("{:02x}{:02x}{:02x}", c[0], c[1], c[2]));
+                if s.opacity < 100.0 { format!("{c}:{}:{}", s.at, s.opacity) } else { format!("{c}:{}", s.at) }
+            });
+            t.push(format!("stops={}", each.collect::<Vec<_>>().join("+")));
+        }
         if let Some(cs) = &self.colors {
             t.push(format!(
                 "colors={}",
@@ -1838,6 +1929,45 @@ pub fn parse_motif(v: &str) -> Option<Vec<Vec<(f64, f64)>>> {
     lines
         .map(|ls| ls.into_iter().filter(|l| l.len() >= 2).collect::<Vec<_>>())
         .filter(|ls| !ls.is_empty())
+}
+
+/// The most color stops a fill has.
+pub const MAX_FADE_STOPS: usize = 8;
+
+/// One of a fill's color stops: a thread, and where across the shape it's
+/// at its own.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FadeStop {
+    /// None: the object's own thread, whatever that is.
+    pub color: Option<[u8; 3]>,
+    /// Percent of the way across, from the side its rows start.
+    pub at: f64,
+    /// How many of the rows are sewn there, percent: 0 is bare cloth.
+    pub opacity: f64,
+}
+
+/// `own:0+e05020:60+own:100:0…`, put in order of place.
+fn parse_stops(v: &str) -> Option<Vec<FadeStop>> {
+    let mut stops: Vec<FadeStop> = v
+        .split('+')
+        .take(MAX_FADE_STOPS + 1)
+        .map(|s| {
+            let mut of = s.split(':');
+            let color = match of.next()? {
+                "own" => None,
+                c => Some(parse_hex(c)?),
+            };
+            let percent = |v: &str| v.parse::<f64>().ok().filter(|v| v.is_finite()).map(|v| v.clamp(0.0, 100.0));
+            let at = percent(of.next()?)?;
+            let opacity = of.next().map_or(Some(100.0), percent)?;
+            if of.next().is_some() {
+                return None;
+            }
+            Some(FadeStop { color, at, opacity })
+        })
+        .collect::<Option<_>>()?;
+    stops.sort_by(|a, b| a.at.total_cmp(&b.at));
+    ((2..=MAX_FADE_STOPS).contains(&stops.len()) && stops.iter().any(|s| s.color.is_none())).then_some(stops)
 }
 
 /// A point of a line kept with an object (a fill's direction line): where
@@ -2129,6 +2259,10 @@ mod tests {
             sett: Some(vec![([10, 20, 30], 4.0), ([200, 200, 0], 1.5)]),
             cell: Some(3.0),
             fade: Some(-60.0),
+            stops: Some(vec![
+                FadeStop { color: None, at: 10.0, opacity: 100.0 },
+                FadeStop { color: Some([224, 80, 32]), at: 62.0, opacity: 35.0 },
+            ]),
             stagger: Some(5),
             randomness: Some(65.0),
             feather: Some(1.75),

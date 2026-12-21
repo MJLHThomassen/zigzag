@@ -141,6 +141,10 @@ impl Studio {
             let painter = ui.painter();
             painter.rect_filled(rect.expand(1.5), 4., pal.dock);
             paint_part(ui, rect, c, outline, on);
+            if !outline && on && let Some((stops, own)) = self.selection_gradient(ui.ctx()) {
+                let cloth = self.ed.doc.settings.cloth;
+                crate::color_stops::paint(painter, rect.shrink(1.0), &stops, own, cloth);
+            }
             // The empty outline is a passive target, never an accent.
             // Keyboard navigation still needs a visible focus indication.
             let empty_outline = outline && !on;
@@ -166,6 +170,7 @@ impl Studio {
                     self.close_picker();
                 } else {
                     self.open_picker(area.right_top() + Vec2::new(12., -8.), target);
+                    self.keep_picker_clear(ui.ctx());
                 }
             }
         }

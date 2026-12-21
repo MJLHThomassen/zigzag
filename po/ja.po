@@ -4772,6 +4772,14 @@ msgid "Select a Fill object, then drag to set its stitch direction"
 msgstr "タタミのオブジェクトを選択し、ドラッグしてステッチ方向を設定"
 
 #: src/studio/app.rs
+msgid "Click the line to add a color, drag one to move it · Double-click one for its thread · Drag across the fill to aim it · Esc to finish"
+msgstr "線をクリックで色を追加、ドラッグで移動 · 色をダブルクリックで糸を選択 · 塗りの上をドラッグで向きを設定 · Esc で終了"
+
+#: src/studio/app.rs
+msgid "Click a Fill object to give it a gradient, or drag across it to aim one"
+msgstr "塗りのオブジェクトをクリックしてグラデーションを追加、またはドラッグして向きを設定"
+
+#: src/studio/app.rs
 msgid "Click to reshape how the thread gets here"
 msgstr "クリックして糸の通り道を変更"
 
@@ -5180,6 +5188,11 @@ msgctxt "tool"
 msgid "Rotate"
 msgstr "回転"
 
+#: src/studio/chrome.rs src/studio/flyout.rs
+msgctxt "tool"
+msgid "Gradient"
+msgstr "グラデーション"
+
 #: src/studio/chrome.rs
 msgid "{agent} (Cmd+K) · working"
 msgstr "{agent}（Cmd+K）· 作業中"
@@ -5333,6 +5346,51 @@ msgstr "プレビューの生地"
 #: src/studio/cloth_view.rs
 msgid "The fabric to preview on, in that color (saved with the design; doesn't change the stitches)"
 msgstr "プレビューに使う生地（選んだ色で表示。デザインに保存され、ステッチは変わりません）"
+
+#: src/studio/color_stops.rs
+msgid "Color stops"
+msgstr "カラーポイント"
+
+#: src/studio/color_stops.rs
+msgid "Click to add a color. Drag it to move it, or off the bar to remove it."
+msgstr "クリックで色を追加。ドラッグで移動、バーの外へドラッグで削除。"
+
+#: src/studio/color_stops.rs
+msgid "Gradient"
+msgstr "グラデーション"
+
+#: src/studio/color_stops.rs
+msgctxt "one color"
+msgid "Solid"
+msgstr "単色"
+
+#: src/studio/color_stops.rs src/studio/dock.rs src/studio/layout.rs
+msgid "Position"
+msgstr "位置"
+
+#: src/studio/color_stops.rs
+msgid "Where this color is along the fill"
+msgstr "塗りの中でのこの色の位置"
+
+#: src/studio/color_stops.rs
+msgid "How much of the thread is sewn at this color: 0% is bare fabric"
+msgstr "この色で縫う糸の量：0% は布地のまま"
+
+#: src/studio/color_stops.rs src/studio/dock.rs src/studio/reference_images.rs
+msgid "Opacity"
+msgstr "不透明度"
+
+#: src/studio/color_stops.rs
+msgid "Remove this color"
+msgstr "この色を削除"
+
+#: src/studio/color_stops.rs
+msgid "Reverse Gradient"
+msgstr "グラデーションを反転"
+
+#: src/studio/color_stops.rs
+msgid "Only a Fill object can have a gradient."
+msgstr "グラデーションにできるのは塗りのオブジェクトだけです。"
 
 #: src/studio/commands.rs src/studio/tabs.rs
 msgid "New document."
@@ -5830,10 +5888,6 @@ msgstr "同じ糸のレイヤーは再び最短経路で縫われます。"
 msgid "No layers yet. Open or drop an SVG, add text, or draw with the pen."
 msgstr "レイヤーはまだありません。SVG を開くかドロップするか、テキストを追加するか、ペンで描いてください。"
 
-#: src/studio/dock.rs src/studio/reference_images.rs
-msgid "Opacity"
-msgstr "不透明度"
-
 #: src/studio/dock.rs
 msgid "Image opacity"
 msgstr "画像の不透明度"
@@ -6151,22 +6205,6 @@ msgstr "間隔"
 msgid "Row spacing: smaller is denser"
 msgstr "列の間隔：小さいほど密になります"
 
-#: src/studio/dock.rs
-msgid "Fade"
-msgstr "フェード"
-
-#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
-msgid "Flip"
-msgstr "反転"
-
-#: src/studio/dock.rs
-msgid "Opens the rows up across the shape, down to bare cloth at 100%"
-msgstr "形全体にわたって列の間隔を広げ、100% で生地だけになります"
-
-#: src/studio/dock.rs
-msgid "Fade from the other side"
-msgstr "反対側からフェード"
-
 #: src/studio/dock.rs src/studio/shapes.rs
 msgid "Length"
 msgstr "長さ"
@@ -6447,10 +6485,6 @@ msgstr "カバー"
 #: src/studio/dock.rs
 msgid "Satin cover width"
 msgstr "サテンカバーの幅"
-
-#: src/studio/dock.rs src/studio/layout.rs
-msgid "Position"
-msgstr "位置"
 
 #: src/studio/dock.rs
 msgid "Where the cover sits on the cut edge: under 50 more outside, over 50 more inside. It always covers the raw edge and the tack-down"
@@ -6987,6 +7021,10 @@ msgstr "S字の列：線を端から端までの波にします"
 #: src/studio/dock.rs
 msgid "A line laid or bent by hand, with the Fill Angle tool (G) or the path tools"
 msgstr "フィル角度ツール (G) またはパスツールで手で引いた、または曲げた線"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Flip"
+msgstr "反転"
 
 #: src/studio/dock.rs
 msgid "Turn an arc, a peak or a wave over"
@@ -8459,6 +8497,10 @@ msgstr "{hex} · {name} に近い"
 #: src/studio/palettes.rs
 msgid "Palette {n}"
 msgstr "パレット {n}"
+
+#: src/studio/palettes.rs
+msgid "Bare fabric"
+msgstr "布地のまま"
 
 #: src/studio/palettes.rs
 msgid "Palette"

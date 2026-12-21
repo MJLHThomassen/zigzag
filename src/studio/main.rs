@@ -32,6 +32,7 @@ mod commands;
 mod crash;
 mod crop_box;
 mod cursors;
+mod color_stops;
 mod column;
 mod stitch_edit;
 mod applique_steps;

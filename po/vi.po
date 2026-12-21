@@ -4772,6 +4772,14 @@ msgid "Select a Fill object, then drag to set its stitch direction"
 msgstr "Chọn một đối tượng Tatami, rồi kéo để đặt hướng mũi"
 
 #: src/studio/app.rs
+msgid "Click the line to add a color, drag one to move it · Double-click one for its thread · Drag across the fill to aim it · Esc to finish"
+msgstr "Nhấp vào đường để thêm màu, kéo để di chuyển · Nhấp đúp vào màu để chọn chỉ · Kéo ngang vùng tô để định hướng · Esc để kết thúc"
+
+#: src/studio/app.rs
+msgid "Click a Fill object to give it a gradient, or drag across it to aim one"
+msgstr "Nhấp vào một đối tượng tô để tạo chuyển màu, hoặc kéo ngang để định hướng"
+
+#: src/studio/app.rs
 msgid "Click to reshape how the thread gets here"
 msgstr "Nhấp để chỉnh lại đường chỉ đi đến đây"
 
@@ -5180,6 +5188,11 @@ msgctxt "tool"
 msgid "Rotate"
 msgstr "Xoay"
 
+#: src/studio/chrome.rs src/studio/flyout.rs
+msgctxt "tool"
+msgid "Gradient"
+msgstr "Chuyển màu"
+
 #: src/studio/chrome.rs
 msgid "{agent} (Cmd+K) · working"
 msgstr "{agent} (Cmd+K) · đang làm"
@@ -5333,6 +5346,51 @@ msgstr "Vải xem trước"
 #: src/studio/cloth_view.rs
 msgid "The fabric to preview on, in that color (saved with the design; doesn't change the stitches)"
 msgstr "Loại vải để xem trước, theo màu đó (lưu cùng mẫu; không làm đổi mũi)"
+
+#: src/studio/color_stops.rs
+msgid "Color stops"
+msgstr "Điểm màu"
+
+#: src/studio/color_stops.rs
+msgid "Click to add a color. Drag it to move it, or off the bar to remove it."
+msgstr "Nhấp để thêm màu. Kéo để di chuyển, hoặc kéo ra khỏi thanh để bỏ."
+
+#: src/studio/color_stops.rs
+msgid "Gradient"
+msgstr "Chuyển màu"
+
+#: src/studio/color_stops.rs
+msgctxt "one color"
+msgid "Solid"
+msgstr "Một màu"
+
+#: src/studio/color_stops.rs src/studio/dock.rs src/studio/layout.rs
+msgid "Position"
+msgstr "Vị trí"
+
+#: src/studio/color_stops.rs
+msgid "Where this color is along the fill"
+msgstr "Vị trí của màu này trong vùng tô"
+
+#: src/studio/color_stops.rs
+msgid "How much of the thread is sewn at this color: 0% is bare fabric"
+msgstr "Lượng chỉ được thêu tại màu này: 0% là vải trống"
+
+#: src/studio/color_stops.rs src/studio/dock.rs src/studio/reference_images.rs
+msgid "Opacity"
+msgstr "Độ mờ"
+
+#: src/studio/color_stops.rs
+msgid "Remove this color"
+msgstr "Bỏ màu này"
+
+#: src/studio/color_stops.rs
+msgid "Reverse Gradient"
+msgstr "Đảo chuyển màu"
+
+#: src/studio/color_stops.rs
+msgid "Only a Fill object can have a gradient."
+msgstr "Chỉ đối tượng tô mới có thể có chuyển màu."
 
 #: src/studio/commands.rs src/studio/tabs.rs
 msgid "New document."
@@ -5830,10 +5888,6 @@ msgstr "Các lớp cùng chỉ lại được thêu theo đường ngắn nhất
 msgid "No layers yet. Open or drop an SVG, add text, or draw with the pen."
 msgstr "Chưa có lớp nào. Mở hoặc thả một file SVG, thêm chữ, hoặc vẽ bằng công cụ Bút."
 
-#: src/studio/dock.rs src/studio/reference_images.rs
-msgid "Opacity"
-msgstr "Độ mờ"
-
 #: src/studio/dock.rs
 msgid "Image opacity"
 msgstr "Độ mờ của ảnh"
@@ -6151,22 +6205,6 @@ msgstr "Khoảng cách"
 msgid "Row spacing: smaller is denser"
 msgstr "Khoảng cách hàng: càng nhỏ càng dày"
 
-#: src/studio/dock.rs
-msgid "Fade"
-msgstr "Thưa dần"
-
-#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
-msgid "Flip"
-msgstr "Lật"
-
-#: src/studio/dock.rs
-msgid "Opens the rows up across the shape, down to bare cloth at 100%"
-msgstr "Làm các hàng thưa dần qua hình, đến 100% là lộ hẳn vải"
-
-#: src/studio/dock.rs
-msgid "Fade from the other side"
-msgstr "Thưa dần từ phía kia"
-
 #: src/studio/dock.rs src/studio/shapes.rs
 msgid "Length"
 msgstr "Dài"
@@ -6447,10 +6485,6 @@ msgstr "Viền phủ"
 #: src/studio/dock.rs
 msgid "Satin cover width"
 msgstr "Bề rộng viền phủ satin"
-
-#: src/studio/dock.rs src/studio/layout.rs
-msgid "Position"
-msgstr "Vị trí"
 
 #: src/studio/dock.rs
 msgid "Where the cover sits on the cut edge: under 50 more outside, over 50 more inside. It always covers the raw edge and the tack-down"
@@ -6987,6 +7021,10 @@ msgstr "Hàng hình chữ S: đường hướng lượn như sóng từ bên nà
 #: src/studio/dock.rs
 msgid "A line laid or bent by hand, with the Fill Angle tool (G) or the path tools"
 msgstr "Đường đặt hoặc uốn bằng tay, với công cụ Góc mũi (G) hoặc các công cụ đường nét"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Flip"
+msgstr "Lật"
 
 #: src/studio/dock.rs
 msgid "Turn an arc, a peak or a wave over"
@@ -8459,6 +8497,10 @@ msgstr "{hex} · gần {name}"
 #: src/studio/palettes.rs
 msgid "Palette {n}"
 msgstr "Bảng màu {n}"
+
+#: src/studio/palettes.rs
+msgid "Bare fabric"
+msgstr "Vải trống"
 
 #: src/studio/palettes.rs
 msgid "Palette"

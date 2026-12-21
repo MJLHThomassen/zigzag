@@ -109,6 +109,10 @@ pub struct Studio {
     /// When editing an outline, its owning shape's uid. An outline
     /// needn't exist yet. None targets the selection's normal thread.
     pub(crate) picker_for: Option<usize>,
+    /// A gradient being aimed on the canvas.
+    pub(crate) gradient_aim: Option<crate::color_stops::Aim>,
+    /// Delete was pressed for the gradient's selected color.
+    pub(crate) gradient_delete: bool,
     pub(crate) lettering: crate::lettering::LetteringState,
     /// Fonts beyond the computer's: the catalogue, downloads, and the
     /// lettering waiting on them.
@@ -895,6 +899,8 @@ impl Studio {
             keys_dialog: None,
             picker: None,
             picker_for: None,
+            gradient_aim: None,
+            gradient_delete: false,
             agent: Default::default(),
             review: Default::default(),
             hud_lift: 0.0,
@@ -3554,6 +3560,15 @@ impl Studio {
         let outer = resp.rect;
         let rect = self.ruler_canvas(outer);
         input.rect = rect;
+        // The gradient's line takes the pointer where it is (once the
+        // canvas has been laid out).
+        let on_line = self.ws.canvas_rect == rect && self.gradient_line_input(ui);
+        let line_pointer = input.hover.or(input.interact).filter(|_| on_line);
+        if on_line {
+            input.buttons = Default::default();
+            (input.drag_started, input.dragged, input.drag_stopped) = (false, false, false);
+            (input.hovered, input.hover, input.at, input.down_on) = (false, None, None, false);
+        }
         let ruler_pointer = input.hover.or(input.interact);
         self.ruler_input(&resp, &mut input, rect);
         let outer_painter = painter;
@@ -3579,7 +3594,8 @@ impl Studio {
         });
         let pointer = input
             .hover_pos()
-            .or_else(|| notes.as_ref().and_then(|n| n.hover_pos()));
+            .or_else(|| notes.as_ref().and_then(|n| n.hover_pos()))
+            .or(line_pointer);
         // (The panels beside the canvas find their widths over the first
         // frame or two: a fit made before then is made again.)
         let settled = self.ws.canvas_rect == rect;
@@ -3695,6 +3711,9 @@ impl Studio {
         }
 
         let tools_overlay = self.canvas_tools(&ctx, &input, rect, tol, shift, alt, space);
+        if self.ws.tool == Tool::Gradient && !space {
+            self.gradient_tool(&ctx, &input, rect, tol);
+        }
 
         // (Not when the right-click is the Satin Column tool's: a curve
         // point, or the end of the column.)
@@ -3934,13 +3953,14 @@ impl Studio {
                 painter.add(egui::Shape::line(pts, Stroke::new(2., accent)));
             }
         }
+        self.draw_gradient_line(&ctx, &painter);
         self.draw_issue_spot(&ctx, &painter, rect);
         self.draw_stitch_number(&painter, rect, &input);
         self.draw_rulers(&outer_painter, outer, rect, ruler_pointer);
         self.draw_snap(&painter, rect);
         self.isolation_bar(&ctx, ui.make_persistent_id("isolation-bar"), rect);
         self.task_bar(&ctx, ui.make_persistent_id("task-bar"), rect);
-        if !space {
+        if !space && !on_line {
             self.paint_cursor(&ctx, &input);
         }
         // The stitch just sewn, while the stitch-out is stepped or played:
@@ -3978,6 +3998,14 @@ impl Studio {
                 tr("Drag across the fill to set its stitch direction · Click the line to add a point, drag a point to bend it · Shift: 15° steps · Esc to finish")
             } else {
                 tr("Select a Fill object, then drag to set its stitch direction")
+            };
+            self.hud(&painter, rect, msg);
+        }
+        if self.ws.tool == Tool::Gradient {
+            let msg = if self.has_gradient_selected() {
+                tr("Click the line to add a color, drag one to move it · Double-click one for its thread · Drag across the fill to aim it · Esc to finish")
+            } else {
+                tr("Click a Fill object to give it a gradient, or drag across it to aim one")
             };
             self.hud(&painter, rect, msg);
         }
@@ -4269,7 +4297,8 @@ impl Setting {
                 let cell = defaults::CROSS_CELL;
                 p.cell.unwrap_or(cell) != q.cell.unwrap_or(cell)
             }
-            Setting::Fade => p.fill_fade() != q.fill_fade(),
+            // (Set in the thread picker, but one that opens up has no underlay.)
+            Setting::Fade => p.fill_opens() != q.fill_opens(),
             Setting::Stagger => p.fill_texture().stagger != q.fill_texture().stagger,
             Setting::Randomness => p.fill_texture().randomness != q.fill_texture().randomness,
             Setting::Feather => p.fill_texture().feather_mm != q.fill_texture().feather_mm,

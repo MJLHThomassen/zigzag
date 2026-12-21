@@ -42,6 +42,8 @@ const FROM_SHAPES: u8 = 1;
 /// after the last block. Plans without VP3 records stay byte-identical.
 const VP3_THREADS: u8 = 2;
 const VP3_LABELS: u8 = 4;
+/// Which blocks are an appliqué's steps: a byte each, after everything else.
+const APPLIQUE_STEPS: u8 = 8;
 
 /// The plan file for a planned design and the settings it's exported with.
 pub fn write(d: &Design, opt: &ExportOptions) -> Vec<u8> {
@@ -62,6 +64,9 @@ pub fn write(d: &Design, opt: &ExportOptions) -> Vec<u8> {
         if (0..d.blocks.len()).any(|i| thread(i).is_some_and(|t| t.label.is_some())) {
             flags |= VP3_LABELS;
         }
+    }
+    if d.applique_steps.keys().any(|&i| i < d.blocks.len()) {
+        flags |= APPLIQUE_STEPS;
     }
     o.extend_from_slice(&[VERSION, flags]);
     o.extend_from_slice(&(d.name.len() as u32).to_le_bytes());
@@ -104,6 +109,9 @@ pub fn write(d: &Design, opt: &ExportOptions) -> Vec<u8> {
                 o.extend_from_slice(field.as_bytes());
             }
         }
+    }
+    if flags & APPLIQUE_STEPS != 0 {
+        o.extend((0..d.blocks.len()).map(|i| d.applique_steps.get(&i).map_or(0, |s| s.index() as u8 + 1)));
     }
     o
 }
@@ -244,6 +252,20 @@ pub fn read(bytes: &[u8]) -> Result<(Design, ExportOptions)> {
             }
         }
     }
+    let mut applique_steps = std::collections::HashMap::new();
+    if flags & APPLIQUE_STEPS != 0 {
+        for i in 0..blocks.len() {
+            match r.u8()? as usize {
+                0 => {}
+                n => {
+                    let Some(&step) = crate::params::AppliqueStep::ALL.get(n - 1) else {
+                        bail!("the plan file is damaged");
+                    };
+                    applique_steps.insert(i, step);
+                }
+            }
+        }
+    }
     if r.at != bytes.len() {
         bail!("the plan file has more after its end");
     }
@@ -257,20 +279,24 @@ pub fn read(bytes: &[u8]) -> Result<(Design, ExportOptions)> {
         name,
         blocks,
         vp3_threads,
+        applique_steps,
         stitch_shapes,
         ..Design::default()
     };
     Ok((d, ExportOptions { lock, min_stitch }))
 }
 
-/// Step back one revision at a time for older cloud exporters. Retain
+/// Step back one revision at a time for older cloud exporters: first the
+/// appliqué steps, then the VP3 labels, then the VP3 threads. Retain
 /// numeric shades when only labels are unsupported. Validate before retrying.
-pub(crate) fn older_vp3_plan(bytes: &[u8]) -> Option<Vec<u8>> {
-    if bytes.get(7)? & VP3_THREADS == 0 {
+pub(crate) fn older_plan(bytes: &[u8]) -> Option<Vec<u8>> {
+    if bytes.get(7)? & (VP3_THREADS | APPLIQUE_STEPS) == 0 {
         return None;
     }
     let (mut design, opt) = read(bytes).ok()?;
-    if bytes[7] & VP3_LABELS != 0 {
+    if bytes[7] & APPLIQUE_STEPS != 0 {
+        design.applique_steps.clear();
+    } else if bytes[7] & VP3_LABELS != 0 {
         for t in design.vp3_threads.values_mut() {
             t.label = None;
         }
@@ -305,6 +331,35 @@ mod tests {
                 "{ext}"
             );
         }
+    }
+
+    /// An appliqué's steps are marked in a PES from the plan file as from
+    /// the document, and an exporter that doesn't know them is sent the
+    /// plan as it was before.
+    #[test]
+    fn applique_steps_are_kept_and_can_be_left_out() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="40mm" viewBox="0 0 40 40">
+          <rect id="applique" x="5" y="5" width="30" height="30" fill="#cc2222"/></svg>"##;
+        let doc = Document::from_svg(svg, "applique", None).unwrap();
+        let (mut d, opt) = (doc.plan(), doc.settings.export_options());
+        assert_eq!(d.applique_steps.len(), 3);
+        let file = write(&d, &opt);
+        let (back, opt2) = read(&file).unwrap();
+        assert_eq!(back.applique_steps, d.applique_steps);
+        for ext in ["pes", "pec"] {
+            assert_eq!(
+                super::super::write_format_with(&back, ext, &opt2).unwrap(),
+                super::super::write_format_with(&d, ext, &opt).unwrap(),
+                "{ext}"
+            );
+        }
+        let mut damaged = file.clone();
+        *damaged.last_mut().unwrap() = 4;
+        assert!(read(&damaged).is_err());
+        d.applique_steps.clear();
+        let older = older_plan(&file).unwrap();
+        assert_eq!(older, write(&d, &opt));
+        assert!(older_plan(&older).is_none());
     }
 
     /// A jump left uncut is tied off before it, from the plan file as from

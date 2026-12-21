@@ -251,8 +251,11 @@ pub fn ripple(
 }
 
 /// Cross-stitch: an X in every `cell`-sized square whose center is inside
-/// the shape, sewn as rows of half-crosses out and back (as hand
-/// cross-stitch is), one row of cells at a time.
+/// the shape, sewn as rows out and back, one row of cells at a time: one
+/// arm of every X on the way out, the other on the way back. Only the arms
+/// are sewn. (Leaning all of a pass's arms the same way, as by hand, would
+/// need a stitch down the side of every cell, which by hand is behind the
+/// cloth and by machine is in plain sight.)
 pub fn cross_stitch(rings: &[Polyline], rule: FillRule, cell: f64) -> Vec<Polyline> {
     if !cell.is_finite() || cell <= 0.0 {
         return Vec::new();
@@ -294,18 +297,20 @@ pub fn cross_stitch(rings: &[Polyline], rule: FillRule, cell: f64) -> Vec<Polyli
             }
             let (ca, cb) = (cells[i], cells[j]);
             let mut row: Polyline = Vec::new();
-            // Out: bottom-left to top-right of each cell.
-            for c in ca..=cb {
-                let x = c as f64 * cell;
-                row.push(P::new(x, y1));
-                row.push(P::new(x + cell, y0));
-            }
-            // Back: top-left to bottom-right, right to left.
-            for c in (ca..=cb).rev() {
-                let x = c as f64 * cell;
-                row.push(P::new(x + cell, y1));
-                row.push(P::new(x, y0));
-            }
+            // A corner of the grid: at column line `c`, on the row's top or
+            // bottom line, `flip` for the opposite one.
+            let corner = |c: i64, flip: bool| {
+                let low = ((c - ca) % 2 == 0) != flip;
+                P::new(c as f64 * cell, if low { y1 } else { y0 })
+            };
+            // Out: one diagonal of each cell, up and down in turn, so each
+            // begins where the last ended and nothing joins them.
+            row.extend((ca..=cb + 1).map(|c| corner(c, false)));
+            // Across to the other corner by the last cell's middle: over
+            // the arm just sewn and under the one about to be.
+            row.push(P::new((cb as f64 + 0.5) * cell, y0 + cell * 0.5));
+            // Back: the other diagonals.
+            row.extend((ca..=cb + 1).rev().map(|c| corner(c, true)));
             out.push(row);
             i = j + 1;
         }
@@ -441,6 +446,7 @@ pub fn tartan(
                     pattern: None,
                     pattern_only: None,
                     fade: 0.0,
+                    blend: None,
                 };
                 let rows: Vec<Polyline> = tatami(&clipped, FillRule::EvenOdd, &fp)
                     .into_iter()
@@ -522,7 +528,13 @@ mod tests {
         // 4 rows of 4 cells, each row one out-and-back run.
         assert_eq!(rows.len(), 4);
         for r in &rows {
-            assert_eq!(r.len(), 16);
+            // Five corners each way, and the turn at the end.
+            assert_eq!(r.len(), 11);
+            // Every stitch lies along an X's arm: none up a cell's side.
+            for w in r.windows(2) {
+                let d = w[1] - w[0];
+                assert!((d.x.abs() - d.y.abs()).abs() < 1e-9 && d.x.abs() > 1.0, "{w:?}");
+            }
         }
         assert!(all_inside(&rows, 100.0));
         // Invalid or huge grids return empty without OOM or hang.

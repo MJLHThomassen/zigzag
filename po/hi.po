@@ -4830,6 +4830,14 @@ msgid "Select a Fill object, then drag to set its stitch direction"
 msgstr "फ़िल वाला ऑब्जेक्ट चुनें, फिर स्टिच की दिशा तय करने के लिए ड्रैग करें"
 
 #: src/studio/app.rs
+msgid "Click the line to add a color, drag one to move it · Double-click one for its thread · Drag across the fill to aim it · Esc to finish"
+msgstr "रंग जोड़ने के लिए रेखा पर क्लिक करें, खिसकाने के लिए खींचें · धागे के लिए रंग पर डबल-क्लिक करें · दिशा के लिए भराई पर खींचें · पूरा करने के लिए Esc"
+
+#: src/studio/app.rs
+msgid "Click a Fill object to give it a gradient, or drag across it to aim one"
+msgstr "ग्रेडिएंट देने के लिए भराई वाली वस्तु पर क्लिक करें, या दिशा के लिए उस पर खींचें"
+
+#: src/studio/app.rs
 msgid "Click to reshape how the thread gets here"
 msgstr "धागा यहाँ कैसे पहुँचे, यह बदलने के लिए क्लिक करें"
 
@@ -5246,6 +5254,11 @@ msgctxt "tool"
 msgid "Rotate"
 msgstr "रोटेट"
 
+#: src/studio/chrome.rs src/studio/flyout.rs
+msgctxt "tool"
+msgid "Gradient"
+msgstr "ग्रेडिएंट"
+
 #: src/studio/chrome.rs
 msgid "{agent} (Cmd+K) · working"
 msgstr "{agent} (Cmd+K) · काम कर रहा है"
@@ -5401,6 +5414,51 @@ msgstr "प्रीव्यू का कपड़ा"
 #: src/studio/cloth_view.rs
 msgid "The fabric to preview on, in that color (saved with the design; doesn't change the stitches)"
 msgstr "प्रीव्यू के लिए कपड़ा, उसी रंग में (डिज़ाइन के साथ सहेजा जाता है; स्टिच नहीं बदलते)"
+
+#: src/studio/color_stops.rs
+msgid "Color stops"
+msgstr "रंग बिंदु"
+
+#: src/studio/color_stops.rs
+msgid "Click to add a color. Drag it to move it, or off the bar to remove it."
+msgstr "रंग जोड़ने के लिए क्लिक करें। खिसकाने के लिए खींचें, हटाने के लिए पट्टी से बाहर खींचें।"
+
+#: src/studio/color_stops.rs
+msgid "Gradient"
+msgstr "ग्रेडिएंट"
+
+#: src/studio/color_stops.rs
+msgctxt "one color"
+msgid "Solid"
+msgstr "एक रंग"
+
+#: src/studio/color_stops.rs src/studio/dock.rs src/studio/layout.rs
+msgid "Position"
+msgstr "पोज़िशन"
+
+#: src/studio/color_stops.rs
+msgid "Where this color is along the fill"
+msgstr "भराई में इस रंग की जगह"
+
+#: src/studio/color_stops.rs
+msgid "How much of the thread is sewn at this color: 0% is bare fabric"
+msgstr "इस रंग पर कितना धागा सिला जाता है: 0% यानी खाली कपड़ा"
+
+#: src/studio/color_stops.rs src/studio/dock.rs src/studio/reference_images.rs
+msgid "Opacity"
+msgstr "ओपैसिटी"
+
+#: src/studio/color_stops.rs
+msgid "Remove this color"
+msgstr "यह रंग हटाएँ"
+
+#: src/studio/color_stops.rs
+msgid "Reverse Gradient"
+msgstr "ग्रेडिएंट उलटें"
+
+#: src/studio/color_stops.rs
+msgid "Only a Fill object can have a gradient."
+msgstr "केवल भराई वाली वस्तु में ग्रेडिएंट हो सकता है।"
 
 #: src/studio/commands.rs src/studio/tabs.rs
 msgid "New document."
@@ -5901,10 +5959,6 @@ msgstr "एक ही धागे की लेयर फिर से सब�
 msgid "No layers yet. Open or drop an SVG, add text, or draw with the pen."
 msgstr "अभी कोई लेयर नहीं है। SVG खोलें या यहाँ छोड़ें, टेक्स्ट जोड़ें, या पेन से ड्रॉ करें।"
 
-#: src/studio/dock.rs src/studio/reference_images.rs
-msgid "Opacity"
-msgstr "ओपैसिटी"
-
 #: src/studio/dock.rs
 msgid "Image opacity"
 msgstr "इमेज की ओपैसिटी"
@@ -6231,22 +6285,6 @@ msgstr "स्पेसिंग"
 msgid "Row spacing: smaller is denser"
 msgstr "लाइनों की स्पेसिंग: जितनी कम, उतना घना"
 
-#: src/studio/dock.rs
-msgid "Fade"
-msgstr "फ़ेड"
-
-#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
-msgid "Flip"
-msgstr "फ़्लिप"
-
-#: src/studio/dock.rs
-msgid "Opens the rows up across the shape, down to bare cloth at 100%"
-msgstr "शेप में आगे बढ़ते हुए लाइनें खुलती जाती हैं, 100% पर खाली कपड़े तक"
-
-#: src/studio/dock.rs
-msgid "Fade from the other side"
-msgstr "दूसरी तरफ़ से फ़ेड करें"
-
 #: src/studio/dock.rs src/studio/shapes.rs
 msgid "Length"
 msgstr "लंबाई"
@@ -6528,10 +6566,6 @@ msgstr "कवर"
 #: src/studio/dock.rs
 msgid "Satin cover width"
 msgstr "साटन कवर की चौड़ाई"
-
-#: src/studio/dock.rs src/studio/layout.rs
-msgid "Position"
-msgstr "पोज़िशन"
 
 #: src/studio/dock.rs
 msgid "Where the cover sits on the cut edge: under 50 more outside, over 50 more inside. It always covers the raw edge and the tack-down"
@@ -7071,6 +7105,10 @@ msgstr "S आकार में लाइनें: गाइड लाइन �
 #: src/studio/dock.rs
 msgid "A line laid or bent by hand, with the Fill Angle tool (G) or the path tools"
 msgstr "फ़िल एंगल टूल (G) या पाथ टूल से हाथ से रखी या मोड़ी गई लाइन"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Flip"
+msgstr "फ़्लिप"
 
 #: src/studio/dock.rs
 msgid "Turn an arc, a peak or a wave over"
@@ -8560,6 +8598,10 @@ msgstr "{hex} · {name} के करीब"
 #: src/studio/palettes.rs
 msgid "Palette {n}"
 msgstr "पैलेट {n}"
+
+#: src/studio/palettes.rs
+msgid "Bare fabric"
+msgstr "खाली कपड़ा"
 
 #: src/studio/palettes.rs
 msgid "Palette"

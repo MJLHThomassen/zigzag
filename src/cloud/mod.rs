@@ -586,7 +586,7 @@ fn send_plan(plan: &[u8], mut put: impl FnMut(&[u8]) -> Result<(), Refused>) -> 
         match put(&current) {
             Err(e) if e.status == 400 && e.code == "plan"
                 && e.message.ends_with("the plan file has more after its end") => {
-                let Some(legacy) = crate::formats::plan::older_vp3_plan(&current) else {
+                let Some(legacy) = crate::formats::plan::older_plan(&current) else {
                     return Err(e);
                 };
                 current = std::borrow::Cow::Owned(legacy);

@@ -589,6 +589,7 @@ impl Studio {
                     } else {
                         let at = egui::pos2(r.left(), (r.top() - 440.0).max(canvas.top() + space::M));
                         self.open_picker(at, owner);
+                        self.keep_picker_clear(ctx);
                     }
                 }
                 // …or for the outline alone (open for the shape, it

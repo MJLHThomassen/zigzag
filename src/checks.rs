@@ -2326,7 +2326,7 @@ fn object_issues(
             if e.mm < FADE_SHOWS_MM
                 && shapes
                     .get(e.shape)
-                    .is_some_and(|s| s.params.fill_fade() != 0.0)
+                    .is_some_and(|s| s.params.fill_opens())
             {
                 continue;
             }

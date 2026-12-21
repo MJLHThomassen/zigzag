@@ -4772,6 +4772,14 @@ msgid "Select a Fill object, then drag to set its stitch direction"
 msgstr "채우기 오브젝트를 선택한 다음 드래그하여 스티치 방향 설정"
 
 #: src/studio/app.rs
+msgid "Click the line to add a color, drag one to move it · Double-click one for its thread · Drag across the fill to aim it · Esc to finish"
+msgstr "선을 클릭해 색 추가, 끌어서 이동 · 색을 두 번 클릭해 실 선택 · 채우기 위를 끌어 방향 설정 · Esc로 완료"
+
+#: src/studio/app.rs
+msgid "Click a Fill object to give it a gradient, or drag across it to aim one"
+msgstr "채우기 개체를 클릭해 그라데이션을 넣거나, 그 위를 끌어 방향을 정하세요"
+
+#: src/studio/app.rs
 msgid "Click to reshape how the thread gets here"
 msgstr "클릭하여 실이 이곳에 오는 경로를 변경"
 
@@ -5180,6 +5188,11 @@ msgctxt "tool"
 msgid "Rotate"
 msgstr "회전"
 
+#: src/studio/chrome.rs src/studio/flyout.rs
+msgctxt "tool"
+msgid "Gradient"
+msgstr "그라데이션"
+
 #: src/studio/chrome.rs
 msgid "{agent} (Cmd+K) · working"
 msgstr "{agent}(Cmd+K) · 작업 중"
@@ -5333,6 +5346,51 @@ msgstr "미리보기 원단"
 #: src/studio/cloth_view.rs
 msgid "The fabric to preview on, in that color (saved with the design; doesn't change the stitches)"
 msgstr "이 색으로 미리 볼 원단(디자인과 함께 저장되며 스티치는 바뀌지 않음)"
+
+#: src/studio/color_stops.rs
+msgid "Color stops"
+msgstr "색상 지점"
+
+#: src/studio/color_stops.rs
+msgid "Click to add a color. Drag it to move it, or off the bar to remove it."
+msgstr "클릭하여 색을 추가합니다. 끌어서 옮기고, 막대 밖으로 끌면 제거됩니다."
+
+#: src/studio/color_stops.rs
+msgid "Gradient"
+msgstr "그라데이션"
+
+#: src/studio/color_stops.rs
+msgctxt "one color"
+msgid "Solid"
+msgstr "단색"
+
+#: src/studio/color_stops.rs src/studio/dock.rs src/studio/layout.rs
+msgid "Position"
+msgstr "위치"
+
+#: src/studio/color_stops.rs
+msgid "Where this color is along the fill"
+msgstr "채우기에서 이 색의 위치"
+
+#: src/studio/color_stops.rs
+msgid "How much of the thread is sewn at this color: 0% is bare fabric"
+msgstr "이 색에서 수놓는 실의 양: 0%는 맨 원단"
+
+#: src/studio/color_stops.rs src/studio/dock.rs src/studio/reference_images.rs
+msgid "Opacity"
+msgstr "불투명도"
+
+#: src/studio/color_stops.rs
+msgid "Remove this color"
+msgstr "이 색 제거"
+
+#: src/studio/color_stops.rs
+msgid "Reverse Gradient"
+msgstr "그라데이션 반전"
+
+#: src/studio/color_stops.rs
+msgid "Only a Fill object can have a gradient."
+msgstr "채우기 개체만 그라데이션을 가질 수 있습니다."
 
 #: src/studio/commands.rs src/studio/tabs.rs
 msgid "New document."
@@ -5830,10 +5888,6 @@ msgstr "같은 실의 레이어를 다시 가장 짧은 경로로 수놓습니�
 msgid "No layers yet. Open or drop an SVG, add text, or draw with the pen."
 msgstr "아직 레이어가 없습니다. SVG를 열거나 드롭하고, 텍스트를 추가하거나, 펜으로 그리십시오."
 
-#: src/studio/dock.rs src/studio/reference_images.rs
-msgid "Opacity"
-msgstr "불투명도"
-
 #: src/studio/dock.rs
 msgid "Image opacity"
 msgstr "이미지 불투명도"
@@ -6151,22 +6205,6 @@ msgstr "간격"
 msgid "Row spacing: smaller is denser"
 msgstr "줄 간격: 작을수록 촘촘함"
 
-#: src/studio/dock.rs
-msgid "Fade"
-msgstr "페이드"
-
-#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
-msgid "Flip"
-msgstr "뒤집기"
-
-#: src/studio/dock.rs
-msgid "Opens the rows up across the shape, down to bare cloth at 100%"
-msgstr "모양을 가로질러 줄 간격을 넓히며, 100%에서는 원단만 남습니다"
-
-#: src/studio/dock.rs
-msgid "Fade from the other side"
-msgstr "반대쪽에서 페이드"
-
 #: src/studio/dock.rs src/studio/shapes.rs
 msgid "Length"
 msgstr "길이"
@@ -6447,10 +6485,6 @@ msgstr "덮개"
 #: src/studio/dock.rs
 msgid "Satin cover width"
 msgstr "새틴 덮개 폭"
-
-#: src/studio/dock.rs src/studio/layout.rs
-msgid "Position"
-msgstr "위치"
 
 #: src/studio/dock.rs
 msgid "Where the cover sits on the cut edge: under 50 more outside, over 50 more inside. It always covers the raw edge and the tack-down"
@@ -6987,6 +7021,10 @@ msgstr "S자 줄: 선을 한쪽에서 다른 쪽까지 물결로 놓습니다"
 #: src/studio/dock.rs
 msgid "A line laid or bent by hand, with the Fill Angle tool (G) or the path tools"
 msgstr "채우기 각도 도구(G)나 패스 도구로 직접 놓거나 휜 선"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Flip"
+msgstr "뒤집기"
 
 #: src/studio/dock.rs
 msgid "Turn an arc, a peak or a wave over"
@@ -8459,6 +8497,10 @@ msgstr "{hex} · 근사색 {name}"
 #: src/studio/palettes.rs
 msgid "Palette {n}"
 msgstr "팔레트 {n}"
+
+#: src/studio/palettes.rs
+msgid "Bare fabric"
+msgstr "맨 원단"
 
 #: src/studio/palettes.rs
 msgid "Palette"

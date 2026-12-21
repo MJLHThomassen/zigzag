@@ -4,6 +4,7 @@
 //! (MIT License, Copyright (c) 2018 Tatarize).
 
 use super::pec_data::PEC_ICON_BLANK;
+use crate::params::AppliqueStep;
 use super::{
     Cmd, ExportOptions, Op, StreamOptions, commands, nearest_index, pec_palette, stream_bounds,
 };
@@ -29,8 +30,7 @@ pub fn write_pes_with(d: &Design, opt: &ExportOptions) -> anyhow::Result<Vec<u8>
 }
 
 pub(super) fn pes_file_from_stream(d: &Design, cmds: &[Cmd]) -> anyhow::Result<Vec<u8>> {
-    let threads: Vec<[u8; 3]> = d.blocks.iter().map(|b| b.color).collect();
-    pes_from_stream(&d.name, cmds, &threads)
+    pes_from_stream(&d.name, cmds, &threads(d))
 }
 
 pub fn write_pec_file(d: &Design) -> Vec<u8> {
@@ -42,10 +42,55 @@ pub fn write_pec_file_with(d: &Design, opt: &ExportOptions) -> Vec<u8> {
 }
 
 pub(super) fn pec_file_from_stream(d: &Design, cmds: &[Cmd]) -> Vec<u8> {
-    let threads: Vec<[u8; 3]> = d.blocks.iter().map(|b| b.color).collect();
     let mut f = b"#PEC0001".to_vec();
-    write_pec(&mut f, &d.name, cmds, &threads);
+    write_pec(&mut f, &d.name, cmds, &threads(d));
     f
+}
+
+/// What a color block is written as: a thread, or one of the entries at
+/// the end of Brother's palette that aren't threads but an appliqué's steps
+/// (the machine names the step, and a ScanNCut cuts by them).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Thread {
+    Color([u8; 3]),
+    /// 63: Appliqué Position, the placement line.
+    Position,
+    /// 64: Appliqué, the tack-down.
+    TackDown,
+}
+
+/// 62 (Appliqué Material, a line to cut the piece out by), 63 and 64: no
+/// ordinary thread is written as one, however near its color.
+const APPLIQUE_CODES: std::ops::RangeInclusive<usize> = 62..=64;
+
+impl Thread {
+    fn code(self, chart: &[Option<[u8; 3]>]) -> Option<usize> {
+        match self {
+            Thread::Color(c) => nearest_index(c, chart),
+            Thread::Position => Some(63),
+            Thread::TackDown => Some(64),
+        }
+    }
+}
+
+/// (The cover is what's seen when it's done, so it keeps its thread.)
+fn threads(d: &Design) -> Vec<Thread> {
+    d.blocks
+        .iter()
+        .enumerate()
+        .map(|(i, b)| match d.applique_steps.get(&i) {
+            Some(AppliqueStep::Placement) => Thread::Position,
+            Some(AppliqueStep::TackDown) => Thread::TackDown,
+            Some(AppliqueStep::Cover) | None => Thread::Color(b.color),
+        })
+        .collect()
+}
+
+/// The palette's threads, by code.
+fn thread_chart() -> Vec<Option<[u8; 3]>> {
+    let mut chart = pec_palette();
+    chart[APPLIQUE_CODES].fill(None);
+    chart
 }
 
 fn i16le(f: &mut Vec<u8>, v: i64) {
@@ -71,7 +116,7 @@ impl std::fmt::Display for TooManySections {
 
 impl std::error::Error for TooManySections {}
 
-pub fn pes_from_stream(name: &str, cmds: &[Cmd], threads: &[[u8; 3]]) -> anyhow::Result<Vec<u8>> {
+pub fn pes_from_stream(name: &str, cmds: &[Cmd], threads: &[Thread]) -> anyhow::Result<Vec<u8>> {
     super::check_colors("pes", threads.len())?;
     let mut f: Vec<u8> = Vec::with_capacity(cmds.len() * 6 + 4096);
     f.extend_from_slice(b"#PES0001");
@@ -109,7 +154,7 @@ fn write_pes_string_16(f: &mut Vec<u8>, s: &str) {
 fn write_pes_blocks(
     f: &mut Vec<u8>,
     cmds: &[Cmd],
-    threads: &[[u8; 3]],
+    threads: &[Thread],
     left: f64,
     top: f64,
     right: f64,
@@ -141,11 +186,11 @@ fn write_pes_blocks(
     i16le(f, 0); // more blocks follow
 
     write_pes_string_16(f, "CSewSeg");
-    let chart = pec_palette();
+    let chart = thread_chart();
     let (adjust_x, adjust_y) = (left + cx, bottom + cy);
     let mut color_index = 0usize;
-    let thread = |i: usize| threads.get(i).copied().unwrap_or([0, 0, 0]);
-    let mut color_code = nearest_index(thread(color_index), &chart).unwrap_or(1);
+    let thread = |i: usize| threads.get(i).copied().unwrap_or(Thread::Color([0, 0, 0]));
+    let mut color_code = thread(color_index).code(&chart).unwrap_or(1);
     color_index += 1;
     let (mut sx, mut sy) = (0.0, 0.0);
     let mut section = 0u16;
@@ -156,7 +201,7 @@ fn write_pes_blocks(
             Op::Jump => true,
             Op::Stitch => false,
             Op::ColorChange => {
-                color_code = nearest_index(thread(color_index), &chart).unwrap_or(1);
+                color_code = thread(color_index).code(&chart).unwrap_or(1);
                 color_index += 1;
                 continue;
             }
@@ -220,11 +265,11 @@ fn command_blocks(cmds: &[Cmd]) -> impl Iterator<Item = &[Cmd]> {
     })
 }
 
-pub fn write_pec(f: &mut Vec<u8>, name: &str, cmds: &[Cmd], threads: &[[u8; 3]]) {
+pub fn write_pec(f: &mut Vec<u8>, name: &str, cmds: &[Cmd], threads: &[Thread]) {
     write_pec_bounded(f, name, cmds, threads, stream_bounds(cmds));
 }
 
-fn write_pec_bounded(f: &mut Vec<u8>, name: &str, cmds: &[Cmd], threads: &[[u8; 3]], b: Bounds) {
+fn write_pec_bounded(f: &mut Vec<u8>, name: &str, cmds: &[Cmd], threads: &[Thread], b: Bounds) {
     // Header.
     let short: String = name.chars().filter(|c| c.is_ascii()).take(8).collect();
     f.extend_from_slice(format!("LA:{short:<16}\r").as_bytes());
@@ -300,11 +345,14 @@ fn color_blocks(cmds: &[Cmd]) -> Vec<&[Cmd]> {
 
 /// Assign each distinct thread color its own PEC palette slot (no reuse),
 /// then map every thread to its slot. Mirrors pyembroidery's `build_unique_palette`.
-fn unique_palette(threads: &[[u8; 3]]) -> Vec<usize> {
-    let mut palette = pec_palette();
+fn unique_palette(threads: &[Thread]) -> Vec<usize> {
+    let mut palette = thread_chart();
     let mut chart: Vec<Option<[u8; 3]>> = vec![None; palette.len()];
     let mut seen: Vec<[u8; 3]> = Vec::new();
     for &t in threads {
+        let Thread::Color(t) = t else {
+            continue;
+        };
         if seen.contains(&t) {
             continue;
         }
@@ -317,7 +365,7 @@ fn unique_palette(threads: &[[u8; 3]]) -> Vec<usize> {
     }
     threads
         .iter()
-        .map(|&t| nearest_index(t, &chart).unwrap_or(0))
+        .map(|t| t.code(&chart).unwrap_or(0))
         .collect()
 }
 
@@ -417,11 +465,11 @@ mod tests {
             .flatten()
             .collect();
         let last = cmds.pop().unwrap();
-        let bytes = pes_from_stream("limit", &cmds, &[[0; 3]]).unwrap();
+        let bytes = pes_from_stream("limit", &cmds, &[Thread::Color([0; 3])]).unwrap();
         let seg = bytes.windows(7).position(|b| b == b"CSewSeg").unwrap();
         assert_eq!(&bytes[seg - 8..seg - 6], &u16::MAX.to_le_bytes());
         cmds.push(last);
-        let err = pes_from_stream("over", &cmds, &[[0; 3]]).unwrap_err();
+        let err = pes_from_stream("over", &cmds, &[Thread::Color([0; 3])]).unwrap_err();
         assert!(err.is::<TooManySections>());
     }
 
@@ -431,7 +479,7 @@ mod tests {
         let mut cmds = vec![point; 65_536];
         cmds.push(Cmd { op: Op::ColorChange, ..point });
         cmds.push(point);
-        let bytes = pes_from_stream("long", &cmds, &[[0; 3], [255; 3]]).unwrap();
+        let bytes = pes_from_stream("long", &cmds, &[Thread::Color([0; 3]), Thread::Color([255; 3])]).unwrap();
         let seg = bytes.windows(7).position(|b| b == b"CSewSeg").unwrap();
         let word = |i| u16::from_le_bytes([bytes[i], bytes[i + 1]]);
         assert_eq!(word(seg - 8), 3);
@@ -447,5 +495,52 @@ mod tests {
         }
         assert_eq!(word(at), 2);
         assert_eq!(word(at + 6), 2, "second color starts in section 2");
+    }
+
+    /// The thread codes in a PEC block's header.
+    fn codes(pec: &[u8]) -> Vec<u8> {
+        let at = pec.windows(3).position(|b| b == b"LA:").unwrap() + 48;
+        pec[at + 1..at + 2 + pec[at] as usize].to_vec()
+    }
+
+    fn sewn(svg: &str) -> Design {
+        let svg = format!(r##"<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="40mm" viewBox="0 0 80 40">{svg}</svg>"##);
+        crate::document::Document::from_svg(&svg, "codes", None).unwrap().plan()
+    }
+
+    #[test]
+    fn ordinary_threads_are_never_written_as_applique_steps() {
+        // The very colors the palette gives the three codes.
+        let d = sewn(r##"<rect x="2" y="5" width="20" height="20" fill="#ff9900"/>
+            <rect x="28" y="5" width="20" height="20" fill="#fff08d"/>
+            <rect x="54" y="5" width="20" height="20" fill="#ffc8c8"/>"##);
+        assert_eq!(d.blocks.len(), 3);
+        let mut got = codes(&write_pes(&d).unwrap());
+        assert!(got.iter().all(|c| (1..62).contains(c)), "{got:?}");
+        got.sort();
+        got.dedup();
+        assert_eq!(got.len(), 3, "each its own");
+        // More colors than the palette has: still none of them.
+        let many: Vec<_> = (0..100u8).map(|i| Thread::Color([255, 100 + i, i])).collect();
+        assert!(unique_palette(&many).iter().all(|c| !APPLIQUE_CODES.contains(c)));
+    }
+
+    #[test]
+    fn an_appliques_placement_and_tack_down_are_marked_and_its_cover_keeps_its_thread() {
+        let whole = r##"<rect id="applique" x="5" y="5" width="30" height="30" fill="#ed171f"/>"##;
+        let d = sewn(whole);
+        let pes = write_pes(&d).unwrap();
+        let red = nearest_index([0xed, 0x17, 0x1f], &thread_chart()).unwrap() as u8;
+        assert_eq!(codes(&pes), [63, 64, red]);
+        assert_eq!(codes(&write_pec_file(&d)), [63, 64, red]);
+        // Broken apart, each object is its own step.
+        let apart: String = ["placement", "tackdown", "cover"]
+            .map(|s| format!(r##"<rect id="applique step={s} stop=1" x="5" y="5" width="30" height="30" fill="#ed171f"/>"##))
+            .concat();
+        assert_eq!(codes(&write_pes(&sewn(&apart)).unwrap()), [63, 64, red]);
+        // A placement line in one block with other sewing isn't one.
+        let before = r##"<rect x="45" y="5" width="20" height="20" fill="#ed171f"/>"##;
+        let d = sewn(&format!("{before}{whole}"));
+        assert_eq!(codes(&write_pes(&d).unwrap()), [red, 64, red]);
     }
 }

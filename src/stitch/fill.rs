@@ -62,6 +62,83 @@ pub struct FillParams {
     /// and `pattern` is left out (its points are worked out for rows on
     /// the grid).
     pub fade: f64,
+    /// One thread's rows of a fill that blends from thread to thread
+    /// across the shape. The threads share the ordinary fill's rows out
+    /// between them, so together they cover the shape as one would.
+    pub blend: Option<Blend>,
+}
+
+/// See [`FillParams::blend`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct Blend {
+    /// In order across the rows. Between two the one gives way to the other.
+    pub stops: Vec<Stop>,
+    /// Whose rows these are.
+    pub which: usize,
+    /// The whole shape's reach across the rows (from the origin, as they're
+    /// numbered), which the stops are places in however much of it is
+    /// covered. None: that of the outline sewn.
+    pub reach: Option<(f64, f64)>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Stop {
+    /// Where it is, 0 to 1 across the rows.
+    pub at: f64,
+    pub thread: usize,
+    /// How many of the rows are sewn there, 0 to 1: the rest are left out.
+    pub opacity: f64,
+}
+
+impl Blend {
+    /// A thread with less of the rows than this gets none: its rows would
+    /// be stray lines, with long stitches between them along the edge.
+    const LEAST: f64 = 0.08;
+
+    /// For each row, at `places` (0 to 1 across), the thread it's sewn in, or
+    /// none: of those with a share there (cloth left bare has one too),
+    /// the one furthest behind its share so far.
+    fn owners(&self, places: impl Iterator<Item = f64>) -> Vec<Option<usize>> {
+        let (Some(first), Some(last)) = (self.stops.first(), self.stops.last()) else {
+            return places.map(|_| None).collect();
+        };
+        // (Bare cloth's, then each thread's.)
+        let mut owed = vec![0.0; self.stops.iter().map(|s| s.thread).max().unwrap_or(0) + 2];
+        places
+            .map(|t| {
+                let k = self.stops.partition_point(|s| s.at <= t);
+                let a = k.checked_sub(1).map_or(first, |k| &self.stops[k]);
+                let b = self.stops.get(k).unwrap_or(last);
+                let on = if b.at > a.at { ((t - a.at) / (b.at - a.at)).clamp(0.0, 1.0) } else { 0.0 };
+                let sewn = a.opacity + (b.opacity - a.opacity) * on;
+                // To or from bare cloth, the thread beside it thins out,
+                // rather than turning into one that's never whole.
+                let (a, b) = match (a.opacity > 0.0, b.opacity > 0.0) {
+                    (false, true) => (b, b),
+                    (true, false) => (a, a),
+                    _ => (a, b),
+                };
+                let mut shares = [
+                    (0, 1.0 - sewn),
+                    (a.thread + 1, sewn * if a.thread == b.thread { 1.0 } else { 1.0 - on }),
+                    (b.thread + 1, if a.thread == b.thread { 0.0 } else { sewn * on }),
+                ];
+                shares.iter_mut().filter(|s| s.1 < Self::LEAST).for_each(|s| s.1 = 0.0);
+                let all: f64 = shares.iter().map(|s| s.1).sum();
+                for (slot, share) in shares {
+                    owed[slot] += share / all;
+                }
+                let own = shares
+                    .iter()
+                    .filter(|s| s.1 > 0.0)
+                    .map(|s| s.0)
+                    .reduce(|a, b| if owed[b] > owed[a] { b } else { a })
+                    .unwrap_or(0);
+                owed[own] -= 1.0;
+                own.checked_sub(1)
+            })
+            .collect()
+    }
 }
 
 impl FillParams {
@@ -97,6 +174,16 @@ fn row_lines(p: &FillParams, ymin: f64, ymax: f64) -> Vec<(i64, f64)> {
     if p.fade == 0.0 || ymax - ymin <= p.spacing {
         let k_lo = (ymin / p.spacing - 0.5).ceil() as i64;
         let k_hi = (ymax / p.spacing - 0.5).floor() as i64;
+        if let Some(blend) = &p.blend {
+            let (lo, hi) = blend.reach.unwrap_or((ymin, ymax));
+            let place = |k: i64| ((k as f64 + 0.5) * p.spacing - lo) / (hi - lo).max(1e-9);
+            let owners = blend.owners((k_lo..=k_hi).map(place));
+            return (k_lo..=k_hi)
+                .zip(owners)
+                .filter(|(_, own)| *own == Some(blend.which))
+                .map(|(k, _)| (k, (k as f64 + 0.5) * p.spacing))
+                .collect();
+        }
         return (k_lo..=k_hi)
             .map(|k| (k, (k as f64 + 0.5) * p.spacing))
             .collect();
@@ -129,7 +216,10 @@ struct Edge {
 }
 
 struct Row {
+    /// Its place on the grid.
     k: i64,
+    /// Its place among the lines sewn (a blend leaves some out).
+    n: usize,
     y: f64,
     xa: f64,
     xb: f64,
@@ -208,7 +298,6 @@ fn sections_sewn(
     // Rows sit on a grid laid out from the origin, so neighbouring shapes
     // with the same settings (and origin) line up.
     let lines = row_lines(p, ymin, ymax);
-    let k_lo = lines.first().map_or(0, |l| l.0);
     let shrink = p.inset - p.pull;
     let outside = p.texture.feather_mm > 0.0 && p.texture.position == FeatherPosition::Outside;
     let min_row = (p.spacing * 0.5).max(3.0);
@@ -217,15 +306,15 @@ fn sections_sewn(
     let mut next = 0usize;
     let mut xs: Vec<(f64, i32)> = Vec::new();
     let mut rows: Vec<Vec<Row>> = Vec::new(); // grouped per k
-    // The edges crossing the gap between row k and the next, per k: what
+    // The edges crossing the gap between a line and the next, per line: what
     // decides whether a stitch joining the two rows stays inside.
     let mut gaps: Vec<Vec<usize>> = Vec::new();
-    for &(k, y) in &lines {
+    for (n, &(k, y)) in lines.iter().enumerate() {
         while next < edges.len() && edges[next].y0 <= y {
             active.push(next);
             next += 1;
         }
-        if k > k_lo {
+        if n > 0 {
             // Still active from the row before, or starting by this one.
             gaps.push(active.clone());
         }
@@ -276,6 +365,7 @@ fn sections_sewn(
             }
             ivs.push(Row {
                 k,
+                n,
                 y,
                 xa,
                 xb,
@@ -315,10 +405,10 @@ fn sections_sewn(
             + (-shrink).max(0.0);
         let a = P::new(x0 + inward * eps, last.y);
         let b = P::new(x1 + inward * eps, next.y);
-        let gap = (last.k - next.k)
-            .abs()
+        let gap = last.n
+            .abs_diff(next.n)
             .eq(&1)
-            .then(|| gaps.get((last.k.min(next.k) - k_lo) as usize))
+            .then(|| gaps.get(last.n.min(next.n)))
             .flatten();
         (1..4).all(|k| {
             let q = a.lerp(b, k as f64 / 4.0);
@@ -351,7 +441,17 @@ fn sections_sewn(
     // the only overlap of that section's last interval (and vice versa).
     let mut sections: Vec<Vec<Row>> = Vec::new();
     let mut open: Vec<usize> = Vec::new();
+    // A blend's thread that stops and comes back further on begins again
+    // there: a stitch to it down the edge would lie over the others' rows.
+    let apart = (1.0 / Blend::LEAST).ceil() as u64 + 1;
+    let mut before: Option<i64> = None;
     for ivs in rows {
+        if let Some(k) = ivs.first().map(|r| r.k) {
+            if p.blend.is_some() && before.is_some_and(|b| b.abs_diff(k) > apart) {
+                open.clear();
+            }
+            before = Some(k);
+        }
         if ivs.is_empty() {
             open.clear();
             continue;
@@ -1593,6 +1693,7 @@ mod tests {
             pattern: None,
             pattern_only: None,
             fade: 0.0,
+            blend: None,
         }
     }
 
@@ -1690,6 +1791,73 @@ mod tests {
         assert_eq!(rows, sew(&p));
         assert_ne!(rows, sew(&params()));
         assert!(rows.iter().flatten().all(|q| q.x.is_finite() && q.y.is_finite()));
+    }
+
+    #[test]
+    fn a_blends_threads_share_out_every_row_of_the_fill() {
+        let sq = vec![vec![P::new(0., 0.), P::new(200., 0.), P::new(200., 400.), P::new(0., 400.)]];
+        let rows = |blend: Option<Blend>| -> Vec<i64> {
+            let p = FillParams { angle: 0.0, spacing: 4.0, blend, ..params() };
+            let mut ys: Vec<i64> = tatami(&sq, FillRule::NonZero, &p)
+                .iter().flatten().map(|q| q.y.round() as i64)
+                // (The rows: a longer turn from one to the next has points between.)
+                .filter(|y| y % 4 == 2)
+                .collect();
+            ys.sort();
+            ys.dedup();
+            ys
+        };
+        let whole = rows(None);
+        let some = |stops: &[(f64, usize)]| stops.iter().map(|&(at, thread)| Stop { at, thread, opacity: 1.0 }).collect::<Vec<_>>();
+        let each = |stops: &[(f64, usize)], threads: usize| -> Vec<Vec<i64>> {
+            let each: Vec<_> = (0..threads)
+                .map(|which| rows(Some(Blend { stops: some(stops), which, reach: None })))
+                .collect();
+            let mut all = each.concat();
+            all.sort();
+            assert_eq!(all, whole, "each row once: {stops:?}");
+            each
+        };
+        let e = each(&[(0.0, 0), (1.0, 1)], 2);
+        assert!(e[0].len().abs_diff(e[1].len()) <= 1, "half each: {} {}", e[0].len(), e[1].len());
+        // Moved, a stop takes its color with it: whole before 200 (of 400)
+        // and after 300, both in between.
+        let e = each(&[(0.5, 0), (0.75, 1)], 2);
+        assert!(e[0].iter().all(|y| *y < 300) && e[1].iter().all(|y| *y > 200), "{e:?}");
+        assert!(e[0].iter().any(|y| *y > 240) && e[1].iter().any(|y| *y < 260));
+        // The other way round, and a thread that comes back.
+        let e = each(&[(0.0, 1), (1.0, 0)], 2);
+        assert!(e[1][0] < e[0][0]);
+        let e = each(&[(0.0, 0), (0.5, 1), (1.0, 0)], 2);
+        assert!(e[0][0] < e[1][0] && e[0].last() > e[1].last());
+        // It begins again there, with no stitch along the edge over the
+        // others' rows in between.
+        let blend = Some(Blend { stops: some(&[(0.0, 0), (0.3, 1), (0.7, 1), (1.0, 0)]), which: 0, reach: None });
+        let p = FillParams { angle: 0.0, spacing: 4.0, blend, ..params() };
+        assert_eq!(tatami(&sq, FillRule::NonZero, &p).len(), 2);
+        // Toward bare cloth the rows of the grid are left out, more and more.
+        let stop = |at, thread, opacity| Stop { at, thread, opacity };
+        let y = rows(Some(Blend { stops: vec![stop(0.0, 0, 1.0), stop(0.5, 0, 1.0), stop(1.0, 0, 0.0)], which: 0, reach: None }));
+        assert!(y.iter().all(|y| whole.contains(y)));
+        let within = |a, b| y.iter().filter(|y| (a..b).contains(*y)).count();
+        assert_eq!(within(0, 200), 50);
+        assert!(within(200, 266) > within(266, 333) && within(266, 333) > within(333, 400), "{y:?}");
+        assert!(!y.contains(whole.last().unwrap()));
+        // To bare cloth it's the thread beside it that thins out, whatever
+        // the bare one would be.
+        let stops = vec![stop(0.0, 0, 1.0), stop(0.5, 1, 1.0), stop(1.0, 0, 0.0)];
+        let e = [0, 1].map(|which| rows(Some(Blend { stops: stops.clone(), which, reach: None })));
+        assert!(e[0].iter().all(|y| *y < 200) && e[1].iter().any(|y| *y > 300), "{e:?}");
+        // Changing thread and opening up at once, down to four rows in ten.
+        let stops = vec![stop(0.0, 0, 1.0), stop(1.0, 1, 0.4)];
+        let e = [0, 1].map(|which| rows(Some(Blend { stops: stops.clone(), which, reach: None })));
+        let near = |e: &[i64], a, b| e.iter().filter(|y| (a..b).contains(*y)).count();
+        assert!(near(&e[0], 0, 100) > near(&e[1], 0, 100) && near(&e[0], 300, 400) < near(&e[1], 300, 400));
+        let sewn = e[0].len() + e[1].len();
+        assert!((68..=72).contains(&sewn), "seven in ten of 100: {sewn}");
+        // Two in one place: from one to the other at once.
+        let e = each(&[(0.0, 0), (0.5, 0), (0.5, 1), (1.0, 2)], 3);
+        assert!(e[0].iter().all(|y| *y < 200) && e[1].iter().chain(&e[2]).all(|y| *y > 200));
     }
 
     #[test]
@@ -2367,6 +2535,7 @@ mod circle_tests {
             pattern: None,
             pattern_only: None,
             fade: 0.0,
+            blend: None,
         };
         let secs = tatami(&[ring], FillRule::NonZero, &p);
         assert_eq!(secs.len(), 1);

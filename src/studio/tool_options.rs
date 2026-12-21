@@ -302,6 +302,10 @@ impl Studio {
                 match (color, ring) {
                     (Some(c), false) => {
                         ui.painter().rect_filled(sw, 4.0, Color32::from_rgb(c[0], c[1], c[2]));
+                        if *id == "thread" && let Some((stops, own)) = self.selection_gradient(ui.ctx()) {
+                            let cloth = self.ed.doc.settings.cloth;
+                            crate::color_stops::paint(ui.painter(), sw.shrink(0.5), &stops, own, cloth);
+                        }
                         ui.painter().rect_stroke(
                             sw,
                             4.0,

@@ -48,7 +48,7 @@ impl Document {
         match s.params.kind.unwrap_or(Kind::Fill) {
             Kind::Skip => Err(NoStitchEdit::NotSewn),
             Kind::Tartan => Err(NoStitchEdit::ManyThreads),
-            _ if s.params.colors.as_ref().is_some_and(|c| !c.is_empty()) => {
+            _ if s.params.colors.as_ref().is_some_and(|c| !c.is_empty()) || s.params.fill_stops().is_some() => {
                 Err(NoStitchEdit::ManyThreads)
             }
             _ => Ok(()),

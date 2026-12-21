@@ -4830,6 +4830,14 @@ msgid "Select a Fill object, then drag to set its stitch direction"
 msgstr "Selecciona un objeto de relleno y arrastra para fijar su dirección de puntada"
 
 #: src/studio/app.rs
+msgid "Click the line to add a color, drag one to move it · Double-click one for its thread · Drag across the fill to aim it · Esc to finish"
+msgstr "Haz clic en la línea para añadir un color, arrástralo para moverlo · Doble clic en un color para elegir su hilo · Arrastra sobre el relleno para orientarlo · Esc para terminar"
+
+#: src/studio/app.rs
+msgid "Click a Fill object to give it a gradient, or drag across it to aim one"
+msgstr "Haz clic en un objeto de relleno para darle un degradado, o arrastra sobre él para orientarlo"
+
+#: src/studio/app.rs
 msgid "Click to reshape how the thread gets here"
 msgstr "Haz clic para cambiar cómo llega aquí el hilo"
 
@@ -5246,6 +5254,11 @@ msgctxt "tool"
 msgid "Rotate"
 msgstr "Rotar"
 
+#: src/studio/chrome.rs src/studio/flyout.rs
+msgctxt "tool"
+msgid "Gradient"
+msgstr "Degradado"
+
 #: src/studio/chrome.rs
 msgid "{agent} (Cmd+K) · working"
 msgstr "{agent} (Cmd+K) · trabajando"
@@ -5401,6 +5414,51 @@ msgstr "Tela de vista previa"
 #: src/studio/cloth_view.rs
 msgid "The fabric to preview on, in that color (saved with the design; doesn't change the stitches)"
 msgstr "La tela de la vista previa, en ese color (se guarda con el diseño; no cambia las puntadas)"
+
+#: src/studio/color_stops.rs
+msgid "Color stops"
+msgstr "Puntos de color"
+
+#: src/studio/color_stops.rs
+msgid "Click to add a color. Drag it to move it, or off the bar to remove it."
+msgstr "Haz clic para añadir un color. Arrástralo para moverlo, o fuera de la barra para quitarlo."
+
+#: src/studio/color_stops.rs
+msgid "Gradient"
+msgstr "Degradado"
+
+#: src/studio/color_stops.rs
+msgctxt "one color"
+msgid "Solid"
+msgstr "Sólido"
+
+#: src/studio/color_stops.rs src/studio/dock.rs src/studio/layout.rs
+msgid "Position"
+msgstr "Posición"
+
+#: src/studio/color_stops.rs
+msgid "Where this color is along the fill"
+msgstr "Dónde está este color en el relleno"
+
+#: src/studio/color_stops.rs
+msgid "How much of the thread is sewn at this color: 0% is bare fabric"
+msgstr "Cuánto hilo se borda en este color: 0 % es la tela sin bordar"
+
+#: src/studio/color_stops.rs src/studio/dock.rs src/studio/reference_images.rs
+msgid "Opacity"
+msgstr "Opacidad"
+
+#: src/studio/color_stops.rs
+msgid "Remove this color"
+msgstr "Quitar este color"
+
+#: src/studio/color_stops.rs
+msgid "Reverse Gradient"
+msgstr "Invertir degradado"
+
+#: src/studio/color_stops.rs
+msgid "Only a Fill object can have a gradient."
+msgstr "Solo un objeto de relleno puede tener un degradado."
 
 #: src/studio/commands.rs src/studio/tabs.rs
 msgid "New document."
@@ -5901,10 +5959,6 @@ msgstr "Las capas de un mismo hilo vuelven a bordarse por el camino más corto."
 msgid "No layers yet. Open or drop an SVG, add text, or draw with the pen."
 msgstr "Aún no hay capas. Abre o suelta un SVG, añade texto o dibuja con la pluma."
 
-#: src/studio/dock.rs src/studio/reference_images.rs
-msgid "Opacity"
-msgstr "Opacidad"
-
 #: src/studio/dock.rs
 msgid "Image opacity"
 msgstr "Opacidad de la imagen"
@@ -6231,22 +6285,6 @@ msgstr "Espaciado"
 msgid "Row spacing: smaller is denser"
 msgstr "Espaciado entre filas: menor es más denso"
 
-#: src/studio/dock.rs
-msgid "Fade"
-msgstr "Degradado"
-
-#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
-msgid "Flip"
-msgstr "Voltear"
-
-#: src/studio/dock.rs
-msgid "Opens the rows up across the shape, down to bare cloth at 100%"
-msgstr "Abre las filas a lo largo de la forma, hasta dejar la tela a la vista al 100 %"
-
-#: src/studio/dock.rs
-msgid "Fade from the other side"
-msgstr "Degradar desde el otro lado"
-
 #: src/studio/dock.rs src/studio/shapes.rs
 msgid "Length"
 msgstr "Longitud"
@@ -6528,10 +6566,6 @@ msgstr "Cubierta"
 #: src/studio/dock.rs
 msgid "Satin cover width"
 msgstr "Anchura de la cubierta de satén"
-
-#: src/studio/dock.rs src/studio/layout.rs
-msgid "Position"
-msgstr "Posición"
 
 #: src/studio/dock.rs
 msgid "Where the cover sits on the cut edge: under 50 more outside, over 50 more inside. It always covers the raw edge and the tack-down"
@@ -7071,6 +7105,10 @@ msgstr "Filas en S: la línea como una onda de lado a lado"
 #: src/studio/dock.rs
 msgid "A line laid or bent by hand, with the Fill Angle tool (G) or the path tools"
 msgstr "Una línea puesta o curvada a mano, con la herramienta Ángulo de relleno (G) o las herramientas de trazado"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Flip"
+msgstr "Voltear"
 
 #: src/studio/dock.rs
 msgid "Turn an arc, a peak or a wave over"
@@ -8560,6 +8598,10 @@ msgstr "{hex} · cerca de {name}"
 #: src/studio/palettes.rs
 msgid "Palette {n}"
 msgstr "Paleta {n}"
+
+#: src/studio/palettes.rs
+msgid "Bare fabric"
+msgstr "Tela sin bordar"
 
 #: src/studio/palettes.rs
 msgid "Palette"

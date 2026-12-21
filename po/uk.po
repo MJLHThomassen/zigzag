@@ -5071,6 +5071,14 @@ msgid "Select a Fill object, then drag to set its stitch direction"
 msgstr "Виділіть об’єкт із заповненням, потім протягніть, щоб задати напрямок стібків"
 
 #: src/studio/app.rs
+msgid "Click the line to add a color, drag one to move it · Double-click one for its thread · Drag across the fill to aim it · Esc to finish"
+msgstr "Клацніть лінію, щоб додати колір, перетягніть, щоб пересунути · Двічі клацніть колір, щоб вибрати нитку · Проведіть по заливці, щоб задати напрям · Esc, щоб завершити"
+
+#: src/studio/app.rs
+msgid "Click a Fill object to give it a gradient, or drag across it to aim one"
+msgstr "Клацніть об’єкт із заливкою, щоб додати градієнт, або проведіть по ньому, щоб задати напрям"
+
+#: src/studio/app.rs
 msgid "Click to reshape how the thread gets here"
 msgstr "Клацніть, щоб змінити маршрут підведення нитки"
 
@@ -5519,6 +5527,11 @@ msgctxt "tool"
 msgid "Rotate"
 msgstr "Обертати"
 
+#: src/studio/chrome.rs src/studio/flyout.rs
+msgctxt "tool"
+msgid "Gradient"
+msgstr "Градієнт"
+
 #, python-brace-format
 #: src/studio/chrome.rs
 msgid "{agent} (Cmd+K) · working"
@@ -5682,6 +5695,51 @@ msgstr "Тканина для візуалізації"
 #: src/studio/cloth_view.rs
 msgid "The fabric to preview on, in that color (saved with the design; doesn't change the stitches)"
 msgstr "Тканина та її колір для візуалізації вишивки (зберігаються разом із дизайном і не впливають на стібки)"
+
+#: src/studio/color_stops.rs
+msgid "Color stops"
+msgstr "Точки кольору"
+
+#: src/studio/color_stops.rs
+msgid "Click to add a color. Drag it to move it, or off the bar to remove it."
+msgstr "Клацніть, щоб додати колір. Перетягніть, щоб пересунути, або за межі смуги, щоб прибрати."
+
+#: src/studio/color_stops.rs
+msgid "Gradient"
+msgstr "Градієнт"
+
+#: src/studio/color_stops.rs
+msgctxt "one color"
+msgid "Solid"
+msgstr "Суцільний"
+
+#: src/studio/color_stops.rs src/studio/dock.rs src/studio/layout.rs
+msgid "Position"
+msgstr "Позиція"
+
+#: src/studio/color_stops.rs
+msgid "Where this color is along the fill"
+msgstr "Де цей колір у заливці"
+
+#: src/studio/color_stops.rs
+msgid "How much of the thread is sewn at this color: 0% is bare fabric"
+msgstr "Скільки нитки вишивається на цьому кольорі: 0 % — гола тканина"
+
+#: src/studio/color_stops.rs src/studio/dock.rs src/studio/reference_images.rs
+msgid "Opacity"
+msgstr "Непрозорість"
+
+#: src/studio/color_stops.rs
+msgid "Remove this color"
+msgstr "Прибрати цей колір"
+
+#: src/studio/color_stops.rs
+msgid "Reverse Gradient"
+msgstr "Обернути градієнт"
+
+#: src/studio/color_stops.rs
+msgid "Only a Fill object can have a gradient."
+msgstr "Градієнт може мати лише об’єкт із заливкою."
 
 #: src/studio/commands.rs src/studio/tabs.rs
 msgid "New document."
@@ -6201,10 +6259,6 @@ msgstr "Шари однієї нитки знову вишиваються за 
 msgid "No layers yet. Open or drop an SVG, add text, or draw with the pen."
 msgstr "Шарів поки немає. Відкрийте або перетягніть SVG, додайте текст чи намалюйте пером."
 
-#: src/studio/dock.rs src/studio/reference_images.rs
-msgid "Opacity"
-msgstr "Непрозорість"
-
 #: src/studio/dock.rs
 msgid "Image opacity"
 msgstr "Непрозорість зображення"
@@ -6555,22 +6609,6 @@ msgstr "Крок"
 msgid "Row spacing: smaller is denser"
 msgstr "Крок між рядами: що менший крок, то вища щільність"
 
-#: src/studio/dock.rs
-msgid "Fade"
-msgstr "Градієнт"
-
-#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
-msgid "Flip"
-msgstr "Віддзеркалити"
-
-#: src/studio/dock.rs
-msgid "Opens the rows up across the shape, down to bare cloth at 100%"
-msgstr "Поступово збільшує відстань між рядами по ширині фігури, до відкритої тканини при 100%"
-
-#: src/studio/dock.rs
-msgid "Fade from the other side"
-msgstr "Градієнт щільності з протилежного боку"
-
 #: src/studio/dock.rs src/studio/shapes.rs
 msgid "Length"
 msgstr "Довжина"
@@ -6854,10 +6892,6 @@ msgstr "Покриття"
 #: src/studio/dock.rs
 msgid "Satin cover width"
 msgstr "Ширина сатинового покриття"
-
-#: src/studio/dock.rs src/studio/layout.rs
-msgid "Position"
-msgstr "Позиція"
 
 #: src/studio/dock.rs
 msgid "Where the cover sits on the cut edge: under 50 more outside, over 50 more inside. It always covers the raw edge and the tack-down"
@@ -7403,6 +7437,10 @@ msgstr "S-подібні ряди: напрямна лінія має форму
 #: src/studio/dock.rs
 msgid "A line laid or bent by hand, with the Fill Angle tool (G) or the path tools"
 msgstr "Лінія, проведена або вигнута вручну інструментом «Кут заповнення» (G) чи інструментами редагування контурів"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Flip"
+msgstr "Віддзеркалити"
 
 #: src/studio/dock.rs
 msgid "Turn an arc, a peak or a wave over"
@@ -9010,6 +9048,10 @@ msgstr "{hex} · схожий на {name}"
 #: src/studio/palettes.rs
 msgid "Palette {n}"
 msgstr "Палітра {n}"
+
+#: src/studio/palettes.rs
+msgid "Bare fabric"
+msgstr "Гола тканина"
 
 #: src/studio/palettes.rs
 msgid "Palette"

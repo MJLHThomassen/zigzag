@@ -1345,6 +1345,12 @@ impl Studio {
         if self.run_satin_guide_action(a) {
             return;
         }
+        // With the Gradient tool it's the selected color that goes, and
+        // never the object behind it.
+        if a == Action::Delete && self.ws.tool == Tool::Gradient && self.has_gradient_selected() {
+            self.gradient_delete = true;
+            return;
+        }
         // Menu, shortcuts and both delete keys act on the same selection.
         // Never fall through to the object if a point edit cannot be made.
         if a == Action::Delete && matches!(self.ws.tool, Tool::Direct | Tool::Lasso | Tool::Angle) {

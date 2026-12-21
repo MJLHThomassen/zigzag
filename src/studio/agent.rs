@@ -1305,7 +1305,7 @@ transform_objects to size and place, set_object for stitch types and thread colo
 Draw with as much detail as the subject needs and the size allows: thread sets minimums, not a style. \
 A filled detail needs to be at least about 1.5 mm across and a satin column 1 to 7 mm wide; finer lines \
 (features, creases, outlines) are thin strokes, which sew as running stitch. A gradient sews as one thread color, \
-so shade with separate shapes in a few related colors instead. A fill can also fade (set_object fade, 0 to 100; \
+so shade with separate shapes in a few related colors instead. A fill can also fade (set_object fade, 0 to 100, to bare cloth or through threads, to bare cloth or both with color_stops; \
 negative fades from the other side): its rows open up across the shape until whatever is sewn under it shows through, \
 so a darker or lighter shape laid on a base fill and faded reads as soft shading in thread, where a solid one reads \
 as a hard-edged patch. When the person asks for it by name (faded fills, a fade, a gradient, a blend), shade that way. When they only \

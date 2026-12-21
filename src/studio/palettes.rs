@@ -383,6 +383,9 @@ impl Studio {
         use crate::theme::space;
         let p = pal_ui(ui);
         self.keep_palette_shown();
+        // (For a gradient's stop, none is the fabric showing.)
+        let bare = self.selection_gradient(ui.ctx()).is_some();
+        let none_tip = if bare { tr("Bare fabric") } else { tr("Don't Stitch") };
         let src = self.palettes.source;
         let mut picked = None;
         ui.horizontal(|ui| {
@@ -676,7 +679,7 @@ impl Studio {
                                     Rect::from_center_size(pos, Vec2::splat(16.))
                                 } else { rect };
                                 crate::thread_parts::paint_slash(ui, chip, current.is_none());
-                                if r.on_hover_text(tr("Don't Stitch")).clicked() {
+                                if r.on_hover_text(none_tip).clicked() {
                                     picked = Some(PalettePick::NoThread);
                                 }
                             }

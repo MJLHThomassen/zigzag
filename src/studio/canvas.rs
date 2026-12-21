@@ -962,6 +962,7 @@ mod stays_on_the_canvas {
             Tool::Pen,
             Tool::Text,
             Tool::Rotate,
+            Tool::Gradient,
         ] {
             h.state_mut().set_tool(tool);
             h.run_steps(3);

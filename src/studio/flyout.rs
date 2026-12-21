@@ -104,6 +104,7 @@ impl Studio {
                 items.iter().find(|i| i.in_slot).map(|i| (i.label.to_string(), None))
             }
             Tool::Rotate => Some((trc("tool", "Rotate").to_string(), None)),
+            Tool::Gradient => Some((trc("tool", "Gradient").to_string(), None)),
             _ => crate::commands::TOOLS
                 .iter()
                 .find(|x| x.0 == t)

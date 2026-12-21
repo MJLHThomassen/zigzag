@@ -108,6 +108,9 @@ pub struct Workspace {
     pub brush: super::tools::brush::BrushState,
     /// A tool is part way through something that moves: draw another frame.
     pub repaint: bool,
+    /// The selected fill's gradient line is up, in the direction line's
+    /// place: it crosses the same middle.
+    pub gradient_line: bool,
     /// The Shape tools: which shape, its settings, the one being dragged.
     pub shapes: super::tools::shapes::ShapeState,
     /// The Satin Column tool: the column being drawn.
@@ -211,6 +214,7 @@ impl Default for Workspace {
             sample: None,
             brush: Default::default(),
             repaint: false,
+            gradient_line: false,
             shapes: Default::default(),
             column: Default::default(),
             satin_guides: Default::default(),

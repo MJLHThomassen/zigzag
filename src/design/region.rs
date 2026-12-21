@@ -108,6 +108,9 @@ impl Design {
                 if let Some(thread) = self.vp3_threads.get(&index) {
                     out.vp3_threads.insert(out.blocks.len(), thread.clone());
                 }
+                if let Some(&step) = self.applique_steps.get(&index) {
+                    out.applique_steps.insert(out.blocks.len(), step);
+                }
                 out.blocks.push(Block {
                     color: block.color,
                     runs,

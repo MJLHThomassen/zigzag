@@ -180,6 +180,8 @@ pub enum Icon {
     ShapeBuilder,
     /// A bucket tipped over, paint pouring from its lip: the Paint Bucket.
     PaintBucket,
+    /// A square, solid on the left and gone by the right.
+    Gradient,
     /// A brush over the blob it has painted: the Blob Brush.
     BlobBrush,
     /// A speech bubble with one pointed corner: comment on the canvas for
@@ -323,6 +325,7 @@ impl Icon {
             "Eraser" => Icon::Eraser,
             "ShapeBuilder" => Icon::ShapeBuilder,
             "PaintBucket" => Icon::PaintBucket,
+            "Gradient" => Icon::Gradient,
             "BlobBrush" => Icon::BlobBrush,
             "Comment" => Icon::Comment,
             "Paperclip" => Icon::Paperclip,
@@ -1243,6 +1246,15 @@ pub fn draw(out: &mut Overlay, r: Rect, icon: Icon, c: Color32, pixels_per_point
                 }))
                 .collect();
             p.add(Shape::convex_polygon(lens, c, Stroke::NONE));
+        }
+        Icon::Gradient => {
+            const BANDS: usize = 8;
+            for k in 0..BANDS {
+                let x = |k: usize| 0.1 + 0.8 * k as f32 / BANDS as f32;
+                let band = Rect::from_min_max(at(x(k), 0.1), at(x(k + 1), 0.9));
+                p.rect_filled(band, 0.0, c.gamma_multiply(1.0 - k as f32 / (BANDS - 1) as f32));
+            }
+            closed(&[(0.1, 0.1), (0.9, 0.1), (0.9, 0.9), (0.1, 0.9)], None);
         }
         Icon::PaintBucket => {
             // The bucket tipped to the right, its handle over the top, and

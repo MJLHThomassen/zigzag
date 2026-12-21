@@ -37,6 +37,13 @@ impl Studio {
         self.picker_for = owner;
     }
 
+    /// Just opened: off the gradient's line, if it's over it.
+    pub(crate) fn keep_picker_clear(&mut self, ctx: &egui::Context) {
+        if let Some(at) = self.picker {
+            self.picker = Some(self.clear_of_gradient(ctx, at));
+        }
+    }
+
     /// Close the thread picker.
     pub fn close_picker(&mut self) {
         self.picker = None;
@@ -192,14 +199,19 @@ impl Studio {
             });
             return;
         };
-        let mut c = self.ed.doc.shapes[first].color;
-        let before = c;
         let disabled = new_outline || (paired && !self.part_on(first));
+        // With a gradient, the thread is its selected stop's.
+        let ctx = ui.ctx().clone();
+        let gradient = (!for_outline && !disabled).then(|| self.picked_gradient(&ctx, &sel)).flatten();
+        let own = self.ed.doc.shapes[first].color;
+        let bare = gradient.as_ref().is_some_and(|g| g.bare());
+        let mut c = gradient.as_ref().and_then(|g| g.stop().color).unwrap_or(own);
+        let before = c;
         let part = if for_outline { tr("Outline") } else { tr("Fill") };
         let locked = paired && self.ed.doc.shapes[first].params.locked();
         // Several threads selected: there's no one color to show, and
         // whatever is picked goes to them all.
-        let mixed = !for_outline && self.selection_thread() == SelThread::Mixed;
+        let mixed = !for_outline && gradient.is_none() && self.selection_thread() == SelThread::Mixed;
         let brand = self.brand;
         let mut picked = false;
         // At the top: the thread, and close.
@@ -216,10 +228,16 @@ impl Studio {
                     crate::thread_parts::paint_slash(ui, r, false);
                 }
             } else {
-                swatch(ui, c, 36.0, false);
+                let r = swatch(ui, c, 36.0, false);
+                if bare {
+                    crate::thread_parts::paint_slash(ui, r.rect, false);
+                }
             }
             // (Its name's room, less the close button's.)
-            let w = ui.available_width() - 20.0 - space::S;
+            // (And the solid and gradient tabs', for a fill.)
+            let tabs = !for_outline && !disabled && !locked;
+            let tabs_w = if tabs { self.paint_tabs_w(&sel) } else { 0.0 };
+            let w = ui.available_width() - 20.0 - space::S - tabs_w;
             ui.allocate_ui(Vec2::new(w, 36.0), |ui| {
                 ui.set_width(w);
                 ui.vertical(|ui| {
@@ -256,6 +274,10 @@ impl Studio {
                         });
                         return;
                     }
+                    if bare {
+                        ui.label(tr("None"));
+                        return;
+                    }
                     let (by, name, number) = named(brand, c);
                     let name = label(name, number);
                     let title = if paired {
@@ -274,22 +296,37 @@ impl Studio {
                     caption(ui, format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2]));
                 });
             });
+            if tabs {
+                ui.vertical(|ui| self.paint_tabs(ui, &sel));
+            }
             close(self, ui);
         });
+        if gradient.is_some() {
+            ui.add_enabled_ui(!locked, |ui| self.gradient_rows(ui, &sel));
+        }
+        // (As it is now: its bar may have just been clicked.)
+        let gradient = gradient.and_then(|_| self.picked_gradient(&ctx, &sel));
+        if let Some(g) = &gradient {
+            c = g.stop().color.unwrap_or(own);
+        }
+        let before = if gradient.is_some() { c } else { before };
+        let bare = gradient.as_ref().is_some_and(|g| g.bare());
         crate::theme::section_break(ui);
         // (Search finds threads by name or number, in the chooser's place.)
         let hint = if for_outline { tr("Find outline color") } else { tr("Find color") };
-        let current = (!mixed && !disabled).then_some(c);
+        let current = (!mixed && !disabled && !bare).then_some(c);
         if locked {
             ui.disable();
         }
-        match self.palette_section(ui, current, "picker", Some(hint), paired) {
+        match self.palette_section(ui, current, "picker", Some(hint), paired || gradient.is_some()) {
             Some(PalettePick::Thread(t)) => {
                 c = t;
                 picked = true;
             }
             Some(PalettePick::NoThread) => {
-                if !new_outline {
+                if let Some(g) = &gradient {
+                    self.set_stop_thread(&sel, g, None);
+                } else if !new_outline {
                     self.set_part_thread(first, None);
                 }
                 return;
@@ -298,7 +335,8 @@ impl Studio {
         }
         // The same thread in other makers' charts (of My Charts: with one,
         // none).
-        if !mixed && !disabled && !picked && Brand::shown().len() > 1 {
+        // (Not for a gradient: its picker is the bar and the palette.)
+        if !mixed && !disabled && gradient.is_none() && !picked && Brand::shown().len() > 1 {
             crate::theme::section_break(ui);
             if let Some(t) = self.thread_matches(ui, c) {
                 c = t;
@@ -320,7 +358,11 @@ impl Studio {
             }
             return;
         }
-        if disabled && (c != before || picked) {
+        if let Some(g) = &gradient {
+            if !locked && (c != before || (picked && bare)) {
+                self.set_stop_thread(&sel, g, Some(c));
+            }
+        } else if disabled && (c != before || picked) {
             self.set_part_thread(first, Some(c));
         } else if !locked && (c != before || (mixed && picked)) {
             for &i in &sel {

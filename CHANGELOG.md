@@ -2,6 +2,24 @@
 
 ## 0.1.27 — Unreleased
 
+- Fills can have a gradient: to bare fabric, through several colors, or
+  both at once. With the new **Gradient** tool, click a fill to add one,
+  or drag across it to aim it. Click its line to add a color, drag a color
+  to change where it falls, or drag it off the line to remove it. Drag an
+  end of the line to turn it; the stitch direction turns with it.
+- The same colors are in the thread picker, on its **Gradient** tab. Pick
+  a thread there for the selected color, or **None** for bare fabric. The
+  threads take turns row by row, so a gradient of solid colors keeps its
+  underlay. Agents can set `color_stops`.
+- **Fade** has moved from the **Stitch** panel to **Gradient** in the
+  thread picker, where it's a color with less **Opacity**. Fades in designs
+  you already have sew the same.
+- Cross-stitch sews only its X's. It no longer adds a vertical line
+  between them, and takes about 40% fewer stitches.
+- PES and PEC files mark an appliqué's placement line and tack-down the
+  way Brother does. Ordinary orange, cream and pale pink threads are no
+  longer saved as appliqué steps. Thanks to Maarten Thomassen for the
+  research.
 - Choose **Stitch › Find Stitch…** or click the stitch count to jump to
   a stitch by number. A red crosshair marks the needle point. Use the
   left and right arrows to follow the thread one stitch at a time.

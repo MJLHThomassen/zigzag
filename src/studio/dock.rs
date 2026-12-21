@@ -6708,43 +6708,6 @@ impl Studio {
                     );
                 }
                 texture_rows(fm, pr, &mixed, &mut preset, details_id);
-                if fm.rare(pr.fill_fade() != 0.0 || mixed.has(Setting::Fade)) {
-                    fm.row(tr("Fade"), |ui, lid| {
-                        // (Kept with its side: negative fades from the other.)
-                        let shown = pr.fade.unwrap_or(0.0);
-                        let mut v = shown.abs();
-                        let many = mixed.has(Setting::Fade);
-                        let flip = if shown != 0.0 && !many { theme::small_button_w(ui, tr("Flip")) } else { 0.0 };
-                        ui.spacing_mut().slider_width = theme::slider_w(ui, 100.0, flip);
-                        let (r, back) = theme::slider_home(ui, &mut v, many, 0.0..=100.0, 1.0, 0.0);
-                        let r = r.labelled_by(lid).on_hover_text(tr(
-                            "Opens the rows up across the shape, down to bare cloth at 100%",
-                        ));
-                        let (d, typed) = theme::number_of(ui, &mut v, many, "%", |d| d.range(0.0..=100.0));
-                        let set = many && (theme::slid(&r) || typed || back);
-                        mixed.set(Setting::Fade, set);
-                        if set || ((r.changed() || d.changed()) && v != shown.abs()) {
-                            // (None said outright, `fade=0`: in a group that
-                            // fades, it's how this one doesn't.)
-                            pr.fade = Some(if v <= 0.0 {
-                                0.0
-                            } else if !many && shown < 0.0 {
-                                -v
-                            } else {
-                                v
-                            });
-                        }
-                        if shown != 0.0
-                            && !many
-                            && ui
-                                .add(egui::Button::new(tr("Flip")).small())
-                                .on_hover_text(tr("Fade from the other side"))
-                                .clicked()
-                        {
-                            pr.fade = Some(-shown);
-                        }
-                    });
-                }
                 if fm.advanced(pr.len.is_some() || pr.pattern_only() || mixed.has(Setting::Len)) {
                     // (A pattern's own needle points break up a row, and
                     // longer stitches between them show it better.)
@@ -6778,7 +6741,7 @@ impl Studio {
                     );
                 }
                 // (A fill that fades sews none: no box to say it does.)
-                if pr.fill_fade() == 0.0 || mixed.has(Setting::Fade) {
+                if !pr.fill_opens() || mixed.has(Setting::Fade) {
                     underlay_rows(fm, &mixed, pr, &f, underlay_id, None);
                 }
             }
@@ -8891,6 +8854,10 @@ mod tests {
             assert!(h.state().ed.doc.shapes[0].params.colors.is_none(), "compact={compact} remove={remove:?}");
         }
     }
+
+
+
+
 
     #[test]
     fn pattern_fill_starters_are_pickable_and_edit_as_copies() {
@@ -12730,7 +12697,8 @@ mod tests {
         ] {
             let mut doc = three_squares();
             doc.shapes[0].params.set_fill_texture(texture);
-            doc.shapes[0].params.fade = Some(10.0);
+            // (Set, so its row is always there under the style's.)
+            doc.shapes[0].params.len = Some(2.5);
             let mut h = compact_harness(PanelId::Stitch, doc);
             h.state_mut().prefs.compact = compact;
             h.state_mut().set_selection(&[0]);
@@ -12749,13 +12717,13 @@ mod tests {
             } else {
                 h.get_by_role_and_label(Role::Slider, "Feather").rect()
             };
-            let fade = h.get_by_role_and_label(Role::Slider, "Fade").rect();
+            let next = h.get_by_role_and_label(Role::Slider, "Length").rect();
             let gap = if compact { theme::space::XS } else { theme::space::S };
             let is_frame = |s: &egui::Shape| matches!(s, egui::Shape::Rect(r)
                 if r.stroke.width > 0.0 && r.fill == Color32::TRANSPARENT
                     && r.rect.top() >= menu.bottom() + gap - 0.5
                     && r.rect.shrink(7.0).contains_rect(first.union(last))
-                    && r.rect.bottom() + gap <= fade.top() + 0.5);
+                    && r.rect.bottom() + gap <= next.top() + 0.5);
             assert!(first.left() > menu.left(), "{compact} {texture:?} {first:?} {menu:?}");
             assert!(h.output().shapes.iter().any(|s| is_frame(&s.shape)), "{compact} {texture:?}");
             assert!(h.output().shapes.iter().any(|s| matches!(&s.shape,

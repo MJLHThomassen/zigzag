@@ -653,11 +653,35 @@ pub fn rails_count(s: &crate::svg::Shape) -> usize {
     }
 }
 
+/// `color_stops` as an agent gives them, in order of place.
+fn color_stops(v: &Value) -> Option<Vec<crate::params::FadeStop>> {
+    let mut stops = v
+        .as_array()?
+        .iter()
+        .map(|s| {
+            let at = s.get("at")?.as_f64().filter(|a| (0.0..=100.0).contains(a))?;
+            let color = match s.get("color") {
+                None | Some(Value::Null) => None,
+                Some(c) => Some(c.as_str().and_then(parse_hex)?),
+            };
+            let opacity = match s.get("opacity") {
+                None | Some(Value::Null) => 100.0,
+                Some(o) => o.as_f64().filter(|o| (0.0..=100.0).contains(o))?,
+            };
+            Some(crate::params::FadeStop { color, at, opacity })
+        })
+        .collect::<Option<Vec<_>>>()?;
+    stops.sort_by(|a, b| a.at.total_cmp(&b.at));
+    ((2..=crate::params::MAX_FADE_STOPS).contains(&stops.len()) && stops.iter().any(|s| s.color.is_none()))
+        .then_some(stops)
+}
+
 /// More of `set_object`'s settings, its motif's among them (and start_mm and
 /// end_mm), added to its schema (a `json!` that big runs out of macro
 /// recursion).
 pub fn with_more_props(mut tool: Value) -> Value {
     let extra = json!({
+        "color_stops": { "type": ["array", "null"], "minItems": 2, "maxItems": 8, "items": { "type": "object", "properties": { "at": { "type": "number", "minimum": 0, "maximum": 100 }, "color": { "type": "string" }, "opacity": { "type": "number", "minimum": 0, "maximum": 100 } }, "required": ["at"] }, "description": "Fill: a gradient across the shape, at right angles to its rows, from thread to thread, to bare cloth, or both. Each stop has at (percent of the way across), color (#rrggbb; left out for the object's own color, which one stop must be) and opacity (percent of the rows sewn there: 100 unless given, 0 bare cloth). A sunset on color #702090: [{\"at\": 0}, {\"at\": 40, \"color\": \"#e05020\"}, {\"at\": 100, \"color\": \"#f0d040\"}]. One that also thins out to nothing: add \"opacity\": 0 to the last. Stops nearer together change faster. All opaque, the threads share one fill's rows, so it's as solid as a plain fill (underlay and patterns included) and needs no base under it. With any less than 100, what's under it shows and it has no underlay, as with fade, whose place it takes. Each color is one more thread change. Null: none." },
         "texture": { "type": ["string", "null"], "enum": ["standard", "natural", "fur", "thread_painting", null], "description": "Fill preset. Sets stagger, randomness, feather_mm, feather_side and feather_position before individual overrides. Fur feathers both ends, thread_painting just the end. Both feather inside by default." },
         "stagger": { "type": ["integer", "null"], "minimum": 1, "maximum": 8, "description": "Fill rows before the needle pattern repeats, usually 4. Use 1 to align." },
         "satin_edge_a_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 40, "description": "Vary the first edge by this percentage of the satin width, capped at 2 mm. Repeatable, independent of auto-split." },
@@ -891,6 +915,19 @@ impl Workspace {
                 }
                 if p.fill_fade() != 0.0 {
                     settings.insert("fade".into(), json!(p.fill_fade() * 100.0));
+                }
+                if let Some(stops) = p.fill_stops() {
+                    let stops = stops.iter().map(|s| {
+                        let mut stop = json!({ "at": s.at });
+                        if let Some(c) = s.color {
+                            stop["color"] = json!(hex(c));
+                        }
+                        if s.opacity < 100.0 {
+                            stop["opacity"] = json!(s.opacity);
+                        }
+                        stop
+                    });
+                    settings.insert("color_stops".into(), Value::Array(stops.collect()));
                 }
                 settings.insert("length_mm".into(), json!(p.fill_len(&f)));
                 settings.insert("pull_mm".into(), json!(p.fill_pull(&f)));
@@ -3445,6 +3482,17 @@ impl Workspace {
             // (0 is kept, and saved as `fade=0`: in a group that fades,
             // it's how this one doesn't. `null` goes back to the group's.)
             p.fade = v.map(|x| x.clamp(-100.0, 100.0));
+            // (Stops would go before it.)
+            p.stops = None;
+        }
+        if let Some(v) = args.get("color_stops") {
+            p.stops = match v {
+                Value::Null => None,
+                _ => Some(color_stops(v).ok_or(
+                    "`color_stops` must be 2 to 8 of {at, color, opacity}, at and opacity from 0 to 100 and color #rrggbb, \
+                     one of them without a color (the object's own), or null",
+                )?),
+            };
         }
         if let Some(v) = num("split_mm")? {
             p.split = v.map(|x| x.max(0.0));

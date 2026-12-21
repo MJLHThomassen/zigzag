@@ -157,7 +157,8 @@ impl Workspace {
         // (Nor in the Shapes view: there are no stitches there for it to
         // be the direction of.)
         // (Nor for a live trace: its direction isn't to be changed.)
-        if self.shows_shapes() || ed.doc.traced_path(i) {
+        // (Nor under its gradient's line.)
+        if self.shows_shapes() || ed.doc.traced_path(i) || self.gradient_line {
             return None;
         }
         // (Nor while points of the outline are picked, see

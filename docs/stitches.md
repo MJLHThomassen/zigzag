@@ -14,7 +14,7 @@
 | **Appliqué** | Placement line → stop → tack-down → stop → satin cover | Filled shapes |
 | **Manual** | Every path point is a needle point | Imported machine files, pen tool |
 | **Meander** | One wandering line through the shape, quilting style: light and soft | Filled shapes |
-| **Cross-stitch** | A grid of X's, sewn as rows of half-crosses out and back | Filled shapes |
+| **Cross-stitch** | A grid of X's, sewn as rows out and back with no stitches between the X's | Filled shapes |
 | **Tartan** | Woven stripes in several threads (a mirrored sett you edit in the panel), each thread its own color block | Filled shapes |
 
 Select a satin object. In the **Stitch** panel, open the **Stitch** menu to
@@ -80,7 +80,7 @@ Use **Fill Angle** (G) to drag along the fur or bend the line to follow a curve.
 | Thread Painting | 50% | 2.5 mm | End |
 
 All four presets use a four-row stagger. They keep the current thread,
-angle, spacing, maximum stitch length and Fade. Click the arrow beside
+angle, spacing, maximum stitch length and gradient. Click the arrow beside
 the menu to adjust the selected style. Click it again to hide the settings
 and keep your changes. The menu reads **Custom** when the values no longer
 match a preset.
@@ -101,7 +101,28 @@ match a preset.
 
 Underlay and automatic connecting stitches stay under the solid part of
 the fill. Where a connector would show through the tips, ZigZag can trim
-the thread. Fade opens the spacing across the rows and turns off underlay.
+the thread.
+
+A fill can change across its rows with a gradient: to bare fabric, from
+one thread to another, or both. With the **Gradient** tool, click a fill.
+It starts as the object's thread fading to nothing.
+
+- Drag across the fill to aim the gradient, or drag either end of its
+  line. The rows run across it, so the stitch direction turns too.
+- Click the line to add a color. Drag a color to move it, or off the line
+  to remove it. Colors nearer together change faster.
+- Double-click a color to choose its thread. **None** makes it bare fabric.
+- The thread picker has the same colors on its **Gradient** tab, where you
+  can type an exact position.
+- **Opacity** is how many of the rows are sewn at the selected stop. Below
+  100%, what's under the fill shows through and it has no underlay.
+- With every stop at 100%, the threads share the rows of one fill between
+  them, so it stays solid and keeps its underlay.
+
+In SVG use `stops=own:0+e05020:40+f0d040:100:0`: each color, where it is
+and its opacity (100 if it's left out). `own` is the object's own color.
+Designs saved with `fade=` sew as they did. Changing the gradient turns it
+into stops.
 
 For interlocking colors with **Inside**, overlap two shapes by at least
 the feather depth. Feather the upper shape where the colors meet so the

@@ -43,6 +43,9 @@ pub struct Design {
     pub blocks: Vec<Block>,
     /// Imported VP3 thread records by output block.
     pub vp3_threads: HashMap<usize, crate::formats::read::Vp3Thread>,
+    /// The blocks that sew an appliqué's placement line, tack-down or cover
+    /// and nothing else, for the formats that tell the machine so (PES).
+    pub applique_steps: HashMap<usize, crate::params::AppliqueStep>,
     /// Stitches each input shape contributed (same order as the input).
     pub per_shape: Vec<usize>,
     /// Input shape indices in the order they're sewn.
@@ -2664,6 +2667,7 @@ fn fill_runs(
             pattern: None,
             pattern_only: None,
             fade: 0.0,
+            blend: None,
         };
         // (Under rows that follow a line: across the line, wherever it
         // has turned to.)
@@ -2693,27 +2697,80 @@ fn fill_runs(
         pattern: top_pattern,
         pattern_only: p.pattern_only().then(|| mm(f.fill_len)),
         fade,
+        blend: None,
     };
-    let (rows, toward) = match (&line, exit) {
-        (Some(line), _) => (crate::stitch::fill::guided(rings, rule, &top, line), 0),
-        (None, Some(exit)) => crate::stitch::fill::tatami_toward(rings, rule, &top, exit),
-        (None, None) => (tatami(rings, rule, &top), 0),
-    };
-    // (Those sewn toward the exit are sewn as they are.)
-    let turnable = rows.len() - toward;
-    groups.push(
+    let sew = |top: &FillParams, exit: Option<P>| -> Vec<Piece> {
+        let (rows, toward) = match (&line, exit) {
+            (Some(line), _) => (crate::stitch::fill::guided(rings, rule, top, line), 0),
+            (None, Some(exit)) => crate::stitch::fill::tatami_toward(rings, rule, top, exit),
+            (None, None) => (tatami(rings, rule, top), 0),
+        };
+        // (Those sewn toward the exit are sewn as they are.)
+        let turnable = rows.len() - toward;
         rows.into_iter()
             .enumerate()
-            .map(|(i, r)| {
-                if i < turnable {
-                    Piece::reversible(r)
-                } else {
-                    Piece::fixed(r)
-                }
-            })
-            .collect(),
-    );
-    ShapeRuns::new(groups, (!base.is_empty()).then_some((base, base_rule)))
+            .map(|(i, r)| if i < turnable { Piece::reversible(r) } else { Piece::fixed(r) })
+            .collect()
+    };
+    // (Every thread's rows show: none is a way for the next to travel.)
+    let (mut colors, mut tops) = (Vec::new(), Vec::new());
+    if let Some((threads, stops)) = p.blend_threads(shape.color) {
+        // Its own thread's rows, then each of the others', in the places
+        // left for them. Only the last can finish at the end point.
+        // (Rows that follow a line are laid where it's straight, which the
+        // whole shape's reach isn't known for.)
+        let reach = if line.is_some() { None } else { across_rows(shape, angle) };
+        for (which, &color) in threads.iter().enumerate() {
+            let blend = Some(crate::stitch::fill::Blend { stops: stops.clone(), which, reach });
+            let last = which + 1 == threads.len();
+            let rows = sew(&FillParams { blend, ..top.clone() }, exit.filter(|_| last));
+            if which > 0 {
+                colors.push((groups.len(), color));
+            }
+            tops.push(groups.len());
+            groups.push(rows);
+        }
+    } else {
+        groups.push(sew(&top, exit));
+    }
+    let mut sr = ShapeRuns::new(groups, (!base.is_empty()).then_some((base, base_rule)));
+    sr.colors = colors;
+    sr.tops = tops;
+    sr
+}
+
+/// A fill's whole outline's reach across rows at `angle` (radians), from
+/// its origin.
+fn across_rows(shape: &Shape, angle: f64) -> Option<(f64, f64)> {
+    let Geometry::Fill { rings, .. } = &shape.geometry else { return None };
+    let (sin, cos) = angle.sin_cos();
+    let at = |q: &P| (q.y - shape.origin.y) * cos - (q.x - shape.origin.x) * sin;
+    let (lo, hi) = rings
+        .iter()
+        .flatten()
+        .map(at)
+        .filter(|v| v.is_finite())
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), v| (lo.min(v), hi.max(v)));
+    (lo < hi).then_some((lo, hi))
+}
+
+/// The line a fill's gradient runs along, across its rows through the
+/// middle of it: from where its stops are at 0 to where they're at 100.
+pub fn gradient_line(shape: &Shape) -> Option<(P, P)> {
+    let angle = shape.params.fill_angle().to_radians();
+    let (lo, hi) = across_rows(shape, angle)?;
+    let (sin, cos) = angle.sin_cos();
+    let Geometry::Fill { rings, .. } = &shape.geometry else { return None };
+    let along = |q: &P| (q.x - shape.origin.x) * cos + (q.y - shape.origin.y) * sin;
+    let (l, r) = rings
+        .iter()
+        .flatten()
+        .map(along)
+        .filter(|v| v.is_finite())
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(l, r), v| (l.min(v), r.max(v)));
+    let mid = (l + r) / 2.0;
+    let to = |v: f64| shape.origin + P::new(mid * cos - v * sin, mid * sin + v * cos);
+    Some((to(lo), to(hi)))
 }
 
 /// The direction line laid across a fill, if it has one (see
@@ -2759,6 +2816,11 @@ pub fn set_fill_line(shape: &mut Shape, line: Option<&crate::bezier::SubPath>) {
         // (Rows have no direction: 30° and 210° are the same fill.)
         let deg = d.y.atan2(d.x).to_degrees().rem_euclid(180.0);
         let deg = if deg > 90.0 { deg - 180.0 } else { deg };
+        // (Turned past where the angle starts again, 90° to −90°, its
+        // gradient would be from the other side: kept the way it was.)
+        if (deg - shape.params.fill_angle()).abs() > 90.0 {
+            shape.params.reverse_gradient();
+        }
         shape.params.angle = Some((deg * 10.0).round() / 10.0);
     }
     let straight = line.anchors.len() == 2 && !line.anchors.iter().any(|a| a.has_handles());
@@ -3712,7 +3774,7 @@ fn shape_runs(
 /// Both overlap caches must notice a change to the area the fill hides.
 fn hash_fill_cover(p: &crate::params::Params, h: &mut impl std::hash::Hasher) {
     use std::hash::Hash;
-    (p.fill_fade() != 0.0).hash(h);
+    p.fill_opens().hash(h);
     let t = p.fill_texture();
     if t.feathers_inside() {
         t.feather_mm.to_bits().hash(h);
@@ -3726,7 +3788,7 @@ fn hash_fill_cover(p: &crate::params::Params, h: &mut impl std::hash::Hasher) {
 /// and for a fill that fades: what's under it shows through, so nothing
 /// is cut away for it or hidden by it).
 pub fn coverage(shape: &Shape) -> Option<(Vec<Polyline>, FillRule)> {
-    if shape.params.fill_fade() != 0.0 && shape.params.kind.unwrap_or(Kind::Fill) == Kind::Fill {
+    if shape.params.fill_opens() && shape.params.kind.unwrap_or(Kind::Fill) == Kind::Fill {
         return None;
     }
     match (shape.params.kind.unwrap_or(Kind::Fill), &shape.geometry) {
@@ -4983,7 +5045,7 @@ impl Design {
             let cuttable = fill && matches!(kind, Kind::Fill | Kind::Contour);
             let covers_others = match kind {
                 Kind::Satin => true,
-                Kind::Fill => fill && s.params.fill_fade() == 0.0,
+                Kind::Fill => fill && !s.params.fill_opens(),
                 Kind::Contour | Kind::Applique => fill,
                 _ => false,
             };
@@ -5031,25 +5093,21 @@ impl Design {
             }
             let s = &shapes[i];
             let pieces = shape_runs(s, &geometry[i], opt, &mut Vec::new(), None);
-            let runs: Vec<_> = pieces
-                .groups
-                .into_iter()
-                .flatten()
-                .filter(|p| !p.pts.is_empty())
-                .map(|p| Run {
-                    pts: p.pts,
-                    trim_before: false,
-                })
-                .collect();
-            if !runs.is_empty() {
-                fills.push((
-                    Block {
-                        color: s.color,
-                        runs,
-                    },
-                    vec![i],
-                ));
+            let mut sewn: Vec<Block> = Vec::new();
+            for (gi, group) in pieces.groups.into_iter().enumerate() {
+                // (A blended fill's groups are in threads of their own.)
+                let color = pieces.colors.iter().find(|c| c.0 == gi).map_or(s.color, |c| c.1);
+                let runs = group
+                    .into_iter()
+                    .filter(|p| !p.pts.is_empty())
+                    .map(|p| Run { pts: p.pts, trim_before: false });
+                match sewn.last_mut() {
+                    Some(b) if b.color == color => b.runs.extend(runs),
+                    _ => sewn.push(Block { color, runs: runs.collect() }),
+                }
             }
+            sewn.retain(|b| !b.runs.is_empty());
+            fills.extend(sewn.into_iter().map(|b| (b, vec![i])));
         }
         if fills.is_empty() {
             return None;
@@ -5393,6 +5451,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
     let mut used = std::collections::HashSet::new();
     let mut design = Design {
         vp3_threads: HashMap::new(),
+        applique_steps: HashMap::new(),
         name: name.to_string(),
         blocks: Vec::new(),
         per_shape: vec![0; shapes.len()],
@@ -7537,6 +7596,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
     let mut k = keep.iter();
     design.stitch_shapes.retain(|_| *k.next().unwrap());
     design.blocks.retain(|b| !b.runs.is_empty());
+    design.applique_steps = applique_steps(&design.block_shapes, shapes);
     // Recolouring or mixing different threads in a block makes the
     // original record ambiguous. Fall back to a plain thread then.
     if !opt.vp3_threads.is_empty() {
@@ -7550,6 +7610,38 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
         }
     }
     design
+}
+
+/// Which step of an appliqué each block is, where that's all it sews. One
+/// broken apart says its step; a whole one sews its three in as many
+/// blocks, in order. (A placement line sewn on from an object before it in
+/// the same thread shares that object's block, and isn't one.)
+fn applique_steps(
+    block_shapes: &[Vec<usize>],
+    shapes: &[Shape],
+) -> HashMap<usize, crate::params::AppliqueStep> {
+    use crate::params::AppliqueStep;
+    let mut seen: HashMap<usize, usize> = HashMap::new();
+    let mut out = HashMap::new();
+    for (bi, members) in block_shapes.iter().enumerate() {
+        let mut steps = members.iter().map(|&i| {
+            let p = &shapes[i].params;
+            if p.kind != Some(Kind::Applique) {
+                return None;
+            }
+            p.step.or_else(|| {
+                let n = seen.entry(i).or_default();
+                *n += 1;
+                AppliqueStep::ALL.get(*n - 1).copied()
+            })
+        }).collect::<Vec<_>>().into_iter();
+        if let Some(Some(step)) = steps.next()
+            && steps.all(|s| s == Some(step))
+        {
+            out.insert(bi, step);
+        }
+    }
+    out
 }
 
 /// A run's stitches as the straight lines they lie along: a fill's rows
@@ -9802,8 +9894,8 @@ fn fewest_changes(
         let p = &at(k).params;
         if p.kind == Some(Kind::Tartan) {
             None
-        } else if let Some(colors) = p.colors.as_ref().filter(|c| c.len() >= 2) {
-            colors.last().map(|&c| opt.thread_in(at(k), c))
+        } else if let Some(c) = p.last_thread(at(k).color) {
+            Some(opt.thread_in(at(k), c))
         } else {
             Some(thread(k))
         }
@@ -11213,6 +11305,85 @@ mod tests {
         assert_eq!(d.blocks[0].color, [200, 0, 0]);
         assert_eq!(d.blocks[1].color, [0, 0, 200]);
         assert_eq!(d.block_shapes, vec![vec![0], vec![0]]);
+    }
+
+    /// How far across a gradient `q` is, 0 to 1.
+    fn across(s: &Shape, q: P) -> f64 {
+        let (a, b) = super::gradient_line(s).unwrap();
+        (q - a).dot(b - a) / (b - a).dot(b - a)
+    }
+
+    #[test]
+    fn a_fill_fades_into_other_threads_as_solidly_as_a_plain_one() {
+        let square = fill(sq(0.0, 0.0, 400.0));
+        let mut s = shape(square, Kind::Fill, [0, 0, 200]);
+        let plain = plan("t", &[s.clone()], &PlanOptions::default());
+        let stop = |color, at| crate::params::FadeStop { color, at, opacity: 100.0 };
+        let bare = |color, at| crate::params::FadeStop { color, at, opacity: 0.0 };
+        s.params.stops =
+            Some(vec![stop(None, 0.0), stop(Some([200, 0, 0]), 30.0), stop(Some([250, 220, 0]), 100.0)]);
+        let d = plan("t", &[s.clone()], &PlanOptions::default());
+        let colors: Vec<_> = d.blocks.iter().map(|b| b.color).collect();
+        assert_eq!(colors, [[0, 0, 200], [200, 0, 0], [250, 220, 0]]);
+        let (a, b) = (plain.stitch_count() as f64, d.stitch_count() as f64);
+        assert!((b / a - 1.0).abs() < 0.05, "as many stitches: {a} {b}");
+        assert!(super::coverage(&s).is_some(), "what's under it is cut away");
+        assert_eq!(s.params.last_thread(s.color), Some([250, 220, 0]));
+        // A thread that comes back is one block still.
+        s.params.stops = Some(vec![stop(None, 0.0), stop(Some([200, 0, 0]), 50.0), stop(None, 100.0)]);
+        assert_eq!(plan("t", &[s.clone()], &PlanOptions::default()).blocks.len(), 2);
+        let read = |v: &str| Params::parse_part(&format!("sky stops={v}"), false).stops;
+        // Blended, then faded: fewer rows, which cover nothing.
+        s.params.stops = Some(vec![stop(None, 0.0), stop(Some([200, 0, 0]), 50.0), bare(None, 100.0)]);
+        let d = plan("t", &[s.clone()], &PlanOptions::default());
+        assert_eq!(d.blocks.iter().map(|b| b.color).collect::<Vec<_>>(), [[0, 0, 200], [200, 0, 0]]);
+        assert!((d.stitch_count() as f64) < a * 0.85, "{} of {a}", d.stitch_count());
+        assert!(super::coverage(&s).is_none() && !s.params.fill_underlay_on());
+        assert_eq!(read("own:0+ff0000:50+own:100:0"), Some(vec![
+            stop(None, 0.0), stop(Some([255, 0, 0]), 50.0), bare(None, 100.0),
+        ]));
+        // Turned a little past upright, the gradient turns as much: its
+        // angle is written as from the other side, and its stops with it.
+        let mut turned = s.clone();
+        turned.params.stops = Some(vec![stop(None, 0.0), stop(Some([200, 0, 0]), 100.0)]);
+        turned.params.angle = Some(88.0);
+        let start = |s: &Shape| {
+            let (a, b) = super::gradient_line(s).unwrap();
+            if s.params.stops.as_ref().unwrap()[0].color.is_none() { a } else { b }
+        };
+        let was = start(&turned);
+        let a = 92f64.to_radians();
+        let line = [P::new(0.0, 0.0), P::new(a.cos(), a.sin()) * 100.0]
+            .map(|p| crate::bezier::Anchor { p, h_in: p, h_out: p });
+        super::set_fill_line(&mut turned, Some(&crate::bezier::SubPath { anchors: line.to_vec(), closed: false }));
+        assert_eq!(turned.params.angle, Some(-88.0));
+        assert!(start(&turned).dist(was) < 40.0, "{was:?} {:?}", start(&turned));
+        // Something over one end leaves the colors where they were: the
+        // rows still seen are in the threads they had.
+        s.params.stops = Some(vec![stop(None, 0.0), stop(Some([200, 0, 0]), 100.0)]);
+        let (from, to) = super::gradient_line(&s).unwrap();
+        assert!((from.dist(to) - 400.0).abs() < 1e-6, "{from:?} {to:?}");
+        let share = |shapes: &[Shape]| {
+            let d = plan("t", shapes, &PlanOptions::default());
+            let seen = |c: [u8; 3]| {
+                let runs = d.blocks.iter().filter(|b| b.color == c).flat_map(|b| &b.runs);
+                runs.flat_map(|r| &r.pts).filter(|q| across(&s, **q) < 0.45).count() as f64
+            };
+            seen([0, 0, 200]) / (seen([0, 0, 200]) + seen([200, 0, 0]))
+        };
+        let mut lid = shape(fill(sq(0.0, 0.0, 400.0)), Kind::Fill, [0, 90, 0]);
+        let Geometry::Fill { rings, .. } = &mut lid.geometry else { unreachable!() };
+        rings[0].iter_mut().for_each(|q| *q = to + (*q - P::new(200.0, 200.0)));
+        assert!((share(&[s.clone()]) - share(&[s.clone(), lid])).abs() < 0.04);
+        // Without the stops it fades to bare cloth, which covers nothing.
+        s.params.stops = None;
+        s.params.fade = Some(100.0);
+        assert!(super::coverage(&s).is_none());
+        // Written and read back in order; one that isn't a blend is none.
+        assert_eq!(read("ff0000:80+own:20"), Some(vec![stop(None, 20.0), stop(Some([255, 0, 0]), 80.0)]));
+        for bad in ["own:0", "ff0000:0+00ff00:100", "own:0+zz:5", "own:0+ff0000:nan", "own:0+ff0000:5:5:5"] {
+            assert_eq!(read(bad), None, "{bad}");
+        }
     }
 
     #[test]
