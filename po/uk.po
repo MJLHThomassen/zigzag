@@ -473,7 +473,7 @@ msgstr "Заповнення"
 msgid "Satin"
 msgstr "Сатин"
 
-#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/dock.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
 msgid "Run"
 msgstr "Строчка"
 
@@ -1393,7 +1393,7 @@ msgstr "Хрестик"
 msgid "Manual"
 msgstr "Вручну"
 
-#: src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Вимкнено"
 
@@ -6806,8 +6806,44 @@ msgid "Sews the tack-down alone, then the machine stops (Break Apart Appliqué).
 msgstr "Вишивається лише закріплення, після чого машина зупиняється (Розділити аплікацію)."
 
 #: src/studio/dock.rs
-msgid "Sews the satin cover alone (Break Apart Appliqué)."
-msgstr "Вишивається лише верхній шар сатину (Розділити аплікацію)."
+msgid "Sews the cover alone (Break Apart Appliqué)."
+msgstr "Вишивається лише верхній шар (Розділити аплікацію)."
+
+#: src/studio/dock.rs
+msgid "Cover stitch"
+msgstr "Стібок покриття"
+
+#: src/studio/dock.rs
+msgid "E stitch"
+msgstr "E-стібок"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "V-стібок"
+
+#: src/studio/dock.rs
+msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."
+msgstr "Стібок по необробленому краю тканини. Атлас: щільна колонка. E-стібок і V-стібок: лінія вздовж краю із зубцями всередину шматка, які самі його тримають, тож закріплення немає."
+
+#: src/studio/dock.rs
+msgid "Tack-down"
+msgstr "Закріплення"
+
+#: src/studio/dock.rs
+msgid "What holds the piece down before you trim it, with a stop after it. Run is sewn a little inside the edge so it always catches the piece. Off: cut the piece to shape before you lay it down."
+msgstr "Те, що тримає шматок, перш ніж ви його обріжете, із зупинкою після. Строчка вишивається трохи всередині краю, щоб завжди захопити шматок. Вимкнено: виріжте шматок за формою, перш ніж покласти."
+
+#: src/studio/dock.rs
+msgid "Reach"
+msgstr "Виліт"
+
+#: src/studio/dock.rs
+msgid "How far the prongs reach into the piece"
+msgstr "Наскільки зубці заходять у шматок"
+
+#: src/studio/dock.rs
+msgid "How far apart the prongs are along the edge"
+msgstr "Відстань між зубцями вздовж краю"
 
 #: src/studio/dock.rs
 msgid "Cover"

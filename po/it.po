@@ -467,7 +467,7 @@ msgstr "Riempimento"
 msgid "Satin"
 msgstr "Piatto"
 
-#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/dock.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
 msgid "Run"
 msgstr "Filza"
 
@@ -1387,7 +1387,7 @@ msgstr "Punto croce"
 msgid "Manual"
 msgstr "Manuale"
 
-#: src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "No"
 
@@ -6481,8 +6481,44 @@ msgid "Sews the tack-down alone, then the machine stops (Break Apart Appliqué).
 msgstr "Ricama solo l'imbastitura, poi la macchina si ferma (Separa toppa)."
 
 #: src/studio/dock.rs
-msgid "Sews the satin cover alone (Break Apart Appliqué)."
-msgstr "Ricama solo la copertura satin (Separa toppa)."
+msgid "Sews the cover alone (Break Apart Appliqué)."
+msgstr "Ricama solo la copertura (Separa toppa)."
+
+#: src/studio/dock.rs
+msgid "Cover stitch"
+msgstr "Punto di copertura"
+
+#: src/studio/dock.rs
+msgid "E stitch"
+msgstr "Punto E"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "Punto V"
+
+#: src/studio/dock.rs
+msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."
+msgstr "Il punto sul bordo grezzo del tessuto. Raso: una colonna fitta. Punto E e punto V: una linea lungo il bordo con denti verso il pezzo, che lo fissano da soli, quindi senza fissaggio."
+
+#: src/studio/dock.rs
+msgid "Tack-down"
+msgstr "Fissaggio"
+
+#: src/studio/dock.rs
+msgid "What holds the piece down before you trim it, with a stop after it. Run is sewn a little inside the edge so it always catches the piece. Off: cut the piece to shape before you lay it down."
+msgstr "Ciò che tiene fermo il pezzo prima di rifilarlo, con una fermata dopo. La filza è ricamata poco all’interno del bordo, così prende sempre il pezzo. No: ritaglia il pezzo nella sua forma prima di posarlo."
+
+#: src/studio/dock.rs
+msgid "Reach"
+msgstr "Portata"
+
+#: src/studio/dock.rs
+msgid "How far the prongs reach into the piece"
+msgstr "Quanto entrano i denti nel pezzo"
+
+#: src/studio/dock.rs
+msgid "How far apart the prongs are along the edge"
+msgstr "Distanza tra i denti lungo il bordo"
 
 #: src/studio/dock.rs
 msgid "Cover"

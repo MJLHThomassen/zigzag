@@ -465,7 +465,7 @@ msgstr "Füllstich"
 msgid "Satin"
 msgstr "Satinstich"
 
-#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/dock.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
 msgid "Run"
 msgstr "Geradstich"
 
@@ -1385,7 +1385,7 @@ msgstr "Kreuzstich"
 msgid "Manual"
 msgstr "Manuell"
 
-#: src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Aus"
 
@@ -6479,8 +6479,44 @@ msgid "Sews the tack-down alone, then the machine stops (Break Apart Appliqué).
 msgstr "Stickt nur das Heften, dann hält die Maschine an (Applikation zerlegen)."
 
 #: src/studio/dock.rs
-msgid "Sews the satin cover alone (Break Apart Appliqué)."
-msgstr "Stickt nur die Satin-Abdeckung (Applikation zerlegen)."
+msgid "Sews the cover alone (Break Apart Appliqué)."
+msgstr "Stickt nur die Abdeckung (Applikation zerlegen)."
+
+#: src/studio/dock.rs
+msgid "Cover stitch"
+msgstr "Abdeckstich"
+
+#: src/studio/dock.rs
+msgid "E stitch"
+msgstr "E-Stich"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "V-Stich"
+
+#: src/studio/dock.rs
+msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."
+msgstr "Der Stich über der offenen Stoffkante. Satin: eine dichte Raupe. E-Stich und V-Stich: eine Linie entlang der Kante mit Zacken ins Stück, die es selbst festhalten, also ohne Heftstich."
+
+#: src/studio/dock.rs
+msgid "Tack-down"
+msgstr "Heftstich"
+
+#: src/studio/dock.rs
+msgid "What holds the piece down before you trim it, with a stop after it. Run is sewn a little inside the edge so it always catches the piece. Off: cut the piece to shape before you lay it down."
+msgstr "Was das Stück festhält, bevor du es zurückschneidest, mit einem Halt danach. Geradstich wird etwas innerhalb der Kante gestickt, damit er das Stück immer erfasst. Aus: schneide das Stück vor dem Auflegen in Form."
+
+#: src/studio/dock.rs
+msgid "Reach"
+msgstr "Reichweite"
+
+#: src/studio/dock.rs
+msgid "How far the prongs reach into the piece"
+msgstr "Wie weit die Zacken ins Stück reichen"
+
+#: src/studio/dock.rs
+msgid "How far apart the prongs are along the edge"
+msgstr "Wie weit die Zacken entlang der Kante auseinanderliegen"
 
 #: src/studio/dock.rs
 msgid "Cover"

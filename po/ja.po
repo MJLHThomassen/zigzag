@@ -467,7 +467,7 @@ msgstr "タタミ"
 msgid "Satin"
 msgstr "サテン"
 
-#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/dock.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
 msgid "Run"
 msgstr "ランニング"
 
@@ -1387,7 +1387,7 @@ msgstr "クロスステッチ"
 msgid "Manual"
 msgstr "手動"
 
-#: src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "オフ"
 
@@ -6401,8 +6401,44 @@ msgid "Sews the tack-down alone, then the machine stops (Break Apart Appliqué).
 msgstr "仮止めだけを縫い、その後ミシンが止まります（アップリケを分解）。"
 
 #: src/studio/dock.rs
-msgid "Sews the satin cover alone (Break Apart Appliqué)."
-msgstr "サテンのカバーだけを縫います（アップリケを分解）。"
+msgid "Sews the cover alone (Break Apart Appliqué)."
+msgstr "カバーだけを縫います（アップリケを分解）。"
+
+#: src/studio/dock.rs
+msgid "Cover stitch"
+msgstr "カバーステッチ"
+
+#: src/studio/dock.rs
+msgid "E stitch"
+msgstr "Eステッチ"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "Vステッチ"
+
+#: src/studio/dock.rs
+msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."
+msgstr "布の切り端を覆うステッチ。サテン：密な柱。EステッチとVステッチ：縁に沿った線と、布片の内側へ伸びる爪。爪が布片を押さえるので、押さえ縫いはありません。"
+
+#: src/studio/dock.rs
+msgid "Tack-down"
+msgstr "押さえ縫い"
+
+#: src/studio/dock.rs
+msgid "What holds the piece down before you trim it, with a stop after it. Run is sewn a little inside the edge so it always catches the piece. Off: cut the piece to shape before you lay it down."
+msgstr "切りそろえる前に布片を押さえる縫い。そのあとで停止します。ランニングは縁の少し内側を縫うので、必ず布片にかかります。オフ：置く前に布片を形どおりに切っておきます。"
+
+#: src/studio/dock.rs
+msgid "Reach"
+msgstr "届く長さ"
+
+#: src/studio/dock.rs
+msgid "How far the prongs reach into the piece"
+msgstr "爪が布片の内側へ届く長さ"
+
+#: src/studio/dock.rs
+msgid "How far apart the prongs are along the edge"
+msgstr "縁に沿った爪の間隔"
 
 #: src/studio/dock.rs
 msgid "Cover"

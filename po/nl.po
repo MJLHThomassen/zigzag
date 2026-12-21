@@ -467,7 +467,7 @@ msgstr "Vulsteek"
 msgid "Satin"
 msgstr "Satijnsteek"
 
-#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/dock.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
 msgid "Run"
 msgstr "Rechte steek"
 
@@ -1387,7 +1387,7 @@ msgstr "Kruissteek"
 msgid "Manual"
 msgstr "Handmatig"
 
-#: src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Uit"
 
@@ -6481,8 +6481,44 @@ msgid "Sews the tack-down alone, then the machine stops (Break Apart Appliqué).
 msgstr "Borduurt alleen de rijgsteek, daarna stopt de machine (Applicatie opsplitsen)."
 
 #: src/studio/dock.rs
-msgid "Sews the satin cover alone (Break Apart Appliqué)."
-msgstr "Borduurt alleen de satijnen dekrand (Applicatie opsplitsen)."
+msgid "Sews the cover alone (Break Apart Appliqué)."
+msgstr "Borduurt alleen de dekrand (Applicatie opsplitsen)."
+
+#: src/studio/dock.rs
+msgid "Cover stitch"
+msgstr "Dekrandsteek"
+
+#: src/studio/dock.rs
+msgid "E stitch"
+msgstr "E-steek"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "V-steek"
+
+#: src/studio/dock.rs
+msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."
+msgstr "De steek over de rafelrand van de stof. Satijn: een dichte kolom. E-steek en V-steek: een lijn langs de rand met tanden in het stuk, die het zelf vastzetten, dus zonder vastzetsteek."
+
+#: src/studio/dock.rs
+msgid "Tack-down"
+msgstr "Vastzetsteek"
+
+#: src/studio/dock.rs
+msgid "What holds the piece down before you trim it, with a stop after it. Run is sewn a little inside the edge so it always catches the piece. Off: cut the piece to shape before you lay it down."
+msgstr "Wat het stuk vastzet voordat je het bijknipt, met een stop erna. Rechte steek komt iets binnen de rand, zodat hij het stuk altijd raakt. Uit: knip het stuk op maat voordat je het neerlegt."
+
+#: src/studio/dock.rs
+msgid "Reach"
+msgstr "Reikwijdte"
+
+#: src/studio/dock.rs
+msgid "How far the prongs reach into the piece"
+msgstr "Hoe ver de tanden het stuk in reiken"
+
+#: src/studio/dock.rs
+msgid "How far apart the prongs are along the edge"
+msgstr "Hoe ver de tanden langs de rand uit elkaar staan"
 
 #: src/studio/dock.rs
 msgid "Cover"

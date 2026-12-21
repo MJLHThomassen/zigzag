@@ -10,7 +10,7 @@
 | **Contour** | Rows that follow the outline inward, or one spiral out from the center (Ink/Stitch's circular fill). **Coverage** is Solid, or Open for light running-stitch rows spaced apart (`ripple` in ids and agent tools) | Filled shapes |
 | **Blanket** | E-stitch: a line with prongs into the shape | Edges, appliqué |
 | **Couching** | Yarn held down by small triangles, each pointing the way the line is sewn, for Brother's couching foot "Y" (Stellaire, Luminaire); the thread is cut and the machine stops before each line, so the yarn can be cut and laid at the next. A filled shape can also be filled with yarn (`border=0`): in a spiral, from the edge in or the center out, or in zigzag rows, from any corner and ending opposite it or back at the start | Strokes, outlines and filled shapes |
-| **Appliqué** | Placement line → stop → tack-down → stop → satin cover | Filled shapes |
+| **Appliqué** | Placement line → stop → tack-down → stop → cover. The cover is satin, E stitch or V stitch; the tack-down zigzag, E stitch, V stitch, a running line 1 mm inside the edge, or off (E and V covers hold the piece themselves, so they have none) | Filled shapes |
 | **Manual** | Every path point is a needle point | Imported machine files, pen tool |
 | **Meander** | One wandering line through the shape, quilting style: light and soft | Filled shapes |
 | **Cross-stitch** | A grid of X's, sewn as rows of half-crosses out and back | Filled shapes |
