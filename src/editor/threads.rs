@@ -428,6 +428,17 @@ pub fn label(name: &str, number: Option<&str>) -> String {
     }
 }
 
+/// Object `i`'s stitches in thread `c`, in the blocks that are its alone.
+fn sewn_in(d: &crate::design::Design, i: usize, c: [u8; 3]) -> usize {
+    d.blocks
+        .iter()
+        .zip(&d.block_shapes)
+        .filter(|(b, of)| b.color == c && of[..] == [i])
+        .flat_map(|(b, _)| &b.runs)
+        .map(|r| r.pts.len())
+        .sum()
+}
+
 /// The design's threads, once each, in the order objects are listed: each
 /// with the objects sewn in it and how many stitches they come to (the
 /// Threads panel). What's off or hidden isn't sewn, so isn't a thread to
@@ -439,12 +450,19 @@ pub fn in_design(ed: &super::Editor) -> Vec<([u8; 3], Vec<usize>, usize)> {
             continue;
         }
         let n = ed.design.per_shape.get(i).copied().unwrap_or(0);
-        match out.iter_mut().find(|(c, _, _)| *c == s.color) {
-            Some(e) => {
-                e.1.push(i);
-                e.2 += n;
+        let threads = s.threads();
+        // (Of one sewn in several, what's in blocks of its own for each;
+        // the rest is the first's.)
+        let others: Vec<usize> = threads[1..].iter().map(|&c| sewn_in(&ed.design, i, c)).collect();
+        let first = n.saturating_sub(others.iter().sum());
+        for (c, n) in threads.into_iter().zip(std::iter::once(first).chain(others)) {
+            match out.iter_mut().find(|e| e.0 == c) {
+                Some(e) => {
+                    e.1.push(i);
+                    e.2 += n;
+                }
+                None => out.push((c, vec![i], n)),
             }
-            None => out.push((s.color, vec![i], n)),
         }
     }
     out

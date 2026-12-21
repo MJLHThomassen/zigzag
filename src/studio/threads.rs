@@ -35,6 +35,7 @@ impl Studio {
     pub fn open_picker(&mut self, at: egui::Pos2, owner: Option<usize>) {
         self.picker = Some(at);
         self.picker_for = owner;
+        self.picker_swap = None;
     }
 
     /// Just opened: off the gradient's line, if it's over it.
@@ -48,6 +49,7 @@ impl Studio {
     pub fn close_picker(&mut self) {
         self.picker = None;
         self.picker_for = None;
+        self.picker_swap = None;
     }
 
     /// The objects the thread picker colors: the outline it was opened
@@ -170,6 +172,9 @@ impl Studio {
     pub fn thread_picker(&mut self, ui: &mut egui::Ui) {
         use crate::theme::space;
         ui.set_width(PICKER_W);
+        if let Some(c) = self.picker_swap {
+            return self.swap_picker(ui, c);
+        }
         let sel = self.picker_targets();
         let owner = self.outline_owner();
         let for_outline = owner.is_some();
@@ -387,6 +392,57 @@ impl Studio {
         }
     }
 
+    /// The picker for thread `c` alone in the selected objects, which are
+    /// sewn in others too (a gradient, say): those stay.
+    fn swap_picker(&mut self, ui: &mut egui::Ui, c: [u8; 3]) {
+        use crate::theme::space;
+        ui.spacing_mut().item_spacing.y = space::S;
+        let sel = self.subjects();
+        if !sel.iter().any(|&i| self.ed.doc.shapes[i].threads().contains(&c)) {
+            self.close_picker();
+            return;
+        }
+        ui.horizontal(|ui| {
+            swatch(ui, c, 36.0, false);
+            let w = ui.available_width() - 20.0 - space::S;
+            ui.allocate_ui(Vec2::new(w, 36.0), |ui| {
+                ui.set_width(w);
+                ui.vertical(|ui| {
+                    ui.add(egui::Label::new(self.thread_title(c)).truncate());
+                    caption(ui, format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2]));
+                });
+            });
+            if crate::theme::icon_control(ui, crate::icons::Icon::Close, tr("Close"), false, 20.0)
+                .on_hover_text(tr("Close (Esc)"))
+                .clicked()
+            {
+                self.close_picker();
+            }
+        });
+        crate::theme::section_break(ui);
+        let mut to = None;
+        if let Some(PalettePick::Thread(t)) =
+            self.palette_section(ui, Some(c), "picker", Some(tr("Find color")), false)
+        {
+            to = Some(t);
+        }
+        if to.is_none() && Brand::shown().len() > 1 {
+            crate::theme::section_break(ui);
+            to = self.thread_matches(ui, c);
+        }
+        // (No custom color here: dragged through another of the object's
+        // threads, the two would be one from then on.)
+        if let Some(t) = to.filter(|t| *t != c) {
+            for i in sel {
+                let s = &mut self.ed.doc.shapes[i];
+                if !s.params.locked() {
+                    s.swap_threads(&[(c, t)]);
+                }
+            }
+            self.picker_swap = Some(t);
+        }
+    }
+
     /// Distinct thread colors in sewing order: (color, objects using it, stitches).
     pub fn design_threads(&self) -> Vec<([u8; 3], Vec<usize>, usize)> {
         zigzag::editor::threads::in_design(&self.ed)
@@ -449,19 +505,12 @@ impl Studio {
         let mut cache: std::collections::HashMap<[u8; 3], [u8; 3]> = Default::default();
         let mut changed = 0;
         for s in &mut self.ed.doc.shapes {
-            let c = *cache.entry(s.color).or_insert_with(|| {
-                *palette
-                    .iter()
-                    .min_by(|a, b| {
-                        zigzag::formats::perceptual_distance(s.color, **a)
-                            .total_cmp(&zigzag::formats::perceptual_distance(s.color, **b))
-                    })
-                    .unwrap()
-            });
-            if c != s.color {
-                s.color = c;
-                changed += 1;
-            }
+            changed += usize::from(s.map_threads(|c| {
+                *cache.entry(c).or_insert_with(|| {
+                    let far = |t: [u8; 3]| zigzag::formats::perceptual_distance(c, t);
+                    *palette.iter().min_by(|a, b| far(**a).total_cmp(&far(**b))).unwrap()
+                })
+            }));
         }
         changed
     }
@@ -609,10 +658,8 @@ impl Studio {
                 select = Some(objects.clone());
                 // Just left of the dock, level with the row.
                 let w = PICKER_W + 2.0 * space::M;
-                open_picker = Some(egui::pos2(
-                    area.left() - space::M - space::S - w,
-                    rect.top() - space::M,
-                ));
+                let at = egui::pos2(area.left() - space::M - space::S - w, rect.top() - space::M);
+                open_picker = Some((at, *c));
             } else if resp
                 .on_hover_text(tip(&trn!(
                     "Select the {n} object sewn in this thread",
@@ -624,9 +671,12 @@ impl Studio {
                 select = Some(objects.clone());
             }
         }
-        if let Some(at) = open_picker {
+        if let Some((at, c)) = open_picker {
             // The picker edits the selection: every object in this thread.
             self.open_picker(at, None);
+            // (Only that thread, where it's one of several an object has.)
+            let several = |i: &usize| self.ed.doc.shapes[*i].threads() != [c];
+            self.picker_swap = select.iter().flatten().any(several).then_some(c);
         }
         if let Some(v) = select {
             self.set_selection(&v);

@@ -109,6 +109,8 @@ pub struct Studio {
     /// When editing an outline, its owning shape's uid. An outline
     /// needn't exist yet. None targets the selection's normal thread.
     pub(crate) picker_for: Option<usize>,
+    /// The one thread it changes, of several the selected objects have.
+    pub(crate) picker_swap: Option<[u8; 3]>,
     /// A gradient being aimed on the canvas.
     pub(crate) gradient_aim: Option<crate::color_stops::Aim>,
     /// Delete was pressed for the gradient's selected color.
@@ -899,6 +901,7 @@ impl Studio {
             keys_dialog: None,
             picker: None,
             picker_for: None,
+            picker_swap: None,
             gradient_aim: None,
             gradient_delete: false,
             agent: Default::default(),

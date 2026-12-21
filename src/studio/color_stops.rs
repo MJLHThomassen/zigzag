@@ -1145,4 +1145,69 @@ mod tests {
         h.run_steps(4);
         assert_eq!(h.state().ws.tool, Tool::Select);
     }
+
+    /// Two fills in blue, the first blending to yellow by way of red.
+    fn sunset() -> Harness<'static, Studio> {
+        with(&TWO.replace(r##"id="a""##, r##"id="fill stops=own:0+ed171f:50+ffff00:100""##))
+    }
+
+    #[test]
+    fn a_gradients_threads_are_listed_converted_and_matched() {
+        use crate::threads::{Brand, exact};
+        let mut h = sunset();
+        let (blue, red, yellow) = ([0x10, 0x40, 0xd0], [0xed, 0x17, 0x1f], [0xff, 0xff, 0]);
+        // Once each, with the objects and stitches in each: all there are.
+        let threads = h.state().design_threads();
+        assert_eq!(threads.iter().map(|t| (t.0, t.1.clone())).collect::<Vec<_>>(),
+            [(blue, vec![0, 1]), (red, vec![0]), (yellow, vec![0])]);
+        assert!(threads.iter().all(|t| t.2 > 0), "{threads:?}");
+        let all: usize = h.state().ed.design.per_shape.iter().sum();
+        assert_eq!(threads.iter().map(|t| t.2).sum::<usize>(), all);
+        // Converted, every one of them is the new maker's, in one step.
+        let to = Brand::from_id("marathon-polyester").unwrap();
+        h.state_mut().open_convert();
+        h.state_mut().layout.convert_dialog.as_mut().unwrap().to = to;
+        h.run_steps(4);
+        h.get_by_label("Convert 3 Threads").click();
+        h.run_steps(6);
+        let sewn = h.state().ed.doc.shapes[0].threads();
+        assert!(sewn.len() == 3 && sewn.iter().all(|c| exact(to, *c).is_some()), "{sewn:?}");
+        assert_eq!(h.state().ed.undo.len(), 1);
+        // Two swapped for one another change places.
+        let (a, b) = (sewn[1], sewn[2]);
+        h.state_mut().recolor_objects(&[(a, b), (b, a)], None);
+        assert_eq!(h.state().ed.doc.shapes[0].threads(), [sewn[0], b, a]);
+        // Only the object chosen.
+        let other = h.state().ed.doc.shapes[1].uid;
+        h.state_mut().recolor_objects(&[(sewn[0], red)], Some(&[other]));
+        assert_eq!((h.state().ed.doc.shapes[0].color, h.state().ed.doc.shapes[1].color), (sewn[0], red));
+        // Match All to Palette.
+        h.state_mut().match_to_palette(&[blue, yellow]);
+        assert!(h.state().ed.doc.shapes[0].threads().iter().all(|c| [blue, yellow].contains(c)));
+    }
+
+    #[test]
+    fn the_threads_panel_changes_a_gradients_one_thread() {
+        let mut h = sunset();
+        h.state_mut().open_recolor();
+        let listed = h.state().layout.recolor_dialog.as_ref().unwrap().threads.len();
+        assert_eq!(listed, 3, "in Recolor Artwork too");
+        h.state_mut().layout.recolor_dialog = None;
+        let red = [0xed, 0x17, 0x1f];
+        // As the red row's swatch opens it.
+        h.state_mut().set_selection(&[0]);
+        h.state_mut().open_picker(Pos2::new(100.0, 60.0), None);
+        h.state_mut().picker_swap = Some(red);
+        h.run_steps(6);
+        let (green, name, number) = crate::threads::chart(crate::threads::Brand::Brother)
+            .iter()
+            .copied()
+            .find(|t| t.1.contains("Green"))
+            .unwrap();
+        let c = tab_of(&h, &crate::threads::label(name, number));
+        press(&mut h, &[c]);
+        let s = &h.state().ed.doc.shapes[0];
+        assert_eq!((s.color, s.threads()[1]), ([0x10, 0x40, 0xd0], green), "the others stay");
+        assert_eq!(h.state().picker_swap, Some(green), "and it's that one from now on");
+    }
 }

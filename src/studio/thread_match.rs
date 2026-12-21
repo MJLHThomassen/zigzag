@@ -689,9 +689,7 @@ impl Studio {
         }
         let _ = self.structural(|doc| {
             for s in &mut doc.shapes {
-                if let Some((_, to)) = swaps.iter().find(|(from, _)| *from == s.color) {
-                    s.color = *to;
-                }
+                s.swap_threads(&swaps);
             }
             Ok(())
         });

@@ -85,6 +85,33 @@ pub struct Shape {
 }
 
 impl Shape {
+    /// Every thread it's sewn in, once each (see [`crate::params::Params::threads`]).
+    pub fn threads(&self) -> Vec<[u8; 3]> {
+        self.params.threads(self.color)
+    }
+
+    /// Change every thread it has, each to what `to` gives for it. Whether
+    /// any did.
+    pub fn map_threads(&mut self, mut to: impl FnMut([u8; 3]) -> [u8; 3]) -> bool {
+        let mut changed = false;
+        let mut to = |c| {
+            let now = to(c);
+            changed |= now != c;
+            now
+        };
+        self.color = to(self.color);
+        self.params.map_threads(&mut to);
+        changed
+    }
+
+    /// [`Shape::map_threads`] by (thread, new thread) pairs, all at once:
+    /// two can change places.
+    pub fn swap_threads(&mut self, swaps: &[([u8; 3], [u8; 3])]) -> bool {
+        self.map_threads(|c| swaps.iter().find(|s| s.0 == c).map_or(c, |s| s.1))
+    }
+}
+
+impl Shape {
     /// Whether satin guides belong on it: a satin's area, or one whose
     /// stitches are switched off for now. Any other stitch type has no use
     /// for them, however it was chosen, and [`crate::document::Document::sync`]

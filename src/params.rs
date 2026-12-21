@@ -1331,6 +1331,30 @@ impl Params {
             .collect();
         Some((threads, stops))
     }
+    /// Every thread an object is sewn in, once each, when its own is
+    /// `own`: a gradient's, a multicolor satin's and a tartan's too.
+    pub fn threads(&self, own: [u8; 3]) -> Vec<[u8; 3]> {
+        let several: Vec<[u8; 3]> = match self.kind {
+            Some(Kind::Satin) => self.colors.clone().filter(|c| c.len() >= 2).unwrap_or_default(),
+            // (With no sett of its own, its stripes are made from `own`.)
+            Some(Kind::Tartan) => self.sett.iter().flatten().map(|s| s.0).collect(),
+            _ => self.blend_threads(own).map(|b| b.0).unwrap_or_default(),
+        };
+        let mut out: Vec<[u8; 3]> = Vec::new();
+        for c in several {
+            if !out.contains(&c) {
+                out.push(c);
+            }
+        }
+        if out.is_empty() { vec![own] } else { out }
+    }
+    /// Change the threads it's sewn in besides its own, each to what `to`
+    /// gives for it. (Those kept for another stitch type go with them.)
+    pub fn map_threads(&mut self, mut to: impl FnMut([u8; 3]) -> [u8; 3]) {
+        self.stops.iter_mut().flatten().filter_map(|s| s.color.as_mut()).for_each(|c| *c = to(*c));
+        self.colors.iter_mut().flatten().for_each(|c| *c = to(*c));
+        self.sett.iter_mut().flatten().for_each(|s| s.0 = to(s.0));
+    }
     /// The thread it leaves in the needle, where it's sewn in several: a
     /// multicolor satin's last, or a blended fill's.
     pub fn last_thread(&self, own: [u8; 3]) -> Option<[u8; 3]> {
@@ -2392,6 +2416,23 @@ mod tests {
         p.set_fill_texture(Texture::STANDARD);
         let child = Params::parse(&p.tokens().join("_"));
         assert_eq!(parent.merged(&child).fill_texture(), Texture::STANDARD);
+    }
+
+    #[test]
+    fn an_objects_threads_are_all_of_those_its_sewn_in() {
+        let (own, red, blue) = ([1, 2, 3], [255, 0, 0], [0, 0, 255]);
+        let of = |set: &str| Params::parse_part(&format!("x {set}"), false);
+        assert_eq!(of("fill").threads(own), [own]);
+        // A gradient's, once each; a bare stop's thread isn't sewn.
+        assert_eq!(of("fill stops=own:0+ff0000:40+ff0000:60+0000ff:100:0").threads(own), [own, red]);
+        // (Kept from when it was a fill, they aren't a satin's.)
+        assert_eq!(of("satin stops=own:0+ff0000:100").threads(own), [own]);
+        assert_eq!(of("satin colors=ff0000+0000ff").threads(own), [red, blue]);
+        assert_eq!(of("tartan sett=ff0000:4+0000ff:2+ff0000:1").threads(own), [red, blue]);
+        // Changed all at once, so two can change places.
+        let mut p = of("fill stops=own:0+ff0000:40+0000ff:100");
+        p.map_threads(|c| if c == red { blue } else { red });
+        assert_eq!(p.threads(own), [own, blue, red]);
     }
 
     #[test]

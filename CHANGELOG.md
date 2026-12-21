@@ -14,6 +14,9 @@
 - **Fade** has moved from the **Stitch** panel to **Gradient** in the
   thread picker, where it's a color with less **Opacity**. Fades in designs
   you already have sew the same.
+- Recolor Artwork, Convert Threads, Match All to Palette and the
+  **Threads** panel include every thread of a gradient, a multicolor
+  satin and a tartan, not only the object's main one.
 - Cross-stitch sews only its X's. It no longer adds a vertical line
   between them, and takes about 40% fewer stitches.
 - PES and PEC files mark an appliqué's placement line and tack-down the
