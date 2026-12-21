@@ -4469,8 +4469,35 @@ mod tests {
             h.run_steps(6);
         }
         h.get_by_label("Hide setup help");
-        h.get_by_label("Continue to sign in").click();
-        h.run_steps(6);
+        if connect::DIRECT {
+            // A stick pairs with this computer with no account: setup
+            // goes from Wi-Fi straight to its code.
+            assert!(h.query_by_label("Continue to sign in").is_none());
+            h.get_by_label("Continue to pairing").click();
+            h.run_steps(6);
+            h.get_by_label("Enter the pairing code");
+            assert!(h.query_by_label("Sign in or create an account").is_none());
+            let enabled = |h: &Harness<'_, Studio>, name: &str| {
+                // (The button: the steps along the top name it too.)
+                h.query_by_role_and_label(egui::accesskit::Role::Button, name).map(|n| !n.accesskit_node().is_disabled())
+            };
+            assert_eq!(enabled(&h, "Pair device"), Some(false));
+            h.state_mut().wlan.connect.code = "1234 5678".into();
+            h.run_steps(3);
+            assert_eq!(enabled(&h, "Pair device"), Some(true), "its eight digits need no account");
+            assert!(h.query_by_label("Continue to sign in").is_none());
+            // Only the code that adds it to an account asks for one,
+            // and what was typed is still there after.
+            h.state_mut().wlan.connect.code = "ABC 234".into();
+            h.run_steps(3);
+            assert_eq!(enabled(&h, "Pair device"), None);
+            h.get_by_label("Continue to sign in").click();
+            h.run_steps(6);
+            assert_eq!(h.state().wlan.connect.code, "ABC 234");
+        } else {
+            h.get_by_label("Continue to sign in").click();
+            h.run_steps(6);
+        }
         h.get_by_label("Sign in or create an account");
         h.get_by_label("Cancel").click();
         h.run_steps(6);

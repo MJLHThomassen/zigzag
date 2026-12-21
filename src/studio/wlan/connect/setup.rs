@@ -52,8 +52,16 @@ impl Flow {
     fn network(&mut self, guest: bool) {
         self.page = Stage::Network;
         self.wifi_help = false;
-        self.include_sign_in = guest;
+        self.include_sign_in = guest && !DIRECT;
     }
+}
+
+/// A stick pairs with this computer on its own network with no account
+/// (the eight digits it shows). Only its six-character code, which adds
+/// it to an account, asks for one: so signing in is offered then, never
+/// required to get through setup.
+fn account_code(typed: &str) -> bool {
+    pairing_code(typed).is_some_and(|c| c.len() == 6)
 }
 
 impl Studio {
@@ -93,7 +101,7 @@ impl Studio {
             }
         }
         if flow.page == Stage::Pair {
-            if !signed_in {
+            if !signed_in && !DIRECT {
                 flow.network(true);
             } else if flow.pairing {
                 self.wlan.connect.poll(ctx);
@@ -164,6 +172,11 @@ impl Studio {
                     self.wlan.setup.page = Stage::Account;
                     self.wlan.setup.focus_email = true;
                 }
+                // (Sign-in was a side step from pairing, not on the way to it.)
+                Stage::Account if DIRECT => {
+                    self.wlan.setup.include_sign_in = false;
+                    self.wlan.setup.page = Stage::Pair;
+                }
                 Stage::Pair | Stage::Account => self.wlan.setup.network(!signed_in),
                 _ => self.finish_setup(),
             }
@@ -204,11 +217,11 @@ impl Studio {
         });
     }
     fn connect_network_page(&mut self, ui: &mut Ui) {
-        let guest = self.account.file().account.is_none();
+        let guest = !DIRECT && self.account.file().account.is_none();
         let s = &mut self.wlan.setup;
         ui.horizontal_top(|ui| {
             ui.add_space(4.);
-            stick_screen(ui,true,false);
+            stick_screen(ui,true,false,false);
             ui.add_space(6.);
             ui.vertical(|ui| {
                 ui.set_width(ui.available_width());
@@ -368,7 +381,13 @@ impl Studio {
     }
     fn connect_pair_page(&mut self, ui: &mut Ui) {
         let p = pal_ui(ui);
-        let Some(login) = self.connect_login() else {
+        // (What's typed outlives the panel being made again for whoever
+        // has just signed in, or for nobody.)
+        let typed = std::mem::take(&mut self.wlan.connect.code);
+        let guest = DIRECT && self.account.signed_in().is_none();
+        let login = if guest { Some(self.connect_local()) } else { self.connect_login() };
+        self.wlan.connect.code = typed;
+        let Some(login) = login else {
             ui.label(crate::share::no_server());
             return;
         };
@@ -379,7 +398,7 @@ impl Studio {
         }
         ui.horizontal_top(|ui| {
             ui.add_space(4.);
-            stick_screen(ui, false, waiting);
+            stick_screen(ui, false, waiting, DIRECT);
             ui.add_space(6.);
             ui.vertical(|ui| {
                 ui.set_width(ui.available_width());
@@ -389,16 +408,21 @@ impl Studio {
                         .size(16.)
                         .strong(),
                 );
-                ui.label(tr(
-                    "Use the code shown on your stick under “Add to ZigZag”.",
-                ));
+                ui.label(if DIRECT {
+                    tr("Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”.")
+                } else {
+                    tr("Use the code shown on your stick under “Add to ZigZag”.")
+                });
+                // (Room around the code: it's what the page is for.)
+                ui.add_space(6.);
                 let input = ui.add(
                     egui::TextEdit::singleline(&mut s.code)
                         .id_salt("device-pairing-code")
                         .align(egui::Align2::CENTER_CENTER)
-                        .hint_text("ABC 123")
+                        .hint_text(if DIRECT { "1234 5678" } else { "ABC 123" })
                         .font(egui::FontId::monospace(28.))
-                        .char_limit(8)
+                        // (Eight digits, and the space they're shown with.)
+                        .char_limit(if DIRECT { 9 } else { 8 })
                         .desired_width(177.)
                         .margin(egui::Margin::symmetric(10, 5))
                         .interactive(!waiting),
@@ -406,6 +430,7 @@ impl Studio {
                 if input.changed() {
                     s.error = None;
                 }
+                ui.add_space(6.);
             });
         });
         if let Some(error) = &s.error {
@@ -420,7 +445,16 @@ impl Studio {
         } else {
             dialog::buttons(ui, |ui| {
                 let code = pairing_code(&self.wlan.connect.code);
-                if dialog::primary(
+                // The six characters add the stick to an account: with
+                // none, that's where this goes, and back here after.
+                if guest && account_code(&self.wlan.connect.code) {
+                    if dialog::primary(ui, tr("Continue to sign in"), true).clicked() {
+                        self.account.error = None;
+                        self.wlan.setup.focus_email = true;
+                        self.wlan.setup.include_sign_in = true;
+                        self.wlan.setup.page = Stage::Account;
+                    }
+                } else if dialog::primary(
                     ui,
                     tr("Pair device"),
                     code.is_some() && self.wlan.connect.pending.is_none(),
@@ -554,7 +588,9 @@ fn setup_steps(ui: &mut Ui, page: Stage, sign_in: bool) {
     });
 }
 /// A small outline of the physical stick. The QR symbol carries no data.
-fn stick_screen(ui: &mut Ui, wifi: bool, linked: bool) {
+/// (`digits`: the code it shows is the eight that pair it with this
+/// computer, not an account's six characters.)
+fn stick_screen(ui: &mut Ui, wifi: bool, linked: bool, digits: bool) {
     use egui::{Align2, FontId, Rect, Stroke, StrokeKind, Vec2};
     let (r, resp) = ui.allocate_exact_size(Vec2::new(50., 90.), Sense::hover());
     let paint = ui.painter();
@@ -606,7 +642,8 @@ fn stick_screen(ui: &mut Ui, wifi: bool, linked: bool) {
     } else if linked {
         draw_check(ui, at(25., 37.), 21., ink);
     } else {
-        for (code, y) in [("ABC", 29.), ("123", 45.)] {
+        let rows = if digits { [("1234", 29.), ("5678", 45.)] } else { [("ABC", 29.), ("123", 45.)] };
+        for (code, y) in rows {
             paint.text(
                 at(25., y),
                 Align2::CENTER_CENTER,

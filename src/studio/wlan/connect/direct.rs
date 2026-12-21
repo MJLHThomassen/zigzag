@@ -38,8 +38,38 @@ struct State {
     alias: BTreeMap<String, String>,
     /// What each stick confirmed, newest first.
     done: BTreeMap<String, Vec<Value>>,
-    /// The session open with each stick, and when it was last used.
-    kept: BTreeMap<String, (ecp::Kept, Instant)>,
+    /// The session open with each stick, when it was last used, and
+    /// whether it was opened through the relay.
+    kept: BTreeMap<String, (ecp::Kept, Instant, bool)>,
+    account: Account,
+}
+
+/// What the signed-in account adds: its relay, which carries the same
+/// sealed messages to a stick that isn't on this network. A stick paired
+/// here is linked to the account by this ZigZag itself, so it is paired
+/// once: there's no second code for the account.
+#[derive(Default)]
+struct Account {
+    /// The relay's address and the account's session with it.
+    relay: Option<(String, String)>,
+    /// The sticks the account has linked, and whether each is connected.
+    linked: BTreeMap<String, bool>,
+    /// When linking each stick was last tried.
+    tried: BTreeMap<String, Instant>,
+    /// When the server last had no relay to offer.
+    none: Option<Instant>,
+}
+
+/// How long before asking again for what didn't work.
+const AGAIN: Duration = Duration::from_secs(600);
+
+/// How a stick is reached.
+#[derive(Clone, PartialEq, Debug)]
+enum Way {
+    /// On this network, at this address.
+    Near(String),
+    /// Through the account's relay: its address and the session.
+    Relay(String, String),
 }
 
 thread_local! {
@@ -150,6 +180,104 @@ pub(super) fn paired(wait: Duration) -> Vec<(String, String, String, Option<Stri
     store.sticks.iter().map(|p| (p.id.clone(), p.name.clone(), p.label.clone().unwrap_or_else(|| p.name.clone()), firmware(&p.id))).collect()
 }
 
+/// Nobody is signed in: only the sticks on this network.
+pub(super) fn signed_out() {
+    state().account = Account::default();
+}
+
+/// Whether the stick, away from this network, answers through the account.
+pub(super) fn relayed(id: &str) -> bool {
+    let s = state();
+    let ecp = s.alias.get(id).map_or(id, String::as_str);
+    s.account.relay.is_some() && s.account.linked.get(ecp) == Some(&true)
+}
+
+/// The sticks paired here that the account hasn't linked, of those on
+/// this network now and not tried lately: `(id, key, address, name)`.
+fn unlinked(s: &mut State, now: Instant) -> Vec<(String, [u8; 32], String, String)> {
+    let near: Vec<(String, String)> = s.near.values().filter(|n| n.paired).map(|n| (n.info.id.clone(), n.address.clone())).collect();
+    let Account { linked, tried, .. } = &s.account;
+    let wanted: Vec<(String, String)> = near
+        .into_iter()
+        .filter(|(id, _)| !linked.contains_key(id) && tried.get(id).is_none_or(|t| now.duration_since(*t) >= AGAIN))
+        .collect();
+    let Ok(store) = s.store() else {
+        return Vec::new();
+    };
+    wanted
+        .into_iter()
+        .filter_map(|(id, address)| {
+            let p = store.stick(&id)?;
+            Some((id, p.key, address, p.label.clone().unwrap_or_else(|| p.name.clone())))
+        })
+        .collect()
+}
+
+/// Signed in, with `token` the account's session at `base`: learns which
+/// sticks the account reaches through its relay, and links the ones
+/// paired here that it doesn't have yet. Quiet when it can't: a stick on
+/// this network is sent to all the same.
+pub(super) fn account(base: &str, token: &str) {
+    let relay = net::Relay { http: &Out, base: format!("{}/ecp", base.trim_end_matches('/')), token: token.to_owned() };
+    {
+        let mut s = state();
+        let same = s.account.relay.as_ref().is_some_and(|(b, _)| *b == relay.base);
+        if !same {
+            s.account = Account::default();
+        }
+        if s.account.none.is_some_and(|t| t.elapsed() < AGAIN) {
+            return;
+        }
+    }
+    let listed = match relay.sticks() {
+        Ok(listed) => listed,
+        // (Not reached just now: what was known stands.)
+        Err(e) if e.code == "unreachable" => return,
+        // A server with no relay, or an account it won't serve.
+        Err(_) => {
+            state().account = Account { none: Some(Instant::now()), ..Account::default() };
+            return;
+        }
+    };
+    let wanted = {
+        let mut s = state();
+        s.account.none = None;
+        s.account.relay = Some((relay.base.clone(), relay.token.clone()));
+        s.account.linked = listed.into_iter().map(|(id, _, online)| (id, online)).collect();
+        unlinked(&mut s, Instant::now())
+    };
+    for (id, theirs, address, name) in wanted {
+        let Ok(key) = state().store().map(|st| st.key.clone()) else {
+            return;
+        };
+        let linked = link(&relay, &key, &id, &theirs, &address, &name);
+        let mut s = state();
+        s.account.tried.insert(id.clone(), Instant::now());
+        if linked.is_ok() {
+            // (It connects to the relay on its own, in a moment.)
+            s.account.linked.insert(id, false);
+        }
+    }
+}
+
+/// Hands the stick a link to the account, inside a session on this
+/// network: it then keeps a connection of its own to the relay.
+fn link(relay: &net::Relay, key: &ecp::AppKey, id: &str, theirs: &[u8; 32], address: &str, name: &str) -> Result<(), Refused> {
+    let (to, token) = relay.link_token(name)?;
+    // (Only ever the relay the account is at.)
+    if !same_relay(&to, &relay.base) {
+        return Err(Refused::new("bad_reply"));
+    }
+    let carrier = net::Local { http: &Out, address: address.to_owned() };
+    let mut session = Session::open(&carrier as &dyn Carrier, key, id, theirs)?;
+    session.ask("cloud.link", json!({"relay": to, "token": token}), b"").map(|_| ())
+}
+
+fn same_relay(told: &str, base: &str) -> bool {
+    // (A test's relay has no certificate, and a stick takes only https.)
+    told == base || (cfg!(test) && told.strip_prefix("https://") == base.strip_prefix("http://"))
+}
+
 /// Whether this ZigZag is paired with any stick itself.
 pub(super) fn any() -> bool {
     state().store().is_ok_and(|s| !s.sticks.is_empty())
@@ -195,14 +323,25 @@ pub(super) fn pair(code: &str) -> Result<(String, String, String), String> {
     Ok((paired.info.id, paired.info.name, paired.info.firmware))
 }
 
+/// How the stick is reached now: on this network first, and through the
+/// account's relay when it's linked and connected there.
+fn way(s: &State, ecp: &str) -> Option<Way> {
+    if let Some(near) = s.near.get(ecp).filter(|n| n.paired) {
+        return Some(Way::Near(near.address.clone()));
+    }
+    let (base, token) = s.account.relay.as_ref()?;
+    (s.account.linked.get(ecp) == Some(&true)).then(|| Way::Relay(base.clone(), token.clone()))
+}
+
 /// The stick called `id` (by the server, or by itself), when it's paired
-/// here and on this network: its calls then go straight to it.
+/// here and can be reached: its calls then go to the stick itself, sealed,
+/// straight to it on this network or else through the account's relay.
 pub(super) fn api(id: &str) -> Option<Api> {
     let mut s = state();
     let ecp = s.alias.get(id).cloned().unwrap_or_else(|| id.to_owned());
-    let near = s.near.get(&ecp).filter(|n| n.paired)?.clone();
+    let way = way(&s, &ecp)?;
     let store = s.store().ok()?;
-    let stick = Stick { key: store.key.clone(), id: ecp.clone(), theirs: store.stick(&ecp)?.key, address: near.address };
+    let stick = Stick { key: store.key.clone(), id: ecp.clone(), theirs: store.stick(&ecp)?.key, way };
     Some(Api::through("http://stick", Arc::new(stick)))
 }
 
@@ -211,7 +350,7 @@ struct Stick {
     key: ecp::AppKey,
     id: String,
     theirs: [u8; 32],
-    address: String,
+    way: Way,
 }
 
 fn decode(s: &str) -> String {
@@ -262,6 +401,9 @@ impl Stick {
             "too_large" => tr("Too big to be a machine file.").into(),
             "refused" => tr("The stick no longer knows this computer. Pair it again.").into(),
             "unreachable" => return refuse(if sure { 404 } else { 503 }, "offline", unreachable()),
+            // The relay's own word, not the stick's: it isn't connected
+            // there, or the account's session there is over.
+            _ if e.relay => return refuse(if sure { 404 } else { 503 }, "offline", tr!("Couldn't reach zigzag.diy ({error}).", error = e.code)),
             _ if e.message.is_empty() => e.code.clone(),
             _ => e.message.clone(),
         };
@@ -286,23 +428,38 @@ impl Stick {
         // A session is kept between requests: opening one is most of the
         // second a request used to take. One the stick has let go of says
         // so without doing anything, and the request is made again.
-        let carrier = net::Local { http: &Out, address: self.address.clone() };
-        let kept = state().kept.remove(&self.id).filter(|(_, at)| at.elapsed() < Duration::from_secs(45));
-        if let Some((kept, _)) = kept {
+        let (local, relay, relayed);
+        let carrier: &dyn Carrier = match &self.way {
+            Way::Near(address) => {
+                local = net::Local { http: &Out, address: address.clone() };
+                &local
+            }
+            Way::Relay(base, token) => {
+                relay = net::Relay { http: &Out, base: base.clone(), token: token.clone() };
+                relayed = relay.to(&self.id);
+                &relayed
+            }
+        };
+        // (A session is the stick's, whichever way it was opened: but one
+        // opened the other way isn't carried on, so that what's sent on
+        // this network never waits on the relay.)
+        let far = matches!(self.way, Way::Relay(..));
+        let kept = state().kept.remove(&self.id).filter(|(_, at, by)| at.elapsed() < Duration::from_secs(45) && *by == far);
+        if let Some((kept, ..)) = kept {
             LOST.set(false);
-            let mut session = Session::resume(&carrier as &dyn Carrier, kept);
+            let mut session = Session::resume(carrier, kept);
             let reply = self.act(&mut session, req, what, &field);
             if !LOST.get() {
-                state().kept.insert(self.id.clone(), (session.keep(), Instant::now()));
+                state().kept.insert(self.id.clone(), (session.keep(), Instant::now(), far));
                 return reply;
             }
         }
-        let mut session = match Session::open(&carrier as &dyn Carrier, &self.key, &self.id, &self.theirs) {
+        let mut session = match Session::open(carrier, &self.key, &self.id, &self.theirs) {
             Ok(s) => s,
             Err(e) => return self.refused(e, true),
         };
         let reply = self.act(&mut session, req, what, &field);
-        state().kept.insert(self.id.clone(), (session.keep(), Instant::now()));
+        state().kept.insert(self.id.clone(), (session.keep(), Instant::now(), far));
         reply
     }
 
@@ -378,6 +535,208 @@ mod tests {
     fn a_path_in_an_address_reads_back() {
         assert_eq!(decode(&cloud::encode("EMB/Embf/Rosé 1.jef")), "EMB/Embf/Rosé 1.jef");
         assert_eq!(decode("100%"), "100%");
+    }
+
+    fn info(id: &str) -> net::Info {
+        net::Info { id: id.into(), name: "Sewing room".into(), vendor: String::new(), model: String::new(), firmware: "0.2.18".into(), pairing_open: false }
+    }
+
+    /// A ZigZag of its own (not the one the other tests share), paired
+    /// with these sticks.
+    fn paired_with(ids: &[&str]) -> State {
+        let mut s = State { store: Some(Store::new().unwrap()), ..State::default() };
+        for id in ids {
+            s.store.as_mut().unwrap().paired(id, [7; 32], "Sewing room", Some("10.0.0.9".into()));
+        }
+        s
+    }
+
+    #[test]
+    fn a_stick_is_reached_here_first_and_through_the_account_when_away() {
+        let mut s = paired_with(&["home", "away", "off", "stranger"]);
+        s.near.insert("home".into(), Near { info: info("home"), address: "10.0.0.2".into(), paired: true });
+        // (One that's here but not paired answers nothing of ours.)
+        s.near.insert("stranger".into(), Near { info: info("stranger"), address: "10.0.0.3".into(), paired: false });
+        // With nobody signed in, only what's on this network.
+        assert_eq!(way(&s, "home"), Some(Way::Near("10.0.0.2".into())));
+        assert_eq!(way(&s, "away"), None);
+        assert_eq!(way(&s, "stranger"), None);
+        // Signed in: a linked stick that's connected there answers from
+        // anywhere, and one on this network is still spoken to directly.
+        s.account.relay = Some(("https://relay.test/ecp".into(), "session".into()));
+        s.account.linked = [("home".to_string(), true), ("away".to_string(), true), ("off".to_string(), false)].into();
+        assert_eq!(way(&s, "home"), Some(Way::Near("10.0.0.2".into())));
+        assert_eq!(way(&s, "away"), Some(Way::Relay("https://relay.test/ecp".into(), "session".into())));
+        assert_eq!(way(&s, "off"), None, "linked, but not connected to the relay");
+        assert_eq!(way(&s, "nobody's"), None);
+    }
+
+    #[test]
+    fn only_sticks_here_that_the_account_lacks_are_linked_and_not_over_and_over() {
+        let mut s = paired_with(&["new", "linked", "elsewhere"]);
+        for id in ["new", "linked"] {
+            s.near.insert(id.into(), Near { info: info(id), address: format!("10.0.0.{}", id.len()), paired: true });
+        }
+        s.near.insert("stranger".into(), Near { info: info("stranger"), address: "10.0.0.8".into(), paired: false });
+        s.account.linked.insert("linked".into(), false);
+        let now = Instant::now();
+        // The link is handed over on this network: a stick that's away,
+        // one the account has, and one never paired with are left.
+        let wanted = unlinked(&mut s, now);
+        assert_eq!(wanted.iter().map(|w| (w.0.as_str(), w.2.as_str(), w.3.as_str())).collect::<Vec<_>>(), [("new", "10.0.0.3", "Sewing room")]);
+        // One that wouldn't take it (older firmware) isn't asked each time
+        // the list is read: again after ten minutes.
+        s.account.tried.insert("new".into(), now);
+        assert!(unlinked(&mut s, now + Duration::from_secs(60)).is_empty());
+        assert_eq!(unlinked(&mut s, now + AGAIN).len(), 1);
+        assert!(same_relay("https://api.zigzag.diy/ecp", "https://api.zigzag.diy/ecp"));
+        assert!(!same_relay("https://elsewhere.example/ecp", "https://api.zigzag.diy/ecp"));
+    }
+
+    /// Pairing once, against the stick's own code: `ECP_STICK` is the
+    /// firmware's stand-in stick (zigzag-connect › tests/ecp_stick.c; its
+    /// `tests/host.py` keeps one where `ECP_KEEP_STICK` says). Without it
+    /// this does nothing. The server here is the stick's address on this
+    /// network and the account's relay both: a relay passes the same
+    /// requests on as they are. (Run on its own, with `--ignored`: it
+    /// fills in the one set of sticks the tests beside it share.)
+    #[test]
+    #[ignore]
+    fn paired_once_a_stick_is_the_accounts_and_answers_from_anywhere() {
+        use std::io::{BufRead, BufReader, Write};
+        use std::process::{Command, Stdio};
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let Ok(program) = std::env::var("ECP_STICK") else {
+            eprintln!("ECP_STICK isn't set: not run");
+            return;
+        };
+        let mut child = Command::new(program).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+        let mut out = BufReader::new(child.stdout.take().unwrap());
+        let mut id = String::new();
+        out.read_line(&mut id).unwrap();
+        let id = id.trim().to_owned();
+        let io = Arc::new(Mutex::new((child.stdin.take().unwrap(), out)));
+        let command = {
+            let io = io.clone();
+            move |line: &str| {
+                let mut io = io.lock().unwrap();
+                writeln!(io.0, "{line}").unwrap();
+                io.0.flush().unwrap();
+                let mut answer = String::new();
+                io.1.read_line(&mut answer).unwrap();
+                answer.trim_end_matches('\n').to_owned()
+            }
+        };
+        let hex = |b: &[u8]| b.iter().map(|x| format!("{x:02x}")).collect::<String>();
+        let unhex = |s: &str| (0..s.len() / 2).map(|i| u8::from_str_radix(&s[2 * i..2 * i + 2], 16).unwrap()).collect::<Vec<u8>>();
+
+        let server = Arc::new(tiny_http::Server::http("127.0.0.1:0").unwrap());
+        let address = format!("127.0.0.1:{}", server.server_addr().to_ip().unwrap().port());
+        let base = format!("http://{address}");
+        // What the account's server was asked: a link, and through the relay.
+        let (issued, relayed_to) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
+        let serving = {
+            let (server, id, command, issued, relayed_to, address) = (server.clone(), id.clone(), command.clone(), issued.clone(), relayed_to.clone(), address.clone());
+            std::thread::spawn(move || {
+                for mut req in server.incoming_requests() {
+                    let mut body = Vec::new();
+                    req.as_reader().read_to_end(&mut body).unwrap();
+                    let (method, url) = (req.method().as_str().to_owned(), req.url().to_owned());
+                    let signed_in = req.headers().iter().any(|h| h.field.equiv("Authorization") && h.value.as_str() == "Bearer the-account");
+                    let linked = issued.load(Ordering::SeqCst);
+                    let through = format!("/ecp/v1/sticks/{id}/");
+                    let to_stick = |path: &str| -> (u16, Vec<u8>) {
+                        let answer = match path.strip_prefix("session/") {
+                            Some(session) => command(&format!("msg {session} {}", hex(&body))),
+                            None => command(&format!("{path} {}", std::str::from_utf8(&body).unwrap())),
+                        };
+                        let (status, rest) = answer.split_once(' ').unwrap_or((&answer, ""));
+                        (status.parse().unwrap(), if path.starts_with("session/") { unhex(rest) } else { rest.as_bytes().to_vec() })
+                    };
+                    let (status, reply) = match (method.as_str(), url.as_str()) {
+                        ("GET", "/.well-known/ecp") => (200, json!({"protocol": "ecp", "versions": [1], "id": id, "name": "Sewing room", "firmware": "0.2.18", "pairing": "open"}).to_string().into_bytes()),
+                        ("POST", p) if p.starts_with("/v1/") => to_stick(&p[4..]),
+                        (_, p) if p.starts_with("/ecp/") && !signed_in => (401, br#"{"error":"unauthorized"}"#.to_vec()),
+                        ("GET", "/ecp/v1/sticks") => {
+                            let sticks = if linked { json!([{"id": id, "name": "Sewing room", "online": true}]) } else { json!([]) };
+                            (200, json!({"sticks": sticks}).to_string().into_bytes())
+                        }
+                        ("POST", "/ecp/v1/links") => {
+                            issued.store(true, Ordering::SeqCst);
+                            (200, json!({"relay": format!("https://{address}/ecp"), "token": "a-link-token-for-the-stick"}).to_string().into_bytes())
+                        }
+                        ("POST", p) if p.starts_with(&through) && linked => {
+                            relayed_to.store(true, Ordering::SeqCst);
+                            to_stick(&p[through.len()..])
+                        }
+                        _ => (404, br#"{"error":"not_linked"}"#.to_vec()),
+                    };
+                    let _ = req.respond(tiny_http::Response::from_data(reply).with_status_code(status));
+                }
+            })
+        };
+
+        // Found on this network, showing its code: the eight digits, once.
+        {
+            let mut s = state();
+            *s = State::default();
+            s.store().unwrap().paired(&id, [0; 32], "Sewing room", Some(address.clone()));
+        }
+        command("code 11112222");
+        let (paired, ..) = pair("11112222").unwrap();
+        assert_eq!(paired, id);
+        assert!(api(&id).is_some());
+        assert!(!relayed(&id));
+
+        // Signed in: this ZigZag links it to the account itself.
+        account(&base, "the-account");
+        assert!(issued.load(Ordering::SeqCst), "a link was asked for");
+        {
+            let s = state();
+            assert_eq!(s.account.linked.get(&id), Some(&false), "linked, and not yet connected there");
+            let store = s.store.as_ref().unwrap();
+            let carrier = net::Local { http: &Out, address: address.clone() };
+            let mut session = Session::open(&carrier as &dyn Carrier, &store.key, &id, &store.stick(&id).unwrap().key).unwrap();
+            let status = session.ask("status", json!({}), b"").unwrap();
+            assert_eq!(status["cloud"]["relay"], format!("https://{address}/ecp"), "{status}");
+            assert_ne!(status["cloud"]["state"], "off");
+        }
+        // And not again the next time the list is read.
+        issued.store(false, Ordering::SeqCst);
+        account(&base, "the-account");
+        assert!(!issued.load(Ordering::SeqCst));
+        issued.store(true, Ordering::SeqCst);
+
+        // Away from its network, it answers through the account: the same
+        // sealed session, and a design sent lands on the stick.
+        {
+            let mut s = state();
+            s.near.clear();
+            s.kept.clear();
+        }
+        assert!(api(&id).is_none(), "until the account says it's connected");
+        account(&base, "the-account");
+        assert!(relayed(&id));
+        let far = api(&id).unwrap();
+        let files = format!("{DEVICES}/{id}/files");
+        let listed = |api: &Api| api.call("GET", &files, None, &[]).unwrap()["files"].as_array().unwrap().iter().any(|f| f["path"] == "Away.pes");
+        assert!(!listed(&far));
+        assert!(relayed_to.load(Ordering::SeqCst));
+        let bytes: Vec<u8> = (0..150_000u32).map(|i| (i * 31 % 251) as u8).collect();
+        let mut design = b"#PES0001".to_vec();
+        design.extend(&bytes);
+        far.call("PUT", &format!("{files}?path={}&if_sha256=absent&if_idle=1", cloud::encode("Away.pes")), Some(("application/octet-stream", &design)), &[]).unwrap();
+        assert!(listed(&far));
+        assert_eq!(unhex(&command("file Away.pes")), design);
+
+        // Signed out, it's this network's again and nothing more.
+        signed_out();
+        assert!(api(&id).is_none());
+        assert!(!relayed(&id));
+
+        server.unblock();
+        serving.join().unwrap();
+        let _ = child.kill();
     }
 
     /// Against a real stick: `ECP_STORE` is a pairing file, `ECP_ADDRESS`

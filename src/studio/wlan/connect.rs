@@ -23,9 +23,14 @@ mod direct {
     pub(super) fn api(_: &str) -> Option<Api> {
         None
     }
+    pub(super) fn signed_out() {}
+    pub(super) fn account(_: &str, _: &str) {}
+    pub(super) fn relayed(_: &str) -> bool {
+        false
+    }
 }
 /// Whether this build sends to sticks itself.
-const DIRECT: bool = cfg!(feature = "connect-direct");
+pub(super) const DIRECT: bool = cfg!(feature = "connect-direct");
 mod files;
 mod firmware;
 mod list;
@@ -213,8 +218,9 @@ impl Login {
             let v = api.json("POST", "/v1/connect/link", &json!({"code": code})).map_err(|e| e.say())?;
             return Stick::read(&v["device"]).map(Reply::Paired);
         }
-        let local = Self::local_sticks();
+        let mut local = Self::local_sticks();
         if self.device.is_empty() {
+            direct::signed_out();
             return Ok(Reply::Devices(local));
         }
         // Publish LAN results first. A slow or failed account session
@@ -224,6 +230,15 @@ impl Login {
         let v = get(&api, DEVICES)?;
         let devices = v["devices"].as_array().ok_or_else(bad_reply)?;
         let sticks = devices.iter().map(Stick::read).collect::<Result<_, _>>()?;
+        // A stick paired with this ZigZag is the account's too, with no
+        // second code: it's linked here, and one that's somewhere else
+        // answers through the account.
+        if DIRECT && let Some(token) = api.session() {
+            direct::account(&self.base, &token);
+            for stick in &mut local {
+                stick.online = stick.near || direct::relayed(&stick.id);
+            }
+        }
         Ok(Reply::Devices(Self::merge(sticks, local)))
     }
 }
@@ -232,7 +247,7 @@ impl Login {
 pub(super) struct Panel {
     email: String,
     sticks: Vec<Stick>,
-    code: String,
+    pub(super) code: String,
     confirm: Option<Install>,
     adding: bool,
     listed: bool,
@@ -1384,11 +1399,15 @@ mod tests {
         let worker = std::thread::spawn(move || {
             let stick = json!({"id":"unit-1","name":"Desk","online":true,"firmware":"0.2.7"});
             let auth = json!({"token":"unit-test"});
+            // (With sticks paired by this ZigZag itself, the account's relay
+            // is asked which of them it has. This server has none.)
+            let relay = DIRECT.then(|| ("GET", "/ecp/v1/sticks", json!({"error":"not_found"})));
             for (method, route, reply) in [
                 ("POST", "/v1/session", auth.clone()),
                 ("POST", "/v1/connect/link", json!({"device":stick})),
                 ("POST", "/v1/session", auth.clone()),
                 ("GET", "/v1/connect/devices", json!({"devices":[stick]})),
+            ].into_iter().chain(relay).chain([
                 ("POST", "/v1/session", auth),
                 (
                     "GET",
@@ -1405,7 +1424,7 @@ mod tests {
                     "/v1/connect/devices/unit-1",
                     json!({"jobs":[{"id":"t","state":"done","path":"Test.pes","size":4}]}),
                 ),
-            ] {
+            ]) {
                 let mut req = server
                     .recv_timeout(Duration::from_secs(10))
                     .unwrap()
@@ -1427,7 +1446,7 @@ mod tests {
                 if route.contains("?path=") {
                     assert_eq!(body, b"file");
                 }
-                let status = if route.contains("?path=") { 202 } else { 200 };
+                let status = if route.contains("?path=") { 202 } else if route.starts_with("/ecp/") { 404 } else { 200 };
                 req.respond(
                     tiny_http::Response::from_string(reply.to_string()).with_status_code(status),
                 )

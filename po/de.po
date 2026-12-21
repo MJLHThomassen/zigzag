@@ -2747,7 +2747,7 @@ msgstr "keine Antwort"
 msgid "zigzag.diy answered {status}."
 msgstr "zigzag.diy hat mit {status} geantwortet."
 
-#: src/cloud/mod.rs
+#: src/cloud/mod.rs src/studio/wlan/connect/direct.rs
 msgid "Couldn't reach zigzag.diy ({error})."
 msgstr "zigzag.diy ist nicht erreichbar ({error})."
 
@@ -13008,6 +13008,10 @@ msgstr "Anmeldecode senden"
 msgid "Enter the pairing code"
 msgstr "Kopplungscode eingeben"
 
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
+msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
+msgstr "Halte die Taste des Sticks zwei Sekunden gedrückt und gib die acht Ziffern ein, die er zeigt. Um ihn deinem Konto hinzuzufügen, gib die sechs Zeichen unter „Add to ZigZag“ ein."
+
 #: src/studio/wlan/connect/setup.rs
 msgid "Use the code shown on your stick under “Add to ZigZag”."
 msgstr "Gib den Code unter „Add to ZigZag“ auf dem Stick ein."
@@ -13091,10 +13095,6 @@ msgstr "Was ist ZigZag Connect?"
 #: src/studio/wlan/connect.rs
 msgid "Pair a stick"
 msgstr "Stick koppeln"
-
-#: src/studio/wlan/connect.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
-msgstr "Halte die Taste des Sticks zwei Sekunden gedrückt und gib die acht Ziffern ein, die er zeigt. Um ihn deinem Konto hinzuzufügen, gib die sechs Zeichen unter „Add to ZigZag“ ein."
 
 #: src/studio/wlan/connect.rs
 msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."

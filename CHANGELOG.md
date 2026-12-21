@@ -35,8 +35,9 @@
   minute). ZigZag's machines come with their published top speed, and
   800 is used where none is known. Playback goes from 0.1× to 64×.
 - A ZigZag Connect on the same network is sent to directly, sealed end to
-  end, with or without an account. Pair it in Settings with the eight
-  digits it shows: it's then marked "On this network". (In ZigZag from
+  end, with or without an account. Pair it in **Send to Machine** or
+  Settings with the eight digits it shows, with no sign-in on the way:
+  it's then marked "On this network". (In ZigZag from
   zigzag.diy on a Mac or Linux, not yet from a store or on Windows.)
 - Dialogs grow to fit their buttons rather than lay one over another.
   The pattern dialog's buttons overlapped in Ukrainian on Linux.

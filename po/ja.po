@@ -2736,7 +2736,7 @@ msgstr "応答なし"
 msgid "zigzag.diy answered {status}."
 msgstr "zigzag.diy が {status} を返しました。"
 
-#: src/cloud/mod.rs
+#: src/cloud/mod.rs src/studio/wlan/connect/direct.rs
 msgid "Couldn't reach zigzag.diy ({error})."
 msgstr "zigzag.diy に接続できませんでした（{error}）。"
 
@@ -12872,6 +12872,10 @@ msgstr "サインインコードを送信"
 msgid "Enter the pairing code"
 msgstr "ペアリングコードを入力"
 
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
+msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
+msgstr "USB メモリのボタンを 2 秒間長押しし、表示された 8 桁の数字を入力します。アカウントに追加するには、「Add to ZigZag」の下に表示された 6 文字を入力します。"
+
 #: src/studio/wlan/connect/setup.rs
 msgid "Use the code shown on your stick under “Add to ZigZag”."
 msgstr "USB メモリの「Add to ZigZag」の下に表示されたコードを使います。"
@@ -12955,10 +12959,6 @@ msgstr "ZigZag Connectとは？"
 #: src/studio/wlan/connect.rs
 msgid "Pair a stick"
 msgstr "USB メモリをペアリング"
-
-#: src/studio/wlan/connect.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
-msgstr "USB メモリのボタンを 2 秒間長押しし、表示された 8 桁の数字を入力します。アカウントに追加するには、「Add to ZigZag」の下に表示された 6 文字を入力します。"
 
 #: src/studio/wlan/connect.rs
 msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
