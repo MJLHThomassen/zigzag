@@ -5310,6 +5310,10 @@ msgstr "{agent}에게 요청"
 msgid "Ask {agent} to fix these in the design"
 msgstr "{agent}에게 디자인의 이 문제 수정 요청"
 
+#: src/studio/chrome.rs
+msgid "Esc to exit preview"
+msgstr "Esc 키로 미리보기 종료"
+
 #: src/studio/chrome.rs src/studio/dock.rs
 msgid "Collapse to icons"
 msgstr "아이콘으로 축소"

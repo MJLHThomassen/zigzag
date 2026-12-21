@@ -1329,6 +1329,38 @@ mod tests {
     }
 
     #[test]
+    fn stop_shows_the_whole_design_again() {
+        use eframe::egui::Key;
+        let mut h = studio();
+        // Nothing to stop with the whole design showing.
+        assert!(!h.state_mut().stop_play());
+        // Playing: Escape stops it, and the whole design is back.
+        h.state_mut().toggle_play();
+        h.state_mut().player = Some(10);
+        h.run_steps(1);
+        h.key_press(Key::Escape);
+        h.run_steps(1);
+        assert!(!h.state().playing);
+        assert_eq!(h.state().player, None);
+        // Paused part way, with something selected: Escape stops it and
+        // leaves the selection for the next.
+        h.state_mut().set_selection(&[0]);
+        h.state_mut().player = Some(10);
+        h.run_steps(1);
+        h.key_press(Key::Escape);
+        h.run_steps(1);
+        assert_eq!(h.state().player, None);
+        assert_eq!(h.state().sel_indices(), vec![0]);
+        // The next Play starts from the first stitch.
+        h.state_mut().toggle_play();
+        assert_eq!(h.state().player, Some(0));
+        h.state_mut().player = Some(10);
+        assert!(h.state_mut().stop_play());
+        assert!(!h.state().playing);
+        assert_eq!(h.state().player, None);
+    }
+
+    #[test]
     fn the_buttons_and_keys_step_too() {
         let mut h = studio();
         let stops = h.state().stops();

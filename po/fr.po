@@ -5378,6 +5378,10 @@ msgstr "Demander à {agent}"
 msgid "Ask {agent} to fix these in the design"
 msgstr "Demander à {agent} de les corriger dans le dessin"
 
+#: src/studio/chrome.rs
+msgid "Esc to exit preview"
+msgstr "Échap pour quitter l’aperçu"
+
 #: src/studio/chrome.rs src/studio/dock.rs
 msgid "Collapse to icons"
 msgstr "Réduire en icônes"

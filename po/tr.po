@@ -5378,6 +5378,10 @@ msgstr "Sor: {agent}"
 msgid "Ask {agent} to fix these in the design"
 msgstr "{agent} ajanından bunları tasarımda düzeltmesini isteyin"
 
+#: src/studio/chrome.rs
+msgid "Esc to exit preview"
+msgstr "Önizlemeden çıkmak için Esc"
+
 #: src/studio/chrome.rs src/studio/dock.rs
 msgid "Collapse to icons"
 msgstr "Simgelere daralt"

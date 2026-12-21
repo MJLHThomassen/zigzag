@@ -5659,6 +5659,10 @@ msgstr "Запитати {agent}"
 msgid "Ask {agent} to fix these in the design"
 msgstr "Попросити {agent} виправити ці проблеми в дизайні"
 
+#: src/studio/chrome.rs
+msgid "Esc to exit preview"
+msgstr "Esc — вийти з попереднього перегляду"
+
 #: src/studio/chrome.rs src/studio/dock.rs
 msgid "Collapse to icons"
 msgstr "Згорнути до значків"

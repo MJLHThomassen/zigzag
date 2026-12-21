@@ -5378,6 +5378,10 @@ msgstr "{agent}-কে বলুন"
 msgid "Ask {agent} to fix these in the design"
 msgstr "{agent}-কে ডিজাইনের এই সমস্যাগুলো ঠিক করতে বলুন"
 
+#: src/studio/chrome.rs
+msgid "Esc to exit preview"
+msgstr "Esc চেপে প্রিভিউ থেকে বেরোন"
+
 #: src/studio/chrome.rs src/studio/dock.rs
 msgid "Collapse to icons"
 msgstr "আইকনে গুটান"

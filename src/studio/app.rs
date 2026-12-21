@@ -3110,6 +3110,11 @@ impl Studio {
             if self.exit_stitch_edit() {
                 return;
             }
+            // A stitch-out playing or paused part way: Escape stops it
+            // first, and leaves the selection and the tool for the next.
+            if self.stop_play() {
+                return;
+            }
             if self.ws.tool == Tool::Select && self.exit_group() {
                 return;
             }
@@ -3131,6 +3136,18 @@ impl Studio {
             }
             self.playing = true;
         }
+    }
+
+    /// Stop the stitch-out, playing or paused part way: the needle goes
+    /// and the whole design shows again (and the Shapes view, if that's
+    /// the view), as before Play. The next Play starts from the first
+    /// stitch. Whether there was one to stop.
+    pub(crate) fn stop_play(&mut self) -> bool {
+        let was = self.playing || self.player.is_some();
+        self.playing = false;
+        self.player = None;
+        self.player_acc = 0.0;
+        was
     }
 
     fn tick_player(&mut self, ctx: &egui::Context) {
@@ -3771,6 +3788,23 @@ impl Studio {
         } else {
             self.recolor_preview();
             let (plan, generation) = self.canvas_plan();
+            if self.player.is_some() {
+                // Part way through the stitch-out: what's still to sew
+                // stays in sight, faded, so none of the design looks
+                // missing, and what's sewn so far is drawn over it.
+                let full = DrawOptions {
+                    limit: usize::MAX,
+                    ..opts.clone()
+                };
+                self.paint_stitches(&painter, rect, plan, &full, 0, generation);
+                let b = self.design_bounds();
+                let r = Rect::from_two_pos(
+                    self.ws.view.to_screen(rect, b.min),
+                    self.ws.view.to_screen(rect, b.max),
+                )
+                .expand(6.0);
+                crate::sew::fade_rect(&painter, r, self.ed.doc.settings.cloth);
+            }
             self.paint_stitches(&painter, rect, plan, &opts, 0, generation)
         };
         crate::profile::mark("c:stitches");
@@ -3935,6 +3969,11 @@ impl Studio {
         {
             painter.circle_stroke(n, 6.0, Stroke::new(2.0, Color32::from_rgb(255, 60, 60)));
             painter.circle_filled(n, 2.0, Color32::from_rgb(255, 60, 60));
+        }
+        // Part way through the stitch-out (playing or paused): how to get
+        // back to the whole design.
+        if sewing.is_none() && self.player.is_some() {
+            self.exit_preview_label(&painter, rect);
         }
         if self.ws.tool == Tool::Angle && self.ws.borrowed.is_none() {
             let unused;

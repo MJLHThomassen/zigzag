@@ -1108,6 +1108,53 @@ impl Studio {
         painter.rect_filled(bg, size.y.min(30.0) / 2.0, p.hud);
         painter.galley(bg.min + Vec2::new(14.0, 6.0), galley, Color32::WHITE);
     }
+
+    /// "Esc to exit preview", at the top of the canvas while the
+    /// stitch-out is part way: Esc drawn as a key, wherever the
+    /// translation puts it.
+    pub fn exit_preview_label(&self, painter: &egui::Painter, canvas: Rect) {
+        let p = crate::theme::pal(painter.ctx());
+        let msg = tr("Esc to exit preview");
+        let font = egui::FontId::proportional(12.0);
+        let (before, key, after) = match msg.split_once("Esc") {
+            Some((a, b)) => (a.trim_end(), "Esc", b.trim_start()),
+            None => ("", "", msg),
+        };
+        let text = |s: &str| painter.layout_no_wrap(s.to_owned(), font.clone(), Color32::WHITE);
+        let (before, key, after) = (text(before), text(key), text(after));
+        let (gap, pad) = (6.0, Vec2::new(5.0, 2.0));
+        let key_w = if key.size().x > 0.0 { key.size().x + 2.0 * pad.x } else { 0.0 };
+        let parts = [before.size().x, key_w, after.size().x];
+        let n = parts.iter().filter(|w| **w > 0.0).count().max(1);
+        let width = parts.iter().sum::<f32>() + gap * (n - 1) as f32;
+        let h = key.size().y.max(after.size().y) + 2.0 * pad.y;
+        let size = Vec2::new(width + 20.0, h + 12.0);
+        let bg = Rect::from_min_size(
+            Pos2::new(canvas.center().x - size.x / 2.0, canvas.top() + 14.0),
+            size,
+        );
+        painter.rect_filled(bg, 8.0, p.hud);
+        let mut x = bg.min.x + 10.0;
+        let mid = bg.center().y;
+        for (i, g) in [before, key, after].into_iter().enumerate() {
+            let w = g.size().x;
+            if w == 0.0 {
+                continue;
+            }
+            if i == 1 {
+                let chip = Rect::from_min_size(
+                    Pos2::new(x, mid - g.size().y / 2.0 - pad.y),
+                    Vec2::new(key_w, g.size().y + 2.0 * pad.y),
+                );
+                painter.rect_filled(chip, 4.0, Color32::from_white_alpha(46));
+                painter.galley(chip.min + pad, g, Color32::WHITE);
+                x += key_w + gap;
+            } else {
+                painter.galley(Pos2::new(x, mid - g.size().y / 2.0), g, Color32::WHITE);
+                x += w + gap;
+            }
+        }
+    }
 }
 
 impl Studio {

@@ -5310,6 +5310,10 @@ msgstr "{agent}に頼む"
 msgid "Ask {agent} to fix these in the design"
 msgstr "{agent} にデザインのこれらの問題を直してもらう"
 
+#: src/studio/chrome.rs
+msgid "Esc to exit preview"
+msgstr "Esc でプレビューを終了"
+
 #: src/studio/chrome.rs src/studio/dock.rs
 msgid "Collapse to icons"
 msgstr "アイコン化"

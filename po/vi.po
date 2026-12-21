@@ -5310,6 +5310,10 @@ msgstr "Hỏi {agent}"
 msgid "Ask {agent} to fix these in the design"
 msgstr "Nhờ {agent} sửa các lỗi này trong mẫu"
 
+#: src/studio/chrome.rs
+msgid "Esc to exit preview"
+msgstr "Esc để thoát xem trước"
+
 #: src/studio/chrome.rs src/studio/dock.rs
 msgid "Collapse to icons"
 msgstr "Thu thành biểu tượng"

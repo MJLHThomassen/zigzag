@@ -5446,6 +5446,10 @@ msgstr "Zapytaj {agent}"
 msgid "Ask {agent} to fix these in the design"
 msgstr "Poproś {agent} o naprawienie ich w projekcie"
 
+#: src/studio/chrome.rs
+msgid "Esc to exit preview"
+msgstr "Esc, aby zamknąć podgląd"
+
 #: src/studio/chrome.rs src/studio/dock.rs
 msgid "Collapse to icons"
 msgstr "Zwiń do ikon"
