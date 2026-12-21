@@ -1491,6 +1491,7 @@ dependencies = [
  "i_overlay",
  "kurbo 0.13.1",
  "miniz_oxide 0.8.9",
+ "png",
  "resvg",
  "roxmltree",
  "serde_json",

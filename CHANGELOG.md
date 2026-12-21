@@ -90,6 +90,12 @@
   that could fail because ZigZag picked a model Codex couldn't use
   with your ChatGPT account. **Settings › Agent** and `/model` list
   the models reported by the installed agent.
+- ZigZag is faster in the places you wait for it. Tracing an image, seeing
+  new stitches after an edit, and saving a picture each take about a third
+  of the time they did, and a design's first stitches after you open it
+  about 40% less. The stitches are the same.
+- Pictures of designs (PNG) are quicker to make and about half as big
+  again as files.
 
 ## 0.1.26 — 2026-12-17
 

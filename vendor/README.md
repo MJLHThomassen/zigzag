@@ -27,6 +27,12 @@ What differs from upstream:
 - `vectorcraft-trace/src/opaque.rs` (the outline of an image's opaque
   area; ZigZag doesn't call it, and it needs that codec crate) is left
   out, with its four tests in `src/tests.rs`.
+- `vectorcraft-trace/src/logo`: the same shapes, to the last digit, in
+  about a third of the time. `field.rs` upsamples a row at a time instead
+  of a whole plane at once (its test holds it to the plain version bit for
+  bit), `pipeline.rs`, `march.rs`, `palette.rs` and `unmix.rs` share work
+  among the cores through `parallel.rs`, and the per-pixel tables use the
+  hash in `quick.rs`. Both of those files are ours.
 - The trace image-quality harness (`tests/quality`) and the geom property
   tests (`tests/prop_geom.rs`) are left out.
 
