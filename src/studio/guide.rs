@@ -150,6 +150,8 @@ const SETTINGS: &[(&str, &str)] = &[
     ("satin_brush", "**Stitch** panel, [[Brush]] row (a satin stroke or border): Round, Flat, Oval or Tapered. For new strokes, the **Brush** tool's bar."),
     ("applique_cover", "**Stitch** panel, [[Cover stitch]] row (an appliqué): Satin, E stitch or V stitch. For E and V, [[Reach]] and [[Spacing]] are under it."),
     ("applique_tack", "**Stitch** panel, [[Tack-down]] row (an appliqué with a Satin cover): Off, Zigzag, E stitch, V stitch or Run."),
+    ("applique_material", "**Stitch** panel, [[Steps]] row (an appliqué): the [[Appliqué material]] box."),
+    ("applique_place_twice", "**Stitch** panel, [[Steps]] row (an appliqué): the [[Placement line twice]] box."),
     ("satin_corner", "**Stitch** panel, [[Corner]] row under [[Brush]] (a satin stroke or border): Auto, Hand sewn, Mitred or Capped."),
     ("satin_brush_angle", "**Stitch** panel, the [[Angle]] row under [[Brush]], once Flat or Oval is chosen there: a calligraphy pen's angle. For new strokes, Angle in the **Brush** tool's bar."),
     ("split_mm", "For satin, expand [[Stitch]] in the **Stitch** panel to reach [[Auto split]]."),
