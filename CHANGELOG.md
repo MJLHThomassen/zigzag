@@ -39,16 +39,17 @@
   Each machine has a **Speed** in **Settings › Machines** (stitches a
   minute). ZigZag's machines come with their published top speed, and
   800 is used where none is known. Playback goes from 0.1× to 64×.
-- A ZigZag Connect on the same network is sent to directly, sealed end to
-  end, with or without an account. Pair it in **Send to Machine** or
-  Settings with the eight digits it shows, with no sign-in on the way:
-  it's then marked "On this network". Signed in, the stick is linked to
-  your account with no second code, so it's reached from anywhere, and a
-  design sent while it's off waits for it (up to a week) and is saved
-  when it's next online. **Settings › ZigZag Connect** says whether a
-  stick is linked, with **Unlink**, and **Forget…** to unpair it from
-  this computer. (In ZigZag from
-  zigzag.diy on a Mac or Linux, not yet from a store or on Windows.)
+- On Mac and Linux builds from zigzag.diy, you can pair a ZigZag Connect
+  stick on your network with the eight digits it shows. You can send to
+  it directly, with or without an account. A new pairing links to your
+  account once. Switching accounts keeps the existing link until you
+  choose **Link** in **Settings › ZigZag Connect**.
+- You can queue several designs for an offline stick. The relay keeps
+  them for up to a week. EXP designs need the stick online so ZigZag can
+  send the thread colors with the design.
+- Wide satin borders with split stitches now travel along the center
+  of each side. Planning nearby ripple objects is faster, and retraced
+  running stitches show the needle number for the selected pass.
 - Dialogs grow to fit their buttons rather than lay one over another.
   The pattern dialog's buttons overlapped in Ukrainian on Linux.
 - Smaller dots and clearer lines make the Manual Stitches icon easier to

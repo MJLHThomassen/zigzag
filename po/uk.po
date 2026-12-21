@@ -7766,7 +7766,7 @@ msgstr "Не вдалося завантажити шрифт {font}"
 msgid "This lettering is set in {font}, which ZigZag couldn't download ({why}). It's shown, and would sew, in a stand-in font until {font} is here."
 msgstr "У тексті використано шрифт {font}, який ZigZag не вдалося завантажити ({why}). Текст відображатиметься й вишиватиметься шрифтом-замінником, доки не буде встановлено {font}."
 
-#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect/firmware.rs
+#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/firmware.rs
 msgid "Try Again"
 msgstr "Спробувати ще раз"
 
@@ -13748,6 +13748,10 @@ msgstr "Надісланий зараз дизайн буде збережено
 msgid "Waiting for the stick. The design is saved to it when it's next online."
 msgstr "Очікування модуля. Дизайн буде збережено, коли він знову буде в мережі."
 
+#: src/studio/wlan/connect/transfer.rs
+msgid "Bring the stick online to send the EXP design and its thread colors together."
+msgstr "Підключіть модуль до мережі, щоб надіслати дизайн EXP разом із кольорами ниток."
+
 #: src/studio/wlan.rs src/studio/wlan/connect/transfer.rs
 msgid "Delivery unconfirmed. Check the stick before sending again."
 msgstr "Доставку не підтверджено. Перевірте модуль, перш ніж надсилати знову."
@@ -13839,6 +13843,10 @@ msgstr "Відв'язати"
 #: src/studio/wlan/connect.rs
 msgid "Linking…"
 msgstr "Прив'язування…"
+
+#: src/studio/wlan/connect.rs
+msgid "Couldn’t link the stick."
+msgstr "Не вдалося прив’язати модуль."
 
 #: src/studio/wlan/connect.rs
 msgid "Not linked"

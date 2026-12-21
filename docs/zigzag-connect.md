@@ -16,6 +16,8 @@
 
 In **File → Browse…**, choose **This Computer** or **Cloud Designs**. Click to select, Shift-click for a range, or Command-click (Ctrl-click on Windows or Linux) for individual designs. Choose **Send to Device…** in the footer or right-click the selection. Cloud sends use the saved cloud versions and leave your open tabs untouched. Double-click to open one design, or use **Open** or Return for the full selection.
 
+A new local pairing can link to your account automatically once. Switching accounts leaves the existing link in place. To move it, choose **Link** beside the stick in **Settings → ZigZag Connect** while the stick is on your network. A stick has one account link. Linking it here replaces its previous link. For a stick paired in an older version, you may need to choose **Link** once.
+
 ## Device settings
 
 A green dot beside the stick’s name means it’s online. In **Settings → ZigZag Connect**, use **Firmware** to check the installed version and **Machine** to change the assignment.
@@ -27,6 +29,8 @@ On the stick’s local web page, firmware 0.2.10 adds **Display → Rotate displ
 ## Send several designs
 
 Select designs in **Browse → This Computer** or **Browse → Cloud Designs** and choose **Send to Device…**. With Connect firmware 0.2.15 or later, ZigZag can group up to eight designs and 1 MiB of original file data into a single gzip download. The stick unpacks the designs before taking the drive offline and reconnects it once per group. Larger selections split into groups. Oversized files and older sticks use individual transfers.
+
+A linked offline stick can queue several designs. Each queued design reserves its filename. Bring the stick online for EXP so ZigZag can check both the design and its INF thread colors before sending.
 
 Each design gets its own receipt. If a transfer stops partway through, **Try Again** skips confirmed files.
 

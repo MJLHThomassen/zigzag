@@ -7410,7 +7410,7 @@ msgstr "{font} indirilemedi"
 msgid "This lettering is set in {font}, which ZigZag couldn't download ({why}). It's shown, and would sew, in a stand-in font until {font} is here."
 msgstr "Bu yazı {font} ile dizilmiş ve ZigZag bu yazı tipini indiremedi ({why}). {font} gelene kadar yerine geçen bir yazı tipiyle gösterilir ve öyle dikilir."
 
-#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect/firmware.rs
+#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/firmware.rs
 msgid "Try Again"
 msgstr "Yeniden Dene"
 
@@ -13070,6 +13070,10 @@ msgstr "Şimdi gönderilen tasarım, çubuk yeniden çevrimiçi olduğunda ona k
 msgid "Waiting for the stick. The design is saved to it when it's next online."
 msgstr "Çubuk bekleniyor. Tasarım, çubuk yeniden çevrimiçi olduğunda ona kaydedilir."
 
+#: src/studio/wlan/connect/transfer.rs
+msgid "Bring the stick online to send the EXP design and its thread colors together."
+msgstr "EXP tasarımını ve iplik renklerini birlikte göndermek için çubuğu çevrimiçi duruma getirin."
+
 #: src/studio/wlan.rs src/studio/wlan/connect/transfer.rs
 msgid "Delivery unconfirmed. Check the stick before sending again."
 msgstr "Teslimat doğrulanamadı. Yeniden göndermeden önce USB belleği kontrol edin."
@@ -13161,6 +13165,10 @@ msgstr "Bağlantıyı kaldır"
 #: src/studio/wlan/connect.rs
 msgid "Linking…"
 msgstr "Bağlanıyor…"
+
+#: src/studio/wlan/connect.rs
+msgid "Couldn’t link the stick."
+msgstr "Çubuk bağlanamadı."
 
 #: src/studio/wlan/connect.rs
 msgid "Not linked"

@@ -242,3 +242,21 @@ fn a_cornered_satin_line_is_sewn_without_a_cut() {
         }
     }
 }
+
+#[test]
+fn split_satin_travels_down_the_middle_before_sewing_the_border() {
+    for corner in ["hand", "mitre", "cap"] {
+        for width in [6, 7] {
+            let svg = format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" width="140mm" height="140mm" viewBox="0 0 140 140"><path id="l_satin_w={width}_corner={corner}_pos=50" d="M10 10 L110 10 L110 110 L10 110 Z" fill="none" stroke="#000" stroke-width="{width}"/></svg>"##
+            );
+            let plan = Document::from_svg(&svg, "square", None).unwrap().plan();
+            let travel: f64 = plan.travels.iter().map(|t| {
+                let run = &plan.blocks[t.block].runs[t.run];
+                run.pts[t.from..=t.to].windows(2).map(|w| w[0].dist(w[1]) / 10.).sum::<f64>()
+            }).sum();
+            assert_eq!(plan.trim_count(), 0, "{corner} {width}");
+            assert!(travel < 500., "{corner} {width}: {travel} mm along a 400 mm perimeter");
+        }
+    }
+}

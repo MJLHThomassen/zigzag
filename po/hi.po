@@ -7410,7 +7410,7 @@ msgstr "{font} डाउनलोड नहीं हो सका"
 msgid "This lettering is set in {font}, which ZigZag couldn't download ({why}). It's shown, and would sew, in a stand-in font until {font} is here."
 msgstr "यह लेटरिंग {font} में है, जिसे ZigZag डाउनलोड नहीं कर सका ({why})। {font} के आने तक यह दूसरे फ़ॉन्ट में दिखती है और उसी में सिलेगी।"
 
-#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect/firmware.rs
+#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/firmware.rs
 msgid "Try Again"
 msgstr "फिर कोशिश करें"
 
@@ -13070,6 +13070,10 @@ msgstr "अभी भेजा गया डिज़ाइन स्टिक �
 msgid "Waiting for the stick. The design is saved to it when it's next online."
 msgstr "स्टिक की प्रतीक्षा है। अगली बार ऑनलाइन होने पर डिज़ाइन उसमें सहेजा जाएगा।"
 
+#: src/studio/wlan/connect/transfer.rs
+msgid "Bring the stick online to send the EXP design and its thread colors together."
+msgstr "EXP डिज़ाइन और उसके धागों के रंग एक साथ भेजने के लिए स्टिक को ऑनलाइन करें।"
+
 #: src/studio/wlan.rs src/studio/wlan/connect/transfer.rs
 msgid "Delivery unconfirmed. Check the stick before sending again."
 msgstr "फ़ाइल मिलने की पुष्टि नहीं हुई। फिर से भेजने से पहले स्टिक जाँचें।"
@@ -13161,6 +13165,10 @@ msgstr "अनलिंक करें"
 #: src/studio/wlan/connect.rs
 msgid "Linking…"
 msgstr "लिंक हो रहा है…"
+
+#: src/studio/wlan/connect.rs
+msgid "Couldn’t link the stick."
+msgstr "स्टिक को लिंक नहीं किया जा सका।"
 
 #: src/studio/wlan/connect.rs
 msgid "Not linked"

@@ -21,7 +21,7 @@ mod direct {
         None
     }
     pub(super) fn signed_out() {}
-    pub(super) fn account(_: &str, _: &str) {}
+    pub(super) fn account(_: &str, _: &str, _: &str) {}
     pub(super) fn relayed(_: &str) -> bool {
         false
     }
@@ -50,6 +50,7 @@ pub(super) enum Link {
     Linked(bool),
     /// On this network and about to be linked.
     Linking,
+    Failed,
     /// Not in the account: taken out, or not found here since signing in.
     Apart,
 }
@@ -243,7 +244,7 @@ impl Login {
         sticks
     }
 
-    fn request(&self, code: Option<String>, nearby: &dyn Fn(Vec<Stick>)) -> Result<Reply, String> {
+    fn request(&self, email: &str, code: Option<String>, nearby: &dyn Fn(Vec<Stick>)) -> Result<Reply, String> {
         if let Some(mut code) = code {
             if DIRECT && code.len() == 8 {
                 let (id, name, firmware) = direct::pair(&code)?;
@@ -276,7 +277,7 @@ impl Login {
         // second code: it's linked here, and one that's somewhere else
         // answers through the account.
         if DIRECT && let Some(token) = api.session() {
-            direct::account(&self.base, &token);
+            direct::account(&self.base, email, &token);
             for stick in &mut local {
                 stick.online = stick.near || direct::relayed(&stick.id);
                 stick.link = direct::link_of(&stick.id);
@@ -387,7 +388,8 @@ impl Panel {
 
     fn start(&mut self, ctx: &egui::Context, login: Login, code: Option<String>) {
         let (asks_status, error) = (code.is_none(), self.error.take());
-        self.run(ctx, move |nearby| login.request(code, nearby));
+        let email = self.email.clone();
+        self.run(ctx, move |nearby| login.request(&email, code, nearby));
         self.asks_status = asks_status;
         if asks_status {
             // (What went wrong stays said until the stick answers.)
@@ -825,6 +827,7 @@ impl Studio {
                         let (said, button, act): (&str, &str, fn(&str) -> Result<(), String>) = match stick.link {
                             Link::Linked(_) => (tr("Linked"), tr("Unlink"), direct::unlink),
                             Link::Linking => (tr("Linking…"), "", direct::relink),
+                            Link::Failed => (tr("Couldn’t link the stick."), tr("Try Again"), direct::relink),
                             _ => (tr("Not linked"), tr("Link"), direct::relink),
                         };
                         ui.label(said).on_hover_text(match stick.link {
@@ -908,9 +911,10 @@ impl Studio {
         panel.forgetting = forgetting;
         if let Some((id, act)) = asked {
             // (Then the list again, as it now stands.)
+            let email = panel.email.clone();
             panel.run(&ctx, move |nearby| {
                 act(&id)?;
-                login.request(None, nearby)
+                login.request(&email, None, nearby)
             });
         } else if let Some(request) = install {
             if let Some(stick) = panel.sticks.iter_mut().find(|s| s.id == request.id) {
@@ -1065,6 +1069,14 @@ mod tests {
         assert!(h.query_by_label("Online").is_none());
         assert!(enabled(&h));
         assert!(h.state().wlan.connect.sticks[0].holds());
+        // EXP needs the live drive to check both the design and its colors.
+        h.state_mut().choose_machine(Some("bernina-5-series"));
+        h.state_mut().wlan.connect.assign("Desk", "bernina-5-series");
+        h.run_steps(4);
+        h.get_by_label(transfer::online_for_colors());
+        assert!(!enabled(&h));
+        h.state_mut().choose_machine(Some("brother-4x4"));
+        h.state_mut().wlan.connect.assign("Desk", "brother-4x4");
         // Out of the account (or never in it), there's nowhere to leave one.
         h.state_mut().wlan.connect.sticks[0].link = Link::Apart;
         h.run_steps(3);
@@ -1623,11 +1635,11 @@ mod tests {
             base,
             device: "unit".into(),
         };
-        let Reply::Paired(paired) = login.request(Some("ABC234".into()), &|_| {}).unwrap() else {
+        let Reply::Paired(paired) = login.request("test@example.com", Some("ABC234".into()), &|_| {}).unwrap() else {
             panic!()
         };
         assert_eq!(paired.name, "Desk");
-        let Reply::Devices(sticks) = login.request(None, &|_| {}).unwrap() else {
+        let Reply::Devices(sticks) = login.request("test@example.com", None, &|_| {}).unwrap() else {
             panic!()
         };
         assert_eq!(sticks[0].firmware.as_deref(), Some("0.2.7"));

@@ -7410,7 +7410,7 @@ msgstr "Impossible de télécharger {font}"
 msgid "This lettering is set in {font}, which ZigZag couldn't download ({why}). It's shown, and would sew, in a stand-in font until {font} is here."
 msgstr "Ce lettrage est en {font}, que ZigZag n’a pas pu télécharger ({why}). Il est affiché, et serait brodé, dans une police de remplacement jusqu’à ce que {font} soit disponible."
 
-#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect/firmware.rs
+#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/firmware.rs
 msgid "Try Again"
 msgstr "Réessayer"
 
@@ -13070,6 +13070,10 @@ msgstr "Un motif envoyé maintenant sera enregistré sur la clé dès qu'elle se
 msgid "Waiting for the stick. The design is saved to it when it's next online."
 msgstr "En attente de la clé. Le motif y sera enregistré dès qu'elle sera de nouveau en ligne."
 
+#: src/studio/wlan/connect/transfer.rs
+msgid "Bring the stick online to send the EXP design and its thread colors together."
+msgstr "Connectez la clé au réseau pour envoyer le motif EXP avec ses couleurs de fil."
+
 #: src/studio/wlan.rs src/studio/wlan/connect/transfer.rs
 msgid "Delivery unconfirmed. Check the stick before sending again."
 msgstr "Transfert non confirmé. Vérifiez la clé avant de renvoyer le fichier."
@@ -13161,6 +13165,10 @@ msgstr "Dissocier"
 #: src/studio/wlan/connect.rs
 msgid "Linking…"
 msgstr "Liaison…"
+
+#: src/studio/wlan/connect.rs
+msgid "Couldn’t link the stick."
+msgstr "Échec de la liaison de la clé."
 
 #: src/studio/wlan/connect.rs
 msgid "Not linked"

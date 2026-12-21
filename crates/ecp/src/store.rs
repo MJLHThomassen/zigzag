@@ -12,7 +12,12 @@ use crate::{AppKey, Refused};
 /// A design left with a relay, until the stick's receipt is read.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Waiting {
-    /// The relay's name for it.
+    /// Size in bytes, absent from older pairing files.
+    pub size: Option<usize>,
+    /// Identifies the account at this relay, independent of its session.
+    pub account: Option<String>,
+    /// Empty until the relay acknowledges the upload. Never re-post it
+    /// if the reply is lost.
     pub id: String,
     pub key: [u8; 32],
     pub number: u64,
@@ -32,9 +37,8 @@ pub struct Paired {
     /// The highest job number used for it.
     pub last_job: u64,
     pub waiting: Vec<Waiting>,
-    /// The person took it out of their account: it isn't linked again
-    /// until they ask.
-    pub apart: bool,
+    /// Only a fresh pairing may initiate a link from a device-list refresh.
+    pub auto_link: bool,
 }
 
 pub struct Store {
@@ -71,13 +75,22 @@ impl Store {
                     label: s["label"].as_str().map(str::to_owned),
                     address: s["address"].as_str().map(str::to_owned),
                     last_job: s["last_job"].as_u64().unwrap_or(0),
-                    apart: s["apart"].as_bool().unwrap_or(false),
+                    // Old pairing files cannot tell us who previously linked
+                    // the stick. Leave those links to an explicit Link click.
+                    auto_link: s["auto_link"].as_bool() == Some(true) && s["apart"] != true,
                     waiting: s["waiting"]
                         .as_array()
                         .map(|w| {
                             w.iter()
                                 .filter_map(|j| {
-                                    Some(Waiting { id: j["id"].as_str()?.to_owned(), key: key32(&j["key"])?, number: j["number"].as_u64()?, name: j["name"].as_str().unwrap_or_default().to_owned() })
+                                    Some(Waiting {
+                                        id: j["id"].as_str()?.to_owned(),
+                                        key: key32(&j["key"])?,
+                                        number: j["number"].as_u64()?,
+                                        name: j["name"].as_str().unwrap_or_default().to_owned(),
+                                        size: j["size"].as_u64().and_then(|n| n.try_into().ok()),
+                                        account: j["account"].as_str().map(str::to_owned),
+                                    })
                                 })
                                 .collect()
                         })
@@ -93,8 +106,15 @@ impl Store {
             .sticks
             .iter()
             .map(|s| {
-                let waiting: Vec<Value> = s.waiting.iter().map(|j| json!({"id": j.id, "key": B64.encode(j.key), "number": j.number, "name": j.name})).collect();
-                json!({"id": s.id, "key": B64.encode(s.key), "name": s.name, "label": s.label, "address": s.address, "last_job": s.last_job, "waiting": waiting, "apart": s.apart})
+                let waiting: Vec<Value> = s.waiting.iter().map(|j| json!({
+                    "id": j.id, "key": B64.encode(j.key), "number": j.number,
+                    "name": j.name, "size": j.size, "account": j.account,
+                })).collect();
+                json!({
+                    "id": s.id, "key": B64.encode(s.key), "name": s.name, "label": s.label,
+                    "address": s.address, "last_job": s.last_job, "waiting": waiting,
+                    "auto_link": s.auto_link, "apart": !s.auto_link,
+                })
             })
             .collect();
         json!({"version": 1, "key": B64.encode(self.key.secret()), "sticks": sticks}).to_string()
@@ -110,11 +130,17 @@ impl Store {
 
     /// A stick just paired with, replacing what was known of it.
     pub fn paired(&mut self, id: &str, key: [u8; 32], name: &str, address: Option<String>) {
-        let last_job = self.stick(id).filter(|s| s.key == key).map(|s| s.last_job).unwrap_or(0);
+        if let Some(p) = self.stick_mut(id).filter(|p| p.key == key) {
+            p.name = name.into();
+            p.address = address;
+            return;
+        }
         let label = self.stick(id).and_then(|s| s.label.clone());
-        let apart = self.stick(id).is_some_and(|s| s.key == key && s.apart);
         self.sticks.retain(|s| s.id != id);
-        self.sticks.push(Paired { id: id.into(), key, name: name.into(), label, address, last_job, waiting: Vec::new(), apart });
+        self.sticks.push(Paired {
+            id: id.into(), key, name: name.into(), label, address,
+            last_job: 0, waiting: Vec::new(), auto_link: true,
+        });
     }
 }
 
@@ -128,8 +154,8 @@ mod tests {
         store.paired("abc", [3; 32], "Sewing room", Some("10.0.0.2".into()));
         let s = store.stick_mut("abc").unwrap();
         s.last_job = 9;
-        s.waiting.push(Waiting { id: "j1".into(), key: [4; 32], number: 9, name: "rose.pes".into() });
-        s.apart = true;
+        s.waiting.push(Waiting { id: "j1".into(), key: [4; 32], number: 9, name: "rose.pes".into(), size: Some(4), account: Some("a".into()) });
+        s.auto_link = false;
         let back = Store::from_json(&store.to_json()).unwrap();
         assert_eq!(back.sticks, store.sticks);
         assert_eq!(back.key.public, store.key.public);
@@ -138,7 +164,17 @@ mod tests {
         // Pairing again with the same stick keeps its job numbers going up.
         store.paired("abc", [3; 32], "Sewing room", None);
         assert_eq!(store.stick("abc").unwrap().last_job, 9);
+        let paired = store.stick("abc").unwrap();
+        assert_eq!(paired.waiting, back.stick("abc").unwrap().waiting);
+        assert!(!paired.auto_link);
+        assert_eq!(paired.address, None);
+        let mut old: Value = serde_json::from_str(&store.to_json()).unwrap();
+        let entry = old["sticks"][0].as_object_mut().unwrap();
+        entry.remove("auto_link");
+        entry.insert("apart".into(), json!(false));
+        assert!(!Store::from_json(&old.to_string()).unwrap().stick("abc").unwrap().auto_link);
         store.paired("abc", [5; 32], "Reset since", None);
         assert_eq!(store.stick("abc").unwrap().last_job, 0);
+        assert!(store.stick("abc").unwrap().waiting.is_empty());
     }
 }

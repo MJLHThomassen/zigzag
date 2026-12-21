@@ -135,6 +135,10 @@ fn waits() -> String {
     tr("Waiting for the stick. The design is saved to it when it's next online.").into()
 }
 
+pub(super) fn online_for_colors() -> &'static str {
+    tr("Bring the stick online to send the EXP design and its thread colors together.")
+}
+
 fn unconfirmed() -> String {
     tr("Delivery unconfirmed. Check the stick before sending again.").into()
 }
@@ -231,7 +235,8 @@ impl Report {
     }
 
     fn write_guard(&mut self, listing: &Value, stem: &str, ext: &str) -> Result<String, String> {
-        let files = listing["files"].as_array().ok_or_else(bad_reply)?;
+        let files = listing["reserved"].as_array().filter(|_| listing["held"] == true)
+            .or_else(|| listing["files"].as_array()).ok_or_else(bad_reply)?;
         let guarded = listing["guardedWrites"].as_bool() == Some(true);
         // The firmware checks this digest with the volume locked. Size or a
         // matching name alone can never authorize replacing an existing file.
@@ -307,6 +312,10 @@ impl Report {
             return Err(unconfirmed());
         }
         match job["state"].as_str() {
+            Some("unconfirmed") => {
+                self.code = "missing_receipt".into();
+                Err(unconfirmed())
+            }
             Some("done") => {
                 self.checking = false;
                 self.code = "done".into();
@@ -481,10 +490,19 @@ impl Report {
         }
         let api = session.api.as_ref().unwrap();
         let device = format!("{DEVICES}/{}", session.id);
+        // A batch may have many offline jobs. Poll only this receipt on
+        // the local adapter, leaving the server API unchanged.
+        let receipt_url = |job: &str| {
+            if api.base == "http://stick" {
+                format!("{device}?job={}", cloud::encode(job))
+            } else {
+                device.clone()
+            }
+        };
         if self.checking {
             self.stage = "receipt";
             self.code = "no_job_id".into();
-            if self.job.is_none() {
+            let Some(job) = self.job.as_deref() else {
                 // A lost upload response has no job ID. A listing can warn about
                 // a duplicate, but absence alone cannot prove it wasn't queued.
                 let listing = self.read(api, &format!("{device}/files"), stop)?;
@@ -492,8 +510,8 @@ impl Report {
                     return Err(self.failure("exists"));
                 }
                 return Err(unconfirmed());
-            }
-            let detail = self.read(api, &device, stop)?;
+            };
+            let detail = self.read(api, &receipt_url(job), stop)?;
             return if self.receipt(&detail)? {
                 Ok(self.path.clone())
             } else if self.code == "held" {
@@ -509,6 +527,12 @@ impl Report {
             Some(listing) => listing,
             None => self.read(api, &format!("{device}/files"), stop)?,
         };
+        // An offline relay accepts individual files without checking their
+        // names on the drive. Either half of an EXP/INF pair could conflict.
+        if listing["held"] == true && (self.beside.is_some() || ext == "inf") {
+            self.code = "companion_offline".into();
+            return Err(online_for_colors().into());
+        }
         if pack::supported(&listing) && !stop.requested() {
             let guard = self.write_guard(&listing, stem, ext)?;
             if let Some((header, gzip)) = pack::single(&listing, self, &guard, bytes) {
@@ -565,7 +589,7 @@ impl Report {
             } else {
                 delay
             });
-            let detail = self.read(api, &device, stop)?;
+            let detail = self.read(api, &receipt_url(id), stop)?;
             if self.receipt(&detail)? {
                 session.listing = self.confirmed_listing(listing);
                 return Ok(self.path.clone());
@@ -638,8 +662,8 @@ impl Batch {
         self.reports.iter().any(|r| r.current().checking)
     }
 
-    /// An old busy refusal is terminal. Only a pending receipt or a
-    /// refusal from the group just attempted can block later designs.
+    /// Held jobs have a relay receipt and don't occupy the stick. Only an
+    /// ambiguous write or a busy stick should block later designs.
     pub(in crate::wlan) fn waiting_for_stick(&self, first: usize, count: usize) -> bool {
         self.reports
             .get(first..)
@@ -647,7 +671,7 @@ impl Batch {
             .iter()
             .take(count)
             .map(Report::current)
-            .any(|r| r.checking || r.code == "busy")
+            .any(|r| (r.checking && r.code != "held") || r.code == "busy")
     }
 
     pub(in crate::wlan) fn preparation_failed(&mut self, index: usize, name: &str, error: &str) {
@@ -1111,6 +1135,12 @@ mod tests {
         assert!(!r.receipt(&job("held")).unwrap());
         assert_eq!(r.code, "held");
         assert!(r.checking, "Check Again reads its receipt: nothing is uploaded again");
+        let mut batch = Batch::default();
+        *batch.entry(0) = r.clone();
+        assert!(batch.checking());
+        assert!(!batch.waiting_for_stick(0, 1));
+        assert!(batch.entry(0).receipt(&job("unconfirmed")).is_err());
+        assert!(batch.waiting_for_stick(0, 1));
         assert!(r.receipt(&job("done")).unwrap());
         assert!(!r.checking);
     }

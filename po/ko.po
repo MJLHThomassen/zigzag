@@ -7325,7 +7325,7 @@ msgstr "{font} 다운로드 불가"
 msgid "This lettering is set in {font}, which ZigZag couldn't download ({why}). It's shown, and would sew, in a stand-in font until {font} is here."
 msgstr "이 레터링은 {font} 서체로 되어 있지만 ZigZag에서 다운로드할 수 없었습니다({why}). {font} 서체가 준비될 때까지 대체 서체로 표시되며 수놓기도 대체 서체로 됩니다."
 
-#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect/firmware.rs
+#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/firmware.rs
 msgid "Try Again"
 msgstr "다시 시도"
 
@@ -12932,6 +12932,10 @@ msgstr "지금 보낸 디자인은 스틱이 다음에 온라인이 되면 저�
 msgid "Waiting for the stick. The design is saved to it when it's next online."
 msgstr "스틱을 기다리는 중입니다. 다음에 온라인이 되면 디자인이 저장됩니다."
 
+#: src/studio/wlan/connect/transfer.rs
+msgid "Bring the stick online to send the EXP design and its thread colors together."
+msgstr "EXP 디자인과 실 색상을 함께 보내려면 스틱을 온라인 상태로 전환하세요."
+
 #: src/studio/wlan.rs src/studio/wlan/connect/transfer.rs
 msgid "Delivery unconfirmed. Check the stick before sending again."
 msgstr "수신이 확인되지 않았습니다. 다시 보내기 전에 USB 메모리를 확인하세요."
@@ -13023,6 +13027,10 @@ msgstr "연결 해제"
 #: src/studio/wlan/connect.rs
 msgid "Linking…"
 msgstr "연결 중…"
+
+#: src/studio/wlan/connect.rs
+msgid "Couldn’t link the stick."
+msgstr "스틱을 연결할 수 없습니다."
 
 #: src/studio/wlan/connect.rs
 msgid "Not linked"

@@ -871,6 +871,7 @@ impl Studio {
             });
             let active = snap.sending_stick.as_deref() == Some(d.id.as_str());
             let connecting = !active && panel.connecting(d);
+            let needs_online = d.holds() && self.connect_format() == Some("exp") && !check;
             let status = if active {
                 ""
             } else if let Some(label) = d.ota.progress() {
@@ -884,7 +885,7 @@ impl Studio {
             };
             let state = if active {
                 self.stick_progress(snap)
-            } else if !(d.online || d.holds())
+            } else if needs_online || !(d.online || d.holds())
                 || d.ota.active()
                 || panel.files_busy(&d.id)
                 || self.connect_format().is_none()
@@ -958,7 +959,12 @@ impl Studio {
                 })
                 .inner;
             if d.holds() && !active && !retry {
-                ui.add(egui::Label::new(RichText::new(tr("A design sent now is saved to the stick when it's next online.")).size(11.5).weak()).wrap());
+                let hint = if needs_online {
+                    transfer::online_for_colors()
+                } else {
+                    tr("A design sent now is saved to the stick when it's next online.")
+                };
+                ui.add(egui::Label::new(RichText::new(hint).size(11.5).weak()).wrap());
             }
             if retry && !active {
                 ui.push_id(("send-error", &d.id), |ui| {

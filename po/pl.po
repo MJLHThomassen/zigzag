@@ -7495,7 +7495,7 @@ msgstr "Nie można pobrać {font}"
 msgid "This lettering is set in {font}, which ZigZag couldn't download ({why}). It's shown, and would sew, in a stand-in font until {font} is here."
 msgstr "Ten napis jest w czcionce {font}, której ZigZag nie mógł pobrać ({why}). Jest pokazywany – i tak by się wyhaftował – czcionką zastępczą, dopóki {font} nie będzie dostępna."
 
-#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect/firmware.rs
+#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/firmware.rs
 msgid "Try Again"
 msgstr "Spróbuj ponownie"
 
@@ -13208,6 +13208,10 @@ msgstr "Wysłany teraz wzór zostanie zapisany w pamięci USB, gdy znów będzie
 msgid "Waiting for the stick. The design is saved to it when it's next online."
 msgstr "Czekanie na pamięć USB. Wzór zostanie zapisany, gdy znów będzie online."
 
+#: src/studio/wlan/connect/transfer.rs
+msgid "Bring the stick online to send the EXP design and its thread colors together."
+msgstr "Połącz pamięć USB z siecią, aby wysłać wzór EXP wraz z kolorami nici."
+
 #: src/studio/wlan.rs src/studio/wlan/connect/transfer.rs
 msgid "Delivery unconfirmed. Check the stick before sending again."
 msgstr "Brak potwierdzenia odbioru. Sprawdź pamięć USB przed ponownym wysłaniem."
@@ -13299,6 +13303,10 @@ msgstr "Odłącz"
 #: src/studio/wlan/connect.rs
 msgid "Linking…"
 msgstr "Łączenie…"
+
+#: src/studio/wlan/connect.rs
+msgid "Couldn’t link the stick."
+msgstr "Nie udało się połączyć pamięci USB."
 
 #: src/studio/wlan/connect.rs
 msgid "Not linked"

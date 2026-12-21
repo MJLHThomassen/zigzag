@@ -7325,7 +7325,7 @@ msgstr "无法下载 {font}"
 msgid "This lettering is set in {font}, which ZigZag couldn't download ({why}). It's shown, and would sew, in a stand-in font until {font} is here."
 msgstr "此文字使用 {font}，ZigZag 无法下载它（{why}）。在 {font} 可用之前，它以替代字体显示，绣出来也会是替代字体。"
 
-#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect/firmware.rs
+#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/firmware.rs
 msgid "Try Again"
 msgstr "重试"
 
@@ -12932,6 +12932,10 @@ msgstr "现在发送的设计会在 U 盘下次联网时保存到其中。"
 msgid "Waiting for the stick. The design is saved to it when it's next online."
 msgstr "正在等待 U 盘。它下次联网时会保存设计。"
 
+#: src/studio/wlan/connect/transfer.rs
+msgid "Bring the stick online to send the EXP design and its thread colors together."
+msgstr "请将 U 盘联网，以便一并发送 EXP 设计和绣线颜色。"
+
 #: src/studio/wlan.rs src/studio/wlan/connect/transfer.rs
 msgid "Delivery unconfirmed. Check the stick before sending again."
 msgstr "尚未确认送达。请先检查 U 盘，再重新发送。"
@@ -13023,6 +13027,10 @@ msgstr "取消关联"
 #: src/studio/wlan/connect.rs
 msgid "Linking…"
 msgstr "正在关联…"
+
+#: src/studio/wlan/connect.rs
+msgid "Couldn’t link the stick."
+msgstr "无法关联 U 盘。"
 
 #: src/studio/wlan/connect.rs
 msgid "Not linked"

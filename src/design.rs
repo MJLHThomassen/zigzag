@@ -4513,7 +4513,22 @@ impl ShapeEdges {
             return ShapeEdges { segs, half_width: 0.0, cover: Some(rings) };
         }
         let raw = match ripple_path(shape, fabric) {
-            Some(path) => path.windows(2).map(|w| (w[0], w[1])).collect(),
+            Some(path) => {
+                // Needle points on a straight run do not change its extent.
+                // Keep bends, the connecting stitches and any change of direction.
+                let mut lines: Vec<(P, P)> = Vec::new();
+                for w in path.windows(2) {
+                    if let Some((a, b)) = lines.last_mut()
+                        && crate::geom::cross(*b - *a, w[1] - *b) == 0.0
+                        && (*b - *a).dot(w[1] - *b) > 0.0
+                    {
+                        *b = w[1];
+                    } else {
+                        lines.push((w[0], w[1]));
+                    }
+                }
+                lines
+            }
             None => edges(&shape.geometry),
         };
         let half_width = line_reach(shape);
@@ -4646,19 +4661,41 @@ fn object_gap_edges(ga: &Geometry, ea: &ShapeEdges, gb: &Geometry, eb: &ShapeEdg
     if geometry_inside(ga, ea, gb, eb) || geometry_inside(gb, eb, ga, ea) {
         return 0.0;
     }
-    let mut best = f64::INFINITY;
-    for &(x, ax0, ay0, ax1, ay1) in &ea.segs {
-        for &(y, bx0, by0, bx1, by1) in &eb.segs {
-            if best.is_finite() {
-                let dx = (ax0 - bx1).max(bx0 - ax1);
-                let dy = (ay0 - by1).max(by0 - ay1);
-                if dx > best + 1e-9 || dy > best + 1e-9 {
-                    continue;
-                }
+    // Consecutive stitches are close together. Cull whole stretches of a
+    // dense ripple at a time, retaining every edge for the exact distance.
+    const GROUP: usize = 32;
+    let bounds = |edges: &ShapeEdges| {
+        edges.segs.chunks(GROUP).map(|chunk| {
+            let mut b = Bounds::empty();
+            for &((a, z), ..) in chunk {
+                b.add(a);
+                b.add(z);
             }
-            best = best.min(segment_gap(x, y));
-            if best == 0.0 {
-                return 0.0;
+            b
+        }).collect::<Vec<_>>()
+    };
+    let mut best = f64::INFINITY;
+    let dense = ea.segs.len().saturating_mul(eb.segs.len()) > 4096;
+    let groups = dense.then(|| (bounds(ea), bounds(eb)));
+    for (i, a) in ea.segs.chunks(GROUP).enumerate() {
+        for (j, b) in eb.segs.chunks(GROUP).enumerate() {
+            if let Some((left, right)) = &groups
+                && box_gap(&left[i], &right[j]) > best + 1e-9
+            {
+                continue;
+            }
+            for &(x, ax0, ay0, ax1, ay1) in a {
+                for &(y, bx0, by0, bx1, by1) in b {
+                    if (ax0 - bx1).max(bx0 - ax1) > best + 1e-9
+                        || (ay0 - by1).max(by0 - ay1) > best + 1e-9
+                    {
+                        continue;
+                    }
+                    best = best.min(segment_gap(x, y));
+                    if best == 0.0 {
+                        return 0.0;
+                    }
+                }
             }
         }
     }
@@ -6176,15 +6213,22 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                 return None;
             }
             let mut way = under_own(prev, top[0], c, same_shape)?;
-            // (The middle of each top stitch, one about every 3 mm.)
-            let mut last = top[0];
-            for w in top.windows(2) {
-                let mid = w[0].lerp(w[1], 0.5);
-                if mid.dist(last) >= 30.0 && mid.dist(pts[0]) >= 15.0 {
-                    way.push(mid);
-                    last = mid;
-                }
+            // Sample the rails before the top is split into shorter stitches.
+            // Midpoints of the split pieces would zigzag across the column.
+            let (rails, _) = satin_data.get()?.sewn.get(c)?.as_ref().ok()?;
+            let mut middle: Vec<_> = satin::pairs(rails, 30.0)
+                .into_iter().map(|(a, b)| a.lerp(b, 0.5)).collect();
+            if middle.first()?.dist(pts[0]) < middle.last()?.dist(pts[0]) {
+                middle.reverse();
             }
+            // The approach and the turn into the underlay may be off-center.
+            for q in middle.into_iter().chain([pts[0]]) {
+                let p = way.last().copied().unwrap_or(prev);
+                let n = (p.dist(q) / 30.0).ceil() as usize;
+                way.extend((1..n).map(|k| p.lerp(q, k as f64 / n as f64)));
+                way.push(q);
+            }
+            way.pop(); // The underlay supplies its own first point.
             Some(way)
         };
         // The groups in sewing order: one after another, or (a fill in

@@ -267,8 +267,36 @@ impl StitchNumbers {
             }
         } else {
             let (points, numbers): (Vec<_>, Vec<_>) = sewn.map(|s| (s.p, s.number)).unzip();
+            // A second subpath can retrace the first. Match each open path
+            // to unused stretches of thread, sharing only the turning point.
+            // Keep both sides of a match since the planner can reorder paths.
+            let mut free = vec![0..points.len()];
             for (sp, row) in path.iter().zip(&mut cache.numbers) {
-                number_outline(sp, &points, &numbers, row);
+                if sp.closed || sp.anchors.len() < 2 || free.is_empty() {
+                    number_outline(sp, &points, &numbers, row);
+                    continue;
+                }
+                let score = |range: &std::ops::Range<usize>| {
+                    let nearest = |p: P| points[range.clone()].iter()
+                        .map(|q| q.dist(p)).fold(f64::INFINITY, f64::min);
+                    nearest(sp.anchors[0].p) + nearest(sp.anchors.last().unwrap().p)
+                };
+                let i = if free.len() == 1 {
+                    0
+                } else {
+                    free.iter().enumerate().map(|(i, r)| (i, score(r)))
+                        .min_by(|a, b| a.1.total_cmp(&b.1)).unwrap().0
+                };
+                let range = free[i].clone();
+                number_outline(sp, &points[range.clone()], &numbers[range.clone()], row);
+                if let (Some(&first), Some(&last)) = (row.first(), row.last())
+                    && first != last
+                {
+                    let lo = numbers.partition_point(|&n| n < first.min(last));
+                    let hi = numbers.partition_point(|&n| n < first.max(last));
+                    free.splice(i..=i, [range.start..lo + 1, hi..range.end]
+                        .into_iter().filter(|r| r.len() >= 2));
+                }
             }
         }
         cache

@@ -27,9 +27,6 @@ struct State {
     /// whether it was opened through the relay.
     kept: BTreeMap<String, (ecp::Kept, Instant, bool)>,
     account: Account,
-    /// How big each design left with the relay is, by the relay's name
-    /// for it (while this ZigZag stays open).
-    sizes: BTreeMap<String, usize>,
 }
 
 /// What the signed-in account adds: its relay, which carries the same
@@ -38,12 +35,15 @@ struct State {
 /// once: there's no second code for the account.
 #[derive(Default)]
 struct Account {
+    /// Stable across session renewal, distinct for each account and server.
+    scope: String,
     /// The relay's address and the account's session with it.
     relay: Option<(String, String)>,
     /// The sticks the account has linked, and whether each is connected.
     linked: BTreeMap<String, bool>,
-    /// When linking each stick was last tried.
-    tried: BTreeMap<String, Instant>,
+    /// A requested link (None) or the time of its last failed attempt.
+    /// Explicit requests and retries belong only to this account.
+    tried: BTreeMap<String, Option<Instant>>,
     /// When the server last had no relay to offer.
     none: Option<Instant>,
 }
@@ -186,36 +186,34 @@ pub(super) fn relayed(id: &str) -> bool {
 /// The sticks paired here that the account hasn't linked, of those on
 /// this network now and not tried lately: `(id, key, address, name)`.
 fn unlinked(s: &mut State, now: Instant) -> Vec<(String, [u8; 32], String, String)> {
-    let near: Vec<(String, String)> = s.near.values().filter(|n| n.paired).map(|n| (n.info.id.clone(), n.address.clone())).collect();
-    let Account { linked, tried, .. } = &s.account;
-    let wanted: Vec<(String, String)> = near
-        .into_iter()
-        .filter(|(id, _)| !linked.contains_key(id) && tried.get(id).is_none_or(|t| now.duration_since(*t) >= AGAIN))
-        .collect();
-    let Ok(store) = s.store() else {
+    let State { account, near, store: Some(store), .. } = s else {
         return Vec::new();
     };
-    wanted
-        .into_iter()
-        .filter_map(|(id, address)| {
-            // (One the person unlinked stays so until they link it.)
-            let p = store.stick(&id).filter(|p| !p.apart)?;
-            Some((id, p.key, address, p.label.clone().unwrap_or_else(|| p.name.clone())))
-        })
-        .collect()
+    near.values().filter_map(|n| {
+        let id = &n.info.id;
+        if !n.paired || account.linked.contains_key(id) {
+            return None;
+        }
+        let p = store.stick(id)?;
+        match account.tried.get(id) {
+            Some(Some(t)) if now.duration_since(*t) < AGAIN => return None,
+            None if !p.auto_link => return None,
+            _ => {}
+        }
+        Some((id.clone(), p.key, n.address.clone(), p.label.clone().unwrap_or_else(|| p.name.clone())))
+    }).collect()
 }
 
 /// Signed in, with `token` the account's session at `base`: learns which
-/// sticks the account reaches through its relay, and links the ones
-/// paired here that it doesn't have yet. Quiet when it can't: a stick on
-/// this network is sent to all the same.
-pub(super) fn account(base: &str, token: &str) {
+/// sticks the account reaches through its relay. Only a fresh pairing or
+/// a request for this account can initiate a link.
+pub(super) fn account(base: &str, email: &str, token: &str) {
     let relay = net::Relay { http: &Out, base: format!("{}/ecp", base.trim_end_matches('/')), token: token.to_owned() };
+    let scope = cloud::fonts::sha256_hex(format!("{}\n{}", relay.base, email.trim().to_lowercase()).as_bytes());
     {
         let mut s = state();
-        let same = s.account.relay.as_ref().is_some_and(|(b, _)| *b == relay.base);
-        if !same {
-            s.account = Account::default();
+        if s.account.scope != scope {
+            s.account = Account { scope: scope.clone(), ..Account::default() };
         }
         if s.account.none.is_some_and(|t| t.elapsed() < AGAIN) {
             return;
@@ -227,32 +225,80 @@ pub(super) fn account(base: &str, token: &str) {
         Err(e) if e.code == "unreachable" => return,
         // A server with no relay, or an account it won't serve.
         Err(_) => {
-            state().account = Account { none: Some(Instant::now()), ..Account::default() };
+            let mut s = state();
+            if s.account.scope == scope {
+                s.account.none = Some(Instant::now());
+                s.account.relay = None;
+                s.account.linked.clear();
+            }
             return;
         }
     };
     let (wanted, waiting) = {
         let mut s = state();
+        if s.account.scope != scope {
+            return;
+        }
         s.account.none = None;
         s.account.relay = Some((relay.base.clone(), relay.token.clone()));
         s.account.linked = listed.into_iter().map(|(id, _, online)| (id, online)).collect();
-        let waiting: Vec<String> = s.store().map(|st| st.sticks.iter().filter(|p| !p.waiting.is_empty()).map(|p| p.id.clone()).collect()).unwrap_or_default();
-        (unlinked(&mut s, Instant::now()), waiting)
+        if s.store().is_err() {
+            return;
+        }
+        let wanted = unlinked(&mut s, Instant::now());
+        let State { account, store, .. } = &mut *s;
+        let Account { linked, tried, .. } = account;
+        tried.retain(|id, _| !linked.contains_key(id));
+        let mut changed = false;
+        let mut waiting = Vec::new();
+        if let Some(store) = store {
+            for p in &mut store.sticks {
+                if linked.contains_key(&p.id) {
+                    changed |= p.auto_link;
+                    p.auto_link = false;
+                    if !p.waiting.is_empty() {
+                        waiting.push(p.id.clone());
+                    }
+                }
+            }
+        }
+        if changed && s.save().is_err() {
+            return;
+        }
+        (wanted, waiting)
     };
-    // What became of the designs left for a stick that was off.
     for id in waiting {
-        collect(&relay, &id);
+        collect(&relay, &id, None);
     }
     for (id, theirs, address, name) in wanted {
-        let Ok(key) = state().store().map(|st| st.key.clone()) else {
-            return;
+        let key = {
+            let mut s = state();
+            if s.account.scope != scope {
+                return;
+            }
+            let Ok(store) = s.store() else { return };
+            let Some(p) = store.stick_mut(&id).filter(|p| p.key == theirs) else { continue };
+            // Consume the one-time permission before handing over a link.
+            // A restart, another login or removal on another computer must
+            // never silently replace an existing link.
+            p.auto_link = false;
+            let key = store.key.clone();
+            if s.save().is_err() {
+                s.account.tried.insert(id, Some(Instant::now()));
+                continue;
+            }
+            key
         };
         let linked = link(&relay, &key, &id, &theirs, &address, &name);
         let mut s = state();
-        s.account.tried.insert(id.clone(), Instant::now());
+        if s.account.scope != scope {
+            return;
+        }
         if linked.is_ok() {
-            // (It connects to the relay on its own, in a moment.)
+            s.account.tried.remove(&id);
             s.account.linked.insert(id, false);
+        } else {
+            s.account.tried.insert(id, Some(Instant::now()));
         }
     }
 }
@@ -284,9 +330,10 @@ fn link_in(s: &mut State, id: &str) -> Link {
         return Link::Linked(online);
     }
     let here = s.near.get(&ecp).is_some_and(|n| n.paired);
+    let tried = s.account.tried.get(&ecp).copied();
     match s.store().ok().and_then(|st| st.stick(&ecp)) {
-        Some(p) if p.apart => Link::Apart,
-        Some(_) if here => Link::Linking,
+        Some(_) if matches!(tried, Some(Some(_))) => Link::Failed,
+        Some(p) if here && (p.auto_link || tried.is_some()) => Link::Linking,
         Some(_) => Link::Apart,
         None => Link::None,
     }
@@ -319,10 +366,11 @@ pub(super) fn unlink(id: &str) -> Result<(), String> {
         }
     }
     let mut s = state();
+    s.account.tried.remove(&ecp);
     s.account.linked.remove(&ecp);
     s.kept.remove(&ecp);
     if let Some(p) = s.store()?.stick_mut(&ecp) {
-        p.apart = true;
+        p.auto_link = false;
     }
     s.save()
 }
@@ -332,11 +380,9 @@ pub(super) fn unlink(id: &str) -> Result<(), String> {
 pub(super) fn relink(id: &str) -> Result<(), String> {
     let mut s = state();
     let ecp = s.alias.get(id).cloned().unwrap_or_else(|| id.to_owned());
-    s.account.tried.remove(&ecp);
-    if let Some(p) = s.store()?.stick_mut(&ecp) {
-        p.apart = false;
-    }
-    s.save()
+    s.store()?.stick(&ecp).ok_or_else(bad_reply)?;
+    s.account.tried.insert(ecp, None);
+    Ok(())
 }
 
 /// This ZigZag lets go of the stick: its key here is thrown away, and the
@@ -437,40 +483,75 @@ fn now_ms() -> u64 {
 /// the relay's name for it. What opens its receipt is saved before it
 /// goes, with a number the stick takes only once.
 fn leave(relay: &net::Relay, ecp: &str, path: &str, bytes: &[u8]) -> Result<String, Refused> {
-    let (key, theirs, number) = {
+    let (key, theirs, number, scope) = {
         let mut s = state();
+        let scope = s.account.scope.clone();
         let store = s.store().map_err(|_| Refused::new("failed"))?;
         let key = store.key.clone();
         let p = store.stick_mut(ecp).ok_or_else(|| Refused::new("refused"))?;
         let number = ecp::job_number(now_ms(), p.last_job);
         p.last_job = number;
-        let theirs = p.key;
-        s.save().map_err(|_| Refused::new("failed"))?;
-        (key, theirs, number)
+        (key, p.key, number, scope)
     };
     let job = ecp::make_job(&key, ecp, &theirs, path, bytes, number)?;
-    let id = relay.leave(ecp, &job.bytes)?;
-    let mut s = state();
-    s.sizes.insert(id.clone(), bytes.len());
-    if let Ok(store) = s.store()
-        && let Some(p) = store.stick_mut(ecp)
     {
-        p.waiting.push(ecp::store::Waiting { id: id.clone(), key: job.key, number, name: path.to_owned() });
+        let mut s = state();
+        let p = s.store().ok().and_then(|st| st.stick_mut(ecp))
+            .filter(|p| p.key == theirs).ok_or_else(|| Refused::new("refused"))?;
+        if p.waiting.iter().any(|w| w.name.eq_ignore_ascii_case(path)) {
+            return Err(Refused::new("exists"));
+        }
+        p.waiting.push(ecp::store::Waiting {
+            id: String::new(), key: job.key, number, name: path.to_owned(),
+            account: Some(scope), size: Some(bytes.len()),
+        });
+        if s.save().is_err() {
+            if let Some(p) = s.store.as_mut().and_then(|st| st.stick_mut(ecp)) {
+                p.waiting.pop();
+            }
+            return Err(Refused::new("failed"));
+        }
     }
-    let _ = s.save();
-    Ok(id)
+    // Only an explicit rejection rules out delivery. The relay assigns
+    // the ID, so a lost reply cannot be reconciled by uploading again.
+    let result = relay.leave(ecp, &job.bytes);
+    let uncertain = || Refused::new("unconfirmed");
+    let mut s = state();
+    let p = s.store().ok().and_then(|st| st.stick_mut(ecp))
+        .filter(|p| p.key == theirs).ok_or_else(uncertain)?;
+    let at = p.waiting.iter().position(|w| w.number == number).ok_or_else(uncertain)?;
+    match &result {
+        Ok(id) if !id.is_empty() => p.waiting[at].id.clone_from(id),
+        Err(e) if e.relay && matches!(e.code.as_str(),
+            "unauthorized" | "account_needed" | "not_linked" | "not_found" |
+            "too_large" | "rate_limited" | "upgrade_required" | "bad_request") => {
+            p.waiting.remove(at);
+        }
+        _ => return Err(uncertain()),
+    }
+    s.save().map_err(|_| uncertain())?;
+    result
 }
 
 /// Reads what became of the designs left for the stick: one it has taken
 /// is done (or failed) by its own sealed word, never the relay's.
-fn collect(relay: &net::Relay, ecp: &str) {
+fn collect(relay: &net::Relay, ecp: &str, only: Option<&str>) {
     let waiting = {
         let mut s = state();
-        s.store().ok().and_then(|st| st.stick(ecp)).map(|p| p.waiting.clone()).unwrap_or_default()
+        let scope = s.account.scope.clone();
+        s.store().ok().and_then(|st| st.stick(ecp)).map(|p| {
+            p.waiting.iter().filter(|w| !w.id.is_empty()
+                && only.is_none_or(|id| id == w.id)
+                && w.account.as_ref().is_none_or(|a| *a == scope)).cloned().collect::<Vec<_>>()
+        }).unwrap_or_default()
     };
     for w in waiting {
-        let Ok((held, receipt)) = relay.left(ecp, &w.id) else {
-            continue;
+        let (held, receipt) = match relay.left(ecp, &w.id) {
+            Ok(answer) => answer,
+            Err(e) if e.relay && matches!(e.code.as_str(), "not_found" | "404") => {
+                ("missing_receipt".to_owned(), None)
+            }
+            Err(_) => continue,
         };
         let outcome = match held.as_str() {
             "held" => continue,
@@ -482,25 +563,34 @@ fn collect(relay: &net::Relay, ecp: &str) {
             },
             other => Err(other.to_owned()),
         };
-        let _ = relay.take_back(ecp, &w.id);
         let mut s = state();
-        let size = s.sizes.remove(&w.id);
+        let Some(p) = s.store().ok().and_then(|st| st.stick_mut(ecp)) else { continue };
+        let Some(at) = p.waiting.iter().position(|x| x.id == w.id && x.number == w.number) else {
+            continue;
+        };
+        p.waiting.remove(at);
+        if s.save().is_err() {
+            if let Some(p) = s.store.as_mut().and_then(|st| st.stick_mut(ecp)) {
+                p.waiting.push(w);
+            }
+            continue;
+        }
         let mut job = match outcome {
             Ok(path) => json!({"id": w.id, "type": "send", "path": path, "state": "done"}),
+            Err(code) if code == "missing_receipt" =>
+                json!({"id": w.id, "type": "send", "path": w.name, "state": "unconfirmed"}),
             Err(code) => json!({"id": w.id, "type": "send", "path": w.name, "state": "failed", "error": code}),
         };
-        if let Some(size) = size {
+        if let Some(size) = w.size {
             job["size"] = json!(size);
         }
         let done = s.done.entry(ecp.to_owned()).or_default();
         done.insert(0, job);
         done.truncate(20);
-        if let Ok(store) = s.store()
-            && let Some(p) = store.stick_mut(ecp)
-        {
-            p.waiting.retain(|x| x.id != w.id);
+        drop(s);
+        if held != "missing_receipt" {
+            let _ = relay.take_back(ecp, &w.id);
         }
-        let _ = s.save();
     }
 }
 
@@ -512,8 +602,9 @@ fn jobs(s: &mut State, ecp: &str) -> Vec<Value> {
         .iter()
         .rev()
         .map(|w| {
-            let mut job = json!({"id": w.id, "type": "send", "path": w.name, "state": "held"});
-            if let Some(size) = s.sizes.get(&w.id) {
+            let status = if w.id.is_empty() { "unconfirmed" } else { "held" };
+            let mut job = json!({"id": w.id, "type": "send", "path": w.name, "state": status});
+            if let Some(size) = w.size {
                 job["size"] = json!(size);
             }
             job
@@ -624,7 +715,8 @@ impl Stick {
         let what = path.strip_prefix(DEVICES).and_then(|p| p.strip_prefix('/')).map(|p| p.split_once('/').map_or("", |(_, rest)| rest));
         if (req.method.as_str(), what) == ("GET", Some("")) {
             if let Way::Relay(base, token) | Way::Held(base, token) = &self.way {
-                collect(&net::Relay { http: &Out, base: base.clone(), token: token.clone() }, &self.id);
+                let relay = net::Relay { http: &Out, base: base.clone(), token: token.clone() };
+                collect(&relay, &self.id, field("job").as_deref());
             }
             let jobs = jobs(&mut state(), &self.id);
             return (200, json!({"jobs": jobs}).to_string().into_bytes());
@@ -635,7 +727,14 @@ impl Stick {
             return match (req.method.as_str(), what) {
                 // (What's on it can't be read now. It never writes over a
                 // name that's taken: its receipt then says so.)
-                ("GET", Some("files")) => (200, json!({"files": [], "held": true}).to_string().into_bytes()),
+                ("GET", Some("files")) => {
+                    // Reserve pending names across a batch, even across restarts.
+                    let mut s = state();
+                    let names = s.store().ok().and_then(|st| st.stick(&self.id))
+                        .map(|p| p.waiting.iter().map(|w| json!({"path": w.name})).collect::<Vec<_>>())
+                        .unwrap_or_default();
+                    (200, json!({"files": [], "reserved": names, "held": true}).to_string().into_bytes())
+                }
                 ("PUT" | "POST", Some("files")) => {
                     let (Some(name), Some((_, bytes))) = (field("path"), &req.body) else {
                         return refuse(400, "bad_request", bad_reply());
@@ -645,6 +744,7 @@ impl Stick {
                     }
                     match leave(&relay, &self.id, &name, bytes) {
                         Ok(id) => (202, json!({"job": {"id": id, "state": "held"}}).to_string().into_bytes()),
+                        Err(e) if e.code == "unconfirmed" => self.refused(e, false),
                         Err(e) => self.refused(e, true),
                     }
                 }
@@ -757,6 +857,8 @@ impl cloud::Transport for Stick {
 mod tests {
     use super::*;
 
+    mod offline;
+
     #[test]
     fn a_path_in_an_address_reads_back() {
         assert_eq!(decode(&cloud::encode("EMB/Embf/Rosé 1.jef")), "EMB/Embf/Rosé 1.jef");
@@ -813,7 +915,7 @@ mod tests {
         assert_eq!(wanted.iter().map(|w| (w.0.as_str(), w.2.as_str(), w.3.as_str())).collect::<Vec<_>>(), [("new", "10.0.0.3", "Sewing room")]);
         // One that wouldn't take it (older firmware) isn't asked each time
         // the list is read: again after ten minutes.
-        s.account.tried.insert("new".into(), now);
+        s.account.tried.insert("new".into(), Some(now));
         assert!(unlinked(&mut s, now + Duration::from_secs(60)).is_empty());
         assert_eq!(unlinked(&mut s, now + AGAIN).len(), 1);
         // What Settings says of each: and one taken out of the account
@@ -821,10 +923,11 @@ mod tests {
         assert_eq!(link_in(&mut s, "new"), Link::None, "nobody signed in");
         s.account.relay = Some(("https://relay.test/ecp".into(), "session".into()));
         assert_eq!(link_in(&mut s, "linked"), Link::Linked(false));
-        assert_eq!(link_in(&mut s, "new"), Link::Linking);
+        assert_eq!(link_in(&mut s, "new"), Link::Failed);
         assert_eq!(link_in(&mut s, "elsewhere"), Link::Apart);
         assert_eq!(link_in(&mut s, "stranger"), Link::None);
-        s.store.as_mut().unwrap().stick_mut("new").unwrap().apart = true;
+        s.account.tried.clear();
+        s.store.as_mut().unwrap().stick_mut("new").unwrap().auto_link = false;
         assert_eq!(link_in(&mut s, "new"), Link::Apart);
         assert!(unlinked(&mut s, now + AGAIN).is_empty());
         assert!(same_relay("https://api.zigzag.diy/ecp", "https://api.zigzag.diy/ecp"));
@@ -993,7 +1096,7 @@ mod tests {
         assert!(!relayed(&id));
 
         // Signed in: this ZigZag links it to the account itself.
-        account(&base, "the-account");
+        account(&base, "test@example.com", "the-account");
         assert!(issued.load(Ordering::SeqCst), "a link was asked for");
         {
             let s = state();
@@ -1007,7 +1110,7 @@ mod tests {
         }
         // And not again the next time the list is read.
         issued.store(false, Ordering::SeqCst);
-        account(&base, "the-account");
+        account(&base, "test@example.com", "the-account");
         assert!(!issued.load(Ordering::SeqCst));
         issued.store(true, Ordering::SeqCst);
 
@@ -1019,7 +1122,7 @@ mod tests {
             s.kept.clear();
         }
         assert!(api(&id).is_none(), "until the account says it's connected");
-        account(&base, "the-account");
+        account(&base, "test@example.com", "the-account");
         assert!(relayed(&id));
         let far = api(&id).unwrap();
         let files = format!("{DEVICES}/{id}/files");
@@ -1037,7 +1140,7 @@ mod tests {
         // it with the account: the stick has nothing yet, and it's kept
         // through a restart of ZigZag.
         online.store(false, Ordering::SeqCst);
-        account(&base, "the-account");
+        account(&base, "test@example.com", "the-account");
         assert_eq!(link_of(&id), Link::Linked(false));
         let off = api(&id).expect("a design can be left for it");
         let device = format!("{DEVICES}/{id}");
@@ -1057,7 +1160,7 @@ mod tests {
         // Back on, it takes the design: done by its own sealed receipt,
         // and the relay keeps nothing of it.
         online.store(true, Ordering::SeqCst);
-        account(&base, "the-account");
+        account(&base, "test@example.com", "the-account");
         let done = api(&id).unwrap().call("GET", &device, None, &[]).unwrap();
         assert_eq!(done["jobs"][0], json!({"id": job, "type": "send", "path": "Later.pes", "size": later.len(), "state": "done"}));
         assert_eq!(unhex(&command("file Later.pes")), later);
@@ -1078,12 +1181,12 @@ mod tests {
             let mut session = Session::open(&carrier as &dyn Carrier, &store.key, &id, &store.stick(&id).unwrap().key).unwrap();
             assert_eq!(session.ask("status", json!({}), b"").unwrap()["cloud"]["state"], "off");
         }
-        account(&base, "the-account");
+        account(&base, "test@example.com", "the-account");
         assert!(!issued.load(Ordering::SeqCst), "and not linked again by itself");
         // Asked for, it's linked the next time the list is read.
         relink(&id).unwrap();
         assert_eq!(link_of(&id), Link::Linking);
-        account(&base, "the-account");
+        account(&base, "test@example.com", "the-account");
         assert!(issued.load(Ordering::SeqCst));
         assert_eq!(link_of(&id), Link::Linked(false));
 

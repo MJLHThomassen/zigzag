@@ -1688,6 +1688,7 @@ mod tests {
             (Kind::Manual, "M0 0 L2 0 L2.2 0 L4 0", (0, 2), None),
             // Six manual points survive the minimum, plus three travel stitches.
             (Kind::Manual, "M0 0 L3 0 L3.05 0 L6 0 M16 0 L19 0 L22 0", (1, 2), Some(9)),
+            (Kind::Run, "M0 0 L10 0 L20 0 M20 0 L10 0 L0 0", (1, 2), Some(19)),
             (Kind::Run, "M0 0 L20 0 M17.5 1 L20 1", (1, 1), Some(11)),
             (Kind::Run, "M0 0 L20 0 M0 2 L2 2 L2 1 L20 1", (1, 1), Some(20)),
         ] {

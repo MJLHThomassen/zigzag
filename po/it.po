@@ -7410,7 +7410,7 @@ msgstr "Impossibile scaricare {font}"
 msgid "This lettering is set in {font}, which ZigZag couldn't download ({why}). It's shown, and would sew, in a stand-in font until {font} is here."
 msgstr "Queste scritte usano {font}, che ZigZag non è riuscito a scaricare ({why}). Vengono mostrate, e verrebbero ricamate, in un font sostitutivo finché {font} non è qui."
 
-#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect/firmware.rs
+#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/firmware.rs
 msgid "Try Again"
 msgstr "Riprova"
 
@@ -13070,6 +13070,10 @@ msgstr "Un disegno inviato ora verrà salvato sulla chiavetta quando sarà di nu
 msgid "Waiting for the stick. The design is saved to it when it's next online."
 msgstr "In attesa della chiavetta. Il disegno verrà salvato quando sarà di nuovo online."
 
+#: src/studio/wlan/connect/transfer.rs
+msgid "Bring the stick online to send the EXP design and its thread colors together."
+msgstr "Connetti la chiavetta alla rete per inviare il disegno EXP insieme ai colori dei fili."
+
 #: src/studio/wlan.rs src/studio/wlan/connect/transfer.rs
 msgid "Delivery unconfirmed. Check the stick before sending again."
 msgstr "Invio non confermato. Controlla la chiavetta prima di inviare di nuovo."
@@ -13161,6 +13165,10 @@ msgstr "Scollega"
 #: src/studio/wlan/connect.rs
 msgid "Linking…"
 msgstr "Collegamento…"
+
+#: src/studio/wlan/connect.rs
+msgid "Couldn’t link the stick."
+msgstr "Impossibile collegare la chiavetta."
 
 #: src/studio/wlan/connect.rs
 msgid "Not linked"

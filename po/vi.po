@@ -7325,7 +7325,7 @@ msgstr "Không tải được {font}"
 msgid "This lettering is set in {font}, which ZigZag couldn't download ({why}). It's shown, and would sew, in a stand-in font until {font} is here."
 msgstr "Chữ này dùng {font}, phông mà ZigZag không tải được ({why}). Chữ đang hiện, và sẽ thêu, bằng phông thay thế cho đến khi có {font}."
 
-#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect/firmware.rs
+#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/firmware.rs
 msgid "Try Again"
 msgstr "Thử lại"
 
@@ -12932,6 +12932,10 @@ msgstr "Thiết kế gửi bây giờ sẽ được lưu vào USB khi nó trực
 msgid "Waiting for the stick. The design is saved to it when it's next online."
 msgstr "Đang chờ USB. Thiết kế sẽ được lưu khi nó trực tuyến trở lại."
 
+#: src/studio/wlan/connect/transfer.rs
+msgid "Bring the stick online to send the EXP design and its thread colors together."
+msgstr "Kết nối USB với mạng để gửi thiết kế EXP cùng với màu chỉ."
+
 #: src/studio/wlan.rs src/studio/wlan/connect/transfer.rs
 msgid "Delivery unconfirmed. Check the stick before sending again."
 msgstr "Chưa xác nhận đã nhận tệp. Kiểm tra USB trước khi gửi lại."
@@ -13023,6 +13027,10 @@ msgstr "Hủy liên kết"
 #: src/studio/wlan/connect.rs
 msgid "Linking…"
 msgstr "Đang liên kết…"
+
+#: src/studio/wlan/connect.rs
+msgid "Couldn’t link the stick."
+msgstr "Không thể liên kết USB."
 
 #: src/studio/wlan/connect.rs
 msgid "Not linked"

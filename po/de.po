@@ -7408,7 +7408,7 @@ msgstr "{font} konnte nicht geladen werden"
 msgid "This lettering is set in {font}, which ZigZag couldn't download ({why}). It's shown, and would sew, in a stand-in font until {font} is here."
 msgstr "Diese Beschriftung ist in {font} gesetzt, das ZigZag nicht laden konnte ({why}). Sie wird in einer Ersatzschrift gezeigt und würde so gestickt, bis {font} da ist."
 
-#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect/firmware.rs
+#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/firmware.rs
 msgid "Try Again"
 msgstr "Wiederholen"
 
@@ -13068,6 +13068,10 @@ msgstr "Ein jetzt gesendetes Design wird auf dem Stick gespeichert, sobald er wi
 msgid "Waiting for the stick. The design is saved to it when it's next online."
 msgstr "Warten auf den Stick. Das Design wird gespeichert, sobald er wieder online ist."
 
+#: src/studio/wlan/connect/transfer.rs
+msgid "Bring the stick online to send the EXP design and its thread colors together."
+msgstr "Bring den Stick online, um das EXP-Design und seine Garnfarben zusammen zu senden."
+
 #: src/studio/wlan.rs src/studio/wlan/connect/transfer.rs
 msgid "Delivery unconfirmed. Check the stick before sending again."
 msgstr "Übertragung unbestätigt. Prüfe vor dem erneuten Senden den Stick."
@@ -13159,6 +13163,10 @@ msgstr "Trennen"
 #: src/studio/wlan/connect.rs
 msgid "Linking…"
 msgstr "Wird verknüpft…"
+
+#: src/studio/wlan/connect.rs
+msgid "Couldn’t link the stick."
+msgstr "Verknüpfen fehlgeschlagen."
 
 #: src/studio/wlan/connect.rs
 msgid "Not linked"
