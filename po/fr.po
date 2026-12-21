@@ -700,6 +700,10 @@ msgid "Play Stitch-Out"
 msgstr "Lire la broderie"
 
 #: src/studio/chrome.rs src/studio/commands.rs
+msgid "Stop Stitch-Out"
+msgstr "Arrêter la broderie"
+
+#: src/studio/chrome.rs src/studio/commands.rs
 msgid "Previous Stop"
 msgstr "Arrêt précédent"
 
@@ -5221,6 +5225,10 @@ msgstr "Lecture"
 #: src/studio/chrome.rs
 msgid "Play the stitch-out (Space)"
 msgstr "Lire la broderie (Espace)"
+
+#: src/studio/chrome.rs
+msgid "Stop the stitch-out and show the whole design (Esc)"
+msgstr "Arrêter la broderie et afficher tout le motif (Échap)"
 
 #: src/studio/chrome.rs
 msgid "Back to where this stop began (,)"

@@ -3011,6 +3011,11 @@ impl Studio {
             if self.exit_stitch_edit() {
                 return;
             }
+            // A stitch-out playing or paused part way: Escape stops it
+            // first, and leaves the selection and the tool for the next.
+            if self.stop_play() {
+                return;
+            }
             if self.ws.tool == Tool::Select && self.exit_group() {
                 return;
             }
@@ -3032,6 +3037,18 @@ impl Studio {
             }
             self.playing = true;
         }
+    }
+
+    /// Stop the stitch-out, playing or paused part way: the needle goes
+    /// and the whole design shows again (and the Shapes view, if that's
+    /// the view), as before Play. The next Play starts from the first
+    /// stitch. Whether there was one to stop.
+    pub(crate) fn stop_play(&mut self) -> bool {
+        let was = self.playing || self.player.is_some();
+        self.playing = false;
+        self.player = None;
+        self.player_acc = 0.0;
+        was
     }
 
     fn tick_player(&mut self, ctx: &egui::Context) {

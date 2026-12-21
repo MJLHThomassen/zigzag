@@ -700,6 +700,10 @@ msgid "Play Stitch-Out"
 msgstr "Dikişi Oynat"
 
 #: src/studio/chrome.rs src/studio/commands.rs
+msgid "Stop Stitch-Out"
+msgstr "Nakış oynatmayı durdur"
+
+#: src/studio/chrome.rs src/studio/commands.rs
 msgid "Previous Stop"
 msgstr "Önceki duruş"
 
@@ -5221,6 +5225,10 @@ msgstr "Oynat"
 #: src/studio/chrome.rs
 msgid "Play the stitch-out (Space)"
 msgstr "Dikişi oynat (Boşluk)"
+
+#: src/studio/chrome.rs
+msgid "Stop the stitch-out and show the whole design (Esc)"
+msgstr "Nakış oynatmayı durdur ve tüm tasarımı göster (Esc)"
 
 #: src/studio/chrome.rs
 msgid "Back to where this stop began (,)"

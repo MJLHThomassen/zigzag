@@ -700,6 +700,10 @@ msgid "Play Stitch-Out"
 msgstr "Riproduci ricamo"
 
 #: src/studio/chrome.rs src/studio/commands.rs
+msgid "Stop Stitch-Out"
+msgstr "Interrompi ricamo"
+
+#: src/studio/chrome.rs src/studio/commands.rs
 msgid "Previous Stop"
 msgstr "Stop precedente"
 
@@ -5221,6 +5225,10 @@ msgstr "Riproduci"
 #: src/studio/chrome.rs
 msgid "Play the stitch-out (Space)"
 msgstr "Riproduci il ricamo (Spazio)"
+
+#: src/studio/chrome.rs
+msgid "Stop the stitch-out and show the whole design (Esc)"
+msgstr "Interrompi il ricamo e mostra tutto il disegno (Esc)"
 
 #: src/studio/chrome.rs
 msgid "Back to where this stop began (,)"

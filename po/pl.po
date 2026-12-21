@@ -700,6 +700,10 @@ msgid "Play Stitch-Out"
 msgstr "Odtwórz haftowanie"
 
 #: src/studio/chrome.rs src/studio/commands.rs
+msgid "Stop Stitch-Out"
+msgstr "Zatrzymaj haftowanie"
+
+#: src/studio/chrome.rs src/studio/commands.rs
 msgid "Previous Stop"
 msgstr "Poprzedni postój"
 
@@ -5287,6 +5291,10 @@ msgstr "Odtwórz"
 #: src/studio/chrome.rs
 msgid "Play the stitch-out (Space)"
 msgstr "Odtwórz haftowanie (spacja)"
+
+#: src/studio/chrome.rs
+msgid "Stop the stitch-out and show the whole design (Esc)"
+msgstr "Zatrzymaj haftowanie i pokaż cały wzór (Esc)"
 
 #: src/studio/chrome.rs
 msgid "Back to where this stop began (,)"

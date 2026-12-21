@@ -706,6 +706,10 @@ msgid "Play Stitch-Out"
 msgstr "Симуляція вишивання"
 
 #: src/studio/chrome.rs src/studio/commands.rs
+msgid "Stop Stitch-Out"
+msgstr "Зупинити вишивання"
+
+#: src/studio/chrome.rs src/studio/commands.rs
 msgid "Previous Stop"
 msgstr "Попередня зупинка"
 
@@ -5495,6 +5499,10 @@ msgstr "Відтворити"
 #: src/studio/chrome.rs
 msgid "Play the stitch-out (Space)"
 msgstr "Відтворити симуляцію вишивання (пробіл)"
+
+#: src/studio/chrome.rs
+msgid "Stop the stitch-out and show the whole design (Esc)"
+msgstr "Зупинити вишивання й показати весь дизайн (Esc)"
 
 #: src/studio/chrome.rs
 msgid "Back to where this stop began (,)"

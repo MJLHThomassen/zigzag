@@ -700,6 +700,10 @@ msgid "Play Stitch-Out"
 msgstr "播放刺绣过程"
 
 #: src/studio/chrome.rs src/studio/commands.rs
+msgid "Stop Stitch-Out"
+msgstr "停止播放刺绣"
+
+#: src/studio/chrome.rs src/studio/commands.rs
 msgid "Previous Stop"
 msgstr "上一个停止"
 
@@ -5155,6 +5159,10 @@ msgstr "播放"
 #: src/studio/chrome.rs
 msgid "Play the stitch-out (Space)"
 msgstr "播放刺绣过程（空格键）"
+
+#: src/studio/chrome.rs
+msgid "Stop the stitch-out and show the whole design (Esc)"
+msgstr "停止播放刺绣并显示整个设计（Esc）"
 
 #: src/studio/chrome.rs
 msgid "Back to where this stop began (,)"

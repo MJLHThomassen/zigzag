@@ -700,6 +700,10 @@ msgid "Play Stitch-Out"
 msgstr "সেলাই চালিয়ে দেখুন"
 
 #: src/studio/chrome.rs src/studio/commands.rs
+msgid "Stop Stitch-Out"
+msgstr "সেলাই চালানো থামান"
+
+#: src/studio/chrome.rs src/studio/commands.rs
 msgid "Previous Stop"
 msgstr "আগের স্টপ"
 
@@ -5221,6 +5225,10 @@ msgstr "চালান"
 #: src/studio/chrome.rs
 msgid "Play the stitch-out (Space)"
 msgstr "সেলাই চালিয়ে দেখুন (Space)"
+
+#: src/studio/chrome.rs
+msgid "Stop the stitch-out and show the whole design (Esc)"
+msgstr "সেলাই থামিয়ে পুরো ডিজাইন দেখুন (Esc)"
 
 #: src/studio/chrome.rs
 msgid "Back to where this stop began (,)"

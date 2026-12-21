@@ -569,6 +569,17 @@ impl Studio {
                     self.toggle_play();
                 }
             });
+            // Stop, beside it: the needle goes and the whole design shows
+            // again. Only while it plays or is paused part way.
+            ui.spacing_mut().item_spacing.x = 2.0;
+            ui.add_enabled_ui(self.playing || self.player.is_some(), |ui| {
+                if crate::theme::icon_control(ui, Icon::Stop, tr("Stop Stitch-Out"), false, 22.0)
+                    .on_hover_text(tr("Stop the stitch-out and show the whole design (Esc)"))
+                    .clicked()
+                {
+                    self.stop_play();
+                }
+            });
             // Step from stop to stop (a thread change, or an appliqué's
             // stop in the same thread), either side of the bar.
             let pos = self.player.unwrap_or(total).min(total);
@@ -595,7 +606,9 @@ impl Studio {
                 });
             };
             step_button(ui, Icon::ChevronLeft, tr("Previous Stitch"), tr("A stitch back, or ten with Shift: hold to keep going (Left arrow)"), -1);
-            self.stitch_bar(ui, 176.0);
+            // (160, not wider: with Stop beside Play, the smallest window
+            // still has room for the size and the colors on the right.)
+            self.stitch_bar(ui, 160.0);
             let mut step_button = |ui: &mut egui::Ui, icon, label, help, by: isize| {
                 ui.add_enabled_ui(total > 0, |ui| {
                     let r = crate::theme::icon_control(ui, icon, label, false, 20.0)
