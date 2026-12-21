@@ -529,6 +529,10 @@ msgstr "Ручні стібки"
 msgid "Don't Stitch"
 msgstr "Не вишивати"
 
+#: src/studio/chrome.rs src/studio/commands.rs
+msgid "Find Stitch…"
+msgstr "Знайти стібок…"
+
 #: src/studio/agent.rs src/studio/commands.rs src/studio/dock.rs
 msgid "Edit Stitches"
 msgstr "Редагувати стібки"
@@ -11629,6 +11633,14 @@ msgstr "У дизайні немає проблем, які потребують
 #: src/studio/snap.rs
 msgid "Editing group \"{group}\". Press Esc or double-click empty canvas to leave it."
 msgstr "Редагування групи {group}. Для виходу натисніть Esc або двічі клацніть на вільній ділянці полотна."
+
+#: src/studio/stitch_bar.rs
+msgid "Stitch number"
+msgstr "Номер стібка"
+
+#: src/studio/stitch_bar.rs
+msgid "Find"
+msgstr "Знайти"
 
 #: src/studio/stitch_bar.rs
 msgid "Stitch position"

@@ -1389,6 +1389,31 @@ mod tests {
         }
     }
 
+    #[test]
+    fn find_stitch_starts_at_the_picked_number_and_arrows_leave_that_point_alone() {
+        let (mut h, i) = studio();
+        h.state_mut().run_action(Action::EditStitches);
+        h.run_steps(3);
+        let (s, k, p) = lone_point(&mut h);
+        h.state_mut().ws.path_edit.selected = vec![(s, k)];
+        h.run_steps(2);
+        let n = h.state().ws.picked_stitch(&h.state().ed).unwrap();
+        let before = h.state().ed.doc.rev();
+        h.state_mut().run_action(Action::FindStitch);
+        h.run_steps(3);
+        h.key_press(Key::Enter);
+        h.run_steps(3);
+        assert_eq!(h.state().ws.view.center, p);
+        h.key_press(Key::ArrowLeft);
+        h.run_steps(2);
+        assert_eq!(h.state().player, Some(n - 1));
+        h.key_press(Key::Escape);
+        h.run_steps(2);
+        assert_eq!(h.state().stitch_edit_index(), Some(i));
+        assert_eq!(h.state().ws.path_edit.selected, vec![(s, k)]);
+        assert_eq!(h.state().ed.doc.rev(), before);
+    }
+
     /// A picked point uses the stitch-out bar's numbering. With none or
     /// several picked, the panel keeps the object's count.
     #[test]

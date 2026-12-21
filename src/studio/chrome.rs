@@ -647,14 +647,20 @@ impl Studio {
             let widest = egui::WidgetText::from(count(total))
                 .into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Body)
                 .size();
-            ui.allocate_ui_with_layout(
+            let count = ui.allocate_ui_with_layout(
                 widest,
                 egui::Layout::left_to_right(egui::Align::Center),
                 |ui| {
                     ui.set_min_width(widest.x);
-                    ui.label(count(pos.min(total)));
+                    ui.add_enabled(self.can_find_stitch(), egui::Label::new(count(pos)).sense(Sense::click()))
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .on_hover_text(tr("Find Stitch…"))
                 },
-            );
+            ).inner;
+            if count.clicked() {
+                self.open_find_stitch();
+            }
+            self.find_stitch_popup(&count, total);
 
             // Times the machine's own speed: 1× is as fast as it sews.
             egui::ComboBox::from_id_salt("speed")

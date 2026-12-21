@@ -523,6 +523,10 @@ msgstr "Mũi thủ công"
 msgid "Don't Stitch"
 msgstr "Không thêu"
 
+#: src/studio/chrome.rs src/studio/commands.rs
+msgid "Find Stitch…"
+msgstr "Tìm mũi…"
+
 #: src/studio/agent.rs src/studio/commands.rs src/studio/dock.rs
 msgid "Edit Stitches"
 msgstr "Sửa mũi"
@@ -10916,6 +10920,14 @@ msgstr "Mẫu không có lỗi nào để sửa."
 #: src/studio/snap.rs
 msgid "Editing group \"{group}\". Press Esc or double-click empty canvas to leave it."
 msgstr "Đang sửa nhóm \"{group}\". Nhấn Esc hoặc nhấp đúp vào chỗ trống trên vùng vẽ để ra."
+
+#: src/studio/stitch_bar.rs
+msgid "Stitch number"
+msgstr "Số thứ tự mũi"
+
+#: src/studio/stitch_bar.rs
+msgid "Find"
+msgstr "Tìm"
 
 #: src/studio/stitch_bar.rs
 msgid "Stitch position"

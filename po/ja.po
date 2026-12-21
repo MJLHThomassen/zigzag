@@ -523,6 +523,10 @@ msgstr "手動ステッチ"
 msgid "Don't Stitch"
 msgstr "縫わない"
 
+#: src/studio/chrome.rs src/studio/commands.rs
+msgid "Find Stitch…"
+msgstr "ステッチを検索…"
+
 #: src/studio/agent.rs src/studio/commands.rs src/studio/dock.rs
 msgid "Edit Stitches"
 msgstr "ステッチを編集"
@@ -10916,6 +10920,14 @@ msgstr "デザインに直す問題はありません。"
 #: src/studio/snap.rs
 msgid "Editing group \"{group}\". Press Esc or double-click empty canvas to leave it."
 msgstr "グループ「{group}」を編集中。Esc を押すか、カンバスの空いている所をダブルクリックすると終了します。"
+
+#: src/studio/stitch_bar.rs
+msgid "Stitch number"
+msgstr "ステッチ番号"
+
+#: src/studio/stitch_bar.rs
+msgid "Find"
+msgstr "検索"
 
 #: src/studio/stitch_bar.rs
 msgid "Stitch position"

@@ -523,6 +523,10 @@ msgstr "मैनुअल स्टिच"
 msgid "Don't Stitch"
 msgstr "सिलाई न करें"
 
+#: src/studio/chrome.rs src/studio/commands.rs
+msgid "Find Stitch…"
+msgstr "स्टिच खोजें…"
+
 #: src/studio/agent.rs src/studio/commands.rs src/studio/dock.rs
 msgid "Edit Stitches"
 msgstr "स्टिच एडिट करें"
@@ -11043,6 +11047,14 @@ msgstr "डिज़ाइन में ठीक करने लायक क�
 #: src/studio/snap.rs
 msgid "Editing group \"{group}\". Press Esc or double-click empty canvas to leave it."
 msgstr "ग्रुप \"{group}\" एडिट हो रहा है। बाहर आने के लिए Esc दबाएँ या खाली कैनवस पर डबल-क्लिक करें।"
+
+#: src/studio/stitch_bar.rs
+msgid "Stitch number"
+msgstr "स्टिच नंबर"
+
+#: src/studio/stitch_bar.rs
+msgid "Find"
+msgstr "खोजें"
 
 #: src/studio/stitch_bar.rs
 msgid "Stitch position"

@@ -401,6 +401,7 @@ impl Studio {
             self.ws.view_tools.before_lines = now;
         }
         if v == StitchView::Shapes {
+            self.find_stitch = Default::default();
             self.playing = false;
             self.player = None;
         }

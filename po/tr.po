@@ -523,6 +523,10 @@ msgstr "Elle Dikişler"
 msgid "Don't Stitch"
 msgstr "Dikme"
 
+#: src/studio/chrome.rs src/studio/commands.rs
+msgid "Find Stitch…"
+msgstr "Dikiş Bul…"
+
 #: src/studio/agent.rs src/studio/commands.rs src/studio/dock.rs
 msgid "Edit Stitches"
 msgstr "Dikişleri Düzenle"
@@ -11043,6 +11047,14 @@ msgstr "Tasarımda düzeltilecek sorun yok."
 #: src/studio/snap.rs
 msgid "Editing group \"{group}\". Press Esc or double-click empty canvas to leave it."
 msgstr "“{group}” grubu düzenleniyor. Çıkmak için Esc’ye basın ya da tuvalin boş bir yerine çift tıklayın."
+
+#: src/studio/stitch_bar.rs
+msgid "Stitch number"
+msgstr "Dikiş numarası"
+
+#: src/studio/stitch_bar.rs
+msgid "Find"
+msgstr "Bul"
 
 #: src/studio/stitch_bar.rs
 msgid "Stitch position"

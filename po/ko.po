@@ -523,6 +523,10 @@ msgstr "수동 스티치"
 msgid "Don't Stitch"
 msgstr "스티치 안 함"
 
+#: src/studio/chrome.rs src/studio/commands.rs
+msgid "Find Stitch…"
+msgstr "스티치 찾기…"
+
 #: src/studio/agent.rs src/studio/commands.rs src/studio/dock.rs
 msgid "Edit Stitches"
 msgstr "스티치 편집"
@@ -10916,6 +10920,14 @@ msgstr "디자인에 수정할 문제가 없습니다."
 #: src/studio/snap.rs
 msgid "Editing group \"{group}\". Press Esc or double-click empty canvas to leave it."
 msgstr "그룹 편집 중: \"{group}\". Esc를 누르거나 빈 캔버스를 이중 클릭하면 나갑니다."
+
+#: src/studio/stitch_bar.rs
+msgid "Stitch number"
+msgstr "스티치 번호"
+
+#: src/studio/stitch_bar.rs
+msgid "Find"
+msgstr "찾기"
 
 #: src/studio/stitch_bar.rs
 msgid "Stitch position"

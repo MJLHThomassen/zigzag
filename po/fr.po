@@ -523,6 +523,10 @@ msgstr "Points manuels"
 msgid "Don't Stitch"
 msgstr "Ne pas broder"
 
+#: src/studio/chrome.rs src/studio/commands.rs
+msgid "Find Stitch…"
+msgstr "Rechercher un point…"
+
 #: src/studio/agent.rs src/studio/commands.rs src/studio/dock.rs
 msgid "Edit Stitches"
 msgstr "Modifier les points"
@@ -11043,6 +11047,14 @@ msgstr "Le dessin n’a aucun problème à corriger."
 #: src/studio/snap.rs
 msgid "Editing group \"{group}\". Press Esc or double-click empty canvas to leave it."
 msgstr "Modification du groupe « {group} ». Appuyez sur Échap ou double-cliquez sur une zone vide pour en sortir."
+
+#: src/studio/stitch_bar.rs
+msgid "Stitch number"
+msgstr "Numéro du point"
+
+#: src/studio/stitch_bar.rs
+msgid "Find"
+msgstr "Rechercher"
 
 #: src/studio/stitch_bar.rs
 msgid "Stitch position"

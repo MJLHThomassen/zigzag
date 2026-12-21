@@ -521,6 +521,10 @@ msgstr "Manuelle Stiche"
 msgid "Don't Stitch"
 msgstr "Nicht sticken"
 
+#: src/studio/chrome.rs src/studio/commands.rs
+msgid "Find Stitch…"
+msgstr "Stich suchen …"
+
 #: src/studio/agent.rs src/studio/commands.rs src/studio/dock.rs
 msgid "Edit Stitches"
 msgstr "Stiche bearbeiten"
@@ -11041,6 +11045,14 @@ msgstr "Das Design hat keine Probleme, die zu beheben wären."
 #: src/studio/snap.rs
 msgid "Editing group \"{group}\". Press Esc or double-click empty canvas to leave it."
 msgstr "Gruppe „{group}“ wird bearbeitet. Drücke Esc oder doppelklicke auf eine leere Stelle der Arbeitsfläche, um sie zu verlassen."
+
+#: src/studio/stitch_bar.rs
+msgid "Stitch number"
+msgstr "Stichnummer"
+
+#: src/studio/stitch_bar.rs
+msgid "Find"
+msgstr "Suchen"
 
 #: src/studio/stitch_bar.rs
 msgid "Stitch position"

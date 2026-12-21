@@ -134,6 +134,7 @@ pub enum Action {
     BreakApartApplique,
     SewAppliqueTogether,
     SewAppliqueEachPiece,
+    FindStitch,
     /// Into the selected object's stitches, to edit its needle points one
     /// by one; and its stitches made from its shape and settings again.
     EditStitches,
@@ -565,6 +566,7 @@ pub fn menus() -> Vec<(&'static str, Vec<Entry>)> {
             vec![
                 Sub("Stitch Type", kinds),
                 Sep,
+                Item(Action::FindStitch, "Find Stitch…", cmd_shift(Key::F)),
                 Item(Action::EditStitches, "Edit Stitches", None),
                 Item(Action::DiscardStitchEdits, "Discard Stitch Edits", None),
                 Sep,
@@ -1075,6 +1077,7 @@ impl Studio {
             Action::FixIssues => self.can_auto_fix(),
             Action::Export(_) | Action::ExportTestRegion | Action::PrintWorksheet | Action::PrintTemplate | Action::PlayPause => has_design,
             Action::ExportNames => !self.ed.doc.text_objects().is_empty(),
+            Action::FindStitch => self.can_find_stitch(),
             Action::PrevStop => has_design && self.player != Some(0),
             Action::NextStop => has_design && self.player.is_some(),
             Action::Share | Action::SaveToCloud => !self.ed.doc.shapes.is_empty(),
@@ -1206,6 +1209,7 @@ impl Studio {
             Action::FixIssues => self.can_auto_fix(),
             Action::Export(_) | Action::ExportTestRegion | Action::PrintWorksheet | Action::PrintTemplate | Action::PlayPause => has_design,
             Action::ExportNames => !self.ed.doc.text_objects().is_empty(),
+            Action::FindStitch => self.can_find_stitch(),
             Action::PrevStop => has_design && self.player != Some(0),
             Action::NextStop => has_design && self.player.is_some(),
             Action::Share | Action::SaveToCloud => !self.ed.doc.shapes.is_empty(),
@@ -1581,6 +1585,7 @@ impl Studio {
             Action::BreakApartApplique => self.break_apart_applique_selected(Sewn::Apart),
             Action::SewAppliqueTogether => self.break_apart_applique_selected(Sewn::Together),
             Action::SewAppliqueEachPiece => self.break_apart_applique_selected(Sewn::EachPiece),
+            Action::FindStitch => self.open_find_stitch(),
             Action::EditStitches => self.enter_stitch_edit(),
             Action::DiscardStitchEdits => self.discard_stitch_edits(),
             Action::RemoveOutline => self.remove_outline_selected(),

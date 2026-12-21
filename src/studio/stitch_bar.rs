@@ -39,6 +39,146 @@ pub(crate) fn needle_point(
     None
 }
 
+/// Find works in the whole design's sewing order, including underlay and
+/// travel. Once found, the stitch-out bar owns the arrows, even with an
+/// object or a point selected.
+#[derive(Default)]
+pub(crate) enum FindStitch {
+    #[default]
+    Closed,
+    Input { text: String, fresh: bool },
+    Found(zigzag::geom::P),
+}
+
+/// Accept the numbers shown by the stitch-out bar as well as plain digits.
+/// A misplaced separator mustn't silently take us to a different needle.
+fn stitch_number(text: &str, total: usize) -> Option<usize> {
+    let text = text.trim();
+    let digits = text.replace(',', "");
+    if !digits.bytes().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    let n = digits.parse().ok()?;
+    ((1..=total).contains(&n) && (digits == text || crate::widgets::fmt_int(n) == text)).then_some(n)
+}
+
+pub(crate) fn crosshair(painter: &egui::Painter, at: Pos2) {
+    // A white edge against dark or red thread, a gap over the needle hole.
+    for stroke in [Stroke::new(4.0, Color32::WHITE), Stroke::new(2.0, Color32::from_rgb(224, 30, 44))] {
+        painter.circle_stroke(at, 6.0, stroke);
+        for dir in [Vec2::X, -Vec2::X, Vec2::Y, -Vec2::Y] {
+            painter.line_segment([at + dir * 4.0, at + dir * 14.0], stroke);
+        }
+    }
+}
+
+impl Studio {
+    pub(crate) fn can_find_stitch(&self) -> bool {
+        self.plan_is_current() && self.stops().last().is_some_and(|&n| n > 0) && self.sewing_view().is_none()
+    }
+
+    pub(crate) fn open_find_stitch(&mut self) {
+        self.playing = false;
+        let n = self.ws.picked_stitch(&self.ed).or(self.player).filter(|&n| n > 0);
+        let text = n.map(|n| n.to_string()).unwrap_or_default();
+        self.find_stitch = FindStitch::Input { text, fresh: true };
+    }
+
+    fn locate_stitch(&mut self, n: usize, total: usize) {
+        let Some((at, _)) = needle_point(&self.ed.design, n - 1) else { return };
+        if self.ws.view_tools.stitch_view == crate::canvas::StitchView::Shapes {
+            self.set_stitch_view(crate::canvas::StitchView::Lines);
+        }
+        self.fit_pending = false;
+        self.ws.view.center = at;
+        // The player uses None for a complete design. Keep the marker
+        // even there, so the very last needle can be found too.
+        self.player = (n < total).then_some(n);
+        self.find_stitch = FindStitch::Found(at);
+    }
+
+    pub(crate) fn dismiss_find_stitch(&mut self, ctx: &egui::Context) -> bool {
+        if matches!(self.find_stitch, FindStitch::Closed)
+            || !ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
+        {
+            return false;
+        }
+        // Cancel leaves a paused stitch-out alone. After a successful
+        // search, Escape shows the whole design again.
+        if matches!(self.find_stitch, FindStitch::Found(_)) {
+            self.player = None;
+        }
+        self.find_stitch = FindStitch::Closed;
+        ctx.memory_mut(|m| m.surrender_focus(bar_id()));
+        true
+    }
+
+    pub(crate) fn find_stitch_popup(&mut self, count: &egui::Response, total: usize) {
+        let ctx = &count.ctx;
+        if matches!(self.find_stitch, FindStitch::Closed) {
+            return;
+        }
+        if self.playing || !count.enabled() {
+            self.find_stitch = FindStitch::Closed;
+            return;
+        }
+        let FindStitch::Input { text, fresh } = &mut self.find_stitch else {
+            if !has_keys(ctx) {
+                self.find_stitch = FindStitch::Closed;
+            }
+            return;
+        };
+        let mut open = true;
+        let mut target = None;
+        egui::Popup::from_response(count)
+            .open_bool(&mut open)
+            .align(egui::RectAlign::TOP)
+            .gap(8.0)
+            .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+            .frame(egui::Frame::popup(&ctx.global_style()).inner_margin(crate::theme::pad()))
+            .show(|ui| {
+                let label = ui.horizontal(|ui| {
+                    let label = ui.label(egui::RichText::new(tr("Stitch number")).strong());
+                    let p = pal_ui(ui);
+                    let invalid = !text.is_empty() && stitch_number(text, total).is_none();
+                    ui.colored_label(
+                        if invalid { p.error } else { p.secondary },
+                        format!("1–{}", crate::widgets::fmt_int(total)),
+                    );
+                    label
+                }).inner;
+                ui.horizontal(|ui| {
+                    let out = egui::TextEdit::singleline(text)
+                        .desired_width(114.0)
+                        .margin(egui::Margin::symmetric(6, 4))
+                        .show(ui);
+                    let r = out.response.response.labelled_by(label.id);
+                    let n = stitch_number(text, total);
+                    let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                    if crate::dialog::primary(ui, tr("Find"), n.is_some()).clicked() || enter {
+                        target = n;
+                    }
+                    // Typing replaces the current stitch, or an invalid entry.
+                    if std::mem::take(fresh) || (enter && n.is_none()) {
+                        use egui::text::{CCursor, CCursorRange};
+                        r.request_focus();
+                        let mut state = out.state;
+                        let end = CCursor::new(text.chars().count());
+                        state.cursor.set_char_range(Some(CCursorRange::two(CCursor::new(0), end)));
+                        state.store(ctx, r.id);
+                    }
+                });
+            });
+        if let Some(n) = target {
+            self.locate_stitch(n, total);
+            ctx.memory_mut(|m| m.request_focus(bar_id()));
+            ctx.request_repaint();
+        } else if !open {
+            self.find_stitch = FindStitch::Closed;
+        }
+    }
+}
+
 /// Room at either end of the bar for the needle's knob (its radius and
 /// outline, with a point to spare) so it isn't cut off at the ends.
 const INSET: f32 = 6.0;
@@ -178,6 +318,11 @@ impl Studio {
         if total == 0 || by == 0 {
             return;
         }
+        if matches!(self.find_stitch, FindStitch::Found(_)) {
+            let n = self.player.unwrap_or(total).saturating_add_signed(by).clamp(1, total);
+            self.locate_stitch(n, total);
+            return;
+        }
         let at = match self.player.filter(|&p| p < total) {
             Some(p) => p as isize,
             None if by > 0 => 0,
@@ -252,6 +397,7 @@ impl Studio {
     /// stops for it), or back to where this one or the last one began. Past
     /// the last stop it's the whole design.
     pub(crate) fn jump_stop(&mut self, forward: bool) {
+        self.find_stitch = FindStitch::Closed;
         let stops = self.stops();
         let total = *stops.last().unwrap_or(&0);
         let pos = self.player.unwrap_or(total).min(total);
@@ -323,6 +469,7 @@ impl Studio {
             && (resp.is_pointer_button_down_on() || resp.dragged())
             && let Some(at) = resp.interact_pointer_pos()
         {
+            self.find_stitch = FindStitch::Closed;
             let snapped = stops
                 .iter()
                 .copied()
@@ -360,6 +507,7 @@ impl Studio {
                 }
             });
             if let Some(to) = to {
+                self.find_stitch = FindStitch::Closed;
                 self.playing = false;
                 self.player = (to < total).then_some(to);
             }
@@ -647,6 +795,112 @@ mod tests {
             }
         }
         h
+    }
+
+    #[test]
+    fn find_stitch_accepts_displayed_numbers_and_rejects_invalid_input() {
+        use super::stitch_number;
+        assert_eq!(stitch_number(" 1,234 ", 1234), Some(1234));
+        assert_eq!(stitch_number("001", 1), Some(1));
+        for bad in ["", "0", "-1", "+1", "1235", "1,23", "1.2", "ab", "1000000000000000000000"] {
+            assert_eq!(stitch_number(bad, 1234), None, "{bad}");
+        }
+        let s = Studio::with_file(None, None);
+        let find = crate::commands::Action::FindStitch;
+        assert!(!s.action_enabled(find));
+        assert!(!s.action_enabled_with(find, &s.menu_state()));
+    }
+
+    #[test]
+    fn find_stitch_tracks_the_needle_across_colors_without_moving_the_selection() {
+        use eframe::egui::{Event, Key, Modifiers};
+        let mut h = studio();
+        h.state_mut().set_selection(&[0]);
+        h.run_steps(3);
+        let stop = h.state().stops()[1];
+        let scale = h.state().ws.view.scale;
+        let before = h.state().ed.doc.rev();
+        let at = |s: &Studio, n: usize| {
+            let p = s.ed.design.blocks.iter().flat_map(|b| &b.runs)
+                .flat_map(|r| &r.pts).nth(n - 1).unwrap();
+            assert_eq!(s.player, Some(n));
+            assert!(matches!(s.find_stitch, super::FindStitch::Found(q) if q == *p));
+            assert_eq!(s.ws.view.center, *p);
+            assert_eq!(s.ws.view.scale, scale);
+        };
+        h.key_press_modifiers(Modifiers::COMMAND | Modifiers::SHIFT, Key::F);
+        h.run_steps(3);
+        h.event(Event::Text(crate::widgets::fmt_int(stop)));
+        h.run_steps(2);
+        h.key_press(Key::Enter);
+        h.run_steps(3);
+        at(h.state(), stop);
+        assert!(super::has_keys(&h.ctx));
+        h.key_press(Key::ArrowRight);
+        h.run_steps(2);
+        at(h.state(), stop + 1);
+        h.key_press_modifiers(Modifiers::SHIFT, Key::ArrowLeft);
+        h.run_steps(2);
+        at(h.state(), stop - 9);
+        h.key_press(Key::Escape);
+        h.run_steps(2);
+        let s = h.state();
+        assert!(matches!(s.find_stitch, super::FindStitch::Closed));
+        assert_eq!(s.player, None);
+        assert_eq!(s.sel_indices(), vec![0]);
+        assert_eq!(s.ed.doc.rev(), before);
+    }
+
+    #[test]
+    fn find_stitch_from_the_count_includes_both_ends_and_cancels_invalid_input() {
+        use crate::canvas::StitchView;
+        use crate::commands::Action;
+        use eframe::egui::{Event, Key};
+        let mut h = studio();
+        h.state_mut().set_stitch_view(StitchView::Shapes);
+        h.run_steps(3);
+        let total = h.state().ed.design.stitch_count();
+        let count = crate::widgets::fmt_int(total);
+        h.get_by_label(&format!("{count} / {count}")).click();
+        h.run_steps(3);
+        let center = h.state().ws.view.center;
+        h.event(Event::Text("0".into()));
+        h.run_steps(2);
+        h.key_press(Key::Enter);
+        h.run_steps(2);
+        assert_eq!(h.state().ws.view.center, center);
+        assert_eq!(h.state().view_shown(), StitchView::Shapes);
+        assert!(h.query_by_label("Find").is_some());
+        h.key_press(Key::Escape);
+        h.run_steps(2);
+        assert!(h.query_by_label("Find").is_none());
+        for (n, key) in [(1, Key::ArrowLeft), (total, Key::ArrowRight)] {
+            // Playback temporarily shows Thread even if Shapes is selected.
+            if n == total {
+                let s = h.state_mut();
+                s.set_stitch_view(StitchView::Shapes);
+                s.player = Some(3);
+                s.playing = true;
+            }
+            h.state_mut().run_action(Action::FindStitch);
+            h.run_steps(3);
+            assert!(!h.state().playing);
+            h.event(Event::Text(n.to_string()));
+            h.run_steps(2);
+            h.get_by_label("Find").click();
+            h.run_steps(3);
+            h.key_press(key);
+            h.run_steps(2);
+            let s = h.state();
+            let (p, _) = super::needle_point(&s.ed.design, n - 1).unwrap();
+            assert_eq!(s.view_shown(), StitchView::Lines);
+            assert_eq!(s.player.unwrap_or(total), n);
+            assert!(matches!(s.find_stitch, super::FindStitch::Found(q) if q == p));
+            assert_eq!(s.ws.view.center, p);
+        }
+        h.state_mut().run_action(Action::PlayPause);
+        h.run_steps(2);
+        assert!(matches!(h.state().find_stitch, super::FindStitch::Closed));
     }
 
     /// However few a stop's stitches, it shows, with the same gap beside

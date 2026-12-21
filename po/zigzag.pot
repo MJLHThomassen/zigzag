@@ -520,6 +520,10 @@ msgstr ""
 msgid "Don't Stitch"
 msgstr ""
 
+#: src/studio/chrome.rs src/studio/commands.rs
+msgid "Find Stitch…"
+msgstr ""
+
 #: src/studio/agent.rs src/studio/commands.rs src/studio/dock.rs
 msgid "Edit Stitches"
 msgstr ""
@@ -11039,6 +11043,14 @@ msgstr ""
 
 #: src/studio/snap.rs
 msgid "Editing group \"{group}\". Press Esc or double-click empty canvas to leave it."
+msgstr ""
+
+#: src/studio/stitch_bar.rs
+msgid "Stitch number"
+msgstr ""
+
+#: src/studio/stitch_bar.rs
+msgid "Find"
 msgstr ""
 
 #: src/studio/stitch_bar.rs

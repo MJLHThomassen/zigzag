@@ -132,6 +132,7 @@ pub struct Studio {
     /// be given the keyboard, its text selected).
     pub(crate) renaming: Option<(RenameOf, String, bool)>,
 
+    pub(crate) find_stitch: crate::stitch_bar::FindStitch,
     pub(crate) player: Option<usize>,
     pub(crate) playing: bool,
     /// How fast the stitch-out plays: times the machine's own speed
@@ -919,6 +920,7 @@ impl Studio {
             bridges_peek: None,
             hoop_custom: false,
             renaming: None,
+            find_stitch: Default::default(),
             player: None,
             playing: false,
             speed: 1.0,
@@ -1133,6 +1135,7 @@ impl Studio {
         // (Nor were its objects', by uid, this one's.)
         self.layout.kind_spacing.retain(|k, _| k.0 != here);
         self.open_lone_groups();
+        self.find_stitch = Default::default();
         self.player = None;
         self.playing = false;
         // (A design with a lot to plan is planned on the worker from the
@@ -1228,6 +1231,7 @@ impl Studio {
     /// edit added (a paste, a duplicate) show; part way through, it stays
     /// where it is, or goes to the end if the plan is now shorter than that.
     pub(crate) fn follow_plan(&mut self, was: usize) {
+        self.find_stitch = Default::default();
         let now = self.ed.design.stitch_count();
         self.player = self.player.filter(|&p| p < was && p < now);
     }
@@ -3070,6 +3074,9 @@ impl Studio {
         if self.review_keys(ctx) {
             return;
         }
+        if self.dismiss_find_stitch(ctx) {
+            return;
+        }
         // (Not while the thread picker searches: Escape is its search's.)
         let searching = self.picker.is_some() && self.palettes.searching;
         // Cancel an active canvas drag/gesture before tool-specific keys or deselect.
@@ -3921,7 +3928,9 @@ impl Studio {
             painter.line_segment([a, b], Stroke::new(4.0, Color32::from_rgba_unmultiplied(0, 0, 0, 140)));
             painter.line_segment([a, b], Stroke::new(2.0, Color32::from_rgb(255, 220, 40)));
         }
-        if (self.player.is_some() || sewing.is_some())
+        if let crate::stitch_bar::FindStitch::Found(at) = self.find_stitch {
+            crate::stitch_bar::crosshair(&painter, self.ws.view.to_screen(rect, at));
+        } else if (self.player.is_some() || sewing.is_some())
             && let Some(n) = needle
         {
             painter.circle_stroke(n, 6.0, Stroke::new(2.0, Color32::from_rgb(255, 60, 60)));

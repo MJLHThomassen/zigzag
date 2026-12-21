@@ -523,6 +523,10 @@ msgstr "Ściegi ręczne"
 msgid "Don't Stitch"
 msgstr "Nie haftuj"
 
+#: src/studio/chrome.rs src/studio/commands.rs
+msgid "Find Stitch…"
+msgstr "Znajdź ścieg…"
+
 #: src/studio/agent.rs src/studio/commands.rs src/studio/dock.rs
 msgid "Edit Stitches"
 msgstr "Edytuj ściegi"
@@ -11170,6 +11174,14 @@ msgstr "Projekt nie ma problemów do naprawienia."
 #: src/studio/snap.rs
 msgid "Editing group \"{group}\". Press Esc or double-click empty canvas to leave it."
 msgstr "Edycja grupy „{group}”. Naciśnij Esc lub kliknij dwukrotnie pusty obszar roboczy, aby ją opuścić."
+
+#: src/studio/stitch_bar.rs
+msgid "Stitch number"
+msgstr "Numer ściegu"
+
+#: src/studio/stitch_bar.rs
+msgid "Find"
+msgstr "Znajdź"
 
 #: src/studio/stitch_bar.rs
 msgid "Stitch position"

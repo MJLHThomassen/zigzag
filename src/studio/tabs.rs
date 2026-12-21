@@ -387,6 +387,7 @@ impl Studio {
         swap(&mut self.hoop_custom, &mut t.hoop_custom);
         swap(&mut self.ed.undo, &mut t.undo);
         swap(&mut self.ed.redo, &mut t.redo);
+        self.find_stitch = Default::default();
         swap(&mut self.player, &mut t.player);
         swap(&mut self.ed.plan_cache, &mut t.plan_cache);
         swap(&mut self.ed.deleted_names, &mut t.deleted_names);

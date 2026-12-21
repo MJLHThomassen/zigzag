@@ -523,6 +523,10 @@ msgstr "Handmatige steken"
 msgid "Don't Stitch"
 msgstr "Niet borduren"
 
+#: src/studio/chrome.rs src/studio/commands.rs
+msgid "Find Stitch…"
+msgstr "Steek zoeken…"
+
 #: src/studio/agent.rs src/studio/commands.rs src/studio/dock.rs
 msgid "Edit Stitches"
 msgstr "Bewerk steken"
@@ -11043,6 +11047,14 @@ msgstr "Het ontwerp heeft geen problemen om op te lossen."
 #: src/studio/snap.rs
 msgid "Editing group \"{group}\". Press Esc or double-click empty canvas to leave it."
 msgstr "Groep \"{group}\" wordt bewerkt. Druk op Esc of dubbelklik op een leeg deel van het canvas om hem te verlaten."
+
+#: src/studio/stitch_bar.rs
+msgid "Stitch number"
+msgstr "Steeknummer"
+
+#: src/studio/stitch_bar.rs
+msgid "Find"
+msgstr "Zoeken"
 
 #: src/studio/stitch_bar.rs
 msgid "Stitch position"

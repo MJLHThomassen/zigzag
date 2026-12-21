@@ -523,6 +523,10 @@ msgstr "手动针迹"
 msgid "Don't Stitch"
 msgstr "不绣"
 
+#: src/studio/chrome.rs src/studio/commands.rs
+msgid "Find Stitch…"
+msgstr "查找针迹…"
+
 #: src/studio/agent.rs src/studio/commands.rs src/studio/dock.rs
 msgid "Edit Stitches"
 msgstr "编辑针迹"
@@ -10916,6 +10920,14 @@ msgstr "此图案没有需要修复的问题。"
 #: src/studio/snap.rs
 msgid "Editing group \"{group}\". Press Esc or double-click empty canvas to leave it."
 msgstr "正在编辑编组“{group}”。按 Esc 或连按两次画布空白处可离开。"
+
+#: src/studio/stitch_bar.rs
+msgid "Stitch number"
+msgstr "针迹编号"
+
+#: src/studio/stitch_bar.rs
+msgid "Find"
+msgstr "查找"
 
 #: src/studio/stitch_bar.rs
 msgid "Stitch position"
