@@ -3686,6 +3686,23 @@ impl Studio {
         } else {
             self.recolor_preview();
             let (plan, generation) = self.canvas_plan();
+            if self.player.is_some() {
+                // Part way through the stitch-out: what's still to sew
+                // stays in sight, faded, so none of the design looks
+                // missing, and what's sewn so far is drawn over it.
+                let full = DrawOptions {
+                    limit: usize::MAX,
+                    ..opts.clone()
+                };
+                self.paint_stitches(&painter, rect, plan, &full, 0, generation);
+                let b = self.design_bounds();
+                let r = Rect::from_two_pos(
+                    self.ws.view.to_screen(rect, b.min),
+                    self.ws.view.to_screen(rect, b.max),
+                )
+                .expand(6.0);
+                crate::sew::fade_rect(&painter, r, self.ed.doc.settings.cloth);
+            }
             self.paint_stitches(&painter, rect, plan, &opts, 0, generation)
         };
         crate::profile::mark("c:stitches");
@@ -3832,6 +3849,11 @@ impl Studio {
         {
             painter.circle_stroke(n, 6.0, Stroke::new(2.0, Color32::from_rgb(255, 60, 60)));
             painter.circle_filled(n, 2.0, Color32::from_rgb(255, 60, 60));
+        }
+        // Part way through the stitch-out (playing or paused): how to get
+        // back to the whole design.
+        if sewing.is_none() && self.player.is_some() {
+            self.exit_preview_label(&painter, rect);
         }
         if self.ws.tool == Tool::Angle && self.ws.borrowed.is_none() {
             let unused;

@@ -700,10 +700,6 @@ msgid "Play Stitch-Out"
 msgstr "縫製をシミュレート"
 
 #: src/studio/chrome.rs src/studio/commands.rs
-msgid "Stop Stitch-Out"
-msgstr "縫製のシミュレートを停止"
-
-#: src/studio/chrome.rs src/studio/commands.rs
 msgid "Previous Stop"
 msgstr "前のストップ"
 
@@ -5161,10 +5157,6 @@ msgid "Play the stitch-out (Space)"
 msgstr "縫製を再生（Space）"
 
 #: src/studio/chrome.rs
-msgid "Stop the stitch-out and show the whole design (Esc)"
-msgstr "縫製の再生を停止してデザイン全体を表示（Esc）"
-
-#: src/studio/chrome.rs
 msgid "Back to where this stop began (,)"
 msgstr "このストップの始めに戻る (,)"
 
@@ -5277,6 +5269,10 @@ msgstr "{agent}に頼む"
 #: src/studio/chrome.rs
 msgid "Ask {agent} to fix these in the design"
 msgstr "{agent} にデザインのこれらの問題を直してもらう"
+
+#: src/studio/chrome.rs
+msgid "Esc to exit preview"
+msgstr "Esc でプレビューを終了"
 
 #: src/studio/chrome.rs src/studio/dock.rs
 msgid "Collapse to icons"

@@ -700,10 +700,6 @@ msgid "Play Stitch-Out"
 msgstr "Riproduci ricamo"
 
 #: src/studio/chrome.rs src/studio/commands.rs
-msgid "Stop Stitch-Out"
-msgstr "Interrompi ricamo"
-
-#: src/studio/chrome.rs src/studio/commands.rs
 msgid "Previous Stop"
 msgstr "Stop precedente"
 
@@ -5227,10 +5223,6 @@ msgid "Play the stitch-out (Space)"
 msgstr "Riproduci il ricamo (Spazio)"
 
 #: src/studio/chrome.rs
-msgid "Stop the stitch-out and show the whole design (Esc)"
-msgstr "Interrompi il ricamo e mostra tutto il disegno (Esc)"
-
-#: src/studio/chrome.rs
 msgid "Back to where this stop began (,)"
 msgstr "Torna all’inizio di questo stop (,)"
 
@@ -5345,6 +5337,10 @@ msgstr "Chiedi a {agent}"
 #: src/studio/chrome.rs
 msgid "Ask {agent} to fix these in the design"
 msgstr "Chiedi a {agent} di correggerli nel disegno"
+
+#: src/studio/chrome.rs
+msgid "Esc to exit preview"
+msgstr "Esc per uscire dall’anteprima"
 
 #: src/studio/chrome.rs src/studio/dock.rs
 msgid "Collapse to icons"

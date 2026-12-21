@@ -227,8 +227,6 @@ pub enum Action {
     ZoomFit,
     ActualSize,
     PlayPause,
-    /// View › Stop Stitch-Out (or Escape): the whole design again.
-    StopPlay,
     /// View › Previous Stop / Next Stop: the stitch-out's needle to
     /// where a stop begins or ends.
     PrevStop,
@@ -649,7 +647,6 @@ pub fn menus() -> Vec<(&'static str, Vec<Entry>)> {
                 Item(Action::ToggleTaskBar, "Contextual Task Bar", None),
                 Sep,
                 Item(Action::PlayPause, "Play Stitch-Out", plain(Key::Space)),
-                Item(Action::StopPlay, "Stop Stitch-Out", None),
                 Item(Action::PrevStop, "Previous Stop", plain(Key::Comma)),
                 Item(Action::NextStop, "Next Stop", plain(Key::Period)),
             ],
@@ -1069,7 +1066,6 @@ impl Studio {
             Action::ExportNames => !self.ed.doc.text_objects().is_empty(),
             Action::PrevStop => has_design && self.player != Some(0),
             Action::NextStop => has_design && self.player.is_some(),
-            Action::StopPlay => has_design && (self.playing || self.player.is_some()),
             Action::Share | Action::SaveToCloud => !self.ed.doc.shapes.is_empty(),
             // (Only for a machine ZigZag sends to.)
             Action::SendToMachine => has_design && self.send_target().is_some(),
@@ -1199,7 +1195,6 @@ impl Studio {
             Action::ExportNames => !self.ed.doc.text_objects().is_empty(),
             Action::PrevStop => has_design && self.player != Some(0),
             Action::NextStop => has_design && self.player.is_some(),
-            Action::StopPlay => has_design && (self.playing || self.player.is_some()),
             Action::Share | Action::SaveToCloud => !self.ed.doc.shapes.is_empty(),
             // (Only for a machine ZigZag sends to.)
             Action::SendToMachine => has_design && self.send_target().is_some(),
@@ -1698,9 +1693,6 @@ impl Studio {
             Action::ZoomFit => self.request_fit(),
             Action::ActualSize => self.zoom_key(100.0),
             Action::PlayPause => self.toggle_play(),
-            Action::StopPlay => {
-                self.stop_play();
-            }
             Action::PrevStop => self.jump_stop(false),
             Action::NextStop => self.jump_stop(true),
             Action::Panel(p) => self.dock.toggle(p),

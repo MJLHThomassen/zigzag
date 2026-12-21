@@ -706,10 +706,6 @@ msgid "Play Stitch-Out"
 msgstr "Симуляція вишивання"
 
 #: src/studio/chrome.rs src/studio/commands.rs
-msgid "Stop Stitch-Out"
-msgstr "Зупинити вишивання"
-
-#: src/studio/chrome.rs src/studio/commands.rs
 msgid "Previous Stop"
 msgstr "Попередня зупинка"
 
@@ -5501,10 +5497,6 @@ msgid "Play the stitch-out (Space)"
 msgstr "Відтворити симуляцію вишивання (пробіл)"
 
 #: src/studio/chrome.rs
-msgid "Stop the stitch-out and show the whole design (Esc)"
-msgstr "Зупинити вишивання й показати весь дизайн (Esc)"
-
-#: src/studio/chrome.rs
 msgid "Back to where this stop began (,)"
 msgstr "Назад до початку цього етапу (,)"
 
@@ -5626,6 +5618,10 @@ msgstr "Запитати {agent}"
 #: src/studio/chrome.rs
 msgid "Ask {agent} to fix these in the design"
 msgstr "Попросити {agent} виправити ці проблеми в дизайні"
+
+#: src/studio/chrome.rs
+msgid "Esc to exit preview"
+msgstr "Esc — вийти з попереднього перегляду"
 
 #: src/studio/chrome.rs src/studio/dock.rs
 msgid "Collapse to icons"

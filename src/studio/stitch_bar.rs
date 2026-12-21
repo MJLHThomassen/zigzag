@@ -888,11 +888,11 @@ mod tests {
         let mut h = studio();
         // Nothing to stop with the whole design showing.
         assert!(!h.state_mut().stop_play());
-        // Playing: the button stops it, and the whole design is back.
+        // Playing: Escape stops it, and the whole design is back.
         h.state_mut().toggle_play();
         h.state_mut().player = Some(10);
         h.run_steps(1);
-        h.get_by_label("Stop Stitch-Out").click();
+        h.key_press(Key::Escape);
         h.run_steps(1);
         assert!(!h.state().playing);
         assert_eq!(h.state().player, None);
@@ -909,7 +909,7 @@ mod tests {
         h.state_mut().toggle_play();
         assert_eq!(h.state().player, Some(0));
         h.state_mut().player = Some(10);
-        h.state_mut().run_action(crate::commands::Action::StopPlay);
+        assert!(h.state_mut().stop_play());
         assert!(!h.state().playing);
         assert_eq!(h.state().player, None);
     }

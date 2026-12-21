@@ -700,10 +700,6 @@ msgid "Play Stitch-Out"
 msgstr "자수 재생"
 
 #: src/studio/chrome.rs src/studio/commands.rs
-msgid "Stop Stitch-Out"
-msgstr "자수 재생 중지"
-
-#: src/studio/chrome.rs src/studio/commands.rs
 msgid "Previous Stop"
 msgstr "이전 정지"
 
@@ -5161,10 +5157,6 @@ msgid "Play the stitch-out (Space)"
 msgstr "자수 재생(Space)"
 
 #: src/studio/chrome.rs
-msgid "Stop the stitch-out and show the whole design (Esc)"
-msgstr "자수 재생을 멈추고 전체 디자인 보기(Esc)"
-
-#: src/studio/chrome.rs
 msgid "Back to where this stop began (,)"
 msgstr "이 정지의 시작으로 돌아가기 (,)"
 
@@ -5277,6 +5269,10 @@ msgstr "{agent}에게 요청"
 #: src/studio/chrome.rs
 msgid "Ask {agent} to fix these in the design"
 msgstr "{agent}에게 디자인의 이 문제 수정 요청"
+
+#: src/studio/chrome.rs
+msgid "Esc to exit preview"
+msgstr "Esc 키로 미리보기 종료"
 
 #: src/studio/chrome.rs src/studio/dock.rs
 msgid "Collapse to icons"

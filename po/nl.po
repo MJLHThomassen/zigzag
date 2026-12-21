@@ -700,10 +700,6 @@ msgid "Play Stitch-Out"
 msgstr "Speel borduren af"
 
 #: src/studio/chrome.rs src/studio/commands.rs
-msgid "Stop Stitch-Out"
-msgstr "Stop met afspelen"
-
-#: src/studio/chrome.rs src/studio/commands.rs
 msgid "Previous Stop"
 msgstr "Vorige stop"
 
@@ -5227,10 +5223,6 @@ msgid "Play the stitch-out (Space)"
 msgstr "Speel het borduren af (spatiebalk)"
 
 #: src/studio/chrome.rs
-msgid "Stop the stitch-out and show the whole design (Esc)"
-msgstr "Stop het afspelen en toon het hele ontwerp (Esc)"
-
-#: src/studio/chrome.rs
 msgid "Back to where this stop began (,)"
 msgstr "Terug naar het begin van deze stop (,)"
 
@@ -5345,6 +5337,10 @@ msgstr "{agent} vragen"
 #: src/studio/chrome.rs
 msgid "Ask {agent} to fix these in the design"
 msgstr "Vraag {agent} deze in het ontwerp op te lossen"
+
+#: src/studio/chrome.rs
+msgid "Esc to exit preview"
+msgstr "Esc om de voorvertoning te sluiten"
 
 #: src/studio/chrome.rs src/studio/dock.rs
 msgid "Collapse to icons"

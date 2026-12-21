@@ -700,10 +700,6 @@ msgid "Play Stitch-Out"
 msgstr "Mô phỏng thêu"
 
 #: src/studio/chrome.rs src/studio/commands.rs
-msgid "Stop Stitch-Out"
-msgstr "Dừng phát thêu"
-
-#: src/studio/chrome.rs src/studio/commands.rs
 msgid "Previous Stop"
 msgstr "Điểm dừng trước"
 
@@ -5161,10 +5157,6 @@ msgid "Play the stitch-out (Space)"
 msgstr "Phát mô phỏng thêu (Phím cách)"
 
 #: src/studio/chrome.rs
-msgid "Stop the stitch-out and show the whole design (Esc)"
-msgstr "Dừng phát thêu và hiện toàn bộ thiết kế (Esc)"
-
-#: src/studio/chrome.rs
 msgid "Back to where this stop began (,)"
 msgstr "Về đầu chặng này (,)"
 
@@ -5277,6 +5269,10 @@ msgstr "Hỏi {agent}"
 #: src/studio/chrome.rs
 msgid "Ask {agent} to fix these in the design"
 msgstr "Nhờ {agent} sửa các lỗi này trong mẫu"
+
+#: src/studio/chrome.rs
+msgid "Esc to exit preview"
+msgstr "Esc để thoát xem trước"
 
 #: src/studio/chrome.rs src/studio/dock.rs
 msgid "Collapse to icons"

@@ -697,10 +697,6 @@ msgid "Play Stitch-Out"
 msgstr ""
 
 #: src/studio/chrome.rs src/studio/commands.rs
-msgid "Stop Stitch-Out"
-msgstr ""
-
-#: src/studio/chrome.rs src/studio/commands.rs
 msgid "Previous Stop"
 msgstr ""
 
@@ -5224,10 +5220,6 @@ msgid "Play the stitch-out (Space)"
 msgstr ""
 
 #: src/studio/chrome.rs
-msgid "Stop the stitch-out and show the whole design (Esc)"
-msgstr ""
-
-#: src/studio/chrome.rs
 msgid "Back to where this stop began (,)"
 msgstr ""
 
@@ -5341,6 +5333,10 @@ msgstr ""
 
 #: src/studio/chrome.rs
 msgid "Ask {agent} to fix these in the design"
+msgstr ""
+
+#: src/studio/chrome.rs
+msgid "Esc to exit preview"
 msgstr ""
 
 #: src/studio/chrome.rs src/studio/dock.rs

@@ -700,10 +700,6 @@ msgid "Play Stitch-Out"
 msgstr "Reproducir bordado"
 
 #: src/studio/chrome.rs src/studio/commands.rs
-msgid "Stop Stitch-Out"
-msgstr "Detener bordado"
-
-#: src/studio/chrome.rs src/studio/commands.rs
 msgid "Previous Stop"
 msgstr "Parada anterior"
 
@@ -5227,10 +5223,6 @@ msgid "Play the stitch-out (Space)"
 msgstr "Reproducir el bordado (Espacio)"
 
 #: src/studio/chrome.rs
-msgid "Stop the stitch-out and show the whole design (Esc)"
-msgstr "Detener el bordado y mostrar el diseño completo (Esc)"
-
-#: src/studio/chrome.rs
 msgid "Back to where this stop began (,)"
 msgstr "Volver al inicio de esta parada (,)"
 
@@ -5345,6 +5337,10 @@ msgstr "Preguntar a {agent}"
 #: src/studio/chrome.rs
 msgid "Ask {agent} to fix these in the design"
 msgstr "Pedir a {agent} que corrija esto en el diseño"
+
+#: src/studio/chrome.rs
+msgid "Esc to exit preview"
+msgstr "Esc para salir de la vista previa"
 
 #: src/studio/chrome.rs src/studio/dock.rs
 msgid "Collapse to icons"
