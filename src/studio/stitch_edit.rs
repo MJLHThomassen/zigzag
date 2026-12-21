@@ -40,7 +40,7 @@ pub use zigzag::editor::tools::stitch_edit::*;
 fn stitch_tab(painter: &egui::Painter, rect: Rect, at: Pos2, n: usize, picked: bool) {
     const GAP: f32 = 7.0;
     let white = Color32::WHITE;
-    let number = painter.layout_no_wrap(n.to_string(), crate::theme::semibold(12.5), white);
+    let number = painter.layout_no_wrap(crate::widgets::fmt_int(n), crate::theme::semibold(12.5), white);
     let ink = number.mesh_bounds;
     let marker = Rect::from_center_size(at, Vec2::splat(7.0));
     let right = marker.right() + GAP;
@@ -1389,9 +1389,8 @@ mod tests {
         }
     }
 
-    /// With one needle point picked, the Stitch panel's header says which
-    /// of the object's stitches it is, in the order they're sewn; with
-    /// none or several, only how many there are.
+    /// A picked point uses the stitch-out bar's numbering. With none or
+    /// several picked, the panel keeps the object's count.
     #[test]
     fn the_stitch_panel_says_which_stitch_is_picked() {
         let count = |h: &Harness<'_, Studio>| h.state().stitch_header().unwrap().1;
@@ -1400,8 +1399,8 @@ mod tests {
             h.run_steps(2);
         };
         let (mut h, i) = studio();
-        let total = h.state().ed.design.per_shape[i];
-        let plain = format!("{total} stitches");
+        let total = h.state().ed.design.stitch_count();
+        let plain = format!("{} stitches", h.state().ed.design.per_shape[i]);
         h.state_mut().run_action(Action::EditStitches);
         h.run_steps(3);
         assert_eq!(count(&h), plain);
@@ -1411,8 +1410,11 @@ mod tests {
             .into_iter().flat_map(|(run, of)| run.into_iter().zip(of)).collect();
         let (s, k, q) = lone_point(&mut h);
         let at = marked.iter().position(|(p, l)| *p == q && *l == Layer::Top).unwrap();
-        let n = marked[..=at].iter().filter(|(_, l)| *l != Layer::Travel).count();
-        assert!(n > k + 1, "underlay comes first");
+        let before = total - marked.len();
+        assert!(before > h.state().ed.design.per_shape[0], "travel from the first object");
+        assert!(at > k, "underlay comes first");
+        let n = before + at + 1;
+        assert_eq!(crate::stitch_bar::needle_point(&h.state().ed.design, n - 1).unwrap().0, q);
         { let at = on_screen(&h, q); click(&mut h, at); }
         assert_eq!(h.state().ws.path_edit.selected, vec![(s, k)]);
         assert_eq!(count(&h), format!("{n} of {total} stitches"));
@@ -1426,14 +1428,15 @@ mod tests {
         pick(&mut h, &[(last.0, last.1 - 1)]);
         assert_eq!(count(&h), format!("{total} of {total} stitches"));
 
-        // Edited by hand, it's numbered among the stitches kept.
+        // Editing by hand keeps the preceding object's stitches in the count.
         let (from, onto) = (on_screen(&h, q), on_screen(&h, q + P::new(3.0, -4.0)));
         drag(&mut h, from, onto);
         planned(&mut h);
-        let total = h.state().ed.design.per_shape[i];
-        assert_eq!(count(&h), format!("{} of {total} stitches", at + 1));
+        let total = h.state().ed.design.stitch_count();
+        let own = h.state().ed.design.per_shape[i];
+        assert_eq!(count(&h), format!("{} of {total} stitches", total - own + at + 1));
         pick(&mut h, &[]);
-        assert_eq!(count(&h), format!("{total} stitches"));
+        assert_eq!(count(&h), format!("{own} stitches"));
     }
 
     /// An opened machine file's objects are manual stitches: picked with
@@ -1648,12 +1651,43 @@ mod tests {
     }
 
     #[test]
-    fn skipped_travel_and_reversed_subpaths_do_not_shift_point_numbers() {
+    fn a_later_colors_hover_and_panel_match_the_stitch_out() {
+        let (mut h, _) = studio();
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="50mm" height="40mm" viewBox="0 0 50 40">
+            <rect width="40" height="40" fill="#000000"/>
+            <path id="edge" d="M45 15 L45 20 L45 25" fill="none" stroke="#198874"/></svg>"##;
+        let st = h.state_mut();
+        assert!(!st.run_tool("add_svg", &json!({ "svg": svg, "replace": true })).is_error);
+        st.set_selection(&[1]);
+        st.run_action(Action::Kind(Kind::Manual));
+        st.ws.request_tool(Tool::Direct);
+        st.request_fit();
+        planned(&mut h);
+        let p = points(&mut h)[0][1];
+        let design = &h.state().ed.design;
+        assert_eq!(design.per_shape[1], 3);
+        let total = design.stitch_count();
+        assert!(total > 1000);
+        assert!(crate::stitch_bar::needle_point(design, total - 2).unwrap().0.dist(p) < 1e-6);
+        let number = crate::widgets::fmt_int(total - 1);
+        let at = on_screen(&h, p);
+        h.hover_at(at);
+        h.run_steps(45);
+        assert!(h.output().shapes.iter().any(|c| matches!(&c.shape,
+            egui::Shape::Text(t) if t.galley.text() == number)));
+        click(&mut h, at);
+        assert_eq!(h.state().stitch_header().unwrap().1,
+            format!("{number} of {} stitches", crate::widgets::fmt_int(total)));
+    }
+
+    #[test]
+    fn travel_counts_even_when_the_outline_skips_it_or_a_subpath_reverses() {
         let (mut h, _) = studio();
         for (kind, d, at, n) in [
             (Kind::Manual, "M0 0 L0.05 0", (0, 0), None),
             (Kind::Manual, "M0 0 L2 0 L2.2 0 L4 0", (0, 2), None),
-            (Kind::Manual, "M0 0 L3 0 L3.05 0 L6 0 M16 0 L19 0 L22 0", (1, 2), Some(6)),
+            // Six manual points survive the minimum, plus three travel stitches.
+            (Kind::Manual, "M0 0 L3 0 L3.05 0 L6 0 M16 0 L19 0 L22 0", (1, 2), Some(9)),
             (Kind::Run, "M0 0 L20 0 M17.5 1 L20 1", (1, 1), Some(11)),
             (Kind::Run, "M0 0 L20 0 M0 2 L2 2 L2 1 L20 1", (1, 1), Some(20)),
         ] {

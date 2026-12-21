@@ -1606,7 +1606,7 @@ pub struct Place {
 }
 
 impl Place {
-    /// The object's one-based stitch numbers for a short, contiguous
+    /// The design's one-based stitch numbers for a short, contiguous
     /// place. Never guess at a range across objects, travel or missing points.
     pub fn stitch_range(&self, design: &Design, shape: usize, edited: bool) -> Option<std::ops::RangeInclusive<usize>> {
         const MAX_POINTS: usize = 5;
@@ -1614,18 +1614,18 @@ impl Place {
         if !(2..=MAX_POINTS).contains(&self.points.len()) {
             return None;
         }
-        let mut sewn = design.numbered_stitches(shape, edited).enumerate();
-        let (n, (_, q)) = sewn.find(|(_, (at, _))| *at == first)?;
-        if q != self.points[0] {
+        let mut sewn = design.numbered_stitches(shape, edited);
+        let start = sewn.find(|stitch| stitch.at == first)?;
+        if start.p != self.points[0] {
             return None;
         }
         for (k, &p) in self.points.iter().enumerate().skip(1) {
-            let (_, (at, q)) = sewn.next()?;
-            if at != (first.0, first.1, first.2 + k) || p != q {
+            let stitch = sewn.next()?;
+            if stitch.at != (first.0, first.1, first.2 + k) || p != stitch.p {
                 return None;
             }
         }
-        Some(n + 1..=n + self.points.len())
+        Some(start.number..=start.number + self.points.len() - 1)
     }
 
     /// The box round everything it marks (units).
@@ -3442,14 +3442,14 @@ mod tests {
     }
 
     #[test]
-    fn a_stitch_range_is_short_contiguous_and_counted_in_its_own_object() {
+    fn a_stitch_range_is_short_contiguous_and_counts_hidden_travel_before_it() {
         let pts: Vec<_> = (0..9).map(|i| P::new(i as f64, 0.0)).collect();
         let mut design = sewn(vec![(pts.clone(), false)]);
         design.marks.push(crate::design::Mark {
             block: 0, run: 0, from: 1, to: 2, layer: crate::edited::Layer::Travel,
         });
         let mut place = Place { first: Some((0, 0, 2)), points: pts[2..7].to_vec(), ..Default::default() };
-        assert_eq!(place.stitch_range(&design, 0, false), Some(2..=6));
+        assert_eq!(place.stitch_range(&design, 0, false), Some(3..=7));
         assert_eq!(place.stitch_range(&design, 0, true), Some(3..=7));
         place.points.push(pts[7]);
         assert_eq!(place.stitch_range(&design, 0, false), None);

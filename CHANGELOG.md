@@ -2,9 +2,9 @@
 
 ## 0.1.27 — Unreleased
 
-- Pause over a needle point to see its stitch number on the canvas.
-  The **Stitch** panel shows its position in the object. In **Edit Stitches**,
-  the **Issues** panel highlights short groups of problem stitches by number.
+- Pause over a needle point to see its position in the full stitch-out.
+  The **Stitch** panel and **Issues** use the same numbering across all
+  objects and colors. **Layers** still shows each object's stitch count.
 - Rename a group in Layers by double-clicking its name, pressing F2
   or choosing **Rename**. Its row stays open through Undo and Redo.
 - Satin lines turn cleanly on the inside of corners at any Position,

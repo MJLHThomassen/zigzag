@@ -9909,6 +9909,25 @@ pub fn default_satin_width(shape: &Shape) -> f64 {
     }
 }
 
+/// An object's part of a run, excluding travel from the previous object.
+struct ShapeSpan {
+    block: usize,
+    run: usize,
+    from: usize,
+    end: usize,
+    /// Needle points sewn before this run, across all colors.
+    offset: usize,
+}
+
+/// A needle point in the stitch-out, including which pass through it.
+pub struct NumberedStitch {
+    /// One-based position in the whole design.
+    pub number: usize,
+    /// Zero-based block, run and point in the run.
+    pub at: (usize, usize, usize),
+    pub p: P,
+}
+
 impl Design {
     pub fn bounds(&self) -> Bounds {
         let mut b = Bounds::empty();
@@ -9968,7 +9987,7 @@ impl Design {
     pub fn shape_stitches_marked(&self, si: usize) -> Vec<(Polyline, Vec<crate::edited::Layer>)> {
         self.shape_spans(si)
             .into_iter()
-            .map(|(b, r, from, end)| {
+            .map(|ShapeSpan { block: b, run: r, from, end, .. }| {
                 (self.blocks[b].runs[r].pts[from..end].to_vec(), self.shape_layers(b, r, from, end))
             })
             .collect()
@@ -9986,15 +10005,21 @@ impl Design {
         layers
     }
 
-    /// The points counted in `per_shape`, in sewing order, with their exact
-    /// positions in the plan. Thread carried between pieces is counted only
-    /// if the object's stitches have been kept as edited by hand.
-    pub fn numbered_stitches(&self, si: usize, edited: bool) -> impl Iterator<Item = ((usize, usize, usize), P)> + '_ {
-        self.shape_spans(si).into_iter().flat_map(move |(b, r, from, end)| {
-            let layers = self.shape_layers(b, r, from, end);
-            (from..end).zip(layers).filter_map(move |(k, layer)| {
-                (edited || layer != crate::edited::Layer::Travel)
-                    .then(|| ((b, r, k), self.blocks[b].runs[r].pts[k]))
+    /// An object's needle points numbered as in the stitch-out bar. Skipping
+    /// travel between pieces leaves the numbers of later needles unchanged.
+    pub fn numbered_stitches(&self, si: usize, include_travel: bool) -> impl Iterator<Item = NumberedStitch> + '_ {
+        self.shape_spans(si).into_iter().flat_map(move |span| {
+            let ShapeSpan { block: b, run: r, from, end, offset } = span;
+            let layers = (!include_travel).then(|| self.shape_layers(b, r, from, end));
+            (from..end).filter_map(move |k| {
+                if layers.as_ref().is_some_and(|l| l[k - from] == crate::edited::Layer::Travel) {
+                    return None;
+                }
+                Some(NumberedStitch {
+                    number: offset + k + 1,
+                    at: (b, r, k),
+                    p: self.blocks[b].runs[r].pts[k],
+                })
             })
         })
     }
@@ -10007,19 +10032,22 @@ impl Design {
         (0..spans.len())
             .map(|k| {
                 k > 0 && {
-                    let (was, now) = (spans[k - 1].0, spans[k].0);
+                    let (was, now) = (spans[k - 1].block, spans[k].block);
                     now != was && self.blocks[now].color == self.blocks[was].color
                 }
             })
             .collect()
     }
 
-    /// Where shape `si`'s own stitches are, in the order they're sewn:
-    /// (block, run, from, to), `blocks[block].runs[run].pts[from..to]`.
-    fn shape_spans(&self, si: usize) -> Vec<(usize, usize, usize, usize)> {
+    /// Where shape `si`'s own stitches are, in the order they're sewn.
+    fn shape_spans(&self, si: usize) -> Vec<ShapeSpan> {
         let mut out = Vec::new();
-        for (b, (block, runs)) in self.blocks.iter().zip(&self.stitch_shapes).enumerate() {
-            for (r, (run, spans)) in block.runs.iter().zip(runs).enumerate() {
+        let mut offset = 0;
+        for (b, block) in self.blocks.iter().enumerate() {
+            for (r, run) in block.runs.iter().enumerate() {
+                let before = offset;
+                offset += run.pts.len();
+                let Some(spans) = self.stitch_shapes.get(b).and_then(|runs| runs.get(r)) else { continue };
                 for (k, &(start, shape)) in spans.iter().enumerate() {
                     if shape != si {
                         continue;
@@ -10032,7 +10060,7 @@ impl Design {
                         .map_or(start, |a| a.3)
                         .min(end);
                     if end - from >= 2 {
-                        out.push((b, r, from, end));
+                        out.push(ShapeSpan { block: b, run: r, from, end, offset: before });
                     }
                 }
             }

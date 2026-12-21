@@ -52,7 +52,7 @@ pub struct Shown {
     /// Shown in its object's stitches, opened to edit (what's wrong is in
     /// the stitches themselves, and that's where it's put right).
     editing: bool,
-    /// A few consecutive needles selected by this issue, in its own object.
+    /// Consecutive stitches selected by this issue, numbered in the whole design.
     stitches: Option<std::ops::RangeInclusive<usize>>,
 }
 
@@ -1541,39 +1541,46 @@ mod tests {
     fn an_issue_picks_the_exact_pass_and_names_only_short_ranges_in_stitch_edit() {
         let mut h = harness();
         let s = h.state_mut();
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="20mm" viewBox="0 0 40 20">
+            <rect id="first" width="5" height="5" fill="#000000"/>
+            <rect id="second" x="10" width="20" height="10" fill="#198874"/></svg>"##;
+        assert!(!s.run_tool("add_svg", &serde_json::json!({ "svg": svg, "replace": true })).is_error);
+        let first = vec![vec![P::new(-90., 0.), P::new(-70., 0.), P::new(-50., 0.)]];
+        let prefix = zigzag::edited::Stitches::at_origin(&first, s.ed.doc.shapes[0].origin);
         let runs = vec![
             vec![P::new(0., 0.), P::new(20., 0.), P::new(40., 0.), P::new(200., 0.), P::new(40., 0.), P::new(20., 0.)],
             vec![P::new(0., 80.), P::new(20., 80.), P::new(40., 80.), P::new(60., 80.)],
         ];
-        let own = zigzag::edited::Stitches::at_origin(&runs, s.ed.doc.shapes[0].origin);
+        let own = zigzag::edited::Stitches::at_origin(&runs, s.ed.doc.shapes[1].origin);
         s.ws.edit(&mut s.ed, |d| {
-            d.set_stitches(0, own);
+            d.set_stitches(0, prefix);
+            d.set_stitches(1, own);
             Ok(())
         }).unwrap();
         s.plan_now();
         s.run_action(crate::commands::Action::ShowIssues);
         let find = |what: &str| s.ed.issues.iter()
-            .find(|issue| issue.shape == Some(0) && issue.message.contains(what)).cloned().unwrap();
+            .find(|issue| issue.shape == Some(1) && issue.message.contains(what)).cloned().unwrap();
         let long = find("too long: over");
         let piece = find("hard to trim");
         assert!(s.issue_stitches(&long).is_none());
         s.show_issue(&long);
-        assert_eq!(s.issue_stitches(&long).as_deref(), Some("Stitch 4"));
+        assert_eq!(s.issue_stitches(&long).as_deref(), Some("Stitch 7"));
         assert_eq!(s.ws.path_edit.selected, [(0, 2), (0, 3)]);
         s.show_issue(&long);
-        assert_eq!(s.issue_stitches(&long).as_deref(), Some("Stitch 5"));
+        assert_eq!(s.issue_stitches(&long).as_deref(), Some("Stitch 8"));
         assert_eq!(s.ws.path_edit.selected, [(0, 3), (0, 4)]);
         s.show_issue(&piece);
-        assert_eq!(s.issue_stitches(&piece).as_deref(), Some("Stitches 8–10"));
+        assert_eq!(s.issue_stitches(&piece).as_deref(), Some("Stitches 11–13"));
         assert!(s.issue_stitches(&long).is_none());
         assert_eq!(s.ws.path_edit.selected.len(), 4);
         h.run_steps(4);
         assert!(h.output().shapes.iter().any(|c| matches!(&c.shape,
-            egui::Shape::Text(t) if t.galley.text() == "Stitches 8–10")));
+            egui::Shape::Text(t) if t.galley.text() == "Stitches 11–13")));
         let s = h.state_mut();
         s.leave_stitch_edit();
         assert!(s.issue_stitches(&piece).is_none());
-        let whole = issue(Some(0), None);
+        let whole = issue(Some(1), None);
         s.show_issue(&whole);
         assert!(s.issue_stitches(&whole).is_none());
     }

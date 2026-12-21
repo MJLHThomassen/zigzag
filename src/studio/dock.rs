@@ -6301,21 +6301,25 @@ impl Studio {
             None if count > 1 && subjects.len() == 1 => self.ed.names.get(subjects[0]).cloned().unwrap_or_default(),
             _ => what,
         };
-        let stitches: usize = sel
-            .iter()
-            .map(|&j| self.ed.design.per_shape.get(j).copied().unwrap_or(0))
-            .sum();
-        // (The count as `fmt_int` writes it: "12,480". With one needle point
-        // picked, which stitch it is: "560 of 12,480 stitches".)
+        // A single needle is numbered in the whole stitch-out. Otherwise
+        // the count belongs to the selected objects, as in Layers.
         let count = match self.ws.picked_stitch(&self.ed) {
-            Some(at) => trn!(
-                "{at} of {count} stitch",
-                "{at} of {count} stitches",
-                n = stitches,
-                at = fmt_int(at),
-                count = fmt_int(stitches)
-            ),
-            None => trn!("{count} stitch", "{count} stitches", n = stitches, count = fmt_int(stitches)),
+            Some(at) => {
+                let total = self.ed.design.stitch_count();
+                trn!(
+                    "{at} of {count} stitch",
+                    "{at} of {count} stitches",
+                    n = total,
+                    at = fmt_int(at),
+                    count = fmt_int(total)
+                )
+            }
+            None => {
+                let stitches: usize = sel.iter()
+                    .map(|&j| self.ed.design.per_shape.get(j).copied().unwrap_or(0))
+                    .sum();
+                trn!("{count} stitch", "{count} stitches", n = stitches, count = fmt_int(stitches))
+            }
         };
         Some((what, count))
     }
