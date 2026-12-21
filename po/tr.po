@@ -6281,10 +6281,6 @@ msgstr "Fotoğraf, tek tek düzenlenebilen iğne noktalarına dönüşür: artı
 msgid "Off: not stitched. Pick a stitch type to stitch it."
 msgstr "Kapalı: işlenmez. İşlemek için bir dikiş türü seçin."
 
-#: src/studio/dock.rs
-msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
-msgstr "Daha geniş olduğu yerlerde {width}’ye daraltır; böylece tek dikiş boydan boya geçer"
-
 #: src/studio/dock.rs src/studio/swatches.rs src/studio/trace_ui.rs
 msgid "Spacing"
 msgstr "Aralık"
@@ -6826,6 +6822,10 @@ msgstr "Bu iplikteki son nesne: iplik zaten burada bitiyor"
 #: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "None"
 msgstr "Yok"
+
+#: src/studio/dock.rs
+msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
+msgstr "Daha geniş olduğu yerlerde {width}’ye daraltır; böylece tek dikiş boydan boya geçer"
 
 #: src/studio/dock.rs
 msgid "Column"

@@ -6281,10 +6281,6 @@ msgstr "फ़ोटो नीडल पॉइंट में बदल जा�
 msgid "Off: not stitched. Pick a stitch type to stitch it."
 msgstr "बंद: सिलाई नहीं होगी। सिलने के लिए स्टिच टाइप चुनें।"
 
-#: src/studio/dock.rs
-msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
-msgstr "जहाँ यह ज़्यादा चौड़ा है वहाँ इसे {width} तक पतला करें, ताकि एक स्टिच आर-पार जाए"
-
 #: src/studio/dock.rs src/studio/swatches.rs src/studio/trace_ui.rs
 msgid "Spacing"
 msgstr "स्पेसिंग"
@@ -6826,6 +6822,10 @@ msgstr "इस धागे का आखिरी ऑब्जेक्ट: ध
 #: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "None"
 msgstr "कोई नहीं"
+
+#: src/studio/dock.rs
+msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
+msgstr "जहाँ यह ज़्यादा चौड़ा है वहाँ इसे {width} तक पतला करें, ताकि एक स्टिच आर-पार जाए"
 
 #: src/studio/dock.rs
 msgid "Column"

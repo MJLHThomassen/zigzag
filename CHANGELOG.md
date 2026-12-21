@@ -124,6 +124,8 @@
   set **Trim Before**, the connection to the next object and **Stop** for
   all of them at once, whatever their stitch types. **Reset to Defaults**
   clears those too.
+- Choosing **Column** or **Border** for a satin no longer makes the
+  **Stitch** panel jump: the **Shape** row stays under the pointer.
 - A start or end point set at the far end of an open line stays there when
   you move objects or save. It jumped to the line's beginning, and the
   stitches ran back to it.

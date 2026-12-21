@@ -6605,10 +6605,6 @@ msgstr "Фотографія перетворюється на окремі то
 msgid "Off: not stitched. Pick a stitch type to stitch it."
 msgstr "Вишивання вимкнено. Виберіть тип стібків, щоб увімкнути його."
 
-#: src/studio/dock.rs
-msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
-msgstr "Звузити до {width} у ширших місцях, щоб один стібок проходив через усю ширину"
-
 #: src/studio/dock.rs src/studio/swatches.rs src/studio/trace_ui.rs
 msgid "Spacing"
 msgstr "Крок"
@@ -7158,6 +7154,10 @@ msgstr "Останній об’єкт цієї нитки: нитка в буд
 #: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "None"
 msgstr "Немає"
+
+#: src/studio/dock.rs
+msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
+msgstr "Звузити до {width} у ширших місцях, щоб один стібок проходив через усю ширину"
 
 #: src/studio/dock.rs
 msgid "Column"

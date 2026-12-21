@@ -6201,10 +6201,6 @@ msgstr "照片会变成它的针点，可逐个编辑：不再根据图片重新
 msgid "Off: not stitched. Pick a stitch type to stitch it."
 msgstr "关闭：不刺绣。选择一种针迹类型即可刺绣。"
 
-#: src/studio/dock.rs
-msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
-msgstr "在较宽处收窄到 {width}，使一针即可横跨"
-
 #: src/studio/dock.rs src/studio/swatches.rs src/studio/trace_ui.rs
 msgid "Spacing"
 msgstr "间距"
@@ -6742,6 +6738,10 @@ msgstr "此线的最后一个对象：线本来就在此处结束"
 #: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "None"
 msgstr "无"
+
+#: src/studio/dock.rs
+msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
+msgstr "在较宽处收窄到 {width}，使一针即可横跨"
 
 #: src/studio/dock.rs
 msgid "Column"

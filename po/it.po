@@ -6281,10 +6281,6 @@ msgstr "Una foto diventa i suoi punti dell'ago, da modificare uno a uno: non vie
 msgid "Off: not stitched. Pick a stitch type to stitch it."
 msgstr "Disattivato: non ricamato. Scegli un tipo di punto per ricamarlo."
 
-#: src/studio/dock.rs
-msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
-msgstr "La restringe a {width} dove è più larga, così un solo punto la attraversa"
-
 #: src/studio/dock.rs src/studio/swatches.rs src/studio/trace_ui.rs
 msgid "Spacing"
 msgstr "Spaziatura"
@@ -6826,6 +6822,10 @@ msgstr "L’ultimo oggetto di questo filo: il filo finisce qui comunque"
 #: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "None"
 msgstr "Nessuno"
+
+#: src/studio/dock.rs
+msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
+msgstr "La restringe a {width} dove è più larga, così un solo punto la attraversa"
 
 #: src/studio/dock.rs
 msgid "Column"

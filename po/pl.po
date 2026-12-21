@@ -6361,10 +6361,6 @@ msgstr "Zdjęcie staje się swoimi wkłuciami igły, do edycji jedno po drugim: 
 msgid "Off: not stitched. Pick a stitch type to stitch it."
 msgstr "Wyłączone: bez haftu. Wybierz rodzaj ściegu, aby go wyhaftować."
 
-#: src/studio/dock.rs
-msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
-msgstr "Zwęża go do {width} tam, gdzie jest szerszy, aby jeden ścieg sięgał w poprzek"
-
 #: src/studio/dock.rs src/studio/swatches.rs src/studio/trace_ui.rs
 msgid "Spacing"
 msgstr "Odstęp"
@@ -6910,6 +6906,10 @@ msgstr "Ostatni obiekt tej nici: nić i tak się tu kończy"
 #: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "None"
 msgstr "Brak"
+
+#: src/studio/dock.rs
+msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
+msgstr "Zwęża go do {width} tam, gdzie jest szerszy, aby jeden ścieg sięgał w poprzek"
 
 #: src/studio/dock.rs
 msgid "Column"

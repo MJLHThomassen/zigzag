@@ -6281,10 +6281,6 @@ msgstr "ফটো সুইয়ের পয়েন্টে পরিণত
 msgid "Off: not stitched. Pick a stitch type to stitch it."
 msgstr "বন্ধ: সেলাই হয় না। সেলাই করতে একটি স্টিচের ধরন বাছুন।"
 
-#: src/studio/dock.rs
-msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
-msgstr "যেখানে বেশি চওড়া, সেখানে {width}-এ সরু করুন, যাতে এক স্টিচেই এপার-ওপার হয়"
-
 #: src/studio/dock.rs src/studio/swatches.rs src/studio/trace_ui.rs
 msgid "Spacing"
 msgstr "স্পেসিং"
@@ -6826,6 +6822,10 @@ msgstr "এই সুতার শেষ অবজেক্ট: সুতা এ
 #: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "None"
 msgstr "কোনোটি নয়"
+
+#: src/studio/dock.rs
+msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
+msgstr "যেখানে বেশি চওড়া, সেখানে {width}-এ সরু করুন, যাতে এক স্টিচেই এপার-ওপার হয়"
 
 #: src/studio/dock.rs
 msgid "Column"

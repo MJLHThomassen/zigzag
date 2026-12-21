@@ -6499,49 +6499,20 @@ impl Studio {
         if all_current && current == Kind::Skip {
             caption(ui, tr("Off: not stitched. Pick a stitch type to stitch it."));
         }
-        // A satin that's sewn as a fill (too wide, say) says so here, under
-        // the type it's set to, not down among the other notes: once,
-        // however many of its parts are (each letter of a text, say). What's
-        // said of each is there when it's opened.
-        if all_current && current == Kind::Satin {
-            let mut said: Vec<&str> = Vec::new();
-            for issue in self.ed.issues.iter().filter(|x| {
-                x.shape == Some(i) && x.message.starts_with(zigzag::checks::SAID_FILLED)
-            }) {
-                if !said.contains(&issue.message.as_str()) {
-                    said.push(&issue.message);
-                }
-            }
-            if !said.is_empty() {
-                let of = (self.ed.doc.shapes[i].uid, zigzag::checks::SAID_FILLED);
-                let message = said.into_iter().map(zigzag::checks::display_message)
-                    .collect::<Vec<_>>().join("\n");
-                theme::callout_brief(ui, of, p.warning, Icon::Warning, &message);
-            }
-            // And one sewn in rows that turn with it (wider than a satin
-            // stitch goes), with the way to a stitch right across it: only
-            // as wide as one goes. (Not lettering, whose letters are its
-            // font's; nor several objects at once.)
-            let rows = self.ed.issues.iter().find(|x| {
-                x.shape == Some(i) && x.message.starts_with(zigzag::checks::SAID_ROWS)
-            });
-            if let Some(issue) = rows {
-                let of = (self.ed.doc.shapes[i].uid, zigzag::checks::SAID_ROWS);
-                theme::callout_brief(ui, of, p.secondary, Icon::Info, &zigzag::checks::display_message(&issue.message));
-                if count == 1
-                    && self.ed.doc.lettering(i).is_none()
-                    && ui
-                        .add(egui::Button::new(tr("Narrow to Satin Width")).small())
-                        .on_hover_text(tr!(
-                            "Draw it in to {width} where it's wider, so one stitch goes right across it",
-                            width = crate::units::fmt_mm(zigzag::stitch::satin::AUTO_MAX_WIDTH / 10.0)
-                        ))
-                        .clicked()
-                {
-                    self.narrow_to_satin_selected();
-                    return;
-                }
-            }
+        // A satin that's sewn as a fill (too wide, say) says so here, by the
+        // type it's set to, not down among the other notes. (Under its Shape
+        // and Direction rows, where it has them: a border has none of it,
+        // and a row clicked stays where it is.)
+        let satin_said = (all_current && current == Kind::Satin).then(|| self.satin_said(i, count));
+        let shape_row = filled && {
+            let s = &self.ed.doc.shapes[i];
+            s.satin_guides.is_none() || !s.params.is_border()
+        };
+        if let Some(said) = satin_said.as_ref().filter(|_| !shape_row)
+            && said.show(ui)
+        {
+            self.narrow_to_satin_selected();
+            return;
         }
         if let Some(k) = kind_clicked {
             if k == Kind::Ripple && make_ripple {
@@ -6665,6 +6636,7 @@ impl Studio {
         });
         let drawing = directs && self.ws.active_satin_guide_tool(&self.ed, i) == Some(false);
         let mut direction = None;
+        let mut narrow = false;
         let mut satin = SatinControls {
             on_line: on_its_line && !mixed.has(Setting::Border),
             ..Default::default()
@@ -6868,6 +6840,20 @@ impl Studio {
             }
             Kind::Satin => {
                 if fm.basic() {
+                    // (Column or Border first: what's only a column's is
+                    // under it, so choosing one doesn't move it. One with
+                    // directions of its own is a column till they're reset:
+                    // the row stays, dimmed, so Add Line doesn't move.)
+                    if shape_row {
+                        satin_shape_rows(
+                            fm,
+                            pr,
+                            &mixed,
+                            satin_id.with("shape"),
+                            default_width,
+                            (satin.show_brushes, guided_satin),
+                        );
+                    }
                     if directs {
                         fm.row(tr("Direction"), |ui, _| {
                             // Keep Add Line in the same spot on every press. The
@@ -6897,8 +6883,8 @@ impl Studio {
                             }
                         });
                     }
-                    if filled && !guided_satin {
-                        satin_shape_rows(fm, pr, &mixed, satin_id.with("shape"), default_width, satin.show_brushes);
+                    if let Some(said) = satin_said.as_ref().filter(|said| shape_row && said.any()) {
+                        fm.wide(|ui| narrow |= said.show(ui));
                     }
                 }
                 // (Always there for a line: it's how it gets a calligraphy
@@ -7672,6 +7658,33 @@ impl Studio {
             if now != was && shape.color == thread(was) {
                 shape.color = thread(now);
             }
+        }
+        if narrow {
+            self.narrow_to_satin_selected();
+        }
+    }
+
+    /// What's said of satin `i` (of `count` selected) that isn't sewn as
+    /// one stitch across: once, however many of its parts are (each letter
+    /// of a text, say). What's said of each is there when it's opened.
+    fn satin_said(&self, i: usize, count: usize) -> SatinSaid {
+        use zigzag::checks::{SAID_FILLED, SAID_ROWS, display_message};
+        let of = |start: &'static str| {
+            self.ed.issues.iter().filter(move |x| x.shape == Some(i) && x.message.starts_with(start))
+        };
+        let mut said: Vec<&str> = Vec::new();
+        for issue in of(SAID_FILLED) {
+            if !said.contains(&issue.message.as_str()) {
+                said.push(&issue.message);
+            }
+        }
+        SatinSaid {
+            uid: self.ed.doc.shapes[i].uid,
+            filled: said.into_iter().map(display_message).collect::<Vec<_>>().join("\n"),
+            rows: of(SAID_ROWS).next().map(|x| display_message(&x.message).into_owned()),
+            // (Not lettering, whose letters are its font's; nor several
+            // objects at once.)
+            narrows: count == 1 && self.ed.doc.lettering(i).is_none(),
         }
     }
 
@@ -12616,6 +12629,46 @@ mod tests {
         zigzag::document::Document::from_svg(&svg, "t", None).unwrap()
     }
 
+    /// Column or Border chosen: the row they're in stays under the pointer,
+    /// though a border has no directions and isn't too wide to be satin.
+    #[test]
+    fn choosing_column_or_border_doesnt_move_them() {
+        use egui_kittest::kittest::Queryable;
+        use zigzag::checks::{SAID_FILLED, SAID_ROWS};
+        let mut square = three_red_squares();
+        square.shapes[0].params.kind = Some(Kind::Satin);
+        for (doc, note) in [(square, SAID_FILLED), (wide_satin_stroke(), SAID_ROWS)] {
+            let mut h = compact_harness(PanelId::Stitch, doc);
+            h.state_mut().prefs.compact = false;
+            h.state_mut().set_selection(&[0]);
+            let settle = |h: &mut Harness<'_, Studio>| {
+                h.run_steps(5);
+                for _ in 0..400 {
+                    if !h.state().ed.dirty && !h.state().ed.planner.pending {
+                        break;
+                    }
+                    h.run_steps(1);
+                }
+                h.run_steps(5);
+            };
+            settle(&mut h);
+            let noted = |h: &Harness<'_, Studio>| h.state().ed.issues.iter().any(|x| x.shape == Some(0) && x.message.starts_with(note));
+            let at = |h: &Harness<'_, Studio>| h.get_by_label("Border").rect();
+            let was = at(&h);
+            assert!(noted(&h), "{note}: {:?}", h.state().ed.issues);
+            assert!(h.get_by_label("Add Line").rect().top() > was.bottom(), "{note}");
+            h.get_by_label("Border").click();
+            settle(&mut h);
+            assert!(h.state().ed.doc.shapes[0].params.is_border(), "{note}");
+            assert!(!noted(&h) && h.query_by_label("Add Line").is_none(), "{note}");
+            assert_eq!(at(&h), was, "{note}: a border");
+            h.get_by_label("Column").click();
+            settle(&mut h);
+            assert!(noted(&h) && h.query_by_label("Add Line").is_some(), "{note}");
+            assert_eq!(at(&h), was, "{note}: a column again");
+        }
+    }
+
     #[test]
     fn a_satin_sewn_in_rows_says_so_and_can_be_narrowed_from_its_note() {
         use egui_kittest::kittest::Queryable;
@@ -17119,15 +17172,53 @@ fn thread_button(ui: &mut egui::Ui, icon: Icon, label: &str) -> egui::Response {
     r
 }
 
+/// See [`Studio::satin_said`].
+struct SatinSaid {
+    uid: usize,
+    /// It's sewn as a fill, and why. Empty when it isn't.
+    filled: String,
+    /// It's sewn in rows that turn with it: wider than a satin stitch goes.
+    rows: Option<String>,
+    /// Whether it can be drawn in to a satin stitch's width.
+    narrows: bool,
+}
+
+impl SatinSaid {
+    fn any(&self) -> bool {
+        !self.filled.is_empty() || self.rows.is_some()
+    }
+
+    /// Say it. Whether Narrow to Satin Width was clicked, the way to a
+    /// stitch right across it.
+    fn show(&self, ui: &mut egui::Ui) -> bool {
+        use zigzag::checks::{SAID_FILLED, SAID_ROWS};
+        let p = pal_ui(ui);
+        if !self.filled.is_empty() {
+            theme::callout_brief(ui, (self.uid, SAID_FILLED), p.warning, Icon::Warning, &self.filled);
+        }
+        let Some(rows) = &self.rows else { return false };
+        theme::callout_brief(ui, (self.uid, SAID_ROWS), p.secondary, Icon::Info, rows);
+        self.narrows
+            && ui
+                .add(egui::Button::new(tr("Narrow to Satin Width")).small())
+                .on_hover_text(tr!(
+                    "Draw it in to {width} where it's wider, so one stitch goes right across it",
+                    width = crate::units::fmt_mm(zigzag::stitch::satin::AUTO_MAX_WIDTH / 10.0)
+                ))
+                .clicked()
+    }
+}
+
 /// Only filled satins that can switch between a column and a border
-/// have a Shape selector. Its details follow the selected shape.
+/// have a Shape selector. Its details follow the selected shape. `fixed`:
+/// it's a column, by its own stitch directions, and the rows are dimmed.
 fn satin_shape_rows(
     fm: &mut Form,
     pr: &mut Params,
     mixed: &Mixed,
     id: egui::Id,
     default_width: f64,
-    show_brushes: bool,
+    (show_brushes, fixed): (bool, bool),
 ) {
     let overlap = !pr.is_border()
         && !mixed.has(Setting::Border)
@@ -17151,6 +17242,9 @@ fn satin_shape_rows(
         let width = theme::length_slider_width(ui);
         ui.scope(|ui| {
             ui.set_width(width);
+            if fixed {
+                ui.disable();
+            }
             let mut border = pr.is_border();
             if mixed_choice(mixed, Setting::Border, |many| {
                 theme::segmented_of(
@@ -17189,7 +17283,7 @@ fn satin_shape_rows(
         });
     }
     if open {
-        fm.details(id, |fm| satin_shape_controls(fm, pr, mixed, default_width, show_brushes));
+        fm.details(id, |fm| satin_shape_controls(fm, pr, mixed, default_width, (show_brushes, fixed)));
     }
 }
 
@@ -17278,7 +17372,7 @@ fn satin_shape_controls(
     pr: &mut Params,
     mixed: &Mixed,
     default_width: f64,
-    show_brushes: bool,
+    (show_brushes, fixed): (bool, bool),
 ) {
     if pr.is_border() {
         satin_brush_rows(fm, pr, mixed, show_brushes);
@@ -17299,6 +17393,9 @@ fn satin_shape_controls(
             0
         };
         let r = ui.scope(|ui| {
+            if fixed {
+                ui.disable();
+            }
             mixed_choice(mixed, Setting::Corners, |many| {
                 theme::segmented_of(
                     ui,

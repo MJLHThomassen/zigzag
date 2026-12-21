@@ -6281,10 +6281,6 @@ msgstr "Una foto pasa a ser sus puntos de aguja, para editarlos uno a uno: ya no
 msgid "Off: not stitched. Pick a stitch type to stitch it."
 msgstr "Desactivado: no se borda. Elige un tipo de puntada para bordarlo."
 
-#: src/studio/dock.rs
-msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
-msgstr "Lo estrecha a {width} donde es más ancho, para que una puntada lo cruce entero"
-
 #: src/studio/dock.rs src/studio/swatches.rs src/studio/trace_ui.rs
 msgid "Spacing"
 msgstr "Espaciado"
@@ -6826,6 +6822,10 @@ msgstr "El último objeto de este hilo: el hilo termina aquí de todos modos"
 #: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "None"
 msgstr "Ninguno"
+
+#: src/studio/dock.rs
+msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
+msgstr "Lo estrecha a {width} donde es más ancho, para que una puntada lo cruce entero"
 
 #: src/studio/dock.rs
 msgid "Column"

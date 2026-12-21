@@ -6281,10 +6281,6 @@ msgstr "Uma foto vira seus pontos da agulha, para editar um a um: ela não é ma
 msgid "Off: not stitched. Pick a stitch type to stitch it."
 msgstr "Desligado: não é bordado. Escolha um tipo de ponto para bordá-lo."
 
-#: src/studio/dock.rs
-msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
-msgstr "Estreita para {width} onde é mais largo, para que um ponto o atravesse inteiro"
-
 #: src/studio/dock.rs src/studio/swatches.rs src/studio/trace_ui.rs
 msgid "Spacing"
 msgstr "Espaçamento"
@@ -6826,6 +6822,10 @@ msgstr "O último objeto desta linha: a linha termina aqui de qualquer forma"
 #: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "None"
 msgstr "Nenhum"
+
+#: src/studio/dock.rs
+msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
+msgstr "Estreita para {width} onde é mais largo, para que um ponto o atravesse inteiro"
 
 #: src/studio/dock.rs
 msgid "Column"

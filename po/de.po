@@ -6279,10 +6279,6 @@ msgstr "Ein Foto wird zu seinen Einstichpunkten, einzeln bearbeitbar: Es wird ni
 msgid "Off: not stitched. Pick a stitch type to stitch it."
 msgstr "Aus: wird nicht gestickt. Wähle eine Stichart, um es zu sticken."
 
-#: src/studio/dock.rs
-msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
-msgstr "Zieht sie auf {width} ein, wo sie breiter ist, damit ein Stich ganz hinübergeht"
-
 #: src/studio/dock.rs src/studio/swatches.rs src/studio/trace_ui.rs
 msgid "Spacing"
 msgstr "Abstand"
@@ -6824,6 +6820,10 @@ msgstr "Das letzte Objekt in diesem Faden: Der Faden endet hier ohnehin"
 #: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "None"
 msgstr "Keine"
+
+#: src/studio/dock.rs
+msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
+msgstr "Zieht sie auf {width} ein, wo sie breiter ist, damit ein Stich ganz hinübergeht"
 
 #: src/studio/dock.rs
 msgid "Column"

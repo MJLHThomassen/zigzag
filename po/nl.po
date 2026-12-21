@@ -6281,10 +6281,6 @@ msgstr "Een foto wordt zijn naaldpunten, om één voor één te bewerken: hij wo
 msgid "Off: not stitched. Pick a stitch type to stitch it."
 msgstr "Uit: wordt niet geborduurd. Kies een steeksoort om het te borduren."
 
-#: src/studio/dock.rs
-msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
-msgstr "Versmalt hem tot {width} waar hij breder is, zodat één steek er helemaal overheen gaat"
-
 #: src/studio/dock.rs src/studio/swatches.rs src/studio/trace_ui.rs
 msgid "Spacing"
 msgstr "Afstand"
@@ -6826,6 +6822,10 @@ msgstr "Het laatste object in deze draad: de draad eindigt hier toch al"
 #: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "None"
 msgstr "Geen"
+
+#: src/studio/dock.rs
+msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
+msgstr "Versmalt hem tot {width} waar hij breder is, zodat één steek er helemaal overheen gaat"
 
 #: src/studio/dock.rs
 msgid "Column"

@@ -6201,10 +6201,6 @@ msgstr "写真は針落ち点になり、1点ずつ編集できます。今後�
 msgid "Off: not stitched. Pick a stitch type to stitch it."
 msgstr "オフ：縫いません。縫うにはステッチの種類を選んでください。"
 
-#: src/studio/dock.rs
-msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
-msgstr "幅が広い部分を {width} に狭め、1 針で渡れるようにします"
-
 #: src/studio/dock.rs src/studio/swatches.rs src/studio/trace_ui.rs
 msgid "Spacing"
 msgstr "間隔"
@@ -6742,6 +6738,10 @@ msgstr "この糸の最後のオブジェクト：糸はここで終わります
 #: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "None"
 msgstr "なし"
+
+#: src/studio/dock.rs
+msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
+msgstr "幅が広い部分を {width} に狭め、1 針で渡れるようにします"
 
 #: src/studio/dock.rs
 msgid "Column"

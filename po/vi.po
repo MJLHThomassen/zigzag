@@ -6201,10 +6201,6 @@ msgstr "Ảnh sẽ thành các điểm kim để sửa từng điểm: không c�
 msgid "Off: not stitched. Pick a stitch type to stitch it."
 msgstr "Tắt: không thêu. Chọn một kiểu mũi để thêu."
 
-#: src/studio/dock.rs
-msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
-msgstr "Thu vào còn {width} ở chỗ rộng hơn, để một mũi đi hết bề ngang"
-
 #: src/studio/dock.rs src/studio/swatches.rs src/studio/trace_ui.rs
 msgid "Spacing"
 msgstr "Khoảng cách"
@@ -6742,6 +6738,10 @@ msgstr "Đối tượng cuối dùng chỉ này: dù sao chỉ cũng kết thúc
 #: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "None"
 msgstr "Không"
+
+#: src/studio/dock.rs
+msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
+msgstr "Thu vào còn {width} ở chỗ rộng hơn, để một mũi đi hết bề ngang"
 
 #: src/studio/dock.rs
 msgid "Column"

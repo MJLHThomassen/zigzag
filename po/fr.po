@@ -6281,10 +6281,6 @@ msgstr "Une photo devient ses points d’aiguille, à modifier un par un : elle 
 msgid "Off: not stitched. Pick a stitch type to stitch it."
 msgstr "Désactivé : pas brodé. Choisissez un type de point pour le broder."
 
-#: src/studio/dock.rs
-msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
-msgstr "La réduit à {width} là où elle est plus large, pour qu’un seul point la traverse"
-
 #: src/studio/dock.rs src/studio/swatches.rs src/studio/trace_ui.rs
 msgid "Spacing"
 msgstr "Espacement"
@@ -6826,6 +6822,10 @@ msgstr "Le dernier objet de ce fil : le fil s’arrête ici de toute façon"
 #: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "None"
 msgstr "Aucun"
+
+#: src/studio/dock.rs
+msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
+msgstr "La réduit à {width} là où elle est plus large, pour qu’un seul point la traverse"
 
 #: src/studio/dock.rs
 msgid "Column"

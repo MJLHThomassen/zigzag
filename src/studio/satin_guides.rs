@@ -1767,8 +1767,12 @@ mod tests {
         assert!(h.query_by_label("Edit Directions").is_none());
         let initial = shown(&h).len();
         let button = h.get_by_label("Add Line").rect().center();
+        // (Column or Border holds still above it, dimmed once there's a line.)
+        let border = h.get_by_label("Border").rect();
         for n in 1..=2 {
             assert_eq!(h.get_by_label("Add Line").rect().center(), button);
+            assert_eq!(h.get_by_label("Border").rect(), border);
+            assert_eq!(egui_kittest::kittest::NodeT::accesskit_node(&h.get_by_label("Border")).is_disabled(), n > 1);
             h.get_by_label("Add Line").click();
             h.run_steps(4);
             let s = h.state();
