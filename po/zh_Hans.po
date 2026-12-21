@@ -3825,7 +3825,7 @@ msgstr "账户已删除。此 Mac 上保存的文件未更改。"
 msgid "Signed out of zigzag.diy."
 msgstr "已退出 zigzag.diy。"
 
-#: src/studio/account.rs src/studio/settings.rs
+#: src/studio/account.rs src/studio/settings.rs src/studio/wlan/connect.rs
 msgid "Account"
 msgstr "账户"
 
@@ -3857,7 +3857,7 @@ msgstr "退出登录"
 msgid "Email"
 msgstr "电子邮件"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/connect/direct.rs src/studio/wlan/queue.rs
 msgid "Sign In"
 msgstr "登录"
 
@@ -7717,7 +7717,7 @@ msgstr "字距"
 msgid "Letter spacing"
 msgstr "字母间距"
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/wlan/connect.rs
 msgid "Link"
 msgstr "连接"
 
@@ -12672,6 +12672,10 @@ msgstr "U 盘已满。请释放空间后重试。"
 msgid "The stick no longer knows this computer. Pair it again."
 msgstr "U 盘已不再识别这台电脑。请重新配对。"
 
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs
+msgid "Offline"
+msgstr "离线"
+
 #: src/studio/wlan/connect/files.rs src/studio/wlan/queue.rs
 msgid "The file list changed. Refresh and try again."
 msgstr "文件列表已更改。请刷新后重试。"
@@ -12691,10 +12695,6 @@ msgstr "正在等待机器读完 U 盘…"
 #: src/studio/wlan/connect/files.rs
 msgid "Files on stick"
 msgstr "U 盘中的文件"
-
-#: src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs
-msgid "Offline"
-msgstr "离线"
 
 #: src/studio/wlan/connect/files.rs
 msgid "Unverified files cannot be deleted."
@@ -12876,7 +12876,7 @@ msgstr "输入配对码"
 msgid "Use the code shown on your stick under “Add to ZigZag”."
 msgstr "使用 U 盘上“Add to ZigZag”下方显示的配对码。"
 
-#: src/studio/wlan/connect/setup.rs
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
 msgid "Hold the stick's button for two seconds and enter the eight digits it shows."
 msgstr "按住 U 盘上的按钮两秒，然后输入它显示的八位数字。"
 
@@ -12900,6 +12900,10 @@ msgstr "扫描 U 盘上的二维码。"
 msgid "Example pairing code on the stick"
 msgstr "U 盘上的配对码示例"
 
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
+msgid "Online"
+msgstr "在线"
+
 #: src/studio/wlan/connect/setup.rs
 msgid "Paired"
 msgstr "已配对"
@@ -12911,6 +12915,14 @@ msgstr "更换绣花机…"
 #: src/studio/wlan/connect/setup.rs
 msgid "Pair another device…"
 msgstr "配对其他设备…"
+
+#: src/studio/wlan/connect/setup.rs
+msgid "A design sent now is saved to the stick when it's next online."
+msgstr "现在发送的设计会在 U 盘下次联网时保存到其中。"
+
+#: src/studio/wlan/connect/transfer.rs
+msgid "Waiting for the stick. The design is saved to it when it's next online."
+msgstr "正在等待 U 盘。它下次联网时会保存设计。"
 
 #: src/studio/wlan.rs src/studio/wlan/connect/transfer.rs
 msgid "Delivery unconfirmed. Check the stick before sending again."
@@ -12965,10 +12977,6 @@ msgid "Pair a stick"
 msgstr "配对 U 盘"
 
 #: src/studio/wlan/connect.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
-msgstr "按住 U 盘上的按钮两秒，然后输入它显示的八位数字。要将其添加到您的账户，请输入“Add to ZigZag”下方显示的六个字符。"
-
-#: src/studio/wlan/connect.rs
 msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
 msgstr "将 U 盘连接到 Wi-Fi，然后输入“Add to ZigZag”下方显示的六个字符。"
 
@@ -12989,8 +12997,40 @@ msgid "On this network"
 msgstr "在此网络上"
 
 #: src/studio/wlan/connect.rs
-msgid "Online"
-msgstr "在线"
+msgid "Forget…"
+msgstr "忘记…"
+
+#: src/studio/wlan/connect.rs
+msgid "Forget this stick? Sending to it again takes pairing again."
+msgstr "要忘记此 U 盘吗？再次发送需要重新配对。"
+
+#: src/studio/wlan/connect.rs
+msgid "Forget"
+msgstr "忘记"
+
+#: src/studio/wlan/connect.rs
+msgid "Linked"
+msgstr "已关联"
+
+#: src/studio/wlan/connect.rs
+msgid "Unlink"
+msgstr "取消关联"
+
+#: src/studio/wlan/connect.rs
+msgid "Linking…"
+msgstr "正在关联…"
+
+#: src/studio/wlan/connect.rs
+msgid "Not linked"
+msgstr "未关联"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable through your account when it isn't on this network"
+msgstr "不在此网络时可通过你的账户访问"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable on this network only"
+msgstr "仅可在此网络访问"
 
 #: src/studio/wlan.rs src/studio/wlan/queue.rs
 msgid "Not found"

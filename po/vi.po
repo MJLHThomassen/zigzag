@@ -3825,7 +3825,7 @@ msgstr "Đã xóa tài khoản. Các tệp lưu trên máy Mac này không thay 
 msgid "Signed out of zigzag.diy."
 msgstr "Đã đăng xuất khỏi zigzag.diy."
 
-#: src/studio/account.rs src/studio/settings.rs
+#: src/studio/account.rs src/studio/settings.rs src/studio/wlan/connect.rs
 msgid "Account"
 msgstr "Tài khoản"
 
@@ -3857,7 +3857,7 @@ msgstr "Đăng xuất"
 msgid "Email"
 msgstr "Email"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/connect/direct.rs src/studio/wlan/queue.rs
 msgid "Sign In"
 msgstr "Đăng nhập"
 
@@ -7717,7 +7717,7 @@ msgstr "Giãn chữ"
 msgid "Letter spacing"
 msgstr "Khoảng cách chữ"
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/wlan/connect.rs
 msgid "Link"
 msgstr "Nối chữ"
 
@@ -12672,6 +12672,10 @@ msgstr "USB đã đầy. Hãy giải phóng dung lượng rồi thử lại."
 msgid "The stick no longer knows this computer. Pair it again."
 msgstr "USB không còn nhận ra máy tính này. Hãy ghép nối lại."
 
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs
+msgid "Offline"
+msgstr "Ngoại tuyến"
+
 #: src/studio/wlan/connect/files.rs src/studio/wlan/queue.rs
 msgid "The file list changed. Refresh and try again."
 msgstr "Danh sách tệp đã thay đổi. Hãy làm mới và thử lại."
@@ -12691,10 +12695,6 @@ msgstr "Đang chờ máy đọc xong USB…"
 #: src/studio/wlan/connect/files.rs
 msgid "Files on stick"
 msgstr "Tệp trên USB"
-
-#: src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs
-msgid "Offline"
-msgstr "Ngoại tuyến"
 
 #: src/studio/wlan/connect/files.rs
 msgid "Unverified files cannot be deleted."
@@ -12876,7 +12876,7 @@ msgstr "Nhập mã ghép nối"
 msgid "Use the code shown on your stick under “Add to ZigZag”."
 msgstr "Dùng mã trên USB bên dưới “Add to ZigZag”."
 
-#: src/studio/wlan/connect/setup.rs
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
 msgid "Hold the stick's button for two seconds and enter the eight digits it shows."
 msgstr "Giữ nút trên USB trong hai giây rồi nhập tám chữ số mà USB hiển thị."
 
@@ -12900,6 +12900,10 @@ msgstr "Quét mã QR trên USB."
 msgid "Example pairing code on the stick"
 msgstr "Ví dụ về mã ghép nối trên USB"
 
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
+msgid "Online"
+msgstr "Trực tuyến"
+
 #: src/studio/wlan/connect/setup.rs
 msgid "Paired"
 msgstr "Đã ghép nối"
@@ -12911,6 +12915,14 @@ msgstr "Đổi máy…"
 #: src/studio/wlan/connect/setup.rs
 msgid "Pair another device…"
 msgstr "Ghép nối thiết bị khác…"
+
+#: src/studio/wlan/connect/setup.rs
+msgid "A design sent now is saved to the stick when it's next online."
+msgstr "Thiết kế gửi bây giờ sẽ được lưu vào USB khi nó trực tuyến trở lại."
+
+#: src/studio/wlan/connect/transfer.rs
+msgid "Waiting for the stick. The design is saved to it when it's next online."
+msgstr "Đang chờ USB. Thiết kế sẽ được lưu khi nó trực tuyến trở lại."
 
 #: src/studio/wlan.rs src/studio/wlan/connect/transfer.rs
 msgid "Delivery unconfirmed. Check the stick before sending again."
@@ -12965,10 +12977,6 @@ msgid "Pair a stick"
 msgstr "Ghép nối USB"
 
 #: src/studio/wlan/connect.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
-msgstr "Giữ nút trên USB trong hai giây rồi nhập tám chữ số mà USB hiển thị. Để thêm USB vào tài khoản, hãy nhập sáu ký tự hiển thị dưới “Add to ZigZag”."
-
-#: src/studio/wlan/connect.rs
 msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
 msgstr "Kết nối USB với Wi-Fi. Nhập sáu ký tự hiển thị dưới “Add to ZigZag”."
 
@@ -12989,8 +12997,40 @@ msgid "On this network"
 msgstr "Trên mạng này"
 
 #: src/studio/wlan/connect.rs
-msgid "Online"
-msgstr "Trực tuyến"
+msgid "Forget…"
+msgstr "Quên…"
+
+#: src/studio/wlan/connect.rs
+msgid "Forget this stick? Sending to it again takes pairing again."
+msgstr "Quên USB này? Muốn gửi lại sẽ phải ghép nối lại."
+
+#: src/studio/wlan/connect.rs
+msgid "Forget"
+msgstr "Quên"
+
+#: src/studio/wlan/connect.rs
+msgid "Linked"
+msgstr "Đã liên kết"
+
+#: src/studio/wlan/connect.rs
+msgid "Unlink"
+msgstr "Hủy liên kết"
+
+#: src/studio/wlan/connect.rs
+msgid "Linking…"
+msgstr "Đang liên kết…"
+
+#: src/studio/wlan/connect.rs
+msgid "Not linked"
+msgstr "Chưa liên kết"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable through your account when it isn't on this network"
+msgstr "Truy cập được qua tài khoản của bạn khi nó không ở mạng này"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable on this network only"
+msgstr "Chỉ truy cập được trên mạng này"
 
 #: src/studio/wlan.rs src/studio/wlan/queue.rs
 msgid "Not found"

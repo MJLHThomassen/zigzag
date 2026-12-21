@@ -689,6 +689,7 @@ fn stick_row(
     ui: &mut egui::Ui,
     first: impl FnOnce(&mut egui::Ui),
     status: &str,
+    online: bool,
     width: f32,
     state: Option<&SendState>,
     tip: &str,
@@ -715,13 +716,31 @@ fn stick_row(
             ],
             ink,
         );
+        // A green dot over the icon's corner says it's online. One that's
+        // off says nothing.
+        if online {
+            let at = center + Vec2::new(8.5, 8.);
+            ui.painter().circle_filled(at, 6., ui.visuals().window_fill);
+            ui.painter().circle_filled(at, 4.5, crate::sew::GOOD);
+            ui.interact(egui::Rect::from_center_size(at, Vec2::splat(13.)), ui.scope_id().with("online"), Sense::hover())
+                .on_hover_text(tr("Online"));
+        }
         two_line_block(
             ui,
             |ui| {
-                ui.set_max_width(ui.available_width() - (width - SEND_W));
-                first(ui);
-                if !status.is_empty() {
-                    ui.label(RichText::new(status).size(11.5).color(color));
+                // The name gives way to the status, cut short with an
+                // ellipsis: neither runs under the button.
+                let status = (!status.is_empty()).then(|| {
+                    ui.painter().layout_no_wrap(status.to_owned(), egui::FontId::proportional(11.5), color)
+                });
+                let beside = status.as_ref().map_or(0., |s| s.size().x + ui.spacing().item_spacing.x);
+                let room = ui.available_width() - (width - SEND_W);
+                ui.scope(|ui| {
+                    ui.set_max_width((room - beside).max(SEND_W + ROW_GAP + 60.));
+                    first(ui);
+                });
+                if let Some(status) = status {
+                    ui.add(egui::Label::new(status).truncate());
                 }
             },
             |ui| {
@@ -836,7 +855,6 @@ impl Studio {
         let settings = std::cell::Cell::new(false);
         let panel = &self.wlan.connect;
         let machine = &profile.name;
-        let width = self.stick_button_width(ui);
         for d in panel
             .sticks
             .iter()
@@ -862,8 +880,6 @@ impl Studio {
                 label
             } else if connecting {
                 tr("Connecting…")
-            } else if !d.online {
-                tr("Offline")
             } else if panel.paired.as_ref() == Some(&d.id) && !sent && !retry {
                 tr("Paired")
             } else {
@@ -871,7 +887,7 @@ impl Studio {
             };
             let state = if active {
                 self.stick_progress(snap)
-            } else if !d.online
+            } else if !(d.online || d.holds())
                 || d.ota.active()
                 || panel.files_busy(&d.id)
                 || self.connect_format().is_none()
@@ -888,6 +904,7 @@ impl Studio {
             } else {
                 SendState::Ready
             };
+            let width = stick_button_width(ui, &d.id, (!connecting).then_some(&state));
             let label = d.label();
             let clicked = ui
                 .push_id(&d.id, |ui| {
@@ -899,6 +916,7 @@ impl Studio {
                             }
                         },
                         status,
+                        d.online && !connecting,
                         width,
                         (!connecting).then_some(&state),
                         if active { "" } else { &d.name },
@@ -942,6 +960,9 @@ impl Studio {
                     )
                 })
                 .inner;
+            if d.holds() && !active && !retry {
+                ui.add(egui::Label::new(RichText::new(tr("A design sent now is saved to the stick when it's next online.")).size(11.5).weak()).wrap());
+            }
             if retry && !active {
                 ui.push_id(("send-error", &d.id), |ui| {
                     if snap.connect_batch.as_ref().is_some_and(|batch| batch.show_failure(ui)) {

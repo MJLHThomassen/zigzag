@@ -32,6 +32,9 @@ pub struct Paired {
     /// The highest job number used for it.
     pub last_job: u64,
     pub waiting: Vec<Waiting>,
+    /// The person took it out of their account: it isn't linked again
+    /// until they ask.
+    pub apart: bool,
 }
 
 pub struct Store {
@@ -68,6 +71,7 @@ impl Store {
                     label: s["label"].as_str().map(str::to_owned),
                     address: s["address"].as_str().map(str::to_owned),
                     last_job: s["last_job"].as_u64().unwrap_or(0),
+                    apart: s["apart"].as_bool().unwrap_or(false),
                     waiting: s["waiting"]
                         .as_array()
                         .map(|w| {
@@ -90,7 +94,7 @@ impl Store {
             .iter()
             .map(|s| {
                 let waiting: Vec<Value> = s.waiting.iter().map(|j| json!({"id": j.id, "key": B64.encode(j.key), "number": j.number, "name": j.name})).collect();
-                json!({"id": s.id, "key": B64.encode(s.key), "name": s.name, "label": s.label, "address": s.address, "last_job": s.last_job, "waiting": waiting})
+                json!({"id": s.id, "key": B64.encode(s.key), "name": s.name, "label": s.label, "address": s.address, "last_job": s.last_job, "waiting": waiting, "apart": s.apart})
             })
             .collect();
         json!({"version": 1, "key": B64.encode(self.key.secret()), "sticks": sticks}).to_string()
@@ -108,8 +112,9 @@ impl Store {
     pub fn paired(&mut self, id: &str, key: [u8; 32], name: &str, address: Option<String>) {
         let last_job = self.stick(id).filter(|s| s.key == key).map(|s| s.last_job).unwrap_or(0);
         let label = self.stick(id).and_then(|s| s.label.clone());
+        let apart = self.stick(id).is_some_and(|s| s.key == key && s.apart);
         self.sticks.retain(|s| s.id != id);
-        self.sticks.push(Paired { id: id.into(), key, name: name.into(), label, address, last_job, waiting: Vec::new() });
+        self.sticks.push(Paired { id: id.into(), key, name: name.into(), label, address, last_job, waiting: Vec::new(), apart });
     }
 }
 
@@ -124,6 +129,7 @@ mod tests {
         let s = store.stick_mut("abc").unwrap();
         s.last_job = 9;
         s.waiting.push(Waiting { id: "j1".into(), key: [4; 32], number: 9, name: "rose.pes".into() });
+        s.apart = true;
         let back = Store::from_json(&store.to_json()).unwrap();
         assert_eq!(back.sticks, store.sticks);
         assert_eq!(back.key.public, store.key.public);

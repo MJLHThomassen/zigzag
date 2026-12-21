@@ -3874,7 +3874,7 @@ msgstr "Compte supprimé. Les fichiers enregistrés sur ce Mac sont inchangés."
 msgid "Signed out of zigzag.diy."
 msgstr "Déconnecté de zigzag.diy."
 
-#: src/studio/account.rs src/studio/settings.rs
+#: src/studio/account.rs src/studio/settings.rs src/studio/wlan/connect.rs
 msgid "Account"
 msgstr "Compte"
 
@@ -3906,7 +3906,7 @@ msgstr "Se déconnecter"
 msgid "Email"
 msgstr "E-mail"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/connect/direct.rs src/studio/wlan/queue.rs
 msgid "Sign In"
 msgstr "Se connecter"
 
@@ -7814,7 +7814,7 @@ msgstr "Approche"
 msgid "Letter spacing"
 msgstr "Espacement des lettres"
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/wlan/connect.rs
 msgid "Link"
 msgstr "Lier"
 
@@ -12810,6 +12810,10 @@ msgstr "La clé est pleine. Libérez de l’espace et réessayez."
 msgid "The stick no longer knows this computer. Pair it again."
 msgstr "La clé ne reconnaît plus cet ordinateur. Associez-la de nouveau."
 
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs
+msgid "Offline"
+msgstr "Hors ligne"
+
 #: src/studio/wlan/connect/files.rs src/studio/wlan/queue.rs
 msgid "The file list changed. Refresh and try again."
 msgstr "La liste des fichiers a changé. Actualisez-la et réessayez."
@@ -12829,10 +12833,6 @@ msgstr "En attente que la machine ait fini de lire la clé…"
 #: src/studio/wlan/connect/files.rs
 msgid "Files on stick"
 msgstr "Fichiers sur la clé"
-
-#: src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs
-msgid "Offline"
-msgstr "Hors ligne"
 
 #: src/studio/wlan/connect/files.rs
 msgid "Unverified files cannot be deleted."
@@ -13014,7 +13014,7 @@ msgstr "Saisissez le code d’association"
 msgid "Use the code shown on your stick under “Add to ZigZag”."
 msgstr "Utilisez le code affiché sur la clé sous « Add to ZigZag »."
 
-#: src/studio/wlan/connect/setup.rs
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
 msgid "Hold the stick's button for two seconds and enter the eight digits it shows."
 msgstr "Maintenez le bouton de la clé enfoncé pendant deux secondes et saisissez les huit chiffres affichés."
 
@@ -13038,6 +13038,10 @@ msgstr "Scannez le code QR sur votre clé."
 msgid "Example pairing code on the stick"
 msgstr "Exemple de code d’association sur la clé"
 
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
+msgid "Online"
+msgstr "En ligne"
+
 #: src/studio/wlan/connect/setup.rs
 msgid "Paired"
 msgstr "Associé"
@@ -13049,6 +13053,14 @@ msgstr "Changer de machine…"
 #: src/studio/wlan/connect/setup.rs
 msgid "Pair another device…"
 msgstr "Associer un autre appareil…"
+
+#: src/studio/wlan/connect/setup.rs
+msgid "A design sent now is saved to the stick when it's next online."
+msgstr "Un motif envoyé maintenant sera enregistré sur la clé dès qu'elle sera de nouveau en ligne."
+
+#: src/studio/wlan/connect/transfer.rs
+msgid "Waiting for the stick. The design is saved to it when it's next online."
+msgstr "En attente de la clé. Le motif y sera enregistré dès qu'elle sera de nouveau en ligne."
 
 #: src/studio/wlan.rs src/studio/wlan/connect/transfer.rs
 msgid "Delivery unconfirmed. Check the stick before sending again."
@@ -13103,10 +13115,6 @@ msgid "Pair a stick"
 msgstr "Associer une clé"
 
 #: src/studio/wlan/connect.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
-msgstr "Maintenez le bouton de la clé enfoncé pendant deux secondes et saisissez les huit chiffres affichés. Pour l’ajouter à votre compte, saisissez les six caractères affichés sous « Add to ZigZag »."
-
-#: src/studio/wlan/connect.rs
 msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
 msgstr "Connectez la clé au Wi-Fi. Saisissez les six caractères affichés sous « Add to ZigZag »."
 
@@ -13127,8 +13135,40 @@ msgid "On this network"
 msgstr "Sur ce réseau"
 
 #: src/studio/wlan/connect.rs
-msgid "Online"
-msgstr "En ligne"
+msgid "Forget…"
+msgstr "Oublier…"
+
+#: src/studio/wlan/connect.rs
+msgid "Forget this stick? Sending to it again takes pairing again."
+msgstr "Oublier cette clé ? Il faudra la jumeler à nouveau pour lui envoyer des motifs."
+
+#: src/studio/wlan/connect.rs
+msgid "Forget"
+msgstr "Oublier"
+
+#: src/studio/wlan/connect.rs
+msgid "Linked"
+msgstr "Liée"
+
+#: src/studio/wlan/connect.rs
+msgid "Unlink"
+msgstr "Dissocier"
+
+#: src/studio/wlan/connect.rs
+msgid "Linking…"
+msgstr "Liaison…"
+
+#: src/studio/wlan/connect.rs
+msgid "Not linked"
+msgstr "Non liée"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable through your account when it isn't on this network"
+msgstr "Accessible via votre compte quand elle n'est pas sur ce réseau"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable on this network only"
+msgstr "Accessible sur ce réseau uniquement"
 
 #: src/studio/wlan.rs src/studio/wlan/queue.rs
 msgid "Not found"

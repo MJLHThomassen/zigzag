@@ -42,6 +42,9 @@ struct State {
     /// whether it was opened through the relay.
     kept: BTreeMap<String, (ecp::Kept, Instant, bool)>,
     account: Account,
+    /// How big each design left with the relay is, by the relay's name
+    /// for it (while this ZigZag stays open).
+    sizes: BTreeMap<String, usize>,
 }
 
 /// What the signed-in account adds: its relay, which carries the same
@@ -70,6 +73,9 @@ enum Way {
     Near(String),
     /// Through the account's relay: its address and the session.
     Relay(String, String),
+    /// Linked, but not connected to the relay now: a design is sealed
+    /// and left there for it, and nothing else can be asked of it.
+    Held(String, String),
 }
 
 thread_local! {
@@ -207,7 +213,8 @@ fn unlinked(s: &mut State, now: Instant) -> Vec<(String, [u8; 32], String, Strin
     wanted
         .into_iter()
         .filter_map(|(id, address)| {
-            let p = store.stick(&id)?;
+            // (One the person unlinked stays so until they link it.)
+            let p = store.stick(&id).filter(|p| !p.apart)?;
             Some((id, p.key, address, p.label.clone().unwrap_or_else(|| p.name.clone())))
         })
         .collect()
@@ -239,13 +246,18 @@ pub(super) fn account(base: &str, token: &str) {
             return;
         }
     };
-    let wanted = {
+    let (wanted, waiting) = {
         let mut s = state();
         s.account.none = None;
         s.account.relay = Some((relay.base.clone(), relay.token.clone()));
         s.account.linked = listed.into_iter().map(|(id, _, online)| (id, online)).collect();
-        unlinked(&mut s, Instant::now())
+        let waiting: Vec<String> = s.store().map(|st| st.sticks.iter().filter(|p| !p.waiting.is_empty()).map(|p| p.id.clone()).collect()).unwrap_or_default();
+        (unlinked(&mut s, Instant::now()), waiting)
     };
+    // What became of the designs left for a stick that was off.
+    for id in waiting {
+        collect(&relay, &id);
+    }
     for (id, theirs, address, name) in wanted {
         let Ok(key) = state().store().map(|st| st.key.clone()) else {
             return;
@@ -271,6 +283,107 @@ fn link(relay: &net::Relay, key: &ecp::AppKey, id: &str, theirs: &[u8; 32], addr
     let carrier = net::Local { http: &Out, address: address.to_owned() };
     let mut session = Session::open(&carrier as &dyn Carrier, key, id, theirs)?;
     session.ask("cloud.link", json!({"relay": to, "token": token}), b"").map(|_| ())
+}
+
+/// What the signed-in account has to do with the stick.
+pub(super) fn link_of(id: &str) -> Link {
+    link_in(&mut state(), id)
+}
+
+fn link_in(s: &mut State, id: &str) -> Link {
+    let ecp = s.alias.get(id).cloned().unwrap_or_else(|| id.to_owned());
+    if s.account.relay.is_none() {
+        return Link::None;
+    }
+    if let Some(&online) = s.account.linked.get(&ecp) {
+        return Link::Linked(online);
+    }
+    let here = s.near.get(&ecp).is_some_and(|n| n.paired);
+    match s.store().ok().and_then(|st| st.stick(&ecp)) {
+        Some(p) if p.apart => Link::Apart,
+        Some(_) if here => Link::Linking,
+        Some(_) => Link::Apart,
+        None => Link::None,
+    }
+}
+
+/// Takes the stick out of the account: the relay forgets it (its link
+/// stops working there, wherever the stick is), and the stick is told
+/// too when it's on this network. It isn't linked again unasked.
+pub(super) fn unlink(id: &str) -> Result<(), String> {
+    let (ecp, relay, near, key, theirs) = {
+        let mut s = state();
+        let ecp = s.alias.get(id).cloned().unwrap_or_else(|| id.to_owned());
+        let relay = s.account.relay.clone().ok_or_else(|| tr("Sign In").to_owned())?;
+        let near = s.near.get(&ecp).filter(|n| n.paired).map(|n| n.address.clone());
+        let store = s.store()?;
+        let theirs = store.stick(&ecp).ok_or_else(bad_reply)?.key;
+        (ecp, relay, near, store.key.clone(), theirs)
+    };
+    let relay = net::Relay { http: &Out, base: relay.0, token: relay.1 };
+    match relay.call("DELETE", &format!("/v1/sticks/{ecp}"), None) {
+        // (Not there: it's out of the account already.)
+        Ok(_) => {}
+        Err(e) if matches!(e.code.as_str(), "not_linked" | "not_found") => {}
+        Err(e) => return Err(tr!("Couldn't reach zigzag.diy ({error}).", error = e.code)),
+    }
+    if let Some(address) = near {
+        let carrier = net::Local { http: &Out, address };
+        if let Ok(mut session) = Session::open(&carrier as &dyn Carrier, &key, &ecp, &theirs) {
+            let _ = session.ask("cloud.unlink", json!({}), b"");
+        }
+    }
+    let mut s = state();
+    s.account.linked.remove(&ecp);
+    s.kept.remove(&ecp);
+    if let Some(p) = s.store()?.stick_mut(&ecp) {
+        p.apart = true;
+    }
+    s.save()
+}
+
+/// The stick may be linked to the account again, the next time it's
+/// found on this network.
+pub(super) fn relink(id: &str) -> Result<(), String> {
+    let mut s = state();
+    let ecp = s.alias.get(id).cloned().unwrap_or_else(|| id.to_owned());
+    s.account.tried.remove(&ecp);
+    if let Some(p) = s.store()?.stick_mut(&ecp) {
+        p.apart = false;
+    }
+    s.save()
+}
+
+/// This ZigZag lets go of the stick: its key here is thrown away, and the
+/// stick is told to drop this ZigZag's when it can be reached. Sending to
+/// it again takes pairing again. (The account's link is the account's:
+/// see [`unlink`].)
+pub(super) fn forget(id: &str) -> Result<(), String> {
+    let (ecp, way, key, theirs) = {
+        let mut s = state();
+        let ecp = s.alias.get(id).cloned().unwrap_or_else(|| id.to_owned());
+        let way = way(&s, &ecp);
+        let store = s.store()?;
+        let theirs = store.stick(&ecp).ok_or_else(bad_reply)?.key;
+        (ecp, way, store.key.clone(), theirs)
+    };
+    if let Some(way) = way {
+        let stick = Stick { key, id: ecp.clone(), theirs, way };
+        stick.with_carrier(|carrier| {
+            if let Ok(mut session) = Session::open(carrier, &stick.key, &stick.id, &stick.theirs) {
+                let _ = session.ask("apps.remove", json!({"app": "self"}), b"");
+            }
+        });
+    }
+    let mut s = state();
+    s.kept.remove(&ecp);
+    s.done.remove(&ecp);
+    s.alias.retain(|_, to| *to != ecp);
+    if let Some(n) = s.near.get_mut(&ecp) {
+        n.paired = false;
+    }
+    s.store()?.sticks.retain(|p| p.id != ecp);
+    s.save()
 }
 
 fn same_relay(told: &str, base: &str) -> bool {
@@ -330,7 +443,104 @@ fn way(s: &State, ecp: &str) -> Option<Way> {
         return Some(Way::Near(near.address.clone()));
     }
     let (base, token) = s.account.relay.as_ref()?;
-    (s.account.linked.get(ecp) == Some(&true)).then(|| Way::Relay(base.clone(), token.clone()))
+    match s.account.linked.get(ecp)? {
+        true => Some(Way::Relay(base.clone(), token.clone())),
+        false => Some(Way::Held(base.clone(), token.clone())),
+    }
+}
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
+}
+
+/// Seals `bytes` as `path` for the stick and leaves it with the relay:
+/// the relay's name for it. What opens its receipt is saved before it
+/// goes, with a number the stick takes only once.
+fn leave(relay: &net::Relay, ecp: &str, path: &str, bytes: &[u8]) -> Result<String, Refused> {
+    let (key, theirs, number) = {
+        let mut s = state();
+        let store = s.store().map_err(|_| Refused::new("failed"))?;
+        let key = store.key.clone();
+        let p = store.stick_mut(ecp).ok_or_else(|| Refused::new("refused"))?;
+        let number = ecp::job_number(now_ms(), p.last_job);
+        p.last_job = number;
+        let theirs = p.key;
+        s.save().map_err(|_| Refused::new("failed"))?;
+        (key, theirs, number)
+    };
+    let job = ecp::make_job(&key, ecp, &theirs, path, bytes, number)?;
+    let id = relay.leave(ecp, &job.bytes)?;
+    let mut s = state();
+    s.sizes.insert(id.clone(), bytes.len());
+    if let Ok(store) = s.store()
+        && let Some(p) = store.stick_mut(ecp)
+    {
+        p.waiting.push(ecp::store::Waiting { id: id.clone(), key: job.key, number, name: path.to_owned() });
+    }
+    let _ = s.save();
+    Ok(id)
+}
+
+/// Reads what became of the designs left for the stick: one it has taken
+/// is done (or failed) by its own sealed word, never the relay's.
+fn collect(relay: &net::Relay, ecp: &str) {
+    let waiting = {
+        let mut s = state();
+        s.store().ok().and_then(|st| st.stick(ecp)).map(|p| p.waiting.clone()).unwrap_or_default()
+    };
+    for w in waiting {
+        let Ok((held, receipt)) = relay.left(ecp, &w.id) else {
+            continue;
+        };
+        let outcome = match held.as_str() {
+            "held" => continue,
+            "done" => match receipt.as_deref().and_then(|r| ecp::open_receipt(&w.key, ecp, w.number, r)) {
+                Some(v) if v["ok"] == true => Ok(v["path"].as_str().unwrap_or(&w.name).to_owned()),
+                Some(v) => Err(v["error"].as_str().unwrap_or("failed").to_owned()),
+                // (Not the stick's word: it can't be called sent.)
+                None => Err("invalid_receipt".to_owned()),
+            },
+            other => Err(other.to_owned()),
+        };
+        let _ = relay.take_back(ecp, &w.id);
+        let mut s = state();
+        let size = s.sizes.remove(&w.id);
+        let mut job = match outcome {
+            Ok(path) => json!({"id": w.id, "type": "send", "path": path, "state": "done"}),
+            Err(code) => json!({"id": w.id, "type": "send", "path": w.name, "state": "failed", "error": code}),
+        };
+        if let Some(size) = size {
+            job["size"] = json!(size);
+        }
+        let done = s.done.entry(ecp.to_owned()).or_default();
+        done.insert(0, job);
+        done.truncate(20);
+        if let Ok(store) = s.store()
+            && let Some(p) = store.stick_mut(ecp)
+        {
+            p.waiting.retain(|x| x.id != w.id);
+        }
+        let _ = s.save();
+    }
+}
+
+/// The stick's sends as the server would list them: those waiting for it
+/// at the relay, then what it has confirmed.
+fn jobs(s: &mut State, ecp: &str) -> Vec<Value> {
+    let waiting = s.store().ok().and_then(|st| st.stick(ecp)).map(|p| p.waiting.clone()).unwrap_or_default();
+    let mut jobs: Vec<Value> = waiting
+        .iter()
+        .rev()
+        .map(|w| {
+            let mut job = json!({"id": w.id, "type": "send", "path": w.name, "state": "held"});
+            if let Some(size) = s.sizes.get(&w.id) {
+                job["size"] = json!(size);
+            }
+            job
+        })
+        .collect();
+    jobs.extend(s.done.get(ecp).cloned().unwrap_or_default());
+    jobs
 }
 
 /// The stick called `id` (by the server, or by itself), when it's paired
@@ -390,6 +600,17 @@ pub(super) fn file_listing(reply: &Value) -> Value {
 }
 
 impl Stick {
+    /// What carries this stick's messages, for as long as `f` runs.
+    fn with_carrier<T>(&self, f: impl FnOnce(&dyn Carrier) -> T) -> T {
+        match &self.way {
+            Way::Near(address) => f(&net::Local { http: &Out, address: address.clone() }),
+            Way::Relay(base, token) | Way::Held(base, token) => {
+                let relay = net::Relay { http: &Out, base: base.clone(), token: token.clone() };
+                f(&relay.to(&self.id))
+            }
+        }
+    }
+
     /// What the stick said no with, as the server would put it. `sure`
     /// is whether nothing can have been written.
     fn refused(&self, e: Refused, sure: bool) -> (u16, Vec<u8>) {
@@ -422,8 +643,33 @@ impl Stick {
         let field = |name: &str| query.split('&').find_map(|kv| kv.split_once('=').filter(|(k, _)| *k == name).map(|(_, v)| decode(v)));
         let what = path.strip_prefix(DEVICES).and_then(|p| p.strip_prefix('/')).map(|p| p.split_once('/').map_or("", |(_, rest)| rest));
         if (req.method.as_str(), what) == ("GET", Some("")) {
-            let done = state().done.get(&self.id).cloned().unwrap_or_default();
-            return (200, json!({"jobs": done}).to_string().into_bytes());
+            if let Way::Relay(base, token) | Way::Held(base, token) = &self.way {
+                collect(&net::Relay { http: &Out, base: base.clone(), token: token.clone() }, &self.id);
+            }
+            let jobs = jobs(&mut state(), &self.id);
+            return (200, json!({"jobs": jobs}).to_string().into_bytes());
+        }
+        // A stick that's off is asked nothing: a design is left for it.
+        if let Way::Held(base, token) = &self.way {
+            let relay = net::Relay { http: &Out, base: base.clone(), token: token.clone() };
+            return match (req.method.as_str(), what) {
+                // (What's on it can't be read now. It never writes over a
+                // name that's taken: its receipt then says so.)
+                ("GET", Some("files")) => (200, json!({"files": [], "held": true}).to_string().into_bytes()),
+                ("PUT" | "POST", Some("files")) => {
+                    let (Some(name), Some((_, bytes))) = (field("path"), &req.body) else {
+                        return refuse(400, "bad_request", bad_reply());
+                    };
+                    if field("if_sha256").is_some_and(|d| d != "absent") {
+                        return refuse(412, "digest_mismatch", files::changed());
+                    }
+                    match leave(&relay, &self.id, &name, bytes) {
+                        Ok(id) => (202, json!({"job": {"id": id, "state": "held"}}).to_string().into_bytes()),
+                        Err(e) => self.refused(e, true),
+                    }
+                }
+                _ => refuse(404, "offline", tr("Offline").into()),
+            };
         }
         // A session is kept between requests: opening one is most of the
         // second a request used to take. One the stick has let go of says
@@ -434,7 +680,7 @@ impl Stick {
                 local = net::Local { http: &Out, address: address.clone() };
                 &local
             }
-            Way::Relay(base, token) => {
+            Way::Relay(base, token) | Way::Held(base, token) => {
                 relay = net::Relay { http: &Out, base: base.clone(), token: token.clone() };
                 relayed = relay.to(&self.id);
                 &relayed
@@ -443,7 +689,7 @@ impl Stick {
         // (A session is the stick's, whichever way it was opened: but one
         // opened the other way isn't carried on, so that what's sent on
         // this network never waits on the relay.)
-        let far = matches!(self.way, Way::Relay(..));
+        let far = !matches!(self.way, Way::Near(..));
         let kept = state().kept.remove(&self.id).filter(|(_, at, by)| at.elapsed() < Duration::from_secs(45) && *by == far);
         if let Some((kept, ..)) = kept {
             LOST.set(false);
@@ -567,7 +813,8 @@ mod tests {
         s.account.linked = [("home".to_string(), true), ("away".to_string(), true), ("off".to_string(), false)].into();
         assert_eq!(way(&s, "home"), Some(Way::Near("10.0.0.2".into())));
         assert_eq!(way(&s, "away"), Some(Way::Relay("https://relay.test/ecp".into(), "session".into())));
-        assert_eq!(way(&s, "off"), None, "linked, but not connected to the relay");
+        // (Linked, but not connected to the relay: a design waits for it.)
+        assert_eq!(way(&s, "off"), Some(Way::Held("https://relay.test/ecp".into(), "session".into())));
         assert_eq!(way(&s, "nobody's"), None);
     }
 
@@ -589,6 +836,17 @@ mod tests {
         s.account.tried.insert("new".into(), now);
         assert!(unlinked(&mut s, now + Duration::from_secs(60)).is_empty());
         assert_eq!(unlinked(&mut s, now + AGAIN).len(), 1);
+        // What Settings says of each: and one taken out of the account
+        // is never linked again unasked.
+        assert_eq!(link_in(&mut s, "new"), Link::None, "nobody signed in");
+        s.account.relay = Some(("https://relay.test/ecp".into(), "session".into()));
+        assert_eq!(link_in(&mut s, "linked"), Link::Linked(false));
+        assert_eq!(link_in(&mut s, "new"), Link::Linking);
+        assert_eq!(link_in(&mut s, "elsewhere"), Link::Apart);
+        assert_eq!(link_in(&mut s, "stranger"), Link::None);
+        s.store.as_mut().unwrap().stick_mut("new").unwrap().apart = true;
+        assert_eq!(link_in(&mut s, "new"), Link::Apart);
+        assert!(unlinked(&mut s, now + AGAIN).is_empty());
         assert!(same_relay("https://api.zigzag.diy/ecp", "https://api.zigzag.diy/ecp"));
         assert!(!same_relay("https://elsewhere.example/ecp", "https://api.zigzag.diy/ecp"));
     }
@@ -635,8 +893,41 @@ mod tests {
         let base = format!("http://{address}");
         // What the account's server was asked: a link, and through the relay.
         let (issued, relayed_to) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
+        // Whether the stick is connected to the relay, and the sealed
+        // designs the relay holds for it: each with the stick's `done`.
+        let online = Arc::new(AtomicBool::new(true));
+        type Held = BTreeMap<String, (Vec<u8>, Option<(u8, Vec<u8>)>)>;
+        let held: Arc<Mutex<Held>> = Arc::default();
         let serving = {
             let (server, id, command, issued, relayed_to, address) = (server.clone(), id.clone(), command.clone(), issued.clone(), relayed_to.clone(), address.clone());
+            let (online, held) = (online.clone(), held.clone());
+            // As a relay hands a stick a job: an offer, the pieces it
+            // asks for, and its `done` (a result byte, then the receipt).
+            let deliver = {
+                let command = command.clone();
+                move |job: &[u8]| -> (u8, Vec<u8>) {
+                    command("connected");
+                    command("relay 12");
+                    let mut frames = command(&format!("relay 030908070605040302{}", hex(&(job.len() as u32).to_be_bytes())));
+                    loop {
+                        let mut next = String::new();
+                        for frame in frames.split_whitespace().map(unhex) {
+                            match frame[0] {
+                                4 => {
+                                    let at = u32::from_be_bytes(frame[9..13].try_into().unwrap()) as usize;
+                                    let n = u32::from_be_bytes(frame[13..17].try_into().unwrap()) as usize;
+                                    let piece = &job[at.min(job.len())..(at + n).min(job.len())];
+                                    next = command(&format!("relay 05{}{}", hex(&frame[1..13]), hex(piece)));
+                                }
+                                6 => return (frame[9], frame[10..].to_vec()),
+                                other => panic!("the stick sent type {other}"),
+                            }
+                        }
+                        assert!(!next.is_empty(), "the stick stopped asking: {frames:?}");
+                        frames = next;
+                    }
+                }
+            };
             std::thread::spawn(move || {
                 for mut req in server.incoming_requests() {
                     let mut body = Vec::new();
@@ -658,16 +949,49 @@ mod tests {
                         ("POST", p) if p.starts_with("/v1/") => to_stick(&p[4..]),
                         (_, p) if p.starts_with("/ecp/") && !signed_in => (401, br#"{"error":"unauthorized"}"#.to_vec()),
                         ("GET", "/ecp/v1/sticks") => {
-                            let sticks = if linked { json!([{"id": id, "name": "Sewing room", "online": true}]) } else { json!([]) };
+                            let sticks = if linked { json!([{"id": id, "name": "Sewing room", "online": online.load(Ordering::SeqCst)}]) } else { json!([]) };
                             (200, json!({"sticks": sticks}).to_string().into_bytes())
                         }
                         ("POST", "/ecp/v1/links") => {
                             issued.store(true, Ordering::SeqCst);
                             (200, json!({"relay": format!("https://{address}/ecp"), "token": "a-link-token-for-the-stick"}).to_string().into_bytes())
                         }
+                        ("POST", p) if p == format!("{through}jobs") && linked => {
+                            let mut held = held.lock().unwrap();
+                            let name = format!("job-{}", held.len() + 1);
+                            held.insert(name.clone(), (body.clone(), None));
+                            (200, json!({"id": name}).to_string().into_bytes())
+                        }
+                        ("GET" | "DELETE", p) if p.starts_with(&format!("{through}jobs/")) && linked => {
+                            let name = &p[through.len() + 5..];
+                            let mut held = held.lock().unwrap();
+                            if method == "DELETE" {
+                                held.remove(name);
+                                (200, b"{}".to_vec())
+                            } else if let Some((job, done)) = held.get_mut(name) {
+                                // (The stick takes it once it's connected.)
+                                if done.is_none() && online.load(Ordering::SeqCst) {
+                                    *done = Some(deliver(job));
+                                }
+                                use base64::Engine;
+                                let reply = match done {
+                                    None => json!({"state": "held"}),
+                                    Some((0, receipt)) => json!({"state": "done", "receipt": base64::engine::general_purpose::STANDARD.encode(receipt)}),
+                                    Some(_) => json!({"state": "rejected"}),
+                                };
+                                (200, reply.to_string().into_bytes())
+                            } else {
+                                (404, br#"{"error":"not_found"}"#.to_vec())
+                            }
+                        }
+                        ("POST", p) if p.starts_with(&through) && linked && !online.load(Ordering::SeqCst) => (503, br#"{"error":"offline"}"#.to_vec()),
                         ("POST", p) if p.starts_with(&through) && linked => {
                             relayed_to.store(true, Ordering::SeqCst);
                             to_stick(&p[through.len()..])
+                        }
+                        ("DELETE", p) if p == through.trim_end_matches('/') && linked => {
+                            issued.store(false, Ordering::SeqCst);
+                            (200, b"{}".to_vec())
                         }
                         _ => (404, br#"{"error":"not_linked"}"#.to_vec()),
                     };
@@ -729,10 +1053,78 @@ mod tests {
         assert!(listed(&far));
         assert_eq!(unhex(&command("file Away.pes")), design);
 
+        // The stick goes off. A design sent now is sealed and waits for
+        // it with the account: the stick has nothing yet, and it's kept
+        // through a restart of ZigZag.
+        online.store(false, Ordering::SeqCst);
+        account(&base, "the-account");
+        assert_eq!(link_of(&id), Link::Linked(false));
+        let off = api(&id).expect("a design can be left for it");
+        let device = format!("{DEVICES}/{id}");
+        let mut later = b"#PES0001".to_vec();
+        later.extend((0..90_000u32).map(|i| (i * 7 % 253) as u8));
+        let left = off.call("PUT", &format!("{files}?path={}&if_sha256=absent&if_idle=1", cloud::encode("Later.pes")), Some(("application/octet-stream", &later)), &[]).unwrap();
+        let job = left["job"]["id"].as_str().unwrap().to_owned();
+        let waiting = off.call("GET", &device, None, &[]).unwrap();
+        assert_eq!(waiting["jobs"][0], json!({"id": job, "type": "send", "path": "Later.pes", "size": later.len(), "state": "held"}));
+        assert_eq!(command("file Later.pes"), "none");
+        // (What the relay holds says nothing of the design.)
+        assert!(!held.lock().unwrap()[&job].0.windows(9).any(|w| w == b"Later.pes"));
+        assert!(off.call("GET", &format!("{files}?verify=1"), None, &[]).is_ok(), "nothing can be read of it, and nothing is claimed");
+        assert_eq!(state().store.as_ref().unwrap().stick(&id).unwrap().waiting.len(), 1);
+        let kept = Store::from_json(&state().store.as_ref().unwrap().to_json()).unwrap();
+        assert_eq!(kept.stick(&id).unwrap().waiting[0].name, "Later.pes");
+        // Back on, it takes the design: done by its own sealed receipt,
+        // and the relay keeps nothing of it.
+        online.store(true, Ordering::SeqCst);
+        account(&base, "the-account");
+        let done = api(&id).unwrap().call("GET", &device, None, &[]).unwrap();
+        assert_eq!(done["jobs"][0], json!({"id": job, "type": "send", "path": "Later.pes", "size": later.len(), "state": "done"}));
+        assert_eq!(unhex(&command("file Later.pes")), later);
+        assert!(state().store.as_ref().unwrap().stick(&id).unwrap().waiting.is_empty());
+        assert!(held.lock().unwrap().is_empty());
+
+        // Taken out of the account: the relay forgets it, the stick is
+        // told when it's here, and it isn't linked again unasked.
+        assert_eq!(link_of(&id), Link::Linked(true));
+        look(Duration::ZERO);
+        unlink(&id).unwrap();
+        assert!(!issued.load(Ordering::SeqCst), "the relay was told");
+        assert_eq!(link_of(&id), Link::Apart);
+        {
+            let s = state();
+            let store = s.store.as_ref().unwrap();
+            let carrier = net::Local { http: &Out, address: address.clone() };
+            let mut session = Session::open(&carrier as &dyn Carrier, &store.key, &id, &store.stick(&id).unwrap().key).unwrap();
+            assert_eq!(session.ask("status", json!({}), b"").unwrap()["cloud"]["state"], "off");
+        }
+        account(&base, "the-account");
+        assert!(!issued.load(Ordering::SeqCst), "and not linked again by itself");
+        // Asked for, it's linked the next time the list is read.
+        relink(&id).unwrap();
+        assert_eq!(link_of(&id), Link::Linking);
+        account(&base, "the-account");
+        assert!(issued.load(Ordering::SeqCst));
+        assert_eq!(link_of(&id), Link::Linked(false));
+
         // Signed out, it's this network's again and nothing more.
         signed_out();
-        assert!(api(&id).is_none());
+        assert!(api(&id).is_some(), "it's on this network");
         assert!(!relayed(&id));
+        assert_eq!(link_of(&id), Link::None);
+
+        // Forgotten: the stick drops this ZigZag's key too, and it takes
+        // pairing to send to it again.
+        let (ours, theirs) = {
+            let s = state();
+            let store = s.store.as_ref().unwrap();
+            (store.key.clone(), store.stick(&id).unwrap().key)
+        };
+        forget(&id).unwrap();
+        assert!(api(&id).is_none());
+        assert!(!any());
+        let carrier = net::Local { http: &Out, address: address.clone() };
+        assert_eq!(Session::open(&carrier as &dyn Carrier, &ours, &id, &theirs).err().map(|e| e.code).as_deref(), Some("refused"));
 
         server.unblock();
         serving.join().unwrap();

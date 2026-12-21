@@ -130,6 +130,11 @@ fn stopped() -> String {
     tr("Stopped").into()
 }
 
+/// Left for a stick that's off: not a failure, and not yet sent.
+fn waits() -> String {
+    tr("Waiting for the stick. The design is saved to it when it's next online.").into()
+}
+
 fn unconfirmed() -> String {
     tr("Delivery unconfirmed. Check the stick before sending again.").into()
 }
@@ -327,7 +332,8 @@ impl Report {
                 self.checking = false;
                 Err(self.failure(code))
             }
-            Some(state @ ("queued" | "staged")) => {
+            // (`held`: sealed and waiting at the relay for a stick that's off.)
+            Some(state @ ("queued" | "staged" | "held")) => {
                 self.code = state.to_owned();
                 Ok(false)
             }
@@ -490,6 +496,8 @@ impl Report {
             let detail = self.read(api, &device, stop)?;
             return if self.receipt(&detail)? {
                 Ok(self.path.clone())
+            } else if self.code == "held" {
+                Err(waits())
             } else {
                 Err(unconfirmed())
             };
@@ -561,6 +569,11 @@ impl Report {
             if self.receipt(&detail)? {
                 session.listing = self.confirmed_listing(listing);
                 return Ok(self.path.clone());
+            }
+            // The stick is off: there's nothing to wait two minutes for.
+            // Check Again reads its receipt, and never sends it twice.
+            if self.code == "held" {
+                return Err(waits());
             }
         }
         Err(unconfirmed())
@@ -874,7 +887,7 @@ fn history_row(ui: &mut egui::Ui, stick: &Stick, index: usize, job: &Value) {
     let (label, color) = match state {
         "done" => (tr("Sent"), crate::sew::GOOD),
         "failed" => (tr("Failed"), p.error),
-        "queued" | "staged" => (tr("Sending"), p.secondary),
+        "queued" | "staged" | "held" => (tr("Sending"), p.secondary),
         _ => (tr("Unconfirmed"), p.warning),
     };
     let created = job["created"].as_u64().unwrap_or_default();
@@ -898,7 +911,7 @@ fn history_row(ui: &mut egui::Ui, stick: &Stick, index: usize, job: &Value) {
             .inner_margin(egui::Margin::symmetric(12, 8))
             .show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 6.;
-                if !matches!(state, "done" | "failed" | "queued" | "staged") {
+                if !matches!(state, "done" | "failed" | "queued" | "staged" | "held") {
                     ui.colored_label(
                         color,
                         tr("Delivery unconfirmed. Check the stick before sending again."),
@@ -1088,6 +1101,18 @@ mod tests {
                 .unwrap()
         );
         assert!(r.on_stick(&json!({"files":[null]})).is_err());
+    }
+
+    #[test]
+    fn a_design_left_for_a_stick_thats_off_waits_and_is_never_sent_twice() {
+        let mut r = pending();
+        let job = |state| json!({"jobs":[{"id":"j","state":state,"path":"Badge.pes","size":4}]});
+        // Held at the relay: not sent, not failed, and still that one job.
+        assert!(!r.receipt(&job("held")).unwrap());
+        assert_eq!(r.code, "held");
+        assert!(r.checking, "Check Again reads its receipt: nothing is uploaded again");
+        assert!(r.receipt(&job("done")).unwrap());
+        assert!(!r.checking);
     }
 
     #[test]

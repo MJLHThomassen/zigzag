@@ -3871,7 +3871,7 @@ msgstr ""
 msgid "Signed out of zigzag.diy."
 msgstr ""
 
-#: src/studio/account.rs src/studio/settings.rs
+#: src/studio/account.rs src/studio/settings.rs src/studio/wlan/connect.rs
 msgid "Account"
 msgstr ""
 
@@ -3903,7 +3903,7 @@ msgstr ""
 msgid "Email"
 msgstr ""
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/connect/direct.rs src/studio/wlan/queue.rs
 msgid "Sign In"
 msgstr ""
 
@@ -7811,7 +7811,7 @@ msgstr ""
 msgid "Letter spacing"
 msgstr ""
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/wlan/connect.rs
 msgid "Link"
 msgstr ""
 
@@ -12807,6 +12807,10 @@ msgstr ""
 msgid "The stick no longer knows this computer. Pair it again."
 msgstr ""
 
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs
+msgid "Offline"
+msgstr ""
+
 #: src/studio/wlan/connect/files.rs src/studio/wlan/queue.rs
 msgid "The file list changed. Refresh and try again."
 msgstr ""
@@ -12825,10 +12829,6 @@ msgstr ""
 
 #: src/studio/wlan/connect/files.rs
 msgid "Files on stick"
-msgstr ""
-
-#: src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs
-msgid "Offline"
 msgstr ""
 
 #: src/studio/wlan/connect/files.rs
@@ -13011,7 +13011,7 @@ msgstr ""
 msgid "Use the code shown on your stick under “Add to ZigZag”."
 msgstr ""
 
-#: src/studio/wlan/connect/setup.rs
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
 msgid "Hold the stick's button for two seconds and enter the eight digits it shows."
 msgstr ""
 
@@ -13035,6 +13035,10 @@ msgstr ""
 msgid "Example pairing code on the stick"
 msgstr ""
 
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
+msgid "Online"
+msgstr ""
+
 #: src/studio/wlan/connect/setup.rs
 msgid "Paired"
 msgstr ""
@@ -13045,6 +13049,14 @@ msgstr ""
 
 #: src/studio/wlan/connect/setup.rs
 msgid "Pair another device…"
+msgstr ""
+
+#: src/studio/wlan/connect/setup.rs
+msgid "A design sent now is saved to the stick when it's next online."
+msgstr ""
+
+#: src/studio/wlan/connect/transfer.rs
+msgid "Waiting for the stick. The design is saved to it when it's next online."
 msgstr ""
 
 #: src/studio/wlan.rs src/studio/wlan/connect/transfer.rs
@@ -13100,10 +13112,6 @@ msgid "Pair a stick"
 msgstr ""
 
 #: src/studio/wlan/connect.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
-msgstr ""
-
-#: src/studio/wlan/connect.rs
 msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
 msgstr ""
 
@@ -13124,7 +13132,39 @@ msgid "On this network"
 msgstr ""
 
 #: src/studio/wlan/connect.rs
-msgid "Online"
+msgid "Forget…"
+msgstr ""
+
+#: src/studio/wlan/connect.rs
+msgid "Forget this stick? Sending to it again takes pairing again."
+msgstr ""
+
+#: src/studio/wlan/connect.rs
+msgid "Forget"
+msgstr ""
+
+#: src/studio/wlan/connect.rs
+msgid "Linked"
+msgstr ""
+
+#: src/studio/wlan/connect.rs
+msgid "Unlink"
+msgstr ""
+
+#: src/studio/wlan/connect.rs
+msgid "Linking…"
+msgstr ""
+
+#: src/studio/wlan/connect.rs
+msgid "Not linked"
+msgstr ""
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable through your account when it isn't on this network"
+msgstr ""
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable on this network only"
 msgstr ""
 
 #: src/studio/wlan.rs src/studio/wlan/queue.rs

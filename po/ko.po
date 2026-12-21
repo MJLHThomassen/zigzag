@@ -3825,7 +3825,7 @@ msgstr "계정을 삭제했습니다. 이 Mac에 저장된 파일은 변경되�
 msgid "Signed out of zigzag.diy."
 msgstr "zigzag.diy에서 로그아웃했습니다."
 
-#: src/studio/account.rs src/studio/settings.rs
+#: src/studio/account.rs src/studio/settings.rs src/studio/wlan/connect.rs
 msgid "Account"
 msgstr "계정"
 
@@ -3857,7 +3857,7 @@ msgstr "로그아웃"
 msgid "Email"
 msgstr "이메일"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/connect/direct.rs src/studio/wlan/queue.rs
 msgid "Sign In"
 msgstr "로그인"
 
@@ -7717,7 +7717,7 @@ msgstr "자간"
 msgid "Letter spacing"
 msgstr "글자 간격"
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/wlan/connect.rs
 msgid "Link"
 msgstr "연결"
 
@@ -12672,6 +12672,10 @@ msgstr "USB 메모리가 가득 찼습니다. 공간을 확보한 후 다시 시
 msgid "The stick no longer knows this computer. Pair it again."
 msgstr "USB 메모리가 더 이상 이 컴퓨터를 인식하지 못합니다. 다시 페어링하세요."
 
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs
+msgid "Offline"
+msgstr "오프라인"
+
 #: src/studio/wlan/connect/files.rs src/studio/wlan/queue.rs
 msgid "The file list changed. Refresh and try again."
 msgstr "파일 목록이 변경되었습니다. 새로 고친 후 다시 시도하세요."
@@ -12691,10 +12695,6 @@ msgstr "기기가 USB 메모리 읽기를 마칠 때까지 기다리는 중…"
 #: src/studio/wlan/connect/files.rs
 msgid "Files on stick"
 msgstr "스틱의 파일"
-
-#: src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs
-msgid "Offline"
-msgstr "오프라인"
 
 #: src/studio/wlan/connect/files.rs
 msgid "Unverified files cannot be deleted."
@@ -12876,7 +12876,7 @@ msgstr "페어링 코드 입력"
 msgid "Use the code shown on your stick under “Add to ZigZag”."
 msgstr "USB 메모리의 “Add to ZigZag” 아래에 표시된 코드를 사용하세요."
 
-#: src/studio/wlan/connect/setup.rs
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
 msgid "Hold the stick's button for two seconds and enter the eight digits it shows."
 msgstr "USB 메모리의 버튼을 2초간 누른 후 표시되는 여덟 자리 숫자를 입력하세요."
 
@@ -12900,6 +12900,10 @@ msgstr "USB 메모리의 QR 코드를 스캔하세요."
 msgid "Example pairing code on the stick"
 msgstr "USB 메모리의 페어링 코드 예시"
 
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
+msgid "Online"
+msgstr "온라인"
+
 #: src/studio/wlan/connect/setup.rs
 msgid "Paired"
 msgstr "페어링됨"
@@ -12911,6 +12915,14 @@ msgstr "자수기 변경…"
 #: src/studio/wlan/connect/setup.rs
 msgid "Pair another device…"
 msgstr "다른 기기 페어링…"
+
+#: src/studio/wlan/connect/setup.rs
+msgid "A design sent now is saved to the stick when it's next online."
+msgstr "지금 보낸 디자인은 스틱이 다음에 온라인이 되면 저장됩니다."
+
+#: src/studio/wlan/connect/transfer.rs
+msgid "Waiting for the stick. The design is saved to it when it's next online."
+msgstr "스틱을 기다리는 중입니다. 다음에 온라인이 되면 디자인이 저장됩니다."
 
 #: src/studio/wlan.rs src/studio/wlan/connect/transfer.rs
 msgid "Delivery unconfirmed. Check the stick before sending again."
@@ -12965,10 +12977,6 @@ msgid "Pair a stick"
 msgstr "USB 메모리 페어링"
 
 #: src/studio/wlan/connect.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
-msgstr "USB 메모리의 버튼을 2초간 누른 후 표시되는 여덟 자리 숫자를 입력하세요. 계정에 추가하려면 “Add to ZigZag” 아래에 표시된 여섯 글자를 입력하세요."
-
-#: src/studio/wlan/connect.rs
 msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
 msgstr "USB 메모리를 Wi-Fi에 연결하고 “Add to ZigZag” 아래에 표시된 여섯 글자를 입력하세요."
 
@@ -12989,8 +12997,40 @@ msgid "On this network"
 msgstr "이 네트워크에 있음"
 
 #: src/studio/wlan/connect.rs
-msgid "Online"
-msgstr "온라인"
+msgid "Forget…"
+msgstr "지우기…"
+
+#: src/studio/wlan/connect.rs
+msgid "Forget this stick? Sending to it again takes pairing again."
+msgstr "이 스틱을 지울까요? 다시 보내려면 다시 페어링해야 합니다."
+
+#: src/studio/wlan/connect.rs
+msgid "Forget"
+msgstr "지우기"
+
+#: src/studio/wlan/connect.rs
+msgid "Linked"
+msgstr "연결됨"
+
+#: src/studio/wlan/connect.rs
+msgid "Unlink"
+msgstr "연결 해제"
+
+#: src/studio/wlan/connect.rs
+msgid "Linking…"
+msgstr "연결 중…"
+
+#: src/studio/wlan/connect.rs
+msgid "Not linked"
+msgstr "연결 안 됨"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable through your account when it isn't on this network"
+msgstr "이 네트워크에 없을 때는 계정을 통해 연결됩니다"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable on this network only"
+msgstr "이 네트워크에서만 연결됩니다"
 
 #: src/studio/wlan.rs src/studio/wlan/queue.rs
 msgid "Not found"

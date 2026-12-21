@@ -3050,24 +3050,15 @@ enum SendState {
     Confirmed,
 }
 
+/// A stick's button is as wide as what it says now, and eases to its
+/// next width (growing leftward: its right edge stays put) rather than
+/// keeping room for its longest label around a short one.
+fn stick_button_width(ui: &egui::Ui, stick: &str, state: Option<&SendState>) -> f32 {
+    let target = state.map_or(SEND_W, |state| send_width(ui, state));
+    ui.ctx().animate_value_with_time(ui.scope_id().with(("stick-send-width", stick)), target, 0.15)
+}
+
 impl Studio {
-    /// Reserve the same slot for every stick before a transfer starts.
-    fn stick_button_width(&self, ui: &egui::Ui) -> f32 {
-        let mut width = send_width(ui, &SendState::Working(tr("Sending…")))
-            .max(send_width(ui, &SendState::Working(tr("Checking…"))))
-            .max(send_width(ui, &SendState::Retry))
-            .max(send_width(ui, &SendState::Check));
-        if let Some(queue) = &self.wlan.queue {
-            let n = queue.files.len();
-            let label = if n > 1 {
-                format!("{} {n}–{n}/{n}", tr("Sending"))
-            } else {
-                tr("Sending…").to_owned()
-            };
-            width = width.max(send_width(ui, &SendState::Sending(Some(label))));
-        }
-        width
-    }
 
     fn stick_progress(&self, s: &Snap) -> SendState {
         if s.stop.requested() {
@@ -3415,8 +3406,12 @@ fn name_menu(ui: &mut egui::Ui, name: &str) -> egui::Response {
         egui::TextStyle::Body,
     );
     let size = Vec2::new(galley.size().x + GAP + ARROW, ui.available_height());
-    let (r, resp) = ui.allocate_exact_size(size, egui::Sense::click());
+    let (r, mut resp) = ui.allocate_exact_size(size, egui::Sense::click());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
+    // (Cut short to leave room for what's beside it: here in full.)
+    if galley.elided {
+        resp = resp.on_hover_text(name);
+    }
     if resp.is_pointer_button_down_on() {
         ui.painter().rect_filled(r.expand2(Vec2::new(4.0, 1.0)), 4.0, p.pressed);
     } else if resp.hovered() {

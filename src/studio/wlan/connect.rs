@@ -28,6 +28,33 @@ mod direct {
     pub(super) fn relayed(_: &str) -> bool {
         false
     }
+    pub(super) fn link_of(_: &str) -> Link {
+        Link::None
+    }
+    pub(super) fn unlink(_: &str) -> Result<(), String> {
+        Err(bad_reply())
+    }
+    pub(super) fn relink(_: &str) -> Result<(), String> {
+        Err(bad_reply())
+    }
+    pub(super) fn forget(_: &str) -> Result<(), String> {
+        Err(bad_reply())
+    }
+}
+
+/// What the signed-in account has to do with a stick paired here.
+#[derive(Clone, Copy, Default, PartialEq, Debug)]
+#[cfg_attr(not(feature = "connect-direct"), allow(dead_code))]
+pub(super) enum Link {
+    /// Nobody is signed in, there's no relay, or it isn't paired here.
+    #[default]
+    None,
+    /// In the account, and whether it's connected there now.
+    Linked(bool),
+    /// On this network and about to be linked.
+    Linking,
+    /// Not in the account: taken out, or not found here since signing in.
+    Apart,
 }
 /// Whether this build sends to sticks itself.
 pub(super) const DIRECT: bool = cfg!(feature = "connect-direct");
@@ -63,6 +90,10 @@ struct Stick {
     near: bool,
     /// In the account, whose server looks for its updates.
     account: bool,
+    /// Paired with this ZigZag itself: what the account has to do with it.
+    link: Link,
+    /// Paired with this ZigZag itself (so it can be forgotten here).
+    own: bool,
 }
 
 fn bad_reply() -> String {
@@ -70,6 +101,12 @@ fn bad_reply() -> String {
 }
 
 impl Stick {
+    /// Off, but linked to the account: a design sent now is sealed and
+    /// waits for it at the account's relay.
+    fn holds(&self) -> bool {
+        self.own && !self.online && self.link == Link::Linked(false)
+    }
+
     fn label(&self) -> String {
         if self
             .name
@@ -99,6 +136,8 @@ impl Stick {
             local_id: None,
             near: false,
             account: true,
+            link: Link::None,
+            own: false,
         })
     }
 }
@@ -181,7 +220,7 @@ impl Login {
                 let near = firmware.is_some();
                 Stick {
                     id, host: Some(host), name, firmware: firmware.filter(|f| !f.is_empty()),
-                    online: near, near, ..Default::default()
+                    online: near, near, own: true, ..Default::default()
                 }
             }).collect()
     }
@@ -196,7 +235,9 @@ impl Login {
                 direct::same(&s.id, &stick.id, &s.name);
                 s.local_id = Some(stick.id);
                 s.near = stick.near;
-                s.online |= stick.near;
+                s.online |= stick.near || stick.online;
+                s.link = stick.link;
+                s.own = true;
             } else {
                 sticks.push(stick);
             }
@@ -209,7 +250,7 @@ impl Login {
             if code.len() == 8 {
                 let (id, name, firmware) = direct::pair(&code)?;
                 let firmware = Some(firmware).filter(|f| !f.is_empty());
-                return Ok(Reply::Paired(Stick { id, name, firmware, online: true, near: true, ..Default::default() }));
+                return Ok(Reply::Paired(Stick { id, name, firmware, online: true, near: true, own: true, ..Default::default() }));
             }
             if self.device.is_empty() {
                 return Err(tr("Sign in to pair with this code, or use the eight digits the stick shows.").into());
@@ -237,6 +278,7 @@ impl Login {
             direct::account(&self.base, &token);
             for stick in &mut local {
                 stick.online = stick.near || direct::relayed(&stick.id);
+                stick.link = direct::link_of(&stick.id);
             }
         }
         Ok(Reply::Devices(Self::merge(sticks, local)))
@@ -257,6 +299,8 @@ pub(super) struct Panel {
     asks_status: bool,
     pub(super) error: Option<String>,
     paired: Option<String>,
+    /// The stick the person is being asked whether to forget.
+    forgetting: Option<String>,
     /// Shown without an account.
     local: bool,
     // Server device IDs are unique. Profile IDs survive renames.
@@ -508,7 +552,7 @@ fn settings_title(ui: &mut egui::Ui) {
 fn pair_form(ui: &mut egui::Ui, input: &mut String, busy: bool) -> Option<String> {
     ui.strong(tr("Pair a stick"));
     ui.label(if DIRECT {
-        tr("Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”.")
+        tr("Hold the stick's button for two seconds and enter the eight digits it shows.")
     } else {
         tr("Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”.")
     });
@@ -655,7 +699,7 @@ impl Studio {
             .iter()
             .find(|s| {
                 s.id == id
-                    && s.online
+                    && (s.online || s.holds())
                     && !s.ota.active()
                     && !self.wlan.connect.files_busy(id)
                     && self
@@ -723,6 +767,10 @@ impl Studio {
         });
         let mut assignment = None;
         let mut install = None;
+        // Asked of a stick paired here: out of the account, back in it,
+        // or forgotten by this ZigZag.
+        let mut asked: Option<(String, fn(&str) -> Result<(), String>)> = None;
+        let mut forgetting = panel.forgetting.take();
         if !panel
             .sticks
             .iter()
@@ -751,10 +799,46 @@ impl Studio {
                         } else {
                             response.on_hover_text(tr("Online"));
                         }
-                    } else {
-                        ui.weak(tr("Offline"));
+                    }
+                    // (Its own key is here: this ZigZag can let go of it.)
+                    if stick.own && forgetting.as_deref() != Some(&stick.id) {
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if ui.add_enabled(!busy && !transferring && !files_busy, egui::Button::new(tr("Forget…"))).clicked() {
+                                forgetting = Some(stick.id.clone());
+                            }
+                        });
                     }
                 });
+                if forgetting.as_deref() == Some(&stick.id) {
+                    settings::row(ui, "", |ui, _| {
+                        ui.label(tr("Forget this stick? Sending to it again takes pairing again."));
+                        if ui.add_enabled(!busy, egui::Button::new(tr("Forget"))).clicked() {
+                            asked = Some((stick.id.clone(), direct::forget));
+                            forgetting = None;
+                        }
+                        if ui.button(tr("Cancel")).clicked() {
+                            forgetting = None;
+                        }
+                    });
+                }
+                // What the account has to do with it: linked by ZigZag
+                // itself when it was paired, with no second code.
+                if stick.link != Link::None {
+                    settings::row(ui, tr("Account"), |ui, _| {
+                        let (said, button, act): (&str, &str, fn(&str) -> Result<(), String>) = match stick.link {
+                            Link::Linked(_) => (tr("Linked"), tr("Unlink"), direct::unlink),
+                            Link::Linking => (tr("Linking…"), "", direct::relink),
+                            _ => (tr("Not linked"), tr("Link"), direct::relink),
+                        };
+                        ui.label(said).on_hover_text(match stick.link {
+                            Link::Linked(_) => tr("Reachable through your account when it isn't on this network"),
+                            _ => tr("Reachable on this network only"),
+                        });
+                        if !button.is_empty() && ui.add_enabled(!busy, egui::Button::new(button)).clicked() {
+                            asked = Some((stick.id.clone(), act));
+                        }
+                    });
+                }
                 if let Some(request) = stick.firmware_row(
                     ui,
                     panel.error.as_deref(),
@@ -824,7 +908,14 @@ impl Studio {
         let due = panel
             .refresh
             .map_or(panel.error.is_none(), |t| t <= Instant::now());
-        if let Some(request) = install {
+        panel.forgetting = forgetting;
+        if let Some((id, act)) = asked {
+            // (Then the list again, as it now stands.)
+            panel.run(&ctx, move |nearby| {
+                act(&id)?;
+                login.request(None, nearby)
+            });
+        } else if let Some(request) = install {
             if let Some(stick) = panel.sticks.iter_mut().find(|s| s.id == request.id) {
                 stick.ota.begin();
                 panel.run(&ctx, move |_| request.submit(login));
@@ -958,6 +1049,41 @@ mod tests {
     }
 
     #[test]
+    fn a_stick_thats_off_takes_a_design_only_when_the_account_can_hold_it() {
+        use egui_kittest::kittest::{NodeT, Queryable};
+        let (mut h, _) = super::super::tests::studio("brother-4x4");
+        let s = h.state_mut();
+        s.account.file().account = Some(crate::account::Account { email: "alex@example.com".into(), device: "unit".into() });
+        s.account.base = Some("http://127.0.0.1:0".into());
+        s.wlan.sim_drives = Some(SimDrives::new());
+        s.wlan.open = true;
+        let panel = &mut s.wlan.connect;
+        panel.email = "alex@example.com".into();
+        panel.refresh = Some(Instant::now() + Duration::from_secs(60));
+        panel.assign("Desk", "brother-4x4");
+        panel.sticks.push(Stick { id: "Desk".into(), name: "Desk".into(), own: true, link: Link::Linked(false), ..Default::default() });
+        h.run_steps(5);
+        let enabled = |h: &egui_kittest::Harness<'_, Studio>| !h.get_all_by_label("Send Design").last().unwrap().accesskit_node().is_disabled();
+        h.get_by_label("A design sent now is saved to the stick when it's next online.");
+        assert!(h.query_by_label("Online").is_none());
+        assert!(enabled(&h));
+        assert!(h.state().wlan.connect.sticks[0].holds());
+        // Out of the account (or never in it), there's nowhere to leave one.
+        h.state_mut().wlan.connect.sticks[0].link = Link::Apart;
+        h.run_steps(3);
+        // (A stick that's off says nothing of it: only one that's on is marked.)
+        assert!(h.query_by_label("Offline").is_none());
+        assert!(h.query_by_label("A design sent now is saved to the stick when it's next online.").is_none());
+        assert!(!enabled(&h));
+        // And one that's on is sent to as ever.
+        let stick = &mut h.state_mut().wlan.connect.sticks[0];
+        (stick.link, stick.online) = (Link::Linked(true), true);
+        assert!(!stick.holds());
+        h.run_steps(3);
+        assert!(enabled(&h));
+    }
+
+    #[test]
     fn progress_belongs_to_the_active_stick_button() {
         use egui_kittest::kittest::{NodeT, Queryable};
         let (mut h, _) = super::super::tests::studio("brother-4x4");
@@ -993,7 +1119,10 @@ mod tests {
         };
         h.run_steps(5);
         let sending = h.get_by_label("Sending…");
-        assert_eq!(sending.rect(), ready);
+        // As wide as what it says, grown leftward from where it was.
+        let now = sending.rect();
+        assert_eq!((now.right(), now.top(), now.bottom()), (ready.right(), ready.top(), ready.bottom()));
+        assert!(now.width() > ready.width() + 10.);
         assert_eq!(
             sending.accesskit_node().role(),
             egui::accesskit::Role::Button
@@ -1006,7 +1135,8 @@ mod tests {
         assert!(!stop.requested());
         shared.lock().unwrap().checking_receipt = true;
         h.run_steps(3);
-        assert_eq!(h.get_by_label("Checking…").rect(), ready);
+        let checking = h.get_by_label("Checking…").rect();
+        assert_eq!((checking.right(), checking.top(), checking.bottom()), (ready.right(), ready.top(), ready.bottom()));
         assert_eq!(
             h.get_by_label("Checking…").accesskit_node().role(),
             egui::accesskit::Role::Button
@@ -1163,6 +1293,45 @@ mod tests {
         h.run_steps(2);
         assert_eq!(h.state().settings_ui.section, Section::Account);
         h.get_by_label("alex@example.com");
+    }
+
+    #[test]
+    fn settings_says_what_the_account_has_of_a_stick_and_lets_go_of_it() {
+        use crate::settings::Section;
+        use egui_kittest::kittest::Queryable;
+        let (mut h, _) = super::super::tests::studio("brother-4x4");
+        let s = h.state_mut();
+        s.account.file().account = Some(crate::account::Account { email: "alex@example.com".into(), device: "unit".into() });
+        s.account.base = Some("http://127.0.0.1:0".into());
+        s.wlan.connect.email = "alex@example.com".into();
+        s.wlan.connect.refresh = Some(Instant::now() + Duration::from_secs(60));
+        s.wlan.connect.listed = true;
+        let stick = |id: &str, name: &str, link, own| Stick { id: id.into(), name: name.into(), online: true, near: own, link, own, ..Default::default() };
+        s.wlan.connect.sticks = vec![
+            stick("a", "Workshop", Link::Linked(true), true),
+            stick("b", "Spare room", Link::Apart, true),
+            // (Through the account's older inbox: nothing of this ZigZag's.)
+            Stick { account: true, ..stick("c", "Studio", Link::None, false) },
+        ];
+        h.state_mut().open_settings(Section::Connect);
+        h.run_steps(4);
+        // Each stick paired here says where it stands, with the way out.
+        // (Not the stick through the older inbox: it has no key here.)
+        h.get_by_label("Linked");
+        h.get_by_label("Unlink");
+        h.get_by_label("Not linked");
+        h.get_by_label("Link");
+        assert_eq!(h.query_all_by_label("Forget…").count(), 2);
+        // Forgetting asks first, and Cancel leaves it be.
+        h.query_all_by_label("Forget…").next().unwrap().click();
+        h.run_steps(3);
+        h.get_by_label("Forget this stick? Sending to it again takes pairing again.");
+        assert_eq!(h.query_all_by_label("Forget…").count(), 1);
+        h.get_by_label("Cancel").click();
+        h.run_steps(3);
+        assert!(h.query_by_label("Forget").is_none());
+        assert_eq!(h.query_all_by_label("Forget…").count(), 2);
+        assert_eq!(h.state().wlan.connect.sticks.len(), 3);
     }
 
     #[test]

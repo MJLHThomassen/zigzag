@@ -3874,7 +3874,7 @@ msgstr "Hesap silindi. Bu Mac’teki dosyalar değişmedi."
 msgid "Signed out of zigzag.diy."
 msgstr "zigzag.diy oturumu kapatıldı."
 
-#: src/studio/account.rs src/studio/settings.rs
+#: src/studio/account.rs src/studio/settings.rs src/studio/wlan/connect.rs
 msgid "Account"
 msgstr "Hesap"
 
@@ -3906,7 +3906,7 @@ msgstr "Oturumu Kapat"
 msgid "Email"
 msgstr "E-posta"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/connect/direct.rs src/studio/wlan/queue.rs
 msgid "Sign In"
 msgstr "Oturum Aç"
 
@@ -7814,7 +7814,7 @@ msgstr "İzleme"
 msgid "Letter spacing"
 msgstr "Harf aralığı"
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/wlan/connect.rs
 msgid "Link"
 msgstr "Bağla"
 
@@ -12810,6 +12810,10 @@ msgstr "USB bellek dolu. Yer açıp tekrar deneyin."
 msgid "The stick no longer knows this computer. Pair it again."
 msgstr "USB bellek artık bu bilgisayarı tanımıyor. Yeniden eşleştirin."
 
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs
+msgid "Offline"
+msgstr "Çevrimdışı"
+
 #: src/studio/wlan/connect/files.rs src/studio/wlan/queue.rs
 msgid "The file list changed. Refresh and try again."
 msgstr "Dosya listesi değişti. Yenileyip tekrar deneyin."
@@ -12829,10 +12833,6 @@ msgstr "Makinenin USB belleği okumayı bitirmesi bekleniyor…"
 #: src/studio/wlan/connect/files.rs
 msgid "Files on stick"
 msgstr "Bellekteki dosyalar"
-
-#: src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs
-msgid "Offline"
-msgstr "Çevrimdışı"
 
 #: src/studio/wlan/connect/files.rs
 msgid "Unverified files cannot be deleted."
@@ -13014,7 +13014,7 @@ msgstr "Eşleştirme kodunu girin"
 msgid "Use the code shown on your stick under “Add to ZigZag”."
 msgstr "Bellekte “Add to ZigZag” altında gösterilen kodu kullanın."
 
-#: src/studio/wlan/connect/setup.rs
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
 msgid "Hold the stick's button for two seconds and enter the eight digits it shows."
 msgstr "USB belleğin düğmesini iki saniye basılı tutun ve gösterdiği sekiz rakamı girin."
 
@@ -13038,6 +13038,10 @@ msgstr "Belleğinizdeki QR kodunu tarayın."
 msgid "Example pairing code on the stick"
 msgstr "Bellekte örnek eşleştirme kodu"
 
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
+msgid "Online"
+msgstr "Çevrimiçi"
+
 #: src/studio/wlan/connect/setup.rs
 msgid "Paired"
 msgstr "Eşleştirildi"
@@ -13049,6 +13053,14 @@ msgstr "Makineyi değiştir…"
 #: src/studio/wlan/connect/setup.rs
 msgid "Pair another device…"
 msgstr "Başka cihaz eşleştir…"
+
+#: src/studio/wlan/connect/setup.rs
+msgid "A design sent now is saved to the stick when it's next online."
+msgstr "Şimdi gönderilen tasarım, çubuk yeniden çevrimiçi olduğunda ona kaydedilir."
+
+#: src/studio/wlan/connect/transfer.rs
+msgid "Waiting for the stick. The design is saved to it when it's next online."
+msgstr "Çubuk bekleniyor. Tasarım, çubuk yeniden çevrimiçi olduğunda ona kaydedilir."
 
 #: src/studio/wlan.rs src/studio/wlan/connect/transfer.rs
 msgid "Delivery unconfirmed. Check the stick before sending again."
@@ -13103,10 +13115,6 @@ msgid "Pair a stick"
 msgstr "USB belleği eşleştir"
 
 #: src/studio/wlan/connect.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
-msgstr "USB belleğin düğmesini iki saniye basılı tutun ve gösterdiği sekiz rakamı girin. Hesabınıza eklemek için “Add to ZigZag” altında görünen altı karakteri girin."
-
-#: src/studio/wlan/connect.rs
 msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
 msgstr "USB belleği Wi-Fi ağına bağlayın. “Add to ZigZag” altında görünen altı karakteri girin."
 
@@ -13127,8 +13135,40 @@ msgid "On this network"
 msgstr "Bu ağda"
 
 #: src/studio/wlan/connect.rs
-msgid "Online"
-msgstr "Çevrimiçi"
+msgid "Forget…"
+msgstr "Unut…"
+
+#: src/studio/wlan/connect.rs
+msgid "Forget this stick? Sending to it again takes pairing again."
+msgstr "Bu çubuk unutulsun mu? Yeniden göndermek için tekrar eşleştirmek gerekir."
+
+#: src/studio/wlan/connect.rs
+msgid "Forget"
+msgstr "Unut"
+
+#: src/studio/wlan/connect.rs
+msgid "Linked"
+msgstr "Bağlı"
+
+#: src/studio/wlan/connect.rs
+msgid "Unlink"
+msgstr "Bağlantıyı kaldır"
+
+#: src/studio/wlan/connect.rs
+msgid "Linking…"
+msgstr "Bağlanıyor…"
+
+#: src/studio/wlan/connect.rs
+msgid "Not linked"
+msgstr "Bağlı değil"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable through your account when it isn't on this network"
+msgstr "Bu ağda değilken hesabınız üzerinden erişilebilir"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable on this network only"
+msgstr "Yalnızca bu ağda erişilebilir"
 
 #: src/studio/wlan.rs src/studio/wlan/queue.rs
 msgid "Not found"

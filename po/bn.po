@@ -3874,7 +3874,7 @@ msgstr "অ্যাকাউন্ট মুছে ফেলা হয়েছ
 msgid "Signed out of zigzag.diy."
 msgstr "zigzag.diy থেকে সাইন আউট হয়েছে।"
 
-#: src/studio/account.rs src/studio/settings.rs
+#: src/studio/account.rs src/studio/settings.rs src/studio/wlan/connect.rs
 msgid "Account"
 msgstr "অ্যাকাউন্ট"
 
@@ -3906,7 +3906,7 @@ msgstr "সাইন আউট"
 msgid "Email"
 msgstr "ইমেইল"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/connect/direct.rs src/studio/wlan/queue.rs
 msgid "Sign In"
 msgstr "সাইন ইন"
 
@@ -7814,7 +7814,7 @@ msgstr "ট্র্যাকিং"
 msgid "Letter spacing"
 msgstr "অক্ষরের ফাঁক"
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/wlan/connect.rs
 msgid "Link"
 msgstr "লিংক"
 
@@ -12810,6 +12810,10 @@ msgstr "স্টিকে জায়গা নেই। কিছু জা�
 msgid "The stick no longer knows this computer. Pair it again."
 msgstr "স্টিকটি আর এই কম্পিউটারকে চেনে না। আবার পেয়ার করুন।"
 
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs
+msgid "Offline"
+msgstr "অফলাইন"
+
 #: src/studio/wlan/connect/files.rs src/studio/wlan/queue.rs
 msgid "The file list changed. Refresh and try again."
 msgstr "ফাইলের তালিকা বদলেছে। রিফ্রেশ করে আবার চেষ্টা করুন।"
@@ -12829,10 +12833,6 @@ msgstr "মেশিন স্টিক পড়া শেষ করার অ�
 #: src/studio/wlan/connect/files.rs
 msgid "Files on stick"
 msgstr "স্টিকের ফাইল"
-
-#: src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs
-msgid "Offline"
-msgstr "অফলাইন"
 
 #: src/studio/wlan/connect/files.rs
 msgid "Unverified files cannot be deleted."
@@ -13014,7 +13014,7 @@ msgstr "পেয়ারিং কোড লিখুন"
 msgid "Use the code shown on your stick under “Add to ZigZag”."
 msgstr "স্টিকে “Add to ZigZag” এর নিচে দেখানো কোড ব্যবহার করুন।"
 
-#: src/studio/wlan/connect/setup.rs
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
 msgid "Hold the stick's button for two seconds and enter the eight digits it shows."
 msgstr "স্টিকের বোতামটি দুই সেকেন্ড চেপে ধরে রাখুন এবং দেখানো আটটি সংখ্যা লিখুন।"
 
@@ -13038,6 +13038,10 @@ msgstr "স্টিকের QR কোড স্ক্যান করুন।
 msgid "Example pairing code on the stick"
 msgstr "স্টিকের পেয়ারিং কোডের উদাহরণ"
 
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
+msgid "Online"
+msgstr "অনলাইন"
+
 #: src/studio/wlan/connect/setup.rs
 msgid "Paired"
 msgstr "পেয়ার করা হয়েছে"
@@ -13049,6 +13053,14 @@ msgstr "মেশিন বদলান…"
 #: src/studio/wlan/connect/setup.rs
 msgid "Pair another device…"
 msgstr "অন্য ডিভাইস পেয়ার করুন…"
+
+#: src/studio/wlan/connect/setup.rs
+msgid "A design sent now is saved to the stick when it's next online."
+msgstr "এখন পাঠানো ডিজাইন স্টিক পরের বার অনলাইন হলে তাতে সংরক্ষিত হবে।"
+
+#: src/studio/wlan/connect/transfer.rs
+msgid "Waiting for the stick. The design is saved to it when it's next online."
+msgstr "স্টিকের অপেক্ষায়। পরের বার অনলাইন হলে ডিজাইনটি এতে সংরক্ষিত হবে।"
 
 #: src/studio/wlan.rs src/studio/wlan/connect/transfer.rs
 msgid "Delivery unconfirmed. Check the stick before sending again."
@@ -13103,10 +13115,6 @@ msgid "Pair a stick"
 msgstr "স্টিক পেয়ার করুন"
 
 #: src/studio/wlan/connect.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
-msgstr "স্টিকের বোতামটি দুই সেকেন্ড চেপে ধরে রাখুন এবং দেখানো আটটি সংখ্যা লিখুন। এটি আপনার অ্যাকাউন্টে যোগ করতে “Add to ZigZag” এর নিচে দেখানো ছয়টি অক্ষর বা সংখ্যা লিখুন।"
-
-#: src/studio/wlan/connect.rs
 msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
 msgstr "স্টিকটি ওয়াই-ফাইয়ে যুক্ত করুন। “Add to ZigZag” এর নিচে দেখানো ছয়টি অক্ষর বা সংখ্যা লিখুন।"
 
@@ -13127,8 +13135,40 @@ msgid "On this network"
 msgstr "এই নেটওয়ার্কে"
 
 #: src/studio/wlan/connect.rs
-msgid "Online"
-msgstr "অনলাইন"
+msgid "Forget…"
+msgstr "ভুলে যান…"
+
+#: src/studio/wlan/connect.rs
+msgid "Forget this stick? Sending to it again takes pairing again."
+msgstr "এই স্টিক ভুলে যাবেন? আবার পাঠাতে হলে নতুন করে পেয়ার করতে হবে।"
+
+#: src/studio/wlan/connect.rs
+msgid "Forget"
+msgstr "ভুলে যান"
+
+#: src/studio/wlan/connect.rs
+msgid "Linked"
+msgstr "লিঙ্ক করা"
+
+#: src/studio/wlan/connect.rs
+msgid "Unlink"
+msgstr "আনলিঙ্ক"
+
+#: src/studio/wlan/connect.rs
+msgid "Linking…"
+msgstr "লিঙ্ক হচ্ছে…"
+
+#: src/studio/wlan/connect.rs
+msgid "Not linked"
+msgstr "লিঙ্ক করা নেই"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable through your account when it isn't on this network"
+msgstr "এই নেটওয়ার্কে না থাকলে আপনার অ্যাকাউন্টের মাধ্যমে পৌঁছানো যায়"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable on this network only"
+msgstr "শুধু এই নেটওয়ার্কে পৌঁছানো যায়"
 
 #: src/studio/wlan.rs src/studio/wlan/queue.rs
 msgid "Not found"

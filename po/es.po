@@ -3874,7 +3874,7 @@ msgstr "Cuenta eliminada. Los archivos guardados en este Mac no han cambiado."
 msgid "Signed out of zigzag.diy."
 msgstr "Sesión cerrada en zigzag.diy."
 
-#: src/studio/account.rs src/studio/settings.rs
+#: src/studio/account.rs src/studio/settings.rs src/studio/wlan/connect.rs
 msgid "Account"
 msgstr "Cuenta"
 
@@ -3906,7 +3906,7 @@ msgstr "Cerrar sesión"
 msgid "Email"
 msgstr "Correo"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/connect/direct.rs src/studio/wlan/queue.rs
 msgid "Sign In"
 msgstr "Iniciar sesión"
 
@@ -7814,7 +7814,7 @@ msgstr "Tracking"
 msgid "Letter spacing"
 msgstr "Espaciado entre letras"
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/wlan/connect.rs
 msgid "Link"
 msgstr "Enlazar"
 
@@ -12810,6 +12810,10 @@ msgstr "La memoria USB está llena. Libera espacio e inténtalo de nuevo."
 msgid "The stick no longer knows this computer. Pair it again."
 msgstr "La memoria USB ya no reconoce este ordenador. Vuelve a vincularla."
 
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs
+msgid "Offline"
+msgstr "Sin conexión"
+
 #: src/studio/wlan/connect/files.rs src/studio/wlan/queue.rs
 msgid "The file list changed. Refresh and try again."
 msgstr "La lista de archivos ha cambiado. Actualízala e inténtalo de nuevo."
@@ -12829,10 +12833,6 @@ msgstr "Esperando a que la máquina termine de leer la memoria USB…"
 #: src/studio/wlan/connect/files.rs
 msgid "Files on stick"
 msgstr "Archivos en la memoria USB"
-
-#: src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs
-msgid "Offline"
-msgstr "Sin conexión"
 
 #: src/studio/wlan/connect/files.rs
 msgid "Unverified files cannot be deleted."
@@ -13014,7 +13014,7 @@ msgstr "Introduce el código de vinculación"
 msgid "Use the code shown on your stick under “Add to ZigZag”."
 msgstr "Usa el código que aparece en la memoria bajo «Add to ZigZag»."
 
-#: src/studio/wlan/connect/setup.rs
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
 msgid "Hold the stick's button for two seconds and enter the eight digits it shows."
 msgstr "Mantén pulsado el botón de la memoria USB durante dos segundos e introduce los ocho dígitos que muestra."
 
@@ -13038,6 +13038,10 @@ msgstr "Escanea el código QR de la memoria."
 msgid "Example pairing code on the stick"
 msgstr "Ejemplo de código de vinculación de la memoria"
 
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
+msgid "Online"
+msgstr "En línea"
+
 #: src/studio/wlan/connect/setup.rs
 msgid "Paired"
 msgstr "Vinculado"
@@ -13049,6 +13053,14 @@ msgstr "Cambiar máquina…"
 #: src/studio/wlan/connect/setup.rs
 msgid "Pair another device…"
 msgstr "Vincular otro dispositivo…"
+
+#: src/studio/wlan/connect/setup.rs
+msgid "A design sent now is saved to the stick when it's next online."
+msgstr "Un diseño enviado ahora se guardará en la memoria USB cuando vuelva a estar en línea."
+
+#: src/studio/wlan/connect/transfer.rs
+msgid "Waiting for the stick. The design is saved to it when it's next online."
+msgstr "Esperando a la memoria USB. El diseño se guardará en ella cuando vuelva a estar en línea."
 
 #: src/studio/wlan.rs src/studio/wlan/connect/transfer.rs
 msgid "Delivery unconfirmed. Check the stick before sending again."
@@ -13103,10 +13115,6 @@ msgid "Pair a stick"
 msgstr "Vincular una memoria USB"
 
 #: src/studio/wlan/connect.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
-msgstr "Mantén pulsado el botón de la memoria USB durante dos segundos e introduce los ocho dígitos que muestra. Para añadirla a tu cuenta, introduce los seis caracteres que aparecen bajo «Add to ZigZag»."
-
-#: src/studio/wlan/connect.rs
 msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
 msgstr "Conecta la memoria USB a la red Wi-Fi. Introduce los seis caracteres que aparecen bajo «Add to ZigZag»."
 
@@ -13127,8 +13135,40 @@ msgid "On this network"
 msgstr "En esta red"
 
 #: src/studio/wlan/connect.rs
-msgid "Online"
-msgstr "En línea"
+msgid "Forget…"
+msgstr "Olvidar…"
+
+#: src/studio/wlan/connect.rs
+msgid "Forget this stick? Sending to it again takes pairing again."
+msgstr "¿Olvidar esta memoria USB? Para enviarle de nuevo habrá que volver a vincularla."
+
+#: src/studio/wlan/connect.rs
+msgid "Forget"
+msgstr "Olvidar"
+
+#: src/studio/wlan/connect.rs
+msgid "Linked"
+msgstr "En tu cuenta"
+
+#: src/studio/wlan/connect.rs
+msgid "Unlink"
+msgstr "Quitar"
+
+#: src/studio/wlan/connect.rs
+msgid "Linking…"
+msgstr "Añadiendo…"
+
+#: src/studio/wlan/connect.rs
+msgid "Not linked"
+msgstr "Fuera de tu cuenta"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable through your account when it isn't on this network"
+msgstr "Accesible mediante tu cuenta cuando no está en esta red"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable on this network only"
+msgstr "Accesible solo en esta red"
 
 #: src/studio/wlan.rs src/studio/wlan/queue.rs
 msgid "Not found"

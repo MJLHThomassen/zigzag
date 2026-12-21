@@ -3874,7 +3874,7 @@ msgstr "Account verwijderd. De bestanden op deze Mac zijn ongewijzigd."
 msgid "Signed out of zigzag.diy."
 msgstr "Uitgelogd bij zigzag.diy."
 
-#: src/studio/account.rs src/studio/settings.rs
+#: src/studio/account.rs src/studio/settings.rs src/studio/wlan/connect.rs
 msgid "Account"
 msgstr "Account"
 
@@ -3906,7 +3906,7 @@ msgstr "Log uit"
 msgid "Email"
 msgstr "E-mail"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/connect/direct.rs src/studio/wlan/queue.rs
 msgid "Sign In"
 msgstr "Log in"
 
@@ -7814,7 +7814,7 @@ msgstr "Spatiëring"
 msgid "Letter spacing"
 msgstr "Letterafstand"
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/wlan/connect.rs
 msgid "Link"
 msgstr "Koppelen"
 
@@ -12810,6 +12810,10 @@ msgstr "De stick is vol. Maak ruimte vrij en probeer het opnieuw."
 msgid "The stick no longer knows this computer. Pair it again."
 msgstr "De stick kent deze computer niet meer. Koppel hem opnieuw."
 
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs
+msgid "Offline"
+msgstr "Offline"
+
 #: src/studio/wlan/connect/files.rs src/studio/wlan/queue.rs
 msgid "The file list changed. Refresh and try again."
 msgstr "De bestandslijst is gewijzigd. Vernieuw de lijst en probeer het opnieuw."
@@ -12829,10 +12833,6 @@ msgstr "Wachten tot de machine klaar is met het lezen van de stick…"
 #: src/studio/wlan/connect/files.rs
 msgid "Files on stick"
 msgstr "Bestanden op de stick"
-
-#: src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs
-msgid "Offline"
-msgstr "Offline"
 
 #: src/studio/wlan/connect/files.rs
 msgid "Unverified files cannot be deleted."
@@ -13014,7 +13014,7 @@ msgstr "Voer de koppelcode in"
 msgid "Use the code shown on your stick under “Add to ZigZag”."
 msgstr "Gebruik de code onder ‘Add to ZigZag’ op de stick."
 
-#: src/studio/wlan/connect/setup.rs
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
 msgid "Hold the stick's button for two seconds and enter the eight digits it shows."
 msgstr "Houd de knop van de stick twee seconden ingedrukt en voer de acht cijfers in die hij toont."
 
@@ -13038,6 +13038,10 @@ msgstr "Scan de QR-code op je stick."
 msgid "Example pairing code on the stick"
 msgstr "Voorbeeld van een koppelcode op de stick"
 
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
+msgid "Online"
+msgstr "Online"
+
 #: src/studio/wlan/connect/setup.rs
 msgid "Paired"
 msgstr "Gekoppeld"
@@ -13049,6 +13053,14 @@ msgstr "Machine wijzigen…"
 #: src/studio/wlan/connect/setup.rs
 msgid "Pair another device…"
 msgstr "Nog een apparaat koppelen…"
+
+#: src/studio/wlan/connect/setup.rs
+msgid "A design sent now is saved to the stick when it's next online."
+msgstr "Een ontwerp dat je nu stuurt, wordt op de stick opgeslagen zodra hij weer online is."
+
+#: src/studio/wlan/connect/transfer.rs
+msgid "Waiting for the stick. The design is saved to it when it's next online."
+msgstr "Wachten op de stick. Het ontwerp wordt opgeslagen zodra hij weer online is."
 
 #: src/studio/wlan.rs src/studio/wlan/connect/transfer.rs
 msgid "Delivery unconfirmed. Check the stick before sending again."
@@ -13103,10 +13115,6 @@ msgid "Pair a stick"
 msgstr "Stick koppelen"
 
 #: src/studio/wlan/connect.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
-msgstr "Houd de knop van de stick twee seconden ingedrukt en voer de acht cijfers in die hij toont. Voer de zes tekens onder ‘Add to ZigZag’ in om hem aan je account toe te voegen."
-
-#: src/studio/wlan/connect.rs
 msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
 msgstr "Verbind de stick met wifi. Voer de zes tekens onder ‘Add to ZigZag’ in."
 
@@ -13127,8 +13135,40 @@ msgid "On this network"
 msgstr "Op dit netwerk"
 
 #: src/studio/wlan/connect.rs
-msgid "Online"
-msgstr "Online"
+msgid "Forget…"
+msgstr "Vergeten…"
+
+#: src/studio/wlan/connect.rs
+msgid "Forget this stick? Sending to it again takes pairing again."
+msgstr "Deze stick vergeten? Om er weer naar te sturen moet je opnieuw koppelen."
+
+#: src/studio/wlan/connect.rs
+msgid "Forget"
+msgstr "Vergeten"
+
+#: src/studio/wlan/connect.rs
+msgid "Linked"
+msgstr "Gekoppeld"
+
+#: src/studio/wlan/connect.rs
+msgid "Unlink"
+msgstr "Ontkoppelen"
+
+#: src/studio/wlan/connect.rs
+msgid "Linking…"
+msgstr "Koppelen…"
+
+#: src/studio/wlan/connect.rs
+msgid "Not linked"
+msgstr "Niet gekoppeld"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable through your account when it isn't on this network"
+msgstr "Bereikbaar via je account als hij niet op dit netwerk zit"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable on this network only"
+msgstr "Alleen bereikbaar op dit netwerk"
 
 #: src/studio/wlan.rs src/studio/wlan/queue.rs
 msgid "Not found"

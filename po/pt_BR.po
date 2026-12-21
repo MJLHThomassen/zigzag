@@ -3874,7 +3874,7 @@ msgstr "Conta excluída. Os arquivos salvos neste Mac não foram alterados."
 msgid "Signed out of zigzag.diy."
 msgstr "Desconectado do zigzag.diy."
 
-#: src/studio/account.rs src/studio/settings.rs
+#: src/studio/account.rs src/studio/settings.rs src/studio/wlan/connect.rs
 msgid "Account"
 msgstr "Conta"
 
@@ -3906,7 +3906,7 @@ msgstr "Sair"
 msgid "Email"
 msgstr "E-mail"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/connect/direct.rs src/studio/wlan/queue.rs
 msgid "Sign In"
 msgstr "Entrar"
 
@@ -7814,7 +7814,7 @@ msgstr "Tracking"
 msgid "Letter spacing"
 msgstr "Espaçamento entre letras"
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/wlan/connect.rs
 msgid "Link"
 msgstr "Ligar"
 
@@ -12810,6 +12810,10 @@ msgstr "O pen drive está cheio. Libere espaço e tente novamente."
 msgid "The stick no longer knows this computer. Pair it again."
 msgstr "O pen drive não reconhece mais este computador. Pareie novamente."
 
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs
+msgid "Offline"
+msgstr "Offline"
+
 #: src/studio/wlan/connect/files.rs src/studio/wlan/queue.rs
 msgid "The file list changed. Refresh and try again."
 msgstr "A lista de arquivos mudou. Atualize e tente novamente."
@@ -12829,10 +12833,6 @@ msgstr "Aguardando a máquina terminar de ler o pen drive…"
 #: src/studio/wlan/connect/files.rs
 msgid "Files on stick"
 msgstr "Arquivos no pendrive"
-
-#: src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs
-msgid "Offline"
-msgstr "Offline"
 
 #: src/studio/wlan/connect/files.rs
 msgid "Unverified files cannot be deleted."
@@ -13014,7 +13014,7 @@ msgstr "Digite o código de pareamento"
 msgid "Use the code shown on your stick under “Add to ZigZag”."
 msgstr "Use o código exibido no pen drive em “Add to ZigZag”."
 
-#: src/studio/wlan/connect/setup.rs
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
 msgid "Hold the stick's button for two seconds and enter the eight digits it shows."
 msgstr "Mantenha o botão do pen drive pressionado por dois segundos e digite os oito dígitos exibidos."
 
@@ -13038,6 +13038,10 @@ msgstr "Leia o código QR do pen drive."
 msgid "Example pairing code on the stick"
 msgstr "Exemplo de código de pareamento no pen drive"
 
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
+msgid "Online"
+msgstr "Online"
+
 #: src/studio/wlan/connect/setup.rs
 msgid "Paired"
 msgstr "Pareado"
@@ -13049,6 +13053,14 @@ msgstr "Trocar máquina…"
 #: src/studio/wlan/connect/setup.rs
 msgid "Pair another device…"
 msgstr "Parear outro dispositivo…"
+
+#: src/studio/wlan/connect/setup.rs
+msgid "A design sent now is saved to the stick when it's next online."
+msgstr "Um desenho enviado agora será salvo no pen drive quando ele voltar a ficar online."
+
+#: src/studio/wlan/connect/transfer.rs
+msgid "Waiting for the stick. The design is saved to it when it's next online."
+msgstr "Aguardando o pen drive. O desenho será salvo nele quando voltar a ficar online."
 
 #: src/studio/wlan.rs src/studio/wlan/connect/transfer.rs
 msgid "Delivery unconfirmed. Check the stick before sending again."
@@ -13103,10 +13115,6 @@ msgid "Pair a stick"
 msgstr "Parear um pen drive"
 
 #: src/studio/wlan/connect.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
-msgstr "Mantenha o botão do pen drive pressionado por dois segundos e digite os oito dígitos exibidos. Para adicioná-lo à sua conta, digite os seis caracteres exibidos em “Add to ZigZag”."
-
-#: src/studio/wlan/connect.rs
 msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
 msgstr "Conecte o pen drive ao Wi-Fi. Digite os seis caracteres exibidos em “Add to ZigZag”."
 
@@ -13127,8 +13135,40 @@ msgid "On this network"
 msgstr "Nesta rede"
 
 #: src/studio/wlan/connect.rs
-msgid "Online"
-msgstr "Online"
+msgid "Forget…"
+msgstr "Esquecer…"
+
+#: src/studio/wlan/connect.rs
+msgid "Forget this stick? Sending to it again takes pairing again."
+msgstr "Esquecer este pen drive? Para enviar a ele de novo, será preciso parear outra vez."
+
+#: src/studio/wlan/connect.rs
+msgid "Forget"
+msgstr "Esquecer"
+
+#: src/studio/wlan/connect.rs
+msgid "Linked"
+msgstr "Vinculado"
+
+#: src/studio/wlan/connect.rs
+msgid "Unlink"
+msgstr "Desvincular"
+
+#: src/studio/wlan/connect.rs
+msgid "Linking…"
+msgstr "Vinculando…"
+
+#: src/studio/wlan/connect.rs
+msgid "Not linked"
+msgstr "Não vinculado"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable through your account when it isn't on this network"
+msgstr "Acessível pela sua conta quando não está nesta rede"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable on this network only"
+msgstr "Acessível só nesta rede"
 
 #: src/studio/wlan.rs src/studio/wlan/queue.rs
 msgid "Not found"

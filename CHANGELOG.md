@@ -37,7 +37,12 @@
 - A ZigZag Connect on the same network is sent to directly, sealed end to
   end, with or without an account. Pair it in **Send to Machine** or
   Settings with the eight digits it shows, with no sign-in on the way:
-  it's then marked "On this network". (In ZigZag from
+  it's then marked "On this network". Signed in, the stick is linked to
+  your account with no second code, so it's reached from anywhere, and a
+  design sent while it's off waits for it (up to a week) and is saved
+  when it's next online. **Settings › ZigZag Connect** says whether a
+  stick is linked, with **Unlink**, and **Forget…** to unpair it from
+  this computer. (In ZigZag from
   zigzag.diy on a Mac or Linux, not yet from a store or on Windows.)
 - Dialogs grow to fit their buttons rather than lay one over another.
   The pattern dialog's buttons overlapped in Ukrainian on Linux.

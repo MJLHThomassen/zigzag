@@ -3825,7 +3825,7 @@ msgstr "アカウントを削除しました。この Mac に保存されたフ�
 msgid "Signed out of zigzag.diy."
 msgstr "zigzag.diy からサインアウトしました。"
 
-#: src/studio/account.rs src/studio/settings.rs
+#: src/studio/account.rs src/studio/settings.rs src/studio/wlan/connect.rs
 msgid "Account"
 msgstr "アカウント"
 
@@ -3857,7 +3857,7 @@ msgstr "サインアウト"
 msgid "Email"
 msgstr "メール"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/connect/direct.rs src/studio/wlan/queue.rs
 msgid "Sign In"
 msgstr "サインイン"
 
@@ -7717,7 +7717,7 @@ msgstr "トラッキング"
 msgid "Letter spacing"
 msgstr "文字間隔"
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/wlan/connect.rs
 msgid "Link"
 msgstr "連結"
 
@@ -12672,6 +12672,10 @@ msgstr "USB メモリがいっぱいです。空き容量を増やしてから�
 msgid "The stick no longer knows this computer. Pair it again."
 msgstr "USB メモリがこのコンピュータを認識しなくなりました。もう一度ペアリングしてください。"
 
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs
+msgid "Offline"
+msgstr "オフライン"
+
 #: src/studio/wlan/connect/files.rs src/studio/wlan/queue.rs
 msgid "The file list changed. Refresh and try again."
 msgstr "ファイル一覧が変更されました。更新してもう一度お試しください。"
@@ -12691,10 +12695,6 @@ msgstr "ミシンが USB メモリの読み取りを終えるのを待ってい�
 #: src/studio/wlan/connect/files.rs
 msgid "Files on stick"
 msgstr "スティック内のファイル"
-
-#: src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs
-msgid "Offline"
-msgstr "オフライン"
 
 #: src/studio/wlan/connect/files.rs
 msgid "Unverified files cannot be deleted."
@@ -12876,7 +12876,7 @@ msgstr "ペアリングコードを入力"
 msgid "Use the code shown on your stick under “Add to ZigZag”."
 msgstr "USB メモリの「Add to ZigZag」の下に表示されたコードを使います。"
 
-#: src/studio/wlan/connect/setup.rs
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
 msgid "Hold the stick's button for two seconds and enter the eight digits it shows."
 msgstr "USB メモリのボタンを 2 秒間長押しし、表示された 8 桁の数字を入力します。"
 
@@ -12900,6 +12900,10 @@ msgstr "USB メモリの QR コードを読み取ります。"
 msgid "Example pairing code on the stick"
 msgstr "USB メモリに表示されるペアリングコードの例"
 
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
+msgid "Online"
+msgstr "オンライン"
+
 #: src/studio/wlan/connect/setup.rs
 msgid "Paired"
 msgstr "ペアリング済み"
@@ -12911,6 +12915,14 @@ msgstr "ミシンを変更…"
 #: src/studio/wlan/connect/setup.rs
 msgid "Pair another device…"
 msgstr "別の機器をペアリング…"
+
+#: src/studio/wlan/connect/setup.rs
+msgid "A design sent now is saved to the stick when it's next online."
+msgstr "今送信したデザインは、スティックが次にオンラインになったときに保存されます。"
+
+#: src/studio/wlan/connect/transfer.rs
+msgid "Waiting for the stick. The design is saved to it when it's next online."
+msgstr "スティックを待っています。次にオンラインになったときにデザインが保存されます。"
 
 #: src/studio/wlan.rs src/studio/wlan/connect/transfer.rs
 msgid "Delivery unconfirmed. Check the stick before sending again."
@@ -12965,10 +12977,6 @@ msgid "Pair a stick"
 msgstr "USB メモリをペアリング"
 
 #: src/studio/wlan/connect.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
-msgstr "USB メモリのボタンを 2 秒間長押しし、表示された 8 桁の数字を入力します。アカウントに追加するには、「Add to ZigZag」の下に表示された 6 文字を入力します。"
-
-#: src/studio/wlan/connect.rs
 msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
 msgstr "USB メモリを Wi-Fi に接続し、「Add to ZigZag」の下に表示された 6 文字を入力します。"
 
@@ -12989,8 +12997,40 @@ msgid "On this network"
 msgstr "このネットワーク上"
 
 #: src/studio/wlan/connect.rs
-msgid "Online"
-msgstr "オンライン"
+msgid "Forget…"
+msgstr "登録を解除…"
+
+#: src/studio/wlan/connect.rs
+msgid "Forget this stick? Sending to it again takes pairing again."
+msgstr "このスティックの登録を解除しますか？再び送信するにはペアリングし直す必要があります。"
+
+#: src/studio/wlan/connect.rs
+msgid "Forget"
+msgstr "登録を解除"
+
+#: src/studio/wlan/connect.rs
+msgid "Linked"
+msgstr "リンク済み"
+
+#: src/studio/wlan/connect.rs
+msgid "Unlink"
+msgstr "リンクを解除"
+
+#: src/studio/wlan/connect.rs
+msgid "Linking…"
+msgstr "リンク中…"
+
+#: src/studio/wlan/connect.rs
+msgid "Not linked"
+msgstr "未リンク"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable through your account when it isn't on this network"
+msgstr "このネットワークにないときはアカウント経由で接続できます"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable on this network only"
+msgstr "このネットワークでのみ接続できます"
 
 #: src/studio/wlan.rs src/studio/wlan/queue.rs
 msgid "Not found"
