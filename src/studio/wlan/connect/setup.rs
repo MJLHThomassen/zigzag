@@ -408,10 +408,14 @@ impl Studio {
                         .size(16.)
                         .strong(),
                 );
-                ui.label(if DIRECT {
-                    tr("Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”.")
-                } else {
+                // (Paired once: signed in, ZigZag adds it to the account
+                // itself. An older stick's six characters are still taken.)
+                ui.label(if !DIRECT {
                     tr("Use the code shown on your stick under “Add to ZigZag”.")
+                } else if guest {
+                    tr("Hold the stick's button for two seconds and enter the eight digits it shows.")
+                } else {
+                    tr("Hold the stick's button for two seconds and enter the eight digits it shows. It's added to your account too, to send from anywhere.")
                 });
                 // (Room around the code: it's what the page is for.)
                 ui.add_space(6.);

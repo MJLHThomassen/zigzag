@@ -13010,13 +13010,17 @@ msgstr "Envoyer le code"
 msgid "Enter the pairing code"
 msgstr "Saisissez le code d’association"
 
-#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
-msgstr "Maintenez le bouton de la clé enfoncé pendant deux secondes et saisissez les huit chiffres affichés. Pour l’ajouter à votre compte, saisissez les six caractères affichés sous « Add to ZigZag »."
-
 #: src/studio/wlan/connect/setup.rs
 msgid "Use the code shown on your stick under “Add to ZigZag”."
 msgstr "Utilisez le code affiché sur la clé sous « Add to ZigZag »."
+
+#: src/studio/wlan/connect/setup.rs
+msgid "Hold the stick's button for two seconds and enter the eight digits it shows."
+msgstr "Maintenez le bouton de la clé enfoncé pendant deux secondes et saisissez les huit chiffres affichés."
+
+#: src/studio/wlan/connect/setup.rs
+msgid "Hold the stick's button for two seconds and enter the eight digits it shows. It's added to your account too, to send from anywhere."
+msgstr "Maintenez le bouton de la clé enfoncé pendant deux secondes et saisissez les huit chiffres affichés. Elle est aussi ajoutée à votre compte, pour envoyer de n’importe où."
 
 #: src/studio/wlan/connect/setup.rs
 msgid "Pair device"
@@ -13097,6 +13101,10 @@ msgstr "Qu’est-ce que ZigZag Connect ?"
 #: src/studio/wlan/connect.rs
 msgid "Pair a stick"
 msgstr "Associer une clé"
+
+#: src/studio/wlan/connect.rs
+msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
+msgstr "Maintenez le bouton de la clé enfoncé pendant deux secondes et saisissez les huit chiffres affichés. Pour l’ajouter à votre compte, saisissez les six caractères affichés sous « Add to ZigZag »."
 
 #: src/studio/wlan/connect.rs
 msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."

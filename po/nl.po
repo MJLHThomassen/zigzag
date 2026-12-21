@@ -13010,13 +13010,17 @@ msgstr "Aanmeldcode sturen"
 msgid "Enter the pairing code"
 msgstr "Voer de koppelcode in"
 
-#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
-msgstr "Houd de knop van de stick twee seconden ingedrukt en voer de acht cijfers in die hij toont. Voer de zes tekens onder ‘Add to ZigZag’ in om hem aan je account toe te voegen."
-
 #: src/studio/wlan/connect/setup.rs
 msgid "Use the code shown on your stick under “Add to ZigZag”."
 msgstr "Gebruik de code onder ‘Add to ZigZag’ op de stick."
+
+#: src/studio/wlan/connect/setup.rs
+msgid "Hold the stick's button for two seconds and enter the eight digits it shows."
+msgstr "Houd de knop van de stick twee seconden ingedrukt en voer de acht cijfers in die hij toont."
+
+#: src/studio/wlan/connect/setup.rs
+msgid "Hold the stick's button for two seconds and enter the eight digits it shows. It's added to your account too, to send from anywhere."
+msgstr "Houd de knop van de stick twee seconden ingedrukt en voer de acht cijfers in die hij toont. Hij wordt ook aan je account toegevoegd, zodat je overal vandaan kunt verzenden."
 
 #: src/studio/wlan/connect/setup.rs
 msgid "Pair device"
@@ -13097,6 +13101,10 @@ msgstr "Wat is ZigZag Connect?"
 #: src/studio/wlan/connect.rs
 msgid "Pair a stick"
 msgstr "Stick koppelen"
+
+#: src/studio/wlan/connect.rs
+msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
+msgstr "Houd de knop van de stick twee seconden ingedrukt en voer de acht cijfers in die hij toont. Voer de zes tekens onder ‘Add to ZigZag’ in om hem aan je account toe te voegen."
 
 #: src/studio/wlan/connect.rs
 msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."

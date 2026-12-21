@@ -12872,13 +12872,17 @@ msgstr "로그인 코드 보내기"
 msgid "Enter the pairing code"
 msgstr "페어링 코드 입력"
 
-#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
-msgstr "USB 메모리의 버튼을 2초간 누른 후 표시되는 여덟 자리 숫자를 입력하세요. 계정에 추가하려면 “Add to ZigZag” 아래에 표시된 여섯 글자를 입력하세요."
-
 #: src/studio/wlan/connect/setup.rs
 msgid "Use the code shown on your stick under “Add to ZigZag”."
 msgstr "USB 메모리의 “Add to ZigZag” 아래에 표시된 코드를 사용하세요."
+
+#: src/studio/wlan/connect/setup.rs
+msgid "Hold the stick's button for two seconds and enter the eight digits it shows."
+msgstr "USB 메모리의 버튼을 2초간 누른 후 표시되는 여덟 자리 숫자를 입력하세요."
+
+#: src/studio/wlan/connect/setup.rs
+msgid "Hold the stick's button for two seconds and enter the eight digits it shows. It's added to your account too, to send from anywhere."
+msgstr "USB 메모리의 버튼을 2초간 누른 후 표시되는 여덟 자리 숫자를 입력하세요. 계정에도 추가되어 어디서나 보낼 수 있습니다."
 
 #: src/studio/wlan/connect/setup.rs
 msgid "Pair device"
@@ -12959,6 +12963,10 @@ msgstr "ZigZag Connect란?"
 #: src/studio/wlan/connect.rs
 msgid "Pair a stick"
 msgstr "USB 메모리 페어링"
+
+#: src/studio/wlan/connect.rs
+msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
+msgstr "USB 메모리의 버튼을 2초간 누른 후 표시되는 여덟 자리 숫자를 입력하세요. 계정에 추가하려면 “Add to ZigZag” 아래에 표시된 여섯 글자를 입력하세요."
 
 #: src/studio/wlan/connect.rs
 msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."

@@ -12872,13 +12872,17 @@ msgstr "Gửi mã đăng nhập"
 msgid "Enter the pairing code"
 msgstr "Nhập mã ghép nối"
 
-#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
-msgstr "Giữ nút trên USB trong hai giây rồi nhập tám chữ số mà USB hiển thị. Để thêm USB vào tài khoản, hãy nhập sáu ký tự hiển thị dưới “Add to ZigZag”."
-
 #: src/studio/wlan/connect/setup.rs
 msgid "Use the code shown on your stick under “Add to ZigZag”."
 msgstr "Dùng mã trên USB bên dưới “Add to ZigZag”."
+
+#: src/studio/wlan/connect/setup.rs
+msgid "Hold the stick's button for two seconds and enter the eight digits it shows."
+msgstr "Giữ nút trên USB trong hai giây rồi nhập tám chữ số mà USB hiển thị."
+
+#: src/studio/wlan/connect/setup.rs
+msgid "Hold the stick's button for two seconds and enter the eight digits it shows. It's added to your account too, to send from anywhere."
+msgstr "Giữ nút trên USB trong hai giây rồi nhập tám chữ số mà USB hiển thị. USB cũng được thêm vào tài khoản của bạn để gửi từ bất cứ đâu."
 
 #: src/studio/wlan/connect/setup.rs
 msgid "Pair device"
@@ -12959,6 +12963,10 @@ msgstr "ZigZag Connect là gì?"
 #: src/studio/wlan/connect.rs
 msgid "Pair a stick"
 msgstr "Ghép nối USB"
+
+#: src/studio/wlan/connect.rs
+msgid "Hold the stick's button for two seconds and enter the eight digits it shows. To add it to your account, enter the six characters under “Add to ZigZag”."
+msgstr "Giữ nút trên USB trong hai giây rồi nhập tám chữ số mà USB hiển thị. Để thêm USB vào tài khoản, hãy nhập sáu ký tự hiển thị dưới “Add to ZigZag”."
 
 #: src/studio/wlan/connect.rs
 msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
