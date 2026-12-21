@@ -527,6 +527,34 @@ mod tests {
     }
 
     #[test]
+    fn escape_leaves_the_preview_before_picked_points_or_stitch_editing() {
+        let (mut h, i) = studio();
+        h.state_mut().run_action(Action::EditStitches);
+        h.run_steps(3);
+        let (_, _, q) = lone_point(&mut h);
+        let at = on_screen(&h, q);
+        click(&mut h, at);
+        let picked = h.state().ws.path_edit.selected.clone();
+        assert_eq!(picked.len(), 1);
+        // Scrub once with a point picked, then again with just the object.
+        for selected in [picked, Vec::new()] {
+            h.get_by_label("Stitch position").click();
+            h.run_steps(3);
+            assert!(h.state().player.is_some());
+            h.key_press(Key::Escape);
+            h.run_steps(2);
+            assert_eq!(h.state().player, None);
+            assert_eq!(h.state().stitch_edit_index(), Some(i));
+            assert_eq!(h.state().ws.tool, Tool::Direct);
+            assert_eq!(h.state().ws.path_edit.selected, selected);
+            h.key_press(Key::Escape);
+            h.run_steps(2);
+            assert!(h.state().ws.path_edit.selected.is_empty());
+        }
+        assert_eq!(h.state().stitch_edit_index(), None);
+    }
+
+    #[test]
     fn going_into_an_objects_stitches_changes_nothing_until_a_point_is_moved() {
         let (mut h, i) = studio();
         let own = sewn(&h, i);

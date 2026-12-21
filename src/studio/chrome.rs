@@ -1129,10 +1129,27 @@ impl Studio {
         let width = parts.iter().sum::<f32>() + gap * (n - 1) as f32;
         let h = key.size().y.max(after.size().y) + 2.0 * pad.y;
         let size = Vec2::new(width + 20.0, h + 12.0);
-        let bg = Rect::from_min_size(
+        let mut bg = Rect::from_min_size(
             Pos2::new(canvas.center().x - size.x / 2.0, canvas.top() + 14.0),
             size,
         );
+        // Floating bars paint above the canvas. Use their actual bounds
+        // so the hint also clears wrapped rows and stacked bars.
+        painter.ctx().memory(|m| {
+            let gap = crate::theme::space::S;
+            loop {
+                let below = m.layer_ids()
+                    .filter(|l| matches!(l.order, egui::Order::Middle | egui::Order::Foreground))
+                    .filter(|l| m.areas().is_visible(l))
+                    .filter_map(|l| m.area_rect(l.id))
+                    .filter(|r| canvas.contains_rect(*r) && r.intersects(bg.expand(gap)))
+                    .map(|r| r.bottom() + gap)
+                    .filter(|&y| y > bg.top() && y + size.y <= canvas.bottom())
+                    .reduce(f32::max);
+                let Some(y) = below else { break };
+                bg = Rect::from_min_size(Pos2::new(bg.left(), y), size);
+            }
+        });
         painter.rect_filled(bg, 8.0, p.hud);
         let mut x = bg.min.x + 10.0;
         let mid = bg.center().y;

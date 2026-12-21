@@ -106,7 +106,7 @@ impl Studio {
         // Cancel leaves a paused stitch-out alone. After a successful
         // search, Escape shows the whole design again.
         if matches!(self.find_stitch, FindStitch::Found(_)) {
-            self.player = None;
+            self.stop_play();
         }
         self.find_stitch = FindStitch::Closed;
         ctx.memory_mut(|m| m.surrender_focus(bar_id()));
@@ -1326,6 +1326,69 @@ mod tests {
         h.state_mut().toggle_play();
         h.state_mut().jump_stop(true);
         assert!(!h.state().playing);
+    }
+
+    #[test]
+    fn cancelling_find_stitch_keeps_the_paused_preview() {
+        use eframe::egui::Key;
+        let mut h = studio();
+        h.state_mut().step_stitch(10);
+        h.state_mut().open_find_stitch();
+        h.run_steps(3);
+        h.key_press(Key::Escape);
+        h.run_steps(2);
+        assert!(matches!(h.state().find_stitch, super::FindStitch::Closed));
+        assert_eq!(h.state().player, Some(10));
+        h.key_press(Key::Escape);
+        h.run_steps(2);
+        assert_eq!(h.state().player, None);
+    }
+
+    #[test]
+    fn the_preview_hint_clears_the_brush_bar_and_leaves_with_the_preview() {
+        use crate::app::Tool;
+        use eframe::egui::{Key, Shape};
+        let mut h = studio();
+        h.state_mut().set_tool(Tool::Brush);
+        h.run_steps(3);
+        h.get_by_label("Stitch position").click();
+        h.run_steps(4);
+        let hint = |h: &Harness<'_, Studio>| {
+            h.output().shapes.iter().find_map(|s| match &s.shape {
+                Shape::Text(t) if t.galley.text() == "Esc" => Some(t.pos),
+                _ => None,
+            })
+        };
+        let key = hint(&h).expect("the preview's Esc key");
+        assert!(key.y > h.get_by_label("Brush style").rect().bottom());
+        assert!(h.state().ws.canvas_rect.contains(key));
+        h.key_press(Key::Escape);
+        h.run_steps(2);
+        assert_eq!(h.state().ws.tool, Tool::Brush);
+        assert!(hint(&h).is_none());
+    }
+
+    #[test]
+    fn the_fade_covers_the_thread_beyond_the_needle_points_at_full_zoom() {
+        use eframe::egui::{Color32, Rect, Shape};
+        let mut h = studio();
+        let s = h.state_mut();
+        s.set_stitch_view(crate::canvas::StitchView::Thread);
+        s.ws.view.scale = 120.0;
+        s.prefs.preview_thread_mm = 0.4;
+        s.player = Some(0);
+        h.run_steps(2);
+        let s = h.state();
+        let [r, g, b] = s.ed.doc.settings.cloth;
+        let wash = Color32::from_rgba_unmultiplied(r, g, b, 190);
+        let bounds = s.design_bounds();
+        let screen = |p| s.ws.view.to_screen(s.ws.canvas_rect, p);
+        let needles = Rect::from_two_pos(screen(bounds.min), screen(bounds.max));
+        let radius = s.ws.view.scale * s.prefs.preview_thread_mm as f32 / 2.0;
+        assert!(radius > 6.0);
+        assert!(h.output().shapes.iter().any(|s| matches!(&s.shape,
+            Shape::Rect(r) if r.fill == wash && r.rect.contains_rect(needles.expand(radius))
+        )));
     }
 
     #[test]

@@ -5,6 +5,9 @@
 - Choose **Stitch › Find Stitch…** or click the stitch count to jump to
   a stitch by number. A red crosshair marks the needle point. Use the
   left and right arrows to follow the thread one stitch at a time.
+- Press **Esc** during a stitch-out or while paused to see the whole
+  design again. Stitches still to come appear faded, and a hint on the
+  canvas shows how to leave the preview. Thanks to Maarten Thomassen.
 - Pause over a needle point to see its position in the full stitch-out.
   The **Stitch** panel and **Issues** use the same numbering across all
   objects and colors. **Layers** still shows each object's stitch count.

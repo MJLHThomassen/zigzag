@@ -2284,10 +2284,28 @@ fn open_bluetooth_settings() {
     }
 }
 
-/// Wash over what's still to sew, so what's sewn stands out.
-pub fn fade_rect(painter: &egui::Painter, r: Rect, cloth: [u8; 3]) {
+/// Fade the whole design before drawing the stitches sewn so far over it.
+pub(crate) fn fade_stitches(
+    painter: &egui::Painter,
+    canvas: Rect,
+    view: &View,
+    bounds: zigzag::geom::Bounds,
+    opt: &DrawOptions,
+) {
+    if bounds.is_empty() {
+        return;
+    }
+    // Bounds stop at the needle points. Include the thread on either
+    // side and its antialiased edge, even at maximum zoom.
+    let margin = if opt.view == canvas::StitchView::Lines {
+        6.0
+    } else {
+        (opt.thread_mm * view.scale * 0.5 + 2.0 / painter.pixels_per_point()).max(6.0)
+    };
+    let r = Rect::from_two_pos(view.to_screen(canvas, bounds.min), view.to_screen(canvas, bounds.max));
+    let cloth = opt.background;
     painter.rect_filled(
-        r,
+        r.expand(margin),
         0.0,
         Color32::from_rgba_unmultiplied(cloth[0], cloth[1], cloth[2], 190),
     );

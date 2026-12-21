@@ -3084,12 +3084,22 @@ impl Studio {
             && !searching
             && ctx.input(|i| i.key_pressed(Key::Escape))
         {
+            // Let the open window or menu take Escape on its own.
+            if ctx.memory(|m| m.top_modal_layer().is_some()) || egui::Popup::is_any_open(ctx) {
+                return;
+            }
             self.tell_ws();
             if self.ws.cancel_active_gesture(&mut self.ed) {
                 self.after_ws();
                 if self.ed.dirty {
                     self.replan_soon();
                 }
+                return;
+            }
+            // With no gesture to cancel, leave the preview before a tool
+            // can finish a path, clear picked points or exit stitch editing.
+            if self.stop_play() {
+                ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape));
                 return;
             }
         }
@@ -3108,11 +3118,6 @@ impl Studio {
         self.layout_shortcuts(ctx);
         if !crate::stitch_bar::typing(ctx) && !searching && ctx.input(|i| i.key_pressed(Key::Escape)) {
             if self.exit_stitch_edit() {
-                return;
-            }
-            // A stitch-out playing or paused part way: Escape stops it
-            // first, and leaves the selection and the tool for the next.
-            if self.stop_play() {
                 return;
             }
             if self.ws.tool == Tool::Select && self.exit_group() {
@@ -3138,16 +3143,15 @@ impl Studio {
         }
     }
 
-    /// Stop the stitch-out, playing or paused part way: the needle goes
-    /// and the whole design shows again (and the Shapes view, if that's
-    /// the view), as before Play. The next Play starts from the first
-    /// stitch. Whether there was one to stop.
+    /// Leave a playing or paused preview. The next Play starts at stitch one.
     pub(crate) fn stop_play(&mut self) -> bool {
-        let was = self.playing || self.player.is_some();
+        if !self.playing && self.player.is_none() {
+            return false;
+        }
         self.playing = false;
         self.player = None;
         self.player_acc = 0.0;
-        was
+        true
     }
 
     fn tick_player(&mut self, ctx: &egui::Context) {
@@ -3768,13 +3772,7 @@ impl Studio {
                 ..opts.clone()
             };
             self.paint_stitches(&painter, rect, d, &full, 1, generation);
-            let b = sent.bounds;
-            let r = Rect::from_two_pos(
-                self.ws.view.to_screen(rect, b.min),
-                self.ws.view.to_screen(rect, b.max),
-            )
-            .expand(6.0);
-            crate::sew::fade_rect(&painter, r, self.ed.doc.settings.cloth);
+            crate::sew::fade_stitches(&painter, rect, &self.ws.view, sent.bounds, &full);
             let sewn_opts = DrawOptions {
                 limit: (*sewn).max(1),
                 moving: None,
@@ -3797,13 +3795,7 @@ impl Studio {
                     ..opts.clone()
                 };
                 self.paint_stitches(&painter, rect, plan, &full, 0, generation);
-                let b = self.design_bounds();
-                let r = Rect::from_two_pos(
-                    self.ws.view.to_screen(rect, b.min),
-                    self.ws.view.to_screen(rect, b.max),
-                )
-                .expand(6.0);
-                crate::sew::fade_rect(&painter, r, self.ed.doc.settings.cloth);
+                crate::sew::fade_stitches(&painter, rect, &self.ws.view, self.design_bounds(), &full);
             }
             self.paint_stitches(&painter, rect, plan, &opts, 0, generation)
         };
@@ -3970,11 +3962,6 @@ impl Studio {
             painter.circle_stroke(n, 6.0, Stroke::new(2.0, Color32::from_rgb(255, 60, 60)));
             painter.circle_filled(n, 2.0, Color32::from_rgb(255, 60, 60));
         }
-        // Part way through the stitch-out (playing or paused): how to get
-        // back to the whole design.
-        if sewing.is_none() && self.player.is_some() {
-            self.exit_preview_label(&painter, rect);
-        }
         if self.ws.tool == Tool::Angle && self.ws.borrowed.is_none() {
             let unused;
             let msg = if self.ws.selected_satin_guides(&self.ed).is_some() {
@@ -4013,6 +4000,10 @@ impl Studio {
                 self.ed.names.get(i).cloned().unwrap_or_default(),
                 kind_name(zigzag::editor::objects::shown_kind(shape))
             ));
+        }
+        // Place the hint after the tool bars, including Satin Guides.
+        if sewing.is_none() && self.player.is_some() {
+            self.exit_preview_label(&painter, rect);
         }
     }
 

@@ -103,7 +103,8 @@ Expand **Adjust image** below **Ignore specks** in the right panel to change Hue
 - **Issues list** (status bar): problems link to the object. Satins show their rails on the canvas. Besides sizes and satin widths it checks the stitches themselves, as a shop's pre-flight check does before a file goes on the machine: stitches shorter than the document's shortest (a machine drops them), stitches over 12.1 mm, pieces between cuts too short for a trimmer to catch, and (as notes) needle points piled in one spot and thread piled too thick.
 - **Narrowest satin** in Settings › Checks: satins narrower than this (1 mm unless you say) get the too-narrow warning. Set it to what sews cleanly on your fabric.
 - **Find Stitch** (⇧⌘F on Mac, Ctrl+Shift+F on Windows and Linux). Choose **Stitch › Find Stitch…** or click the stitch count at the bottom of the window. Enter a stitch number and press Enter. The stitch player pauses there and a red crosshair marks the needle point at the center of the canvas. Numbering starts at 1 and continues across colors, including underlay and travel stitches. Use ← and → to step one stitch at a time, or hold Shift to step by ten. Press Esc to see the whole stitch-out again.
-- **Sewing order:** Earlier/Later. **Stitch player** (Space). Undo/redo everything.
+- Press **Space** to play or pause the stitch-out, or drag the stitch-out bar to a point in the design. Stitches still to come appear faded. Press **Esc** to see the whole design again while keeping your tool and selection. The next Play starts at the first stitch.
+- Use **Earlier** and **Later** to change the sewing order. You can undo and redo these changes.
 
 ## Files, sharing and settings
 
