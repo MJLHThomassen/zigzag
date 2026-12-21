@@ -2831,6 +2831,7 @@ impl Studio {
         self.annotation_bar(&ctx);
         crate::profile::mark("typing_box");
         self.offset_window(&ctx);
+        self.applique_around_window(&ctx);
         self.corner_window(&ctx);
         self.simplify_window(&ctx);
         self.convert_window(&ctx);
@@ -2939,6 +2940,7 @@ impl Studio {
         // clears what's typed, then puts the palette's chooser back.)
         if ((self.picker.is_some() && !self.palettes.searching)
             || self.layout.offset_dialog.is_some()
+            || self.layout.applique_around_dialog.is_some()
             || self.previewing()
             || self.layout.cleanup_dialog.is_some()
             || self.ws.shapes.dialog.is_some()
@@ -2952,6 +2954,7 @@ impl Studio {
             }
             self.close_picker();
             self.layout.offset_dialog = None;
+            self.layout.applique_around_dialog = None;
             // Cancel any preview.
             self.cancel_previews();
             self.layout.cleanup_dialog = None;
