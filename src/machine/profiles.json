@@ -228,6 +228,18 @@
       "tested": true
     },
     {
+      "id": "brother-bp2100",
+      "brand": "Brother",
+      "name": "Brother Innov-is BP2100",
+      "hoops": ["180x300", "130x180", "100x100", "60x20"],
+      "default_hoop": "180x300",
+      "spm": 1050,
+      "format": "pes",
+      "link": "brother-usb",
+      "source": "Brother's Innov-is BP2100 operation manual: 180 × 300 mm max embroidery field in PES or DST, by USB flash drive or USB cable (no Wireless LAN); frames of 180 × 300, 130 × 180, 100 × 100 and 60 × 20 mm, up to 1,050 spm. Verified on a Brother Innov-is BP2100 with a PES design exported from ZigZag.",
+      "tested": true
+    },
+    {
       "id": "brother-luminaire-xp1",
       "brand": "Brother",
       "name": "Brother Luminaire XP1",
@@ -1092,6 +1104,39 @@
       "spm": 1200,
       "format": "dst",
       "source": "ZSK's Sprint 8 catalog (tubular field) and its list of the codes the T8 control reads.",
+      "tested": false
+    },
+    {
+      "id": "bai-the-vision",
+      "brand": "BAi",
+      "name": "BAi The Vision (15-needle)",
+      "hoops": ["500x400", "390x390", "290x290"],
+      "default_hoop": "500x400",
+      "spm": 1200,
+      "format": "dst",
+      "source": "BAi's The Vision (V22) specifications (bai.store/details/THEVISION, ibaima.com): 500 × 400 mm maximum embroidery field, 390 × 390 and 290 × 290 mm square hoops (its round 90, 120, 150 and 210 mm tubular hoops left out until circular fields are checked), up to 1,200 spm (950 spm on caps); reads DST and DSB (ZigZag writes DST). Untested from ZigZag.",
+      "tested": false
+    },
+    {
+      "id": "bai-the-vision-2-head",
+      "brand": "BAi",
+      "name": "BAi The Vision 2-Head (15-needle)",
+      "hoops": ["500x400", "390x390", "290x290"],
+      "default_hoop": "500x400",
+      "spm": 1200,
+      "format": "dst",
+      "source": "BAi's The Vision 2-Head (V22-2) specifications (bai.store/details/THEVISION2Heads, ibaima.com): 500 × 400 mm maximum embroidery field per head, 390 × 390 and 290 × 290 mm square hoops (its round 90, 120, 150 and 210 mm tubular hoops left out until circular fields are checked), up to 1,200 spm (950 spm on caps); reads DST and DSB (ZigZag writes DST). Untested from ZigZag.",
+      "tested": false
+    },
+    {
+      "id": "bai-the-mirror",
+      "brand": "BAi",
+      "name": "BAi The Mirror (15-needle)",
+      "hoops": ["500x350", "290x290"],
+      "default_hoop": "500x350",
+      "spm": 1200,
+      "format": "dst",
+      "source": "BAi's The Mirror (1501) specifications and manual (ibaima.com): 500 × 350 mm maximum embroidery field, 290 × 290 mm square hoop (its round 90, 120, 150 and 200/210 mm tubular hoops left out until circular fields are checked), up to 1,200 spm (850 spm on caps); reads DST and DSB (ZigZag writes DST). Untested from ZigZag.",
       "tested": false
     },
     {
