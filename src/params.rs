@@ -1073,9 +1073,25 @@ impl Params {
             .map_or(default, |v| v.clamp(MIN_UNDERLAY_SPACING_MM, MAX_UNDERLAY_SPACING_MM))
     }
 
-    pub fn underlay_len_mm(&self, default: f64) -> f64 {
+    fn underlay_len_override(&self) -> Option<f64> {
         self.underlay_len.filter(|v| v.is_finite())
-            .map_or(default, |v| v.clamp(MIN_UNDERLAY_LEN_MM, MAX_UNDERLAY_LEN_MM))
+            .map(|v| v.clamp(MIN_UNDERLAY_LEN_MM, MAX_UNDERLAY_LEN_MM))
+    }
+
+    pub fn underlay_len_mm(&self, default: f64) -> f64 {
+        self.underlay_len_override().unwrap_or(default)
+    }
+
+    /// The length shared by the active fill passes. With both passes
+    /// automatic there is no single length: the walk is 2 mm, rows 3 mm.
+    pub fn fill_underlay_len_mm(&self, passes: u8) -> Option<f64> {
+        use fill_underlay::{ROWS, WALK};
+        match passes {
+            WALK => Some(self.underlay_len_mm(defaults::FILL_WALK_LEN_MM)),
+            ROWS => Some(self.underlay_len_mm(defaults::FILL_UNDERLAY_LEN_MM)),
+            0 => None,
+            _ => self.underlay_len_override(),
+        }
     }
 
     /// Fill underlay row angle relative to the top fill direction, degrees.

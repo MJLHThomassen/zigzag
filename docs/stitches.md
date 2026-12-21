@@ -48,6 +48,23 @@ lengths further. No stitch gets longer than the Auto split length, so
 there can be a few more of them. The splits stay the same when you reopen
 or export the design.
 
+## Underlay
+
+Select a fill or satin and expand **Underlay** in the **Stitch** panel.
+Set **Length** from 1 to 7 mm. A fill uses 2 mm for **Edge walk** and
+3 mm for **Rows** by default. With both passes on, **Auto** keeps those
+separate lengths. Setting a number applies it to both passes. Double-click
+the slider to restore the defaults. Satin **Center** and **Contour** use
+2.5 mm by default. **Zigzag gap** controls zigzag underlay separately.
+
+For fill rows, **Angle** runs from −90° to 90° relative to the top stitches.
+At 90° the rows run across the top stitches. At 0° they follow them.
+The angle follows a curved guide and reverses when you mirror the fill.
+ZigZag shortens stitches around tight bends to keep the thread inside.
+
+In SVG, `fu=walk+rows_ulen=4_ua=30` sets both passes to 4 mm and puts the
+rows at 30° to the top fill. Omit `ulen` to use each pass's usual length.
+
 ## Fill styles
 
 Select a closed shape, choose **Fill** (F), then open **Fill Style** in the

@@ -10430,6 +10430,37 @@ mod tests {
     }
 
     #[test]
+    fn angled_underlay_follows_the_inside_of_a_curved_fill() {
+        use crate::document::Document;
+        use crate::edited::Layer;
+        // A half ring, radii 3 and 7 mm, with its guide down the middle.
+        let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="30mm" height="30mm" viewBox="0 0 30 30">
+            <path id="band_fill_fu=rows_ulen=7_guide=10:15:0:0:0:2.761425+15:20:-2.761425:0:2.761425:0+20:15:0:2.761425:0:0"
+                  d="M8 15 A7 7 0 0 0 22 15 L18 15 A3 3 0 0 1 12 15 Z"/>
+        </svg>"#;
+        let mut doc = Document::from_svg(svg, "band", None).unwrap();
+        let center = doc.shapes[0].origin + P::new(150., 150.);
+        for angle in [15., -15., 0., 1., 45., 90.] {
+            doc.shapes[0].params.underlay_angle = Some(angle);
+            let plan = doc.plan();
+            let mut checked = 0;
+            for mark in plan.marks.iter().filter(|m| m.layer == Layer::Underlay) {
+                let pts = &plan.blocks[mark.block].runs[mark.run].pts[mark.from..mark.to];
+                for w in pts.windows(2) {
+                    // Test the whole stitch. Both ends can be on the band
+                    // while the middle crosses the opening.
+                    let v = w[1] - w[0];
+                    let t = ((center - w[0]).dot(v) / v.dot(v)).clamp(0., 1.);
+                    let radius = w[0].lerp(w[1], t).dist(center);
+                    assert!(radius >= 29.5, "{angle} degrees, radius {radius}: {w:?}");
+                    checked += 1;
+                }
+            }
+            assert!(checked > 5);
+        }
+    }
+
+    #[test]
     fn underlay_angle_rotates_fill_rows_without_changing_top_rows() {
         let rings = vec![rect(0., 0., 400., 400.)];
         let opt = PlanOptions::default();

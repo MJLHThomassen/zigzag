@@ -4245,17 +4245,12 @@ impl Setting {
             Setting::UnderlayLen => {
                 if p.underlay_len.is_none() && q.underlay_len.is_none() {
                     false
+                } else if kind == Kind::Fill {
+                    let length = |pr: &Params| pr.fill_underlay_len_mm(pr.fill_underlay_for(f));
+                    length(p) != length(q)
                 } else {
-                    let default_for = |pr: &Params| match kind {
-                        Kind::Satin => defaults::SATIN_UNDERLAY_LEN_MM,
-                        Kind::Fill
-                            if pr.fill_underlay_for(f) == zigzag::params::fill_underlay::WALK =>
-                        {
-                            defaults::FILL_WALK_LEN_MM
-                        }
-                        _ => defaults::FILL_UNDERLAY_LEN_MM,
-                    };
-                    p.underlay_len_mm(default_for(p)) != q.underlay_len_mm(default_for(q))
+                    let default = defaults::SATIN_UNDERLAY_LEN_MM;
+                    p.underlay_len_mm(default) != q.underlay_len_mm(default)
                 }
             }
             Setting::UnderlayAngle => p.underlay_angle_deg() != q.underlay_angle_deg(),
@@ -7066,6 +7061,14 @@ pub(crate) mod tests {
             [S::UnderlayLen],
             "automatic Edge walk differs from explicit 3 mm length"
         );
+        let both = Params::parse("fill_fu=walk+rows");
+        for len in [2., 3.] {
+            let explicit = Params { underlay_len: Some(len), ..both.clone() };
+            for (a, b) in [(&both, &explicit), (&explicit, &both)] {
+                assert_eq!(Mixed::of(&shape(a), &[&shape(b)], &f).settings, [S::UnderlayLen]);
+            }
+        }
+        assert!(!S::UnderlayLen.differs(&shape(&walk), &shape(&both), &f));
     }
 
     #[test]

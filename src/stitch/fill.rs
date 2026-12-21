@@ -1282,7 +1282,7 @@ pub fn parallel_rows(rings: &[Polyline], line: &[P]) -> bool {
 /// the second, follows the line eased until its bends are open enough.
 /// A line too short to follow is a plain fill the way it points.
 pub fn guided(rings: &[Polyline], rule: FillRule, p: &FillParams, line: &[P]) -> Vec<Polyline> {
-    guided_at(rings, rule, p, line, 0.0)
+    guided_rows(rings, rule, p, line, None)
 }
 
 /// The shape taken to where `line` is straight, as [`guided`] takes it,
@@ -1331,8 +1331,60 @@ pub fn guided_at(
     line: &[P],
     across: f64,
 ) -> Vec<Polyline> {
+    guided_rows(rings, rule, p, line, Some(across))
+}
+
+/// A straight stitch on the flattened shape can cut across a hole once
+/// bent back, especially at a shallow angle to the guide. Split it on
+/// the flat row, then map the new needle point through the same bend.
+/// Keep each original needle point and leave straight, safe runs alone.
+fn bend_underlay(
+    section: &[P],
+    back: impl Fn(P) -> P,
+    area: &crate::geom::Banded,
+    p: &FillParams,
+) -> Polyline {
+    let mut out = Vec::with_capacity(section.len());
+    let Some(&start) = section.first() else { return out };
+    out.push(back(start));
+    let mut pending = Vec::new();
+    for w in section.windows(2) {
+        let mut from = w[0];
+        pending.push((w[1], back(w[1])));
+        while let Some((to, b)) = pending.pop() {
+            let a = *out.last().unwrap();
+            let d = a.dist(b);
+            // Stop at the guide's sampling resolution. A near-edge
+            // rounding error mustn't turn into a cluster of tiny stitches.
+            if from.dist(to) > BEND_PIECE
+                && (d > p.len + 1e-6 || !area.segment_inside(a, b, 1.0))
+            {
+                let mid = from.lerp(to, 0.5);
+                let q = back(mid);
+                if a.dist(q) >= p.min_stitch && q.dist(b) >= p.min_stitch {
+                    pending.push((to, b));
+                    pending.push((mid, q));
+                    continue;
+                }
+            }
+            out.push(b);
+            from = to;
+        }
+    }
+    out
+}
+
+fn guided_rows(
+    rings: &[Polyline],
+    rule: FillRule,
+    p: &FillParams,
+    line: &[P],
+    underlay_angle: Option<f64>,
+) -> Vec<Polyline> {
     let along = |a: P, b: P| (b.y - a.y).atan2(b.x - a.x);
+    let across = underlay_angle.unwrap_or(0.0);
     let follows = across == 0.0;
+    let area = underlay_angle.map(|_| crate::geom::Banded::new(rings, rule));
     let plain = || {
         let angle = match (line.first(), line.last()) {
             (Some(&a), Some(&b)) if a.dist(b) > 1e-6 => along(a, b) + across,
@@ -1387,6 +1439,9 @@ pub fn guided_at(
         let rows: Vec<Polyline> = sections
             .into_iter()
             .map(|section: Polyline| {
+                if let Some(area) = &area {
+                    return bend_underlay(&section, |q| by.back(q), area, p);
+                }
                 // A needle point along a row (not where it turns at its
                 // end) that the inside of a bend has brought too close to
                 // the one before is left out.
@@ -1440,7 +1495,10 @@ pub fn guided_at(
         };
         return tatami(&straight, rule, &flat)
             .into_iter()
-            .map(|section| section.into_iter().map(|q| bend.bend(q)).collect())
+            .map(|section| match &area {
+                Some(area) => bend_underlay(&section, |q| bend.bend(q), area, p),
+                None => section.into_iter().map(|q| bend.bend(q)).collect(),
+            })
             .collect();
     }
     ALONG_EASE[1..].iter().find_map(|&ease| parallel(ease)).unwrap_or_else(plain)

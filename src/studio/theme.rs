@@ -1741,22 +1741,39 @@ pub fn length_of(
     range: std::ops::RangeInclusive<f64>,
     step: f64,
 ) -> (Response, bool) {
+    length_field(ui, mm, mixed.then_some(MIXED), range, step)
+}
+
+/// A length that can show a label in place of the number until set.
+/// Typing the starting value still counts as an edit in that case.
+pub fn length_field(
+    ui: &mut egui::Ui,
+    mm: &mut f64,
+    placeholder: Option<&'static str>,
+    range: std::ops::RangeInclusive<f64>,
+    step: f64,
+) -> (Response, bool) {
     let u = crate::units::current();
     let k = u.mm();
     let suffix = format!(" {}", u.suffix());
+    let suffix = if placeholder.is_some() { "" } else { unit(ui, &suffix) };
     let mut shown = *mm / k;
     let decimals = length_decimals(u, step);
-    let (r, set) = number_of(ui, &mut shown, mixed, unit(ui, &suffix), |d| {
-        d.range(range.start() / k..=range.end() / k)
+    let (r, set) = number_of(ui, &mut shown, false, suffix, |d| {
+        let field = d.range(range.start() / k..=range.end() / k)
             .speed(step / k)
             .fixed_decimals(decimals)
-            .custom_parser(move |s| u.parse(s))
+            .custom_parser(move |s| u.parse(s));
+        match placeholder {
+            Some(text) => field.custom_formatter(move |_, _| text.to_owned()),
+            None => field,
+        }
     });
     if set || r.changed() {
         *mm = shown * k;
     }
     let changed = r.changed();
-    (r, if mixed { set } else { changed })
+    (r, if placeholder.is_some() { set } else { changed })
 }
 
 /// Slider plus an editable value field, for a setting that falls back to a

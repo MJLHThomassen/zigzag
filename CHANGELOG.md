@@ -7,6 +7,10 @@
   objects and colors. **Layers** still shows each object's stitch count.
 - Rename a group in Layers by double-clicking its name, pressing F2
   or choosing **Rename**. Its row stays open through Undo and Redo.
+- Expand **Underlay** in the **Stitch** panel to set stitch length for
+  fills and satin, or change the angle of the rows under a fill. Underlay
+  follows tight bends and mirrors with the fill. Thanks to Pedro Henrique
+  for the controls and machine testing.
 - Satin lines turn cleanly on the inside of corners at any Position,
   and small rings keep their openings.
 - **View Options** follows the View menu and includes **Density map**

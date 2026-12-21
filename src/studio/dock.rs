@@ -14813,6 +14813,38 @@ mod tests {
     }
 
     #[test]
+    fn two_underlay_passes_distinguish_an_explicit_three_from_automatic() {
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(320., 100.))
+            .with_step_dt(1. / 60.)
+            .build_ui_state(|ui, length: &mut Option<f64>| {
+                theme::form(ui, "underlay", |fm| {
+                    combined_underlay_length(fm, &Mixed::default(), length);
+                });
+            }, None);
+        h.run_steps(4);
+        assert_eq!(*h.state(), None);
+        h.get_by_role(egui::Role::SpinButton).click();
+        h.run_steps(3);
+        h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+        h.event(egui::Event::Text("3 mm".into()));
+        h.run_steps(2);
+        h.key_press(egui::Key::Enter);
+        h.run_steps(30); // Separate the field click from the slider double-click.
+        assert_eq!(*h.state(), Some(3.));
+        let at = on_bar(&h, "Length", 0.8);
+        h.hover_at(at);
+        h.run_steps(1);
+        for pressed in [true, false, true, false] {
+            h.event(egui::Event::PointerButton {
+                pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default(),
+            });
+        }
+        h.run_steps(3);
+        assert_eq!(*h.state(), None);
+    }
+
+    #[test]
     fn underlay_details_fold_without_editing_the_selection() {
         use egui::accesskit::Role;
         use egui_kittest::kittest::{NodeT, Queryable};
@@ -17497,7 +17529,9 @@ fn underlay_rows(
                     tr("Smaller gaps make the underlay denser without changing the top stitches"),
                 );
             }
-            if len {
+            if len && satin_width.is_none() && now == (fill_underlay::WALK | fill_underlay::ROWS) {
+                combined_underlay_length(fm, mixed, &mut pr.underlay_len);
+            } else if len {
                 set_row(
                     fm, mixed, Setting::UnderlayLen, tr("Length"), &mut pr.underlay_len, len_default,
                     MIN_UNDERLAY_LEN_MM..=MAX_UNDERLAY_LEN_MM, " mm", 0.1,
@@ -17514,6 +17548,38 @@ fn underlay_rows(
             }
         });
     }
+}
+
+/// The walk and rows have different defaults. Show Auto until one
+/// length is set for both, including an explicit 2 or 3 mm.
+fn combined_underlay_length(fm: &mut Form, mixed: &Mixed, length: &mut Option<f64>) {
+    use zigzag::params::{MAX_UNDERLAY_LEN_MM, MIN_UNDERLAY_LEN_MM};
+    fm.row(tr("Length"), |ui, lid| {
+        let many = mixed.has(Setting::UnderlayLen);
+        let placeholder = if many { Some(theme::MIXED) } else { length.is_none().then(|| tr("Auto")) };
+        let range = MIN_UNDERLAY_LEN_MM..=MAX_UNDERLAY_LEN_MM;
+        let shown = length.unwrap_or(defaults::FILL_UNDERLAY_LEN_MM);
+        let mut v = shown;
+        ui.spacing_mut().slider_width = theme::length_slider_width(ui);
+        // An off-track home allows double-click to reset without catching
+        // the handle at either pass's usual length.
+        let (r, reset) = theme::slider_home(ui, &mut v, placeholder.is_some(), range.clone(), 0.1, 0.);
+        let slid = theme::slid(&r);
+        r.labelled_by(lid).on_hover_text(format!(
+            "{}\n{} · {}  {} · {}  {}",
+            tr("Stitch length of the underlay passes"), tr("Auto"),
+            tr("Edge walk"), theme::length_said(defaults::FILL_WALK_LEN_MM, 0.1),
+            trc("underlay", "Rows"), theme::length_said(defaults::FILL_UNDERLAY_LEN_MM, 0.1),
+        ));
+        if !slid || reset {
+            v = shown;
+        }
+        let (_, typed) = theme::length_field(ui, &mut v, placeholder, range, 0.1);
+        if reset || slid || typed {
+            *length = (!reset).then_some(v);
+            mixed.set(Setting::UnderlayLen, true);
+        }
+    });
 }
 
 /// The parts picked, or Automatic. No outer value means no edit.

@@ -4412,6 +4412,34 @@ mod tests {
     }
 
     #[test]
+    fn underlay_settings_report_only_active_passes_and_keep_automatic_lengths() {
+        let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="30mm" viewBox="0 0 40 30">
+            <rect id="leaf_fill_fu=walk+rows" x="5" y="5" width="20" height="20"/>
+            <path id="stem_satin_ul=zigzag" d="M30 5V25" stroke="black" stroke-width="2" fill="none"/>
+        </svg>"#;
+        let mut s = Studio::with_file(None, None);
+        s.set_document(zigzag::document::Document::from_svg(svg, "t", None).unwrap());
+        let fill = |s: &Studio| s.object_json(0)["settings"].clone();
+        let auto = fill(&s);
+        assert_eq!(auto["underlay_length_auto"], true);
+        assert_eq!(auto.get("underlay_length_mm"), Some(&Value::Null));
+        assert_eq!(auto["underlay_lengths_mm"], json!({"walk": 2., "rows": 3.}));
+        ok(s.run_tool("set_object", &json!({"object": 0, "underlay_length_mm": 3})));
+        assert_eq!(fill(&s)["underlay_lengths_mm"], json!({"walk": 3., "rows": 3.}));
+        assert_eq!(fill(&s)["underlay_length_auto"], false);
+        ok(s.run_tool("set_object", &json!({"object": 0, "underlay_length_mm": auto["underlay_length_mm"]})));
+        assert_eq!(fill(&s), auto);
+        ok(s.run_tool("set_object", &json!({"object": 0, "fill_underlay": ["walk"]})));
+        assert_eq!(fill(&s)["underlay_length_mm"], 2.);
+        assert!(fill(&s).get("underlay_angle_deg").is_none());
+        ok(s.run_tool("set_object", &json!({"object": 0, "underlay": false})));
+        assert!(fill(&s).get("underlay_length_mm").is_none());
+        assert!(s.object_json(1)["settings"].get("underlay_length_mm").is_none());
+        ok(s.run_tool("set_object", &json!({"object": 1, "satin_underlay": ["center"]})));
+        assert_eq!(s.object_json(1)["settings"]["underlay_length_mm"], 2.5);
+    }
+
+    #[test]
     fn a_fills_underlay_is_set_and_reviewed() {
         let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="30mm" viewBox="0 0 60 30">
             <rect id="leaf" x="5" y="5" width="20" height="20" fill="#206020"/>
