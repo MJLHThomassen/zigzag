@@ -729,24 +729,29 @@ impl Studio {
         };
         let mut fields = |fm: &mut crate::theme::Form| {
             if fm.basic() {
+                // (The Font menu's width: room at its right for Font
+                // Explorer and Add Fonts, and a long name cut short within
+                // it, not let grow past it, as a combo box's text otherwise
+                // is. The Text field above is as wide, the two in line.)
+                let font_width = |ui: &egui::Ui| {
+                    let add = 22.0 + ui.spacing().item_spacing.x;
+                    (ui.available_width() - 2.0 * add).clamp(36.0, 170.0)
+                };
                 fm.row(tr("Text"), |ui, lid| {
+                    let w = font_width(ui);
                     let r = ui
                         .add(
                             egui::TextEdit::multiline(&mut spec.text)
                                 .id(text_field_id(id))
                                 .hint_text(tr("Your text"))
                                 .desired_rows(1)
-                                .desired_width(f32::INFINITY),
+                                .desired_width(w),
                         )
                         .labelled_by(lid);
                     committed |= done(&r);
                 });
                 fm.row(tr("Font"), |ui, lid| {
-                    // (Room at its right for Font Explorer and Add Fonts: a
-                    // long name is cut short within the menu's width, not
-                    // let grow past it, as a combo box's text otherwise is.)
-                    let add = 22.0 + ui.spacing().item_spacing.x;
-                    let w = (ui.available_width() - 2.0 * add).clamp(36.0, 170.0);
+                    let w = font_width(ui);
                     let was = spec.font.clone();
                     let r = ui
                         .scope(|ui| {
@@ -2863,6 +2868,32 @@ mod tests {
     }
 
     #[test]
+    fn the_text_field_is_as_wide_as_the_font_menu() {
+        use egui::accesskit::Role;
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400.0, 860.0))
+            .build_ui_state(
+                |ui, s: &mut Studio| s.frame(ui),
+                Studio::with_file(None, None),
+            );
+        h.run_steps(2);
+        let spec = TextSpec { text: "Hello".into(), ..TextSpec::default() };
+        h.state_mut().add_lettering(&spec, (0.0, 0.0)).unwrap();
+        h.run_steps(6);
+        let texts: Vec<_> = h.query_all_by_role_and_label(Role::MultilineTextInput, "Text").map(|n| n.rect()).collect();
+        let fonts: Vec<_> = h.query_all_by_role_and_label(Role::ComboBox, "Font").map(|n| n.rect()).collect();
+        // (The Text panel's: the Type tool's bar has a Font menu too.)
+        assert_eq!(texts.len(), 1, "{texts:?}");
+        let text = texts[0];
+        let font = fonts
+            .iter()
+            .min_by(|a, b| (a.top() - text.bottom()).abs().total_cmp(&(b.top() - text.bottom()).abs()))
+            .expect("a Font menu");
+        assert!((text.left() - font.left()).abs() < 1.0, "{text:?} {font:?}");
+        assert!((text.right() - font.right()).abs() < 1.0, "{text:?} {font:?}");
+    }
+
+    #[test]
     fn the_font_menu_has_add_fonts_beside_it() {
         let mut h = Harness::builder()
             .with_size(Vec2::new(1400.0, 860.0))
@@ -2909,7 +2940,9 @@ mod tests {
             );
         h.run_steps(2);
         h.state_mut().run_action(crate::commands::Action::AddText);
-        h.run_steps(2);
+        // (Till the window has opened: its rows are still finding their
+        // places in its first frames, the Font menu over the Text field.)
+        h.run_steps(6);
         h.get_by_label("Text").click();
         h.run_steps(1);
         h.get_by_label("Text").type_text("CAMP");

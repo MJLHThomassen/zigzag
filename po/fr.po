@@ -11089,14 +11089,6 @@ msgid "Manual stitch edits are active. Undo them or use Discard Edits to return 
 msgstr "Des points ont été retouchés à la main. Pour revenir au satin automatique, annulez ces modifications ou choisissez « Annuler les retouches »."
 
 #: src/studio/stitch_edit.rs
-msgid "+ add · − remove · right-click for more"
-msgstr "+ ajouter · − retirer · clic droit pour plus"
-
-#: src/studio/stitch_edit.rs
-msgid "+ (Add Anchor Point): click on a stitch to put a needle point in. − or Delete: take the picked ones out. Right-click a point to add one before or after it."
-msgstr "+ (Ajout de point d’ancrage) : cliquez sur un point de broderie pour y ajouter un point d’aiguille. − ou Suppr : retire ceux choisis. Clic droit sur un point pour en ajouter un avant ou après."
-
-#: src/studio/stitch_edit.rs
 msgid "Edit the underlay and the thread carried under the object as well as the stitching on top"
 msgstr "Modifier aussi la sous-couche et le fil passé sous l'objet, en plus des points du dessus"
 

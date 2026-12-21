@@ -240,15 +240,6 @@ impl Studio {
                             ui.label(egui::RichText::new(&name).size(12.0).color(p.secondary));
                             chevron(ui);
                             ui.label(egui::RichText::new(tr("Stitches")).size(12.0).color(p.text).strong());
-                            ui.add_space(crate::theme::space::S);
-                            ui.label(
-                                egui::RichText::new(tr("+ add · − remove · right-click for more"))
-                                    .size(12.0)
-                                    .color(p.tertiary),
-                            )
-                            .on_hover_text(tr(
-                                "+ (Add Anchor Point): click on a stitch to put a needle point in. − or Delete: take the picked ones out. Right-click a point to add one before or after it.",
-                            ));
                             if under {
                                 ui.add_space(crate::theme::space::S);
                                 ui.checkbox(&mut all, egui::RichText::new(tr("Underlay")).size(12.0))

@@ -11089,14 +11089,6 @@ msgid "Manual stitch edits are active. Undo them or use Discard Edits to return 
 msgstr "I punti sono stati modificati a mano. Per tornare al raso automatico, annulla le modifiche o scegli «Scarta modifiche»."
 
 #: src/studio/stitch_edit.rs
-msgid "+ add · − remove · right-click for more"
-msgstr "+ aggiungi · − togli · clic destro per altro"
-
-#: src/studio/stitch_edit.rs
-msgid "+ (Add Anchor Point): click on a stitch to put a needle point in. − or Delete: take the picked ones out. Right-click a point to add one before or after it."
-msgstr "+ (Aggiungi punto di ancoraggio): fai clic su un punto per inserire un punto dell'ago. − o Canc: toglie quelli scelti. Clic destro su un punto per aggiungerne uno prima o dopo."
-
-#: src/studio/stitch_edit.rs
 msgid "Edit the underlay and the thread carried under the object as well as the stitching on top"
 msgstr "Modifica anche il sottopunto e il filo portato sotto l'oggetto, oltre ai punti in superficie"
 

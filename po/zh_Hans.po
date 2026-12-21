@@ -10962,14 +10962,6 @@ msgid "Manual stitch edits are active. Undo them or use Discard Edits to return 
 msgstr "已手动编辑针迹。要恢复自动缎面绣，请撤销这些更改或选择“放弃编辑”。"
 
 #: src/studio/stitch_edit.rs
-msgid "+ add · − remove · right-click for more"
-msgstr "+ 添加 · − 移除 · 右键查看更多"
-
-#: src/studio/stitch_edit.rs
-msgid "+ (Add Anchor Point): click on a stitch to put a needle point in. − or Delete: take the picked ones out. Right-click a point to add one before or after it."
-msgstr "+（添加锚点）：点击一针即可插入针点。− 或 Delete：移除所选针点。右键点击针点可在其前后添加。"
-
-#: src/studio/stitch_edit.rs
 msgid "Edit the underlay and the thread carried under the object as well as the stitching on top"
 msgstr "除表面针迹外，同时编辑打底和从对象下方带过的线"
 

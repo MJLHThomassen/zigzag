@@ -11675,14 +11675,6 @@ msgid "Manual stitch edits are active. Undo them or use Discard Edits to return 
 msgstr "Активні ручні зміни стібків. Скасуйте їх або скористайтеся командою «Скинути зміни», щоб повернутися до автоматичного сатину."
 
 #: src/studio/stitch_edit.rs
-msgid "+ add · − remove · right-click for more"
-msgstr "+ додати · − видалити · права кнопка миші – додаткові дії"
-
-#: src/studio/stitch_edit.rs
-msgid "+ (Add Anchor Point): click on a stitch to put a needle point in. − or Delete: take the picked ones out. Right-click a point to add one before or after it."
-msgstr "+ (Додати точку): клацніть стібок, щоб додати точку проколу. − або Delete: видалити вибрані точки. Клацніть точку правою кнопкою миші, щоб додати нову точку перед нею або після неї."
-
-#: src/studio/stitch_edit.rs
 msgid "Edit the underlay and the thread carried under the object as well as the stitching on top"
 msgstr "Редагувати настил і приховані переходи під об’єктом, а також верхні стібки"
 

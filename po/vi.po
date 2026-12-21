@@ -10962,14 +10962,6 @@ msgid "Manual stitch edits are active. Undo them or use Discard Edits to return 
 msgstr "Bạn đã sửa mũi thêu bằng tay. Để quay lại chế độ satin tự động, hãy hoàn tác các thay đổi hoặc chọn “Bỏ phần đã sửa”."
 
 #: src/studio/stitch_edit.rs
-msgid "+ add · − remove · right-click for more"
-msgstr "+ thêm · − bỏ · nhấp chuột phải để xem thêm"
-
-#: src/studio/stitch_edit.rs
-msgid "+ (Add Anchor Point): click on a stitch to put a needle point in. − or Delete: take the picked ones out. Right-click a point to add one before or after it."
-msgstr "+ (Thêm điểm neo): nhấp vào một mũi để thêm điểm kim. − hoặc Delete: bỏ các điểm đang chọn. Nhấp chuột phải vào một điểm để thêm điểm trước hoặc sau nó."
-
-#: src/studio/stitch_edit.rs
 msgid "Edit the underlay and the thread carried under the object as well as the stitching on top"
 msgstr "Sửa cả mũi lót và phần chỉ đi bên dưới đối tượng, cùng với mũi bên trên"
 

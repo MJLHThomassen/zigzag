@@ -10962,14 +10962,6 @@ msgid "Manual stitch edits are active. Undo them or use Discard Edits to return 
 msgstr "스티치를 수동으로 편집했습니다. 자동 새틴으로 돌아가려면 변경을 실행 취소하거나 ‘편집 내용 버리기’를 선택하세요."
 
 #: src/studio/stitch_edit.rs
-msgid "+ add · − remove · right-click for more"
-msgstr "+ 추가 · − 제거 · 우클릭으로 더 보기"
-
-#: src/studio/stitch_edit.rs
-msgid "+ (Add Anchor Point): click on a stitch to put a needle point in. − or Delete: take the picked ones out. Right-click a point to add one before or after it."
-msgstr "+(기준점 추가): 스티치를 클릭하면 바늘 땀을 넣습니다. − 또는 Delete: 선택한 땀을 뺍니다. 점을 우클릭하면 그 앞이나 뒤에 추가할 수 있습니다."
-
-#: src/studio/stitch_edit.rs
 msgid "Edit the underlay and the thread carried under the object as well as the stitching on top"
 msgstr "위쪽 스티치와 함께 언더레이와 오브젝트 아래로 지나가는 실도 편집"
 

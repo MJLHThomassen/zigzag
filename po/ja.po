@@ -10962,14 +10962,6 @@ msgid "Manual stitch edits are active. Undo them or use Discard Edits to return 
 msgstr "ステッチが手動で編集されています。自動サテンに戻すには、変更を元に戻すか「編集を破棄」を選択してください。"
 
 #: src/studio/stitch_edit.rs
-msgid "+ add · − remove · right-click for more"
-msgstr "+ 追加 · − 削除 · 右クリックでその他"
-
-#: src/studio/stitch_edit.rs
-msgid "+ (Add Anchor Point): click on a stitch to put a needle point in. − or Delete: take the picked ones out. Right-click a point to add one before or after it."
-msgstr "+（アンカーポイントの追加）：ステッチをクリックすると針落ち点を追加します。− または Delete：選んだ点を削除します。点を右クリックすると、その前後に追加できます。"
-
-#: src/studio/stitch_edit.rs
 msgid "Edit the underlay and the thread carried under the object as well as the stitching on top"
 msgstr "上のステッチに加えて、下縫いとオブジェクトの下を渡る糸も編集する"
 

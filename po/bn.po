@@ -11089,14 +11089,6 @@ msgid "Manual stitch edits are active. Undo them or use Discard Edits to return 
 msgstr "সেলাই হাতে এডিট করা হয়েছে। স্বয়ংক্রিয় সাটিনে ফিরতে পরিবর্তনগুলো আনডু করুন বা ‘এডিট বাতিল’ বেছে নিন।"
 
 #: src/studio/stitch_edit.rs
-msgid "+ add · − remove · right-click for more"
-msgstr "+ যোগ · − বাদ · আরও পেতে রাইট-ক্লিক"
-
-#: src/studio/stitch_edit.rs
-msgid "+ (Add Anchor Point): click on a stitch to put a needle point in. − or Delete: take the picked ones out. Right-click a point to add one before or after it."
-msgstr "+ (অ্যাঙ্কর পয়েন্ট যোগ): সুইয়ের পয়েন্ট বসাতে স্টিচে ক্লিক করুন। − বা Delete: বাছাই করাগুলো বাদ। আগে বা পরে যোগ করতে পয়েন্টে রাইট-ক্লিক করুন।"
-
-#: src/studio/stitch_edit.rs
 msgid "Edit the underlay and the thread carried under the object as well as the stitching on top"
 msgstr "উপরের সেলাইয়ের সঙ্গে আন্ডারলে ও অবজেক্টের নিচ দিয়ে যাওয়া সুতাও এডিট করুন"
 

@@ -11089,14 +11089,6 @@ msgid "Manual stitch edits are active. Undo them or use Discard Edits to return 
 msgstr "टाँकों में मैन्युअल बदलाव किए गए हैं। ऑटोमैटिक सैटिन पर लौटने के लिए उन्हें पूर्ववत करें या “बदलाव हटाएँ” चुनें।"
 
 #: src/studio/stitch_edit.rs
-msgid "+ add · − remove · right-click for more"
-msgstr "+ जोड़ें · − हटाएँ · और के लिए राइट-क्लिक"
-
-#: src/studio/stitch_edit.rs
-msgid "+ (Add Anchor Point): click on a stitch to put a needle point in. − or Delete: take the picked ones out. Right-click a point to add one before or after it."
-msgstr "+ (एंकर पॉइंट जोड़ें): नीडल पॉइंट डालने के लिए स्टिच पर क्लिक करें। − या Delete: चुने हुए पॉइंट हटाएँ। किसी पॉइंट से पहले या बाद में जोड़ने के लिए उस पर राइट-क्लिक करें।"
-
-#: src/studio/stitch_edit.rs
 msgid "Edit the underlay and the thread carried under the object as well as the stitching on top"
 msgstr "ऊपर की सिलाई के साथ अंडरले और ऑब्जेक्ट के नीचे से जाने वाला धागा भी एडिट करें"
 

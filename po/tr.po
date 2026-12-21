@@ -11089,14 +11089,6 @@ msgid "Manual stitch edits are active. Undo them or use Discard Edits to return 
 msgstr "Dikişler elle düzenlendi. Otomatik satene dönmek için değişiklikleri geri alın veya “Düzenlemeleri At”ı seçin."
 
 #: src/studio/stitch_edit.rs
-msgid "+ add · − remove · right-click for more"
-msgstr "+ ekle · − çıkar · daha fazlası için sağ tık"
-
-#: src/studio/stitch_edit.rs
-msgid "+ (Add Anchor Point): click on a stitch to put a needle point in. − or Delete: take the picked ones out. Right-click a point to add one before or after it."
-msgstr "+ (Bağlantı Noktası Ekle): iğne noktası eklemek için bir dikişe tıklayın. − veya Delete: seçilenleri çıkarır. Önüne veya arkasına eklemek için bir noktaya sağ tıklayın."
-
-#: src/studio/stitch_edit.rs
 msgid "Edit the underlay and the thread carried under the object as well as the stitching on top"
 msgstr "Üstteki dikişlerin yanında alt dikişi ve nesnenin altından taşınan ipliği de düzenle"
 

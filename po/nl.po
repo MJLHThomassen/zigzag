@@ -11089,14 +11089,6 @@ msgid "Manual stitch edits are active. Undo them or use Discard Edits to return 
 msgstr "Er zijn handmatig steken bewerkt. Maak de wijzigingen ongedaan of kies ‘Verwerp wijzigingen’ om terug te keren naar automatische satijnsteken."
 
 #: src/studio/stitch_edit.rs
-msgid "+ add · − remove · right-click for more"
-msgstr "+ toevoegen · − weghalen · rechtsklik voor meer"
-
-#: src/studio/stitch_edit.rs
-msgid "+ (Add Anchor Point): click on a stitch to put a needle point in. − or Delete: take the picked ones out. Right-click a point to add one before or after it."
-msgstr "+ (Ankerpunt toevoegen): klik op een steek om er een naaldpunt in te zetten. − of Delete: haalt de gekozen weg. Rechtsklik op een punt om er een ervoor of erna toe te voegen."
-
-#: src/studio/stitch_edit.rs
 msgid "Edit the underlay and the thread carried under the object as well as the stitching on top"
 msgstr "Bewerk ook de onderlaag en de draad die onder het object door loopt, naast de steken bovenop"
 
