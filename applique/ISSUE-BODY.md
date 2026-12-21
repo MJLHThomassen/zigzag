@@ -1,36 +1,43 @@
-Appliqué in ZigZag is one fixed recipe today: a running placement line, a 1.2 mm zigzag tack-down and a satin cover. Brother PE-Design's Applique Wizard lets you switch each step off or sew it another way. It can also put an appliqué *around* an existing design instead of turning the shape into the fabric piece.
+Appliqué in ZigZag is one fixed recipe today: a running placement line, a 1.2 mm zigzag tack-down and a satin cover. Brother PE-Design's Applique Wizard has an extra **Appliqué material** step, lets you sew the tack-down and cover in other ways, and can put an appliqué *around* an existing design instead of turning the shape into the fabric piece.
 
-Should ZigZag offer the same choices? If so, I'd like to build them in a few small PRs.
+Should ZigZag offer the same? If so, I'd like to build it in a few small PRs.
+
+### The steps, today and proposed
+
+| # | Step | ZigZag today | Proposed |
+|---|---|---|---|
+| 1 | **Appliqué material** (new) | — | Optional. Sews the outline on the appliqué fabric, then stops so you can cut the piece out on that line. |
+| 2 | Placement line | Running stitch | Same, plus an option to sew it twice |
+| 3 | Tack-down | 1.2 mm zigzag | Off · Zigzag · E stitch · V stitch · Running (Satin cover only) |
+| 4 | Cover | Satin | Satin · E stitch · V stitch |
 
 ### What I'd add
 
 **1. Tack-down and cover choices** (in the Stitch panel's Appliqué section, not a wizard, so they stay editable)
 
-- Tack-down: Off · Zigzag (today) · E stitch · V stitch · Running
-- Cover: Satin (today) · E stitch · V stitch · None (raw edge)
+- Cover: Satin (today) · E stitch · V stitch
+- Tack-down, with a Satin cover: Off · Zigzag (today) · E stitch · V stitch · Running
 
-E and V stitch hold the piece down themselves, so with those covers there's no tack-down step (as in PE-Design). The tack-down choices apply to the Satin and None covers.
+E and V stitch covers hold the piece down themselves, so with them there's no tack-down step (as in PE-Design). A running tack-down is sewn about 1 mm inside the placement line, so it always catches the appliqué fabric even if the piece shifts a little. E stitch reuses the existing Blanket stitch. Today's output stays the default, so existing designs sew exactly as before.
 
-A running tack-down is sewn about 1 mm inside the placement line, so it always catches the appliqué fabric even if the piece shifts a little. E stitch reuses the existing Blanket stitch. Today's output stays the default, so existing designs sew exactly as before.
+![Cover and tack-down choices](https://raw.githubusercontent.com/MJLHThomassen/zigzag/0a476278b436ba951d754974b9c58a72252fb1b7/applique/applique-options.png)
 
-![Cover and tack-down choices](https://raw.githubusercontent.com/MJLHThomassen/zigzag/d840d49b3d5e8d4d405fbaf513b439ab3e2892a5/applique/applique-options.png)
-
-**2. An optional cut line step**: sewn on the appliqué fabric first, then a stop so you can cut the piece out on the line (PE-Design's "Appliqué material" step). Break Apart Appliqué and Sew Appliqué Steps Together would treat it like the other steps. Same PR: an option to sew the placement line twice, so it's easier to see on dark fabric.
+**2. New step: Appliqué material.** An optional first step, as in PE-Design: the machine sews the shape's outline on the appliqué fabric, then stops. You take the fabric out and cut the piece on that line, so it fits the placement line exactly instead of being cut by eye. Break Apart Appliqué and Sew Appliqué Steps Together treat it like the other steps. Same PR: an option to sew the placement line twice, so it's easier to see on dark fabric.
 
 **3. Stitch › Appliqué › Add Appliqué Around…**: keeps the selected design and adds an appliqué piece around it, grown by a distance (3 mm by default). This is PE-Design's "Add"; what ZigZag does today is its "Replace".
 
-![Replace, Add Around and the cut line](https://raw.githubusercontent.com/MJLHThomassen/zigzag/d840d49b3d5e8d4d405fbaf513b439ab3e2892a5/applique/applique-add-around.png)
+![Appliqué material step, Replace and Add Around](https://raw.githubusercontent.com/MJLHThomassen/zigzag/0a476278b436ba951d754974b9c58a72252fb1b7/applique/applique-add-around.png)
 
-**4. Later: export cut lines for a cutting machine** (e.g. a file for Brother ScanNCut), so the pieces can be cut by machine instead of with scissors.
+**4. Later: export the appliqué material outline for a cutting machine** (e.g. a file for Brother ScanNCut), so the pieces can be cut by machine instead of with scissors.
 
 ### How it maps to PE-Design
 
 | Step | PE-Design 11 | ZigZag today | Proposal |
 |---|---|---|---|
-| Cut line ("Appliqué material") | Running stitch, cutwork needles, or none | — | Optional sewn cut line; cut-file export later |
-| Placement ("Appliqué position") | Always on | Running stitch | Same, plus an option to sew it twice |
+| Appliqué material | Running stitch, cutwork needles, or off | — | New optional step, sewn; cut-file export later |
+| Appliqué position (placement) | Always on | Running stitch | Same, plus an option to sew it twice |
 | Tack-down | Off, Zigzag, E, V | Zigzag only | Off, Zigzag, E, V, Running (none with an E or V cover) |
-| Cover ("Covering stitch") | Zigzag, E, V, Chain | Satin only | Satin, E, V, None |
+| Covering stitch | Zigzag, E, V, Chain | Satin only | Satin, E, V |
 | Output | Replace or Add (with distance) | Replace | Replace + Add Appliqué Around… |
 
 Not planned: a wizard dialog, chain stitch, or cutwork needles.
