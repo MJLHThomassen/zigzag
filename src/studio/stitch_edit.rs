@@ -79,14 +79,11 @@ impl Studio {
                 }
             }
         };
-        // The one point picked keeps its number.
-        if show && let &[at] = picked {
-            tab(at, true);
-        }
-        // A pause over another point shows that one's too, whatever is
-        // picked: which stitch it is, before it's taken instead.
+        // A pause over a point shows its number, picked or not, whatever
+        // else is picked. (A picked point shows none of its own: the
+        // Stitch panel says which it is, and the canvas stays clear.)
         let id = egui::Id::unique("stitch-hover");
-        let preview = hover.filter(|at| show && !picked.contains(at) && input.hovered && !input.down_on);
+        let preview = hover.filter(|_| show && input.hovered && !input.down_on);
         let Some(at) = preview else {
             ctx.data_mut(|data| data.remove::<(egui::Id, f64)>(id));
             return;
@@ -102,7 +99,7 @@ impl Studio {
             ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
             return;
         }
-        tab(at, false);
+        tab(at, picked.contains(&at));
     }
 
     pub(crate) fn say_stitch_edits_lost(&mut self, n: usize) {
@@ -1565,11 +1562,11 @@ mod tests {
     }
 
     #[test]
-    fn a_single_stitch_tab_waits_for_hover_stays_on_click_and_hides_during_a_move() {
+    fn a_stitch_tab_waits_for_a_pause_over_a_point_and_hides_during_a_move() {
         let (mut h, _) = studio();
         h.state_mut().run_action(Action::EditStitches);
         h.run_steps(3);
-        let (s, k, p) = lone_point(&mut h);
+        let (_, _, p) = lone_point(&mut h);
         let at = on_screen(&h, p);
         let tab = |h: &Harness<'_, Studio>| h.output().shapes.iter().find_map(|c| match &c.shape {
             egui::Shape::Rect(r) if r.fill == Color32::from_rgb(0, 101, 216) => Some(r.rect),
@@ -1585,10 +1582,15 @@ mod tests {
         h.run_steps(2);
         assert_eq!(tab(&h), None);
 
+        // Picked, it shows no number of its own: only under the pointer.
         click(&mut h, at);
         h.hover_at(Pos2::ZERO);
-        h.run_steps(2);
-        let r = tab(&h).expect("still pinned");
+        h.run_steps(40);
+        assert_eq!(h.state().ws.path_edit.selected.len(), 1);
+        assert_eq!(tab(&h), None, "nothing pinned to the picked point");
+        h.hover_at(at);
+        h.run_steps(40);
+        let r = tab(&h).expect("a pause over the picked point");
         let n = h.state().ws.picked_stitch(&h.state().ed).unwrap();
         let square = h.output().shapes.iter().find_map(|c| match &c.shape {
             egui::Shape::Rect(r) if r.fill == Color32::WHITE && r.rect.center().distance(at) < 0.5 => Some(r.rect),
@@ -1609,14 +1611,13 @@ mod tests {
         assert_eq!(tab(&h), None);
         h.drop_at(to);
         planned(&mut h);
-        assert!(tab(&h).is_some_and(|r| r.contains(to)));
-        h.state_mut().ws.path_edit.selected = vec![(s, k), (s, k + 1)];
+        h.hover_at(Pos2::ZERO);
         h.run_steps(40);
         assert_eq!(tab(&h), None);
     }
 
     #[test]
-    fn a_pause_over_another_point_shows_its_number_beside_the_picked_ones() {
+    fn a_pause_over_another_point_shows_its_number_whatever_is_picked() {
         let (mut h, _) = studio();
         h.state_mut().run_action(Action::EditStitches);
         h.run_steps(3);
@@ -1638,23 +1639,21 @@ mod tests {
         };
         h.state_mut().ws.path_edit.selected = vec![other];
         h.hover_at(Pos2::ZERO);
-        h.run_steps(3);
-        let pinned = tabs(&h);
-        assert_eq!(pinned.len(), 1, "the picked point's number");
+        h.run_steps(40);
+        assert!(tabs(&h).is_empty(), "the picked point shows none");
         h.hover_at(at);
         h.run_steps(15);
-        assert_eq!(tabs(&h).len(), 1, "not at once");
+        assert!(tabs(&h).is_empty(), "not at once");
         h.run_steps(25);
-        let both = tabs(&h);
-        assert_eq!(both.len(), 2, "and the one paused over");
-        assert!(both.iter().any(|r| r.contains(at)));
+        let shown = tabs(&h);
+        assert_eq!(shown.len(), 1, "the one paused over");
+        assert!(shown[0].contains(at));
         let n = h.state().ws.stitch_at(&h.state().ed, (s, k)).unwrap().1;
         assert!(h.output().shapes.iter().any(|c| matches!(&c.shape,
             egui::Shape::Text(t) if t.galley.text() == n.to_string())));
-        // Over the picked point itself: just its own.
         h.hover_at(Pos2::ZERO);
         h.run_steps(3);
-        assert_eq!(tabs(&h).len(), 1);
+        assert!(tabs(&h).is_empty());
     }
 
     #[test]

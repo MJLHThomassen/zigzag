@@ -2,7 +2,7 @@
 
 ## 0.1.27 — Unreleased
 
-- Pause over a needle point or pick it to see its stitch number on the canvas.
+- Pause over a needle point to see its stitch number on the canvas.
   The **Stitch** panel shows its position in the object. In **Edit Stitches**,
   the **Issues** panel highlights short groups of problem stitches by number.
 - Rename a group in Layers by double-clicking its name, pressing F2
