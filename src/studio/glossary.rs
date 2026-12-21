@@ -357,7 +357,7 @@ pub fn tool(t: Tool) -> ToolEntry {
             None,
             "Fade a fill to bare fabric, or blend it through several threads.",
             &[
-                "Click a fill to give it a gradient. It starts as the fill's own thread, fading to nothing.",
+                "Choose the tool with a fill selected, or click a fill with it, to give it a gradient. It starts as the fill's own thread, fading to nothing.",
                 "Drag across the fill to aim it: the colors go the way you drag. The stitches run across that, so their direction turns with it.",
                 "Its colors are along a line. Click the line to add one, drag one to move it, or drag it off the line (or press {Delete}) to remove it.",
                 "Double-click a color to choose its thread. None makes it bare fabric.",

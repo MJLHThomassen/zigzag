@@ -696,6 +696,24 @@ impl Studio {
         select(ctx, self.stops_id(i), selected);
     }
 
+    /// The Gradient tool's button. The fills selected have a gradient at
+    /// once, each from its own thread to bare fabric, as a click on one with
+    /// the tool gives it. (Those with one keep it. With anything else among
+    /// them, or a locked one, it's only the tool that's chosen.)
+    pub(crate) fn choose_gradient_tool(&mut self, ctx: &egui::Context) {
+        self.set_tool(Tool::Gradient);
+        let sel = self.subjects();
+        let free = |i: usize| {
+            let p = &self.ed.doc.shapes[i].params;
+            !p.hidden() && !p.locked()
+        };
+        if self.take_gradients(&sel) && sel.iter().all(|&i| free(i)) {
+            for i in sel {
+                self.give_gradient(ctx, i);
+            }
+        }
+    }
+
     /// The Gradient tool on the canvas, clear of the line: click a fill to
     /// select it and give it a gradient, or drag across it to aim one.
     pub(crate) fn gradient_tool(
@@ -1206,6 +1224,55 @@ mod tests {
         h.key_press(egui::Key::Escape);
         h.run_steps(4);
         assert_eq!(h.state().ws.tool, Tool::Select);
+    }
+
+    /// With fills selected, the tool's button is enough: each fades from
+    /// its own thread to bare fabric, in one undo step. One that has a
+    /// gradient keeps it, and what can't have one is left as it is.
+    #[test]
+    fn choosing_the_gradient_tool_gives_the_selected_fills_one() {
+        let mut h = with(TWO);
+        let choose = |h: &mut Harness<'_, Studio>, sel: &[usize]| {
+            h.state_mut().set_tool(Tool::Select);
+            h.state_mut().set_selection(sel);
+            h.run_steps(6);
+            h.get_by_label("Gradient").click();
+            h.run_steps(20);
+            assert_eq!((h.state().ws.tool, h.state().subjects()), (Tool::Gradient, sel.to_vec()));
+        };
+        let fade = [(None, 0.0, 100.0), (None, 100.0, 0.0)];
+        let undo = h.state().ed.undo.len();
+        choose(&mut h, &[0]);
+        assert_eq!((get(&h, 0), get(&h, 1)), (fade.to_vec(), vec![]));
+        assert_eq!(h.state().ed.undo.len(), undo + 1);
+        // Its line's there to work, the bare end selected as a click has it.
+        let ctx = h.ctx.clone();
+        let (_, g, _) = h.state().canvas_gradient(&ctx).expect("its line");
+        assert!(g.bare());
+        // Both: the one that has its own keeps it.
+        let mine = vec![(None, 0.0, 100.0), (Some([237, 23, 31]), 100.0, 100.0)];
+        h.state_mut().ed.doc.shapes[0].params.stops =
+            Some(mine.iter().map(|&(color, at, opacity)| FadeStop { color, at, opacity }).collect());
+        let doc = h.state().ed.doc.clone();
+        h.state_mut().ed.stable = doc;
+        choose(&mut h, &[0, 1]);
+        assert_eq!((get(&h, 0), get(&h, 1)), (mine.clone(), fade.to_vec()));
+        // Undone, it's solid again.
+        h.state_mut().run_action(crate::commands::Action::Undo);
+        h.run_steps(6);
+        assert_eq!((get(&h, 0), get(&h, 1)), (mine, vec![]));
+        // Not a locked one, nor with a satin among them, nor with nothing
+        // selected.
+        h.state_mut().ed.doc.shapes[1].params.lock = Some(true);
+        choose(&mut h, &[1]);
+        assert!(get(&h, 1).is_empty());
+        h.state_mut().ed.doc.shapes[1].params.lock = None;
+        h.state_mut().ed.doc.shapes[0].params.stops = None;
+        h.state_mut().ed.doc.shapes[0].params.kind = Some(Kind::Satin);
+        for sel in [&[0, 1][..], &[]] {
+            choose(&mut h, sel);
+            assert!(get(&h, 0).is_empty() && get(&h, 1).is_empty(), "{sel:?}");
+        }
     }
 
     /// Two fills in blue, the first blending to yellow by way of red.

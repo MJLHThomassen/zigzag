@@ -3,10 +3,11 @@
 ## 0.1.27 — Unreleased
 
 - Fills can have a gradient: to bare fabric, through several colors, or
-  both at once. With the new **Gradient** tool, click a fill to add one,
-  or drag across it to aim it. Click its line to add a color, drag a color
-  to change where it falls, or drag it off the line to remove it. Drag an
-  end of the line to turn it; the stitch direction turns with it.
+  both at once. Select a fill and choose the new **Gradient** tool, or
+  click a fill with it: its color fades to bare fabric. Drag across the
+  fill to aim it. Click its line to add a color, drag a color to change
+  where it falls, or drag it off the line to remove it. Drag an end of the
+  line to turn it; the stitch direction turns with it.
 - The same colors are in the thread picker, on its **Gradient** tab. Pick
   a thread there for the selected color, or **None** for bare fabric. The
   threads take turns row by row, so a gradient of solid colors keeps its

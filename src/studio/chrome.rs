@@ -467,7 +467,7 @@ impl Studio {
                 if t == Tool::Angle {
                     let on = self.ws.tool == Tool::Gradient;
                     if icon_button(ui, Icon::Gradient, trc("tool", "Gradient"), on, 30.0).clicked() {
-                        self.set_tool(Tool::Gradient);
+                        self.choose_gradient_tool(ui.ctx());
                     }
                 }
             }
