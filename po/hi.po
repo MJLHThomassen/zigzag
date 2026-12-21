@@ -12783,8 +12783,8 @@ msgid "That code isn't the one on the stick. Check it and try again."
 msgstr "यह कोड स्टिक पर दिख रहे कोड से मेल नहीं खाता। इसे जाँचकर फिर कोशिश करें।"
 
 #: src/studio/wlan/connect/direct.rs
-msgid "The stick isn't showing a code. Hold its button for two seconds and try again."
-msgstr "स्टिक पर कोई कोड नहीं दिख रहा है। इसका बटन दो सेकंड तक दबाए रखें और फिर कोशिश करें।"
+msgid "The stick isn't showing a code. With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and try again."
+msgstr "स्टिक पर कोई कोड नहीं दिख रहा है। स्क्रीन अपनी ओर और USB प्लग नीचे की ओर रखकर, बाईं ओर वाला BOOT बटन दो सेकंड तक दबाए रखें और फिर कोशिश करें।"
 
 #: src/studio/wlan/connect/direct.rs
 msgid "Too many tries. Wait a minute, then try the code the stick shows now."
@@ -13015,12 +13015,12 @@ msgid "Use the code shown on your stick under “Add to ZigZag”."
 msgstr "स्टिक पर “Add to ZigZag” के नीचे दिख रहा कोड डालें।"
 
 #: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows."
-msgstr "स्टिक का बटन दो सेकंड तक दबाए रखें और उस पर दिख रहे आठ अंक दर्ज करें।"
+msgid "With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows."
+msgstr "स्क्रीन अपनी ओर और USB प्लग नीचे की ओर रखकर, बाईं ओर वाला BOOT बटन दो सेकंड तक दबाए रखें और छोड़ दें। फिर स्टिक पर दिख रहे आठ अंक दर्ज करें।"
 
 #: src/studio/wlan/connect/setup.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows. It's added to your account too, to send from anywhere."
-msgstr "स्टिक का बटन दो सेकंड तक दबाए रखें और उस पर दिख रहे आठ अंक दर्ज करें। यह आपके खाते में भी जुड़ जाती है, ताकि आप कहीं से भी भेज सकें।"
+msgid "With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows. It's added to your account too, to send from anywhere."
+msgstr "स्क्रीन अपनी ओर और USB प्लग नीचे की ओर रखकर, बाईं ओर वाला BOOT बटन दो सेकंड तक दबाए रखें और छोड़ दें। फिर स्टिक पर दिख रहे आठ अंक दर्ज करें। यह आपके खाते में भी जुड़ जाती है, ताकि आप कहीं से भी भेज सकें।"
 
 #: src/studio/wlan/connect/setup.rs
 msgid "Pair device"

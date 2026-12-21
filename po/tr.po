@@ -12783,8 +12783,8 @@ msgid "That code isn't the one on the stick. Check it and try again."
 msgstr "Bu kod USB bellekteki kod değil. Kontrol edip tekrar deneyin."
 
 #: src/studio/wlan/connect/direct.rs
-msgid "The stick isn't showing a code. Hold its button for two seconds and try again."
-msgstr "USB bellek bir kod göstermiyor. Düğmesini iki saniye basılı tutup tekrar deneyin."
+msgid "The stick isn't showing a code. With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and try again."
+msgstr "USB bellek bir kod göstermiyor. Ekran size, USB fişi aşağıya bakarken soldaki BOOT düğmesini iki saniye basılı tutup tekrar deneyin."
 
 #: src/studio/wlan/connect/direct.rs
 msgid "Too many tries. Wait a minute, then try the code the stick shows now."
@@ -13015,12 +13015,12 @@ msgid "Use the code shown on your stick under “Add to ZigZag”."
 msgstr "Bellekte “Add to ZigZag” altında gösterilen kodu kullanın."
 
 #: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows."
-msgstr "USB belleğin düğmesini iki saniye basılı tutun ve gösterdiği sekiz rakamı girin."
+msgid "With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows."
+msgstr "Ekran size, USB fişi aşağıya bakarken soldaki BOOT düğmesini iki saniye basılı tutup bırakın. Ardından USB belleğin gösterdiği sekiz rakamı girin."
 
 #: src/studio/wlan/connect/setup.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows. It's added to your account too, to send from anywhere."
-msgstr "USB belleğin düğmesini iki saniye basılı tutun ve gösterdiği sekiz rakamı girin. Her yerden gönderebilmeniz için hesabınıza da eklenir."
+msgid "With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows. It's added to your account too, to send from anywhere."
+msgstr "Ekran size, USB fişi aşağıya bakarken soldaki BOOT düğmesini iki saniye basılı tutup bırakın. Ardından USB belleğin gösterdiği sekiz rakamı girin. Her yerden gönderebilmeniz için hesabınıza da eklenir."
 
 #: src/studio/wlan/connect/setup.rs
 msgid "Pair device"

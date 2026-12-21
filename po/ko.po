@@ -12645,8 +12645,8 @@ msgid "That code isn't the one on the stick. Check it and try again."
 msgstr "이 코드는 USB 메모리에 표시된 코드와 다릅니다. 확인한 후 다시 시도하세요."
 
 #: src/studio/wlan/connect/direct.rs
-msgid "The stick isn't showing a code. Hold its button for two seconds and try again."
-msgstr "USB 메모리에 코드가 표시되지 않습니다. 버튼을 2초간 누른 후 다시 시도하세요."
+msgid "The stick isn't showing a code. With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and try again."
+msgstr "USB 메모리에 코드가 표시되지 않습니다. 화면이 자신을 향하고 USB 플러그가 아래를 향하게 한 다음, 왼쪽의 BOOT 버튼을 2초간 누른 후 다시 시도하세요."
 
 #: src/studio/wlan/connect/direct.rs
 msgid "Too many tries. Wait a minute, then try the code the stick shows now."
@@ -12877,12 +12877,12 @@ msgid "Use the code shown on your stick under “Add to ZigZag”."
 msgstr "USB 메모리의 “Add to ZigZag” 아래에 표시된 코드를 사용하세요."
 
 #: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows."
-msgstr "USB 메모리의 버튼을 2초간 누른 후 표시되는 여덟 자리 숫자를 입력하세요."
+msgid "With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows."
+msgstr "화면이 자신을 향하고 USB 플러그가 아래를 향하게 한 다음, 왼쪽의 BOOT 버튼을 2초간 눌렀다가 놓으세요. 그런 다음 USB 메모리에 표시되는 여덟 자리 숫자를 입력하세요."
 
 #: src/studio/wlan/connect/setup.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows. It's added to your account too, to send from anywhere."
-msgstr "USB 메모리의 버튼을 2초간 누른 후 표시되는 여덟 자리 숫자를 입력하세요. 계정에도 추가되어 어디서나 보낼 수 있습니다."
+msgid "With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows. It's added to your account too, to send from anywhere."
+msgstr "화면이 자신을 향하고 USB 플러그가 아래를 향하게 한 다음, 왼쪽의 BOOT 버튼을 2초간 눌렀다가 놓으세요. 그런 다음 USB 메모리에 표시되는 여덟 자리 숫자를 입력하세요. 계정에도 추가되어 어디서나 보낼 수 있습니다."
 
 #: src/studio/wlan/connect/setup.rs
 msgid "Pair device"

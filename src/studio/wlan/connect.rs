@@ -552,7 +552,7 @@ fn settings_title(ui: &mut egui::Ui) {
 fn pair_form(ui: &mut egui::Ui, input: &mut String, busy: bool) -> Option<String> {
     ui.strong(tr("Pair a stick"));
     ui.label(if DIRECT {
-        tr("Hold the stick's button for two seconds and enter the eight digits it shows.")
+        tr("With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows.")
     } else {
         tr("Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”.")
     });

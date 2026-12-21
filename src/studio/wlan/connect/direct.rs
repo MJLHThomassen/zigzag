@@ -399,7 +399,7 @@ pub(super) fn any() -> bool {
 fn said(e: Refused) -> String {
     match e.code.as_str() {
         "bad_code" => tr("That code isn't the one on the stick. Check it and try again.").into(),
-        "pairing_closed" => tr("The stick isn't showing a code. Hold its button for two seconds and try again.").into(),
+        "pairing_closed" => tr("The stick isn't showing a code. With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and try again.").into(),
         "locked" | "rate_limited" => tr("Too many tries. Wait a minute, then try the code the stick shows now.").into(),
         "unreachable" => unreachable(),
         _ => e.to_string(),

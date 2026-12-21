@@ -12645,8 +12645,8 @@ msgid "That code isn't the one on the stick. Check it and try again."
 msgstr "Mã đó không phải mã trên USB. Hãy kiểm tra rồi thử lại."
 
 #: src/studio/wlan/connect/direct.rs
-msgid "The stick isn't showing a code. Hold its button for two seconds and try again."
-msgstr "USB không hiển thị mã. Hãy giữ nút trên USB trong hai giây rồi thử lại."
+msgid "The stick isn't showing a code. With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and try again."
+msgstr "USB không hiển thị mã. Để màn hình hướng về phía bạn và đầu cắm USB hướng xuống, giữ nút BOOT ở bên trái trong hai giây rồi thử lại."
 
 #: src/studio/wlan/connect/direct.rs
 msgid "Too many tries. Wait a minute, then try the code the stick shows now."
@@ -12877,12 +12877,12 @@ msgid "Use the code shown on your stick under “Add to ZigZag”."
 msgstr "Dùng mã trên USB bên dưới “Add to ZigZag”."
 
 #: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows."
-msgstr "Giữ nút trên USB trong hai giây rồi nhập tám chữ số mà USB hiển thị."
+msgid "With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows."
+msgstr "Để màn hình hướng về phía bạn và đầu cắm USB hướng xuống, giữ nút BOOT ở bên trái trong hai giây rồi thả ra. Sau đó nhập tám chữ số mà USB hiển thị."
 
 #: src/studio/wlan/connect/setup.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows. It's added to your account too, to send from anywhere."
-msgstr "Giữ nút trên USB trong hai giây rồi nhập tám chữ số mà USB hiển thị. USB cũng được thêm vào tài khoản của bạn để gửi từ bất cứ đâu."
+msgid "With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows. It's added to your account too, to send from anywhere."
+msgstr "Để màn hình hướng về phía bạn và đầu cắm USB hướng xuống, giữ nút BOOT ở bên trái trong hai giây rồi thả ra. Sau đó nhập tám chữ số mà USB hiển thị. USB cũng được thêm vào tài khoản của bạn để gửi từ bất cứ đâu."
 
 #: src/studio/wlan/connect/setup.rs
 msgid "Pair device"

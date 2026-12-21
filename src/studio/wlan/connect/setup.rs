@@ -413,9 +413,9 @@ impl Studio {
                 ui.label(if !DIRECT {
                     tr("Use the code shown on your stick under “Add to ZigZag”.")
                 } else if guest {
-                    tr("Hold the stick's button for two seconds and enter the eight digits it shows.")
+                    tr("With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows.")
                 } else {
-                    tr("Hold the stick's button for two seconds and enter the eight digits it shows. It's added to your account too, to send from anywhere.")
+                    tr("With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows. It's added to your account too, to send from anywhere.")
                 });
                 // (Room around the code: it's what the page is for.)
                 ui.add_space(6.);

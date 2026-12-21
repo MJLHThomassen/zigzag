@@ -12921,8 +12921,8 @@ msgid "That code isn't the one on the stick. Check it and try again."
 msgstr "To nie jest kod z pamięci USB. Sprawdź go i spróbuj ponownie."
 
 #: src/studio/wlan/connect/direct.rs
-msgid "The stick isn't showing a code. Hold its button for two seconds and try again."
-msgstr "Pamięć USB nie pokazuje kodu. Przytrzymaj jej przycisk przez dwie sekundy i spróbuj ponownie."
+msgid "The stick isn't showing a code. With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and try again."
+msgstr "Pamięć USB nie pokazuje kodu. Trzymając ją ekranem do siebie i wtyczką w dół, przytrzymaj BOOT, przycisk po lewej, przez dwie sekundy i spróbuj ponownie."
 
 #: src/studio/wlan/connect/direct.rs
 msgid "Too many tries. Wait a minute, then try the code the stick shows now."
@@ -13153,12 +13153,12 @@ msgid "Use the code shown on your stick under “Add to ZigZag”."
 msgstr "Użyj kodu z ekranu pamięci USB pod napisem „Add to ZigZag”."
 
 #: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows."
-msgstr "Przytrzymaj przycisk pamięci USB przez dwie sekundy i wpisz osiem cyfr, które pokaże."
+msgid "With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows."
+msgstr "Trzymając pamięć USB ekranem do siebie i wtyczką w dół, przytrzymaj BOOT, przycisk po lewej, przez dwie sekundy i puść go. Następnie wpisz osiem cyfr, które pokaże."
 
 #: src/studio/wlan/connect/setup.rs
-msgid "Hold the stick's button for two seconds and enter the eight digits it shows. It's added to your account too, to send from anywhere."
-msgstr "Przytrzymaj przycisk pamięci USB przez dwie sekundy i wpisz osiem cyfr, które pokaże. Zostanie też dodana do konta, aby wysyłać z dowolnego miejsca."
+msgid "With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows. It's added to your account too, to send from anywhere."
+msgstr "Trzymając pamięć USB ekranem do siebie i wtyczką w dół, przytrzymaj BOOT, przycisk po lewej, przez dwie sekundy i puść go. Następnie wpisz osiem cyfr, które pokaże. Zostanie też dodana do konta, aby wysyłać z dowolnego miejsca."
 
 #: src/studio/wlan/connect/setup.rs
 msgid "Pair device"
