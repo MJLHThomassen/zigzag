@@ -6983,6 +6983,14 @@ msgid "Smaller gaps make the underlay denser without changing the top stitches"
 msgstr "Un écart plus petit densifie la sous-couche sans modifier les points de dessus"
 
 #: src/studio/dock.rs
+msgid "Stitch length of the underlay passes"
+msgstr "Longueur de point des passages de la sous-couche"
+
+#: src/studio/dock.rs
+msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
+msgstr "Angle des rangs de la sous-couche par rapport au remplissage supérieur ; 90° le croise perpendiculairement"
+
+#: src/studio/dock.rs
 msgid "Coverage"
 msgstr "Couverture"
 

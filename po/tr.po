@@ -6983,6 +6983,14 @@ msgid "Smaller gaps make the underlay denser without changing the top stitches"
 msgstr "Daha dar aralıklar üst dikişleri değiştirmeden altlığı sıklaştırır"
 
 #: src/studio/dock.rs
+msgid "Stitch length of the underlay passes"
+msgstr "Altlık geçişlerinin dikiş uzunluğu"
+
+#: src/studio/dock.rs
+msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
+msgstr "Üst dolguya göre altlık sıralarının açısı; 90° dik olarak geçer"
+
+#: src/studio/dock.rs
 msgid "Coverage"
 msgstr "Kaplama"
 

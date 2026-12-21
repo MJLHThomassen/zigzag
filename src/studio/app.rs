@@ -4069,6 +4069,8 @@ pub(crate) enum Setting {
     Underlay,
     UnderlayInset,
     UnderlaySpacing,
+    UnderlayLen,
+    UnderlayAngle,
     Border,
     Overlap,
     Corners,
@@ -4088,7 +4090,7 @@ pub(crate) enum Setting {
 }
 
 impl Setting {
-    pub(crate) const ALL: [Setting; 47] = [
+    pub(crate) const ALL: [Setting; 49] = [
         Setting::Angle,
         Setting::Spacing,
         Setting::Len,
@@ -4120,6 +4122,8 @@ impl Setting {
         Setting::Underlay,
         Setting::UnderlayInset,
         Setting::UnderlaySpacing,
+        Setting::UnderlayLen,
+        Setting::UnderlayAngle,
         Setting::Border,
         Setting::Overlap,
         Setting::Corners,
@@ -4238,6 +4242,23 @@ impl Setting {
                 p.underlay_spacing_mm(default) != q.underlay_spacing_mm(default)
             }
             Setting::UnderlayInset => p.underlay_inset_mm() != q.underlay_inset_mm(),
+            Setting::UnderlayLen => {
+                if p.underlay_len.is_none() && q.underlay_len.is_none() {
+                    false
+                } else {
+                    let default_for = |pr: &Params| match kind {
+                        Kind::Satin => defaults::SATIN_UNDERLAY_LEN_MM,
+                        Kind::Fill
+                            if pr.fill_underlay_for(f) == zigzag::params::fill_underlay::WALK =>
+                        {
+                            defaults::FILL_WALK_LEN_MM
+                        }
+                        _ => defaults::FILL_UNDERLAY_LEN_MM,
+                    };
+                    p.underlay_len_mm(default_for(p)) != q.underlay_len_mm(default_for(q))
+                }
+            }
+            Setting::UnderlayAngle => p.underlay_angle_deg() != q.underlay_angle_deg(),
             Setting::Border => both(&filled) && p.is_border() != q.is_border(),
             Setting::Overlap => both(&filled) && p.satin_overlap() != q.satin_overlap(),
             Setting::Corners => {
@@ -4418,7 +4439,8 @@ pub(crate) fn share_changes_with(
     }
     share!(
         angle: Angle, spacing: Spacing, len: Len, pull: Pull, underlay_inset: UnderlayInset,
-        underlay_spacing: UnderlaySpacing, repeats: Repeats,
+        underlay_spacing: UnderlaySpacing, underlay_len: UnderlayLen, underlay_angle: UnderlayAngle,
+        repeats: Repeats,
         short_stitches: ShortStitches, split: Split, split_random: SplitRandom, lean: Lean, even: Even, spiral: Spiral,
         edge_a: EdgeA, edge_b: EdgeB, ripple_lines: RippleRows, ripple_reverse: RippleReverse,
         sequence: Sequence, from: From, back: Back,
@@ -6944,6 +6966,8 @@ pub(crate) mod tests {
                 feather_position: Some(zigzag::stitch::fill::FeatherPosition::Outside), ..fill.clone()
             }),
             (S::UnderlaySpacing, &fill, Params { underlay_spacing: Some(3.5), ..fill.clone() }),
+            (S::UnderlayLen, &fill, Params { underlay_len: Some(4.5), ..fill.clone() }),
+            (S::UnderlayAngle, &fill, Params { underlay_angle: Some(45.0), ..fill.clone() }),
             (S::Underlay, &fill, Params { underlay: Some(false), ..fill.clone() }),
             (S::Underlay, &fill, Params { fill_underlay: Some(1), ..fill.clone() }),
             (S::Underlay, &fill, Params { fill_underlay: Some(0), ..fill.clone() }),
@@ -7018,6 +7042,30 @@ pub(crate) mod tests {
         ] {
             assert!(Mixed::of(&shape(p), &[&shape(&q)], &f).settings.is_empty(), "{q:?}");
         }
+        let walk = Params {
+            fill_underlay: Some(zigzag::params::fill_underlay::WALK),
+            ..fill.clone()
+        };
+        assert!(
+            Mixed::of(
+                &shape(&walk),
+                &[&shape(&Params { underlay_len: Some(2.0), ..walk.clone() })],
+                &f,
+            )
+            .settings
+            .is_empty(),
+            "automatic Edge walk matches explicit 2 mm length"
+        );
+        assert_eq!(
+            Mixed::of(
+                &shape(&walk),
+                &[&shape(&Params { underlay_len: Some(3.0), ..walk.clone() })],
+                &f,
+            )
+            .settings,
+            [S::UnderlayLen],
+            "automatic Edge walk differs from explicit 3 mm length"
+        );
     }
 
     #[test]

@@ -6983,6 +6983,14 @@ msgid "Smaller gaps make the underlay denser without changing the top stitches"
 msgstr "ফাঁক কমালে উপরের সেলাই না বদলেই নিচের সেলাই ঘন হয়"
 
 #: src/studio/dock.rs
+msgid "Stitch length of the underlay passes"
+msgstr "নিচের সেলাইয়ের পাসগুলোর সেলাইয়ের দৈর্ঘ্য"
+
+#: src/studio/dock.rs
+msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
+msgstr "উপরের পূরণের সাপেক্ষে নিচের সেলাইয়ের সারির কোণ; 90° এর আড়াআড়ি চলে"
+
+#: src/studio/dock.rs
 msgid "Coverage"
 msgstr "কভারেজ"
 

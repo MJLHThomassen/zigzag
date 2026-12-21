@@ -4399,6 +4399,16 @@ mod tests {
             assert_eq!(s.object_json(0)["settings"]["underlay_spacing_mm"], json!(expected));
         }
         assert_eq!(s.ed.doc.shapes[0].params.underlay_spacing, None);
+        for (value, expected) in [(json!(4.5), 4.5), (json!(0), 1.0), (json!(20), 7.0), (json!(null), 3.0)] {
+            ok(s.run_tool("set_object", &json!({ "object": 0, "underlay_length_mm": value })));
+            assert_eq!(s.object_json(0)["settings"]["underlay_length_mm"], json!(expected));
+        }
+        assert_eq!(s.ed.doc.shapes[0].params.underlay_len, None);
+        for (value, expected) in [(json!(45), 45.0), (json!(-180), -90.0), (json!(180), 90.0), (json!(null), 90.0)] {
+            ok(s.run_tool("set_object", &json!({ "object": 0, "underlay_angle_deg": value })));
+            assert_eq!(s.object_json(0)["settings"]["underlay_angle_deg"], json!(expected));
+        }
+        assert_eq!(s.ed.doc.shapes[0].params.underlay_angle, None);
     }
 
     #[test]

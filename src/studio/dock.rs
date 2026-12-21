@@ -10170,8 +10170,8 @@ mod tests {
             assert!(has_slider(&h, "Zigzag gap"));
             h.state_mut().ed.doc.shapes[0].params.satin_underlay = Some(underlay::CENTER);
             h.run_steps(6);
+            assert!(has_slider(&h, "Length"));
             assert!(!has_slider(&h, "Inset") && !has_slider(&h, "Zigzag gap"));
-            assert!(h.query_by_role_and_label(Role::Button, "Underlay").is_none());
         }
     }
 
@@ -17379,33 +17379,48 @@ fn underlay_rows(
     details_id: egui::Id,
     satin_width: Option<f64>,
 ) {
-    use zigzag::params::{MAX_UNDERLAY_INSET_MM, MAX_UNDERLAY_SPACING_MM, MIN_UNDERLAY_SPACING_MM};
+    use zigzag::params::{
+        MAX_UNDERLAY_ANGLE_DEG, MAX_UNDERLAY_INSET_MM, MAX_UNDERLAY_LEN_MM,
+        MAX_UNDERLAY_SPACING_MM, MIN_UNDERLAY_ANGLE_DEG, MIN_UNDERLAY_LEN_MM,
+        MIN_UNDERLAY_SPACING_MM,
+    };
     let many = mixed.has(Setting::Underlay);
-    let (now, auto, inset, gap) = if let Some(width) = satin_width {
+    let (now, auto, inset, gap, len, angle, len_default) = if let Some(width) = satin_width {
         let now = pr.satin_underlay_for(f, width);
         (
             now,
             pr.satin_underlay.is_none() && pr.underlay_on(),
             now & (underlay::CONTOUR | underlay::ZIGZAG) != 0,
             now & underlay::ZIGZAG != 0,
+            now & (underlay::CENTER | underlay::CONTOUR) != 0,
+            false,
+            defaults::SATIN_UNDERLAY_LEN_MM,
         )
     } else {
         let now = pr.fill_underlay_asked(f);
         let sewn = pr.fill_underlay_for(f);
+        let has_rows = sewn & fill_underlay::ROWS != 0;
         (
             now,
             pr.fill_underlay.is_none() && pr.underlay_on(),
             sewn != 0,
-            sewn & fill_underlay::ROWS != 0,
+            has_rows,
+            sewn != 0,
+            has_rows,
+            if has_rows { defaults::FILL_UNDERLAY_LEN_MM } else { defaults::FILL_WALK_LEN_MM },
         )
     };
     let inset = inset || mixed.has(Setting::UnderlayInset);
+    let len = len || mixed.has(Setting::UnderlayLen);
+    let angle = angle || (satin_width.is_none() && mixed.has(Setting::UnderlayAngle));
     let changed = (inset && (pr.underlay_inset.is_some() || mixed.has(Setting::UnderlayInset)))
-        || (gap && (pr.underlay_spacing.is_some() || mixed.has(Setting::UnderlaySpacing)));
+        || (gap && (pr.underlay_spacing.is_some() || mixed.has(Setting::UnderlaySpacing)))
+        || (len && (pr.underlay_len.is_some() || mixed.has(Setting::UnderlayLen)))
+        || (angle && (pr.underlay_angle.is_some() || mixed.has(Setting::UnderlayAngle)));
     if !fm.advanced(!auto || many || changed) {
         return;
     }
-    let details = (inset || gap).then_some(changed);
+    let details = (inset || gap || len || angle).then_some(changed);
     let (picked, open) = fm.disclosure_row(tr("Underlay"), details_id, details, None, |ui, lid| {
         if satin_width.is_some() {
             let parts = &[
@@ -17480,6 +17495,21 @@ fn underlay_rows(
                     fm, mixed, Setting::UnderlaySpacing, label, &mut pr.underlay_spacing, default,
                     MIN_UNDERLAY_SPACING_MM..=MAX_UNDERLAY_SPACING_MM, " mm", 0.1,
                     tr("Smaller gaps make the underlay denser without changing the top stitches"),
+                );
+            }
+            if len {
+                set_row(
+                    fm, mixed, Setting::UnderlayLen, tr("Length"), &mut pr.underlay_len, len_default,
+                    MIN_UNDERLAY_LEN_MM..=MAX_UNDERLAY_LEN_MM, " mm", 0.1,
+                    tr("Stitch length of the underlay passes"),
+                );
+            }
+            if angle {
+                set_row(
+                    fm, mixed, Setting::UnderlayAngle, tr("Angle"), &mut pr.underlay_angle,
+                    defaults::UNDERLAY_ANGLE_DEG,
+                    MIN_UNDERLAY_ANGLE_DEG..=MAX_UNDERLAY_ANGLE_DEG, "°", 1.0,
+                    tr("Angle of the underlay rows relative to the top fill; 90° runs across it"),
                 );
             }
         });

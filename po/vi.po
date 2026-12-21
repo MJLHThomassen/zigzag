@@ -6899,6 +6899,14 @@ msgid "Smaller gaps make the underlay denser without changing the top stitches"
 msgstr "Giảm khoảng cách để lớp lót dày hơn mà không đổi mũi thêu trên cùng"
 
 #: src/studio/dock.rs
+msgid "Stitch length of the underlay passes"
+msgstr "Độ dài mũi thêu của các lượt lớp lót"
+
+#: src/studio/dock.rs
+msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
+msgstr "Góc của các hàng lớp lót so với phần tô trên cùng; 90° chạy vuông góc"
+
+#: src/studio/dock.rs
 msgid "Coverage"
 msgstr "Độ phủ"
 

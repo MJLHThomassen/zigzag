@@ -2639,21 +2639,22 @@ fn fill_runs(
     let (base, base_rule) = texture.core(rings, rule, angle, line.is_some());
     if passes & fill_underlay::WALK != 0 {
         let inset = boolean::offset(&base, base_rule, -p.underlay_inset.map_or(5.0, mm));
+        let walk_len = mm(p.underlay_len_mm(defaults::FILL_WALK_LEN_MM));
         let walk: Vec<Piece> = inset
             .iter()
             .filter(|r| r.len() >= 3 && boolean::ring_area(r) > 100.0)
-            .map(|r| Piece::reversible(running(r, true, mm(2.0), 1)))
+            .map(|r| Piece::reversible(running(r, true, walk_len, 1)))
             .collect();
         if !walk.is_empty() {
             groups.push(walk);
         }
     }
     if passes & fill_underlay::ROWS != 0 {
-        let across = std::f64::consts::FRAC_PI_2;
+        let across = p.underlay_angle_deg().to_radians();
         let under = FillParams {
             angle: angle + across,
             spacing: mm(p.underlay_spacing_mm(f.fill_underlay_spacing)),
-            len: mm(3.0),
+            len: mm(p.underlay_len_mm(defaults::FILL_UNDERLAY_LEN_MM)),
             inset: mm(p.underlay_inset_mm()),
             pull: 0.0,
             texture: Texture { stagger: 1, ..Default::default() },
@@ -2868,7 +2869,7 @@ fn satin_pieces_strip(
                     underlay: p.satin_underlay_for(f, w / 10.0),
                     underlay_inset: mm(p.underlay_inset_mm()),
                     underlay_spacing: mm(p.underlay_spacing_mm(crate::params::defaults::ZIGZAG_SPACING_MM)),
-                    run_len: mm(2.5),
+                    run_len: mm(p.underlay_len_mm(defaults::SATIN_UNDERLAY_LEN_MM)),
                     short_stitches: p.short_stitches_on(),
                     split: p.satin_split().map(mm),
                     split_random: p.satin_split_random(),
@@ -10400,6 +10401,52 @@ mod tests {
         assert!(dense.len() >= 2 && dense[0] > open[0]);
         assert_eq!(dense[1..], open[1..]);
         assert_eq!(counts(None), counts(Some(opt.fabric.fill_underlay_spacing)));
+    }
+
+    #[test]
+    fn underlay_len_changes_fill_walk_and_rows_without_changing_top_rows() {
+        use crate::params::fill_underlay;
+        let rings = vec![rect(0., 0., 400., 400.)];
+        let opt = PlanOptions::default();
+        let counts = |passes: u8, len: Option<f64>| {
+            let mut sh = shape(fill(rings[0].clone()), Kind::Fill, [0; 3]);
+            sh.params.underlay = Some(true);
+            sh.params.fill_underlay = Some(passes);
+            sh.params.underlay_len = len;
+            let groups = fill_runs(&rings, FillRule::NonZero, &sh, &opt, None).groups;
+            groups.iter().map(|g| g.iter().map(|pc| pc.pts.len()).sum::<usize>()).collect::<Vec<_>>()
+        };
+        let short_rows = counts(fill_underlay::ROWS, Some(1.5));
+        let long_rows = counts(fill_underlay::ROWS, Some(6.0));
+        assert!(short_rows.len() >= 2 && short_rows[0] > long_rows[0]);
+        assert_eq!(short_rows[1..], long_rows[1..]);
+        assert_eq!(counts(fill_underlay::ROWS, None), counts(fill_underlay::ROWS, Some(3.0)));
+
+        let short_walk = counts(fill_underlay::WALK, Some(1.5));
+        let long_walk = counts(fill_underlay::WALK, Some(6.0));
+        assert!(short_walk.len() >= 2 && short_walk[0] > long_walk[0]);
+        assert_eq!(short_walk[1..], long_walk[1..]);
+        assert_eq!(counts(fill_underlay::WALK, None), counts(fill_underlay::WALK, Some(2.0)));
+    }
+
+    #[test]
+    fn underlay_angle_rotates_fill_rows_without_changing_top_rows() {
+        let rings = vec![rect(0., 0., 400., 400.)];
+        let opt = PlanOptions::default();
+        let groups_for = |ua: Option<f64>| {
+            let mut sh = shape(fill(rings[0].clone()), Kind::Fill, [0; 3]);
+            sh.params.underlay = Some(true);
+            sh.params.fill_underlay = Some(crate::params::fill_underlay::ROWS);
+            sh.params.underlay_angle = ua;
+            fill_runs(&rings, FillRule::NonZero, &sh, &opt, None).groups
+        };
+        let default_g = groups_for(None);
+        let perp_g = groups_for(Some(90.0));
+        let diag_g = groups_for(Some(45.0));
+        assert_eq!(default_g[0][0].pts, perp_g[0][0].pts);
+        assert_ne!(default_g[0][0].pts, diag_g[0][0].pts);
+        // Top fill rows remain unchanged.
+        assert_eq!(default_g[1][0].pts, diag_g[1][0].pts);
     }
 
     #[test]

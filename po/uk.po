@@ -7315,6 +7315,14 @@ msgid "Smaller gaps make the underlay denser without changing the top stitches"
 msgstr "Менший крок робить настил щільнішим, не змінюючи верхніх стібків"
 
 #: src/studio/dock.rs
+msgid "Stitch length of the underlay passes"
+msgstr "Довжина стібка проходів настилу"
+
+#: src/studio/dock.rs
+msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
+msgstr "Кут рядів настилу відносно верхньої заливки; 90° проходить упоперек"
+
+#: src/studio/dock.rs
 msgid "Coverage"
 msgstr "Покриття"
 

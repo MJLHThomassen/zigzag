@@ -6983,6 +6983,14 @@ msgid "Smaller gaps make the underlay denser without changing the top stitches"
 msgstr "Riduci il passo per infittire la base senza cambiare i punti superiori"
 
 #: src/studio/dock.rs
+msgid "Stitch length of the underlay passes"
+msgstr "Lunghezza punto dei passaggi della base"
+
+#: src/studio/dock.rs
+msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
+msgstr "Angolo delle righe della base rispetto al riempimento superiore; 90° lo attraversa perpendicolarmente"
+
+#: src/studio/dock.rs
 msgid "Coverage"
 msgstr "Copertura"
 

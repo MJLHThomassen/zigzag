@@ -6899,6 +6899,14 @@ msgid "Smaller gaps make the underlay denser without changing the top stitches"
 msgstr "减小间距可增加底针密度，不会改变表层针迹"
 
 #: src/studio/dock.rs
+msgid "Stitch length of the underlay passes"
+msgstr "底针走线的针步长度"
+
+#: src/studio/dock.rs
+msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
+msgstr "底针行相对于表层填充的角度；90° 为垂直交叉"
+
+#: src/studio/dock.rs
 msgid "Coverage"
 msgstr "覆盖"
 

@@ -6899,6 +6899,14 @@ msgid "Smaller gaps make the underlay denser without changing the top stitches"
 msgstr "間隔を狭くすると、上縫いを変えずに下縫いの密度が上がります"
 
 #: src/studio/dock.rs
+msgid "Stitch length of the underlay passes"
+msgstr "下縫いパスのステッチ長"
+
+#: src/studio/dock.rs
+msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
+msgstr "上縫いに対する下縫い列の角度（90°で直交）"
+
+#: src/studio/dock.rs
 msgid "Coverage"
 msgstr "密度感"
 

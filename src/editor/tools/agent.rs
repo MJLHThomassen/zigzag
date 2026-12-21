@@ -673,6 +673,8 @@ pub fn with_more_props(mut tool: Value) -> Value {
         "motif": { "description": "A motif, drawn by you: a few open lines, repeated over the shape on a tile grid. On a fill it's a patterned fill (Program Split): the rows stay a solid fill and the needle also goes down wherever a row crosses a motif line, so the motif shows as a texture; lines running along the rows (the fill's angle) don't show. On kind motif, copies are sewn as rows of open running stitch, each copy's last point joined straight to the next copy's first, one tile to the right: draw it from its left edge to its right at the same height to chain cleanly (a wave, a zigzag, a loop). Give the lines in mm, [[[x, y], …], …], y down, laid out from their top-left corner; or SVG path data in mm (\"M0 2 C1 0 2 0 3 2\"); or the name of an object whose path becomes the motif (draw it first with add_svg, then delete it); null removes it. The result's motif_problems says what won't sew as drawn. Look at it with render_preview.", "oneOf": [{ "type": "array", "items": { "type": "array", "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }, "minItems": 2 }, "maxItems": 40 }, { "type": "string" }, { "type": "integer" }, { "type": "null" }] },
         "underlay_spacing_mm": { "type": ["number", "null"], "description": "Distance in mm between fill underlay rows or satin zigzag peaks (0.5 to 5). Smaller means denser. Null restores the automatic spacing." },
         "underlay_inset_mm": { "type": ["number", "null"], "description": "How far inside the shape's edge the underlay runs, 0 to 3 mm (0: on the edge; null: the stock 0.4). Satin: the contour and zigzag underlay (the center walk is on the middle), held to a quarter of the column's width so the two sides never cross. Fill: the underlay rows and edge walk. A tighter inset keeps the underlay from showing through at the edge; a looser one, from pushing the edge out." },
+        "underlay_length_mm": { "type": ["number", "null"], "description": "Stitch length of underlay passes in mm (1 to 7; null restores the default: 3 mm for fill rows, 2 mm for fill edge walk, 2.5 mm for satin center/contour)." },
+        "underlay_angle_deg": { "type": ["number", "null"], "description": "Fill underlay row angle relative to the top fill direction in degrees (-90 to 90; null restores 90, perpendicular to the top fill)." },
         "satin_brush": { "type": ["string", "null"], "enum": ["round", "flat", "oval", "tapered", null], "description": "The brush a satin stroke or border is drawn with; width_mm is its widest. Round (the default; null puts it back): one width all along. Flat: a nib held at 45 degrees, as in calligraphy, wide one way and half as wide the other. Oval: the same, softer, widest on upright lines. Tapered: thin at both ends. The nib turns with the object. A satin between two rails, and the columns of a filled shape, aren't changed by it." },
         "satin_corner": { "type": ["string", "null"], "enum": ["auto", "hand", "mitre", "cap", null], "description": "How a satin stroke or border turns the sharp corners of its line (45 to 150 degrees of turn), as Pulse names them. Auto (the default; null puts it back): one column all the way round, its stitches fanning round the inside. Hand (Hand Sewn Corner): the column into the corner runs on square to the far side of the next, which starts square against it. Mitre (Mitered Corner): both columns end on the line from the inside of the corner to its outside point, their stitches square and meeting along it. Cap (Capped Corner): both end square where they meet inside, and a cap of its own covers the corner, its point cut off. A tapered brush always turns as Auto does." },
         "satin_brush_angle": { "type": ["number", "null"], "description": "The angle a flat or an oval satin_brush's edge is held at, degrees, like a calligraphy pen: 0 lying flat, 90 upright, anticlockwise as it's seen (45 leans like a slash). Lines across the edge sew at width_mm, lines along it thin. null: the brush's own (flat 45, oval 0). Choosing another satin_brush puts it back to that brush's own. Turning the object turns it too." },
@@ -894,8 +896,15 @@ impl Workspace {
                 settings.insert("pull_mm".into(), json!(p.fill_pull(&f)));
                 settings.insert("underlay_inset_mm".into(), json!(p.underlay_inset_mm()));
                 settings.insert("underlay_spacing_mm".into(), json!(p.underlay_spacing_mm(f.fill_underlay_spacing)));
-                // (What's sewn: none under a fill that fades.)
                 let passes = p.fill_underlay_for(&f);
+                let ul_len_default = if passes & fill_underlay::ROWS != 0 {
+                    crate::params::defaults::FILL_UNDERLAY_LEN_MM
+                } else {
+                    crate::params::defaults::FILL_WALK_LEN_MM
+                };
+                settings.insert("underlay_length_mm".into(), json!(p.underlay_len_mm(ul_len_default)));
+                settings.insert("underlay_angle_deg".into(), json!(p.underlay_angle_deg()));
+                // (What's sewn: none under a fill that fades.)
                 settings.insert("underlay".into(), json!(passes != 0));
                 settings.insert("fill_underlay".into(), json!(fill_underlay::names(passes)));
                 settings.insert("fill_underlay_auto".into(), json!(p.fill_underlay.is_none()));
@@ -927,6 +936,7 @@ impl Workspace {
                 settings.insert("pull_mm".into(), json!(p.satin_pull(&f)));
                 settings.insert("underlay_inset_mm".into(), json!(p.underlay_inset_mm()));
                 settings.insert("underlay_spacing_mm".into(), json!(p.underlay_spacing_mm(crate::params::defaults::ZIGZAG_SPACING_MM)));
+                settings.insert("underlay_length_mm".into(), json!(p.underlay_len_mm(crate::params::defaults::SATIN_UNDERLAY_LEN_MM)));
                 settings.insert("satin_position_pct".into(), json!(p.satin_position_pct()));
                 if let Some(brush) = p.satin_brush {
                     settings.insert("satin_brush".into(), json!(brush.name()));
@@ -3323,6 +3333,14 @@ impl Workspace {
         }
         if let Some(v) = num("underlay_inset_mm")? {
             p.underlay_inset = v.map(|x| x.clamp(0.0, crate::params::MAX_UNDERLAY_INSET_MM));
+        }
+        if let Some(v) = num("underlay_length_mm")? {
+            use crate::params::{MIN_UNDERLAY_LEN_MM, MAX_UNDERLAY_LEN_MM};
+            p.underlay_len = v.map(|x| x.clamp(MIN_UNDERLAY_LEN_MM, MAX_UNDERLAY_LEN_MM));
+        }
+        if let Some(v) = num("underlay_angle_deg")? {
+            use crate::params::{MIN_UNDERLAY_ANGLE_DEG, MAX_UNDERLAY_ANGLE_DEG};
+            p.underlay_angle = v.map(|x| x.clamp(MIN_UNDERLAY_ANGLE_DEG, MAX_UNDERLAY_ANGLE_DEG));
         }
         if let Some(v) = num("width_mm")? {
             let (least, most) = match p.kind {

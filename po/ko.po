@@ -6899,6 +6899,14 @@ msgid "Smaller gaps make the underlay denser without changing the top stitches"
 msgstr "간격을 좁히면 윗땀을 바꾸지 않고 밑땀을 더 촘촘하게 만들 수 있습니다"
 
 #: src/studio/dock.rs
+msgid "Stitch length of the underlay passes"
+msgstr "밑땀 패스의 땀 길이"
+
+#: src/studio/dock.rs
+msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
+msgstr "윗채우기에 대한 밑땀 줄의 각도(90°는 직각으로 교차)"
+
+#: src/studio/dock.rs
 msgid "Coverage"
 msgstr "덮임"
 

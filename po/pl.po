@@ -7067,6 +7067,14 @@ msgid "Smaller gaps make the underlay denser without changing the top stitches"
 msgstr "Mniejszy odstęp zagęszcza podkład bez zmiany ściegów wierzchnich"
 
 #: src/studio/dock.rs
+msgid "Stitch length of the underlay passes"
+msgstr "Długość ściegu przejść podkładu"
+
+#: src/studio/dock.rs
+msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
+msgstr "Kąt rzędów podkładu względem wypełnienia wierzchniego; 90° biegnie w poprzek"
+
+#: src/studio/dock.rs
 msgid "Coverage"
 msgstr "Krycie"
 

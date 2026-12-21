@@ -6983,6 +6983,14 @@ msgid "Smaller gaps make the underlay denser without changing the top stitches"
 msgstr "अंतर कम करने से ऊपर के टाँके बदले बिना नीचे के टाँके घने हो जाते हैं"
 
 #: src/studio/dock.rs
+msgid "Stitch length of the underlay passes"
+msgstr "नीचे के टाँकों के पास की टाँका लंबाई"
+
+#: src/studio/dock.rs
+msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
+msgstr "ऊपरी भराव के सापेक्ष नीचे के टाँकों की पंक्तियों का कोण; 90° इसके आर-पार चलता है"
+
+#: src/studio/dock.rs
 msgid "Coverage"
 msgstr "कवरेज"
 

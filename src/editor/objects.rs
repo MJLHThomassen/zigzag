@@ -772,6 +772,8 @@ impl Editor {
                 p.pull = from.pull;
                 p.underlay_inset = from.underlay_inset;
                 p.underlay_spacing = from.underlay_spacing;
+                p.underlay_len = from.underlay_len;
+                p.underlay_angle = from.underlay_angle;
                 p.repeats = from.repeats;
                 p.width = from.width;
                 p.short_stitches = from.short_stitches;

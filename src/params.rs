@@ -17,6 +17,8 @@
 //!   pc=MM      pull compensation per side
 //!   us=MM      spacing of fill underlay rows or satin zigzag peaks (0.5 to 5)
 //!   ui=MM      how far inside the edge the underlay runs (0 to 3; the stock 0.4 if not said)
+//!   ulen=MM    stitch length of underlay passes (1 to 7; default 3 fill rows, 2 edge walk, 2.5 satin)
+//!   ua=DEG     fill underlay row angle relative to the top fill (-90 to 90; default 90)
 //!   r=N        running-stitch passes (3 = bean)
 //!   w=MM       satin width (overrides stroke width)
 //!   nib=NAME   satin brush profile (round, flat, oval or tapered)
@@ -348,6 +350,10 @@ impl AppliqueStep {
 pub const MAX_UNDERLAY_INSET_MM: f64 = 3.0;
 pub const MIN_UNDERLAY_SPACING_MM: f64 = 0.5;
 pub const MAX_UNDERLAY_SPACING_MM: f64 = 5.0;
+pub const MIN_UNDERLAY_LEN_MM: f64 = 1.0;
+pub const MAX_UNDERLAY_LEN_MM: f64 = 7.0;
+pub const MIN_UNDERLAY_ANGLE_DEG: f64 = -90.0;
+pub const MAX_UNDERLAY_ANGLE_DEG: f64 = 90.0;
 
 use crate::stitch::fill::{FeatherPosition, FeatherSide, Texture};
 
@@ -371,6 +377,12 @@ pub struct Params {
     /// Distance between fill underlay rows or satin zigzag peaks, in mm.
     /// Unset follows the fabric for fills and the stock zigzag for satin.
     pub underlay_spacing: Option<f64>,
+    /// Stitch length of underlay passes in mm (fill rows/edge walk, satin
+    /// center/contour). Unset keeps the stock lengths. `ulen=3.5` in an id.
+    pub underlay_len: Option<f64>,
+    /// Fill underlay row angle relative to the top fill direction, degrees
+    /// (-90 to 90); None: 90 (perpendicular). `ua=45` in an id.
+    pub underlay_angle: Option<f64>,
     /// Where a satin stroke or border sits on its line, percent: 0 all
     /// outside (right of the way an open line runs), 50 centered, 100 all
     /// inside (left); None: 50. `pos=80` in an id.
@@ -699,6 +711,11 @@ pub mod defaults {
     /// rows too, its edge walk 0.5).
     pub const UNDERLAY_INSET_MM: f64 = 0.4;
     pub const ZIGZAG_SPACING_MM: f64 = 3.0;
+    pub const FILL_UNDERLAY_LEN_MM: f64 = 3.0;
+    pub const FILL_WALK_LEN_MM: f64 = 2.0;
+    pub const SATIN_UNDERLAY_LEN_MM: f64 = 2.5;
+    /// Fill underlay rows run across (perpendicular to) the top fill by default.
+    pub const UNDERLAY_ANGLE_DEG: f64 = 90.0;
     /// A satin stroke or border centered on its line, percent.
     pub const SATIN_POSITION_PCT: f64 = 50.0;
     pub const FILL_ANGLE: f64 = 0.0;
@@ -788,6 +805,8 @@ impl Params {
             pull,
             underlay_inset,
             underlay_spacing,
+            underlay_len,
+            underlay_angle,
             satin_position,
             satin_brush,
             satin_brush_turn,
@@ -856,6 +875,8 @@ impl Params {
         hopt_f64(*pull, h);
         hopt_f64(*underlay_inset, h);
         hopt_f64(*underlay_spacing, h);
+        hopt_f64(*underlay_len, h);
+        hopt_f64(*underlay_angle, h);
         hopt_f64(*satin_position, h);
         satin_brush.hash(h);
         hopt_f64(*satin_brush_turn, h);
@@ -1050,6 +1071,17 @@ impl Params {
     pub fn underlay_spacing_mm(&self, default: f64) -> f64 {
         self.underlay_spacing.filter(|v| v.is_finite())
             .map_or(default, |v| v.clamp(MIN_UNDERLAY_SPACING_MM, MAX_UNDERLAY_SPACING_MM))
+    }
+
+    pub fn underlay_len_mm(&self, default: f64) -> f64 {
+        self.underlay_len.filter(|v| v.is_finite())
+            .map_or(default, |v| v.clamp(MIN_UNDERLAY_LEN_MM, MAX_UNDERLAY_LEN_MM))
+    }
+
+    /// Fill underlay row angle relative to the top fill direction, degrees.
+    pub fn underlay_angle_deg(&self) -> f64 {
+        self.underlay_angle.filter(|v| v.is_finite())
+            .map_or(defaults::UNDERLAY_ANGLE_DEG, |v| v.clamp(MIN_UNDERLAY_ANGLE_DEG, MAX_UNDERLAY_ANGLE_DEG))
     }
     /// The angle a satin's flat or oval brush is held at, degrees: 0 lying
     /// flat, 90 upright (see `SatinBrush::angle`). None for a brush that
@@ -1266,6 +1298,8 @@ impl Params {
             pull: child.pull.or(self.pull),
             underlay_spacing: child.underlay_spacing.or(self.underlay_spacing),
             underlay_inset: child.underlay_inset.or(self.underlay_inset),
+            underlay_len: child.underlay_len.or(self.underlay_len),
+            underlay_angle: child.underlay_angle.or(self.underlay_angle),
             satin_position: child.satin_position.or(self.satin_position),
             satin_brush: child.satin_brush.or(self.satin_brush),
             satin_brush_turn: child.satin_brush_turn.or(self.satin_brush_turn),
@@ -1428,6 +1462,10 @@ impl Params {
             "us" => self.underlay_spacing = num.filter(|v| v.is_finite())
                 .map(|v| v.clamp(MIN_UNDERLAY_SPACING_MM, MAX_UNDERLAY_SPACING_MM)),
             "ui" => self.underlay_inset = num.map(|v| v.clamp(0.0, MAX_UNDERLAY_INSET_MM)),
+            "ulen" => self.underlay_len = num
+                .map(|v| v.clamp(MIN_UNDERLAY_LEN_MM, MAX_UNDERLAY_LEN_MM)),
+            "ua" => self.underlay_angle = num
+                .map(|v| v.clamp(MIN_UNDERLAY_ANGLE_DEG, MAX_UNDERLAY_ANGLE_DEG)),
             "pos" => self.satin_position = num.map(|v| v.clamp(0.0, 100.0)),
             "r" | "repeats" => self.repeats = num.map(|v| v.clamp(1.0, 9.0) as u32),
             "w" | "width" => self.width = num.filter(|v| *v > 0.0),
@@ -1627,6 +1665,8 @@ impl Params {
         num("pc", self.pull);
         num("ui", self.underlay_inset);
         num("us", self.underlay_spacing);
+        num("ulen", self.underlay_len);
+        num("ua", self.underlay_angle);
         num("pos", self.satin_position);
         num("w", self.width);
         num("r", self.repeats.map(|r| r as f64));
@@ -2234,6 +2274,25 @@ mod tests {
         assert_eq!(Params::parse("us=9").underlay_spacing, Some(5.0));
         assert_eq!(Params::parse("us=NaN").underlay_spacing, None);
         assert_eq!(Params::default().underlay_spacing_mm(1.2), 1.2);
+    }
+
+    #[test]
+    fn underlay_len_and_angle_round_trip_clamp_and_inherit() {
+        let p = Params::parse("fill_ulen=4.2_ua=45");
+        assert_eq!(p.underlay_len, Some(4.2));
+        assert_eq!(p.underlay_angle, Some(45.0));
+        assert!(p.tokens().contains(&"ulen=4.2".to_string()));
+        assert!(p.tokens().contains(&"ua=45".to_string()));
+        assert_eq!(p.merged(&Params::default()).underlay_len, Some(4.2));
+        assert_eq!(p.merged(&Params::default()).underlay_angle, Some(45.0));
+        assert_eq!(Params::parse("ulen=0").underlay_len, Some(MIN_UNDERLAY_LEN_MM));
+        assert_eq!(Params::parse("ulen=99").underlay_len, Some(MAX_UNDERLAY_LEN_MM));
+        assert_eq!(Params::parse("ua=-180").underlay_angle, Some(MIN_UNDERLAY_ANGLE_DEG));
+        assert_eq!(Params::parse("ua=180").underlay_angle, Some(MAX_UNDERLAY_ANGLE_DEG));
+        assert_eq!(Params::parse("ulen=NaN_ua=NaN").underlay_len, None);
+        assert_eq!(Params::parse("ulen=NaN_ua=NaN").underlay_angle, None);
+        assert_eq!(Params::default().underlay_len_mm(3.0), 3.0);
+        assert_eq!(Params::default().underlay_angle_deg(), 90.0);
     }
 
     #[test]

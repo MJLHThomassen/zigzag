@@ -1100,11 +1100,25 @@ fn underlay_and_top(r: &Rails, p: &SatinParams) -> (Polyline, bool, Top) {
         (a + (b - a).norm() * d, b + (a - b).norm() * d)
     };
 
+    // Preserve direct rail sampling at or below the stock 2.5 mm length so
+    // satin lettering column evaluation stays unchanged; for longer lengths,
+    // sample finely and follow curves with `stitch_along` so tight curves
+    // never cut across holes.
+    let follow_curves = p.run_len > crate::params::defaults::SATIN_UNDERLAY_LEN_MM * 10.0;
+    let underlay_step = if follow_curves { 3.0 } else { p.run_len };
+    let stitch_pass = |pts: Polyline| {
+        if follow_curves {
+            crate::geom::stitch_along(&pts, p.run_len, crate::stitch::stroke::RUN_TOLERANCE)
+        } else {
+            pts
+        }
+    };
     if p.underlay & underlay::CENTER != 0 {
-        let mut pass: Polyline = pairs(r, p.run_len)
+        let curve: Polyline = pairs(r, underlay_step)
             .into_iter()
             .map(|(a, b)| a.lerp(b, 0.5))
             .collect();
+        let mut pass = stitch_pass(curve);
         if at_end {
             pass.reverse();
         }
@@ -1112,12 +1126,12 @@ fn underlay_and_top(r: &Rails, p: &SatinParams) -> (Polyline, bool, Top) {
         at_end = !at_end;
     }
     if p.underlay & underlay::CONTOUR != 0 {
-        let ps: Vec<(P, P)> = pairs(r, p.run_len)
+        let ps: Vec<(P, P)> = pairs(r, underlay_step)
             .into_iter()
             .map(|(a, b)| inset(a, b))
             .collect();
-        let side_a: Polyline = ps.iter().map(|q| q.0).collect();
-        let side_b: Polyline = ps.iter().map(|q| q.1).collect();
+        let side_a = stitch_pass(ps.iter().map(|q| q.0).collect());
+        let side_b = stitch_pass(ps.iter().map(|q| q.1).collect());
         // Out along one side and back along the other: ends where it started.
         if at_end {
             out.extend(side_a.iter().rev());
@@ -3359,6 +3373,30 @@ mod tests {
         let a = rails_from_centerline(&ring, true, 20.0);
         let b = rails_from_centerline_at(&ring, true, 20.0, 0.5);
         assert_eq!((a.a, a.b, a.sync), (b.a, b.b, b.sync));
+    }
+
+    #[test]
+    fn satin_underlay_stays_inside_tight_curves_with_long_run_len() {
+        // 2 mm radius circle with a 2 mm satin stroke (hole radius 1 mm = 10 units)
+        // and a 7 mm underlay stitch length: both Center and Contour must follow
+        // the ring instead of cutting across the hole.
+        let ring = circle(20.0);
+        let r = rails_from_centerline(&ring, true, 20.0);
+        for pass in [underlay::CENTER, underlay::CONTOUR] {
+            let p = SatinParams { run_len: 70.0, even: true, ..params(pass) };
+            let (under, _, _) = underlay_and_top(&r, &p);
+            assert!(under.len() > 6, "pass {pass} too coarse: {} pts", under.len());
+            for w in under.windows(2) {
+                let mid = w[0].lerp(w[1], 0.5);
+                let dist = mid.dist(P::new(0.0, 0.0));
+                assert!(
+                    dist > 10.0,
+                    "pass {pass} crossed the hole: {:?} -> {:?} (mid dist {dist:.2})",
+                    w[0],
+                    w[1]
+                );
+            }
+        }
     }
 
     /// Whether a polyline crosses itself (segments that aren't neighbours).
