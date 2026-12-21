@@ -548,33 +548,31 @@ pub fn draw_kind(out: &mut Overlay, r: Rect, k: crate::params::Kind, c: Color32,
             }
         }
         Kind::Tartan => {
-            let thin = Stroke::new(1.0, c.gamma_multiply(0.6));
-            for v in [0.25, 0.7] {
-                p.line_segment(
-                    [at(v, 0.05), at(v, 0.95)],
-                    Stroke::new(3.0, c.gamma_multiply(0.5)),
-                );
-                p.line_segment(
-                    [at(0.05, v), at(0.95, v)],
-                    Stroke::new(3.0, c.gamma_multiply(0.5)),
-                );
-            }
-            for v in [0.45, 0.9] {
-                p.line_segment([at(v, 0.05), at(v, 0.95)], thin);
-                p.line_segment([at(0.05, v), at(0.95, v)], thin);
+            // Two bands each way, woven: each goes over the first band it
+            // crosses and under the next. (Lines on whole pixels, to be crisp.)
+            let band = [0.25f32, 5.0 / 12.0, 7.0 / 12.0, 0.75];
+            let xs = band.map(|v| on_pixel(at(v, 0.0).x, s.width, pixels_per_point));
+            let ys = band.map(|v| on_pixel(at(0.0, v).y, s.width, pixels_per_point));
+            let (from, to) = (at(0.05, 0.05), at(0.95, 0.95));
+            for i in 0..4 {
+                // An upright band goes under the other level band; a level
+                // one, under the upright band of its own number.
+                let (under, own) = (2 * (1 - i / 2), 2 * (i / 2));
+                let x = xs[i];
+                p.line_segment([Pos2::new(x, from.y), Pos2::new(x, ys[under])], s);
+                p.line_segment([Pos2::new(x, ys[under + 1]), Pos2::new(x, to.y)], s);
+                let y = ys[i];
+                p.line_segment([Pos2::new(from.x, y), Pos2::new(xs[own], y)], s);
+                p.line_segment([Pos2::new(xs[own + 1], y), Pos2::new(to.x, y)], s);
             }
         }
         Kind::Motif => {
-            // A little zigzag motif, repeated in rows.
-            for (row, y) in [0.3f32, 0.75].into_iter().enumerate() {
-                let shift = row as f32 * 0.17;
-                let mut pts = Vec::new();
-                for i in 0..4 {
-                    let x = shift + i as f32 * 0.33 - 0.17;
-                    pts.push(at(x.clamp(0.0, 1.0), y + 0.12));
-                    pts.push(at((x + 0.17).clamp(0.0, 1.0), y - 0.12));
-                }
-                p.add(Shape::line(pts, s));
+            // A little diamond, repeated: each row half a step along from
+            // the one above. (Nothing like Satin's zigzag.)
+            let d = 0.145;
+            for (x, y) in [(0.25, 0.25), (0.75, 0.25), (0.5, 0.5), (0.25, 0.75), (0.75, 0.75)] {
+                let pts = vec![at(x, y - d), at(x + d, y), at(x, y + d), at(x - d, y)];
+                p.add(Shape::closed_line(pts, s));
             }
         }
         Kind::Photo => {
