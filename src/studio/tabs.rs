@@ -176,6 +176,12 @@ pub struct Tabs {
     pub(crate) asking: bool,
     /// Quitting: asking about unsaved changes first, or going.
     pub(crate) quit: Quit,
+    /// The unsaved changes couldn't be kept for next time, so not saving
+    /// them now loses them.
+    pub(crate) unkept: bool,
+    /// The file of the document in front was changed outside ZigZag:
+    /// asking before saving over it, and what follows the save.
+    pub(crate) outside: Option<AfterSave>,
     /// A tab being dragged to another place: (its index, the pointer's x
     /// offset from the tab's left edge).
     drag: Option<(usize, f32)>,
@@ -198,6 +204,8 @@ impl Default for Tabs {
             pending: None,
             asking: false,
             quit: Quit::No,
+            unkept: false,
+            outside: None,
             drag: None,
             opened_from: None,
             first: 0,
@@ -216,7 +224,7 @@ pub struct TabInfo {
 /// A document with no name: what agents see it called.
 const UNTITLED: &str = "Untitled";
 
-fn display_name(doc: &Document) -> String {
+pub(crate) fn display_name(doc: &Document) -> String {
     if doc.name.is_empty() {
         UNTITLED.into()
     } else {
@@ -225,7 +233,7 @@ fn display_name(doc: &Document) -> String {
 }
 
 /// A tab's name as it's shown: "Untitled" in the language in use.
-fn shown_name(name: String) -> String {
+pub(crate) fn shown_name(name: String) -> String {
     if name == UNTITLED {
         tr("Untitled").into()
     } else {
@@ -1091,6 +1099,7 @@ impl Studio {
             self.quit_now();
         } else {
             self.tabs.asking = false;
+            self.tabs.unkept = false;
             self.tabs.quit = Quit::Asking;
         }
     }
@@ -1116,6 +1125,7 @@ impl Studio {
             return true;
         }
         self.tabs.asking = false;
+        self.tabs.unkept = false;
         self.tabs.quit = Quit::Asking;
         false
     }
@@ -1130,6 +1140,16 @@ impl Studio {
         }
     }
 
+    /// Save the document in front, on the way to `after`: gone on with once
+    /// it's saved, if its file turns out to need asking about first.
+    fn save_then(&mut self, after: AfterSave) -> bool {
+        let saved = self.save(None);
+        if let Some(then) = &mut self.tabs.outside {
+            *then = after;
+        }
+        saved
+    }
+
     fn save_all_and_quit(&mut self) {
         self.tabs.quit = Quit::No;
         self.cancel_previews();
@@ -1140,7 +1160,7 @@ impl Studio {
         for rec in links.into_iter().rev() {
             if let Some(i) = self.tab_of(rec) && self.unsaved_tabs().contains(&i) {
                 self.switch_tab(i);
-                if !self.save(None) {
+                if !self.save_then(AfterSave::Quit) {
                     return;
                 }
             }
@@ -1151,7 +1171,7 @@ impl Studio {
                 self.save_as_then(AfterSave::Quit);
                 return;
             }
-            if !self.save(None) {
+            if !self.save_then(AfterSave::Quit) {
                 return;
             }
         }
@@ -1201,6 +1221,8 @@ impl Studio {
             tr("Save All")
         };
         let mut choice = None;
+        // (Nothing is kept for next time with nowhere to write it, either.)
+        let unkept = self.tabs.unkept || self.session.file("session.json").is_none();
         use crate::dialog;
         let modal = dialog::show(
             ctx,
@@ -1210,7 +1232,11 @@ impl Studio {
                 dialog::heading(ui, &heading);
                 dialog::body(
                     ui,
-                    tr("If you don't, nothing is lost: they come back as they are the next time you open ZigZag. Their files stay as they were until you save."),
+                    if unkept {
+                        tr("Your changes will be lost if you don't save them.")
+                    } else {
+                        tr("If you don't, nothing is lost: they come back as they are the next time you open ZigZag. Their files stay as they were until you save.")
+                    },
                 );
                 dialog::buttons(ui, |ui| {
                     if dialog::primary(ui, save, true).clicked() {
@@ -1235,9 +1261,75 @@ impl Studio {
         }
         match choice {
             Some(Close::Cancel) => self.tabs.quit = Quit::No,
-            Some(Close::Discard) => self.quit_now(),
+            // (Only once they're written down for next time, as it says. If
+            // they can't be, it says that, and asks again.)
+            Some(Close::Discard) if unkept || self.keep_unsaved() => self.quit_now(),
+            Some(Close::Discard) => self.tabs.unkept = true,
             Some(Close::Save) => self.save_all_and_quit(),
             None => {}
+        }
+    }
+
+    /// The file of the document being saved was changed outside ZigZag since
+    /// it was opened: save over that, or beside it?
+    pub fn outside_prompt(&mut self, ctx: &egui::Context) {
+        let Some(after) = self.tabs.outside else {
+            return;
+        };
+        let name = shown_name(display_name(&self.ed.doc));
+        let mut choice = None;
+        use crate::dialog;
+        let modal = dialog::show(
+            ctx,
+            egui::Id::unique("changed-outside-prompt"),
+            dialog::Place::Center,
+            |ui| {
+                dialog::heading(
+                    ui,
+                    &tr!("“{name}” has been changed by another app since you opened it.", name = name),
+                );
+                dialog::body(ui, tr("Replacing it loses those changes. Save As keeps both."));
+                dialog::buttons(ui, |ui| {
+                    if dialog::primary(ui, tr("Save As…"), true).clicked() {
+                        choice = Some(Close::Save);
+                    }
+                    if dialog::secondary(ui, tr("Cancel")).clicked() {
+                        choice = Some(Close::Cancel);
+                    }
+                    dialog::apart(ui, |ui| {
+                        if dialog::secondary(ui, tr("Replace")).clicked() {
+                            choice = Some(Close::Discard);
+                        }
+                    });
+                });
+            },
+        );
+        if modal.should_close() {
+            choice = choice.or(Some(Close::Cancel));
+        }
+        if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter)) {
+            choice = Some(Close::Save);
+        }
+        match choice {
+            Some(Close::Cancel) => self.tabs.outside = None,
+            Some(Close::Save) => {
+                self.tabs.outside = None;
+                self.save_as_then(after);
+            }
+            // (What's in the file is let go.)
+            Some(Close::Discard) => self.replace_outside(after),
+            None => {}
+        }
+    }
+
+    /// Save over the file that was changed outside ZigZag.
+    pub(crate) fn replace_outside(&mut self, after: AfterSave) {
+        self.tabs.outside = None;
+        if let Some(p) = self.ed.doc.path.clone() {
+            self.on_disk.note(&p);
+        }
+        if self.save(None) {
+            self.after_save(after);
         }
     }
 
@@ -1290,7 +1382,7 @@ impl Studio {
                 self.tabs.asking = false;
                 if self.ed.doc.path.is_none() && !self.is_pattern_tab() {
                     self.save_as_then(AfterSave::Close);
-                } else if self.save(None) {
+                } else if self.save_then(AfterSave::Close) {
                     self.discard_tab(self.tabs.active);
                 }
             }
@@ -1670,6 +1762,38 @@ mod tests {
             Anchor::corner(P::new(50.0, 0.0)),
         ];
         s
+    }
+
+    #[test]
+    fn a_file_changed_outside_is_asked_about_before_its_saved_over() {
+        use serde_json::json;
+        let path = svg_file("outside", "a.svg");
+        let mut s = Studio::with_file(Some(path.clone()), None);
+        // Saving, and saving again, is nobody else's change.
+        for _ in 0..2 {
+            s.structural(|d| d.duplicate(&[0], zigzag::geom::P::new(50.0, 0.0)).map(|_| ())).unwrap();
+            assert!(s.save(None), "{}", s.ws.status);
+        }
+        let count = s.ed.doc.shapes.len();
+        let theirs = r#"<svg xmlns="http://www.w3.org/2000/svg" width="9mm" height="9mm"><rect width="9" height="9"/></svg>"#;
+        std::fs::write(&path, theirs).unwrap();
+        s.structural(|d| d.delete(0)).unwrap();
+        assert!(!s.save(None));
+        assert_eq!(s.tabs.outside, Some(AfterSave::Stay));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), theirs, "still theirs");
+        assert!(s.ed.modified);
+        // An agent is told, and nothing is asked in its place.
+        s.tabs.outside = None;
+        assert!(s.answer_mcp_call("save", &json!({})).is_error);
+        assert!(s.answer_mcp_call("save", &json!({ "path": path.to_string_lossy() })).is_error);
+        assert_eq!(s.tabs.outside, None);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), theirs);
+        // On the way out, the answer goes on with quitting.
+        s.save_all_and_quit();
+        assert_eq!((s.tabs.outside, s.tabs.quit), (Some(AfterSave::Quit), Quit::No));
+        s.replace_outside(AfterSave::Quit);
+        assert_eq!((s.tabs.outside, s.tabs.quit), (None, Quit::Go));
+        assert_eq!(Document::open(&path).unwrap().shapes.len(), count - 1);
     }
 
     #[test]

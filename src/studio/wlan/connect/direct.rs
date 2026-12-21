@@ -21,8 +21,6 @@ struct State {
     near: BTreeMap<String, Near>,
     /// The server's name for a stick, to the stick's own.
     alias: BTreeMap<String, String>,
-    /// What each stick confirmed, newest first.
-    done: BTreeMap<String, Vec<Value>>,
     /// The session open with each stick, when it was last used, and
     /// whether it was opened through the relay.
     kept: BTreeMap<String, (ecp::Kept, Instant, bool)>,
@@ -44,12 +42,23 @@ struct Account {
     /// A requested link (None) or the time of its last failed attempt.
     /// Explicit requests and retries belong only to this account.
     tried: BTreeMap<String, Option<Instant>>,
-    /// When the server last had no relay to offer.
-    none: Option<Instant>,
+    /// Not to be asked again until then: the server has no relay to offer
+    /// ([`AGAIN`]), or didn't answer as it should ([`SOON`]).
+    wait: Option<Instant>,
 }
 
 /// How long before asking again for what didn't work.
 const AGAIN: Duration = Duration::from_secs(600);
+
+/// And after a refusal that's likely to pass (a server error, too many
+/// requests, a session that's just run out).
+const SOON: Duration = Duration::from_secs(30);
+
+/// Whether the relay's refusal is that there's none for this account, and
+/// not that something went wrong this time.
+fn no_relay(e: &Refused) -> bool {
+    matches!(e.code.as_str(), "not_found" | "404" | "account_needed" | "refused" | "403" | "upgrade_required")
+}
 
 /// How a stick is reached.
 #[derive(Clone, PartialEq, Debug)]
@@ -215,7 +224,7 @@ pub(super) fn account(base: &str, email: &str, token: &str) {
         if s.account.scope != scope {
             s.account = Account { scope: scope.clone(), ..Account::default() };
         }
-        if s.account.none.is_some_and(|t| t.elapsed() < AGAIN) {
+        if s.account.wait.is_some_and(|t| Instant::now() < t) {
             return;
         }
     }
@@ -223,13 +232,18 @@ pub(super) fn account(base: &str, email: &str, token: &str) {
         Ok(listed) => listed,
         // (Not reached just now: what was known stands.)
         Err(e) if e.code == "unreachable" => return,
-        // A server with no relay, or an account it won't serve.
-        Err(_) => {
+        Err(e) => {
             let mut s = state();
             if s.account.scope == scope {
-                s.account.none = Some(Instant::now());
-                s.account.relay = None;
-                s.account.linked.clear();
+                // A server with no relay, or an account it won't serve:
+                // nothing is reached through it. Anything else is this
+                // one answer's trouble, and what was known stands.
+                let none = no_relay(&e);
+                s.account.wait = Some(Instant::now() + if none { AGAIN } else { SOON });
+                if none {
+                    s.account.relay = None;
+                    s.account.linked.clear();
+                }
             }
             return;
         }
@@ -239,7 +253,7 @@ pub(super) fn account(base: &str, email: &str, token: &str) {
         if s.account.scope != scope {
             return;
         }
-        s.account.none = None;
+        s.account.wait = None;
         s.account.relay = Some((relay.base.clone(), relay.token.clone()));
         s.account.linked = listed.into_iter().map(|(id, _, online)| (id, online)).collect();
         if s.store().is_err() {
@@ -408,7 +422,6 @@ pub(super) fn forget(id: &str) -> Result<(), String> {
     }
     let mut s = state();
     s.kept.remove(&ecp);
-    s.done.remove(&ecp);
     s.alias.retain(|_, to| *to != ecp);
     if let Some(n) = s.near.get_mut(&ecp) {
         n.paired = false;
@@ -568,25 +581,32 @@ fn collect(relay: &net::Relay, ecp: &str, only: Option<&str>) {
         let Some(at) = p.waiting.iter().position(|x| x.id == w.id && x.number == w.number) else {
             continue;
         };
+        let before = p.clone();
         p.waiting.remove(at);
-        if s.save().is_err() {
-            if let Some(p) = s.store.as_mut().and_then(|st| st.stick_mut(ecp)) {
-                p.waiting.push(w);
-            }
-            continue;
+        // (A name it has, whoever put it there: the next isn't given it.)
+        match &outcome {
+            Ok(path) => p.has(path),
+            Err(code) if code == "exists" => p.has(&w.name),
+            Err(_) => {}
         }
         let mut job = match outcome {
             Ok(path) => json!({"id": w.id, "type": "send", "path": path, "state": "done"}),
             Err(code) if code == "missing_receipt" =>
                 json!({"id": w.id, "type": "send", "path": w.name, "state": "unconfirmed"}),
-            Err(code) => json!({"id": w.id, "type": "send", "path": w.name, "state": "failed", "error": code}),
+            // (Nobody was waiting for the answer: said until it's dismissed.)
+            Err(code) => json!({"id": w.id, "type": "send", "path": w.name, "state": "failed", "error": code, "unseen": true}),
         };
         if let Some(size) = w.size {
             job["size"] = json!(size);
         }
-        let done = s.done.entry(ecp.to_owned()).or_default();
-        done.insert(0, job);
-        done.truncate(20);
+        p.sent(job);
+        if s.save().is_err() {
+            // (Not written down: read again the next time.)
+            if let Some(p) = s.store.as_mut().and_then(|st| st.stick_mut(ecp)) {
+                *p = before;
+            }
+            continue;
+        }
         drop(s);
         if held != "missing_receipt" {
             let _ = relay.take_back(ecp, &w.id);
@@ -597,7 +617,7 @@ fn collect(relay: &net::Relay, ecp: &str, only: Option<&str>) {
 /// The stick's sends as the server would list them: those waiting for it
 /// at the relay, then what it has confirmed.
 fn jobs(s: &mut State, ecp: &str) -> Vec<Value> {
-    let waiting = s.store().ok().and_then(|st| st.stick(ecp)).map(|p| p.waiting.clone()).unwrap_or_default();
+    let (waiting, done) = s.store().ok().and_then(|st| st.stick(ecp)).map(|p| (p.waiting.clone(), p.done.clone())).unwrap_or_default();
     let mut jobs: Vec<Value> = waiting
         .iter()
         .rev()
@@ -610,8 +630,42 @@ fn jobs(s: &mut State, ecp: &str) -> Vec<Value> {
             job
         })
         .collect();
-    jobs.extend(s.done.get(ecp).cloned().unwrap_or_default());
+    jobs.extend(done);
     jobs
+}
+
+/// The designs left for the stick while it was off that it then refused,
+/// not yet dismissed: `(job, path, why)`.
+pub(super) fn refusals(id: &str) -> Vec<(String, String, String)> {
+    let mut s = state();
+    let ecp = s.alias.get(id).cloned().unwrap_or_else(|| id.to_owned());
+    let Some(p) = s.store().ok().and_then(|st| st.stick(&ecp)) else { return Vec::new() };
+    let text = |v: &Value| v.as_str().unwrap_or_default().to_owned();
+    p.done.iter().filter(|j| j["unseen"] == true).map(|j| (text(&j["id"]), text(&j["path"]), text(&j["error"]))).collect()
+}
+
+/// The person has read of those: they're the history's from now on.
+pub(super) fn dismiss_refusals(id: &str) {
+    let mut s = state();
+    let ecp = s.alias.get(id).cloned().unwrap_or_else(|| id.to_owned());
+    if let Some(p) = s.store().ok().and_then(|st| st.stick_mut(&ecp)) {
+        for job in p.done.iter_mut().filter_map(Value::as_object_mut) {
+            job.remove("unseen");
+        }
+        let _ = s.save();
+    }
+}
+
+/// What the stick has on it, as it has just listed it.
+fn note_names(ecp: &str, listing: &Value) {
+    let Some(files) = listing["files"].as_array() else { return };
+    let names: Vec<String> =
+        files.iter().filter_map(|f| Some(f["path"].as_str()?.trim_start_matches('/').to_owned())).collect();
+    let mut s = state();
+    if let Some(p) = s.store().ok().and_then(|st| st.stick_mut(ecp)).filter(|p| p.names != names) {
+        p.names = names;
+        let _ = s.save();
+    }
 }
 
 /// The stick called `id` (by the server, or by itself), when it's paired
@@ -689,7 +743,7 @@ impl Stick {
             LOST.set(true);
         }
         let message: String = match e.code.as_str() {
-            "full" => tr("The stick is full. Free up space and try again.").into(),
+            "full" | "no_room" => tr("The stick is full. Free up space and try again.").into(),
             "too_large" => tr("Too big to be a machine file.").into(),
             "refused" => tr("The stick no longer knows this computer. Pair it again.").into(),
             "unreachable" => return refuse(if sure { 404 } else { 503 }, "offline", unreachable()),
@@ -725,13 +779,14 @@ impl Stick {
         if let Way::Held(base, token) = &self.way {
             let relay = net::Relay { http: &Out, base: base.clone(), token: token.clone() };
             return match (req.method.as_str(), what) {
-                // (What's on it can't be read now. It never writes over a
-                // name that's taken: its receipt then says so.)
+                // (What's on it can't be read now, but what was when it was
+                // last seen is remembered. It never writes over a name
+                // that's taken: its receipt then says so.)
                 ("GET", Some("files")) => {
                     // Reserve pending names across a batch, even across restarts.
                     let mut s = state();
                     let names = s.store().ok().and_then(|st| st.stick(&self.id))
-                        .map(|p| p.waiting.iter().map(|w| json!({"path": w.name})).collect::<Vec<_>>())
+                        .map(|p| p.waiting.iter().map(|w| &w.name).chain(&p.names).map(|n| json!({"path": n})).collect::<Vec<_>>())
                         .unwrap_or_default();
                     (200, json!({"files": [], "reserved": names, "held": true}).to_string().into_bytes())
                 }
@@ -802,7 +857,10 @@ impl Stick {
                 match result {
                     // ECP v1 only creates files. Even a verified listing
                     // must not advertise guarded replacement on a resend.
-                    Ok(v) => (200, file_listing(&v).to_string().into_bytes()),
+                    Ok(v) => {
+                        note_names(&self.id, &v);
+                        (200, file_listing(&v).to_string().into_bytes())
+                    }
                     Err(e) => self.refused(e, true),
                 }
             }
@@ -824,9 +882,11 @@ impl Stick {
                         let id = format!("direct-{:x}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos()));
                         let job = json!({"id": id, "type": "send", "path": name, "size": bytes.len(), "state": "done"});
                         let mut s = state();
-                        let done = s.done.entry(self.id.clone()).or_default();
-                        done.insert(0, job);
-                        done.truncate(20);
+                        if let Some(p) = s.store().ok().and_then(|st| st.stick_mut(&self.id)) {
+                            p.has(&name);
+                            p.sent(job);
+                            let _ = s.save();
+                        }
                         (200, json!({"job": {"id": id}}).to_string().into_bytes())
                     }
                     // Once every byte has gone, a lost answer may be a written file.

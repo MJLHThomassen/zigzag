@@ -127,6 +127,7 @@ mod ui_scale;
 mod update;
 #[cfg(all(target_os = "macos", feature = "mac-app-store"))]
 mod mac_store;
+mod on_disk;
 mod view_tools;
 mod issue_spot;
 mod zoom;

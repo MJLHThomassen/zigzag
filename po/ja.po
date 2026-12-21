@@ -51,7 +51,7 @@ msgstr "閉じる"
 msgid "Save"
 msgstr "保存"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/tabs.rs
 msgid "Save As…"
 msgstr "別名で保存…"
 
@@ -4590,7 +4590,7 @@ msgstr[0] "{file} を開きました（{n} 個のオブジェクト）。"
 msgid "Opened {file}. It was bigger than the hoop, so it's scaled to {percent}%. Undo puts it back to full size."
 msgstr "{file} を開きました。枠より大きかったため {percent}% に縮小しました。取り消すと元のサイズに戻ります。"
 
-#: src/studio/app.rs src/studio/trace_ui.rs
+#: src/studio/app.rs src/studio/session.rs src/studio/trace_ui.rs
 msgid "Couldn't open {file}: {error}"
 msgstr "{file} を開けませんでした：{error}"
 
@@ -4601,6 +4601,10 @@ msgstr "ステッチを更新できませんでした（{error}）。前回の�
 #: src/studio/app.rs
 msgid "Showing lengths in {unit}."
 msgstr "長さを {unit} で表示しています。"
+
+#: src/studio/app.rs src/studio/tabs.rs
+msgid "“{name}” has been changed by another app since you opened it."
+msgstr "“{name}”は、開いたあとに別のアプリで変更されました。"
 
 #: src/studio/app.rs
 msgid "Saved {file} (settings are stored in the object names)"
@@ -11229,6 +11233,10 @@ msgid "Save All"
 msgstr "すべて保存"
 
 #: src/studio/tabs.rs
+msgid "Your changes will be lost if you don't save them."
+msgstr "保存しないと、変更内容は失われます。"
+
+#: src/studio/tabs.rs
 msgid "If you don't, nothing is lost: they come back as they are the next time you open ZigZag. Their files stay as they were until you save."
 msgstr "保存しなくても何も失われません：次に ZigZag を開いたときにそのまま戻ります。保存するまでファイルは元のままです。"
 
@@ -11237,8 +11245,12 @@ msgid "Don't Save"
 msgstr "保存しない"
 
 #: src/studio/tabs.rs
-msgid "Your changes will be lost if you don't save them."
-msgstr "保存しないと、変更内容は失われます。"
+msgid "Replacing it loses those changes. Save As keeps both."
+msgstr "置き換えるとその変更は失われます。別名で保存すると両方が残ります。"
+
+#: src/studio/tabs.rs
+msgid "Replace"
+msgstr "置き換える"
 
 #: src/studio/taskbar.rs
 msgid "Stitch type"
@@ -12446,7 +12458,7 @@ msgstr "このバージョンをスキップ"
 msgid "Updated to {version}"
 msgstr "{version} にアップデート済み"
 
-#: src/studio/update.rs
+#: src/studio/update.rs src/studio/wlan/connect.rs
 msgid "Dismiss"
 msgstr "閉じる"
 

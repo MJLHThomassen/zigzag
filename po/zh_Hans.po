@@ -51,7 +51,7 @@ msgstr "关闭"
 msgid "Save"
 msgstr "存储"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/tabs.rs
 msgid "Save As…"
 msgstr "存储为…"
 
@@ -4590,7 +4590,7 @@ msgstr[0] "已打开 {file}（{n} 个对象）。"
 msgid "Opened {file}. It was bigger than the hoop, so it's scaled to {percent}%. Undo puts it back to full size."
 msgstr "已打开 {file}。它比绣框大，所以已缩放到 {percent}%。撤销可恢复原尺寸。"
 
-#: src/studio/app.rs src/studio/trace_ui.rs
+#: src/studio/app.rs src/studio/session.rs src/studio/trace_ui.rs
 msgid "Couldn't open {file}: {error}"
 msgstr "无法打开 {file}：{error}"
 
@@ -4601,6 +4601,10 @@ msgstr "无法更新针迹（{error}）；显示的是上一次的规划。"
 #: src/studio/app.rs
 msgid "Showing lengths in {unit}."
 msgstr "长度以{unit}显示。"
+
+#: src/studio/app.rs src/studio/tabs.rs
+msgid "“{name}” has been changed by another app since you opened it."
+msgstr "“{name}”在你打开之后被其他应用更改过。"
 
 #: src/studio/app.rs
 msgid "Saved {file} (settings are stored in the object names)"
@@ -11229,6 +11233,10 @@ msgid "Save All"
 msgstr "全部存储"
 
 #: src/studio/tabs.rs
+msgid "Your changes will be lost if you don't save them."
+msgstr "如果不存储，你的更改将会丢失。"
+
+#: src/studio/tabs.rs
 msgid "If you don't, nothing is lost: they come back as they are the next time you open ZigZag. Their files stay as they were until you save."
 msgstr "如果不存储，也不会丢失任何内容：下次打开 ZigZag 时它们会原样恢复。在你存储之前，它们的文件保持不变。"
 
@@ -11237,8 +11245,12 @@ msgid "Don't Save"
 msgstr "不存储"
 
 #: src/studio/tabs.rs
-msgid "Your changes will be lost if you don't save them."
-msgstr "如果不存储，你的更改将会丢失。"
+msgid "Replacing it loses those changes. Save As keeps both."
+msgstr "替换会丢失那些更改。“存储为”则两者都保留。"
+
+#: src/studio/tabs.rs
+msgid "Replace"
+msgstr "替换"
 
 #: src/studio/taskbar.rs
 msgid "Stitch type"
@@ -12446,7 +12458,7 @@ msgstr "跳过此版本"
 msgid "Updated to {version}"
 msgstr "已更新到 {version}"
 
-#: src/studio/update.rs
+#: src/studio/update.rs src/studio/wlan/connect.rs
 msgid "Dismiss"
 msgstr "关闭"
 

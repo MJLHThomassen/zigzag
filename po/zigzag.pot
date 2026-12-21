@@ -48,7 +48,7 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/tabs.rs
 msgid "Save As…"
 msgstr ""
 
@@ -4640,7 +4640,7 @@ msgstr[1] ""
 msgid "Opened {file}. It was bigger than the hoop, so it's scaled to {percent}%. Undo puts it back to full size."
 msgstr ""
 
-#: src/studio/app.rs src/studio/trace_ui.rs
+#: src/studio/app.rs src/studio/session.rs src/studio/trace_ui.rs
 msgid "Couldn't open {file}: {error}"
 msgstr ""
 
@@ -4650,6 +4650,10 @@ msgstr ""
 
 #: src/studio/app.rs
 msgid "Showing lengths in {unit}."
+msgstr ""
+
+#: src/studio/app.rs src/studio/tabs.rs
+msgid "“{name}” has been changed by another app since you opened it."
 msgstr ""
 
 #: src/studio/app.rs
@@ -11356,6 +11360,10 @@ msgid "Save All"
 msgstr ""
 
 #: src/studio/tabs.rs
+msgid "Your changes will be lost if you don't save them."
+msgstr ""
+
+#: src/studio/tabs.rs
 msgid "If you don't, nothing is lost: they come back as they are the next time you open ZigZag. Their files stay as they were until you save."
 msgstr ""
 
@@ -11364,7 +11372,11 @@ msgid "Don't Save"
 msgstr ""
 
 #: src/studio/tabs.rs
-msgid "Your changes will be lost if you don't save them."
+msgid "Replacing it loses those changes. Save As keeps both."
+msgstr ""
+
+#: src/studio/tabs.rs
+msgid "Replace"
 msgstr ""
 
 #: src/studio/taskbar.rs
@@ -12581,7 +12593,7 @@ msgstr ""
 msgid "Updated to {version}"
 msgstr ""
 
-#: src/studio/update.rs
+#: src/studio/update.rs src/studio/wlan/connect.rs
 msgid "Dismiss"
 msgstr ""
 

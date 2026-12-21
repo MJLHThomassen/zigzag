@@ -37,6 +37,10 @@ mod direct {
     pub(super) fn forget(_: &str) -> Result<(), String> {
         Err(bad_reply())
     }
+    pub(super) fn refusals(_: &str) -> Vec<(String, String, String)> {
+        Vec::new()
+    }
+    pub(super) fn dismiss_refusals(_: &str) {}
 }
 
 /// What the signed-in account has to do with a stick paired here.
@@ -312,6 +316,11 @@ pub(super) struct Panel {
     connecting_until: Option<Instant>,
     files: std::collections::BTreeMap<String, files::Files>,
     history: std::collections::BTreeMap<String, transfer::History>,
+    /// By stick: the designs left for it while it was off that it then
+    /// refused, each with why, until dismissed.
+    refused: std::collections::BTreeMap<String, Vec<(String, String)>>,
+    /// The one of those just learned of, for the status line.
+    pub(super) news: Option<String>,
 }
 
 impl Panel {
@@ -417,6 +426,21 @@ impl Panel {
         });
     }
 
+    /// A design left for a stick that was off can be refused long after it
+    /// was sent, with nobody waiting for the answer.
+    fn look_for_refusals(&mut self) {
+        for stick in &self.sticks {
+            let now: Vec<(String, String)> = direct::refusals(&stick.id)
+                .into_iter()
+                .map(|(job, path, why)| (job, transfer::refusal(&why, &path)))
+                .collect();
+            let had = self.refused.insert(stick.id.clone(), now).unwrap_or_default();
+            if let Some(new) = self.refused[&stick.id].iter().find(|r| !had.contains(r)) {
+                self.news = Some(new.1.clone());
+            }
+        }
+    }
+
     fn files_busy(&self, id: &str) -> bool {
         self.files.get(id).is_some_and(files::Files::busy)
     }
@@ -482,6 +506,7 @@ impl Panel {
                         self.assign(&stick.id, &machine);
                     }
                     self.sticks = sticks;
+                    self.look_for_refusals();
                     self.remember_assignments();
                     self.listed = true;
                     self.error = None;
@@ -766,6 +791,7 @@ impl Studio {
         });
         let mut assignment = None;
         let mut install = None;
+        let mut dismissed = None;
         // Asked of a stick paired here: out of the account, back in it,
         // or forgotten by this ZigZag.
         let mut asked: Option<(String, fn(&str) -> Result<(), String>)> = None;
@@ -818,6 +844,18 @@ impl Studio {
                         if ui.button(tr("Cancel")).clicked() {
                             forgetting = None;
                         }
+                    });
+                }
+                if let Some(refused) = panel.refused.get(&stick.id).filter(|r| !r.is_empty()) {
+                    settings::row(ui, "", |ui, _| {
+                        ui.vertical(|ui| {
+                            for (_, why) in refused {
+                                ui.colored_label(pal_ui(ui).error, why);
+                            }
+                            if ui.button(tr("Dismiss")).clicked() {
+                                dismissed = Some(stick.id.clone());
+                            }
+                        });
                     });
                 }
                 // What the account has to do with it: linked by ZigZag
@@ -909,6 +947,10 @@ impl Studio {
             .refresh
             .map_or(panel.error.is_none(), |t| t <= Instant::now());
         panel.forgetting = forgetting;
+        if let Some(id) = dismissed {
+            direct::dismiss_refusals(&id);
+            panel.refused.remove(&id);
+        }
         if let Some((id, act)) = asked {
             // (Then the list again, as it now stands.)
             let email = panel.email.clone();

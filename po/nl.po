@@ -51,7 +51,7 @@ msgstr "Sluit"
 msgid "Save"
 msgstr "Bewaar"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/tabs.rs
 msgid "Save As…"
 msgstr "Bewaar als…"
 
@@ -4643,7 +4643,7 @@ msgstr[1] "{file} geopend ({n} objecten)."
 msgid "Opened {file}. It was bigger than the hoop, so it's scaled to {percent}%. Undo puts it back to full size."
 msgstr "{file} geopend. Het was groter dan het raam, dus het is geschaald naar {percent}%. Met Herstel wordt het weer op volle grootte gezet."
 
-#: src/studio/app.rs src/studio/trace_ui.rs
+#: src/studio/app.rs src/studio/session.rs src/studio/trace_ui.rs
 msgid "Couldn't open {file}: {error}"
 msgstr "Kan {file} niet openen: {error}"
 
@@ -4654,6 +4654,10 @@ msgstr "Kan de steken niet bijwerken ({error}); het laatste plan wordt getoond."
 #: src/studio/app.rs
 msgid "Showing lengths in {unit}."
 msgstr "Lengtes worden getoond in {unit}."
+
+#: src/studio/app.rs src/studio/tabs.rs
+msgid "“{name}” has been changed by another app since you opened it."
+msgstr "“{name}” is door een andere app gewijzigd sinds je het hebt geopend."
 
 #: src/studio/app.rs
 msgid "Saved {file} (settings are stored in the object names)"
@@ -11359,6 +11363,10 @@ msgid "Save All"
 msgstr "Bewaar alles"
 
 #: src/studio/tabs.rs
+msgid "Your changes will be lost if you don't save them."
+msgstr "Je wijzigingen gaan verloren als je ze niet bewaart."
+
+#: src/studio/tabs.rs
 msgid "If you don't, nothing is lost: they come back as they are the next time you open ZigZag. Their files stay as they were until you save."
 msgstr "Doe je dat niet, dan gaat er niets verloren: ze komen terug zoals ze zijn als je ZigZag de volgende keer opent. De bestanden blijven zoals ze waren tot je bewaart."
 
@@ -11367,8 +11375,12 @@ msgid "Don't Save"
 msgstr "Bewaar niet"
 
 #: src/studio/tabs.rs
-msgid "Your changes will be lost if you don't save them."
-msgstr "Je wijzigingen gaan verloren als je ze niet bewaart."
+msgid "Replacing it loses those changes. Save As keeps both."
+msgstr "Bij vervangen gaan die wijzigingen verloren. Met Bewaar als houd je beide."
+
+#: src/studio/tabs.rs
+msgid "Replace"
+msgstr "Vervang"
 
 #: src/studio/taskbar.rs
 msgid "Stitch type"
@@ -12584,7 +12596,7 @@ msgstr "Sla deze versie over"
 msgid "Updated to {version}"
 msgstr "Bijgewerkt naar {version}"
 
-#: src/studio/update.rs
+#: src/studio/update.rs src/studio/wlan/connect.rs
 msgid "Dismiss"
 msgstr "Sluit"
 

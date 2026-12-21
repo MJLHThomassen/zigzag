@@ -7,8 +7,18 @@ use objc2_foundation::{
     NSData, NSURL, NSURLBookmarkCreationOptions, NSURLBookmarkResolutionOptions,
 };
 use serde_json::Value;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard};
+
+/// The bookmarks as last written or read. One can only be made of a file
+/// that's there: for one on a drive that isn't plugged in, the one it had is
+/// kept, or it would need opening by hand again.
+static KNOWN: Mutex<BTreeMap<PathBuf, String>> = Mutex::new(BTreeMap::new());
+
+fn known() -> MutexGuard<'static, BTreeMap<PathBuf, String>> {
+    KNOWN.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 fn bookmark(path: &Path) -> Option<String> {
     let url = if path.is_dir() {
@@ -33,7 +43,15 @@ pub(crate) fn with_bookmarks<'a>(
     paths: impl Iterator<Item = &'a Path>,
 ) -> Value {
     let grants: HashMap<_, _> = paths
-        .filter_map(|path| Some((path.to_str()?, bookmark(path)?)))
+        .filter_map(|path| {
+            let made = bookmark(path);
+            let mut known = known();
+            let grant = match made {
+                Some(b) => known.entry(path.to_owned()).insert_entry(b).get().clone(),
+                None => known.get(path)?.clone(),
+            };
+            Some((path.to_str()?, grant))
+        })
         .collect();
     if !grants.is_empty() {
         record["bookmarks"] = serde_json::json!(grants);
@@ -88,6 +106,9 @@ pub(crate) fn restore_access() -> Vec<Access> {
         if let Some(grants) = record["bookmarks"].as_object() {
             for (path, value) in grants {
                 let path = PathBuf::from(path);
+                if let Some(encoded) = value.as_str() {
+                    known().entry(path.clone()).or_insert_with(|| encoded.to_owned());
+                }
                 if !active.contains_key(&path)
                     && let Some(encoded) = value.as_str()
                     && let Some(grant) = resolve(&path, encoded)
@@ -109,5 +130,16 @@ mod tests {
         let empty = serde_json::json!({"files": []});
         assert_eq!(with_bookmarks(empty.clone(), std::iter::empty()), empty);
         assert!(resolve(Path::new("/"), "not a bookmark").is_none());
+    }
+
+    #[test]
+    fn a_file_on_a_drive_thats_away_keeps_its_grant() {
+        let away = Path::new("/Volumes/No Such Drive/rose.svg");
+        known().insert(away.to_owned(), "kept".into());
+        let v = with_bookmarks(serde_json::json!({}), [away].into_iter());
+        assert_eq!(v["bookmarks"][away.to_str().unwrap()], "kept");
+        // One never granted gets none.
+        let other = Path::new("/Volumes/No Such Drive/other.svg");
+        assert!(with_bookmarks(serde_json::json!({}), [other].into_iter())["bookmarks"].is_null());
     }
 }

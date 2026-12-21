@@ -38,6 +38,10 @@
   fills and satin, or change the angle of the rows under a fill. Underlay
   follows tight bends and mirrors with the fill. Thanks to Pedro Henrique
   for the controls and machine testing.
+- Choose how a satin line turns its corners: click **…** beside **Stitch**
+  and set **Corner** to **Auto**, **Hand sewn**, **Mitred** or **Capped**.
+  Lines with many separate outlines are sewn from each to the nearest, so
+  the new corners don't add trims.
 - Satin lines turn cleanly on the inside of corners at any Position,
   and small rings keep their openings.
 - **View Options** follows the View menu and includes **Density map**
@@ -78,6 +82,10 @@
 - You can queue several designs for an offline stick. The relay keeps
   them for up to a week. EXP designs need the stick online so ZigZag can
   send the thread colors with the design.
+- Designs waiting for an offline stick avoid the names already on it. If
+  the stick turns one down, ZigZag says why in **Settings › ZigZag
+  Connect**, also after a restart. A server problem no longer disconnects
+  your Connect account for ten minutes.
 - Wide satin borders with split stitches now travel along the center
   of each side. Planning nearby ripple objects is faster, and retraced
   running stitches show the needle number for the selected pass.
@@ -90,6 +98,23 @@
   that could fail because ZigZag picked a model Codex couldn't use
   with your ChatGPT account. **Settings › Agent** and `/model` list
   the models reported by the installed agent.
+- ZigZag asks before saving over a file another app has changed since you
+  opened it. **Save As** keeps both; **Replace** saves yours.
+- If ZigZag can't keep your unsaved changes when you quit, it says so and
+  asks again. It also says when a design from last time can't be opened,
+  and never replaces a copy it kept from an earlier crash.
+- The Mac App Store edition remembers files on a drive that isn't
+  plugged in.
+- Opening a machine file and exporting it again no longer adds lock
+  stitches each time.
+- **Backspace** removes the last point you drew with the Pen, Satin Column
+  and Curvature tools after you've used the stitch-out bar. It deleted the
+  selected object instead.
+- Shortening a design while its stitch-out plays ends the playback. It
+  started again from the first stitch.
+- **Sewing order** labels stay fast with hundreds of overlapping objects.
+- An SVG with an object impossibly far away gets an error that names the
+  object. It used to crash.
 
 ## 0.1.26 — 2026-12-17
 

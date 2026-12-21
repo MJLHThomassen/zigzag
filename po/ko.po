@@ -51,7 +51,7 @@ msgstr "닫기"
 msgid "Save"
 msgstr "저장"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/tabs.rs
 msgid "Save As…"
 msgstr "다른 이름으로 저장…"
 
@@ -4590,7 +4590,7 @@ msgstr[0] "{file} 열림({n}개 오브젝트)."
 msgid "Opened {file}. It was bigger than the hoop, so it's scaled to {percent}%. Undo puts it back to full size."
 msgstr "{file} 열림. 자수틀보다 커서 {percent}%로 축소했습니다. 실행 취소하면 원래 크기로 돌아갑니다."
 
-#: src/studio/app.rs src/studio/trace_ui.rs
+#: src/studio/app.rs src/studio/session.rs src/studio/trace_ui.rs
 msgid "Couldn't open {file}: {error}"
 msgstr "{file}을(를) 열 수 없습니다: {error}"
 
@@ -4601,6 +4601,10 @@ msgstr "스티치를 업데이트할 수 없습니다({error}). 마지막 계획
 #: src/studio/app.rs
 msgid "Showing lengths in {unit}."
 msgstr "길이를 {unit} 단위로 표시합니다."
+
+#: src/studio/app.rs src/studio/tabs.rs
+msgid "“{name}” has been changed by another app since you opened it."
+msgstr "“{name}”을(를) 연 뒤 다른 앱에서 변경했습니다."
 
 #: src/studio/app.rs
 msgid "Saved {file} (settings are stored in the object names)"
@@ -11229,6 +11233,10 @@ msgid "Save All"
 msgstr "모두 저장"
 
 #: src/studio/tabs.rs
+msgid "Your changes will be lost if you don't save them."
+msgstr "저장하지 않으면 변경 사항이 손실됩니다."
+
+#: src/studio/tabs.rs
 msgid "If you don't, nothing is lost: they come back as they are the next time you open ZigZag. Their files stay as they were until you save."
 msgstr "저장하지 않아도 잃어버리는 것은 없습니다. 다음에 ZigZag를 열 때 그대로 돌아옵니다. 파일은 저장할 때까지 원래대로 유지됩니다."
 
@@ -11237,8 +11245,12 @@ msgid "Don't Save"
 msgstr "저장 안 함"
 
 #: src/studio/tabs.rs
-msgid "Your changes will be lost if you don't save them."
-msgstr "저장하지 않으면 변경 사항이 손실됩니다."
+msgid "Replacing it loses those changes. Save As keeps both."
+msgstr "대체하면 그 변경 사항이 사라집니다. 다른 이름으로 저장하면 둘 다 남습니다."
+
+#: src/studio/tabs.rs
+msgid "Replace"
+msgstr "대체"
 
 #: src/studio/taskbar.rs
 msgid "Stitch type"
@@ -12446,7 +12458,7 @@ msgstr "이 버전 건너뛰기"
 msgid "Updated to {version}"
 msgstr "{version}(으)로 업데이트됨"
 
-#: src/studio/update.rs
+#: src/studio/update.rs src/studio/wlan/connect.rs
 msgid "Dismiss"
 msgstr "닫기"
 

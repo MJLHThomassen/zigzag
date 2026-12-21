@@ -798,6 +798,58 @@ mod tests {
     }
 
     #[test]
+    fn a_path_being_drawn_keeps_its_keys_with_the_bar_clicked() {
+        use crate::app::Tool;
+        use eframe::egui::Key;
+        use zigzag::geom::P;
+        for tool in [Tool::Pen, Tool::Column, Tool::Curvature] {
+            for focus in [false, true] {
+                let mut h = studio();
+                h.state_mut().set_tool(tool);
+                h.run_steps(3);
+                h.state_mut().set_selection(&[0]);
+                let at = [P::new(0.0, 0.0), P::new(50.0, 0.0), P::new(50.0, 50.0)];
+                let tools = &mut h.state_mut().ws;
+                match tool {
+                    Tool::Pen => tools.view_tools.pen.extend(at.map(zigzag::bezier::Anchor::corner)),
+                    Tool::Column => tools.column.pts.extend(at.map(|p| (p, true))),
+                    _ => tools.view_tools.curve.pts.extend(at.map(|p| (p, true))),
+                }
+                if focus {
+                    h.ctx.memory_mut(|m| m.request_focus(super::bar_id()));
+                }
+                h.run_steps(2);
+                let objects = h.state().ed.doc.shapes.len();
+                h.key_press(Key::Backspace);
+                h.run_steps(3);
+                let ws = &h.state().ws;
+                let left = match tool {
+                    Tool::Pen => ws.view_tools.pen.len(),
+                    Tool::Column => ws.column.pts.len(),
+                    _ => ws.view_tools.curve.pts.len(),
+                };
+                assert_eq!((left, h.state().ed.doc.shapes.len()), (2, objects), "{tool:?}, bar clicked: {focus}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_plan_that_gets_shorter_than_where_its_playing_ends_there() {
+        let mut h = studio();
+        let total = h.state().ed.design.stitch_count();
+        let s = h.state_mut();
+        (s.player, s.playing) = (Some(total - 5), true);
+        s.ed.design.blocks.truncate(1);
+        assert!(s.ed.design.stitch_count() < total - 5);
+        s.follow_plan(total);
+        assert_eq!((s.player, s.playing), (None, false));
+        // One it's still inside of goes on.
+        (s.player, s.playing) = (Some(3), true);
+        s.follow_plan(total);
+        assert_eq!((s.player, s.playing), (Some(3), true));
+    }
+
+    #[test]
     fn find_stitch_accepts_displayed_numbers_and_rejects_invalid_input() {
         use super::stitch_number;
         assert_eq!(stitch_number(" 1,234 ", 1234), Some(1234));

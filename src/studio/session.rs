@@ -410,13 +410,18 @@ fn recovery_number(name: &str) -> Option<u32> {
         .ok()
 }
 
-/// `recovery-3.svg` kept aside as `recovery-3-crashed.svg`.
+/// `recovery-3.svg` kept aside as `recovery-3-crashed.svg` (or
+/// `recovery-3-crashed-2.svg`: one kept before is never written over).
 fn aside(f: &Path, why: &str) -> PathBuf {
     let stem = f
         .file_stem()
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_else(|| "recovery".into());
-    f.with_file_name(format!("{stem}-{why}.svg"))
+    let first = f.with_file_name(format!("{stem}-{why}.svg"));
+    std::iter::once(first)
+        .chain((2..).map(|n| f.with_file_name(format!("{stem}-{why}-{n}.svg"))))
+        .find(|p| !p.exists())
+        .unwrap_or_else(|| f.to_path_buf())
 }
 
 impl SessionState {
@@ -435,7 +440,7 @@ impl SessionState {
         }
     }
 
-    fn file(&self, name: &str) -> Option<PathBuf> {
+    pub(crate) fn file(&self, name: &str) -> Option<PathBuf> {
         Some(self.dir.as_ref()?.join(name))
     }
 
@@ -693,6 +698,8 @@ impl Studio {
                     let t = &self.tabs.list[i];
                     (tab_meta(&t.doc, t.modified, t.rec, &t.view, t.sel_index()), t.rec)
                 };
+                let file = if i == self.tabs.active { &self.ed.doc.path } else { &self.tabs.list[i].doc.path };
+                entry["file"] = self.on_disk.to_json(file.as_deref());
                 if let Some(link) = self.pattern_tabs.get(&rec).and_then(|p| p.recovery(self)) {
                     entry["pattern"] = link;
                 }
@@ -1118,6 +1125,12 @@ impl Studio {
     /// to do that unless the recovery writer can commit all modified tabs.
     #[cfg(any(windows, test))]
     pub(crate) fn save_for_update(&mut self) -> bool {
+        self.keep_unsaved()
+    }
+
+    /// Write the unsaved changes of every document down for the next
+    /// launch, now: false if they couldn't be.
+    pub(crate) fn keep_unsaved(&mut self) -> bool {
         self.teach_end();
         if self.previewing() {
             self.cancel_previews();
@@ -1362,7 +1375,14 @@ impl Studio {
             .flatten();
         let mut unreadable = None;
         let recovered = recovery_file.as_ref().and_then(|f| {
-            let xml = std::fs::read_to_string(f).ok()?;
+            let xml = match std::fs::read_to_string(f) {
+                Ok(xml) => xml,
+                Err(e) => {
+                    // The file as saved opens instead: not without a word.
+                    unreadable = Some(tr!("Couldn't open {file}: {error}", file = f.display(), error = e));
+                    return None;
+                }
+            };
             // Never overwrite the original from an older development build's
             // stripped recovery. Such a recovery can still be saved as a copy.
             let recovered_path = if references_omitted { None } else { path.clone() };
@@ -1395,7 +1415,12 @@ impl Studio {
             }
         });
         let opened = if let Some((doc, key, kept)) = recovered {
+            // (Its file may have been changed while ZigZag was closed.)
+            let file = doc.path.clone();
             self.set_document(doc);
+            if let Some(p) = &file {
+                self.on_disk.restore(p, &e["file"]);
+            }
             self.ed.modified = true;
             self.session.plan = KeptPlan {
                 key: Some(key),
@@ -1437,6 +1462,15 @@ impl Studio {
             }
             opened
         } else {
+            // Neither its file nor its unsaved changes: say which is gone.
+            if let Some(why) = unreadable.take().or_else(|| {
+                let p = e["path"].as_str()?;
+                let error = std::fs::metadata(p).err()?;
+                Some(tr!("Couldn't open {file}: {error}", file = p, error = error))
+            }) {
+                self.ws.status = why;
+                self.session.trouble = true;
+            }
             false
         };
         if !opened {
@@ -2345,6 +2379,91 @@ mod tests {
         assert!(d.ws.status.starts_with("Opened"), "{}", d.ws.status);
         assert!(d.ws.status.contains("went down last time"), "{}", d.ws.status);
         assert_eq!(d.ed.doc.name, "two");
+    }
+
+    #[test]
+    fn whats_kept_aside_is_never_written_over() {
+        let dir = temp_dir("aside");
+        let f = dir.join("recovery-3.svg");
+        for want in ["recovery-3-crashed.svg", "recovery-3-crashed-2.svg", "recovery-3-crashed-3.svg"] {
+            let to = aside(&f, "crashed");
+            assert_eq!(to, dir.join(want));
+            std::fs::write(&to, "kept").unwrap();
+        }
+    }
+
+    #[test]
+    fn unsaved_changes_that_cant_be_kept_are_not_called_safe() {
+        let dir = temp_dir("unkept");
+        let mut s = studio_in(&dir);
+        s.set_document(Document::from_svg(SVG, "logo", None).unwrap());
+        s.ed.modified = true;
+        assert!(s.keep_unsaved());
+        // (A folder where the recovery file goes: it can't be written.)
+        let f = dir.join(recovery_file(s.session.rec));
+        std::fs::remove_file(&f).unwrap();
+        std::fs::create_dir_all(f.join("in the way")).unwrap();
+        s.structural(|d| d.delete(0)).unwrap();
+        assert!(!s.keep_unsaved());
+    }
+
+    #[test]
+    fn dont_save_asks_again_when_the_changes_cant_be_kept() {
+        use crate::tabs::Quit;
+        use egui_kittest::kittest::Queryable;
+        let dir = temp_dir("asks-again");
+        let mut s = studio_in(&dir);
+        s.set_document(Document::from_svg(SVG, "logo", None).unwrap());
+        s.structural(|d| d.delete(0)).unwrap();
+        let f = dir.join(recovery_file(s.session.rec));
+        std::fs::create_dir_all(f.join("in the way")).unwrap();
+        let mut h = egui_kittest::Harness::builder()
+            .with_size(eframe::egui::vec2(1200.0, 800.0))
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), s);
+        h.state_mut().request_quit();
+        h.run_steps(3);
+        let lost = "Your changes will be lost if you don't save them.";
+        assert!(h.query_by_label(lost).is_none());
+        h.get_by_label("Don't Save").click();
+        h.run_steps(3);
+        assert_eq!(h.state().tabs.quit, Quit::Asking);
+        h.get_by_label(lost);
+        // Told so, it's theirs to throw away.
+        h.get_by_label("Don't Save").click();
+        h.run_steps(3);
+        assert_eq!(h.state().tabs.quit, Quit::Go);
+    }
+
+    #[test]
+    fn a_file_changed_while_zigzag_was_closed_is_asked_about() {
+        let dir = temp_dir("outside");
+        let file = dir.join("logo.svg");
+        std::fs::write(&file, SVG).unwrap();
+        let mut a = studio_in(&dir);
+        a.load(&file);
+        a.structural(|d| d.delete(0)).unwrap();
+        assert!(a.keep_unsaved());
+        std::fs::write(&file, SVG.replace("c0392b", "123456")).unwrap();
+        let mut b = studio_in(&dir);
+        assert!(b.restore_session());
+        assert!(b.ed.modified);
+        assert!(!b.save(None));
+        assert_eq!(b.tabs.outside, Some(crate::tabs::AfterSave::Stay));
+    }
+
+    #[test]
+    fn a_document_that_cant_come_back_is_said() {
+        let dir = temp_dir("gone");
+        let file = dir.join("logo.svg");
+        std::fs::write(&file, SVG).unwrap();
+        let mut a = studio_in(&dir);
+        a.load(&file);
+        assert!(a.write_session_sync());
+        std::fs::remove_file(&file).unwrap();
+        let mut b = studio_in(&dir);
+        assert!(!b.restore_session());
+        assert!(b.session.trouble);
+        assert!(b.ws.status.contains("logo.svg"), "{}", b.ws.status);
     }
 
     /// A session written before tabs (one document) still opens.

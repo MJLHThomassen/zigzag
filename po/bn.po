@@ -51,7 +51,7 @@ msgstr "বন্ধ করুন"
 msgid "Save"
 msgstr "সেভ করুন"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/tabs.rs
 msgid "Save As…"
 msgstr "নতুন নামে সেভ…"
 
@@ -4643,7 +4643,7 @@ msgstr[1] "{file} খোলা হয়েছে ({n}টি অবজেক্�
 msgid "Opened {file}. It was bigger than the hoop, so it's scaled to {percent}%. Undo puts it back to full size."
 msgstr "{file} খোলা হয়েছে। হুপের চেয়ে বড় ছিল, তাই {percent}% করা হয়েছে। আনডু করলে আসল মাপে ফিরবে।"
 
-#: src/studio/app.rs src/studio/trace_ui.rs
+#: src/studio/app.rs src/studio/session.rs src/studio/trace_ui.rs
 msgid "Couldn't open {file}: {error}"
 msgstr "{file} খোলা যায়নি: {error}"
 
@@ -4654,6 +4654,10 @@ msgstr "স্টিচ আপডেট করা যায়নি ({error}); 
 #: src/studio/app.rs
 msgid "Showing lengths in {unit}."
 msgstr "দৈর্ঘ্য {unit}-এ দেখানো হচ্ছে।"
+
+#: src/studio/app.rs src/studio/tabs.rs
+msgid "“{name}” has been changed by another app since you opened it."
+msgstr "আপনি খোলার পর অন্য একটি অ্যাপ “{name}” পরিবর্তন করেছে।"
 
 #: src/studio/app.rs
 msgid "Saved {file} (settings are stored in the object names)"
@@ -11359,6 +11363,10 @@ msgid "Save All"
 msgstr "সব সেভ করুন"
 
 #: src/studio/tabs.rs
+msgid "Your changes will be lost if you don't save them."
+msgstr "সেভ না করলে আপনার বদলগুলো হারিয়ে যাবে।"
+
+#: src/studio/tabs.rs
 msgid "If you don't, nothing is lost: they come back as they are the next time you open ZigZag. Their files stay as they were until you save."
 msgstr "সেভ না করলেও কিছু হারায় না: পরের বার ZigZag খুললে যেমন আছে তেমনই ফেরে। সেভ না করা পর্যন্ত মূল ফাইল আগের মতো থাকে।"
 
@@ -11367,8 +11375,12 @@ msgid "Don't Save"
 msgstr "সেভ নয়"
 
 #: src/studio/tabs.rs
-msgid "Your changes will be lost if you don't save them."
-msgstr "সেভ না করলে আপনার বদলগুলো হারিয়ে যাবে।"
+msgid "Replacing it loses those changes. Save As keeps both."
+msgstr "প্রতিস্থাপন করলে সেই পরিবর্তনগুলো হারিয়ে যাবে। “নতুন নামে সেভ” করলে দুটোই থাকে।"
+
+#: src/studio/tabs.rs
+msgid "Replace"
+msgstr "প্রতিস্থাপন"
 
 #: src/studio/taskbar.rs
 msgid "Stitch type"
@@ -12584,7 +12596,7 @@ msgstr "এই সংস্করণ বাদ দিন"
 msgid "Updated to {version}"
 msgstr "{version}-এ আপডেট হয়েছে"
 
-#: src/studio/update.rs
+#: src/studio/update.rs src/studio/wlan/connect.rs
 msgid "Dismiss"
 msgstr "সরান"
 

@@ -10,6 +10,10 @@ struct MockRelay {
     lose_reply: bool,
     missing: bool,
     no_relay: bool,
+    /// A server that's having trouble: every request, a 500.
+    broken: std::sync::atomic::AtomicBool,
+    /// The stick turned down what was left for it.
+    rejects: std::sync::atomic::AtomicBool,
     listed: bool,
     posts: AtomicUsize,
     lists: AtomicUsize,
@@ -21,7 +25,9 @@ impl cloud::Transport for MockRelay {
         let (status, reply) = match (req.method.as_str(), req.url.strip_prefix(BASE).unwrap()) {
             ("GET", "/ecp/v1/sticks") => {
                 self.lists.fetch_add(1, SeqCst);
-                if self.no_relay {
+                if self.broken.load(SeqCst) {
+                    (500, json!({"error":"internal"}))
+                } else if self.no_relay {
                     (404, json!({"error":"not_found"}))
                 } else if self.listed {
                     (
@@ -46,10 +52,13 @@ impl cloud::Transport for MockRelay {
             ("GET", path) if path.starts_with("/ecp/v1/sticks/desk/jobs/") => {
                 if self.missing {
                     (404, json!({"error":"not_found"}))
+                } else if self.rejects.load(SeqCst) {
+                    (200, json!({"state":"rejected"}))
                 } else {
                     (200, json!({"state":"held"}))
                 }
             }
+            ("DELETE", path) if path.starts_with("/ecp/v1/sticks/desk/jobs/") => (200, json!({})),
             _ => panic!("unexpected request to {}", req.url),
         };
         Ok((status, reply.to_string().into_bytes()))
@@ -165,4 +174,39 @@ fn offline_delivery_and_account_changes() {
     let history = jobs(&mut state(), "desk");
     assert_eq!(history[0]["path"], "Rose-2.pes");
     assert_eq!(history[1]["path"], "Rose.pes");
+
+    // Trouble at the server takes nothing away: the stick is still the
+    // account's, and what's sent still waits for it.
+    let relay = offline(MockRelay { listed: true, ..Default::default() });
+    account(BASE, "a@example.com", "first");
+    assert_eq!(link_of("desk"), Link::Linked(false));
+    relay.broken.store(true, SeqCst);
+    account(BASE, "a@example.com", "first");
+    assert_eq!(link_of("desk"), Link::Linked(false));
+    // (And isn't asked again at once.)
+    let asked = relay.lists.load(SeqCst);
+    account(BASE, "a@example.com", "first");
+    assert_eq!(relay.lists.load(SeqCst), asked);
+
+    // A name that's on the stick, as it was last seen, isn't used again
+    // while it's off, through a restart too.
+    note_names("desk", &json!({"files":[{"path":"/ROSE.pes"},{"path":"Rose-2.pes"}]}));
+    let saved = state().store().unwrap().to_json();
+    state().store = Store::from_json(&saved);
+    assert!(send(&mut Report::default(), "pes").is_err());
+    assert_eq!(jobs(&mut state(), "desk")[0]["path"], "Rose-3.pes");
+
+    // What it then turns down is kept and said, until it's dismissed.
+    assert!(refusals("desk").is_empty());
+    relay.rejects.store(true, SeqCst);
+    let through = net::Relay { http: &Out, base: format!("{BASE}/ecp"), token: "test".into() };
+    collect(&through, "desk", None);
+    let saved = state().store().unwrap().to_json();
+    state().store = Store::from_json(&saved);
+    let told = refusals("desk");
+    assert_eq!(told.len(), 1);
+    assert_eq!((told[0].1.as_str(), told[0].2.as_str()), ("Rose-3.pes", "rejected"));
+    dismiss_refusals("desk");
+    assert!(refusals("desk").is_empty());
+    assert_eq!(jobs(&mut state(), "desk")[0]["state"], "failed", "still in the history");
 }

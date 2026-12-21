@@ -2183,8 +2183,16 @@ impl Studio {
                     }
                     None => None,
                 };
+                // (To its own file is a plain save, which looks first whether
+                // something else has changed it. That's asked of the person
+                // when they save; an agent is told.)
+                let path = path.filter(|p| self.ed.doc.path.as_ref() != Some(p));
                 if self.save(path.as_deref()) {
                     Ok(ToolResult::text(self.ws.status.clone()))
+                } else if self.tabs.outside.take().is_some() {
+                    Err("the file has been changed by another app since it was opened here, so it wasn't saved over; \
+                         save to another path, or ask the person to save it in ZigZag, which asks them what to keep"
+                        .into())
                 } else {
                     Err(self.ws.status.clone())
                 }

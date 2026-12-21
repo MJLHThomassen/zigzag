@@ -46,7 +46,7 @@ impl Studio {
     /// The Rotate tool's keys: Return opens the window for an exact angle,
     /// Escape calls off a turn under way. True if one was taken.
     pub fn rotate_keys(&mut self, ctx: &egui::Context) -> bool {
-        if self.ws.tool != crate::app::Tool::Rotate || ctx.egui_wants_keyboard_input() {
+        if self.ws.tool != crate::app::Tool::Rotate || crate::stitch_bar::typing(ctx) {
             return false;
         }
         if self.ws.drag.is_some() {

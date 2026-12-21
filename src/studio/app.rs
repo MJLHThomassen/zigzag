@@ -67,6 +67,8 @@ pub struct Studio {
     pub(crate) palettes: crate::palettes::Palettes,
     /// File › Open Recent (see `recent.rs`).
     pub(crate) recent: crate::recent::Recent,
+    /// The open documents' files as last read or written.
+    pub(crate) on_disk: crate::on_disk::OnDisk,
     /// Settings kept for this computer, and the Settings window.
     pub(crate) prefs: crate::settings::Prefs,
     pub(crate) settings_ui: crate::settings::SettingsUi,
@@ -896,6 +898,7 @@ impl Studio {
             flyouts: Default::default(),
             palettes: Default::default(),
             recent: Default::default(),
+            on_disk: Default::default(),
             prefs: Default::default(),
             settings_ui: Default::default(),
             keys_dialog: None,
@@ -1136,6 +1139,9 @@ impl Studio {
         self.dock_ui.fix_tried.retain(|t| t.tab != here);
         self.dock_ui.satin_amounts.retain(|&(tab, _), _| tab != here);
         self.dock_ui.auto_fixing = None;
+        if let Some(p) = &doc.path {
+            self.on_disk.note(p);
+        }
         self.ed.replace(doc);
         self.hoop_to_fit();
         // Which groups are open in Layers was the last document's.
@@ -1243,6 +1249,11 @@ impl Studio {
         self.find_stitch = Default::default();
         let now = self.ed.design.stitch_count();
         self.player = self.player.filter(|&p| p < was && p < now);
+        // (Being played when the plan got shorter than that: it's at the
+        // end. None and playing would begin again from the first stitch.)
+        if self.player.is_none() {
+            self.playing = false;
+        }
     }
 
     /// Draw a design's stitches: on the GPU, or by the painter (tests, or
@@ -1417,7 +1428,7 @@ impl Studio {
         let font = egui::FontId::proportional(11.0);
         // Objects with the same center (a ring round a disc) would hide
         // each other's numbers: later ones step down.
-        let mut placed: Vec<Rect> = Vec::new();
+        let mut placed = PlacedLabels::default();
         for (k, &i) in self.ed.design.sew_order.iter().enumerate() {
             let Some(s) = self.ed.doc.shapes.get(i) else {
                 continue;
@@ -1434,10 +1445,15 @@ impl Studio {
             let g = painter.layout_no_wrap((k + 1).to_string(), font.clone(), Color32::WHITE);
             let size = Vec2::new(g.size().x.max(g.size().y) + 8.0, g.size().y + 4.0);
             let mut r = Rect::from_center_size(at, size);
-            while placed.iter().any(|q| q.intersects(r)) {
+            // (One that has stepped off the canvas shows no more, however
+            // much further down it would have to go.)
+            while r.min.y <= rect.max.y && placed.covers(r) {
                 r = r.translate(Vec2::new(0.0, size.y + 2.0));
             }
-            placed.push(r);
+            if r.min.y > rect.max.y {
+                continue;
+            }
+            placed.add(r);
             painter.rect_filled(r, size.y / 2.0, p.accent);
             painter.galley(r.min + (size - g.size()) / 2.0, g, Color32::WHITE);
         }
@@ -1480,12 +1496,25 @@ impl Studio {
         if path.is_none() && self.is_pattern_tab() {
             return self.save_pattern_tab();
         }
+        // (Save As has asked about a file that's there already.)
+        if path.is_none()
+            && let Some(p) = self.ed.doc.path.clone()
+            && self.on_disk.changed(&p)
+        {
+            self.ws.status = tr!(
+                "“{name}” has been changed by another app since you opened it.",
+                name = crate::tabs::shown_name(crate::tabs::display_name(&self.ed.doc))
+            );
+            self.tabs.outside = Some(crate::tabs::AfterSave::Stay);
+            return false;
+        }
         let before = self.ed.doc.clone();
         match self.ed.doc.save(path) {
             Ok(p) => {
                 // Save As gives a pattern canvas its own independent file.
                 self.pattern_tabs.remove(&self.session.rec);
                 self.recent.note(&p);
+                self.on_disk.note(&p);
                 self.ed.stable = self.ed.doc.clone();
                 self.ed.modified = false;
                 self.ws.status = tr!(
@@ -2549,6 +2578,7 @@ impl Studio {
             || self.ws.view_tools.curve.held.is_some()
             || self.ws.bracket.is_some()
             || self.tabs.asking
+            || self.tabs.outside.is_some()
     }
 
     /// Open what later launches of ZigZag handed over, and the files the
@@ -2954,6 +2984,7 @@ impl Studio {
         self.trace_window(&ctx);
         self.template_window(&ctx);
         self.close_prompt(&ctx);
+        self.outside_prompt(&ctx);
         self.quit_prompt(&ctx);
         self.settings_window(&ctx);
         self.keys_window(&ctx);
@@ -3183,6 +3214,29 @@ impl Studio {
             self.playing = false;
         }
         ctx.request_repaint();
+    }
+}
+
+/// The sewing-order labels drawn so far, by the squares of a grid they
+/// touch, so each new one is only compared with those near it.
+#[derive(Default)]
+struct PlacedLabels(std::collections::HashMap<(i32, i32), Vec<Rect>>);
+
+impl PlacedLabels {
+    fn squares(r: Rect) -> impl Iterator<Item = (i32, i32)> {
+        let at = |v: f32| (v / 32.0).floor() as i32;
+        let (x, y) = (at(r.min.x)..=at(r.max.x), at(r.min.y)..=at(r.max.y));
+        x.flat_map(move |x| y.clone().map(move |y| (x, y)))
+    }
+
+    fn covers(&self, r: Rect) -> bool {
+        Self::squares(r).any(|s| self.0.get(&s).is_some_and(|rs| rs.iter().any(|q| q.intersects(r))))
+    }
+
+    fn add(&mut self, r: Rect) {
+        for s in Self::squares(r) {
+            self.0.entry(s).or_default().push(r);
+        }
     }
 }
 

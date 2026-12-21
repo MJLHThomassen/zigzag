@@ -51,7 +51,7 @@ msgstr "Cerrar"
 msgid "Save"
 msgstr "Guardar"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/tabs.rs
 msgid "Save As…"
 msgstr "Guardar como…"
 
@@ -4643,7 +4643,7 @@ msgstr[1] "Abierto {file} ({n} objetos)."
 msgid "Opened {file}. It was bigger than the hoop, so it's scaled to {percent}%. Undo puts it back to full size."
 msgstr "Abierto {file}. Era más grande que el bastidor, así que se ha escalado al {percent} %. Deshacer lo devuelve a su tamaño completo."
 
-#: src/studio/app.rs src/studio/trace_ui.rs
+#: src/studio/app.rs src/studio/session.rs src/studio/trace_ui.rs
 msgid "Couldn't open {file}: {error}"
 msgstr "No se pudo abrir {file}: {error}"
 
@@ -4654,6 +4654,10 @@ msgstr "No se pudieron actualizar las puntadas ({error}); se muestra el último 
 #: src/studio/app.rs
 msgid "Showing lengths in {unit}."
 msgstr "Longitudes en {unit}."
+
+#: src/studio/app.rs src/studio/tabs.rs
+msgid "“{name}” has been changed by another app since you opened it."
+msgstr "Otra app ha modificado “{name}” desde que lo abriste."
 
 #: src/studio/app.rs
 msgid "Saved {file} (settings are stored in the object names)"
@@ -11359,6 +11363,10 @@ msgid "Save All"
 msgstr "Guardar todo"
 
 #: src/studio/tabs.rs
+msgid "Your changes will be lost if you don't save them."
+msgstr "Si no guardas los cambios, se perderán."
+
+#: src/studio/tabs.rs
 msgid "If you don't, nothing is lost: they come back as they are the next time you open ZigZag. Their files stay as they were until you save."
 msgstr "Si no lo haces, no se pierde nada: vuelven tal como están la próxima vez que abras ZigZag. Sus archivos se quedan como estaban hasta que guardes."
 
@@ -11367,8 +11375,12 @@ msgid "Don't Save"
 msgstr "No guardar"
 
 #: src/studio/tabs.rs
-msgid "Your changes will be lost if you don't save them."
-msgstr "Si no guardas los cambios, se perderán."
+msgid "Replacing it loses those changes. Save As keeps both."
+msgstr "Si lo reemplazas, se pierden esos cambios. Guardar como conserva ambos."
+
+#: src/studio/tabs.rs
+msgid "Replace"
+msgstr "Reemplazar"
 
 #: src/studio/taskbar.rs
 msgid "Stitch type"
@@ -12584,7 +12596,7 @@ msgstr "Omitir esta versión"
 msgid "Updated to {version}"
 msgstr "Actualizado a {version}"
 
-#: src/studio/update.rs
+#: src/studio/update.rs src/studio/wlan/connect.rs
 msgid "Dismiss"
 msgstr "Cerrar"
 

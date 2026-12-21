@@ -57,7 +57,7 @@ msgstr "Закрити"
 msgid "Save"
 msgstr "Зберегти"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/tabs.rs
 msgid "Save As…"
 msgstr "Зберегти як…"
 
@@ -4857,7 +4857,7 @@ msgid "Opened {file}. It was bigger than the hoop, so it's scaled to {percent}%.
 msgstr "Відкрито {file}. Дизайн перевищував розміри п’ялець, тому його зменшено до {percent}%. Скасуйте дію, щоб відновити початковий розмір."
 
 #, python-brace-format
-#: src/studio/app.rs src/studio/trace_ui.rs
+#: src/studio/app.rs src/studio/session.rs src/studio/trace_ui.rs
 msgid "Couldn't open {file}: {error}"
 msgstr "Не вдалося відкрити {file}: {error}"
 
@@ -4870,6 +4870,10 @@ msgstr "Не вдалося оновити стібки ({error}). Відобр�
 #: src/studio/app.rs
 msgid "Showing lengths in {unit}."
 msgstr "Довжини відображаються в {unit}."
+
+#: src/studio/app.rs src/studio/tabs.rs
+msgid "“{name}” has been changed by another app since you opened it."
+msgstr "Інша програма змінила «{name}», відколи ви його відкрили."
 
 #, python-brace-format
 #: src/studio/app.rs
@@ -11956,6 +11960,10 @@ msgid "Save All"
 msgstr "Зберегти все"
 
 #: src/studio/tabs.rs
+msgid "Your changes will be lost if you don't save them."
+msgstr "Незбережені зміни буде втрачено."
+
+#: src/studio/tabs.rs
 msgid "If you don't, nothing is lost: they come back as they are the next time you open ZigZag. Their files stay as they were until you save."
 msgstr "Якщо не зберігати зміни, вони не будуть втрачені: під час наступного запуску ZigZag документи відновляться в поточному стані. Файли на диску залишаться незмінними, доки ви їх не збережете."
 
@@ -11964,8 +11972,12 @@ msgid "Don't Save"
 msgstr "Не зберігати"
 
 #: src/studio/tabs.rs
-msgid "Your changes will be lost if you don't save them."
-msgstr "Незбережені зміни буде втрачено."
+msgid "Replacing it loses those changes. Save As keeps both."
+msgstr "Якщо замінити, ці зміни буде втрачено. «Зберегти як» збереже обидва варіанти."
+
+#: src/studio/tabs.rs
+msgid "Replace"
+msgstr "Замінити"
 
 #: src/studio/taskbar.rs
 msgid "Stitch type"
@@ -13248,7 +13260,7 @@ msgstr "Пропустити цю версію"
 msgid "Updated to {version}"
 msgstr "Оновлено до {version}"
 
-#: src/studio/update.rs
+#: src/studio/update.rs src/studio/wlan/connect.rs
 msgid "Dismiss"
 msgstr "Закрити"
 

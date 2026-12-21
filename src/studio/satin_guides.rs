@@ -123,7 +123,7 @@ impl Studio {
     pub fn satin_guide_keys(&mut self, ctx: &egui::Context) -> bool {
         if self.ws.tool != Tool::Angle
             || self.ws.selected_satin_guides(&self.ed).is_none()
-            || ctx.egui_wants_keyboard_input()
+            || crate::stitch_bar::typing(ctx)
         {
             return false;
         }

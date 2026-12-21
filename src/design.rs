@@ -17,7 +17,7 @@ use crate::stitch::satin_guides::GuideError;
 use crate::stitch::stroke::running;
 use crate::svg::{Geometry, Part, Shape};
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
 pub mod measure;
@@ -1749,6 +1749,39 @@ fn cornered_line(shape: &Shape) -> bool {
             Geometry::Stroke { .. } => true,
             Geometry::Fill { .. } => p.is_border(),
         }
+}
+
+/// How many columns each of `shape`'s lines is sewn in, in the order its
+/// columns come, and whether the line is closed, `shape` being sewn round
+/// its corners ([`cornered_line`]).
+fn columns_of_lines(shape: &Shape) -> Vec<(usize, bool)> {
+    let p = &shape.params;
+    let at = p.satin_position_pct() / 100.0;
+    let turn = p.satin_brush_turn.unwrap_or(0.0);
+    let (brush, corner) = (p.satin_brush.unwrap_or_default(), p.satin_corner.unwrap_or_default());
+    let count = |line: &[P], closed: bool, width: f64, at: f64| {
+        satin::cornered_rails(line, closed, width, at, brush, turn, corner).map_or_else(
+            || usize::from(satin::brush_rails(line, closed, width, at, brush, turn).a.len() > 1),
+            |columns| columns.len(),
+        )
+    };
+    match &shape.geometry {
+        Geometry::Stroke { lines, width } => {
+            let w = p.width.map(mm).unwrap_or(*width);
+            let closed: Vec<&Polyline> = lines.iter().filter(|(_, c)| *c).map(|(l, _)| l).collect();
+            lines
+                .iter()
+                .map(|(l, c)| (count(l, *c, w, if *c { ring_position(&closed, l, at) } else { at }), *c))
+                .collect()
+        }
+        Geometry::Fill { rings, rule } => {
+            let Untangled { plain, tangles } = untangled(rings, *rule);
+            let w = p.width.map(mm).unwrap_or(mm(defaults::OUTLINE_SATIN_WIDTH));
+            let all: Vec<&Polyline> =
+                plain.iter().chain(tangles.iter().flat_map(|(_, whole)| whole)).collect();
+            all.iter().map(|r| (count(r, true, w, ring_position(&all, r, at)), true)).collect()
+        }
+    }
 }
 
 /// Columns sewn as one satin, each lapped where it ends against the side
@@ -6715,7 +6748,15 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                 // where the thread is. (The search goes by which columns
                 // touch: it cut the thread at each long side, at every
                 // corner of a line with many, and took seconds over it.)
-                if cornered_shape && group.iter().all(|p| p.column.is_some() && p.alt.is_some()) {
+                // (Between one line and the next there is: an outline of
+                // many, or many outlines, begins each where the thread
+                // is nearest. With no corners in any, it's all search.)
+                let of_lines = if cornered_shape && group.iter().all(|p| p.column.is_some() && p.alt.is_some()) {
+                    columns_of_lines(shape)
+                } else {
+                    Vec::new()
+                };
+                if of_lines.iter().any(|&(n, _)| n > 1) {
                     let mut round: Vec<usize> = (0..group.len()).collect();
                     round.sort_by_key(|&i| group[i].column.map(|(c, _)| c));
                     // (Each the way round that leaves the thread at the
@@ -6753,7 +6794,72 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                     round.reverse();
                     let back = chain(&round);
                     let (on_cuts, back_cuts) = (try_out(&on).0, try_out(&back).0);
-                    best = Some(if back_cuts < on_cuts { (back_cuts, back) } else { (on_cuts, on) });
+                    let mut fewest = if back_cuts < on_cuts { (back_cuts, back) } else { (on_cuts, on) };
+                    // (Each line's columns, both ways round it.)
+                    let line_of: Vec<usize> =
+                        of_lines.iter().enumerate().flat_map(|(l, &(n, _))| std::iter::repeat_n(l, n)).collect();
+                    let mut lines_of: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+                    for &i in round.iter().rev() {
+                        if let Some(l) = group[i].column.and_then(|(c, _)| line_of.get(c)) {
+                            lines_of.entry(*l).or_default().push(i);
+                        }
+                    }
+                    let whole = lines_of.values().map(Vec::len).sum::<usize>() == group.len();
+                    if lines_of.len() > 1 && whole && !drawn && fewest.0 > 0 {
+                        let ways: Vec<LineWays> = lines_of
+                            .into_iter()
+                            .map(|(l, mut own)| {
+                                if let [i] = own[..] {
+                                    return [vec![vec![(i, false, None)]], vec![vec![(i, true, None)]]];
+                                }
+                                // (A closed one from any of its corners: a
+                                // capped one's columns and caps by turns.)
+                                let (n, closed) = of_lines[l];
+                                let each = if shape.params.satin_corner == Some(satin::SatinCorner::Capped) { 2 } else { 1 };
+                                let corners = if closed && own.len() == n && n % each == 0 { n / each } else { 1 };
+                                let step = corners.div_ceil(LINE_CORNERS) * each;
+                                let round = |own: &[usize], first: usize| -> Vec<PieceOrder> {
+                                    (first..corners * each)
+                                        .step_by(step)
+                                        .map(|k| {
+                                            let mut own = own.to_vec();
+                                            own.rotate_left(k);
+                                            chain(&own)
+                                        })
+                                        .collect()
+                                };
+                                let on = round(&own, 0);
+                                own.reverse();
+                                // (Never from a cap: it lies over the ends
+                                // of the columns either side of it.)
+                                [on, round(&own, usize::from(corners > 1 && each == 2))]
+                            })
+                            .collect();
+                        let lines = NearestLines::new(&ways, |&(i, turned, _)| {
+                            let [a, b, c, d] = ends(i);
+                            if turned { (c, d) } else { (a, b) }
+                        });
+                        // (Each line left toward the next, as one round of
+                        // them all is.)
+                        let mut tried = |way: usize, first: Option<usize>| -> usize {
+                            let order = chain(&lines.walk(from, first, way));
+                            let cuts = try_out(&order).0;
+                            if cuts < fewest.0 {
+                                fewest = (cuts, order);
+                            }
+                            cuts
+                        };
+                        // All the same way round: which way matters most,
+                        // by how the corners' columns lap. Then that way
+                        // from some of the other lines.
+                        let way = usize::from(tried(1, None) < tried(0, None));
+                        let starts = line_starts(ways.len());
+                        let step = ways.len().div_ceil(starts.max(1)).max(1);
+                        for l in (0..ways.len()).step_by(step).take(starts) {
+                            tried(way, Some(l));
+                        }
+                    }
+                    best = Some(fewest);
                     expected = Some(0);
                 }
                 if best.is_none()
@@ -7792,6 +7898,68 @@ const ORDER_SEARCH_STEPS: usize = 5 * ORDER_BUDGET;
 /// from its other end, and where it leaves the thread if not where its
 /// last stitch ends (see [`end_stitch`]).
 type PieceOrder = Vec<(usize, bool, Option<P>)>;
+
+/// How many of its lines a satin's order is begun from, to see which way
+/// round them cuts least, by how many lines it has (see [`NearestLines`]).
+fn line_starts(lines: usize) -> usize {
+    match lines {
+        0..=64 => 8,
+        65..=500 => 2,
+        _ => 0,
+    }
+}
+
+/// How many of a closed line's corners it's tried from.
+const LINE_CORNERS: usize = 8;
+
+/// The ways to sew one line of a satin, its columns kept together: one way
+/// round it, and the other, each from one or more of its corners.
+type LineWays = [Vec<PieceOrder>; 2];
+
+/// Orders for a satin of several lines, each sewn one of its `ways`.
+struct NearestLines<'a> {
+    ways: &'a [LineWays],
+    /// Where each is entered and left.
+    ends: Vec<[Vec<(P, P)>; 2]>,
+}
+
+impl<'a> NearestLines<'a> {
+    /// `ends`: where a piece is entered and left.
+    fn new(ways: &'a [LineWays], ends: impl Fn(&(usize, bool, Option<P>)) -> (P, P)) -> Self {
+        let ends = ways
+            .iter()
+            .map(|w| [0, 1].map(|k| w[k].iter().map(|o| (ends(&o[0]).0, ends(&o[o.len() - 1]).1)).collect()))
+            .collect();
+        NearestLines { ways, ends }
+    }
+
+    /// The pieces in order, every line gone round the same `way`: from
+    /// where the thread is (`at`), or from line `first`, the nearest place
+    /// to begin what's left each time.
+    fn walk(&self, mut at: Option<P>, first: Option<usize>, way: usize) -> Vec<usize> {
+        let mut left: Vec<usize> = (0..self.ways.len()).collect();
+        let mut order = Vec::new();
+        let mut next = first.map(|l| (l, 0));
+        while !left.is_empty() {
+            let (line, corner) = next.take().unwrap_or_else(|| {
+                let mut best = (f64::INFINITY, (left[0], 0));
+                for &l in &left {
+                    for (c, (enter, _)) in self.ends[l][way].iter().enumerate() {
+                        let d = at.map_or(0.0, |p| p.dist(*enter));
+                        if d < best.0 {
+                            best = (d, (l, c));
+                        }
+                    }
+                }
+                best.1
+            });
+            left.retain(|&l| l != line);
+            order.extend(self.ways[line][way][corner].iter().map(|&(i, ..)| i));
+            at = Some(self.ends[line][way][corner].1);
+        }
+        order
+    }
+}
 
 /// What [`column_order`] found: the order with fewest cuts as its search
 /// counts them (`expected`), each of its steps (to tell the search what
@@ -13123,6 +13291,31 @@ mod tests {
         red.color = [255, 0, 0];
         let d = plan("l", &[first, red], &PlanOptions::default());
         assert_eq!(along(&d.blocks[0].runs[0])[0], P::new(0.0, 0.0));
+    }
+
+    /// One path of many outlines, each sewn round its corners, in no
+    /// useful order: they're gone round by what's near, as Auto's are.
+    #[test]
+    fn many_cornered_outlines_are_sewn_nearest_first() {
+        let mut squares = Vec::new();
+        for k in 0..36usize {
+            let at = k * 23 % 36;
+            squares.push(format!("M{} {}h8v8h-8z", 5 + at % 6 * 10, 5 + at / 6 * 10));
+        }
+        let trims = |corner: &str| {
+            let svg = format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100"><path id="k{corner}" d="{}" fill="none" stroke="#00c" stroke-width="1.6"/></svg>"##,
+                squares.join("")
+            );
+            let d = crate::document::Document::from_svg(&svg, "k", None).unwrap().plan();
+            d.blocks.iter().flat_map(|b| &b.runs).filter(|r| r.trim_before).count()
+        };
+        // (In the order drawn: 22, 35 and 35. Capped, each corner a column
+        // of its own over two others, takes a few more than Auto's 10.)
+        for (corner, most) in [("mitre", 10), ("hand", 3), ("cap", 18)] {
+            let n = trims(&format!("_satin_corner={corner}"));
+            assert!(n <= most, "{corner}: {n} trims");
+        }
     }
 
     #[test]

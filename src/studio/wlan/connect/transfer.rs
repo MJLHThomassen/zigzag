@@ -156,6 +156,18 @@ pub(super) fn safe_code(value: &str) -> &str {
     }
 }
 
+/// Why the stick didn't take the file at `path`, for the person.
+pub(super) fn refusal(code: &str, path: &str) -> String {
+    match code {
+        "full" | "no_room" => tr("The stick is full. Free up space and try again.").into(),
+        "too_big" | "too_large" => tr("Too big to be a machine file.").into(),
+        "exists" => tr!("The stick already has {file}. Check it before sending again.", file = path),
+        "offline" => tr("Not connected to the machine.").into(),
+        "busy" => tr("The machine is not ready.").into(),
+        _ => tr!("The stick couldn't save {file}.", file = path),
+    }
+}
+
 /// Lives only for one queue run on one stick. Only guarded firmware can
 /// safely use a snapshot while other clients may also be editing the drive.
 pub(in crate::wlan) struct SendSession<'a> {
@@ -257,7 +269,7 @@ impl Report {
             before = old.digest;
         } else if self.path.is_empty() || self.beside.is_some() {
             self.path = file_path(stem, ext, self.beside.as_ref().map(|b| b.ext), files)?;
-        } else if self.on_stick(listing)? {
+        } else if self.on_stick(listing)? || (listing["held"] == true && self.among(files)?) {
             return Err(self.failure("exists"));
         }
         Ok(before)
@@ -281,17 +293,7 @@ impl Report {
 
     fn failure(&mut self, code: &str) -> String {
         self.code = safe_code(code).to_owned();
-        match code {
-            "full" => tr("The stick is full. Free up space and try again.").into(),
-            "too_big" => tr("Too big to be a machine file.").into(),
-            "exists" => tr!(
-                "The stick already has {file}. Check it before sending again.",
-                file = self.path
-            ),
-            "offline" => tr("Not connected to the machine.").into(),
-            "busy" => tr("The machine is not ready.").into(),
-            _ => tr!("The stick couldn't save {file}.", file = self.path),
-        }
+        refusal(code, &self.path)
     }
 
     fn receipt(&mut self, detail: &Value) -> Result<bool, String> {
@@ -619,7 +621,11 @@ impl Report {
     }
 
     fn on_stick(&self, listing: &Value) -> Result<bool, String> {
-        for file in listing["files"].as_array().ok_or_else(bad_reply)? {
+        self.among(listing["files"].as_array().ok_or_else(bad_reply)?)
+    }
+
+    fn among(&self, files: &[Value]) -> Result<bool, String> {
+        for file in files {
             if file["path"]
                 .as_str()
                 .ok_or_else(bad_reply)?

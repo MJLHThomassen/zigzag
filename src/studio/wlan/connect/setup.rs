@@ -803,6 +803,9 @@ impl Studio {
 
     /// The machine lists only need devices if this Mac has used Connect.
     pub(crate) fn update_connect(&mut self, ctx: &egui::Context, badges_only: bool) {
+        if let Some(news) = self.wlan.connect.news.take() {
+            self.ws.status = news;
+        }
         if badges_only && (self.wlan.open || (self.settings_ui.open
             && self.settings_ui.section == crate::settings::Section::Connect))
         {

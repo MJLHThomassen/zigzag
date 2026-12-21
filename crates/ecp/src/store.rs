@@ -37,6 +37,12 @@ pub struct Paired {
     /// The highest job number used for it.
     pub last_job: u64,
     pub waiting: Vec<Waiting>,
+    /// What it was last known to have on it: a design left for it while
+    /// it's off isn't given one of these names, which it would refuse.
+    pub names: Vec<String>,
+    /// How the last designs sent to it went, newest first, as the app
+    /// lists them (JSON objects).
+    pub done: Vec<Value>,
     /// Only a fresh pairing may initiate a link from a device-list refresh.
     pub auto_link: bool,
 }
@@ -77,6 +83,11 @@ impl Store {
                     last_job: s["last_job"].as_u64().unwrap_or(0),
                     // Old pairing files cannot tell us who previously linked
                     // the stick. Leave those links to an explicit Link click.
+                    names: s["names"]
+                        .as_array()
+                        .map(|n| n.iter().filter_map(|n| n.as_str().map(str::to_owned)).collect())
+                        .unwrap_or_default(),
+                    done: s["done"].as_array().cloned().unwrap_or_default(),
                     auto_link: s["auto_link"].as_bool() == Some(true) && s["apart"] != true,
                     waiting: s["waiting"]
                         .as_array()
@@ -113,6 +124,7 @@ impl Store {
                 json!({
                     "id": s.id, "key": B64.encode(s.key), "name": s.name, "label": s.label,
                     "address": s.address, "last_job": s.last_job, "waiting": waiting,
+                    "names": s.names, "done": s.done,
                     "auto_link": s.auto_link, "apart": !s.auto_link,
                 })
             })
@@ -139,8 +151,27 @@ impl Store {
         self.sticks.retain(|s| s.id != id);
         self.sticks.push(Paired {
             id: id.into(), key, name: name.into(), label, address,
-            last_job: 0, waiting: Vec::new(), auto_link: true,
+            last_job: 0, waiting: Vec::new(), names: Vec::new(), done: Vec::new(), auto_link: true,
         });
+    }
+}
+
+/// How many of a stick's sends are remembered.
+const SENDS_KEPT: usize = 20;
+
+impl Paired {
+    /// A design sent, or refused: the newest first.
+    pub fn sent(&mut self, job: Value) {
+        self.done.insert(0, job);
+        self.done.truncate(SENDS_KEPT);
+    }
+
+    /// The stick has a file called `name`.
+    pub fn has(&mut self, name: &str) {
+        let name = name.trim_start_matches('/');
+        if !self.names.iter().any(|n| n.eq_ignore_ascii_case(name)) {
+            self.names.push(name.to_owned());
+        }
     }
 }
 
@@ -156,6 +187,13 @@ mod tests {
         s.last_job = 9;
         s.waiting.push(Waiting { id: "j1".into(), key: [4; 32], number: 9, name: "rose.pes".into(), size: Some(4), account: Some("a".into()) });
         s.auto_link = false;
+        s.has("/Rose.pes");
+        s.has("ROSE.PES");
+        assert_eq!(s.names, ["Rose.pes"]);
+        for n in 0..30 {
+            s.sent(json!({"id": n}));
+        }
+        assert_eq!((s.done.len(), &s.done[0]["id"]), (SENDS_KEPT, &json!(29)));
         let back = Store::from_json(&store.to_json()).unwrap();
         assert_eq!(back.sticks, store.sticks);
         assert_eq!(back.key.public, store.key.public);

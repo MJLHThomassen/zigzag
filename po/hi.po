@@ -51,7 +51,7 @@ msgstr "बंद करें"
 msgid "Save"
 msgstr "सहेजें"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/tabs.rs
 msgid "Save As…"
 msgstr "इस रूप में सहेजें…"
 
@@ -4643,7 +4643,7 @@ msgstr[1] "{file} खोली गई ({n} ऑब्जेक्ट)।"
 msgid "Opened {file}. It was bigger than the hoop, so it's scaled to {percent}%. Undo puts it back to full size."
 msgstr "{file} खोली गई। यह हूप से बड़ी थी, इसलिए {percent}% पर स्केल की गई। अनडू से पूरा साइज़ वापस आएगा।"
 
-#: src/studio/app.rs src/studio/trace_ui.rs
+#: src/studio/app.rs src/studio/session.rs src/studio/trace_ui.rs
 msgid "Couldn't open {file}: {error}"
 msgstr "{file} नहीं खुल सकी: {error}"
 
@@ -4654,6 +4654,10 @@ msgstr "स्टिच अपडेट नहीं हो सके ({error});
 #: src/studio/app.rs
 msgid "Showing lengths in {unit}."
 msgstr "लंबाई {unit} में दिखाई जा रही है।"
+
+#: src/studio/app.rs src/studio/tabs.rs
+msgid "“{name}” has been changed by another app since you opened it."
+msgstr "आपके खोलने के बाद “{name}” को किसी दूसरे ऐप ने बदल दिया है।"
 
 #: src/studio/app.rs
 msgid "Saved {file} (settings are stored in the object names)"
@@ -11359,6 +11363,10 @@ msgid "Save All"
 msgstr "सभी सहेजें"
 
 #: src/studio/tabs.rs
+msgid "Your changes will be lost if you don't save them."
+msgstr "नहीं सहेजेंगे तो आपके बदलाव चले जाएँगे।"
+
+#: src/studio/tabs.rs
 msgid "If you don't, nothing is lost: they come back as they are the next time you open ZigZag. Their files stay as they were until you save."
 msgstr "न सहेजें तो भी कुछ नहीं खोता: अगली बार ZigZag खोलने पर वे जैसे के तैसे वापस आते हैं। सहेजने तक उनकी फ़ाइलें वैसी ही रहती हैं।"
 
@@ -11367,8 +11375,12 @@ msgid "Don't Save"
 msgstr "न सहेजें"
 
 #: src/studio/tabs.rs
-msgid "Your changes will be lost if you don't save them."
-msgstr "नहीं सहेजेंगे तो आपके बदलाव चले जाएँगे।"
+msgid "Replacing it loses those changes. Save As keeps both."
+msgstr "बदलने पर वे बदलाव खो जाएँगे। इस रूप में सहेजें दोनों को रखता है।"
+
+#: src/studio/tabs.rs
+msgid "Replace"
+msgstr "बदलें"
 
 #: src/studio/taskbar.rs
 msgid "Stitch type"
@@ -12584,7 +12596,7 @@ msgstr "यह वर्शन छोड़ें"
 msgid "Updated to {version}"
 msgstr "{version} पर अपडेट हुआ"
 
-#: src/studio/update.rs
+#: src/studio/update.rs src/studio/wlan/connect.rs
 msgid "Dismiss"
 msgstr "हटाएँ"
 

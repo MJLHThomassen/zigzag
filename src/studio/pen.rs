@@ -33,7 +33,7 @@ pub use zigzag::editor::tools::pen::*;
 impl Studio {
     /// Keys for the pen. Returns true when it used the key.
     pub fn pen_keys(&mut self, ctx: &egui::Context) -> bool {
-        if self.ws.tool != Tool::Pen || ctx.egui_wants_keyboard_input() {
+        if self.ws.tool != Tool::Pen || crate::stitch_bar::typing(ctx) {
             return false;
         }
         if self.ws.view_tools.pen.is_empty() {

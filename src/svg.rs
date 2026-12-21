@@ -1094,6 +1094,13 @@ pub fn load_with_tree_and<T>(
         ..Inherit::default()
     };
     walk(tree.root(), &ctx, &mut shapes);
+    if let Some(s) = shapes.iter().find(|s| !within_reach(&s.geometry)) {
+        anyhow::bail!(
+            "{} reaches more than {:.0} m from the page, too far to be stitched; check its coordinates",
+            if s.id.is_empty() { "an object".to_owned() } else { format!("the object \"{}\"", s.id) },
+            FURTHEST / 10_000.0
+        );
+    }
     for (i, s) in shapes.iter_mut().enumerate() {
         s.groups.retain(|g| !layers.contains(g));
         s.uid = i;
@@ -1139,6 +1146,21 @@ pub fn load_with_tree_and<T>(
         shapes.sort_by_key(|s| s.params.order.unwrap_or(u32::MAX));
     }
     Ok((shapes, tree, extra))
+}
+
+/// The furthest from the page an object can be, units: 100 m. Only a
+/// mistake in a file is further, and planning stitches that far would
+/// take more memory than there is.
+const FURTHEST: f64 = 1e6;
+
+/// Whether every point is a number, and no further than [`FURTHEST`].
+fn within_reach(geometry: &Geometry) -> bool {
+    // (A NaN is neither less nor more.)
+    let near = |pts: &Polyline| pts.iter().all(|p| p.x.abs() <= FURTHEST && p.y.abs() <= FURTHEST);
+    match geometry {
+        Geometry::Fill { rings, .. } => rings.iter().all(near),
+        Geometry::Stroke { lines, width } => *width <= FURTHEST && lines.iter().all(|(l, _)| near(l)),
+    }
 }
 
 /// Settings inherited from enclosing groups.
@@ -1713,6 +1735,20 @@ mod tests {
 
     /// With no system fonts at all, the ones that come with ZigZag stand in
     /// for a font that isn't here.
+    #[test]
+    fn an_object_impossibly_far_away_is_refused_by_name() {
+        let at = |x: &str| {
+            format!(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100"><path id="stray" d="M0 0L{x} 5" fill="none" stroke="red" stroke-width="2"/></svg>"#
+            )
+        };
+        assert!(load(at("9000").as_bytes()).is_ok(), "nine metres is only big");
+        for x in ["1e8", "-1e20", "1e30"] {
+            let e = load(at(x).as_bytes()).unwrap_err().to_string();
+            assert!(e.contains("stray"), "{x}: {e}");
+        }
+    }
+
     #[test]
     fn a_font_that_isnt_here_always_has_a_stand_in() {
         use usvg::fontdb::{Database, Family, Query};

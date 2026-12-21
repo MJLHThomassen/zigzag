@@ -51,7 +51,7 @@ msgstr "Kapat"
 msgid "Save"
 msgstr "Kaydet"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/tabs.rs
 msgid "Save As…"
 msgstr "Farklı Kaydet…"
 
@@ -4643,7 +4643,7 @@ msgstr[1] "{file} açıldı ({n} nesne)."
 msgid "Opened {file}. It was bigger than the hoop, so it's scaled to {percent}%. Undo puts it back to full size."
 msgstr "{file} açıldı. Kasnaktan büyüktü, bu yüzden %{percent} ölçeğine küçültüldü. Geri Al tam boyutuna döndürür."
 
-#: src/studio/app.rs src/studio/trace_ui.rs
+#: src/studio/app.rs src/studio/session.rs src/studio/trace_ui.rs
 msgid "Couldn't open {file}: {error}"
 msgstr "{file} açılamadı: {error}"
 
@@ -4654,6 +4654,10 @@ msgstr "Dikişler güncellenemedi ({error}); son plan gösteriliyor."
 #: src/studio/app.rs
 msgid "Showing lengths in {unit}."
 msgstr "Uzunluklar {unit} cinsinden gösteriliyor."
+
+#: src/studio/app.rs src/studio/tabs.rs
+msgid "“{name}” has been changed by another app since you opened it."
+msgstr "“{name}” siz açtıktan sonra başka bir uygulama tarafından değiştirildi."
 
 #: src/studio/app.rs
 msgid "Saved {file} (settings are stored in the object names)"
@@ -11359,6 +11363,10 @@ msgid "Save All"
 msgstr "Tümünü Kaydet"
 
 #: src/studio/tabs.rs
+msgid "Your changes will be lost if you don't save them."
+msgstr "Kaydetmezseniz değişiklikleriniz kaybolacak."
+
+#: src/studio/tabs.rs
 msgid "If you don't, nothing is lost: they come back as they are the next time you open ZigZag. Their files stay as they were until you save."
 msgstr "Kaydetmezseniz hiçbir şey kaybolmaz: ZigZag’ı bir sonraki açışınızda oldukları gibi geri gelirler. Dosyaları siz kaydedene kadar olduğu gibi kalır."
 
@@ -11367,8 +11375,12 @@ msgid "Don't Save"
 msgstr "Kaydetme"
 
 #: src/studio/tabs.rs
-msgid "Your changes will be lost if you don't save them."
-msgstr "Kaydetmezseniz değişiklikleriniz kaybolacak."
+msgid "Replacing it loses those changes. Save As keeps both."
+msgstr "Değiştirirseniz o değişiklikler kaybolur. Farklı Kaydet ikisini de korur."
+
+#: src/studio/tabs.rs
+msgid "Replace"
+msgstr "Değiştir"
 
 #: src/studio/taskbar.rs
 msgid "Stitch type"
@@ -12584,7 +12596,7 @@ msgstr "Bu Sürümü Atla"
 msgid "Updated to {version}"
 msgstr "{version} Sürümüne Güncellendi"
 
-#: src/studio/update.rs
+#: src/studio/update.rs src/studio/wlan/connect.rs
 msgid "Dismiss"
 msgstr "Kapat"
 
