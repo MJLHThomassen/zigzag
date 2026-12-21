@@ -1344,7 +1344,7 @@ pub fn draw(out: &mut Overlay, r: Rect, icon: Icon, c: Color32, pixels_per_point
             line(&[(0.04, 0.86), (0.96, 0.86)]);
         }
         Icon::Stop => {
-            p.rect_filled(Rect::from_min_max(at(0.2, 0.2), at(0.8, 0.8)), 2.0, c);
+            p.rect_filled(Rect::from_min_max(at(0.2, 0.2), at(0.8, 0.8)), 0.5, c);
         }
         Icon::Pause => {
             p.rect_filled(Rect::from_min_max(at(0.22, 0.14), at(0.4, 0.86)), 1.5, c);
