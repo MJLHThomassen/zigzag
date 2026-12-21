@@ -6666,6 +6666,9 @@ impl Studio {
         if self.capture.is_some() && let Ok(show) = std::env::var("ZIGZAG_CAPTURE_SHOW")
         {
             satin.show_brushes = show == "satin-brushes";
+            if satin.show_brushes {
+                ui.data_mut(|d| d.insert_temp(satin_id.with("shape"), true));
+            }
             satin.show_styles = show == "stitch-styles";
             satin.show_corners = show == "satin-corners";
             if matches!(show.as_str(), "stitch-details" | "satin-options" | "satin-corners" | "satin-edges" | "satin-edge-a" | "satin-edge-b") {
@@ -6908,88 +6911,14 @@ impl Studio {
                         });
                     }
                     if filled && !guided_satin {
-                        satin_shape_rows(fm, pr, &mixed, satin_id.with("shape"), default_width);
+                        satin_shape_rows(fm, pr, &mixed, satin_id.with("shape"), default_width, satin.show_brushes);
                     }
                 }
-                // (Always there for a satin on its line: it's how a line
-                // gets a calligraphy pen's thick and thin.)
-                if satin.on_line && fm.basic() {
-                    fm.row(trc("tool", "Brush"), |ui, lid| {
-                        use zigzag::editor::tools::brush::brush_name;
-                        use zigzag::stitch::satin::SatinBrush;
-                        let many = mixed.has(Setting::Brush);
-                        let nib = pr.satin_brush.unwrap_or_default();
-                        let label = if many { theme::MIXED } else { brush_name(nib) };
-                        let menu = egui::ComboBox::from_id_salt("satin-brush");
-                        let compact = theme::length_slider_width(ui) < 100.;
-                        let icon = egui::Atom::paint([16., 16.], move |ui, args| {
-                            crate::flyout::RowIcon::Brush(nib).paint(ui.painter(), args.rect, args.fallback_text_color);
-                        });
-                        let items = |ui: &mut egui::Ui| {
-                            ui.spacing_mut().item_spacing.y = 0.;
-                            for brush in SatinBrush::ALL {
-                                let icon = crate::flyout::RowIcon::Brush(brush);
-                                if crate::flyout::menu_row(
-                                    ui,
-                                    icon,
-                                    brush_name(brush),
-                                    "",
-                                    !many && nib == brush,
-                                    true,
-                                )
-                                .clicked()
-                                {
-                                    // (Another brush is held its own
-                                    // way to begin with.)
-                                    if many || nib != brush {
-                                        pr.satin_brush_turn = None;
-                                    }
-                                    pr.satin_brush = Some(brush);
-                                    mixed.set(Setting::Brush, true);
-                                    ui.close();
-                                }
-                            }
-                        };
-                        let shown = if compact {
-                            // Fit the nib and arrow. Keep the name for hover and assistive tools.
-                            ui.spacing_mut().button_padding.x = 5.;
-                            ui.spacing_mut().icon_width = 10.;
-                            let menu = if many { menu.selected_text(label) } else { menu.selected_text(icon) };
-                            let shown = menu.width(40.).show_ui(ui, items);
-                            theme::name_menu(shown.response.clone(), trc("tool", "Brush"), label);
-                            shown
-                        } else {
-                            ui.spacing_mut().button_padding.x = 6.;
-                            let menu = if many { menu.selected_text(label) } else { menu.selected_text((icon, label)) };
-                            stitch_menu(ui, lid, menu, label, items)
-                        };
-                        if satin.show_brushes {
-                            egui::Popup::open_id(ui.ctx(), egui::Popup::default_response_id(&shown.response));
-                        }
-                    });
-                    // A flat or an oval brush has an edge to hold: a
-                    // calligraphy pen's angle.
-                    let edged = pr.satin_brush.filter(|b| b.axis().is_some() && !mixed.has(Setting::Brush));
-                    if let Some(brush) = edged {
-                        let own = brush.angle(0.0).unwrap_or(0.0);
-                        let was = pr.satin_brush_turn.and_then(|t| brush.angle(t));
-                        let mut angle = was;
-                        set_row(
-                            fm,
-                            &mixed,
-                            Setting::BrushAngle,
-                            tr("Angle"),
-                            &mut angle,
-                            own,
-                            0.0..=179.0,
-                            "°",
-                            1.0,
-                            zigzag::editor::tools::brush::angle_tip(),
-                        );
-                        if angle != was {
-                            pr.set_satin_brush_angle(angle);
-                        }
-                    }
+                // (Always there for a line: it's how it gets a calligraphy
+                // pen's thick and thin. A filled shape's border has it
+                // among its Shape details.)
+                if satin.on_line && (!filled || guided_satin) && fm.basic() {
+                    satin_brush_rows(fm, pr, &mixed, satin.show_brushes);
                 }
                 satin_stitch_rows(fm, pr, &mixed, satin_id.with("stitch"), &mut satin);
                 if fm.advanced(pr.colors.is_some() || mixed.has(Setting::Colors)) {
@@ -9950,6 +9879,45 @@ mod tests {
             assert!(stitch.right() < satin_arrow(&h, "Stitch").left());
             let density = h.get_by_role_and_label(Role::Slider, "Density").rect();
             assert_eq!(stitch.x_range(), density.x_range(), "compact={compact}");
+        }
+    }
+
+    #[test]
+    fn a_borders_brush_is_in_its_shape_details_and_a_lines_is_always_there() {
+        use egui::accesskit::Role;
+        use zigzag::stitch::satin::SatinBrush;
+        for compact in [false, true] {
+            let mut doc = three_red_squares();
+            doc.shapes[0].params.kind = Some(Kind::Satin);
+            doc.shapes[0].params.border = Some(true);
+            doc.shapes[0].params.satin_brush = Some(SatinBrush::Flat);
+            let mut h = compact_harness(PanelId::Stitch, doc);
+            h.state_mut().prefs.compact = compact;
+            h.state_mut().dock.heights[PanelId::Stitch.index()] = Some(800.);
+            h.state_mut().set_selection(&[0]);
+            h.run_steps(10);
+            let brush = |h: &Harness<'_, Studio>| h.query_by_role_and_label(Role::ComboBox, "Brush").is_some();
+            let angle = |h: &Harness<'_, Studio>| h.query_by_role_and_label(Role::Slider, "Angle").is_some();
+            assert!(!brush(&h) && !angle(&h), "compact={compact}");
+            toggle_satin_details(&mut h, "Shape");
+            assert!(brush(&h) && angle(&h), "compact={compact}");
+            // Another brush, picked there.
+            h.get_by_role_and_label(Role::ComboBox, "Brush").click();
+            h.run_steps(6);
+            h.get_by_label("Tapered").click();
+            h.run_steps(6);
+            assert_eq!(h.state().ed.doc.shapes[0].params.satin_brush, Some(SatinBrush::Tapered));
+            assert!(brush(&h) && !angle(&h), "compact={compact}");
+
+            let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="70mm" height="40mm" viewBox="0 0 70 40">
+              <path id="line_satin_w=5" fill="none" stroke="#008888" stroke-width="5" d="M5 20 Q35 5 65 20"/>
+            </svg>"##;
+            let doc = zigzag::document::Document::from_svg(svg, "line", None).unwrap();
+            let mut h = compact_harness(PanelId::Stitch, doc);
+            h.state_mut().prefs.compact = compact;
+            h.state_mut().set_selection(&[0]);
+            h.run_steps(10);
+            assert!(brush(&h), "compact={compact}");
         }
     }
 
@@ -16934,6 +16902,7 @@ fn satin_shape_rows(
     mixed: &Mixed,
     id: egui::Id,
     default_width: f64,
+    show_brushes: bool,
 ) {
     let overlap = !pr.is_border()
         && !mixed.has(Setting::Border)
@@ -16944,6 +16913,9 @@ fn satin_shape_rows(
         Some(
             pr.width.is_some()
                 || pr.satin_position.is_some()
+                || pr.satin_brush.unwrap_or_default() != Default::default()
+                || mixed.has(Setting::Brush)
+                || mixed.has(Setting::BrushAngle)
                 || mixed.has(Setting::Width)
                 || mixed.has(Setting::Position),
         )
@@ -16992,12 +16964,99 @@ fn satin_shape_rows(
         });
     }
     if open {
-        fm.details(id, |fm| satin_shape_controls(fm, pr, mixed, default_width));
+        fm.details(id, |fm| satin_shape_controls(fm, pr, mixed, default_width, show_brushes));
     }
 }
 
-fn satin_shape_controls(fm: &mut Form, pr: &mut Params, mixed: &Mixed, default_width: f64) {
+/// A satin line's brush, and the angle a flat or an oval one is held at.
+fn satin_brush_rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, show_menu: bool) {
+    fm.row(trc("tool", "Brush"), |ui, lid| {
+        use zigzag::editor::tools::brush::brush_name;
+        use zigzag::stitch::satin::SatinBrush;
+        let many = mixed.has(Setting::Brush);
+        let nib = pr.satin_brush.unwrap_or_default();
+        let label = if many { theme::MIXED } else { brush_name(nib) };
+        let menu = egui::ComboBox::from_id_salt("satin-brush");
+        let compact = theme::length_slider_width(ui) < 100.;
+        let icon = egui::Atom::paint([16., 16.], move |ui, args| {
+            crate::flyout::RowIcon::Brush(nib).paint(ui.painter(), args.rect, args.fallback_text_color);
+        });
+        let items = |ui: &mut egui::Ui| {
+            ui.spacing_mut().item_spacing.y = 0.;
+            for brush in SatinBrush::ALL {
+                let icon = crate::flyout::RowIcon::Brush(brush);
+                if crate::flyout::menu_row(
+                    ui,
+                    icon,
+                    brush_name(brush),
+                    "",
+                    !many && nib == brush,
+                    true,
+                )
+                .clicked()
+                {
+                    // (Another brush is held its own
+                    // way to begin with.)
+                    if many || nib != brush {
+                        pr.satin_brush_turn = None;
+                    }
+                    pr.satin_brush = Some(brush);
+                    mixed.set(Setting::Brush, true);
+                    ui.close();
+                }
+            }
+        };
+        let shown = if compact {
+            // Fit the nib and arrow. Keep the name for hover and assistive tools.
+            ui.spacing_mut().button_padding.x = 5.;
+            ui.spacing_mut().icon_width = 10.;
+            let menu = if many { menu.selected_text(label) } else { menu.selected_text(icon) };
+            let shown = menu.width(40.).show_ui(ui, items);
+            theme::name_menu(shown.response.clone(), trc("tool", "Brush"), label);
+            shown
+        } else {
+            ui.spacing_mut().button_padding.x = 6.;
+            let menu = if many { menu.selected_text(label) } else { menu.selected_text((icon, label)) };
+            stitch_menu(ui, lid, menu, label, items)
+        };
+        if show_menu {
+            egui::Popup::open_id(ui.ctx(), egui::Popup::default_response_id(&shown.response));
+        }
+    });
+    // A flat or an oval brush has an edge to hold: a
+    // calligraphy pen's angle.
+    let edged = pr.satin_brush.filter(|b| b.axis().is_some() && !mixed.has(Setting::Brush));
+    if let Some(brush) = edged {
+        let own = brush.angle(0.0).unwrap_or(0.0);
+        let was = pr.satin_brush_turn.and_then(|t| brush.angle(t));
+        let mut angle = was;
+        set_row(
+            fm,
+            mixed,
+            Setting::BrushAngle,
+            tr("Angle"),
+            &mut angle,
+            own,
+            0.0..=179.0,
+            "°",
+            1.0,
+            zigzag::editor::tools::brush::angle_tip(),
+        );
+        if angle != was {
+            pr.set_satin_brush_angle(angle);
+        }
+    }
+}
+
+fn satin_shape_controls(
+    fm: &mut Form,
+    pr: &mut Params,
+    mixed: &Mixed,
+    default_width: f64,
+    show_brushes: bool,
+) {
     if pr.is_border() {
+        satin_brush_rows(fm, pr, mixed, show_brushes);
         satin_dimensions(fm, pr, mixed, default_width, true);
         return;
     }
