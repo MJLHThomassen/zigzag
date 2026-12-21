@@ -180,6 +180,15 @@ opt-level = 3
 lto = "thin"
 codegen-units = 1
 
+# A build for this Mac (packaging/macos/make-app.sh --install): optimized
+# like a release, but in many pieces at once, keeping those that didn't
+# change. What's published is always built with `release`.
+[profile.local]
+inherits = "release"
+lto = false
+codegen-units = 256
+incremental = true
+
 # Studio development and the letter census (tools/census). Use the release
 # optimization level with incremental codegen and no cross-crate LTO.
 [profile.trial]
@@ -199,6 +208,11 @@ debug-assertions = true
 # Find the bundled fonts in the checkout during development.
 [profile.trial.package.zigzag-core]
 debug-assertions = true
+
+# Enough for a panic to say the file and line, without the rest of what a
+# debugger reads: quicker to build, and 2 GB less in target/.
+[profile.dev]
+debug = "line-tables-only"
 
 # Dependencies optimized in debug builds and tests: they're built once, and
 # text layout, font loading and rendering run many times faster.

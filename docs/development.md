@@ -106,7 +106,7 @@ skips them).
 
 - **App icons:** the embroidered icons live in `packaging/macos/AppIcon.png`
   (light) and `packaging/macos/AppIcon-dark.png` (dark). The Mac build
-  regenerates both `.icns` files; `bash packaging/macos/make-icons.sh` does it
+  regenerates both `.icns` files if the pictures changed; `bash packaging/macos/make-icons.sh` does it
   separately. Finder and the unopened app use the light icon; while the studio
   runs, its Dock icon follows the app's theme.
 - For **screenshots and videos**, use [the mosaic](../examples/mosaic.svg).
@@ -121,11 +121,16 @@ On a Mac with [Rust](https://rustup.rs) and the Xcode command line tools
 (`xcode-select --install`):
 
 ```sh
-packaging/macos/make-app.sh --install    # builds ZigZag.app and copies it to /Applications
+packaging/macos/make-app.sh --install    # a quicker build for this Mac, in /Applications
 packaging/macos/make-app.sh --dmg        # also makes dist/ZigZag-<version>.dmg to share
 packaging/macos/make-app.sh --universal  # one app for Apple Silicon and Intel Macs
 packaging/macos/make-app.sh --release    # the DMG to publish: universal, signed, notarized
 ```
+
+On its own, `--install` uses the `local` profile. It's optimized like a
+release but compiled in many pieces at once, and after an edit only what
+changed is built again. Everything else is a full `--release` build, so run
+`make-app.sh` without options, or with `--dmg`, for an app to share.
 
 `--release` signs with your Developer ID and has Apple notarize the app and
 the DMG, so it opens on any Mac without warnings. Once, beforehand: add a
