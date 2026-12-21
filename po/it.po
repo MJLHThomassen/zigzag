@@ -43,7 +43,7 @@ msgstr "Importa…"
 msgid "Import Reference Image…"
 msgstr "Importa immagine di riferimento…"
 
-#: src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
+#: src/studio/chrome.rs src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
 msgid "Close"
 msgstr "Chiudi"
 
@@ -635,7 +635,7 @@ msgstr "Guide"
 msgid "Lock Guides"
 msgstr "Blocca guide"
 
-#: src/stitch/motif.rs src/studio/chrome.rs src/studio/commands.rs
+#: src/stitch/motif.rs src/studio/chrome.rs src/studio/commands.rs src/studio/settings.rs
 msgid "Grid"
 msgstr "Griglia"
 
@@ -3878,7 +3878,7 @@ msgstr "Nome visualizzato"
 msgid "Cancel"
 msgstr "Annulla"
 
-#: src/studio/account.rs
+#: src/studio/account.rs src/studio/settings.rs
 msgid "Change"
 msgstr "Cambia"
 
@@ -5029,7 +5029,7 @@ msgstr "Come si chiamano questi limiti nel file in cui vengono esportati: il nom
 msgid "Check by the limits in a stitch limits file (.json): a shop's, or your own from another computer."
 msgstr "Controlla secondo i limiti di un file di limiti dei punti (.json): quelli di un laboratorio, o i tuoi da un altro computer."
 
-#: src/studio/check_limits.rs
+#: src/studio/check_limits.rs src/studio/settings.rs
 msgid "Export…"
 msgstr "Esporta…"
 
@@ -5068,6 +5068,18 @@ msgstr "Limiti esportati in {file}."
 #: src/studio/check_limits.rs
 msgid "Couldn't write {file}: {error}."
 msgstr "Impossibile scrivere {file}: {error}."
+
+#: src/studio/chrome.rs src/studio/native_menu.rs src/studio/sew.rs
+msgid "Minimize"
+msgstr "Contrai"
+
+#: src/studio/chrome.rs src/studio/dock.rs
+msgid "Restore"
+msgstr "Ripristina"
+
+#: src/studio/chrome.rs
+msgid "Maximize"
+msgstr "Ingrandisci"
 
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
@@ -6114,10 +6126,6 @@ msgid "Show it on the canvas: what's wrong lit up, the rest faded back"
 msgstr "Mostralo sull'area di lavoro: il difetto evidenziato, il resto attenuato"
 
 #: src/studio/dock.rs
-msgid "Restore"
-msgstr "Ripristina"
-
-#: src/studio/dock.rs
 msgid "List this issue again"
 msgstr "Elenca di nuovo questo problema"
 
@@ -6229,11 +6237,11 @@ msgstr "Più piatto o più marcato rispetto ai chiari e agli scuri dell'immagine
 msgid "Fabric"
 msgstr "Tessuto"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Light"
 msgstr "Chiaro"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Dark"
 msgstr "Scuro"
 
@@ -7396,7 +7404,7 @@ msgstr "{n}% più grande"
 msgid "Widen"
 msgstr "Allarga"
 
-#: src/studio/issue_spot.rs src/studio/patterns.rs src/studio/wlan.rs
+#: src/studio/issue_spot.rs src/studio/patterns.rs src/studio/settings.rs src/studio/wlan.rs
 msgid "Remove"
 msgstr "Rimuovi"
 
@@ -8427,10 +8435,6 @@ msgstr "Nascondi ZigZag"
 msgid "Hide Others"
 msgstr "Nascondi altre"
 
-#: src/studio/native_menu.rs src/studio/sew.rs
-msgid "Minimize"
-msgstr "Contrai"
-
 #: src/studio/native_menu.rs
 msgid "Zoom"
 msgstr "Zoom"
@@ -8967,7 +8971,7 @@ msgstr "Scegline un altro"
 msgid "Find by name or number"
 msgstr "Cerca per nome o numero"
 
-#: src/studio/recolor_artwork.rs
+#: src/studio/recolor_artwork.rs src/studio/settings.rs
 msgid "Presets"
 msgstr "Predefiniti"
 
@@ -9414,16 +9418,16 @@ msgid "Picked up where you left off: {name}."
 msgstr "Ripreso da dove avevi lasciato: {name}."
 
 #: src/studio/settings.rs
-msgid "Match System"
-msgstr "Come il sistema"
-
-#: src/studio/settings.rs
 msgid "Machines"
 msgstr "Macchine"
 
 #: src/studio/settings.rs
 msgid "General"
 msgstr "Generali"
+
+#: src/studio/settings.rs
+msgid "Appearance"
+msgstr "Aspetto"
 
 #: src/studio/settings.rs
 msgid "Checks"
@@ -9524,6 +9528,10 @@ msgstr "Impostazioni"
 #: src/studio/settings.rs
 msgid "Signed in as"
 msgstr "Accesso eseguito come"
+
+#: src/studio/settings.rs src/studio/shortcuts.rs
+msgid "Restore Defaults"
+msgstr "Ripristina predefiniti"
 
 #: src/studio/settings.rs
 msgid "Your Machines"
@@ -9728,42 +9736,6 @@ msgid "More, at the bottom of a panel, has the rest. The Compact layout always k
 msgstr "«Altro», in fondo a un pannello, contiene le altre. Nella disposizione compatta, le impostazioni meno usate sono sempre lì."
 
 #: src/studio/settings.rs
-msgid "Appearance"
-msgstr "Aspetto"
-
-#: src/studio/settings.rs
-msgid "Theme"
-msgstr "Tema"
-
-#: src/studio/settings.rs
-msgid "Interface size"
-msgstr "Dimensione interfaccia"
-
-#: src/studio/settings.rs
-msgid "This display doesn't have room for it."
-msgstr "Questo schermo non ha spazio sufficiente."
-
-#: src/studio/settings.rs
-msgid "How large everything in the window is drawn"
-msgstr "Quanto grande è disegnato tutto nella finestra"
-
-#: src/studio/settings.rs
-msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
-msgstr "Mostrato al {size}%, il massimo per cui questo schermo ha spazio. Pannelli, testo, pulsanti e maniglie sull'area di lavoro; il disegno resta della sua dimensione."
-
-#: src/studio/settings.rs
-msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
-msgstr "Pannelli, testo, pulsanti e maniglie sull'area di lavoro. Il disegno resta della sua dimensione."
-
-#: src/studio/settings.rs
-msgid "Standard"
-msgstr "Standard"
-
-#: src/studio/settings.rs
-msgid "Compact"
-msgstr "Compatta"
-
-#: src/studio/settings.rs
 msgid "Shortcuts"
 msgstr "Scorciatoie"
 
@@ -9862,6 +9834,116 @@ msgstr "Questa versione"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Verifica ora"
+
+#: src/studio/settings.rs
+msgid "Theme"
+msgstr "Tema"
+
+#: src/studio/settings.rs
+msgid "{n} theme"
+msgid_plural "{n} themes"
+msgstr[0] "{n} tema"
+msgstr[1] "{n} temi"
+
+#: src/studio/settings.rs
+msgid "One theme"
+msgstr "Un tema"
+
+#: src/studio/settings.rs
+msgid "Follow system"
+msgstr "Segui sistema"
+
+#: src/studio/settings.rs
+msgid "Import theme file…"
+msgstr "Importa file tema…"
+
+#: src/studio/settings.rs
+msgid "Imported \"{name}\"."
+msgstr "Tema \"{name}\" importato."
+
+#: src/studio/settings.rs
+msgid "Switches automatically with your operating system."
+msgstr "Cambia automaticamente con il sistema operativo."
+
+#: src/studio/settings.rs
+msgid "Day theme"
+msgstr "Tema giorno"
+
+#: src/studio/settings.rs
+msgid "Night theme"
+msgstr "Tema notte"
+
+#: src/studio/settings.rs
+msgid "Light {n}"
+msgstr "Chiaro {n}"
+
+#: src/studio/settings.rs
+msgid "Dark {n}"
+msgstr "Scuro {n}"
+
+#: src/studio/settings.rs
+msgid "High contrast {n}"
+msgstr "Alto contrasto {n}"
+
+#: src/studio/settings.rs
+msgid "Imported {n}"
+msgstr "Importati {n}"
+
+#: src/studio/settings.rs
+msgid "List"
+msgstr "Elenco"
+
+#: src/studio/settings.rs
+msgid "Day"
+msgstr "Giorno"
+
+#: src/studio/settings.rs
+msgid "Night"
+msgstr "Notte"
+
+#: src/studio/settings.rs
+msgid "No imported themes yet. Use Import theme file… to add a JSON theme."
+msgstr "Nessun tema importato. Usa Importa file tema… per aggiungere un tema JSON."
+
+#: src/studio/settings.rs
+msgid "Exported \"{name}\"."
+msgstr "Tema \"{name}\" esportato."
+
+#: src/studio/settings.rs
+msgid "Could not save the theme file."
+msgstr "Impossibile salvare il file del tema."
+
+#: src/studio/settings.rs
+msgid "Interface"
+msgstr "Interfaccia"
+
+#: src/studio/settings.rs
+msgid "Interface size"
+msgstr "Dimensione interfaccia"
+
+#: src/studio/settings.rs
+msgid "This display doesn't have room for it."
+msgstr "Questo schermo non ha spazio sufficiente."
+
+#: src/studio/settings.rs
+msgid "How large everything in the window is drawn"
+msgstr "Quanto grande è disegnato tutto nella finestra"
+
+#: src/studio/settings.rs
+msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
+msgstr "Mostrato al {size}%, il massimo per cui questo schermo ha spazio. Pannelli, testo, pulsanti e maniglie sull'area di lavoro; il disegno resta della sua dimensione."
+
+#: src/studio/settings.rs
+msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
+msgstr "Pannelli, testo, pulsanti e maniglie sull'area di lavoro. Il disegno resta della sua dimensione."
+
+#: src/studio/settings.rs
+msgid "Standard"
+msgstr "Standard"
+
+#: src/studio/settings.rs
+msgid "Compact"
+msgstr "Compatta"
 
 #: src/studio/settings.rs
 msgid "Agent Panel"
@@ -9982,6 +10064,66 @@ msgstr "Tieni un log di ciò che fanno gli agenti"
 #: src/studio/settings.rs
 msgid "Every tool call: when, which tool, what it was asked and what it answered. Kept on this computer, in ZigZag's settings folder."
 msgstr "Ogni chiamata agli strumenti: quando, quale strumento, cosa gli è stato chiesto e cosa ha risposto. Conservato su questo computer, nella cartella delle impostazioni di ZigZag."
+
+#: src/studio/settings.rs
+msgid "Built-in · High contrast"
+msgstr "Integrato · Alto contrasto"
+
+#: src/studio/settings.rs
+msgid "Built-in"
+msgstr "Integrato"
+
+#: src/studio/settings.rs
+msgid "Imported · High contrast"
+msgstr "Importato · Alto contrasto"
+
+#: src/studio/settings.rs
+msgid "Imported"
+msgstr "Importato"
+
+#: src/studio/settings.rs
+msgid "Pick below"
+msgstr "Scegli sotto"
+
+#: src/studio/settings.rs
+msgid "Export theme…"
+msgstr "Esporta tema…"
+
+#: src/studio/settings.rs
+msgid "Remove theme"
+msgstr "Rimuovi tema"
+
+#: src/studio/settings.rs
+msgid "Right-click to export or remove"
+msgstr "Clic destro per esportare o rimuovere"
+
+#: src/studio/settings.rs
+msgid "Design area"
+msgstr "Area di disegno"
+
+#: src/studio/settings.rs
+msgid "Color inside the hoop when Preview fabric is set to No fabric."
+msgstr "Colore nel telaio quando il tessuto di anteprima è impostato su Nessun tessuto."
+
+#: src/studio/settings.rs
+msgid "Light mode"
+msgstr "Modalità chiara"
+
+#: src/studio/settings.rs
+msgid "Dark mode"
+msgstr "Modalità scura"
+
+#: src/studio/settings.rs
+msgid "Use theme color"
+msgstr "Usa colore del tema"
+
+#: src/studio/settings.rs
+msgid "Theme default"
+msgstr "Predefinito del tema"
+
+#: src/studio/settings.rs
+msgid "Click to choose a color"
+msgstr "Fai clic per scegliere un colore"
 
 #: src/studio/sew.rs
 msgctxt "step"
@@ -10645,10 +10787,6 @@ msgstr "{key} è riservato."
 #: src/studio/shortcuts.rs
 msgid "Keyboard Shortcuts"
 msgstr "Scorciatoie da tastiera"
-
-#: src/studio/shortcuts.rs
-msgid "Restore Defaults"
-msgstr "Ripristina predefiniti"
 
 #: src/studio/shortcuts.rs
 msgid "Tools"
@@ -11763,6 +11901,42 @@ msgstr "Meno"
 #: src/studio/theme.rs
 msgid "An advanced setting, shown because it's been changed. Reset to Defaults puts it back."
 msgstr "Un'impostazione avanzata, mostrata perché è stata cambiata. Ripristina predefiniti la riporta com'era."
+
+#: src/studio/themes.rs
+msgid "Could not read the selected theme file."
+msgstr "Impossibile leggere il file del tema selezionato."
+
+#: src/studio/themes.rs
+msgid "Theme file is too large (max 256 KB)."
+msgstr "Il file del tema è troppo grande (max 256 KB)."
+
+#: src/studio/themes.rs
+msgid "Could not save the imported theme."
+msgstr "Impossibile salvare il tema importato."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: not valid JSON."
+msgstr "File tema non valido: JSON non valido."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: expected a JSON object."
+msgstr "File tema non valido: previsto un oggetto JSON."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: \"base\" must be \"light\" or \"dark\"."
+msgstr "File tema non valido: \"base\" deve essere \"light\" o \"dark\"."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: missing \"colors\" object."
+msgstr "File tema non valido: oggetto \"colors\" mancante."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: no valid hex colors found."
+msgstr "File tema non valido: nessun colore esadecimale valido trovato."
+
+#: src/studio/themes.rs
+msgid "Theme rejected: text contrast against panels or controls is too low."
+msgstr "Tema rifiutato: contrasto del testo troppo basso rispetto a pannelli o controlli."
 
 #: src/studio/thread_match.rs
 msgid "No thread by that name or number."

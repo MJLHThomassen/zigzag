@@ -751,7 +751,7 @@ pub(crate) fn config_file(name: &str) -> Option<std::path::PathBuf> {
 /// it was kept under `.config` when started from a shell that sets HOME),
 /// that one is moved over, so sessions, panel layouts and palettes come
 /// along.
-fn config_dir() -> Option<std::path::PathBuf> {
+pub(crate) fn config_dir() -> Option<std::path::PathBuf> {
     // (A copy of ZigZag rehearsing a lesson keeps what it keeps in a
     // folder of its own: nothing of the person's is read or written.)
     if let Some(d) = crate::teach::rehearse::config_dir() {
@@ -2673,11 +2673,7 @@ impl Studio {
                         egui::WidgetInfo::selected(egui::Role::Button, true, on, &name)
                     });
                     let bg = if on {
-                        Some(if p.dark {
-                            Color32::from_rgb(70, 70, 74)
-                        } else {
-                            Color32::from_rgb(222, 222, 224)
-                        })
+                        Some(crate::theme::selected_bg(p))
                     } else if r.is_pointer_button_down_on() {
                         Some(p.pressed)
                     } else if r.hovered() {
@@ -8021,9 +8017,11 @@ impl Studio {
                 // (Connect and Blend, which trade cuts for thread that shows,
                 // are in Stitch › Simplify Design…, with what they save.)
                 fm.row(tr("Preview on"), |ui, lid| {
-                    ui.color_edit_button_srgb(&mut self.ed.doc.settings.cloth)
-                        .labelled_by(lid)
-                        .on_hover_text(tr("Your hat's color, for the preview (saved with the design; doesn't change the stitches)"));
+                    if self.ed.doc.settings.cloth_look.is_some() {
+                        ui.color_edit_button_srgb(&mut self.ed.doc.settings.cloth)
+                            .labelled_by(lid)
+                            .on_hover_text(tr("Your hat's color, for the preview (saved with the design; doesn't change the stitches)"));
+                    }
                     if crate::cloth_view::picker(ui, &mut self.ed.doc.settings, &mut self.prefs.fabric_list) {
                         self.prefs.save();
                     }

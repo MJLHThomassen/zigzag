@@ -43,7 +43,7 @@ msgstr "가져오기…"
 msgid "Import Reference Image…"
 msgstr "참조 이미지 가져오기…"
 
-#: src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
+#: src/studio/chrome.rs src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
 msgid "Close"
 msgstr "닫기"
 
@@ -635,7 +635,7 @@ msgstr "안내선"
 msgid "Lock Guides"
 msgstr "안내선 잠금"
 
-#: src/stitch/motif.rs src/studio/chrome.rs src/studio/commands.rs
+#: src/stitch/motif.rs src/studio/chrome.rs src/studio/commands.rs src/studio/settings.rs
 msgid "Grid"
 msgstr "격자"
 
@@ -3829,7 +3829,7 @@ msgstr "표시 이름"
 msgid "Cancel"
 msgstr "취소"
 
-#: src/studio/account.rs
+#: src/studio/account.rs src/studio/settings.rs
 msgid "Change"
 msgstr "변경"
 
@@ -4963,7 +4963,7 @@ msgstr "내보낸 파일에서 이 제한을 부르는 이름입니다. 예: 가
 msgid "Check by the limits in a stitch limits file (.json): a shop's, or your own from another computer."
 msgstr "스티치 제한 파일(.json)의 제한으로 검사합니다: 가게의 파일이나 다른 컴퓨터에서 만든 내 파일."
 
-#: src/studio/check_limits.rs
+#: src/studio/check_limits.rs src/studio/settings.rs
 msgid "Export…"
 msgstr "내보내기…"
 
@@ -5002,6 +5002,18 @@ msgstr "제한을 내보냄: {file}."
 #: src/studio/check_limits.rs
 msgid "Couldn't write {file}: {error}."
 msgstr "{file}을(를) 기록할 수 없습니다: {error}."
+
+#: src/studio/chrome.rs src/studio/native_menu.rs src/studio/sew.rs
+msgid "Minimize"
+msgstr "최소화"
+
+#: src/studio/chrome.rs src/studio/dock.rs
+msgid "Restore"
+msgstr "복원"
+
+#: src/studio/chrome.rs
+msgid "Maximize"
+msgstr "최대화"
 
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
@@ -6037,10 +6049,6 @@ msgid "Show it on the canvas: what's wrong lit up, the rest faded back"
 msgstr "캔버스에 표시: 문제 부분은 강조하고 나머지는 흐리게"
 
 #: src/studio/dock.rs
-msgid "Restore"
-msgstr "복원"
-
-#: src/studio/dock.rs
 msgid "List this issue again"
 msgstr "이 문제를 다시 나열"
 
@@ -6150,11 +6158,11 @@ msgstr "이미지 자체의 명암보다 더 밋밋하게 또는 더 뚜렷하�
 msgid "Fabric"
 msgstr "원단"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Light"
 msgstr "라이트"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Dark"
 msgstr "다크"
 
@@ -7312,7 +7320,7 @@ msgstr "{n}% 크게"
 msgid "Widen"
 msgstr "넓히기"
 
-#: src/studio/issue_spot.rs src/studio/patterns.rs src/studio/wlan.rs
+#: src/studio/issue_spot.rs src/studio/patterns.rs src/studio/settings.rs src/studio/wlan.rs
 msgid "Remove"
 msgstr "제거"
 
@@ -8327,10 +8335,6 @@ msgstr "ZigZag 가리기"
 msgid "Hide Others"
 msgstr "기타 가리기"
 
-#: src/studio/native_menu.rs src/studio/sew.rs
-msgid "Minimize"
-msgstr "최소화"
-
 #: src/studio/native_menu.rs
 msgid "Zoom"
 msgstr "확대/축소"
@@ -8856,7 +8860,7 @@ msgstr "다른 실 선택"
 msgid "Find by name or number"
 msgstr "이름 또는 번호로 찾기"
 
-#: src/studio/recolor_artwork.rs
+#: src/studio/recolor_artwork.rs src/studio/settings.rs
 msgid "Presets"
 msgstr "사전 설정"
 
@@ -9294,16 +9298,16 @@ msgid "Picked up where you left off: {name}."
 msgstr "이전 작업을 이어서 엽니다: {name}."
 
 #: src/studio/settings.rs
-msgid "Match System"
-msgstr "시스템 설정에 맞춤"
-
-#: src/studio/settings.rs
 msgid "Machines"
 msgstr "자수기"
 
 #: src/studio/settings.rs
 msgid "General"
 msgstr "일반"
+
+#: src/studio/settings.rs
+msgid "Appearance"
+msgstr "모양"
 
 #: src/studio/settings.rs
 msgid "Checks"
@@ -9404,6 +9408,10 @@ msgstr "설정"
 #: src/studio/settings.rs
 msgid "Signed in as"
 msgstr "로그인 계정"
+
+#: src/studio/settings.rs src/studio/shortcuts.rs
+msgid "Restore Defaults"
+msgstr "기본값 복원"
 
 #: src/studio/settings.rs
 msgid "Your Machines"
@@ -9607,42 +9615,6 @@ msgid "More, at the bottom of a panel, has the rest. The Compact layout always k
 msgstr "나머지 설정은 패널 아래의 ‘더 보기’에 있습니다. 간결한 배치에서는 자주 쓰지 않는 설정이 항상 그곳에 있습니다."
 
 #: src/studio/settings.rs
-msgid "Appearance"
-msgstr "모양"
-
-#: src/studio/settings.rs
-msgid "Theme"
-msgstr "테마"
-
-#: src/studio/settings.rs
-msgid "Interface size"
-msgstr "인터페이스 크기"
-
-#: src/studio/settings.rs
-msgid "This display doesn't have room for it."
-msgstr "이 디스플레이에는 공간이 부족합니다."
-
-#: src/studio/settings.rs
-msgid "How large everything in the window is drawn"
-msgstr "윈도우의 모든 것을 그리는 크기"
-
-#: src/studio/settings.rs
-msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
-msgstr "이 디스플레이가 허용하는 최대 크기인 {size}%로 표시합니다. 패널, 텍스트, 버튼, 캔버스의 핸들에 적용되며 디자인은 크기가 그대로입니다."
-
-#: src/studio/settings.rs
-msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
-msgstr "패널, 텍스트, 버튼, 캔버스의 핸들에 적용됩니다. 디자인은 크기가 그대로입니다."
-
-#: src/studio/settings.rs
-msgid "Standard"
-msgstr "표준"
-
-#: src/studio/settings.rs
-msgid "Compact"
-msgstr "간결하게"
-
-#: src/studio/settings.rs
 msgid "Shortcuts"
 msgstr "단축키"
 
@@ -9741,6 +9713,115 @@ msgstr "현재 버전"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "지금 확인"
+
+#: src/studio/settings.rs
+msgid "Theme"
+msgstr "테마"
+
+#: src/studio/settings.rs
+msgid "{n} theme"
+msgid_plural "{n} themes"
+msgstr[0] "테마 {n}개"
+
+#: src/studio/settings.rs
+msgid "One theme"
+msgstr "단일 테마"
+
+#: src/studio/settings.rs
+msgid "Follow system"
+msgstr "시스템 따르기"
+
+#: src/studio/settings.rs
+msgid "Import theme file…"
+msgstr "테마 파일 가져오기…"
+
+#: src/studio/settings.rs
+msgid "Imported \"{name}\"."
+msgstr "\"{name}\" 테마를 가져왔습니다."
+
+#: src/studio/settings.rs
+msgid "Switches automatically with your operating system."
+msgstr "운영체제 설정에 따라 자동으로 전환됩니다."
+
+#: src/studio/settings.rs
+msgid "Day theme"
+msgstr "주간 테마"
+
+#: src/studio/settings.rs
+msgid "Night theme"
+msgstr "야간 테마"
+
+#: src/studio/settings.rs
+msgid "Light {n}"
+msgstr "라이트 {n}"
+
+#: src/studio/settings.rs
+msgid "Dark {n}"
+msgstr "다크 {n}"
+
+#: src/studio/settings.rs
+msgid "High contrast {n}"
+msgstr "고대비 {n}"
+
+#: src/studio/settings.rs
+msgid "Imported {n}"
+msgstr "가져온 테마 {n}"
+
+#: src/studio/settings.rs
+msgid "List"
+msgstr "목록"
+
+#: src/studio/settings.rs
+msgid "Day"
+msgstr "주간"
+
+#: src/studio/settings.rs
+msgid "Night"
+msgstr "야간"
+
+#: src/studio/settings.rs
+msgid "No imported themes yet. Use Import theme file… to add a JSON theme."
+msgstr "가져온 테마가 아직 없습니다. 테마 파일 가져오기…로 JSON 테마를 추가하세요."
+
+#: src/studio/settings.rs
+msgid "Exported \"{name}\"."
+msgstr "\"{name}\" 테마를 내보냈습니다."
+
+#: src/studio/settings.rs
+msgid "Could not save the theme file."
+msgstr "테마 파일을 저장할 수 없습니다."
+
+#: src/studio/settings.rs
+msgid "Interface"
+msgstr "인터페이스"
+
+#: src/studio/settings.rs
+msgid "Interface size"
+msgstr "인터페이스 크기"
+
+#: src/studio/settings.rs
+msgid "This display doesn't have room for it."
+msgstr "이 디스플레이에는 공간이 부족합니다."
+
+#: src/studio/settings.rs
+msgid "How large everything in the window is drawn"
+msgstr "윈도우의 모든 것을 그리는 크기"
+
+#: src/studio/settings.rs
+msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
+msgstr "이 디스플레이가 허용하는 최대 크기인 {size}%로 표시합니다. 패널, 텍스트, 버튼, 캔버스의 핸들에 적용되며 디자인은 크기가 그대로입니다."
+
+#: src/studio/settings.rs
+msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
+msgstr "패널, 텍스트, 버튼, 캔버스의 핸들에 적용됩니다. 디자인은 크기가 그대로입니다."
+
+#: src/studio/settings.rs
+msgid "Standard"
+msgstr "표준"
+
+#: src/studio/settings.rs
+msgid "Compact"
+msgstr "간결하게"
 
 #: src/studio/settings.rs
 msgid "Agent Panel"
@@ -9861,6 +9942,66 @@ msgstr "에이전트가 하는 일을 로그로 남기기"
 #: src/studio/settings.rs
 msgid "Every tool call: when, which tool, what it was asked and what it answered. Kept on this computer, in ZigZag's settings folder."
 msgstr "모든 도구 호출: 시간, 도구, 요청 내용, 응답 내용. 이 컴퓨터의 ZigZag 설정 폴더에 보관됩니다."
+
+#: src/studio/settings.rs
+msgid "Built-in · High contrast"
+msgstr "기본 제공 · 고대비"
+
+#: src/studio/settings.rs
+msgid "Built-in"
+msgstr "기본 제공"
+
+#: src/studio/settings.rs
+msgid "Imported · High contrast"
+msgstr "가져옴 · 고대비"
+
+#: src/studio/settings.rs
+msgid "Imported"
+msgstr "가져옴"
+
+#: src/studio/settings.rs
+msgid "Pick below"
+msgstr "아래에서 선택"
+
+#: src/studio/settings.rs
+msgid "Export theme…"
+msgstr "테마 내보내기…"
+
+#: src/studio/settings.rs
+msgid "Remove theme"
+msgstr "테마 제거"
+
+#: src/studio/settings.rs
+msgid "Right-click to export or remove"
+msgstr "오른쪽 클릭하여 내보내기 또는 제거"
+
+#: src/studio/settings.rs
+msgid "Design area"
+msgstr "디자인 영역"
+
+#: src/studio/settings.rs
+msgid "Color inside the hoop when Preview fabric is set to No fabric."
+msgstr "미리 보기 원단이 원단 없음으로 설정되었을 때 후프 내부 색상입니다."
+
+#: src/studio/settings.rs
+msgid "Light mode"
+msgstr "라이트 모드"
+
+#: src/studio/settings.rs
+msgid "Dark mode"
+msgstr "다크 모드"
+
+#: src/studio/settings.rs
+msgid "Use theme color"
+msgstr "테마 색상 사용"
+
+#: src/studio/settings.rs
+msgid "Theme default"
+msgstr "테마 기본값"
+
+#: src/studio/settings.rs
+msgid "Click to choose a color"
+msgstr "클릭하여 색상 선택"
 
 #: src/studio/sew.rs
 msgctxt "step"
@@ -10523,10 +10664,6 @@ msgstr "{key}은(는) 예약되어 있습니다."
 #: src/studio/shortcuts.rs
 msgid "Keyboard Shortcuts"
 msgstr "키보드 단축키"
-
-#: src/studio/shortcuts.rs
-msgid "Restore Defaults"
-msgstr "기본값 복원"
 
 #: src/studio/shortcuts.rs
 msgid "Tools"
@@ -11634,6 +11771,42 @@ msgstr "접기"
 #: src/studio/theme.rs
 msgid "An advanced setting, shown because it's been changed. Reset to Defaults puts it back."
 msgstr "변경되어 표시되는 고급 설정입니다. 기본값으로 재설정하면 되돌립니다."
+
+#: src/studio/themes.rs
+msgid "Could not read the selected theme file."
+msgstr "선택한 테마 파일을 읽을 수 없습니다."
+
+#: src/studio/themes.rs
+msgid "Theme file is too large (max 256 KB)."
+msgstr "테마 파일이 너무 큽니다(최대 256 KB)."
+
+#: src/studio/themes.rs
+msgid "Could not save the imported theme."
+msgstr "가져온 테마를 저장할 수 없습니다."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: not valid JSON."
+msgstr "잘못된 테마 파일: 올바른 JSON이 아닙니다."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: expected a JSON object."
+msgstr "잘못된 테마 파일: JSON 객체가 필요합니다."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: \"base\" must be \"light\" or \"dark\"."
+msgstr "잘못된 테마 파일: \"base\"는 \"light\" 또는 \"dark\"여야 합니다."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: missing \"colors\" object."
+msgstr "잘못된 테마 파일: \"colors\" 객체가 없습니다."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: no valid hex colors found."
+msgstr "잘못된 테마 파일: 유효한 16진수 색상을 찾을 수 없습니다."
+
+#: src/studio/themes.rs
+msgid "Theme rejected: text contrast against panels or controls is too low."
+msgstr "테마가 거부되었습니다: 패널 또는 컨트롤 대비 텍스트 명암비가 너무 낮습니다."
 
 #: src/studio/thread_match.rs
 msgid "No thread by that name or number."

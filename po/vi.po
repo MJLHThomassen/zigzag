@@ -43,7 +43,7 @@ msgstr "Nhập…"
 msgid "Import Reference Image…"
 msgstr "Nhập ảnh tham chiếu…"
 
-#: src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
+#: src/studio/chrome.rs src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
 msgid "Close"
 msgstr "Đóng"
 
@@ -635,7 +635,7 @@ msgstr "Đường gióng"
 msgid "Lock Guides"
 msgstr "Khóa đường gióng"
 
-#: src/stitch/motif.rs src/studio/chrome.rs src/studio/commands.rs
+#: src/stitch/motif.rs src/studio/chrome.rs src/studio/commands.rs src/studio/settings.rs
 msgid "Grid"
 msgstr "Lưới"
 
@@ -3829,7 +3829,7 @@ msgstr "Tên hiển thị"
 msgid "Cancel"
 msgstr "Hủy"
 
-#: src/studio/account.rs
+#: src/studio/account.rs src/studio/settings.rs
 msgid "Change"
 msgstr "Đổi"
 
@@ -4963,7 +4963,7 @@ msgstr "Tên của bộ giới hạn này trong file được xuất ra: ví d�
 msgid "Check by the limits in a stitch limits file (.json): a shop's, or your own from another computer."
 msgstr "Kiểm tra theo giới hạn trong một file giới hạn mũi (.json): của một xưởng, hoặc của chính bạn từ máy tính khác."
 
-#: src/studio/check_limits.rs
+#: src/studio/check_limits.rs src/studio/settings.rs
 msgid "Export…"
 msgstr "Xuất…"
 
@@ -5002,6 +5002,18 @@ msgstr "Đã xuất giới hạn ra {file}."
 #: src/studio/check_limits.rs
 msgid "Couldn't write {file}: {error}."
 msgstr "Không ghi được {file}: {error}."
+
+#: src/studio/chrome.rs src/studio/native_menu.rs src/studio/sew.rs
+msgid "Minimize"
+msgstr "Thu nhỏ"
+
+#: src/studio/chrome.rs src/studio/dock.rs
+msgid "Restore"
+msgstr "Khôi phục"
+
+#: src/studio/chrome.rs
+msgid "Maximize"
+msgstr "Phóng to"
 
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
@@ -6037,10 +6049,6 @@ msgid "Show it on the canvas: what's wrong lit up, the rest faded back"
 msgstr "Hiện trên vùng vẽ: chỗ lỗi sáng lên, phần còn lại mờ đi"
 
 #: src/studio/dock.rs
-msgid "Restore"
-msgstr "Khôi phục"
-
-#: src/studio/dock.rs
 msgid "List this issue again"
 msgstr "Liệt kê lại lỗi này"
 
@@ -6150,11 +6158,11 @@ msgstr "Phẳng hơn hoặc gắt hơn so với sáng tối của ảnh gốc"
 msgid "Fabric"
 msgstr "Vải"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Light"
 msgstr "Sáng"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Dark"
 msgstr "Tối"
 
@@ -7312,7 +7320,7 @@ msgstr "Lớn hơn {n}%"
 msgid "Widen"
 msgstr "Nới rộng"
 
-#: src/studio/issue_spot.rs src/studio/patterns.rs src/studio/wlan.rs
+#: src/studio/issue_spot.rs src/studio/patterns.rs src/studio/settings.rs src/studio/wlan.rs
 msgid "Remove"
 msgstr "Bỏ"
 
@@ -8327,10 +8335,6 @@ msgstr "Ẩn ZigZag"
 msgid "Hide Others"
 msgstr "Ẩn ứng dụng khác"
 
-#: src/studio/native_menu.rs src/studio/sew.rs
-msgid "Minimize"
-msgstr "Thu nhỏ"
-
 #: src/studio/native_menu.rs
 msgid "Zoom"
 msgstr "Thu phóng"
@@ -8856,7 +8860,7 @@ msgstr "Chọn màu khác"
 msgid "Find by name or number"
 msgstr "Tìm theo tên hoặc mã số"
 
-#: src/studio/recolor_artwork.rs
+#: src/studio/recolor_artwork.rs src/studio/settings.rs
 msgid "Presets"
 msgstr "Bộ có sẵn"
 
@@ -9294,16 +9298,16 @@ msgid "Picked up where you left off: {name}."
 msgstr "Tiếp tục từ chỗ bạn dừng: {name}."
 
 #: src/studio/settings.rs
-msgid "Match System"
-msgstr "Theo hệ thống"
-
-#: src/studio/settings.rs
 msgid "Machines"
 msgstr "Máy"
 
 #: src/studio/settings.rs
 msgid "General"
 msgstr "Chung"
+
+#: src/studio/settings.rs
+msgid "Appearance"
+msgstr "Giao diện"
 
 #: src/studio/settings.rs
 msgid "Checks"
@@ -9404,6 +9408,10 @@ msgstr "Cài đặt"
 #: src/studio/settings.rs
 msgid "Signed in as"
 msgstr "Đăng nhập bằng"
+
+#: src/studio/settings.rs src/studio/shortcuts.rs
+msgid "Restore Defaults"
+msgstr "Khôi phục mặc định"
 
 #: src/studio/settings.rs
 msgid "Your Machines"
@@ -9607,42 +9615,6 @@ msgid "More, at the bottom of a panel, has the rest. The Compact layout always k
 msgstr "Mục Thêm, ở cuối bảng, có các cài đặt còn lại. Bố cục gọn luôn để các cài đặt ít dùng ở đó."
 
 #: src/studio/settings.rs
-msgid "Appearance"
-msgstr "Giao diện"
-
-#: src/studio/settings.rs
-msgid "Theme"
-msgstr "Chủ đề"
-
-#: src/studio/settings.rs
-msgid "Interface size"
-msgstr "Cỡ giao diện"
-
-#: src/studio/settings.rs
-msgid "This display doesn't have room for it."
-msgstr "Màn hình này không đủ chỗ."
-
-#: src/studio/settings.rs
-msgid "How large everything in the window is drawn"
-msgstr "Mọi thứ trong cửa sổ được vẽ lớn cỡ nào"
-
-#: src/studio/settings.rs
-msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
-msgstr "Đang hiện ở {size}%, mức lớn nhất màn hình này chứa được. Gồm bảng, chữ, nút và tay nắm trên vùng vẽ; mẫu của bạn giữ nguyên cỡ."
-
-#: src/studio/settings.rs
-msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
-msgstr "Gồm bảng, chữ, nút và tay nắm trên vùng vẽ. Mẫu của bạn giữ nguyên cỡ."
-
-#: src/studio/settings.rs
-msgid "Standard"
-msgstr "Tiêu chuẩn"
-
-#: src/studio/settings.rs
-msgid "Compact"
-msgstr "Gọn"
-
-#: src/studio/settings.rs
 msgid "Shortcuts"
 msgstr "Phím tắt"
 
@@ -9741,6 +9713,115 @@ msgstr "Bản này"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Kiểm tra ngay"
+
+#: src/studio/settings.rs
+msgid "Theme"
+msgstr "Chủ đề"
+
+#: src/studio/settings.rs
+msgid "{n} theme"
+msgid_plural "{n} themes"
+msgstr[0] "{n} giao diện"
+
+#: src/studio/settings.rs
+msgid "One theme"
+msgstr "Một giao diện"
+
+#: src/studio/settings.rs
+msgid "Follow system"
+msgstr "Theo hệ thống"
+
+#: src/studio/settings.rs
+msgid "Import theme file…"
+msgstr "Nhập tệp giao diện…"
+
+#: src/studio/settings.rs
+msgid "Imported \"{name}\"."
+msgstr "Đã nhập \"{name}\"."
+
+#: src/studio/settings.rs
+msgid "Switches automatically with your operating system."
+msgstr "Tự động chuyển đổi cùng hệ điều hành của bạn."
+
+#: src/studio/settings.rs
+msgid "Day theme"
+msgstr "Giao diện ban ngày"
+
+#: src/studio/settings.rs
+msgid "Night theme"
+msgstr "Giao diện ban đêm"
+
+#: src/studio/settings.rs
+msgid "Light {n}"
+msgstr "Sáng {n}"
+
+#: src/studio/settings.rs
+msgid "Dark {n}"
+msgstr "Tối {n}"
+
+#: src/studio/settings.rs
+msgid "High contrast {n}"
+msgstr "Tương phản cao {n}"
+
+#: src/studio/settings.rs
+msgid "Imported {n}"
+msgstr "Đã nhập {n}"
+
+#: src/studio/settings.rs
+msgid "List"
+msgstr "Danh sách"
+
+#: src/studio/settings.rs
+msgid "Day"
+msgstr "Ngày"
+
+#: src/studio/settings.rs
+msgid "Night"
+msgstr "Đêm"
+
+#: src/studio/settings.rs
+msgid "No imported themes yet. Use Import theme file… to add a JSON theme."
+msgstr "Chưa có giao diện nào được nhập. Dùng Nhập tệp giao diện… để thêm giao diện JSON."
+
+#: src/studio/settings.rs
+msgid "Exported \"{name}\"."
+msgstr "Đã xuất \"{name}\"."
+
+#: src/studio/settings.rs
+msgid "Could not save the theme file."
+msgstr "Không thể lưu tệp giao diện."
+
+#: src/studio/settings.rs
+msgid "Interface"
+msgstr "Giao diện"
+
+#: src/studio/settings.rs
+msgid "Interface size"
+msgstr "Cỡ giao diện"
+
+#: src/studio/settings.rs
+msgid "This display doesn't have room for it."
+msgstr "Màn hình này không đủ chỗ."
+
+#: src/studio/settings.rs
+msgid "How large everything in the window is drawn"
+msgstr "Mọi thứ trong cửa sổ được vẽ lớn cỡ nào"
+
+#: src/studio/settings.rs
+msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
+msgstr "Đang hiện ở {size}%, mức lớn nhất màn hình này chứa được. Gồm bảng, chữ, nút và tay nắm trên vùng vẽ; mẫu của bạn giữ nguyên cỡ."
+
+#: src/studio/settings.rs
+msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
+msgstr "Gồm bảng, chữ, nút và tay nắm trên vùng vẽ. Mẫu của bạn giữ nguyên cỡ."
+
+#: src/studio/settings.rs
+msgid "Standard"
+msgstr "Tiêu chuẩn"
+
+#: src/studio/settings.rs
+msgid "Compact"
+msgstr "Gọn"
 
 #: src/studio/settings.rs
 msgid "Agent Panel"
@@ -9861,6 +9942,66 @@ msgstr "Ghi lại việc trợ lý làm"
 #: src/studio/settings.rs
 msgid "Every tool call: when, which tool, what it was asked and what it answered. Kept on this computer, in ZigZag's settings folder."
 msgstr "Mọi lệnh gọi công cụ: lúc nào, công cụ nào, được yêu cầu gì và trả lời gì. Lưu trên máy tính này, trong thư mục cài đặt của ZigZag."
+
+#: src/studio/settings.rs
+msgid "Built-in · High contrast"
+msgstr "Tích hợp · Tương phản cao"
+
+#: src/studio/settings.rs
+msgid "Built-in"
+msgstr "Tích hợp"
+
+#: src/studio/settings.rs
+msgid "Imported · High contrast"
+msgstr "Đã nhập · Tương phản cao"
+
+#: src/studio/settings.rs
+msgid "Imported"
+msgstr "Đã nhập"
+
+#: src/studio/settings.rs
+msgid "Pick below"
+msgstr "Chọn bên dưới"
+
+#: src/studio/settings.rs
+msgid "Export theme…"
+msgstr "Xuất giao diện…"
+
+#: src/studio/settings.rs
+msgid "Remove theme"
+msgstr "Xóa giao diện"
+
+#: src/studio/settings.rs
+msgid "Right-click to export or remove"
+msgstr "Nhấp chuột phải để xuất hoặc xóa"
+
+#: src/studio/settings.rs
+msgid "Design area"
+msgstr "Vùng thiết kế"
+
+#: src/studio/settings.rs
+msgid "Color inside the hoop when Preview fabric is set to No fabric."
+msgstr "Màu bên trong khung khi Vải xem trước đặt là Không có vải."
+
+#: src/studio/settings.rs
+msgid "Light mode"
+msgstr "Chế độ sáng"
+
+#: src/studio/settings.rs
+msgid "Dark mode"
+msgstr "Chế độ tối"
+
+#: src/studio/settings.rs
+msgid "Use theme color"
+msgstr "Dùng màu giao diện"
+
+#: src/studio/settings.rs
+msgid "Theme default"
+msgstr "Mặc định giao diện"
+
+#: src/studio/settings.rs
+msgid "Click to choose a color"
+msgstr "Nhấp để chọn màu"
 
 #: src/studio/sew.rs
 msgctxt "step"
@@ -10523,10 +10664,6 @@ msgstr "{key} đã được dành riêng."
 #: src/studio/shortcuts.rs
 msgid "Keyboard Shortcuts"
 msgstr "Phím tắt"
-
-#: src/studio/shortcuts.rs
-msgid "Restore Defaults"
-msgstr "Khôi phục mặc định"
 
 #: src/studio/shortcuts.rs
 msgid "Tools"
@@ -11634,6 +11771,42 @@ msgstr "Bớt"
 #: src/studio/theme.rs
 msgid "An advanced setting, shown because it's been changed. Reset to Defaults puts it back."
 msgstr "Một cài đặt nâng cao, hiện ra vì đã được đổi. Về mặc định để đưa nó trở lại."
+
+#: src/studio/themes.rs
+msgid "Could not read the selected theme file."
+msgstr "Không thể đọc tệp giao diện đã chọn."
+
+#: src/studio/themes.rs
+msgid "Theme file is too large (max 256 KB)."
+msgstr "Tệp giao diện quá lớn (tối đa 256 KB)."
+
+#: src/studio/themes.rs
+msgid "Could not save the imported theme."
+msgstr "Không thể lưu giao diện đã nhập."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: not valid JSON."
+msgstr "Tệp giao diện không hợp lệ: không phải JSON hợp lệ."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: expected a JSON object."
+msgstr "Tệp giao diện không hợp lệ: cần một đối tượng JSON."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: \"base\" must be \"light\" or \"dark\"."
+msgstr "Tệp giao diện không hợp lệ: \"base\" phải là \"light\" hoặc \"dark\"."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: missing \"colors\" object."
+msgstr "Tệp giao diện không hợp lệ: thiếu đối tượng \"colors\"."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: no valid hex colors found."
+msgstr "Tệp giao diện không hợp lệ: không tìm thấy màu hex hợp lệ."
+
+#: src/studio/themes.rs
+msgid "Theme rejected: text contrast against panels or controls is too low."
+msgstr "Giao diện bị từ chối: độ tương phản chữ với bảng hoặc nút điều khiển quá thấp."
 
 #: src/studio/thread_match.rs
 msgid "No thread by that name or number."

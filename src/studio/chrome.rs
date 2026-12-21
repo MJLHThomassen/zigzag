@@ -20,6 +20,193 @@ const ISSUES_MIN_H: f32 = 96.0;
 
 /// Room at the toolbar's ends, inside it.
 pub const TITLEBAR_PAD: i8 = 10;
+/// Width of each custom window caption button (Minimize, Maximize, Close).
+const CAPTION_BTN_W: f32 = 42.0;
+const CAPTION_BAR_W: f32 = 3.0 * CAPTION_BTN_W;
+
+/// Whether ZigZag draws its own integrated title bar on non-macOS desktops
+/// (dropping the OS title bar so the top bar follows the active theme).
+/// Set `ZIGZAG_TITLEBAR=system` to keep the window manager's title bar.
+pub fn use_custom_titlebar() -> bool {
+    !cfg!(target_os = "macos")
+        && !std::env::var("ZIGZAG_TITLEBAR")
+            .is_ok_and(|v| v.trim().eq_ignore_ascii_case("system"))
+}
+
+fn press_taken_by_os_id() -> egui::Id {
+    egui::Id::unique("zigzag-titlebar-press-taken")
+}
+
+fn hand_press_to_os(ctx: &egui::Context, cmd: egui::ViewportCommand) {
+    let pos = ctx.input(|i| i.pointer.interact_pos());
+    ctx.send_viewport_cmd(cmd);
+    if let Some(pos) = pos {
+        ctx.data_mut(|d| d.insert_temp(press_taken_by_os_id(), pos));
+    }
+}
+
+/// On X11/Wayland, starting a native window move or resize transfers the
+/// pointer grab to the window manager, which consumes the button release.
+/// Inject the synthetic release on the next frame so egui doesn't stay stuck
+/// with the primary button held down.
+pub fn release_press_taken_by_os(ctx: &egui::Context, raw: &mut egui::RawInput) {
+    if let Some(pos) = ctx.data_mut(|d| d.remove_temp::<Pos2>(press_taken_by_os_id())) {
+        let release = egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed: false,
+            modifiers: ctx.input(|i| i.modifiers),
+        };
+        raw.events.insert(0, release);
+    }
+}
+
+/// Invisible resize hit zones along the edges and corners of a borderless
+/// custom-titlebar window.
+pub fn resize_zones(ui: &mut egui::Ui) {
+    use egui::{CursorIcon, ResizeDirection};
+    let ctx = ui.ctx().clone();
+    let max = ctx.input(|i| {
+        i.viewport().maximized.unwrap_or(false) || i.viewport().fullscreen.unwrap_or(false)
+    });
+    if max {
+        return;
+    }
+    let w = ctx.content_rect();
+    let e = 6.0_f32;
+    let c = 14.0_f32;
+    let zones = [
+        (
+            Rect::from_min_max(w.left_top(), Pos2::new(w.right(), w.top() + e)),
+            ResizeDirection::North,
+            CursorIcon::ResizeVertical,
+        ),
+        (
+            Rect::from_min_max(Pos2::new(w.left(), w.bottom() - e), w.right_bottom()),
+            ResizeDirection::South,
+            CursorIcon::ResizeVertical,
+        ),
+        (
+            Rect::from_min_max(w.left_top(), Pos2::new(w.left() + e, w.bottom())),
+            ResizeDirection::West,
+            CursorIcon::ResizeHorizontal,
+        ),
+        (
+            Rect::from_min_max(Pos2::new(w.right() - e, w.top()), w.right_bottom()),
+            ResizeDirection::East,
+            CursorIcon::ResizeHorizontal,
+        ),
+        (
+            Rect::from_min_size(w.left_top(), Vec2::splat(c)),
+            ResizeDirection::NorthWest,
+            CursorIcon::ResizeNwSe,
+        ),
+        (
+            Rect::from_min_size(w.right_top() - Vec2::new(c, 0.0), Vec2::splat(c)),
+            ResizeDirection::NorthEast,
+            CursorIcon::ResizeNeSw,
+        ),
+        (
+            Rect::from_min_size(w.left_bottom() - Vec2::new(0.0, c), Vec2::splat(c)),
+            ResizeDirection::SouthWest,
+            CursorIcon::ResizeNeSw,
+        ),
+        (
+            Rect::from_min_size(w.right_bottom() - Vec2::splat(c), Vec2::splat(c)),
+            ResizeDirection::SouthEast,
+            CursorIcon::ResizeNwSe,
+        ),
+    ];
+    let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("zigzag-resize-zones"));
+    let zui = ui.new_child(egui::UiBuilder::new().layer_id(layer).max_rect(w));
+    for (i, (r, dir, cursor)) in zones.into_iter().enumerate() {
+        let resp = zui
+            .interact(r, egui::Id::unique(("zigzag-resize-zone", i)), Sense::drag())
+            .on_hover_cursor(cursor);
+        if resp.drag_started_by(egui::PointerButton::Primary) {
+            hand_press_to_os(&ctx, egui::ViewportCommand::BeginResize(dir));
+        }
+    }
+}
+
+/// Paint Minimize, Maximize/Restore, and Close buttons flush with the right
+/// edge of `bar_rect`.
+fn paint_caption_buttons(ui: &mut egui::Ui, ctx: &egui::Context, bar_rect: Rect) {
+    let p = pal_ui(ui);
+    let max = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
+    let buttons = [
+        ("min", tr("Minimize")),
+        ("max", if max { tr("Restore") } else { tr("Maximize") }),
+        ("close", tr("Close")),
+    ];
+    for (i, (kind, tip)) in buttons.into_iter().enumerate() {
+        let r = Rect::from_min_size(
+            Pos2::new(
+                bar_rect.right() - CAPTION_BAR_W + i as f32 * CAPTION_BTN_W,
+                bar_rect.top(),
+            ),
+            Vec2::new(CAPTION_BTN_W, bar_rect.height()),
+        );
+        let resp = ui
+            .interact(r, egui::Id::unique(("zigzag-caption-btn", kind)), Sense::click())
+            .on_hover_text(tip);
+        let is_close = kind == "close";
+        let (fill, fg) = if resp.is_pointer_button_down_on() {
+            if is_close {
+                (Color32::from_rgb(196, 18, 32), Color32::WHITE)
+            } else {
+                (p.pressed, p.text)
+            }
+        } else if resp.hovered() {
+            if is_close {
+                (Color32::from_rgb(232, 17, 35), Color32::WHITE)
+            } else {
+                (p.hover, p.text)
+            }
+        } else {
+            (Color32::TRANSPARENT, p.text)
+        };
+        if fill != Color32::TRANSPARENT {
+            ui.painter().rect_filled(r, 0.0, fill);
+        }
+        let c = r.center();
+        let stroke = Stroke::new(1.15, fg);
+        match kind {
+            "min" => {
+                ui.painter()
+                    .line_segment([Pos2::new(c.x - 5.0, c.y), Pos2::new(c.x + 5.0, c.y)], stroke);
+            }
+            "max" if max => {
+                let back = Rect::from_center_size(c + Vec2::new(1.2, -1.2), Vec2::splat(7.6));
+                let front = Rect::from_center_size(c + Vec2::new(-1.2, 1.2), Vec2::splat(7.6));
+                ui.painter()
+                    .rect_stroke(back, 1.0, stroke, egui::StrokeKind::Inside);
+                ui.painter().rect_filled(front, 1.0, if fill == Color32::TRANSPARENT { p.toolbar } else { fill });
+                ui.painter()
+                    .rect_stroke(front, 1.0, stroke, egui::StrokeKind::Inside);
+            }
+            "max" => {
+                let sq = Rect::from_center_size(c, Vec2::splat(9.2));
+                ui.painter()
+                    .rect_stroke(sq, 1.0, stroke, egui::StrokeKind::Inside);
+            }
+            _ => {
+                let d = 4.6;
+                ui.painter()
+                    .line_segment([Pos2::new(c.x - d, c.y - d), Pos2::new(c.x + d, c.y + d)], stroke);
+                ui.painter()
+                    .line_segment([Pos2::new(c.x + d, c.y - d), Pos2::new(c.x - d, c.y + d)], stroke);
+            }
+        }
+        if resp.clicked() {
+            match kind {
+                "min" => ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true)),
+                "max" => ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(!max)),
+                _ => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+            }
+        }
+    }
+}
 
 /// The sizes of the window's bars, in the layout it's in (Settings ›
 /// General › Layout).
@@ -87,15 +274,22 @@ impl Studio {
             ui.make_persistent_id("titlebar-bg"),
             Sense::click_and_drag(),
         );
-        if cfg!(target_os = "macos") {
-            if bg.drag_started_by(egui::PointerButton::Primary) {
-                ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
+        if cfg!(target_os = "macos") || self.custom_titlebar {
+            if ctx.input(|i| i.pointer.any_pressed()) {
+                let bare = ctx.viewport(|v| v.hits.click.is_some_and(|w| w.id == bg.id));
+                ctx.data_mut(|d| d.insert_temp(bg.id, bare));
             }
             if bg.double_clicked() {
                 let max = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
                 ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(!max));
+            } else if bg.drag_started_by(egui::PointerButton::Primary)
+                && ctx.data(|d| d.get_temp::<bool>(bg.id).unwrap_or(true))
+            {
+                hand_press_to_os(&ctx, egui::ViewportCommand::StartDrag);
             }
         }
+        let mut left_end = rect.left();
+        let mut right_start = rect.right();
         ui.horizontal_centered(|ui| {
             ui.spacing_mut().item_spacing.x = 6.0;
             if cfg!(target_os = "macos") {
@@ -124,10 +318,13 @@ impl Studio {
                 self.menu_bar(ui);
                 ui.add_space(4.0);
             }
-            // (No document name here: the tabs show it and its edited dot,
-            // and the window's own title, for the Window menu and Mission
-            // Control, is kept by `update_title`.)
+            left_end = ui.cursor().min.x;
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if self.custom_titlebar {
+                    // Reserve room for Minimize / Maximize / Close flush with `rect.right()`.
+                    let pad_right = (rect.right() - ui.max_rect().right()).max(0.0);
+                    ui.add_space((CAPTION_BAR_W - pad_right + 4.0).max(0.0));
+                }
                 if !self.dock.right && crate::theme::icon_control(ui, Icon::RightPanel, tr("Show or Hide Panels"), false, 28.0)
                     .on_hover_text(self.sidebar_tip(1))
                     .clicked()
@@ -212,10 +409,12 @@ impl Studio {
                                 self.prefs.save();
                             }
                         });
-                        ui.horizontal(|ui| {
-                            ui.color_edit_button_srgb(&mut self.ed.doc.settings.cloth);
-                            ui.label(tr("Fabric color"));
-                        });
+                        if self.ed.doc.settings.cloth_look.is_some() {
+                            ui.horizontal(|ui| {
+                                ui.color_edit_button_srgb(&mut self.ed.doc.settings.cloth);
+                                ui.label(tr("Fabric color"));
+                            });
+                        }
                         ui.separator();
                         if ui.button(tr("Zoom to Fit")).clicked() {
                             self.request_fit();
@@ -224,8 +423,42 @@ impl Studio {
                 // (To the left of the rest, when there's a newer ZigZag.)
                 ui.add_space(crate::theme::space::XS);
                 self.update_button(ui);
+                right_start = ui.cursor().max.x;
             });
         });
+        if self.custom_titlebar {
+            let free_left = left_end + 8.0;
+            let free_right = right_start - 8.0;
+            if free_right - free_left > 100.0 && !self.title.is_empty() {
+                let avail = Rect::from_min_max(
+                    Pos2::new(free_left, rect.top()),
+                    Pos2::new(free_right, rect.bottom()),
+                );
+                let galley = ui.painter().layout_no_wrap(
+                    self.title.clone(),
+                    egui::FontId::proportional(12.0),
+                    p.secondary,
+                );
+                let x = (rect.center().x - galley.size().x * 0.5)
+                    .clamp(avail.left(), (avail.right() - galley.size().x).max(avail.left()));
+                let y = rect.center().y - galley.size().y * 0.5;
+                ui.painter()
+                    .with_clip_rect(avail)
+                    .galley(Pos2::new(x, y), galley, p.secondary);
+            }
+            paint_caption_buttons(ui, &ctx, rect);
+            // Subtle outer border around the borderless window so light/dark
+            // themes stay crisp against similarly-colored desktop windows.
+            let win = ctx.content_rect();
+            if !ctx.input(|i| i.viewport().maximized.unwrap_or(false)) {
+                ui.painter().rect_stroke(
+                    win,
+                    0.0,
+                    Stroke::new(1.0, p.separator),
+                    egui::StrokeKind::Inside,
+                );
+            }
+        }
         ui.painter().hline(
             rect.x_range(),
             rect.bottom() - 0.5,
