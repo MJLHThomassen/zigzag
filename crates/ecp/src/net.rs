@@ -13,8 +13,10 @@ pub trait Http {
     fn send(&self, method: &str, url: &str, headers: &[(&str, &str)], body: Option<&[u8]>, max_time: Duration) -> Result<(u16, Vec<u8>), String>;
 }
 
-/// A request to a stick may wait on its drive.
-const PATIENCE: Duration = Duration::from_secs(60);
+/// A request to a stick may wait on its drive: it answers a save once the
+/// file is written and read back, over a minute for its largest. The relay
+/// gives a stick 110 seconds, and says `timeout` itself after that.
+const PATIENCE: Duration = Duration::from_secs(120);
 
 fn unreachable(why: String) -> Refused {
     Refused { code: "unreachable".into(), message: why, relay: false }
