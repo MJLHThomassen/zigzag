@@ -592,6 +592,7 @@ impl Studio {
                 left = left
             ),
         };
+        self.dock_ui.fix_said = Some((tab, self.ed.doc.rev(), self.ws.status.to_string()));
     }
 
     /// The issue to go on with after a fix made off the window's thread,
@@ -1375,9 +1376,66 @@ mod tests {
         s.plan_now();
         assert!(s.ed.issues.len() < n, "{:?}", s.ed.issues);
         assert_eq!(s.ed.undo.len(), undo + 1);
+        // (Said over the list too, till the design changes.)
+        let (_, rev, said) = s.dock_ui.fix_said.clone().unwrap();
+        assert_eq!((rev, said.as_str()), (s.ed.doc.rev(), &*s.ws.status));
         assert!(!s.ed.issues.clone().iter().any(|i| !s.issue_fixes(i).is_empty()), "none left with a fix to try");
         assert!(s.ws.apply_history(&mut s.ed, zigzag::editor::History::Undo));
         assert_eq!(s.ed.doc.to_svg().unwrap(), before);
+    }
+
+    /// Remove Pieces on an object that's nothing but pieces too short to
+    /// trim: it isn't sewn, its shape kept. (Taking out every stitch was
+    /// refused, and the fix did nothing.)
+    #[test]
+    fn an_object_all_short_pieces_is_left_out_by_remove_pieces() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="-50 -50 100 100"><path id="block_fill" fill="#cc2222" d="M -30 -10 H -10 V 10 H -30 Z"/><path id="speck_run" fill="none" stroke="#2222cc" stroke-width="0.4" d="M 20 0 L 21.6 0"/></svg>"##;
+        let mut s = Studio::with_file(None, None);
+        s.set_document(zigzag::document::Document::from_svg(svg, "speck", None).unwrap());
+        s.plan_now();
+        let about = |s: &Studio| s.ed.issues.iter().find(|i| i.shape == Some(1) && i.message.contains("hard to trim")).cloned();
+        let issue = about(&s).unwrap_or_else(|| panic!("{:?}", s.ed.issues));
+        let undo = s.ed.undo.len();
+        let r = s.ws.fix_issue_by_person(&mut s.ed, &issue, Fix::RemovePieces);
+        s.plan_now();
+        assert_eq!(r.made.len(), 1, "{}", s.ws.status);
+        assert!(about(&s).is_none(), "{:?}", s.ed.issues);
+        assert_eq!((s.ed.doc.shapes.len(), s.ed.undo.len()), (2, undo + 1));
+        assert_eq!(s.ed.doc.shapes[1].params.kind, Some(Kind::Skip));
+        assert!(s.ed.design.per_shape[0] > 0 && s.ed.design.per_shape[1] == 0);
+    }
+
+    /// The warning mark on an object's row says what's wrong when it's
+    /// pointed at, in Layers and Sequence, and a click there still selects.
+    #[test]
+    fn a_rows_warning_says_whats_wrong_on_hover() {
+        let mut h = harness();
+        h.state_mut().run_tool("set_object", &serde_json::json!({ "object": "sun", "kind": "satin" }));
+        h.state_mut().plan_now();
+        h.state_mut().set_selection(&[]);
+        h.run_steps(3);
+        let sun = h.state().ed.names.iter().position(|n| n == "sun").unwrap();
+        // (Said twice of it, as a text's letters can be: read once.)
+        let issue = h.state().ed.issues.iter().find(|i| i.shape == Some(sun) && i.level >= Level::Warning).cloned().unwrap();
+        h.state_mut().ed.issues.push(issue.clone());
+        let said = zigzag::checks::display_message(&issue.message).into_owned();
+        let row = h.query_all_by_label("sun").map(|n| n.rect()).find(|r| r.width() > 150.0).expect("its row");
+        // (Its mark is near the row's end.)
+        let mut at = egui::Pos2::new(row.right(), row.center().y);
+        while h.query_by_label_contains(&said).is_none() {
+            at.x -= 6.0;
+            assert!(at.x > row.center().x, "no tip along the row");
+            h.hover_at(at);
+            for _ in 0..4 {
+                h.step();
+            }
+        }
+        assert_eq!(h.query_all_by_label(&said).count(), 1, "the one thing, once");
+        h.drag_at(at);
+        h.step();
+        h.drop_at(at);
+        h.run_steps(3);
+        assert_eq!(h.state().ed.selected, Some(sun));
     }
 
     /// Auto-Fix All never makes an object bigger or wider: one satin of

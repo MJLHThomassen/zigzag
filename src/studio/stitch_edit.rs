@@ -35,33 +35,50 @@ use zigzag::i18n::tr;
 #[allow(unused_imports)]
 pub use zigzag::editor::tools::stitch_edit::*;
 
-/// Anchor the marker on the needle, even when the number flips to the
-/// left. Measure the visible digits so the gaps beside the square match.
-fn stitch_tab(painter: &egui::Painter, rect: Rect, at: Pos2, n: usize, picked: bool) {
-    const GAP: f32 = 7.0;
+/// The space beside a stitch tab's number.
+const GAP: f32 = 7.0;
+
+/// A stitch's number on its blue tab, `clear` of the needle at `at`: to its
+/// right, or its left where the canvas ends. The tab takes in `over` too.
+/// (By the visible digits, so the gaps either side of them match.)
+fn number_tab(painter: &egui::Painter, rect: Rect, at: Pos2, n: usize, clear: f32, over: Option<Rect>) {
     let white = Color32::WHITE;
     let number = painter.layout_no_wrap(crate::widgets::fmt_int(n), crate::theme::semibold(12.5), white);
     let ink = number.mesh_bounds;
-    let marker = Rect::from_center_size(at, Vec2::splat(7.0));
-    let right = marker.right() + GAP;
+    let right = at.x + clear;
     let x = if right + ink.width() + GAP > rect.right() {
-        marker.left() - GAP - ink.width()
+        at.x - clear - ink.width()
     } else {
         right
     };
     let y = at.y.clamp(rect.top() + 10.0, rect.bottom() - 10.0);
     let digits = Rect::from_min_size(Pos2::new(x, y - ink.height() / 2.0), ink.size());
-    let tab = Rect::from_x_y_ranges(
-        marker.left().min(digits.left()) - GAP..=marker.right().max(digits.right()) + GAP,
-        y - 10.0..=y + 10.0,
-    );
+    let (left, right) = over.map_or((digits.left(), digits.right()), |o| {
+        (o.left().min(digits.left()), o.right().max(digits.right()))
+    });
+    let tab = Rect::from_x_y_ranges(left - GAP..=right + GAP, y - 10.0..=y + 10.0);
     painter.rect(tab, 5.0, Color32::from_rgb(0, 101, 216), Stroke::new(1.0, white), egui::StrokeKind::Outside);
+    painter.galley(digits.min - ink.min.to_vec2(), number, white);
+}
+
+/// The number of the stitch Find Stitch found, beside its crosshair.
+pub(crate) fn found_tab(painter: &egui::Painter, rect: Rect, at: Pos2, n: usize) {
+    if rect.contains(at) {
+        number_tab(painter, rect, at, n, crate::stitch_bar::CROSSHAIR + 5.0 + GAP, None);
+    }
+}
+
+/// Anchor the marker on the needle, even when the number flips to the
+/// left.
+fn stitch_tab(painter: &egui::Painter, rect: Rect, at: Pos2, n: usize, picked: bool) {
+    let white = Color32::WHITE;
+    let marker = Rect::from_center_size(at, Vec2::splat(7.0));
+    number_tab(painter, rect, at, n, marker.width() / 2.0 + GAP, Some(marker));
     if picked {
         painter.rect_filled(marker, 0.0, white);
     } else {
         painter.circle_stroke(at, 3.0, Stroke::new(1.4, white));
     }
-    painter.galley(digits.min - ink.min.to_vec2(), number, white);
 }
 
 impl Studio {

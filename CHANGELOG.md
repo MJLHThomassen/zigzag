@@ -29,8 +29,9 @@
 - Opening a PES or PEC file with appliqué steps and saving it again keeps
   them, until you change the thread of that step.
 - Choose **Stitch › Find Stitch…** or click the stitch count to jump to
-  a stitch by number. A red crosshair marks the needle point. Use the
-  left and right arrows to follow the thread one stitch at a time.
+  a stitch by number. A red crosshair marks the needle point, with its
+  number beside it. Use the left and right arrows to follow the thread one
+  stitch at a time.
 - Press **Esc** during a stitch-out or while paused to see the whole
   design again. Stitches still to come appear faded, and a hint on the
   canvas shows how to leave the preview. Thanks to Maarten Thomassen.
@@ -332,6 +333,12 @@ Connect, Pattern Fill, rulers and guides, and the rest of that release.
   holes and slivers too narrow to stay open, which thread would close
   up anyway, and Fix All makes it. Traced artwork, where neighbouring
   outlines overlap, often has these.
+- After **Fix All**, the Issues list says how many issues it fixed and
+  how many are left for you to choose a fix for.
+- **Remove Pieces** works on an object that's nothing but pieces too short
+  to trim. The object is no longer sewn, and its shape stays.
+- Point at the warning sign on an object in **Layers** or **Sequence** to
+  read what's wrong.
 - An ignored warning stays ignored when its count goes from one to more
   ("1 stitch too short" to "3 stitches too short").
 - **Ignore** and **Restore** wait while Fix All works, so they no longer

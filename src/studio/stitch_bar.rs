@@ -62,12 +62,15 @@ fn stitch_number(text: &str, total: usize) -> Option<usize> {
     ((1..=total).contains(&n) && (digits == text || crate::widgets::fmt_int(n) == text)).then_some(n)
 }
 
+/// How far the crosshair's arms reach.
+pub(crate) const CROSSHAIR: f32 = 14.0;
+
 pub(crate) fn crosshair(painter: &egui::Painter, at: Pos2) {
     // A white edge against dark or red thread, a gap over the needle hole.
     for stroke in [Stroke::new(4.0, Color32::WHITE), Stroke::new(2.0, Color32::from_rgb(224, 30, 44))] {
         painter.circle_stroke(at, 6.0, stroke);
         for dir in [Vec2::X, -Vec2::X, Vec2::Y, -Vec2::Y] {
-            painter.line_segment([at + dir * 4.0, at + dir * 14.0], stroke);
+            painter.line_segment([at + dir * 4.0, at + dir * CROSSHAIR], stroke);
         }
     }
 }
@@ -901,6 +904,56 @@ mod tests {
         assert_eq!(s.player, None);
         assert_eq!(s.sel_indices(), vec![0]);
         assert_eq!(s.ed.doc.rev(), before);
+    }
+
+    /// The number's beside the crosshair, as it is on a point the pointer
+    /// rests on: clear of the needle, on the canvas, and gone with it.
+    #[test]
+    fn a_found_stitch_has_its_number_beside_it() {
+        use eframe::egui::{Color32, Key, Rect, Shape};
+        let tab = |h: &Harness<'_, Studio>| -> Option<Rect> {
+            h.output().shapes.iter().find_map(|c| match &c.shape {
+                Shape::Rect(r) if r.fill == Color32::from_rgb(0, 101, 216) => Some(r.rect),
+                _ => None,
+            })
+        };
+        let says = |h: &Harness<'_, Studio>, n: usize| {
+            let r = tab(h).expect("its tab");
+            let number = crate::widgets::fmt_int(n);
+            h.output().shapes.iter().any(|c| {
+                matches!(&c.shape, Shape::Text(t) if t.galley.text() == number && r.contains(t.visual_bounding_rect().center()))
+            })
+        };
+        let needle = |h: &Harness<'_, Studio>| {
+            let s = h.state();
+            let super::FindStitch::Found(p) = s.find_stitch else { panic!("not found") };
+            s.ws.view.to_screen(s.ws.canvas_rect, p)
+        };
+        let mut h = studio();
+        assert!(tab(&h).is_none());
+        let total = h.state().ed.design.stitch_count();
+        assert!(total > 1000);
+        h.state_mut().locate_stitch(total - 1, total);
+        h.ctx.memory_mut(|m| m.request_focus(super::bar_id()));
+        h.run_steps(3);
+        assert!(says(&h, total - 1));
+        assert!(tab(&h).unwrap().left() > needle(&h).x + super::CROSSHAIR);
+        // The next one, which is the last: the whole design is showing.
+        h.key_press(Key::ArrowRight);
+        h.run_steps(3);
+        assert!(h.state().player.is_none() && says(&h, total));
+        // At the canvas's right edge it's on the left.
+        let (rect, at) = (h.state().ws.canvas_rect, needle(&h));
+        let view = &mut h.state_mut().ws.view;
+        let edge = eframe::egui::pos2(rect.right() - 20.0, at.y);
+        let across = view.to_design(rect, edge) - view.to_design(rect, at);
+        view.center = view.center - across;
+        h.run_steps(3);
+        assert!(says(&h, total));
+        assert!(tab(&h).unwrap().right() < needle(&h).x - super::CROSSHAIR);
+        h.key_press(Key::Escape);
+        h.run_steps(3);
+        assert!(tab(&h).is_none());
     }
 
     #[test]

@@ -421,6 +421,9 @@ pub struct DockUi {
     /// The issue to go on to once a fix just made is planned.
     pub show_next: Option<crate::issue_spot::ShowNext>,
     pub fix_tried: Vec<crate::issue_spot::Tried>,
+    /// What Fix All came to, said over the list till the design changes:
+    /// its tab, its revision then, and the words.
+    pub fix_said: Option<(u32, u64, String)>,
     /// Auto-Fix All being worked out off the window's thread.
     pub auto_fixing: Option<crate::issue_spot::AutoFixing>,
     drag: Option<PanelDrag>,
@@ -4853,6 +4856,7 @@ impl Studio {
                         );
                     }
                     let warn = warned.contains(&i);
+                    let mut on_warning = false;
                     // (The commands in one column down the list, whatever
                     // the counts beside them come to.)
                     let mut name_right = right
@@ -5075,6 +5079,27 @@ impl Studio {
                             Icon::Warning,
                             if selected { Color32::WHITE } else { p.warning },
                         );
+                        // Pointed at, it says what's wrong, as Issues does.
+                        let id = ui.scope_id().with(("warning of", sequence, self.ed.doc.shapes[i].uid));
+                        let mark = ui.interact(wr.expand2(Vec2::new(4.0, (ROW - wr.height()) / 2.0)), id, Sense::hover());
+                        on_warning = mark.hovered();
+                        if on_warning {
+                            // (Each thing once: a text's letters can share
+                            // one. And the first few, where there are many.)
+                            const MOST: usize = 5;
+                            let mut said: Vec<std::borrow::Cow<'_, str>> = Vec::new();
+                            for x in self.ed.issues.iter().filter(|x| x.shape == Some(i) && x.level >= Level::Warning) {
+                                let m = zigzag::checks::display_message(&x.message);
+                                if !said.contains(&m) {
+                                    said.push(m);
+                                }
+                            }
+                            if said.len() > MOST {
+                                said.truncate(MOST);
+                                said.push("…".into());
+                            }
+                            mark.on_hover_text(said.join("\n\n"));
+                        }
                         name_right -= 20.0;
                     }
                     let name_rect = Rect::from_min_max(
@@ -5166,7 +5191,7 @@ impl Studio {
                         egui::Popup::menu(more).show(|ui| scrolled(ui, |ui| menu(ui, self)));
                     }
                     // (A name cut short is said in full.)
-                    let resp = if cut && !editing { resp.on_hover_text(&label) } else { resp };
+                    let resp = if cut && !editing && !on_warning { resp.on_hover_text(&label) } else { resp };
                     resp.context_menu(|ui| {
                         if cols.compact {
                             scrolled(ui, |ui| menu(ui, self));
@@ -6080,6 +6105,19 @@ impl Studio {
         rows.extend(hidden);
         let can_ask = self.can_ask_agent(ui.ctx());
         let busy = self.agent.running() || self.dock_ui.auto_fixing.is_some();
+        // (What Fix All just did, and that the rest are left to choose for:
+        // its button goes once there's nothing more it can fix.)
+        if let Some((tab, rev, said)) = &self.dock_ui.fix_said
+            && *tab == self.session.rec
+            && *rev == self.ed.doc.rev()
+            && self.dock_ui.auto_fixing.is_none()
+        {
+            egui::Frame::new().inner_margin(ISSUE_PAD).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                caption(ui, said);
+            });
+            divider(ui);
+        }
         let list = egui::ScrollArea::vertical()
             .id_salt("issues")
             .max_height(max_h)

@@ -4059,7 +4059,11 @@ impl Studio {
             painter.line_segment([a, b], Stroke::new(2.0, Color32::from_rgb(255, 220, 40)));
         }
         if let crate::stitch_bar::FindStitch::Found(at) = self.find_stitch {
-            crate::stitch_bar::crosshair(&painter, self.ws.view.to_screen(rect, at));
+            let at = self.ws.view.to_screen(rect, at);
+            crate::stitch_bar::crosshair(&painter, at);
+            // (None is the last: see `locate_stitch`.)
+            let n = self.player.unwrap_or_else(|| self.ed.design.stitch_count());
+            crate::stitch_edit::found_tab(&painter, rect, at, n);
         } else if (self.player.is_some() || sewing.is_some())
             && let Some(n) = needle
         {
