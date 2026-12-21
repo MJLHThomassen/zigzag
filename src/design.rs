@@ -2017,27 +2017,45 @@ fn automatic_satin_rails(shape: &Shape) -> Vec<Result<Sewn, (Vec<Polyline>, Stri
 /// the rounding of putting one somewhere else is a billionth of that).
 const COLUMN_GRAIN: f64 = 1e-4;
 
-thread_local! {
-    /// Whether this thread is already a worker inside [`in_parallel`], to
-    /// avoid nested thread-pool oversubscription.
-    static IN_PARALLEL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+/// Threads [`in_parallel`] has started that are still at it, over every
+/// call there is: one inside another only takes the cores left over.
+static HELPERS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Some of [`HELPERS`], given back when dropped.
+struct Helpers(usize);
+
+impl Helpers {
+    /// As many as `wanted`, and as there are cores for.
+    fn take(wanted: usize) -> Helpers {
+        use std::sync::atomic::Ordering;
+        let most = std::thread::available_parallelism().map_or(0, |c| c.get() - 1);
+        let mut busy = HELPERS.load(Ordering::Relaxed);
+        loop {
+            let taken = wanted.min(most.saturating_sub(busy));
+            match HELPERS.compare_exchange_weak(busy, busy + taken, Ordering::Relaxed, Ordering::Relaxed) {
+                Ok(_) => return Helpers(taken),
+                Err(now) => busy = now,
+            }
+        }
+    }
+}
+
+impl Drop for Helpers {
+    fn drop(&mut self) {
+        HELPERS.fetch_sub(self.0, std::sync::atomic::Ordering::Relaxed);
+    }
 }
 
 /// `f` of each of `items`, in their order, the work shared among the
-/// computer's cores (each takes the next item as it's free). With one
-/// item, or one core, just in turn. A panic in `f` is the caller's, as
-/// it would be in turn.
+/// computer's cores (each takes the next item as it's free, this thread
+/// among them). With one item, or no core free, just in turn. A panic in
+/// `f` is the caller's, as it would be in turn.
 pub fn in_parallel<T: Send, R: Send>(items: Vec<T>, f: impl Fn(T) -> R + Sync) -> Vec<R> {
     use std::sync::Mutex;
     use std::sync::atomic::{AtomicUsize, Ordering};
-    if IN_PARALLEL.with(|p| p.get()) {
-        return items.into_iter().map(f).collect();
-    }
     let n = items.len();
-    let cores = std::thread::available_parallelism()
-        .map_or(1, |c| c.get())
-        .min(n);
-    if cores <= 1 {
+    let helpers = Helpers::take(n.saturating_sub(1));
+    if helpers.0 == 0 {
         return items.into_iter().map(f).collect();
     }
     let items: Vec<Mutex<Option<T>>> = items.into_iter().map(|t| Mutex::new(Some(t))).collect();
@@ -2048,39 +2066,42 @@ pub fn in_parallel<T: Send, R: Send>(items: Vec<T>, f: impl Fn(T) -> R + Sync) -
     // rather than as a thread's having panicked.)
     let caller_catching = CATCHING.with(|c| c.get());
     let panicked: Mutex<Option<Box<dyn std::any::Any + Send>>> = Mutex::new(None);
-    std::thread::scope(|s| {
-        for _ in 0..cores {
-            s.spawn(|| {
-                CATCHING.with(|c| c.set(caller_catching));
-                IN_PARALLEL.with(|p| p.set(true));
-                loop {
-                    let i = next.fetch_add(1, Ordering::Relaxed);
-                    if i >= n {
-                        break;
-                    }
-                    let Some(t) = items[i].lock().ok().and_then(|mut t| t.take()) else {
-                        continue;
-                    };
-                    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(t))) {
-                        Ok(r) => {
-                            if let Ok(mut slot) = out[i].lock() {
-                                *slot = Some(r);
-                            }
-                        }
-                        Err(why) => {
-                            if let Ok(mut first) = panicked.lock() {
-                                first.get_or_insert(why);
-                            }
-                            // (No more begun: the rest is the caller's to
-                            // drop.)
-                            next.store(n, Ordering::Relaxed);
-                            break;
-                        }
+    let work = || {
+        loop {
+            let i = next.fetch_add(1, Ordering::Relaxed);
+            if i >= n {
+                break;
+            }
+            let Some(t) = items[i].lock().ok().and_then(|mut t| t.take()) else {
+                continue;
+            };
+            match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(t))) {
+                Ok(r) => {
+                    if let Ok(mut slot) = out[i].lock() {
+                        *slot = Some(r);
                     }
                 }
+                Err(why) => {
+                    if let Ok(mut first) = panicked.lock() {
+                        first.get_or_insert(why);
+                    }
+                    // (No more begun: the rest is the caller's to drop.)
+                    next.store(n, Ordering::Relaxed);
+                    break;
+                }
+            }
+        }
+    };
+    std::thread::scope(|s| {
+        for _ in 0..helpers.0 {
+            s.spawn(|| {
+                CATCHING.with(|c| c.set(caller_catching));
+                work();
             });
         }
+        work();
     });
+    drop(helpers);
     if let Some(why) = panicked.into_inner().ok().flatten() {
         std::panic::resume_unwind(why);
     }
@@ -3040,19 +3061,37 @@ fn contour_runs(
     let p = &shape.params;
     let sp = mm(p.contour_spacing()).max(2.0);
     let len = mm(p.run_len(&opt.fabric));
-    let mut groups = Vec::new();
-    let mut d = sp * 0.5;
-    for _ in 0..1000 {
-        let level: Vec<Piece> = boolean::offset(rings, rule, -d)
+    let outline = boolean::Outline::new(rings, rule);
+    let level = |d: f64| -> Vec<Piece> {
+        outline
+            .offset(-d)
             .iter()
             .filter(|r| r.len() >= 3 && boolean::ring_area(r) > sp * sp)
             .map(|r| Piece::ring(running(r, true, len, 1)))
+            .collect()
+    };
+    // Each ring is worked out from the outline itself, so several at once:
+    // no more than could fit, up to the first that's empty.
+    let mut b = Bounds::empty();
+    rings.iter().flatten().for_each(|&p| b.add(p));
+    let most = ((b.width().min(b.height()) * 0.5 / sp).ceil().max(0.0) as usize + 1).min(1000);
+    let mut groups = Vec::new();
+    let mut d = sp * 0.5;
+    while groups.len() < 1000 {
+        let batch = most.saturating_sub(groups.len()).clamp(1, 32).min(1000 - groups.len());
+        let ds: Vec<f64> = (0..batch)
+            .map(|_| {
+                let here = d;
+                d += sp;
+                here
+            })
             .collect();
-        if level.is_empty() {
-            break;
+        for level in in_parallel(ds, level) {
+            if level.is_empty() {
+                return groups;
+            }
+            groups.push(level);
         }
-        groups.push(level);
-        d += sp;
     }
     groups
 }
@@ -4073,6 +4112,54 @@ fn area_key(rings: &[Polyline], rule: FillRule) -> u64 {
     h.finish()
 }
 
+/// The fingerprint [`Kept::grown`] keeps an area by.
+fn grown_key(rings: &[Polyline], rule: FillRule, by: f64) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = hasher();
+    parts_key(&mut h, &[(rings, rule)]);
+    by.to_bits().hash(&mut h);
+    h.finish()
+}
+
+/// See [`Kept::grown`].
+fn grow(rings: &[Polyline], rule: FillRule, by: f64) -> Banded {
+    if by > 0.0 {
+        Banded::new(&boolean::offset(rings, rule, by), FillRule::NonZero)
+    } else {
+        Banded::new(rings, rule)
+    }
+}
+
+/// How far past its outline a shape's stitches hide what's under them: as
+/// far as a fill's rows reach (widened for pull) and a little more, so a
+/// row's end is inside it, not on its edge (judged on the edge, a line
+/// from one goes in or out by where its samples happen to fall, which
+/// changes when the shape is moved).
+fn hides_past(shape: &Shape, opt: &PlanOptions) -> f64 {
+    let row_past = if shape.params.kind == Some(Kind::Fill) {
+        mm(shape.params.fill_pull(&opt.fabric)).max(0.0)
+    } else {
+        0.0
+    };
+    // At a feathered edge allow just enough for rounding at the end of a
+    // compensated row.
+    if shape.params.fill_texture().feather_mm > 0.0 {
+        row_past + 0.01
+    } else if row_past > 0.0 {
+        row_past + 1.0
+    } else {
+        0.0
+    }
+}
+
+/// What travel within a shape will ask [`Kept`] for, made beside its
+/// stitches: each is an outline of its own to work out.
+/// (None of what's kept already: most edits leave the outline as it is.)
+enum Underway {
+    Ring(u64, Vec<TravelRing>),
+    Grown(u64, Banded),
+}
+
 /// What a satin's columns depend on: its outline, its settings, its part,
 /// and whether it's a shape's outline (see [`satin_rails`]).
 fn satin_key(shape: &Shape) -> u64 {
@@ -4097,6 +4184,20 @@ impl Kept {
         let s = std::sync::Arc::new(KeptSatin::new(shape));
         self.satins.borrow_mut().insert(key, s.clone());
         s
+    }
+
+    /// Find the satins among `shapes` that aren't kept yet, several at
+    /// once. (What's found for a part is the same whichever shape asks
+    /// first: see [`component_home`].)
+    fn satins_ahead<'a>(&self, shapes: impl Iterator<Item = &'a Shape>) {
+        let mut asked = HashSet::new();
+        let missing: Vec<(u64, &Shape)> = shapes
+            .map(|s| (satin_key(s), s))
+            .filter(|&(k, _)| !self.satins.borrow().contains_key(&k) && asked.insert(k))
+            .collect();
+        for (key, s) in in_parallel(missing, |(key, s)| (key, KeptSatin::new(s))) {
+            self.insert_satin(key, std::sync::Arc::new(s));
+        }
     }
 
     fn get_satin(&self, key: u64) -> Option<std::sync::Arc<KeptSatin>> {
@@ -4157,12 +4258,7 @@ impl Kept {
 
     /// [`travel_ring`], from last time when the area is as it was.
     fn travel_ring(&self, rings: &[Polyline], rule: FillRule) -> Arc<Vec<TravelRing>> {
-        use std::hash::Hasher;
-        let key = {
-            let mut h = hasher();
-            parts_key(&mut h, &[(rings, rule)]);
-            h.finish()
-        };
+        let key = area_key(rings, rule);
         self.used.borrow_mut().insert(key);
         if let Some(t) = self.travels.borrow().get(&key) {
             return t.clone();
@@ -4193,22 +4289,12 @@ impl Kept {
     /// An area grown by `by` units (as it is, for none), to ask of a point
     /// whether it's inside: from last time when the area is as it was.
     fn grown(&self, rings: &[Polyline], rule: FillRule, by: f64) -> Arc<Banded> {
-        use std::hash::{Hash, Hasher};
-        let key = {
-            let mut h = hasher();
-            parts_key(&mut h, &[(rings, rule)]);
-            by.to_bits().hash(&mut h);
-            h.finish()
-        };
+        let key = grown_key(rings, rule, by);
         self.used.borrow_mut().insert(key);
         if let Some(g) = self.grown.borrow().get(&key) {
             return g.clone();
         }
-        let g = Arc::new(if by > 0.0 {
-            Banded::new(&boolean::offset(rings, rule, by), FillRule::NonZero)
-        } else {
-            Banded::new(rings, rule)
-        });
+        let g = Arc::new(grow(rings, rule, by));
         self.grown.borrow_mut().insert(key, g.clone());
         g
     }
@@ -5206,9 +5292,8 @@ fn effective_geometry_for(
         rings: Vec<Polyline>,
         bounds: Bounds,
         /// `rings` simplified, for where it's within reach whole.
-        simple: Option<Vec<Polyline>>,
+        simple: std::sync::OnceLock<Vec<Polyline>>,
     }
-    let mut cover: Vec<Option<Option<Cover>>> = (0..shapes.len()).map(|_| None).collect();
     let geo_keys: Vec<u64> = shapes.iter().map(|s| geometry_key(&s.geometry)).collect();
     let cover_keys: Vec<u64> = shapes
         .iter()
@@ -5228,12 +5313,15 @@ fn effective_geometry_for(
         })
         .collect();
     let mut used = std::collections::HashSet::new();
+    // What there's no answer for from last time: the shape, what it's kept
+    // under and what's on top of it.
+    let mut missing: Vec<(usize, u64, Vec<usize>)> = Vec::new();
     for (pos, &i) in order.iter().enumerate() {
         if !needed(i) {
             continue;
         }
         let s = &shapes[i];
-        let Geometry::Fill { rings, rule } = &s.geometry else {
+        let Geometry::Fill { rule, .. } = &s.geometry else {
             continue;
         };
         if !matches!(
@@ -5261,10 +5349,40 @@ fn effective_geometry_for(
             h.finish()
         };
         used.insert(key);
-        if let Some(g) = cache.get(&key) {
-            out[i] = g.clone();
-            continue;
+        match cache.get(&key) {
+            Some(g) => out[i] = g.clone(),
+            None => missing.push((i, key, on_top)),
         }
+    }
+    // What covers those, then each cover tidied and each shape cut on its
+    // own, shared among the cores.
+    kept.satins_ahead(
+        missing
+            .iter()
+            .flat_map(|(_, _, on_top)| on_top)
+            .map(|&j| &shapes[j])
+            .filter(|s| s.params.kind.unwrap_or(Kind::Fill) == Kind::Satin),
+    );
+    let mut asked = HashSet::new();
+    let covers: Vec<(usize, (Vec<Polyline>, FillRule))> = missing
+        .iter()
+        .flat_map(|(_, _, on_top)| on_top)
+        .filter(|&&j| asked.insert(j))
+        .filter_map(|&j| Some((j, kept.coverage(&shapes[j])?)))
+        .collect();
+    let cover: HashMap<usize, Cover> = in_parallel(covers, |(j, (r, f))| {
+        let rings = boolean::normalize(&r, f);
+        let mut bounds = Bounds::empty();
+        rings.iter().flatten().for_each(|&p| bounds.add(p));
+        (j, Cover { rings, bounds, simple: std::sync::OnceLock::new() })
+    })
+    .into_iter()
+    .collect();
+    let left = in_parallel(missing, |(i, key, on_top)| {
+        let Geometry::Fill { rings, rule } = &shapes[i].geometry else {
+            return (i, key, shapes[i].geometry.clone());
+        };
+        let whole = || (i, key, shapes[i].geometry.clone());
         // Only what's on top within reach of this shape matters (clipping
         // first gives the same result, faster), and shrinking an outline
         // traced to a few hundredths of a millimetre by half a millimetre
@@ -5276,19 +5394,7 @@ fn effective_geometry_for(
         );
         let mut above: Vec<Vec<Polyline>> = Vec::new();
         for &j in &on_top {
-            let c = cover[j].get_or_insert_with(|| {
-                kept.coverage(&shapes[j]).map(|(r, f)| {
-                    let rings = boolean::normalize(&r, f);
-                    let mut bounds = Bounds::empty();
-                    rings.iter().flatten().for_each(|&p| bounds.add(p));
-                    Cover {
-                        rings,
-                        bounds,
-                        simple: None,
-                    }
-                })
-            });
-            let Some(c) = c else { continue };
+            let Some(c) = cover.get(&j) else { continue };
             let b = &c.bounds;
             if b.is_empty() || b.min.x > hi.x || b.max.x < lo.x || b.min.y > hi.y || b.max.y < lo.y
             {
@@ -5297,7 +5403,7 @@ fn effective_geometry_for(
             let within = b.min.x >= lo.x && b.max.x <= hi.x && b.min.y >= lo.y && b.max.y <= hi.y;
             let piece = if within {
                 c.simple
-                    .get_or_insert_with(|| boolean::simplify_rings(&c.rings, 0.5))
+                    .get_or_init(|| boolean::simplify_rings(&c.rings, 0.5))
                     .clone()
             } else {
                 boolean::simplify_rings(&boolean::clip_normalized_to_rect(&c.rings, lo, hi), 0.5)
@@ -5307,14 +5413,12 @@ fn effective_geometry_for(
             }
         }
         if above.is_empty() {
-            cache.insert(key, out[i].clone());
-            continue;
+            return whole();
         }
         let covered = boolean::simplify_rings(&boolean::union_normalized(&above), 0.5);
         let shrunk = boolean::offset(&covered, FillRule::EvenOdd, -opt.overlap);
         if shrunk.is_empty() {
-            cache.insert(key, out[i].clone());
-            continue;
+            return whole();
         }
         // Scraps the cover leaves (under 1.5 mm²: specks between the
         // shapes on top, too small to sew) go. A ring the cover didn't
@@ -5326,7 +5430,7 @@ fn effective_geometry_for(
             r.iter().for_each(|&q| b.add(q));
             b
         };
-        let mut whole: Option<Vec<(f64, Bounds)>> = None;
+        let mut small: Option<Vec<(f64, Bounds)>> = None;
         let remaining: Vec<Polyline> = boolean::difference(rings, *rule, &shrunk)
             .into_iter()
             .filter(|r| {
@@ -5337,7 +5441,7 @@ fn effective_geometry_for(
                 if area > 150.0 {
                     return true;
                 }
-                let whole = whole.get_or_insert_with(|| {
+                let small = small.get_or_insert_with(|| {
                     boolean::normalize(rings, *rule)
                         .iter()
                         .map(|w| (boolean::ring_area(w), ring_bounds(w)))
@@ -5345,18 +5449,22 @@ fn effective_geometry_for(
                         .collect()
                 });
                 let b = ring_bounds(r);
-                whole.iter().any(|(a, wb)| {
+                small.iter().any(|(a, wb)| {
                     (a - area).abs() <= 0.01 * area + 0.1
                         && wb.min.dist(b.min) < 0.1
                         && wb.max.dist(b.max) < 0.1
                 })
             })
             .collect();
-        out[i] = Geometry::Fill {
+        let cut = Geometry::Fill {
             rings: remaining,
             rule: FillRule::EvenOdd,
         };
-        cache.insert(key, out[i].clone());
+        (i, key, cut)
+    });
+    for (i, key, g) in left {
+        cache.insert(key, g.clone());
+        out[i] = g;
     }
     // Forget shapes no longer there (or no longer under the same things).
     cache.retain(|k, _| used.contains(k));
@@ -5628,11 +5736,12 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
         });
     }
     if !uncached.is_empty() {
-        // Pre-resolve any uncached satin shapes sequentially in exact sewing
-        // order so repeated satin shapes never race on the shared
-        // `component_memo()` (each satin still parallelizes its own unique
-        // components internally). Then all shape stitch generation runs in
-        // parallel with zero shared mutable memo races.
+        // The satins' columns first (each asked for once, however many
+        // shapes are the same), then every shape's stitches.
+        kept.satins_ahead(uncached.iter().filter(|(_, _, satin)| satin.is_some()).map(|(entry_idx, ..)| {
+            let entry = &entries[*entry_idx];
+            entry.joined.as_ref().unwrap_or(&shapes[entry.si])
+        }));
         for (entry_idx, _, satin_info) in &mut uncached {
             if let Some((skey, slot @ None)) = satin_info {
                 let ks = kept.get_satin(*skey).unwrap_or_else(|| {
@@ -5645,6 +5754,8 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                 *slot = Some(ks);
             }
         }
+        let known: HashSet<u64> =
+            kept.travels.borrow().keys().chain(kept.grown.borrow().keys()).copied().collect();
         let computed = in_parallel(uncached, |(entry_idx, key, satin_info)| {
             let entry = &entries[entry_idx];
             let shape = entry.joined.as_ref().unwrap_or(&shapes[entry.si]);
@@ -5655,9 +5766,32 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
             let mut notes = Vec::new();
             let (sr, new_satin) =
                 shape_runs_guarded(shape, shape_geometry, opt, &mut notes, satin_info);
-            (key, sr, notes, new_satin)
+            let mut underway = Vec::new();
+            if let Some((rings, rule)) = &sr.area
+                && opt.travel_route > 0.0
+                && sr.groups.iter().any(|g| g.len() > 1)
+            {
+                let past = hides_past(shape, opt);
+                let (ring, grown) = (area_key(rings, *rule), grown_key(rings, *rule, past));
+                let mut wanted = vec![(ring, true), (grown, false)];
+                wanted.retain(|(key, _)| !known.contains(key));
+                underway = in_parallel(wanted, |(key, is_ring)| {
+                    if is_ring {
+                        Underway::Ring(key, TravelRing::inset(rings, *rule))
+                    } else {
+                        Underway::Grown(key, grow(rings, *rule, past))
+                    }
+                });
+            }
+            (key, sr, notes, new_satin, underway)
         });
-        for (key, sr, notes, new_satin) in computed {
+        for (key, sr, notes, new_satin, underway) in computed {
+            for made in underway {
+                match made {
+                    Underway::Ring(key, ring) => _ = kept.travels.borrow_mut().insert(key, Arc::new(ring)),
+                    Underway::Grown(key, area) => _ = kept.grown.borrow_mut().insert(key, Arc::new(area)),
+                }
+            }
             if let Some((skey, ks)) = new_satin {
                 kept.insert_satin(skey, ks);
             }
@@ -5744,29 +5878,9 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
             .end
             .and_then(|t| outline_at(&shape.geometry, t));
         // What a straight stitch between two of the shape's stitches is
-        // hidden under: the outline, grown by as far as a fill's rows
-        // reach past it (widened for pull) and a little more, so a row's
-        // end is inside it, not on its edge (judged on the edge, a line
-        // from one goes in or out by where its samples happen to fall,
-        // which changes when the shape is moved).
+        // hidden under: the outline, grown (see [`hides_past`]).
         let feathered = shape.params.fill_texture().feather_mm > 0.0;
-        let row_past = if shape.params.kind == Some(Kind::Fill) {
-            mm(shape.params.fill_pull(&opt.fabric)).max(0.0)
-        } else {
-            0.0
-        };
-        let grown = |(rings, rule): &(Vec<Polyline>, FillRule)| -> Arc<Banded> {
-            // At a feathered edge allow just enough for rounding at the
-            // end of a compensated row.
-            let margin = if feathered {
-                row_past + 0.01
-            } else if row_past > 0.0 {
-                row_past + 1.0
-            } else {
-                0.0
-            };
-            kept.grown(rings, *rule, margin)
-        };
+        let grown = |(rings, rule): &(Vec<Polyline>, FillRule)| kept.grown(rings, *rule, hides_past(shape, opt));
         let covered: std::cell::OnceCell<Option<Arc<Banded>>> = std::cell::OnceCell::new();
         let (sr, notes) = cache.runs[&key].clone();
         let travel_area = || covered.get_or_init(|| sr.area.as_ref().map(grown)).as_deref();

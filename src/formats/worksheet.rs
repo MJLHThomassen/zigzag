@@ -257,7 +257,7 @@ fn step_png(
         step.blocks[0].color = faded(step.blocks[0].color, opt.background);
         *base = Some(super::preview::render_layer(&step, opt, 240, base.take())?);
     }
-    Ok(pic.encode_png()?)
+    super::preview::encode_png(pic)
 }
 
 /// The worksheet as a self-contained HTML page (pictures embedded).

@@ -122,6 +122,12 @@
 - A start or end point set at the far end of an open line stays there when
   you move objects or save. It jumped to the line's beginning, and the
   stitches ran back to it.
+- ZigZag is faster in the places you wait for it. Tracing an image, seeing
+  new stitches after an edit, and saving a picture each take about a third
+  of the time they did, and a design's first stitches after you open it
+  about 40% less. The stitches are the same.
+- Pictures of designs (PNG) are quicker to make and about half as big
+  again as files.
 
 ## 0.1.26 — 2026-12-17
 

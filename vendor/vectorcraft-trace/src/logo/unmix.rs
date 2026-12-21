@@ -10,7 +10,9 @@
 //! or, on an edge blurred over several pixels, along the pixels that lead across the edge, when its
 //! neighbors show an edge between those classes.
 
-use std::collections::{HashMap, HashSet};
+use super::parallel::{self, BAND};
+use super::quick;
+use std::collections::HashSet;
 
 /// Premultiplied RGBA in `0..=1`.
 pub(crate) type Px = [f32; 4];
@@ -115,7 +117,7 @@ fn subsets(classes: &[[f64; 4]]) -> Vec<Subset> {
 /// and the values that are, at pixels outside a flat area ([`in_flat_area`]). A flat area whose color
 /// is near but not exactly a class counts once, however large it is.
 pub(crate) fn count_ambiguous(pix: &[Px], width: usize, height: usize, classes: &[[f64; 4]]) -> usize {
-    let mut seen = HashSet::new();
+    let mut seen = quick::Set::default();
     for (i, px) in pix.iter().take(width.saturating_mul(height)).enumerate() {
         let p = [f64::from(px[0]), f64::from(px[1]), f64::from(px[2]), f64::from(px[3])];
         let key = px.map(f32::to_bits);
@@ -146,7 +148,7 @@ pub(crate) fn unmix(pix: &[Px], width: usize, height: usize, classes: &[[f64; 4]
     let subs = subsets(classes);
     // Each distinct pixel value is mixed once: a flat area that is near but not exactly a class
     // repeats one value.
-    let mut mixed: HashMap<[u32; 4], Mixes> = HashMap::new();
+    let mut mixed: quick::Map<[u32; 4], Mixes> = quick::Map::default();
     // The class each pixel stands for (the class nearest it, when every other class is at least
     // twice as far).
     let mut stands_for: Vec<Option<usize>> = vec![None; n];
@@ -154,20 +156,51 @@ pub(crate) fn unmix(pix: &[Px], width: usize, height: usize, classes: &[[f64; 4]
     let mut pure: Vec<Option<usize>> = vec![None; n];
     // The pixels outside a flat area that another mix also reproduces, with their values.
     let mut tied: Vec<(usize, [u32; 4])> = Vec::new();
-    for (i, px) in pix.iter().take(n).enumerate() {
-        let p = [f64::from(px[0]), f64::from(px[1]), f64::from(px[2]), f64::from(px[3])];
+    // Each pixel's nearest class and how far it and the next are, and whether the pixel is in a flat
+    // area (asked only of one that is nearly a class); then every value that has to be mixed.
+    let pix_of = |i: usize| pix.get(i).map(|px| px.map(f64::from)).unwrap_or_default();
+    let count = pix.len().min(n);
+    let nearest: Vec<((f64, usize), f64, bool)> = parallel::map((0..count).step_by((width * BAND).max(1)).collect(), |from: usize| {
+        (from..(from + width * BAND).min(count))
+            .map(|i| {
+                let p = pix_of(i);
+                let mut near = (f64::MAX, 0usize);
+                let mut second = f64::MAX;
+                for (c, cv) in classes.iter().enumerate() {
+                    let d: f64 = (0..4).map(|j| (p[j] - cv[j]).powi(2)).sum();
+                    if d < near.0 {
+                        second = near.0;
+                        near = (d, c);
+                    } else if d < second {
+                        second = d;
+                    }
+                }
+                (near, second, near.0.sqrt() < PURE && in_flat_area(pix, width, height, i % width, i / width))
+            })
+            .collect::<Vec<_>>()
+    })
+    .concat();
+    let mut asked = quick::Set::default();
+    let to_mix: Vec<([u32; 4], usize)> = pix
+        .iter()
+        .zip(&nearest)
+        .enumerate()
+        .filter(|(_, (_, (near, _, flat)))| near.0.sqrt() >= PURE || !flat)
+        .map(|(i, (px, _))| (px.map(f32::to_bits), i))
+        .filter(|&(key, _)| asked.insert(key))
+        .collect();
+    let some = to_mix.chunks(256).collect();
+    for (key, mixes) in parallel::map(some, |some: &[([u32; 4], usize)]| {
+        some.iter().map(|&(key, i)| (key, best_mixes(pix_of(i), nearest[i].0, &subs))).collect::<Vec<_>>()
+    })
+    .into_iter()
+    .flatten()
+    {
+        mixed.insert(key, mixes);
+    }
+    for (i, (px, &(near, second, flat))) in pix.iter().zip(&nearest).enumerate() {
+        let p = pix_of(i);
         // Fast path: a pixel that is (nearly) exactly one class.
-        let mut near = (f64::MAX, 0usize);
-        let mut second = f64::MAX;
-        for (c, cv) in classes.iter().enumerate() {
-            let d: f64 = (0..4).map(|j| (p[j] - cv[j]).powi(2)).sum();
-            if d < near.0 {
-                second = near.0;
-                near = (d, c);
-            } else if d < second {
-                second = d;
-            }
-        }
         if let Some(q) = stands_for.get_mut(i) {
             // (Squared distances: twice as far is four times the square.)
             *q = (4.0 * near.0 <= second).then_some(near.1);
@@ -182,7 +215,7 @@ pub(crate) fn unmix(pix: &[Px], width: usize, height: usize, classes: &[[f64; 4]
             }
             // (An edge pixel can come within `PURE` of a class it holds none of: a black-to-white
             // edge pixel as light as a gray class.)
-            if !in_flat_area(pix, width, height, i % width, i / width)
+            if !flat
                 && !mixed.entry(key).or_insert_with(|| best_mixes(p, near, &subs)).tied.is_empty()
             {
                 tied.push((i, key));
@@ -216,10 +249,14 @@ pub(crate) fn unmix(pix: &[Px], width: usize, height: usize, classes: &[[f64; 4]
     let between = between_classes(pix, &flat, &mixed, width, height);
     let colors = area_colors(pix, classes, &flat, &between);
     let of_class = (!colors.iter().all(FlatColors::is_empty)).then(|| {
-        pure.iter()
-            .zip(pix)
-            .map(|(&q, px)| q.or_else(|| (0..k).find(|&c| colors.get(c).is_some_and(|cs| near_area_color(px, cs)))))
-            .collect::<Vec<_>>()
+        let bands = pure.chunks((width * BAND).max(1)).zip(pix.chunks((width * BAND).max(1))).collect();
+        parallel::map(bands, |(pure, pix): (&[Option<usize>], &[Px])| {
+            pure.iter()
+                .zip(pix)
+                .map(|(&q, px)| q.or_else(|| (0..k).find(|&c| colors.get(c).is_some_and(|cs| near_area_color(px, cs)))))
+                .collect::<Vec<_>>()
+        })
+        .concat()
     });
     let of_class = of_class.as_deref().unwrap_or(&pure);
     let runs = pure_runs(of_class, width, height);
@@ -467,7 +504,7 @@ fn flat_classes(pix: &[Px], stands_for: &[Option<usize>], width: usize, height: 
 /// (at most two, the heaviest), held also by the pixels of exactly its color joined to it, flat or
 /// not (its rows beside another color, where a soft edge or a shape close by leaves no flat pixel).
 /// Empty when there is no such area.
-fn between_classes(pix: &[Px], flat: &[Option<usize>], mixed: &HashMap<[u32; 4], Mixes>, width: usize, height: usize) -> Vec<[Option<usize>; 2]> {
+fn between_classes(pix: &[Px], flat: &[Option<usize>], mixed: &quick::Map<[u32; 4], Mixes>, width: usize, height: usize) -> Vec<[Option<usize>; 2]> {
     let mut held = Vec::new();
     // Pixels holding classes, from which the pixels of their color are reached.
     let mut reach: Vec<usize> = Vec::new();
@@ -514,7 +551,7 @@ fn between_classes(pix: &[Px], flat: &[Option<usize>], mixed: &HashMap<[u32; 4],
 fn area_colors(pix: &[Px], classes: &[[f64; 4]], flat: &[Option<usize>], between: &[[Option<usize>; 2]]) -> Vec<FlatColors> {
     let mut colors: Vec<FlatColors> = vec![FlatColors::default(); classes.len()];
     let mut off_named = vec![false; classes.len()];
-    let mut kept: HashSet<(usize, [u32; 4])> = HashSet::new();
+    let mut kept: quick::Set<(usize, [u32; 4])> = quick::Set::default();
     for (i, px) in pix.iter().enumerate() {
         let Some(c) = flat.get(i).copied().flatten().or_else(|| between.get(i).and_then(|b| b[0])) else { continue };
         let (Some(cv), Some(seen), Some(off)) = (classes.get(c), colors.get_mut(c), off_named.get_mut(c)) else { continue };
@@ -541,7 +578,7 @@ fn near_area_color(px: &Px, colors: &FlatColors) -> bool {
 /// the pixel lies nearer: 16 cells in all.
 #[derive(Clone, Default)]
 struct FlatColors {
-    cells: HashMap<[i32; 4], Vec<Px>>,
+    cells: quick::Map<[i32; 4], Vec<Px>>,
 }
 
 impl FlatColors {

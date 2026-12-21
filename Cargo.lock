@@ -6703,6 +6703,7 @@ dependencies = [
  "kurbo 0.13.1",
  "libdbus-sys",
  "miniz_oxide 0.8.9",
+ "png",
  "resvg",
  "roxmltree 0.21.2",
  "serde",
