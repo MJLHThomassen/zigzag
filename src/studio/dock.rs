@@ -9950,6 +9950,10 @@ mod tests {
             toggle_satin_details(&mut h, "Stitch");
             let menu = h.get_by_role_and_label(Role::ComboBox, "Corner");
             assert_eq!(menu.accesskit_node().value().as_deref(), Some(theme::MIXED));
+            // As wide as the Stitch menu above it (less its section's
+            // inset in Compact), not the panel.
+            let stitch = h.get_by_role_and_label(Role::ComboBox, "Stitch").rect();
+            assert!((menu.rect().width() - stitch.width()).abs() <= 8., "{:?} {stitch:?}", menu.rect());
             let edge = if compact {
                 h.get_by_role_and_label(Role::ComboBox, "Edge")
             } else {
@@ -17162,10 +17166,6 @@ fn satin_corner_row(fm: &mut Form, pr: &mut Params, mixed: &Mixed, show_menu: bo
             (satin_corner_icon(c, side), name)
         };
         let narrow = theme::narrow(ui);
-        if narrow {
-            ui.spacing_mut().button_padding.x = 3.;
-            ui.spacing_mut().icon_width = 10.;
-        }
         ui.spacing_mut().icon_spacing = if narrow { 6. } else { 8. };
         let menu = egui::ComboBox::from_id_salt("satin-corner");
         let menu = if many {
@@ -17175,7 +17175,9 @@ fn satin_corner_row(fm: &mut Form, pr: &mut Params, mixed: &Mixed, show_menu: bo
             let text = egui::RichText::new(name);
             menu.selected_text((icon, if narrow { text.size(11.) } else { text }))
         };
-        let shown = menu.width(ui.available_width()).truncate().show_ui(ui, |ui| {
+        // (As wide as the Stitch menu and the sliders, not the panel.)
+        let tip = tr("How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner.");
+        let shown = stitch_menu(ui, lid, menu, tip, |ui| {
             ui.spacing_mut().icon_spacing = 8.;
             ui.spacing_mut().interact_size.y = 26.;
             for c in SatinCorner::ALL {
@@ -17189,7 +17191,6 @@ fn satin_corner_row(fm: &mut Form, pr: &mut Params, mixed: &Mixed, show_menu: bo
         if show_menu {
             egui::Popup::open_id(ui.ctx(), egui::Popup::default_response_id(&shown.response));
         }
-        shown.response.labelled_by(lid).on_hover_text(tr("How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."));
     });
 }
 

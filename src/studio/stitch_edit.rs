@@ -71,33 +71,38 @@ impl Studio {
         let picked = self.ws.path_edit.selected.as_slice();
         let show = point_tool(self.ws.tool) && self.ws.drag.is_none() && self.ws.path_edit.drag.is_none()
             && !self.ws.window().distorting && rect.height() >= 20.0;
-        let id = egui::Id::unique("stitch-hover");
-        let preview = hover.filter(|_| show && picked.is_empty() && input.hovered && !input.down_on);
-        let at = if let Some(at) = preview {
-            let key = id.with((self.session.rec, self.ed.replans, self.ws.path_edit.points_of, at));
-            let start = ctx.data_mut(|data| {
-                let timer = data.get_temp_mut_or_insert_with(id, || (key, input.time));
-                if timer.0 != key { *timer = (key, input.time); }
-                timer.1
-            });
-            let left = start + 0.6 - input.time;
-            if left > 0.0 {
-                ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
-                return;
+        let tab = |at: (usize, usize), picked: bool| {
+            if let Some((p, n)) = self.ws.stitch_at(&self.ed, at) {
+                let pos = self.ws.view.to_screen(rect, p);
+                if rect.contains(pos) {
+                    stitch_tab(painter, rect, pos, n, picked);
+                }
             }
-            at
-        } else {
-            ctx.data_mut(|data| data.remove::<(egui::Id, f64)>(id));
-            let &[at] = picked else { return };
-            if !show { return; }
-            at
         };
-        if let Some((p, n)) = self.ws.stitch_at(&self.ed, at) {
-            let pos = self.ws.view.to_screen(rect, p);
-            if rect.contains(pos) {
-                stitch_tab(painter, rect, pos, n, !picked.is_empty());
-            }
+        // The one point picked keeps its number.
+        if show && let &[at] = picked {
+            tab(at, true);
         }
+        // A pause over another point shows that one's too, whatever is
+        // picked: which stitch it is, before it's taken instead.
+        let id = egui::Id::unique("stitch-hover");
+        let preview = hover.filter(|at| show && !picked.contains(at) && input.hovered && !input.down_on);
+        let Some(at) = preview else {
+            ctx.data_mut(|data| data.remove::<(egui::Id, f64)>(id));
+            return;
+        };
+        let key = id.with((self.session.rec, self.ed.replans, self.ws.path_edit.points_of, at));
+        let start = ctx.data_mut(|data| {
+            let timer = data.get_temp_mut_or_insert_with(id, || (key, input.time));
+            if timer.0 != key { *timer = (key, input.time); }
+            timer.1
+        });
+        let left = start + 0.6 - input.time;
+        if left > 0.0 {
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
+            return;
+        }
+        tab(at, false);
     }
 
     pub(crate) fn say_stitch_edits_lost(&mut self, n: usize) {
@@ -1608,6 +1613,48 @@ mod tests {
         h.state_mut().ws.path_edit.selected = vec![(s, k), (s, k + 1)];
         h.run_steps(40);
         assert_eq!(tab(&h), None);
+    }
+
+    #[test]
+    fn a_pause_over_another_point_shows_its_number_beside_the_picked_ones() {
+        let (mut h, _) = studio();
+        h.state_mut().run_action(Action::EditStitches);
+        h.run_steps(3);
+        let (s, k, p) = lone_point(&mut h);
+        let at = on_screen(&h, p);
+        let tabs = |h: &Harness<'_, Studio>| -> Vec<Rect> {
+            h.output().shapes.iter().filter_map(|c| match &c.shape {
+                egui::Shape::Rect(r) if r.fill == Color32::from_rgb(0, 101, 216) => Some(r.rect),
+                _ => None,
+            }).collect()
+        };
+        // Another point of the object is picked (not the one under the pointer).
+        let other = {
+            let st = h.state_mut();
+            let path = st.ws.editable_path(&mut st.ed).unwrap();
+            let found = path.iter().enumerate().flat_map(|(s2, sp)| (0..sp.anchors.len()).map(move |k2| (s2, k2)))
+                .find(|&o| o != (s, k) && st.ws.stitch_at(&st.ed, o).is_some_and(|(q, _)| q.dist(p) > 30.0));
+            found.expect("a second numbered point")
+        };
+        h.state_mut().ws.path_edit.selected = vec![other];
+        h.hover_at(Pos2::ZERO);
+        h.run_steps(3);
+        let pinned = tabs(&h);
+        assert_eq!(pinned.len(), 1, "the picked point's number");
+        h.hover_at(at);
+        h.run_steps(15);
+        assert_eq!(tabs(&h).len(), 1, "not at once");
+        h.run_steps(25);
+        let both = tabs(&h);
+        assert_eq!(both.len(), 2, "and the one paused over");
+        assert!(both.iter().any(|r| r.contains(at)));
+        let n = h.state().ws.stitch_at(&h.state().ed, (s, k)).unwrap().1;
+        assert!(h.output().shapes.iter().any(|c| matches!(&c.shape,
+            egui::Shape::Text(t) if t.galley.text() == n.to_string())));
+        // Over the picked point itself: just its own.
+        h.hover_at(Pos2::ZERO);
+        h.run_steps(3);
+        assert_eq!(tabs(&h).len(), 1);
     }
 
     #[test]
