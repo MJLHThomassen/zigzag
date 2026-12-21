@@ -69,9 +69,16 @@ fn move_stop(stops: &mut Vec<FadeStop>, i: usize, at: f64) -> usize {
 }
 
 /// Whether stop `i` is the only one in the object's own thread, which there
-/// always is: its thread is changed as the object's.
-pub(crate) fn only_own(stops: &[FadeStop], i: usize) -> bool {
+/// always is.
+fn only_own(stops: &[FadeStop], i: usize) -> bool {
     stops.get(i).is_some_and(|s| s.color.is_none()) && stops.iter().filter(|s| s.color.is_none()).count() == 1
+}
+
+/// Whether stop `i` is the only one that's sewn in the object's own thread:
+/// its thread is changed as the object's. (One left bare has none to show.)
+pub(crate) fn is_own(stops: &[FadeStop], i: usize) -> bool {
+    let sewn = |s: &FadeStop| s.color.is_none() && s.opacity > 0.0;
+    stops.get(i).is_some_and(sewn) && stops.iter().filter(|s| sewn(s)).count() == 1
 }
 
 fn removable(stops: &[FadeStop], i: usize) -> bool {
@@ -124,9 +131,15 @@ fn work(
             let at = at_of(p).round();
             let i = stops.partition_point(|s| s.at <= at);
             let (c, opacity) = there(stops, own, at);
-            // (Between two of one thread, it's that one.)
+            // (Between two of one thread, it's that one: the object's own
+            // where that's what's beside it.)
+            let beside = [i.checked_sub(1), Some(i)].into_iter().flatten().filter_map(|k| stops.get(k));
             let same = stops.iter().any(|s| s.color.unwrap_or(own) == c);
-            let color = Some(if same { c } else { thread(c) });
+            let color = if c == own && beside.clone().any(|s| s.color.is_none()) {
+                None
+            } else {
+                Some(if same { c } else { thread(c) })
+            };
             stops.insert(i, FadeStop { color, at, opacity });
             held = Held { selected: i, dragging: Some(place), off: false };
             changed = true;
@@ -240,10 +253,11 @@ pub(crate) fn bar(
 /// where it isn't opaque.
 pub(crate) fn paint(painter: &egui::Painter, rect: Rect, stops: &[FadeStop], own: [u8; 3], cloth: [u8; 3]) {
     let mut mesh = Mesh::default();
-    for at in std::iter::once(0.0).chain(stops.iter().map(|s| s.at)).chain([100.0]) {
-        // (Where two stops share a place, the color changes there at once.)
+    // (Where two stops share a place, the color changes there at once.)
+    let ends = [0.0, 100.0].map(|at| (at, there(stops, own, at)));
+    let each = stops.iter().map(|s| (s.at, (s.color.unwrap_or(own), s.opacity)));
+    for (at, (c, opacity)) in std::iter::once(ends[0]).chain(each).chain([ends[1]]) {
         let n = mesh.vertices.len() as u32;
-        let (c, opacity) = there(stops, own, at);
         let c = Color32::from_rgba_unmultiplied(c[0], c[1], c[2], (opacity * 2.55).round() as u8);
         let x = rect.left() + rect.width() * (at / 100.0) as f32;
         mesh.colored_vertex(Pos2::new(x, rect.top()), c);
@@ -344,7 +358,10 @@ impl Studio {
         !sel.is_empty()
             && sel.iter().all(|&i| {
                 let s = &self.ed.doc.shapes[i];
-                matches!(s.params.kind, None | Some(Kind::Fill)) && matches!(s.geometry, Geometry::Fill { .. })
+                matches!(s.params.kind, None | Some(Kind::Fill))
+                    && matches!(s.geometry, Geometry::Fill { .. })
+                    // (A live trace's are sewn as it says.)
+                    && !self.ed.doc.traced_path(i)
             })
     }
 
@@ -406,14 +423,11 @@ impl Studio {
         // (Several with their own: all as the first that has one.)
         let stops = first.unwrap_or_else(to_bare);
         for &i in sel {
-            let p = &mut self.ed.doc.shapes[i].params;
+            let s = &mut self.ed.doc.shapes[i];
             if on {
-                p.stops = Some(stops.clone());
+                s.params.stops = Some(stops.clone());
             } else {
-                // (No fade, said outright: in a group that has one, it's
-                // how this one doesn't.)
-                p.fade = p.fade.map(|_| 0.0);
-                p.stops = None;
+                s.params.clear_gradient(!s.groups.is_empty());
             }
         }
         // (Its line's on the canvas now: moved off it, the once.)
@@ -465,7 +479,7 @@ impl Studio {
                     if g.bare() {
                         stops[g.at].opacity = 100.0;
                     }
-                    if only_own(&stops, g.at) {
+                    if is_own(&stops, g.at) {
                         s.color = c;
                     } else {
                         stops[g.at].color = Some(c);
@@ -557,9 +571,46 @@ impl Studio {
         matches!(self.subjects()[..], [i] if self.ed.doc.shapes[i].params.gradient().is_some())
     }
 
-    /// The selected fill's gradient, where its line is on the canvas: with
-    /// the Gradient tool, or the picker open for it, and room to work it.
+    /// The selected fill's gradient, where its line is on the canvas and
+    /// there's room to work it. (One in hand stays, however short.)
     fn canvas_gradient(&self, ctx: &egui::Context) -> Option<(usize, Picked, Line)> {
+        let (i, g, line) = self.gradient_on_canvas(ctx)?;
+        let busy = self.gradient_aim.is_some() || self.stop_dragged(ctx, i, Where::Canvas);
+        let least = if busy { 1.0 } else { Line::LEAST };
+        (line.a.distance(line.b) >= least).then_some((i, g, line))
+    }
+
+    /// Whether the selected gradient's line is too short on the screen.
+    pub(crate) fn gradient_line_short(&self, ctx: &egui::Context) -> bool {
+        self.gradient_on_canvas(ctx).is_some() && self.canvas_gradient(ctx).is_none()
+    }
+
+    fn stop_dragged(&self, ctx: &egui::Context, i: usize, place: Where) -> bool {
+        ctx.data(|d| d.get_temp::<Held>(self.stops_id(i))).unwrap_or_default().dragging == Some(place)
+    }
+
+    /// Esc while a gradient is being aimed, or one of its stops dragged:
+    /// it's as it was before. Whether there was anything to call off.
+    pub(crate) fn cancel_gradient_drag(&mut self, ctx: &egui::Context) -> bool {
+        let sel = self.subjects();
+        let stop = sel
+            .first()
+            .filter(|&&i| [Where::Canvas, Where::Picker].iter().any(|&w| self.stop_dragged(ctx, i, w)))
+            .map(|&i| self.stops_id(i));
+        if self.gradient_aim.take().is_none() && stop.is_none() {
+            return false;
+        }
+        if let Some(id) = stop {
+            let held: Held = ctx.data(|d| d.get_temp(id)).unwrap_or_default();
+            select(ctx, id, held.selected);
+        }
+        self.ed.call_off_in_place();
+        true
+    }
+
+    /// The selected fill's gradient and its line, with the Gradient tool or
+    /// the picker open for it.
+    fn gradient_on_canvas(&self, ctx: &egui::Context) -> Option<(usize, Picked, Line)> {
         if self.ws.tool != Tool::Gradient && (self.picker.is_none() || self.picker_for.is_some()) {
             return None;
         }
@@ -571,7 +622,7 @@ impl Studio {
         let (a, b) = zigzag::design::gradient_line(&self.ed.doc.shapes[i])?;
         let at = |p| self.ws.view.to_screen(self.ws.canvas_rect, p);
         let line = Line { a: at(a), b: at(b) };
-        (line.a.distance(line.b) >= Line::LEAST).then_some((i, g, line))
+        Some((i, g, line))
     }
 
     /// Where to have the picker for its gradient's line not to be under it:
@@ -700,7 +751,11 @@ impl Studio {
     /// it can have one, which only a fill can.
     fn give_gradient(&mut self, ctx: &egui::Context, i: usize) -> bool {
         if !self.take_gradients(&[i]) {
-            self.ws.status = tr("Only a Fill object can have a gradient.").into();
+            self.ws.status = if self.ed.doc.traced_path(i) {
+                crate::app::live_trace_hint().into()
+            } else {
+                tr("Only a Fill object can have a gradient.").into()
+            };
             return false;
         }
         if self.ed.doc.shapes[i].params.gradient().is_none() {
@@ -726,8 +781,15 @@ impl Studio {
             self.ed.doc.shapes[i].params.stops = Some(stops);
             return false;
         }
-        let dragging = ctx.data(|d| d.get_temp::<Held>(id)).unwrap_or_default().dragging == Some(Where::Canvas);
+        let dragging = self.stop_dragged(&ctx, i, Where::Canvas);
         let turning = matches!(self.gradient_aim, Some(Aim { by: AimBy::End(_), .. }));
+        // (With Space held, a drag moves the view.)
+        let space = ctx.input(|i| i.key_down(egui::Key::Space))
+            && self.lettering.typing.is_none()
+            && !crate::stitch_bar::typing(&ctx);
+        if space && !dragging && !turning {
+            return false;
+        }
         let Some(p) = ctx.input(|i| i.pointer.interact_pos()) else { return false };
         // (Not while it's being drawn, nor under the picker or a panel.)
         let clear = self.gradient_aim.is_none()
@@ -1209,5 +1271,227 @@ mod tests {
         let s = &h.state().ed.doc.shapes[0];
         assert_eq!((s.color, s.threads()[1]), ([0x10, 0x40, 0xd0], green), "the others stay");
         assert_eq!(h.state().picker_swap, Some(green), "and it's that one from now on");
+    }
+
+    /// Two stops at one place: each side of it is its own color.
+    #[test]
+    fn stops_at_one_place_are_drawn_as_an_edge() {
+        let ctx = egui::Context::default();
+        let (white, red, black) = ([255; 3], [255, 0, 0], [0; 3]);
+        let s = stops(&[(None, 0.0), (Some(red), 50.0), (Some(black), 50.0), (Some(white), 100.0)]);
+        let mut out = ctx.run_ui(Default::default(), |ui| {
+            paint(ui.painter(), Rect::from_min_size(Pos2::ZERO, Vec2::new(100.0, 10.0)), &s, white, [0; 3]);
+        });
+        out.textures_delta.clear();
+        let mesh = out.shapes.iter().find_map(|s| match &s.shape {
+            egui::Shape::Mesh(m) => Some(m.clone()),
+            _ => None,
+        });
+        let at_edge: Vec<_> = mesh.unwrap().vertices.iter().filter(|v| v.pos.x == 50.0).map(|v| v.color).collect();
+        assert_eq!(at_edge, [Color32::RED, Color32::RED, Color32::BLACK, Color32::BLACK]);
+    }
+
+    /// The solid end of one to bare fabric is the object's own thread, and a
+    /// color added between two of its own follows it.
+    #[test]
+    fn a_new_gradients_solid_end_is_recolored_as_the_object() {
+        let mut h = with(TWO);
+        let (ctx, red) = (h.ctx.clone(), [237, 23, 31]);
+        h.state_mut().ed.doc.shapes[0].params.stops = Some(to_bare());
+        let id = h.state().stops_id(0);
+        select(&ctx, id, 0);
+        let g = h.state().picked_gradient(&ctx, &[0]).unwrap();
+        h.state_mut().set_stop_thread(&[0], &g, Some(red));
+        let s = &h.state().ed.doc.shapes[0];
+        assert_eq!((s.color, s.params.stops.clone()), (red, Some(to_bare())));
+        // The bare end sewn in a thread is that stop's.
+        select(&ctx, id, 1);
+        let g = h.state().picked_gradient(&ctx, &[0]).unwrap();
+        h.state_mut().set_stop_thread(&[0], &g, Some([1, 2, 3]));
+        assert_eq!(get(&h, 0), [(None, 0.0, 100.0), (Some([1, 2, 3]), 100.0, 100.0)]);
+        assert_eq!(h.state().ed.doc.shapes[0].color, red);
+        h.state_mut().ed.doc.shapes[0].params.stops = Some(to_bare());
+        h.state_mut().set_tool(Tool::Gradient);
+        h.run_steps(6);
+        let l = h.state().canvas_gradient(&ctx).unwrap().2;
+        press(&mut h, &[l.point(50.0)]);
+        assert_eq!(get(&h, 0).iter().map(|s| s.0).collect::<Vec<_>>(), [None; 3]);
+    }
+
+    /// Fills with one gradient in threads of their own: the stop in them is
+    /// several threads, and the one picked is all of theirs.
+    #[test]
+    fn a_shared_gradients_own_stop_shows_several_threads() {
+        let mut h = with(&TWO.replace(r##"height="30" fill="#1040d0"/>
+"##, r##"height="30" fill="#ed171f"/>
+"##));
+        let yellow = [255, 255, 0];
+        for i in 0..2 {
+            h.state_mut().ed.doc.shapes[i].params.stops = Some(vec![
+                FadeStop { color: None, at: 0.0, opacity: 100.0 },
+                FadeStop { color: Some(yellow), at: 100.0, opacity: 100.0 },
+            ]);
+        }
+        h.state_mut().set_selection(&[0, 1]);
+        h.state_mut().open_picker(Pos2::new(100.0, 60.0), None);
+        h.run_steps(6);
+        assert_eq!(h.query_all_by_label("Several threads").count(), 1);
+        // The first one's own thread, for them both.
+        let (c, name, number) = crate::threads::chart(crate::threads::Brand::Brother)
+            .iter()
+            .copied()
+            .find(|t| t.1 == "Red")
+            .unwrap();
+        h.state_mut().ed.doc.shapes[0].color = c;
+        h.state_mut().ed.doc.shapes[1].color = [0x10, 0x40, 0xd0];
+        h.run_steps(6);
+        let chip = tab_of(&h, &crate::threads::label(name, number));
+        press(&mut h, &[chip]);
+        assert_eq!([0, 1].map(|i| h.state().ed.doc.shapes[i].color), [c; 2]);
+        assert_eq!(h.query_all_by_label("Several threads").count(), 0);
+        // On the other stop there's only one thread.
+        h.state_mut().ed.doc.shapes[1].color = [0x10, 0x40, 0xd0];
+        let id = h.state().stops_id(0);
+        select(&h.ctx.clone(), id, 1);
+        h.run_steps(6);
+        assert_eq!(h.query_all_by_label("Several threads").count(), 0);
+    }
+
+    /// Esc while a color or an end of the line is dragged puts it back, and
+    /// what comes after is a drag of its own.
+    #[test]
+    fn esc_puts_back_a_gradient_being_dragged() {
+        let button = |pos, pressed| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: Default::default(),
+        };
+        let mut h = with(TWO);
+        let ctx = h.ctx.clone();
+        h.state_mut().set_tool(Tool::Gradient);
+        h.state_mut().ed.doc.shapes[0].params.stops = Some(to_bare());
+        h.run_steps(20);
+        let was = h.state().ed.doc.shapes[0].params.clone();
+        let steps = h.state().ed.undo.len();
+        h.state_mut().ed.stable = h.state().ed.doc.clone();
+        let l = h.state().canvas_gradient(&ctx).unwrap().2;
+        let stop = l.point(100.0) + l.side() * Line::BESIDE;
+        let across = l.point(50.0) - l.side() * 60.0;
+        for (from, to) in [(stop, l.point(60.0) + l.side() * Line::BESIDE), (l.b, l.b + l.side() * 90.0), (across, across - l.side() * 40.0)] {
+            h.hover_at(from);
+            h.run_steps(2);
+            h.event(button(from, true));
+            h.run_steps(2);
+            for t in [0.5, 1.0] {
+                h.hover_at(from + (to - from) * t);
+                h.run_steps(2);
+            }
+            assert_ne!(h.state().ed.doc.shapes[0].params, was, "{from:?}");
+            h.key_press(egui::Key::Escape);
+            h.run_steps(3);
+            assert!(h.state().gradient_aim.is_none());
+            assert_eq!(h.state().ed.doc.shapes[0].params, was, "{from:?}");
+            assert_eq!(h.state().ws.tool, Tool::Gradient, "only the drag's called off");
+            // Still down, it does nothing more.
+            h.hover_at(to + Vec2::new(12.0, 12.0));
+            h.run_steps(3);
+            h.event(button(to + Vec2::new(12.0, 12.0), false));
+            h.run_steps(6);
+            assert_eq!(h.state().ed.doc.shapes[0].params, was, "{from:?}");
+            assert_eq!(h.state().ed.undo.len(), steps);
+        }
+    }
+
+    /// With Space held, a drag from the line moves the view.
+    #[test]
+    fn space_pans_from_the_gradients_line_too() {
+        let mut h = with(TWO);
+        let ctx = h.ctx.clone();
+        h.state_mut().set_tool(Tool::Gradient);
+        h.state_mut().ed.doc.shapes[0].params.stops = Some(to_bare());
+        h.run_steps(20);
+        let (was, view) = (get(&h, 0), h.state().ws.view.center);
+        let l = h.state().canvas_gradient(&ctx).unwrap().2;
+        h.key_down(egui::Key::Space);
+        h.run_steps(2);
+        press(&mut h, &[l.point(50.0), l.point(50.0) + Vec2::new(30.0, 0.0), l.point(50.0) + Vec2::new(60.0, 0.0)]);
+        h.key_up(egui::Key::Space);
+        h.run_steps(4);
+        assert_eq!(get(&h, 0), was);
+        assert!(h.state().ws.view.center != view);
+    }
+
+    /// Zoomed out too far to work the line, the tool says so. One in hand
+    /// stays, however short it's turned.
+    #[test]
+    fn a_line_too_short_to_work_says_to_zoom_in() {
+        let mut h = with(TWO);
+        let ctx = h.ctx.clone();
+        h.state_mut().set_tool(Tool::Gradient);
+        h.state_mut().ed.doc.shapes[0].params.stops = Some(to_bare());
+        h.run_steps(20);
+        assert!(!h.state().gradient_line_short(&ctx));
+        h.state_mut().ws.view.scale *= 0.1;
+        h.run_steps(2);
+        assert!(h.state().gradient_line_short(&ctx) && h.state().canvas_gradient(&ctx).is_none());
+        h.state_mut().start_aim(&ctx, 0, AimBy::End(true));
+        assert!(h.state().canvas_gradient(&ctx).is_some());
+    }
+
+    /// A live trace's fills are sewn as it says: there's no gradient to give
+    /// one, and the tool says why.
+    #[test]
+    fn a_live_traces_fills_have_no_gradient_till_its_converted() {
+        let mut h = with(TWO);
+        let mut d = zigzag::document::Document::empty();
+        let art = r##"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="20mm" viewBox="0 0 40 20"><path fill="#ff0000" d="M0 0H20V20H0Z"/><path fill="#00aa00" d="M20 0H40V20H20Z"/></svg>"##;
+        let added = d.add_svg(art, Default::default()).unwrap();
+        let original = "data:image/png;base64,YQ==".into();
+        d.keep_trace(&added, zigzag::document::SavedTrace { original, mask: None, settings: "v=1".into() }, None).unwrap();
+        h.state_mut().set_document(d);
+        h.state_mut().set_selection(&[0]);
+        h.run_steps(6);
+        let ctx = h.ctx.clone();
+        assert!(h.state().ed.doc.traced_path(0));
+        assert!(!h.state_mut().give_gradient(&ctx, 0));
+        assert_eq!(h.state().ws.status, crate::app::live_trace_hint());
+        assert_eq!(h.state().paint_tabs_w(&[0]), 0.0);
+    }
+
+    /// The Fill Angle tool dragged past upright, where the angle begins
+    /// again: the gradient turns as far as the rows do.
+    #[test]
+    fn dragging_the_fill_angle_past_upright_keeps_the_gradients_side() {
+        for guide in [false, true] {
+            let mut h = with(TWO);
+            {
+                let p = &mut h.state_mut().ed.doc.shapes[0].params;
+                p.stops = Some(to_bare());
+                p.angle = Some(80.0);
+                if guide {
+                    let at = zigzag::params::LinePoint::corner;
+                    p.guide = Some(vec![at(14.0, 2.0), at(16.0, 15.0), at(18.0, 28.0)]);
+                }
+            }
+            h.run_steps(20);
+            h.state_mut().set_tool(Tool::Angle);
+            h.run_steps(4);
+            let solid = |h: &Harness<'_, Studio>| {
+                let s = &h.state().ed.doc.shapes[0];
+                let (a, b) = zigzag::design::gradient_line(s).unwrap();
+                if s.params.stops.as_ref().unwrap()[0].opacity == 100.0 { (a - b).norm() } else { (b - a).norm() }
+            };
+            let was = solid(&h);
+            h.state_mut().ed.stable = h.state().ed.doc.clone();
+            let rect = h.state().ws.canvas_rect;
+            let b = zigzag::editor::objects::shape_bounds(&h.state().ed.doc.shapes[0]);
+            let from = h.state().ws.view.to_screen(rect, b.min + zigzag::geom::P::new(30.0, 60.0));
+            let to = |deg: f32| from + Vec2::angled(deg.to_radians()) * 120.0;
+            press(&mut h, &[from, to(80.0), to(88.0), to(95.0), to(105.0)]);
+            let angle = h.state().ed.doc.shapes[0].params.fill_angle();
+            assert!((angle + 75.0).abs() <= 1.0, "{angle}");
+            assert!(solid(&h).dot(was) > 0.8, "{guide}: {was:?} {:?}", solid(&h));
+        }
     }
 }

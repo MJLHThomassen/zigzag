@@ -4776,6 +4776,10 @@ msgid "Select a Fill object, then drag to set its stitch direction"
 msgstr "タタミのオブジェクトを選択し、ドラッグしてステッチ方向を設定"
 
 #: src/studio/app.rs
+msgid "Zoom in for the gradient's line, or change it in the thread picker"
+msgstr "拡大するとグラデーションの線が表示されます。糸ピッカーでも変更できます"
+
+#: src/studio/app.rs
 msgid "Click the line to add a color, drag one to move it · Double-click one for its thread · Drag across the fill to aim it · Esc to finish"
 msgstr "線をクリックで色を追加、ドラッグで移動 · 色をダブルクリックで糸を選択 · 塗りの上をドラッグで向きを設定 · Esc で終了"
 

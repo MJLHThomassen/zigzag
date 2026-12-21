@@ -498,8 +498,7 @@ impl Document {
                     // A split stroke inherits the file's thread, including
                     // its original shades. Recolouring is checked at planning.
                     if m.line.is_some() && s.part == Part::Stroke {
-                        use crate::formats::read::{THREAD_ATTR, VP3_ATTR};
-                        for attr in [THREAD_ATTR, VP3_ATTR] {
+                        for attr in crate::formats::read::THREAD_ATTRS {
                             if let Some(value) = orig.attribute(attr) {
                                 paint.push_str(&format!(r#" {attr}="{}""#, super::xml_escape(value)));
                             }

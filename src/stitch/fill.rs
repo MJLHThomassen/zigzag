@@ -169,8 +169,9 @@ pub fn fade_density(fade: f64, t: f64) -> f64 {
 
 /// The rows' numbers and places between `ymin` and `ymax` (across the
 /// rows): on a grid from the origin, or for a fill that fades, wherever
-/// the stitching so far adds up to another row's worth.
-fn row_lines(p: &FillParams, ymin: f64, ymax: f64) -> Vec<(i64, f64)> {
+/// the stitching so far adds up to another row's worth. With whether each
+/// is sewn: a blend's others are another thread's, or bare.
+fn row_lines(p: &FillParams, ymin: f64, ymax: f64) -> Vec<(i64, f64, bool)> {
     if p.fade == 0.0 || ymax - ymin <= p.spacing {
         let k_lo = (ymin / p.spacing - 0.5).ceil() as i64;
         let k_hi = (ymax / p.spacing - 0.5).floor() as i64;
@@ -180,12 +181,11 @@ fn row_lines(p: &FillParams, ymin: f64, ymax: f64) -> Vec<(i64, f64)> {
             let owners = blend.owners((k_lo..=k_hi).map(place));
             return (k_lo..=k_hi)
                 .zip(owners)
-                .filter(|(_, own)| *own == Some(blend.which))
-                .map(|(k, _)| (k, (k as f64 + 0.5) * p.spacing))
+                .map(|(k, own)| (k, (k as f64 + 0.5) * p.spacing, own == Some(blend.which)))
                 .collect();
         }
         return (k_lo..=k_hi)
-            .map(|k| (k, (k as f64 + 0.5) * p.spacing))
+            .map(|k| (k, (k as f64 + 0.5) * p.spacing, true))
             .collect();
     }
     let h = ymax - ymin;
@@ -199,7 +199,7 @@ fn row_lines(p: &FillParams, ymin: f64, ymax: f64) -> Vec<(i64, f64)> {
         let add = d * dt * h / p.spacing;
         while add > 0.0 && sum + add >= want {
             let t = (i as f64 + (want - sum) / add) * dt;
-            lines.push((lines.len() as i64, ymin + t * h));
+            lines.push((lines.len() as i64, ymin + t * h, true));
             want += 1.0;
         }
         sum += add;
@@ -220,6 +220,9 @@ struct Row {
     k: i64,
     /// Its place among the lines sewn (a blend leaves some out).
     n: usize,
+    /// Whether it's sewn. One a blend leaves out says only where the shape
+    /// goes on between those that are.
+    own: bool,
     y: f64,
     xa: f64,
     xb: f64,
@@ -231,6 +234,22 @@ struct Row {
     /// would leave the shape (the ends are far apart along a slanting or
     /// wavy edge): the way between them is along the rows instead.
     dogleg: bool,
+    /// Of a blend, where the shape goes on through every row left out
+    /// between the row before and this: where a dogleg can go across.
+    over: Option<(f64, f64)>,
+}
+
+/// A section's rows the other way round.
+fn turn_round(rows: &mut [Row]) {
+    rows.reverse();
+    // (Each says what's between it and the row before, which is now the
+    // one that said it.)
+    for i in (1..rows.len()).rev() {
+        rows[i].over = rows[i - 1].over;
+    }
+    if let Some(first) = rows.first_mut() {
+        first.over = None;
+    }
 }
 
 /// Returns one stitched polyline per section, in original coordinates.
@@ -306,19 +325,27 @@ fn sections_sewn(
     let mut next = 0usize;
     let mut xs: Vec<(f64, i32)> = Vec::new();
     let mut rows: Vec<Vec<Row>> = Vec::new(); // grouped per k
-    // The edges crossing the gap between a line and the next, per line: what
-    // decides whether a stitch joining the two rows stays inside.
+    // The edges crossing the gap between a line sewn and the next, per line:
+    // what decides whether a stitch joining the two rows stays inside.
     let mut gaps: Vec<Vec<usize>> = Vec::new();
-    for (n, &(k, y)) in lines.iter().enumerate() {
+    // Those of the gap being crossed: still active from the row before, or
+    // starting since.
+    let mut since: Vec<usize> = Vec::new();
+    let mut n = 0;
+    for &(k, y, own) in &lines {
         while next < edges.len() && edges[next].y0 <= y {
             active.push(next);
+            since.push(next);
             next += 1;
         }
-        if n > 0 {
-            // Still active from the row before, or starting by this one.
-            gaps.push(active.clone());
-        }
         active.retain(|&e| edges[e].y1 > y);
+        if own {
+            let crossing = std::mem::replace(&mut since, active.clone());
+            if n > 0 {
+                gaps.push(crossing);
+            }
+            n += 1;
+        }
         xs.clear();
         xs.extend(active.iter().map(|&e| {
             let e = &edges[e];
@@ -365,13 +392,15 @@ fn sections_sewn(
             }
             ivs.push(Row {
                 k,
-                n,
+                n: n - usize::from(own),
+                own,
                 y,
                 xa,
                 xb,
                 ra,
                 rb,
                 dogleg: false,
+                over: None,
             });
         }
         rows.push(ivs);
@@ -410,8 +439,10 @@ fn sections_sewn(
             .eq(&1)
             .then(|| gaps.get(last.n.min(next.n)))
             .flatten();
-        (1..4).all(|k| {
-            let q = a.lerp(b, k as f64 / 4.0);
+        // (Past rows left out, every one of them.)
+        let n = 4 * (last.k.abs_diff(next.k) as usize).max(1);
+        (1..n).all(|k| {
+            let q = a.lerp(b, k as f64 / n as f64);
             match gap {
                 // The winding at q, from only the edges between the rows
                 // (the outline can have thousands of points).
@@ -431,7 +462,9 @@ fn sections_sewn(
     };
     let connects_inside = |section: &[Row], next: &Row| -> bool {
         // Last row runs forward (ends at xb) when the section has an odd row count.
-        joins_inside(section.last().unwrap(), next, section.len() % 2 == 1)
+        // (Of the rows sewn. One with none before it has nothing to join.)
+        let sewn = if p.blend.is_some() { section.iter().filter(|r| r.own).count() } else { section.len() };
+        section.iter().rfind(|r| r.own).is_none_or(|last| joins_inside(last, next, sewn % 2 == 1))
     };
 
     // The rows are sewn one after the next (not in passes: see `min_stitch`).
@@ -446,7 +479,7 @@ fn sections_sewn(
     let apart = (1.0 / Blend::LEAST).ceil() as u64 + 1;
     let mut before: Option<i64> = None;
     for ivs in rows {
-        if let Some(k) = ivs.first().map(|r| r.k) {
+        if let Some(k) = ivs.first().filter(|r| r.own).map(|r| r.k) {
             if p.blend.is_some() && before.is_some_and(|b| b.abs_diff(k) > apart) {
                 open.clear();
             }
@@ -486,8 +519,17 @@ fn sections_sewn(
                 // sewn after the rest, with the thread taken to it across
                 // rows already sewn. (Rows sewn in passes go by the old
                 // way: their turns skip rows.)
-                let inside = connects_inside(&sections[open[c[0]]], &iv);
-                if inside || one_pass {
+                let section = &sections[open[c[0]]];
+                let mut goes_on = true;
+                if iv.own && let Some(last) = section.iter().rposition(|r| r.own).filter(|l| l + 1 < section.len()) {
+                    let (lo, hi) = section[last..]
+                        .iter()
+                        .fold((iv.ra, iv.rb), |(lo, hi), r| (lo.max(r.ra), hi.min(r.rb)));
+                    goes_on = lo < hi;
+                    iv.over = Some((lo, hi));
+                }
+                let inside = !iv.own || connects_inside(section, &iv);
+                if goes_on && (inside || one_pass) {
                     iv.dogleg = !inside;
                     sections[open[c[0]]].push(iv);
                     new_open.push(open[c[0]]);
@@ -500,6 +542,10 @@ fn sections_sewn(
             }
         }
         open = new_open;
+    }
+    if p.blend.is_some() {
+        sections.iter_mut().for_each(|s| s.retain(|r| r.own));
+        sections.retain(|s| !s.is_empty());
     }
 
     // Each section with whether its first row is sewn from `xb` (sewn
@@ -538,12 +584,12 @@ fn sections_sewn(
             let mut parts: Vec<Vec<Row>> = Vec::new();
             if ri <= FEW || n - 1 - ri <= FEW {
                 if ri * 2 < n {
-                    rows.reverse();
+                    turn_round(&mut rows);
                 }
                 parts.push(rows);
             } else {
                 let mut second = rows.split_off(ri + 1);
-                second.reverse();
+                turn_round(&mut second);
                 parts.push(rows);
                 parts.push(second);
             }
@@ -749,7 +795,8 @@ fn sections_sewn(
                         let mut legs = [prev; 4];
                         let mut legs_len = 1usize;
                         if r.dogleg && skip == 1 {
-                            let x = prev.x.clamp(r.xa, r.xb);
+                            let (lo, hi) = r.over.map_or((r.xa, r.xb), |(lo, hi)| (lo.max(r.xa), hi.min(r.xb)));
+                            let x = prev.x.max(lo).min(hi);
                             for q in [P::new(x, prev.y), P::new(x, r.y)] {
                                 if legs[legs_len - 1].dist(q) > 1e-6 {
                                     legs[legs_len] = q;
@@ -1382,7 +1429,30 @@ pub fn parallel_rows(rings: &[Polyline], line: &[P]) -> bool {
 /// the second, follows the line eased until its bends are open enough.
 /// A line too short to follow is a plain fill the way it points.
 pub fn guided(rings: &[Polyline], rule: FillRule, p: &FillParams, line: &[P]) -> Vec<Polyline> {
-    guided_rows(rings, rule, p, line, None)
+    guided_rows(rings, rule, p, line, None, None)
+}
+
+/// [`guided`], for a fill that blends of which only `rings` are to be sewn,
+/// of the outline `whole`: its colors are where they'd be on all of it.
+pub fn guided_part(rings: &[Polyline], whole: &[Polyline], rule: FillRule, p: &FillParams, line: &[P]) -> Vec<Polyline> {
+    guided_rows(rings, rule, p, line, None, Some(whole))
+}
+
+/// `p` for the rows of a shape taken straight, `whole` being all of it
+/// there: its blend's places are in the whole's reach across the rows.
+fn blended_over(mut p: FillParams, whole: Option<Vec<Polyline>>) -> FillParams {
+    let (sin, cos) = p.angle.sin_cos();
+    let at = |q: &P| (q.y - p.origin.y) * cos - (q.x - p.origin.x) * sin;
+    if let (Some(blend), Some(whole)) = (&mut p.blend, whole) {
+        let (lo, hi) = whole
+            .iter()
+            .flatten()
+            .map(at)
+            .filter(|v| v.is_finite())
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), v| (lo.min(v), hi.max(v)));
+        blend.reach = (lo < hi).then_some((lo, hi));
+    }
+    p
 }
 
 /// The shape taken to where `line` is straight, as [`guided`] takes it,
@@ -1431,7 +1501,7 @@ pub fn guided_at(
     line: &[P],
     across: f64,
 ) -> Vec<Polyline> {
-    guided_rows(rings, rule, p, line, Some(across))
+    guided_rows(rings, rule, p, line, Some(across), None)
 }
 
 /// A straight stitch on the flattened shape can cut across a hole once
@@ -1480,6 +1550,7 @@ fn guided_rows(
     p: &FillParams,
     line: &[P],
     underlay_angle: Option<f64>,
+    whole: Option<&[Polyline]>,
 ) -> Vec<Polyline> {
     let along = |a: P, b: P| (b.y - a.y).atan2(b.x - a.x);
     let across = underlay_angle.unwrap_or(0.0);
@@ -1490,7 +1561,7 @@ fn guided_rows(
             (Some(&a), Some(&b)) if a.dist(b) > 1e-6 => along(a, b) + across,
             _ => p.angle + across,
         };
-        tatami(rings, rule, &FillParams { angle, ..p.clone() })
+        tatami(rings, rule, &blended_over(FillParams { angle, ..p.clone() }, whole.map(<[_]>::to_vec)))
     };
     let parallel = |ease: usize| -> Option<Vec<Polyline>> {
         let by = Along::new(line, ease)?;
@@ -1523,6 +1594,13 @@ fn guided_rows(
         // (Rows that follow the line run exactly along a side that's
         // all but level: see `Level`.)
         let level = if follows { Level::new(&straight) } else { None };
+        let all = whole.and_then(|w| by.straightened(w)).map(|mut all| {
+            if let Some(level) = &level {
+                all.iter_mut().flatten().for_each(|q| *q = level.to(*q));
+            }
+            all
+        });
+        let flat = blended_over(flat, all);
         let sections = match &level {
             Some(level) => {
                 let levelled: Vec<Polyline> = straight
@@ -1575,24 +1653,28 @@ fn guided_rows(
     if leans_gently(line)
         && let Some(bend) = Bend::new(line)
     {
-        let straight: Vec<Polyline> = rings
-            .iter()
-            .map(|ring| {
-                let n = ring.len();
-                let mut out = Vec::with_capacity(n * 2);
-                for i in 0..n {
-                    let (a, b) = (ring[i], ring[(i + 1) % n]);
-                    let pieces = (a.dist(b) / BEND_PIECE).ceil().max(1.0) as usize;
-                    out.extend((0..pieces).map(|j| bend.straighten(a.lerp(b, j as f64 / pieces as f64))));
-                }
-                out
-            })
-            .collect();
+        let taken = |rings: &[Polyline]| -> Vec<Polyline> {
+            rings
+                .iter()
+                .map(|ring| {
+                    let n = ring.len();
+                    let mut out = Vec::with_capacity(n * 2);
+                    for i in 0..n {
+                        let (a, b) = (ring[i], ring[(i + 1) % n]);
+                        let pieces = (a.dist(b) / BEND_PIECE).ceil().max(1.0) as usize;
+                        out.extend((0..pieces).map(|j| bend.straighten(a.lerp(b, j as f64 / pieces as f64))));
+                    }
+                    out
+                })
+                .collect()
+        };
+        let straight = taken(rings);
         let flat = FillParams {
             angle: bend.u.y.atan2(bend.u.x) + across,
             origin: bend.straighten(p.origin),
             ..p.clone()
         };
+        let flat = blended_over(flat, whole.map(taken));
         return tatami(&straight, rule, &flat)
             .into_iter()
             .map(|section| match &area {
@@ -1791,6 +1873,49 @@ mod tests {
         assert_eq!(rows, sew(&p));
         assert_ne!(rows, sew(&params()));
         assert!(rows.iter().flatten().all(|q| q.x.is_finite() && q.y.is_finite()));
+    }
+
+    /// Bars a slot apart, and the same joined up one side as a comb: a
+    /// blend's rows skip over a slot narrower than the way between them,
+    /// and no stitch is to cross it but down the comb's back.
+    #[test]
+    fn a_blends_stitches_dont_cross_the_slots_its_rows_skip() {
+        let (bar, slot, n) = (24.0, 16.0, 18);
+        let bars: Vec<Polyline> = (0..n)
+            .map(|i| {
+                let y = i as f64 * (bar + slot);
+                vec![P::new(0.0, y), P::new(300.0, y), P::new(300.0, y + bar), P::new(0.0, y + bar)]
+            })
+            .collect();
+        let mut comb = vec![P::new(0.0, 0.0)];
+        for i in 0..n {
+            let y = i as f64 * (bar + slot);
+            let back = if i + 1 == n { 0.0 } else { 60.0 };
+            comb.extend([P::new(300.0, y), P::new(300.0, y + bar), P::new(back, y + bar)]);
+            if i + 1 < n {
+                comb.push(P::new(60.0, y + bar + slot));
+            }
+        }
+        for (rings, back) in [(bars, 0.0), (vec![comb], 60.0)] {
+            for stops in [[(0.0, 0, 1.0), (1.0, 1, 1.0)], [(0.0, 0, 0.12), (1.0, 0, 0.12)], [(0.0, 0, 1.0), (1.0, 0, 0.0)]] {
+                let stops: Vec<Stop> = stops.map(|(at, thread, opacity)| Stop { at, thread, opacity }).to_vec();
+                for (which, exit) in [(0, None), (1, None), (0, Some(P::new(300.0, 350.0)))] {
+                    let blend = Some(Blend { stops: stops.clone(), which, reach: None });
+                    let p = FillParams { angle: 0.0, spacing: 4.0, min_stitch: 3.0, blend, ..params() };
+                    let sewn = match exit {
+                        Some(e) => tatami_toward(&rings, FillRule::NonZero, &p, e).0,
+                        None => tatami(&rings, FillRule::NonZero, &p),
+                    };
+                    for w in sewn.iter().flat_map(|s| s.windows(2)) {
+                        for k in 0..=20 {
+                            let q = w[0].lerp(w[1], k as f64 / 20.0);
+                            let in_slot = q.y.rem_euclid(bar + slot) > bar + 1.0 && q.y.rem_euclid(bar + slot) < bar + slot - 1.0;
+                            assert!(!in_slot || q.x <= back + 1.0, "{back} {stops:?} {which} {exit:?}: {:?} to {:?}", w[0], w[1]);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     #[test]

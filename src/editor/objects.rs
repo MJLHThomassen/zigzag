@@ -761,6 +761,12 @@ impl Editor {
                     p.feather = from.feather;
                     p.feather_side = from.feather_side;
                     p.feather_position = from.feather_position;
+                    if from.gradient().is_some() {
+                        p.stops = from.stops.clone();
+                        p.fade = from.fade;
+                    } else if p.gradient().is_some() {
+                        p.clear_gradient(!sh.groups.is_empty());
+                    }
                 }
                 if p.kind == Some(Kind::Satin) && from.kind == Some(Kind::Satin) {
                     p.satin_corner = from.satin_corner;

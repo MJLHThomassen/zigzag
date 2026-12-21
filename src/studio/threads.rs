@@ -216,7 +216,10 @@ impl Studio {
         let locked = paired && self.ed.doc.shapes[first].params.locked();
         // Several threads selected: there's no one color to show, and
         // whatever is picked goes to them all.
-        let mixed = !for_outline && gradient.is_none() && self.selection_thread() == SelThread::Mixed;
+        // (Or, with a gradient, its stop in the objects' own.)
+        let mixed = !for_outline
+            && gradient.as_ref().is_none_or(|g| g.stop().color.is_none() && !g.bare())
+            && self.selection_thread() == SelThread::Mixed;
         let brand = self.brand;
         let mut picked = false;
         // At the top: the thread, and close.
@@ -364,7 +367,7 @@ impl Studio {
             return;
         }
         if let Some(g) = &gradient {
-            if !locked && (c != before || (picked && bare)) {
+            if !locked && (c != before || (picked && (bare || mixed))) {
                 self.set_stop_thread(&sel, g, Some(c));
             }
         } else if disabled && (c != before || picked) {

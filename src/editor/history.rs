@@ -306,6 +306,20 @@ impl Editor {
         (edited || returned_to_stable, differs_stable, lost)
     }
 
+    /// Back to how the document was before the in-place edits being made (a
+    /// drag called off), with no undo step for them.
+    pub fn call_off_in_place(&mut self) {
+        if !self.editing {
+            return;
+        }
+        self.doc = self.stable.clone();
+        self.editing = false;
+        if self.undo.last().is_some_and(|u| docs_snap_eq(u, &self.doc)) {
+            self.undo.pop();
+        }
+        self.dirty = true;
+    }
+
     /// Put `doc` in the place of the document (open, new): its history
     /// starts afresh, nothing is selected, and nothing's planned of it
     /// yet. A design with a lot to plan is planned on the worker from the

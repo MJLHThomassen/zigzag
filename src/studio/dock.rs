@@ -7205,7 +7205,7 @@ impl Studio {
                     let said = match step {
                         AppliqueStep::Placement => tr("Sews the placement line alone, then the machine stops (Break Apart Appliqué)."),
                         AppliqueStep::TackDown => tr("Sews the tack-down alone, then the machine stops (Break Apart Appliqué)."),
-                        AppliqueStep::Cover => tr("Sews the satin cover alone (Break Apart Appliqué)."),
+                        AppliqueStep::Cover | AppliqueStep::Material => tr("Sews the satin cover alone (Break Apart Appliqué)."),
                     };
                     fm.row("", |ui, _| {
                         let dim = pal_ui(ui).secondary;
@@ -7536,8 +7536,8 @@ impl Studio {
             }
         }
         if matches!(laying, Some(RowsChoice::Straight)) {
-            for j in self.sewn_alike(i) {
-                self.ed.doc.shapes[j].params.guide = None;
+            for j in std::iter::once(i).chain(self.sewn_alike(i)) {
+                self.ed.doc.shapes[j].params.straighten_rows();
             }
         }
         // A fill's line goes round with its angle: laid again, or turned.
@@ -17752,9 +17752,6 @@ fn angle_row(fm: &mut Form, pr: &mut Params, mixed: &Mixed, laid: Option<Laid>) 
         );
         chosen = row_shape_menu(ui, menu, laid);
         ui.advance_cursor_after_rect(menu);
-        if matches!(chosen, Some(RowsChoice::Straight)) {
-            pr.guide = None;
-        }
     });
     chosen
 }

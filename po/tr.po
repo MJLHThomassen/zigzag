@@ -4834,6 +4834,10 @@ msgid "Select a Fill object, then drag to set its stitch direction"
 msgstr "Bir Dolgu nesnesi seçin, sonra dikiş yönünü ayarlamak için sürükleyin"
 
 #: src/studio/app.rs
+msgid "Zoom in for the gradient's line, or change it in the thread picker"
+msgstr "Gradyanın çizgisi için yakınlaştırın ya da iplik seçicide değiştirin"
+
+#: src/studio/app.rs
 msgid "Click the line to add a color, drag one to move it · Double-click one for its thread · Drag across the fill to aim it · Esc to finish"
 msgstr "Renk eklemek için çizgiye tıklayın, taşımak için sürükleyin · İpliği için renge çift tıklayın · Yön vermek için dolgu üzerinde sürükleyin · Bitirmek için Esc"
 

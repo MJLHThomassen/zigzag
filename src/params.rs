@@ -317,9 +317,13 @@ pub enum AppliqueStep {
     Placement,
     TackDown,
     Cover,
+    /// The outline to cut the fabric out by. No appliqué here sews one: a
+    /// PES can have it (see [`crate::formats::pes`]), and keeps it.
+    Material,
 }
 
 impl AppliqueStep {
+    /// The three an appliqué sews, in order.
     pub const ALL: [AppliqueStep; 3] = [AppliqueStep::Placement, AppliqueStep::TackDown, AppliqueStep::Cover];
 
     pub fn parse(s: &str) -> Option<AppliqueStep> {
@@ -331,20 +335,28 @@ impl AppliqueStep {
         }
     }
 
+    /// [`Self::parse`], of any step a machine file can have.
+    pub fn parse_mark(s: &str) -> Option<AppliqueStep> {
+        if s == AppliqueStep::Material.name() { Some(AppliqueStep::Material) } else { Self::parse(s) }
+    }
+
     pub fn name(self) -> &'static str {
         match self {
             AppliqueStep::Placement => "placement",
             AppliqueStep::TackDown => "tackdown",
             AppliqueStep::Cover => "cover",
+            AppliqueStep::Material => "material",
         }
     }
 
-    /// Which of the appliqué's sewing steps it is (0, 1, 2).
+    /// Which of the appliqué's sewing steps it is (0, 1, 2; after them, the
+    /// outline to cut by).
     pub fn index(self) -> usize {
         match self {
             AppliqueStep::Placement => 0,
             AppliqueStep::TackDown => 1,
             AppliqueStep::Cover => 2,
+            AppliqueStep::Material => 3,
         }
     }
 }
@@ -1294,6 +1306,37 @@ impl Params {
             stops.iter_mut().for_each(|s| s.at = 100.0 - s.at);
         }
     }
+    /// Which way a fill's rows run, as its gradient goes by: along its
+    /// direction line from end to end, or its angle. (The gradient goes from
+    /// this way's left to its right, y being down.)
+    pub fn rows_way(&self) -> crate::geom::P {
+        use crate::geom::P;
+        match self.guide.as_deref() {
+            Some([from, .., to]) if (to.x - from.x).hypot(to.y - from.y) > 1e-6 => {
+                P::new(to.x - from.x, to.y - from.y).norm()
+            }
+            _ => {
+                let (sin, cos) = self.fill_angle().to_radians().sin_cos();
+                P::new(cos, sin)
+            }
+        }
+    }
+    /// Its direction line taken away: straight rows at its angle, with its
+    /// gradient on the side it was.
+    pub fn straighten_rows(&mut self) {
+        let was = self.rows_way();
+        self.guide = None;
+        if was.dot(self.rows_way()) < 0.0 {
+            self.reverse_gradient();
+        }
+    }
+    /// Sewn solid, with no gradient. `grouped`: in a group, which may have
+    /// one, so it's said outright (`fade=0`) that this hasn't.
+    pub fn clear_gradient(&mut self, grouped: bool) {
+        let had = self.fade.is_some() || (grouped && self.stops.is_some());
+        self.fade = had.then_some(0.0);
+        self.stops = None;
+    }
     /// A fill's gradient as stops, to show and edit: the ones it has, or
     /// what its `fade` comes to.
     pub fn gradient(&self) -> Option<Vec<FadeStop>> {
@@ -1456,7 +1499,8 @@ impl Params {
             sett: child.sett.clone().or_else(|| self.sett.clone()),
             cell: child.cell.or(self.cell),
             fade: child.fade.or(self.fade),
-            stops: child.stops.clone().or_else(|| self.stops.clone()),
+            // (A fade of its own, or none, is instead of the group's stops.)
+            stops: child.stops.clone().or_else(|| self.stops.clone().filter(|_| child.fade.is_none())),
             stagger: child.stagger.or(self.stagger),
             randomness: child.randomness.or(self.randomness),
             feather: child.feather.or(self.feather),
@@ -2416,6 +2460,36 @@ mod tests {
         p.set_fill_texture(Texture::STANDARD);
         let child = Params::parse(&p.tokens().join("_"));
         assert_eq!(parent.merged(&child).fill_texture(), Texture::STANDARD);
+    }
+
+    #[test]
+    fn a_fade_or_none_of_its_own_is_instead_of_the_groups_gradient() {
+        let group = Params::parse_part("g stops=own:0+ff0000:100", false);
+        let child = |set: &str| group.merged(&Params::parse_part(&format!("leaf {set}"), false));
+        assert_eq!(child("a=20").fill_stops().map(|s| s.len()), Some(2));
+        assert!(child("fade=0").gradient().is_none());
+        assert_eq!(child("fade=40").fill_fade(), 0.4);
+        // Made solid, one in a group says so, and is when it's opened again.
+        let mut solid = child("");
+        solid.clear_gradient(true);
+        let back = Params::parse_part(&format!("leaf {}", solid.tokens().join(" ")), false);
+        assert!(group.merged(&back).gradient().is_none(), "{:?}", solid.tokens());
+        let mut alone = Params::parse_part("x stops=own:0+ff0000:100", false);
+        alone.clear_gradient(false);
+        assert!(alone.fade.is_none() && alone.stops.is_none());
+    }
+
+    #[test]
+    fn a_gradient_stays_on_its_side_when_its_line_is_taken_away() {
+        let mut p = Params::parse_part("x stops=own:0+ff0000:100", false);
+        for (points, turned) in [([(0.0, 0.0), (9.0, 1.0)], false), ([(9.0, 1.0), (0.0, 0.0)], true)] {
+            let mut p = Params { guide: Some(points.map(|(x, y)| LinePoint::corner(x, y)).to_vec()), ..p.clone() };
+            p.straighten_rows();
+            assert!(p.guide.is_none());
+            assert_eq!(p.stops.unwrap()[0].color.is_some(), turned);
+        }
+        p.straighten_rows();
+        assert!(p.stops.unwrap()[0].color.is_none());
     }
 
     #[test]

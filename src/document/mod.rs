@@ -738,8 +738,9 @@ impl Document {
             let originals: HashMap<String, crate::formats::read::OriginalThread> = doc
                 .descendants()
                 .filter_map(|n| {
-                    use crate::formats::read::{OriginalThread, THREAD_ATTR, VP3_ATTR, Vp3Thread};
+                    use crate::formats::read::{APPLIQUE_ATTR, OriginalThread, THREAD_ATTR, VP3_ATTR, Vp3Thread};
                     let mut t = OriginalThread::parse(n.attribute(THREAD_ATTR)?)?;
+                    t.step = n.attribute(APPLIQUE_ATTR).and_then(crate::params::AppliqueStep::parse_mark);
                     t.vp3 = n.attribute(VP3_ATTR).and_then(Vp3Thread::parse)
                         .filter(|v| Some(v.color()) == t.color);
                     if let Some(v) = &mut t.vp3 {
@@ -1141,22 +1142,21 @@ impl Document {
         let normalized = svg::normalized_for_placement(&frag)?;
         // usvg drops private attributes. Carry the original threads by
         // path id before prepare_ids disambiguates a second placement.
-        use crate::formats::read::{THREAD_ATTR, VP3_ATTR};
+        use crate::formats::read::{THREAD_ATTR, THREAD_ATTRS};
         let normalized = if fragment.contains(THREAD_ATTR) {
             let source = svg::parse_xml(fragment)?;
             let threads: HashMap<_, _> = source.descendants()
-                .filter_map(|n| {
-                    Some((n.attribute("id")?, (n.attribute(THREAD_ATTR)?, n.attribute(VP3_ATTR))))
-                })
+                .filter(|n| n.has_attribute(THREAD_ATTR))
+                .filter_map(|n| Some((n.attribute("id")?, THREAD_ATTRS.map(|a| (a, n.attribute(a))))))
                 .collect();
             let doc = svg::parse_xml(&normalized)?;
             let edits = doc.descendants().filter_map(|n| {
                 let id = n.attribute_node("id")?;
-                let (thread, vp3) = threads.get(id.value())?;
-                let mut attrs = format!(r#" {THREAD_ATTR}="{}""#, xml_escape(thread));
-                if let Some(data) = vp3 {
-                    attrs.push_str(&format!(r#" {VP3_ATTR}="{}""#, xml_escape(data)));
-                }
+                let attrs: String = threads
+                    .get(id.value())?
+                    .iter()
+                    .filter_map(|&(attr, value)| Some(format!(r#" {attr}="{}""#, xml_escape(value?))))
+                    .collect();
                 let at = id.range().end;
                 Some((at..at, attrs))
             }).collect();
@@ -1768,8 +1768,24 @@ impl Document {
             letters: self.letter_marks(),
             vp3_threads,
             vp3_by_color,
+            applique_marks: self.applique_marks(),
             ..Default::default()
         }
+    }
+
+    /// The appliqué steps a PES said its objects are, by element id: of
+    /// those still in the thread it gave them.
+    fn applique_marks(&self) -> HashMap<String, crate::params::AppliqueStep> {
+        if self.originals.values().all(|o| o.step.is_none()) {
+            return HashMap::new();
+        }
+        self.shapes
+            .iter()
+            .filter_map(|s| {
+                let o = self.originals.get(&s.id)?;
+                Some((s.id.clone(), o.step.filter(|_| o.color == Some(s.color))?))
+            })
+            .collect()
     }
 
     /// The VP3 threads of the objects there are: each object's own, by

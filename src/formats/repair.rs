@@ -312,6 +312,7 @@ pub fn design_of(f: &StitchFile) -> Design {
         vp3_threads: f.blocks.iter().enumerate()
             .filter_map(|(i, b)| Some((i, b.vp3.clone()?)))
             .collect(),
+        applique_steps: f.blocks.iter().enumerate().filter_map(|(i, b)| Some((i, b.step?))).collect(),
         ..Default::default()
     }
 }
@@ -351,16 +352,20 @@ fn stats_in(d: &Design, b: Bounds) -> Stats {
 }
 
 /// Blocks of one thread sewn straight after a block of the same thread
-/// become one (the thread change between them is a cut). How many joined.
+/// become one (the thread change between them is a cut), but for an
+/// appliqué's steps, which the machine stops between. How many joined.
 fn join_same_threads(d: &mut Design) -> usize {
     let mut out: Vec<Block> = Vec::with_capacity(d.blocks.len());
     let mut threads = std::mem::take(&mut d.vp3_threads);
+    let mut steps = std::mem::take(&mut d.applique_steps);
     let mut joined = 0;
     for (i, mut b) in d.blocks.drain(..).enumerate() {
-        let thread = threads.remove(&i);
+        let (thread, step) = (threads.remove(&i), steps.remove(&i));
         let next = out.len();
         match out.last_mut() {
             Some(prev) if prev.color == b.color
+                && step.is_none()
+                && !d.applique_steps.contains_key(&(next - 1))
                 && d.vp3_threads.get(&(next - 1)) == thread.as_ref() => {
                 if let Some(first) = b.runs.first_mut() {
                     first.trim_before = true;
@@ -371,6 +376,9 @@ fn join_same_threads(d: &mut Design) -> usize {
             _ => {
                 if let Some(t) = thread {
                     d.vp3_threads.insert(next, t);
+                }
+                if let Some(step) = step {
+                    d.applique_steps.insert(next, step);
                 }
                 out.push(b);
             }

@@ -5075,6 +5075,10 @@ msgid "Select a Fill object, then drag to set its stitch direction"
 msgstr "Виділіть об’єкт із заповненням, потім протягніть, щоб задати напрямок стібків"
 
 #: src/studio/app.rs
+msgid "Zoom in for the gradient's line, or change it in the thread picker"
+msgstr "Збільште, щоб побачити лінію градієнта, або змініть його у виборі ниток"
+
+#: src/studio/app.rs
 msgid "Click the line to add a color, drag one to move it · Double-click one for its thread · Drag across the fill to aim it · Esc to finish"
 msgstr "Клацніть лінію, щоб додати колір, перетягніть, щоб пересунути · Двічі клацніть колір, щоб вибрати нитку · Проведіть по заливці, щоб задати напрям · Esc, щоб завершити"
 

@@ -11,6 +11,7 @@ pub use inf::exp_companion;
 use super::jef_data::JEF_PALETTE;
 use super::pec_data::PEC_PALETTE;
 use crate::geom::{P, Polyline};
+use crate::params::AppliqueStep;
 use anyhow::{Result, bail};
 use std::fmt::Write;
 
@@ -28,6 +29,8 @@ pub struct StitchBlock {
     /// VP3, ZHS, EXP with an INF).
     pub thread: Option<FileThread>,
     pub vp3: Option<Vp3Thread>,
+    /// The appliqué step the file says this is (PES, PEC).
+    pub step: Option<AppliqueStep>,
 }
 
 /// A thread as a machine file names it: its maker (and line), number and
@@ -95,6 +98,14 @@ pub struct Vp3Thread {
 
 pub const VP3_ATTR: &str = "data-zigzag-vp3";
 
+/// On an object opened from a PES or PEC: the appliqué step the file said
+/// it is ([`AppliqueStep::parse_mark`]), so it's said again on export. Like
+/// a VP3 thread, it holds only while the object keeps the file's color.
+pub const APPLIQUE_ATTR: &str = "data-zigzag-applique";
+
+/// What a file said of an object's thread: kept with it wherever it goes.
+pub const THREAD_ATTRS: [&str; 3] = [THREAD_ATTR, VP3_ATTR, APPLIQUE_ATTR];
+
 impl Vp3Thread {
     pub(super) fn new(bytes: &[u8]) -> Option<Self> {
         let count = usize::from(*bytes.first()?);
@@ -129,6 +140,7 @@ pub struct OriginalThread {
     pub color: Option<[u8; 3]>,
     pub thread: Option<FileThread>,
     pub vp3: Option<Vp3Thread>,
+    pub step: Option<AppliqueStep>,
 }
 
 impl OriginalThread {
@@ -152,6 +164,7 @@ impl OriginalThread {
         Some(OriginalThread {
             color: Some(color),
             vp3: None,
+            step: None,
             thread: (thread != FileThread::default()).then_some(thread),
         })
     }
@@ -177,6 +190,9 @@ impl StitchBlock {
             let data = base64::engine::general_purpose::STANDARD.encode(t.bytes());
             let _ = write!(attrs, r#" {VP3_ATTR}="{data}""#);
         }
+        if let Some(step) = self.step {
+            let _ = write!(attrs, r#" {APPLIQUE_ATTR}="{}""#, step.name());
+        }
         attrs
     }
 
@@ -186,6 +202,7 @@ impl StitchBlock {
             color: self.given.then_some(self.color),
             thread: self.thread.clone(),
             vp3: self.vp3.clone(),
+            step: self.step,
         }
     }
 }
@@ -235,6 +252,8 @@ struct Builder {
     incomplete: bool,
     /// Each block's thread as the file names it, by block.
     threads: Vec<Option<FileThread>>,
+    /// Each block's appliqué step, where the file says it's one.
+    steps: Vec<Option<AppliqueStep>>,
 }
 
 impl Builder {
@@ -249,6 +268,7 @@ impl Builder {
             notes: Vec::new(),
             incomplete: false,
             threads: Vec::new(),
+            steps: Vec::new(),
         }
     }
     fn stitch(&mut self, dx: f64, dy: f64) {
@@ -316,6 +336,7 @@ impl Builder {
                 b.given = true;
             }
             b.thread = self.threads.get(i).cloned().flatten();
+            b.step = self.steps.get(i).copied().flatten();
             // Drop the single-point runs left by jumps (a cut before one
             // goes to the run after it).
             let mut runs = Vec::with_capacity(b.runs.len());
@@ -621,6 +642,7 @@ fn read_pec_with(
         ));
     }
     bld.threads = threads.into_iter().map(|t| t.1).collect();
+    bld.steps = (0..ncolors).map(|i| super::pes::applique_step(*d.get(cc_at + 1 + i)?)).collect();
     let (blocks, notes, incomplete) = bld.finish(palette.into_iter().map(Some), true);
     Ok(StitchFile {
         name,
@@ -1073,7 +1095,9 @@ fn to_svg_in_group(f: &StitchFile, group: Option<&str>, preserve_changes: bool) 
     // Preserve the order when the same display color stands for
     // different VP3 threads. An exact repeat can still be grouped.
     let mut threads = std::collections::HashMap::new();
-    let preserve_changes = preserve_changes || f.blocks.iter().any(|b| {
+    // (Nor can an appliqué's steps be sewn in another order.)
+    let steps = f.blocks.iter().any(|b| b.step.is_some());
+    let preserve_changes = preserve_changes || steps || f.blocks.iter().any(|b| {
         let Some(t) = &b.vp3 else { return false };
         threads.insert(b.color, t).is_some_and(|previous| previous != t)
     });
@@ -1830,6 +1854,7 @@ mod tests {
             OriginalThread {
                 color: Some([255, 0, 16]),
                 vp3: None,
+                step: None,
                 thread: Some(FileThread {
                     brand: "Isacord".into(),
                     number: "0700".into(),

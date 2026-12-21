@@ -4776,6 +4776,10 @@ msgid "Select a Fill object, then drag to set its stitch direction"
 msgstr "채우기 오브젝트를 선택한 다음 드래그하여 스티치 방향 설정"
 
 #: src/studio/app.rs
+msgid "Zoom in for the gradient's line, or change it in the thread picker"
+msgstr "확대하면 그라데이션 선이 보입니다. 실 선택기에서도 바꿀 수 있습니다"
+
+#: src/studio/app.rs
 msgid "Click the line to add a color, drag one to move it · Double-click one for its thread · Drag across the fill to aim it · Esc to finish"
 msgstr "선을 클릭해 색 추가, 끌어서 이동 · 색을 두 번 클릭해 실 선택 · 채우기 위를 끌어 방향 설정 · Esc로 완료"
 

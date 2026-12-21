@@ -494,14 +494,7 @@ impl Workspace {
             return true;
         }
         if self.angle_drag.take().is_some() || self.view_tools.marker_drag.take().is_some() {
-            if ed.editing {
-                ed.doc = ed.stable.clone();
-                ed.editing = false;
-                if ed.undo.last().is_some_and(|u| super::history::docs_snap_eq(u, &ed.doc)) {
-                    ed.undo.pop();
-                }
-                ed.dirty = true;
-            }
+            ed.call_off_in_place();
             self.repaint = true;
             return true;
         }

@@ -53,13 +53,15 @@ pub(super) fn pec_file_from_stream(d: &Design, cmds: &[Cmd]) -> Vec<u8> {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Thread {
     Color([u8; 3]),
+    /// 62: Appliqué Material, the outline to cut the piece out by.
+    Material,
     /// 63: Appliqué Position, the placement line.
     Position,
     /// 64: Appliqué, the tack-down.
     TackDown,
 }
 
-/// 62 (Appliqué Material, a line to cut the piece out by), 63 and 64: no
+/// 62, 63 and 64: no
 /// ordinary thread is written as one, however near its color.
 const APPLIQUE_CODES: std::ops::RangeInclusive<usize> = 62..=64;
 
@@ -67,6 +69,7 @@ impl Thread {
     fn code(self, chart: &[Option<[u8; 3]>]) -> Option<usize> {
         match self {
             Thread::Color(c) => nearest_index(c, chart),
+            Thread::Material => Some(62),
             Thread::Position => Some(63),
             Thread::TackDown => Some(64),
         }
@@ -79,11 +82,22 @@ fn threads(d: &Design) -> Vec<Thread> {
         .iter()
         .enumerate()
         .map(|(i, b)| match d.applique_steps.get(&i) {
+            Some(AppliqueStep::Material) => Thread::Material,
             Some(AppliqueStep::Placement) => Thread::Position,
             Some(AppliqueStep::TackDown) => Thread::TackDown,
             Some(AppliqueStep::Cover) | None => Thread::Color(b.color),
         })
         .collect()
+}
+
+/// The step a thread code says a block is (see [`Thread`]).
+pub(super) fn applique_step(code: u8) -> Option<AppliqueStep> {
+    match code {
+        62 => Some(AppliqueStep::Material),
+        63 => Some(AppliqueStep::Placement),
+        64 => Some(AppliqueStep::TackDown),
+        _ => None,
+    }
 }
 
 /// The palette's threads, by code.
@@ -506,6 +520,74 @@ mod tests {
     fn sewn(svg: &str) -> Design {
         let svg = format!(r##"<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="40mm" viewBox="0 0 80 40">{svg}</svg>"##);
         crate::document::Document::from_svg(&svg, "codes", None).unwrap().plan()
+    }
+
+    /// A PES's appliqué codes are kept when it's opened or placed and saved
+    /// again, until the object is given another thread.
+    #[test]
+    fn a_files_applique_steps_are_kept_until_its_recolored() {
+        use crate::document::{Document, Placement};
+        let d = sewn(r##"<rect id="applique" x="5" y="5" width="30" height="30" fill="#ed171f"/>
+            <rect id="applique_2" x="42" y="5" width="30" height="30" fill="#0a55a3"/>"##);
+        let red = nearest_index([0xed, 0x17, 0x1f], &thread_chart()).unwrap() as u8;
+        let was = codes(&write_pes(&d).unwrap());
+        assert_eq!(was.iter().filter(|c| **c == 63).count(), 2, "{was:?}");
+        // With the outline to cut by, which other programs' files have.
+        let mut cut = d.clone();
+        cut.applique_steps.insert(0, AppliqueStep::Material);
+        for (d, first) in [(&d, 63), (&cut, 62)] {
+            for (ext, bytes) in [("pes", write_pes(d).unwrap()), ("pec", write_pec_file(d))] {
+                let was = codes(&bytes);
+                assert_eq!(was[0], first);
+                let file = crate::formats::read::read_stitch_file(&bytes, ext).unwrap();
+                assert!(file.opened && file.blocks[0].step.is_some());
+                let svg = crate::formats::read::import_svg(&file, ext, None);
+                let doc = Document::from_svg(&svg, "back", None).unwrap();
+                let again = Document::from_svg(&doc.to_svg().unwrap(), "back", None).unwrap();
+                assert_eq!(codes(&write_pes(&again.plan()).unwrap()), was, "{ext}");
+                let (kept, opt) = crate::formats::plan::read(&crate::formats::plan::write(&doc.plan(), &doc.settings.export_options())).unwrap();
+                assert_eq!(kept.applique_steps, doc.plan().applique_steps);
+                assert_eq!(codes(&crate::formats::write_format_with(&kept, "pes", &opt).unwrap()), was);
+                let mut host = Document::empty();
+                host.place_stitch_file(&bytes, ext, "patch", Placement::default()).unwrap();
+                assert_eq!(codes(&write_pes(&host.plan()).unwrap()), was, "placed {ext}");
+                // Recolored, it's that thread; put back, the step again.
+                let mut other = doc.clone();
+                let theirs = other.shapes[0].color;
+                for s in other.shapes.iter_mut().filter(|s| s.color == theirs) {
+                    s.color = [0xed, 0x17, 0x1f];
+                }
+                let now = codes(&write_pes(&other.plan()).unwrap());
+                assert!(now[0] == red && !now.contains(&first), "{now:?}");
+                assert!(other.restore_original_colors() > 0);
+                assert_eq!(codes(&write_pes(&other.plan()).unwrap()), was);
+                // Checked and repaired, it says so too.
+                let checked = crate::formats::repair::check(&bytes, ext).unwrap();
+                assert_eq!(codes(&checked.write("pes").unwrap()), was);
+            }
+        }
+    }
+
+    /// One with its stitches edited says its steps only while it has them all:
+    /// a satin cover is never written as one.
+    #[test]
+    fn an_edited_applique_without_a_step_has_no_marks() {
+        use crate::edited::Stitches;
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="40mm" viewBox="0 0 40 40"><rect id="applique" x="5" y="5" width="30" height="30" fill="#ed171f"/></svg>"##;
+        let doc = crate::document::Document::from_svg(svg, "a", None).unwrap();
+        let red = nearest_index([0xed, 0x17, 0x1f], &thread_chart()).unwrap() as u8;
+        let d = doc.plan();
+        let stops = d.shape_stitch_stops(0);
+        let (runs, layers): (Vec<_>, Vec<_>) = d.shape_stitches_marked(0).into_iter().unzip();
+        for (gone, want) in [(None, vec![63, 64, red]), (Some(0), vec![red; 2]), (Some(1), vec![red; 2]), (Some(2), vec![red; 2])] {
+            let mut left = runs.clone();
+            if let Some(k) = gone {
+                left[k].clear();
+            }
+            let mut e = doc.clone();
+            e.shapes[0].stitches = Stitches::stepped_at_origin(&left, &layers, &stops, e.shapes[0].origin);
+            assert_eq!(codes(&write_pes(&e.plan()).unwrap()), want, "{gone:?}");
+        }
     }
 
     #[test]

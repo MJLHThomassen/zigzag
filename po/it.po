@@ -4834,6 +4834,10 @@ msgid "Select a Fill object, then drag to set its stitch direction"
 msgstr "Seleziona un oggetto Riempimento, poi trascina per impostare la direzione dei punti"
 
 #: src/studio/app.rs
+msgid "Zoom in for the gradient's line, or change it in the thread picker"
+msgstr "Ingrandisci per vedere la linea della sfumatura o modificala nel selettore fili"
+
+#: src/studio/app.rs
 msgid "Click the line to add a color, drag one to move it · Double-click one for its thread · Drag across the fill to aim it · Esc to finish"
 msgstr "Fai clic sulla linea per aggiungere un colore, trascinalo per spostarlo · Doppio clic su un colore per il suo filo · Trascina sul riempimento per orientarlo · Esc per finire"
 

@@ -3129,7 +3129,7 @@ impl Studio {
                 return;
             }
             self.tell_ws();
-            if self.ws.cancel_active_gesture(&mut self.ed) {
+            if self.cancel_gradient_drag(ctx) || self.ws.cancel_active_gesture(&mut self.ed) {
                 self.after_ws();
                 if self.ed.dirty {
                     self.replan_soon();
@@ -4086,7 +4086,9 @@ impl Studio {
             self.hud(&painter, rect, msg);
         }
         if self.ws.tool == Tool::Gradient {
-            let msg = if self.has_gradient_selected() {
+            let msg = if self.gradient_line_short(&ctx) {
+                tr("Zoom in for the gradient's line, or change it in the thread picker")
+            } else if self.has_gradient_selected() {
                 tr("Click the line to add a color, drag one to move it · Double-click one for its thread · Drag across the fill to aim it · Esc to finish")
             } else {
                 tr("Click a Fill object to give it a gradient, or drag across it to aim one")

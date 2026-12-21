@@ -1066,7 +1066,7 @@ impl Workspace {
                         let what = match st {
                             crate::params::AppliqueStep::Placement => "placement line",
                             crate::params::AppliqueStep::TackDown => "tack-down",
-                            crate::params::AppliqueStep::Cover => "satin cover",
+                            crate::params::AppliqueStep::Cover | crate::params::AppliqueStep::Material => "satin cover",
                         };
                         settings.insert("step".into(), json!(what));
                     }
@@ -3693,7 +3693,7 @@ impl Workspace {
             ));
         }
         if matches!(line, Line::None) {
-            p.guide = None;
+            p.straighten_rows();
         }
         if args.get("motif").is_some() {
             p.pattern_id = None;
@@ -6619,6 +6619,22 @@ mod tests {
         ws.tool_set_object(&mut ed, &json!({"object": 0, "motif": null})).unwrap();
         let p = &ed.doc.shapes[0].params;
         assert_eq!((p.motif.is_some(), p.layout, p.tile, p.only_pattern), (false, None, None, None));
+    }
+
+    #[test]
+    fn a_pasted_style_brings_its_gradient_or_that_it_has_none() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="40mm" viewBox="0 0 60 40">
+            <rect id="a_stops=own:0+ff0000:100" x="2" y="2" width="15" height="15" fill="#0000c8"/>
+            <rect id="b" x="22" y="2" width="15" height="15" fill="#00a000"/>
+            <rect id="c_satin" x="42" y="2" width="4" height="15" fill="#00a000"/></svg>"##;
+        let mut ed = Editor::new(Document::from_svg(svg, "t", None).unwrap());
+        let (blend, plain) = (ed.style_of(0).unwrap(), ed.style_of(1).unwrap());
+        ed.paste_style(&[1, 2], &blend).unwrap();
+        assert_eq!(ed.doc.shapes[1].params.stops, ed.doc.shapes[0].params.stops);
+        assert_eq!(ed.doc.shapes[1].color, [0, 0, 200]);
+        assert!(ed.doc.shapes[2].params.stops.is_none(), "a satin has none");
+        ed.paste_style(&[1], &plain).unwrap();
+        assert!(ed.doc.shapes[1].params.gradient().is_none());
     }
 
     #[test]

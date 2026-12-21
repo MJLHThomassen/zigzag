@@ -4776,6 +4776,10 @@ msgid "Select a Fill object, then drag to set its stitch direction"
 msgstr "Chọn một đối tượng Tatami, rồi kéo để đặt hướng mũi"
 
 #: src/studio/app.rs
+msgid "Zoom in for the gradient's line, or change it in the thread picker"
+msgstr "Phóng to để thấy đường chuyển màu, hoặc đổi nó trong bảng chọn chỉ"
+
+#: src/studio/app.rs
 msgid "Click the line to add a color, drag one to move it · Double-click one for its thread · Drag across the fill to aim it · Esc to finish"
 msgstr "Nhấp vào đường để thêm màu, kéo để di chuyển · Nhấp đúp vào màu để chọn chỉ · Kéo ngang vùng tô để định hướng · Esc để kết thúc"
 

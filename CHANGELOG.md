@@ -14,6 +14,8 @@
 - **Fade** has moved from the **Stitch** panel to **Gradient** in the
   thread picker, where it's a color with less **Opacity**. Fades in designs
   you already have sew the same.
+- A gradient or fade turns and flips with its fill, and Paste Style copies
+  it. Its stitches no longer cross narrow gaps in the shape.
 - Recolor Artwork, Convert Threads, Match All to Palette and the
   **Threads** panel include every thread of a gradient, a multicolor
   satin and a tartan, not only the object's main one.
@@ -23,6 +25,8 @@
   way Brother does. Ordinary orange, cream and pale pink threads are no
   longer saved as appliqué steps. Thanks to Maarten Thomassen for the
   research.
+- Opening a PES or PEC file with appliqué steps and saving it again keeps
+  them, until you change the thread of that step.
 - Choose **Stitch › Find Stitch…** or click the stitch count to jump to
   a stitch by number. A red crosshair marks the needle point. Use the
   left and right arrows to follow the thread one stitch at a time.

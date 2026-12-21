@@ -258,7 +258,13 @@ pub fn read(bytes: &[u8]) -> Result<(Design, ExportOptions)> {
             match r.u8()? as usize {
                 0 => {}
                 n => {
-                    let Some(&step) = crate::params::AppliqueStep::ALL.get(n - 1) else {
+                    use crate::params::AppliqueStep;
+                    let step = if n - 1 == AppliqueStep::Material.index() {
+                        Some(AppliqueStep::Material)
+                    } else {
+                        AppliqueStep::ALL.get(n - 1).copied()
+                    };
+                    let Some(step) = step else {
                         bail!("the plan file is damaged");
                     };
                     applique_steps.insert(i, step);
@@ -354,7 +360,7 @@ mod tests {
             );
         }
         let mut damaged = file.clone();
-        *damaged.last_mut().unwrap() = 4;
+        *damaged.last_mut().unwrap() = 5;
         assert!(read(&damaged).is_err());
         d.applique_steps.clear();
         let older = older_plan(&file).unwrap();

@@ -1735,6 +1735,7 @@ impl Studio {
         // The window's part: the Agent panel put away, typing ended, the
         // tool strip's slot showing the tool chosen.
         if t != self.ws.tool {
+            self.gradient_aim = None;
             self.auto_hide_agent();
         }
         if self.ws.tool.types() && t != self.ws.tool {

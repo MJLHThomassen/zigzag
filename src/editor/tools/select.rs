@@ -729,6 +729,20 @@ impl Workspace {
                         if ed.doc.shapes[j].params.guide.is_some() && from != deg {
                             ed.doc.turn_line(j, from);
                         }
+                        // (Its gradient turns no more than the rows do:
+                        // past upright the angle begins again from the
+                        // other side. Told from the start of the drag.)
+                        if let Some(was) = ed.stable.shapes.iter().find(|s| s.uid == ed.doc.shapes[j].uid)
+                            && was.params.gradient().is_some()
+                        {
+                            let turned = &mut ed.doc.shapes[j];
+                            turned.params.stops.clone_from(&was.params.stops);
+                            turned.params.fade = was.params.fade;
+                            let (before, now) = (was.params.rows_way(), turned.params.rows_way());
+                            if before.dot(now) < 0.0 {
+                                turned.params.reverse_gradient();
+                            }
+                        }
                     }
                     let accent = crate::editor::tools::path_edit::LINE_COLOR;
                     overlay.arrow(a, d, Stroke::new(2.0, accent));

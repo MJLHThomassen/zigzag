@@ -320,6 +320,14 @@ impl Document {
             })
             .map(|s| (s.uid, s.params.fill_angle()))
             .collect();
+        // And its gradient, which goes across the rows: an angle is the
+        // same half a turn on, but the gradient would be from the other side.
+        let gradients: Vec<(usize, P)> = self
+            .shapes
+            .iter()
+            .filter(|s| affected.contains(s.id.as_str()) && s.params.gradient().is_some())
+            .map(|s| (s.uid, s.params.rows_way().perp()))
+            .collect();
         // A flat or an oval brush turns with its line, which keeps its widths.
         let nibs: HashMap<usize, (f64, f64)> = self
             .shapes
@@ -469,6 +477,14 @@ impl Document {
                         })
                         .collect(),
                 );
+            }
+        }
+        for (uid, across) in gradients {
+            if let Some(s) = self.shapes.iter_mut().find(|s| s.uid == uid) {
+                let now = affine_apply([m[0], m[1], m[2], m[3], 0.0, 0.0], across);
+                if now.dot(s.params.rows_way().perp()) < 0.0 {
+                    s.params.reverse_gradient();
+                }
             }
         }
         // Stitches edited by hand turn and stretch with their object (they're
@@ -1116,6 +1132,45 @@ mod tests {
         assert!(super::super::uses::written_out(&format!("<svg {PAGE}>{body}</svg>")).is_none());
         let round = format!(r##"<svg {PAGE}><g id="a"><use href="#a"/></g></svg>"##);
         assert!(super::super::uses::written_out(&round).is_none());
+    }
+
+    /// Turned or flipped, a fill's gradient goes with it: each color is on the
+    /// part of the shape it was on, by angle and by a direction line.
+    #[test]
+    fn a_fills_gradient_turns_and_flips_with_it() {
+        use crate::params::{FadeStop, LinePoint};
+        let line = |a: (f64, f64), b: (f64, f64)| Some(vec![LinePoint::corner(a.0, a.1), LinePoint::corner(b.0, b.1)]);
+        let flip = |c: P, x: f64, y: f64| scale_about(c, x, y);
+        for (angle, guide) in [(30.0, None), (0.0, None), (90.0, None), (-80.0, None),
+            (0.0, line((0.0, 0.0), (10.0, 2.0))), (0.0, line((10.0, 2.0), (0.0, 0.0)))]
+        {
+            for (fade, stops) in [(Some(60.0), None), (None, Some(vec![
+                FadeStop { color: None, at: 0.0, opacity: 100.0 },
+                FadeStop { color: Some([200, 0, 0]), at: 100.0, opacity: 100.0 },
+            ]))] {
+                let mut d = Document::from_svg(ART, "t", None).unwrap();
+                let p = &mut d.shapes[0].params;
+                (p.angle, p.guide, p.fade, p.stops) = (Some(angle), guide.clone(), fade, stops);
+                // (Where it begins: its own thread, or where it's whole.)
+                let start = |d: &Document| {
+                    let (a, b) = crate::design::gradient_line(&d.shapes[0]).unwrap();
+                    let p = &d.shapes[0].params;
+                    let first = p.stops.as_ref().map_or_else(|| p.fade.unwrap() > 0.0, |s| s[0].color.is_none());
+                    if first { (a, b) } else { (b, a) }
+                };
+                let c = bounds(&d, 0).center();
+                let (was, end) = start(&d);
+                for m in [rotate_about(c, 180.0), rotate_about(c, 90.0), rotate_about(c, -100.0), rotate_about(c, 20.0),
+                    flip(c, -1.0, 1.0), flip(c, 1.0, -1.0), affine_mul(rotate_about(c, 50.0), flip(c, -1.0, 1.0))]
+                {
+                    let mut e = d.clone();
+                    e.transform(&[0], m).unwrap();
+                    let (now, then) = start(&e);
+                    let want = (affine_apply(m, end) - affine_apply(m, was)).norm();
+                    assert!((then - now).norm().dot(want) > 0.99, "{angle} {:?} {m:?}: {now:?} to {then:?}", guide.is_some());
+                }
+            }
+        }
     }
 
     #[test]

@@ -668,6 +668,8 @@ pub struct PlanOptions {
     pub letters: Vec<(usize, Vec<LetterMark>)>,
     /// Original VP3 threads by SVG element id.
     pub vp3_threads: HashMap<String, crate::formats::read::Vp3Thread>,
+    /// What a PES said an object is of an appliqué, by SVG element id.
+    pub applique_marks: HashMap<String, crate::params::AppliqueStep>,
     /// The VP3 thread of each color in use: the first object's in it. For
     /// what has no thread of its own from the file (drawn, typed or
     /// recolored, an outline, a satin's second color), or it would be
@@ -717,6 +719,7 @@ impl Default for PlanOptions {
             limits: crate::limits::Limits::default(),
             letters: Vec::new(),
             vp3_threads: HashMap::new(),
+            applique_marks: HashMap::new(),
             vp3_by_color: HashMap::new(),
             short_travel: true,
             group_colors: true,
@@ -852,8 +855,14 @@ impl ShapeRuns {
         }
     }
 
+    /// How many of the groups are before the first in another thread.
+    fn first_thread(&self) -> usize {
+        self.colors.iter().map(|c| c.0).min().unwrap_or(self.groups.len())
+    }
+
     /// Work out [`ShapeRuns::islands`] (left empty when the fill is all
-    /// one part, or its groups aren't simply underlay and top).
+    /// one part, or its groups aren't simply underlay and top). A blend's
+    /// are, up to its next thread's rows.
     fn find_islands(&mut self, geometry: &Geometry) {
         self.islands.clear();
         // A feathered neck can divide the solid core of a single island.
@@ -862,8 +871,7 @@ impl ShapeRuns {
         };
         if rings.len() < 2
             || !self.stops.is_empty()
-            || !self.colors.is_empty()
-            || self.groups.iter().filter(|g| !g.is_empty()).count() < 2
+            || self.groups[..self.first_thread()].iter().filter(|g| !g.is_empty()).count() < 2
         {
             return;
         }
@@ -2734,7 +2742,13 @@ fn fill_runs(
     };
     let sew = |top: &FillParams, exit: Option<P>| -> Vec<Piece> {
         let (rows, toward) = match (&line, exit) {
-            (Some(line), _) => (crate::stitch::fill::guided(rings, rule, top, line), 0),
+            (Some(line), _) => match (&top.blend, &shape.geometry) {
+                // (Partly covered, its colors stay where they were.)
+                (Some(_), Geometry::Fill { rings: whole, .. }) if whole.as_slice() != rings => {
+                    (crate::stitch::fill::guided_part(rings, whole, rule, top, line), 0)
+                }
+                _ => (crate::stitch::fill::guided(rings, rule, top, line), 0),
+            },
             (None, Some(exit)) => crate::stitch::fill::tatami_toward(rings, rule, top, exit),
             (None, None) => (tatami(rings, rule, top), 0),
         };
@@ -2750,8 +2764,8 @@ fn fill_runs(
     if let Some((threads, stops)) = p.blend_threads(shape.color) {
         // Its own thread's rows, then each of the others', in the places
         // left for them. Only the last can finish at the end point.
-        // (Rows that follow a line are laid where it's straight, which the
-        // whole shape's reach isn't known for.)
+        // (Rows that follow a line are laid where it's straight: the whole
+        // shape's reach is worked out there, see `fill::guided_part`.)
         let reach = if line.is_some() { None } else { across_rows(shape, angle) };
         for (which, &color) in threads.iter().enumerate() {
             let blend = Some(crate::stitch::fill::Blend { stops: stops.clone(), which, reach });
@@ -2790,7 +2804,8 @@ fn across_rows(shape: &Shape, angle: f64) -> Option<(f64, f64)> {
 /// The line a fill's gradient runs along, across its rows through the
 /// middle of it: from where its stops are at 0 to where they're at 100.
 pub fn gradient_line(shape: &Shape) -> Option<(P, P)> {
-    let angle = shape.params.fill_angle().to_radians();
+    let way = shape.params.rows_way();
+    let angle = way.y.atan2(way.x);
     let (lo, hi) = across_rows(shape, angle)?;
     let (sin, cos) = angle.sin_cos();
     let Geometry::Fill { rings, .. } = &shape.geometry else { return None };
@@ -2835,7 +2850,16 @@ pub fn fill_line_path(shape: &Shape) -> Option<crate::bezier::SubPath> {
 /// Any other is kept from the shape's own origin, the angle with it (the
 /// way it goes from end to end: what the fill is sewn at, were the line
 /// taken away).
+/// Its gradient stays on the side it was, whichever way the line goes.
 pub fn set_fill_line(shape: &mut Shape, line: Option<&crate::bezier::SubPath>) {
+    let was = shape.params.rows_way();
+    lay_fill_line(shape, line);
+    if was.dot(shape.params.rows_way()) < 0.0 {
+        shape.params.reverse_gradient();
+    }
+}
+
+fn lay_fill_line(shape: &mut Shape, line: Option<&crate::bezier::SubPath>) {
     let Some(line) = line else {
         shape.params.guide = None;
         return;
@@ -2849,11 +2873,6 @@ pub fn set_fill_line(shape: &mut Shape, line: Option<&crate::bezier::SubPath>) {
         // (Rows have no direction: 30° and 210° are the same fill.)
         let deg = d.y.atan2(d.x).to_degrees().rem_euclid(180.0);
         let deg = if deg > 90.0 { deg - 180.0 } else { deg };
-        // (Turned past where the angle starts again, 90° to −90°, its
-        // gradient would be from the other side: kept the way it was.)
-        if (deg - shape.params.fill_angle()).abs() > 90.0 {
-            shape.params.reverse_gradient();
-        }
         shape.params.angle = Some((deg * 10.0).round() / 10.0);
     }
     let straight = line.anchors.len() == 2 && !line.anchors.iter().any(|a| a.has_handles());
@@ -4860,6 +4879,7 @@ fn shorten_travel(shapes: &[Shape], order: &mut [usize], opt: &PlanOptions) {
             && p.stop != Some(true)
             && p.keep != Some(true)
             && p.colors.as_ref().is_none_or(|c| c.len() < 2)
+            && p.blend_threads(s.color).is_none_or(|(threads, _)| threads.len() < 2)
             && satin_column(s).is_none()
             && !bounds[i].is_empty()
     };
@@ -5759,19 +5779,31 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
         if sr.groups.iter().all(|g| g.is_empty()) {
             continue;
         }
+        // (Its own thread, but for a gradient with none of it.)
+        let first_color = sr
+            .groups
+            .iter()
+            .position(|g| !g.is_empty())
+            .and_then(|gi| sr.colors.iter().find(|c| c.0 == gi))
+            .map_or(shape.color, |c| c.1);
         // Two separately placed files have no shared import-time stop.
         // Split before routing so no travel stitch joins distinct threads.
         let changed_thread = !opt.vp3_threads.is_empty()
             && design.blocks.last().zip(design.block_shapes.last()).is_some_and(|(b, v)| {
                 // (The thread in the needle: a multicolor satin's last.)
-                v.last().is_some_and(|&prev| opt.thread_in(&shapes[prev], b.color) != opt.thread(shape))
+                v.last().is_some_and(|&prev| opt.thread_in(&shapes[prev], b.color) != opt.thread_in(shape, first_color))
             });
-        if design.blocks.last().is_none_or(|b| b.color != shape.color)
+        // (Nor does an appliqué's step from a file share its block.)
+        let mark = |s: &Shape| opt.applique_marks.get(&s.id);
+        let changed_step = !opt.applique_marks.is_empty()
+            && design.block_shapes.last().and_then(|v| v.last()).is_some_and(|&prev| mark(&shapes[prev]) != mark(shape));
+        if design.blocks.last().is_none_or(|b| b.color != first_color)
             || changed_thread
+            || changed_step
             || (stop_next && design.blocks.last().is_some_and(|b| !b.runs.is_empty()))
         {
             design.blocks.push(Block {
-                color: shape.color,
+                color: first_color,
                 runs: Vec::new(),
             });
             design.block_shapes.push(Vec::new());
@@ -6367,7 +6399,14 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                 lines.push_back(islands.into_values().collect());
             }
         } else if !sr.islands.is_empty() && start_at.is_none() && end_at.is_none() {
+            let own = sr.first_thread();
             for (gi, (group, of)) in sr.groups.into_iter().zip(&sr.islands).enumerate() {
+                // (A blend's other threads: each over the whole of it, once
+                // every part has its underlay and its own.)
+                if gi >= own {
+                    lines.push_back(vec![vec![(gi, group)]]);
+                    continue;
+                }
                 for (piece, &k) in group.into_iter().zip(of) {
                     if parts.len() <= k {
                         parts.resize_with(k + 1, Vec::new);
@@ -6439,6 +6478,10 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                 .map(|(_, c)| *c)
                 .unwrap_or(shape.color);
             let stop_here = sr.stops.contains(&gi);
+            // (A thread of a gradient's with no rows needs no block.)
+            if group.is_empty() && !stop_here && !sr.colors.is_empty() {
+                continue;
+            }
             let last_nonempty = design.blocks.last().is_some_and(|b| !b.runs.is_empty());
             if (stop_here && last_nonempty)
                 || design.blocks.last().is_none_or(|b| b.color != group_color)
@@ -7702,7 +7745,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
     let mut k = keep.iter();
     design.stitch_shapes.retain(|_| *k.next().unwrap());
     design.blocks.retain(|b| !b.runs.is_empty());
-    design.applique_steps = applique_steps(&design.block_shapes, shapes);
+    design.applique_steps = applique_steps(&design.block_shapes, shapes, &opt.applique_marks);
     // Recolouring or mixing different threads in a block makes the
     // original record ambiguous. Fall back to a plain thread then.
     if !opt.vp3_threads.is_empty() {
@@ -7721,21 +7764,35 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
 /// Which step of an appliqué each block is, where that's all it sews. One
 /// broken apart says its step; a whole one sews its three in as many
 /// blocks, in order. (A placement line sewn on from an object before it in
-/// the same thread shares that object's block, and isn't one.)
+/// the same thread shares that object's block, and isn't one.) One whose
+/// stitches were edited has three only with all its steps: with one taken
+/// out, which are left isn't known. `marks`: what a file said its objects
+/// are, by element id.
 fn applique_steps(
     block_shapes: &[Vec<usize>],
     shapes: &[Shape],
+    marks: &HashMap<String, crate::params::AppliqueStep>,
 ) -> HashMap<usize, crate::params::AppliqueStep> {
     use crate::params::AppliqueStep;
     let mut seen: HashMap<usize, usize> = HashMap::new();
     let mut out = HashMap::new();
+    let whole = |i: usize| {
+        shapes[i].stitches.is_none()
+            || block_shapes.iter().filter(|b| b.contains(&i)).count() == AppliqueStep::ALL.len()
+    };
     for (bi, members) in block_shapes.iter().enumerate() {
         let mut steps = members.iter().map(|&i| {
             let p = &shapes[i].params;
+            if let Some(&mark) = marks.get(&shapes[i].id) {
+                return Some(mark);
+            }
             if p.kind != Some(Kind::Applique) {
                 return None;
             }
             p.step.or_else(|| {
+                if !whole(i) {
+                    return None;
+                }
                 let n = seen.entry(i).or_default();
                 *n += 1;
                 AppliqueStep::ALL.get(*n - 1).copied()
@@ -11552,6 +11609,63 @@ mod tests {
         for bad in ["own:0", "ff0000:0+00ff00:100", "own:0+zz:5", "own:0+ff0000:nan", "own:0+ff0000:5:5:5"] {
             assert_eq!(read(bad), None, "{bad}");
         }
+    }
+
+    /// A gradient's threads as blocks: no more of them than its threads need,
+    /// among other objects and in separate parts, and where they were when
+    /// some of it is covered.
+    #[test]
+    fn a_gradients_blocks_are_only_those_it_needs() {
+        let stop = |color, at, opacity| crate::params::FadeStop { color, at, opacity };
+        let (blue, red) = ([0, 0, 200], [200, 0, 0]);
+        let colors = |d: &Design| d.blocks.iter().map(|b| b.color).collect::<Vec<_>>();
+        let two = Some(vec![stop(None, 0.0, 100.0), stop(Some(red), 100.0, 100.0)]);
+        let opt = PlanOptions::default();
+        // After the others in its first thread, not moved in among them,
+        // which would take that thread up again.
+        let mut row: Vec<Shape> = [0.0, 600.0, 300.0]
+            .into_iter()
+            .enumerate()
+            .map(|(k, x)| Shape { uid: k, id: format!("s{k}"), ..shape(fill(sq(x, 0.0, 100.0)), Kind::Fill, blue) })
+            .collect();
+        row[2].params.stops = two.clone();
+        assert_eq!(colors(&plan("t", &row, &opt)), [blue, red]);
+        // With its own thread nowhere in it, that one isn't asked for: it's
+        // sewn on from what's before it in its first.
+        let mut bare = shape(fill(sq(0.0, 0.0, 100.0)), Kind::Fill, blue);
+        bare.params.stops = Some(vec![stop(None, 0.0, 0.0), stop(Some(red), 50.0, 100.0), stop(Some(red), 100.0, 100.0)]);
+        let first = Shape { uid: 5, id: "first".into(), ..shape(fill(sq(120.0, 0.0, 100.0)), Kind::Fill, red) };
+        assert_eq!(colors(&plan("t", &[first, bare.clone()], &opt)), [red]);
+        assert_eq!(colors(&plan("t", &[bare], &opt)), [red]);
+        // Separate parts: each with its underlay and its own thread's rows,
+        // as a plain fill's are, then the other thread's over them all.
+        let rings: Vec<Polyline> = (0..12)
+            .map(|k| {
+                let (x, y) = ((k % 4) as f64 * 150.0, (k / 4) as f64 * 150.0);
+                vec![P::new(x, y), P::new(x + 90.0, y), P::new(x + 90.0, y + 90.0), P::new(x, y + 90.0)]
+            })
+            .collect();
+        let mut parts = shape(Geometry::Fill { rings, rule: FillRule::NonZero }, Kind::Fill, blue);
+        let plain = plan("t", &[parts.clone()], &opt).trim_count();
+        parts.params.stops = two.clone();
+        let d = plan("t", &[parts], &opt);
+        assert_eq!(colors(&d), [blue, red]);
+        assert!(d.trim_count() <= plain * 2 + 1, "{} of {plain}", d.trim_count());
+        // Its rows along a curve, one end covered: the rest is as it was.
+        let mut s = shape(fill(sq(0.0, 0.0, 400.0)), Kind::Fill, blue);
+        s.params.stops = two;
+        s.params.guide = Some([(20.0, 200.0), (200.0, 260.0), (380.0, 200.0)].map(|(x, y)| crate::params::LinePoint::corner(x / 10.0, y / 10.0)).to_vec());
+        let share = |shapes: &[Shape]| {
+            let d = plan("t", shapes, &PlanOptions::default());
+            let seen = |c: [u8; 3]| {
+                let runs = d.blocks.iter().filter(|b| b.color == c).flat_map(|b| &b.runs);
+                runs.flat_map(|r| &r.pts).filter(|q| q.y > 230.0).count() as f64
+            };
+            seen(blue) / (seen(blue) + seen(red))
+        };
+        let lid = Shape { uid: 9, id: "lid".into(), ..shape(fill(vec![P::new(-20.0, -20.0), P::new(420.0, -20.0), P::new(420.0, 200.0), P::new(-20.0, 200.0)]), Kind::Fill, [0, 90, 0]) };
+        let (alone, under) = (share(&[s.clone()]), share(&[s, lid]));
+        assert!((alone - under).abs() < 0.04, "{alone} {under}");
     }
 
     #[test]

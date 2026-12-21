@@ -4834,6 +4834,10 @@ msgid "Select a Fill object, then drag to set its stitch direction"
 msgstr "Sélectionnez un objet Remplissage, puis faites glisser pour définir le sens de ses points"
 
 #: src/studio/app.rs
+msgid "Zoom in for the gradient's line, or change it in the thread picker"
+msgstr "Zoomez pour voir la ligne du dégradé, ou modifiez-le dans le sélecteur de fils"
+
+#: src/studio/app.rs
 msgid "Click the line to add a color, drag one to move it · Double-click one for its thread · Drag across the fill to aim it · Esc to finish"
 msgstr "Cliquez sur la ligne pour ajouter une couleur, faites-la glisser pour la déplacer · Double-cliquez sur une couleur pour choisir son fil · Faites glisser sur le remplissage pour l’orienter · Échap pour terminer"
 

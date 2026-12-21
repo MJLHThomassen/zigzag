@@ -4834,6 +4834,10 @@ msgid "Select a Fill object, then drag to set its stitch direction"
 msgstr "फ़िल वाला ऑब्जेक्ट चुनें, फिर स्टिच की दिशा तय करने के लिए ड्रैग करें"
 
 #: src/studio/app.rs
+msgid "Zoom in for the gradient's line, or change it in the thread picker"
+msgstr "ग्रेडिएंट की रेखा के लिए ज़ूम इन करें, या उसे थ्रेड पिकर में बदलें"
+
+#: src/studio/app.rs
 msgid "Click the line to add a color, drag one to move it · Double-click one for its thread · Drag across the fill to aim it · Esc to finish"
 msgstr "रंग जोड़ने के लिए रेखा पर क्लिक करें, खिसकाने के लिए खींचें · धागे के लिए रंग पर डबल-क्लिक करें · दिशा के लिए भराई पर खींचें · पूरा करने के लिए Esc"
 
