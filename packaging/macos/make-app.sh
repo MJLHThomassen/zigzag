@@ -2,7 +2,7 @@
 # Build ZigZag.app (and optionally a .dmg) on a Mac.
 #
 #   packaging/macos/make-app.sh             # dist/ZigZag.app
-#   packaging/macos/make-app.sh --install   # …and copy it to /Applications
+#   packaging/macos/make-app.sh --install   # a quicker build for this Mac, in /Applications
 #   packaging/macos/make-app.sh --app-store --universal  # isolated Store build (see app-store.md)
 #   packaging/macos/make-app.sh --dmg       # …and make dist/ZigZag-<version>.dmg to share
 #   packaging/macos/make-app.sh --universal # Apple Silicon + Intel in one app
@@ -133,7 +133,13 @@ fi
 # (connect-direct is left out of the Store build below: see Cargo.toml.)
 FEATURES="${FEATURES:-gui,ble,connect-direct}"
 BINS="zigzag-studio zigzag zigzag-mcp"
-args=(--release --features "$FEATURES" --bin zigzag-studio --bin zigzag --bin zigzag-mcp)
+# To install here and nothing else: Cargo.toml's `local` profile, which only
+# builds again what changed. Anything to share or sign is a full release.
+kind=release
+if (( install && !dmg && !universal && !sign && !notarize )); then
+    kind=local
+fi
+args=(--profile "$kind" --features "$FEATURES" --bin zigzag-studio --bin zigzag --bin zigzag-mcp)
 if [[ $store == 1 ]]; then
     BINS="zigzag-studio"
     args=(--locked --release -p zigzag --no-default-features --features gui,ble,cse,mac-app-store --bin zigzag-studio)
@@ -192,7 +198,7 @@ if [[ $universal == 1 ]]; then
     done
 else
     build ""
-    for b in $BINS; do cp "target/release/$b" "$APP/Contents/MacOS/"; done
+    for b in $BINS; do cp "target/$kind/$b" "$APP/Contents/MacOS/"; done
 fi
 
 sed "s/@VERSION@/$version/g" packaging/macos/Info.plist > "$APP/Contents/Info.plist"
