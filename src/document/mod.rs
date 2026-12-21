@@ -2483,6 +2483,49 @@ mod tests {
         assert!(!back.to_svg().unwrap().contains("group="));
     }
 
+    /// A start or end point at the far end of an open line stays there when
+    /// objects are moved, and when the design is saved and opened again
+    /// (issue 178: it went to the line's beginning, and the run was sewn
+    /// back to it).
+    #[test]
+    fn a_point_at_the_far_end_of_a_line_stays_there() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100">
+            <path id="a_run" d="M10 80 L10 20 L25 50" fill="none" stroke="#000" stroke-width="0.3"/>
+            <path id="b_run" d="M50 80 L50 20 L65 50" fill="none" stroke="#000" stroke-width="0.3"/>
+        </svg>"##;
+        for far_is_start in [true, false] {
+            let mut d = Document::from_svg(svg, "t", None).unwrap();
+            for s in &mut d.shapes {
+                // (As clicked on the canvas: the line's own last point.)
+                let Geometry::Stroke { lines, .. } = &s.geometry else { panic!("not a line") };
+                let (first, last) = (lines[0].0[0], *lines[0].0.last().unwrap());
+                let at = |p| crate::design::outline_param(&s.geometry, p);
+                let (near, far) = (at(first), at(last));
+                (s.params.start, s.params.end) = if far_is_start { (far, near) } else { (near, far) };
+            }
+            let stitches = d.plan().stitch_count();
+            let check = |d: &Document, when: &str| {
+                for s in &d.shapes {
+                    let Geometry::Stroke { lines, .. } = &s.geometry else { panic!("not a line") };
+                    let far = if far_is_start { s.params.start } else { s.params.end };
+                    let at = crate::design::outline_at(&s.geometry, far.unwrap()).unwrap();
+                    let last = *lines[0].0.last().unwrap();
+                    assert!(at.dist(last) < 1.0, "{when}, {}: {at:?}, not {last:?}", s.id);
+                }
+            };
+            check(&d, "set");
+            // Twice: what's written the first time is read, and written again.
+            for when in ["moved", "moved again"] {
+                d.transform(&[0, 1], [1.0, 0.0, 0.0, 1.0, 50.0, 0.0]).unwrap();
+                check(&d, when);
+                assert_eq!(d.plan().stitch_count(), stitches, "{when}");
+            }
+            let back = Document::from_svg(&d.to_svg().unwrap(), "t", None).unwrap();
+            check(&back, "opened again");
+            assert_eq!(back.plan().stitch_count(), stitches, "opened again");
+        }
+    }
+
     /// What Blend comes to on the designs in `ZIGZAG_DESIGNS`: the cuts
     /// with it off, and at 6 and 12 mm (with the gaps it sews across).
     #[test]

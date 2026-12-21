@@ -119,6 +119,9 @@
 - **Sewing order** labels stay fast with hundreds of overlapping objects.
 - An SVG with an object impossibly far away gets an error that names the
   object. It used to crash.
+- A start or end point set at the far end of an open line stays there when
+  you move objects or save. It jumped to the line's beginning, and the
+  stitches ran back to it.
 
 ## 0.1.26 — 2026-12-17
 

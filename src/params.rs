@@ -1659,8 +1659,8 @@ impl Params {
                     (a >= 1 && b >= 1 && a != b).then_some((a, b))
                 })
             }
-            "st" | "start" => self.start = num.map(|v| v.rem_euclid(1.0)),
-            "en" | "end" => self.end = num.map(|v| v.rem_euclid(1.0)),
+            "st" | "start" => self.start = num.map(along_outline),
+            "en" | "end" => self.end = num.map(along_outline),
             "trim" => self.trim = flag,
             "trimbefore" => self.trim_before = flag,
             "hide" => self.hide = flag.filter(|&on| on),
@@ -2123,6 +2123,13 @@ pub fn format_motif(lines: &[Vec<(f64, f64)>]) -> String {
         })
         .collect::<Vec<_>>()
         .join("/")
+}
+
+/// Where along an outline a saved start or end point is. 1 is the far end
+/// (what [`fmt_num`] makes of the 0.9999 a point there is kept as), not
+/// round to where the line begins.
+fn along_outline(v: f64) -> f64 {
+    if v == 1.0 { 0.9999 } else { v.rem_euclid(1.0) }
 }
 
 pub fn fmt_num(v: f64) -> String {

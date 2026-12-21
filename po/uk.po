@@ -6346,7 +6346,7 @@ msgstr "Обрізати після"
 
 #: src/studio/dock.rs
 msgid "Jump to Next"
-msgstr "Протяжка до наступної літери"
+msgstr "Протяжка до наступного"
 
 #: src/studio/dock.rs
 msgid "Run to Next"
