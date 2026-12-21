@@ -3240,6 +3240,33 @@ impl PlacedLabels {
     }
 }
 
+#[cfg(test)]
+mod placed_label_tests {
+    use super::*;
+
+    #[test]
+    fn the_grid_sees_every_label_a_full_look_would() {
+        let mut placed = PlacedLabels::default();
+        let mut all: Vec<Rect> = Vec::new();
+        let mut at = 7u32;
+        let mut next = |most: u32| {
+            at = at.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            (at >> 16) % most
+        };
+        let mut hits = 0;
+        for _ in 0..400 {
+            let min = egui::pos2(next(900) as f32 - 100.0, next(700) as f32 - 100.0);
+            let r = Rect::from_min_size(min, egui::vec2(14.0 + next(30) as f32, 14.0));
+            let full = all.iter().any(|o| o.intersects(r));
+            assert_eq!(placed.covers(r), full, "{r:?}");
+            hits += usize::from(full);
+            placed.add(r);
+            all.push(r);
+        }
+        assert!(hits > 50 && hits < 380, "{hits}: some of each");
+    }
+}
+
 // ---------------------------------------------------------------- canvas
 
 impl Studio {
