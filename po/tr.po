@@ -6656,6 +6656,10 @@ msgctxt "marker"
 msgid "Start"
 msgstr "Başlangıç"
 
+#: src/studio/dock.rs src/studio/taskbar.rs
+msgid "Mixed"
+msgstr "Karışık"
+
 #: src/studio/dock.rs
 msgid "Set Start Point"
 msgstr "Başlangıcı Belirle"
@@ -7081,10 +7085,6 @@ msgstr "Tepe"
 #: src/studio/dock.rs
 msgid "Wave"
 msgstr "Dalga"
-
-#: src/studio/dock.rs src/studio/taskbar.rs
-msgid "Mixed"
-msgstr "Karışık"
 
 #: src/studio/dock.rs
 msgid "Row Shape"

@@ -6575,6 +6575,10 @@ msgctxt "marker"
 msgid "Start"
 msgstr "起点"
 
+#: src/studio/dock.rs src/studio/taskbar.rs
+msgid "Mixed"
+msgstr "混合"
+
 #: src/studio/dock.rs
 msgid "Set Start Point"
 msgstr "设置起点"
@@ -6997,10 +7001,6 @@ msgstr "尖角"
 #: src/studio/dock.rs
 msgid "Wave"
 msgstr "波浪"
-
-#: src/studio/dock.rs src/studio/taskbar.rs
-msgid "Mixed"
-msgstr "混合"
 
 #: src/studio/dock.rs
 msgid "Row Shape"

@@ -6653,6 +6653,10 @@ msgctxt "marker"
 msgid "Start"
 msgstr ""
 
+#: src/studio/dock.rs src/studio/taskbar.rs
+msgid "Mixed"
+msgstr ""
+
 #: src/studio/dock.rs
 msgid "Set Start Point"
 msgstr ""
@@ -7077,10 +7081,6 @@ msgstr ""
 
 #: src/studio/dock.rs
 msgid "Wave"
-msgstr ""
-
-#: src/studio/dock.rs src/studio/taskbar.rs
-msgid "Mixed"
 msgstr ""
 
 #: src/studio/dock.rs

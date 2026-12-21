@@ -6575,6 +6575,10 @@ msgctxt "marker"
 msgid "Start"
 msgstr "Đầu"
 
+#: src/studio/dock.rs src/studio/taskbar.rs
+msgid "Mixed"
+msgstr "Nhiều kiểu"
+
 #: src/studio/dock.rs
 msgid "Set Start Point"
 msgstr "Đặt điểm đầu"
@@ -6997,10 +7001,6 @@ msgstr "Đỉnh nhọn"
 #: src/studio/dock.rs
 msgid "Wave"
 msgstr "Lượn sóng"
-
-#: src/studio/dock.rs src/studio/taskbar.rs
-msgid "Mixed"
-msgstr "Nhiều kiểu"
 
 #: src/studio/dock.rs
 msgid "Row Shape"

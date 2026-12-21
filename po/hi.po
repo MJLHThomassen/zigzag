@@ -6656,6 +6656,10 @@ msgctxt "marker"
 msgid "Start"
 msgstr "शुरू"
 
+#: src/studio/dock.rs src/studio/taskbar.rs
+msgid "Mixed"
+msgstr "मिला-जुला"
+
 #: src/studio/dock.rs
 msgid "Set Start Point"
 msgstr "स्टार्ट पॉइंट सेट करें"
@@ -7081,10 +7085,6 @@ msgstr "पीक"
 #: src/studio/dock.rs
 msgid "Wave"
 msgstr "वेव"
-
-#: src/studio/dock.rs src/studio/taskbar.rs
-msgid "Mixed"
-msgstr "मिला-जुला"
 
 #: src/studio/dock.rs
 msgid "Row Shape"

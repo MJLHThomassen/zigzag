@@ -6982,6 +6982,10 @@ msgctxt "marker"
 msgid "Start"
 msgstr "Початок"
 
+#: src/studio/dock.rs src/studio/taskbar.rs
+msgid "Mixed"
+msgstr "Змішані"
+
 #: src/studio/dock.rs
 msgid "Set Start Point"
 msgstr "Задати початкову точку"
@@ -7413,10 +7417,6 @@ msgstr "Вершина"
 #: src/studio/dock.rs
 msgid "Wave"
 msgstr "Хвиля"
-
-#: src/studio/dock.rs src/studio/taskbar.rs
-msgid "Mixed"
-msgstr "Змішані"
 
 #: src/studio/dock.rs
 msgid "Row Shape"

@@ -2261,6 +2261,16 @@ impl Studio {
         .then_some(j)
     }
 
+    /// Those of `of` the thread goes on from by a route of its own (see
+    /// [`Self::routed_next`]). (Asked each frame of all that's selected:
+    /// the search for each only where the design has a route at all.)
+    fn routed_after(&mut self, of: &[usize]) -> std::collections::HashSet<usize> {
+        if self.ed.doc.shapes.iter().all(|s| s.params.via.is_none()) {
+            return Default::default();
+        }
+        of.iter().copied().filter(|&j| self.routed_next(j).is_some()).collect()
+    }
+
     /// What's sewn after what is another document's now (one opened, or
     /// another tab in front): none of it is this one's, though the same
     /// numbers name its objects.
@@ -6543,9 +6553,20 @@ impl Studio {
         }
         // Mixed, they've no settings in common: a fill's spacing is between
         // its rows, a blanket stitch's between its prongs. (There are more
-        // types to pick from, in the Compact layout.)
+        // types to pick from, in the Compact layout.) What the thread does
+        // between them is the same whatever their types.
+        // (Not of those that aren't stitched: no thread comes to them.)
+        let sewn: Vec<usize> = subjects
+            .iter()
+            .copied()
+            .filter(|&j| self.ed.doc.shapes[j].params.kind != Some(Kind::Skip))
+            .collect();
         if !all_current {
-            self.show_more(ui, "stitch", how, self.prefs.compact);
+            let left_out = if sewn.is_empty() { 0 } else { self.sewing_rows(ui, &sewn, how) };
+            let more = self.prefs.compact
+                || left_out > 0
+                || (how == (Advanced::Folded { open: true }) && !sewn.is_empty());
+            self.show_more(ui, "stitch", how, more);
             return;
         }
         // The thread color is picked from the swatch in the tool strip.
@@ -6567,7 +6588,9 @@ impl Studio {
                 if let Some(open) = coverage {
                     self.set_coverage(&subjects, open);
                 }
-                self.show_more(ui, "stitch", how, self.prefs.compact);
+                let left_out = self.sewing_rows(ui, &sewn, how);
+                let more = self.prefs.compact || left_out > 0 || how == (Advanced::Folded { open: true });
+                self.show_more(ui, "stitch", how, more);
                 return;
             }
         }
@@ -6619,10 +6642,11 @@ impl Studio {
         // (As it was, to tell what's changed for the rest of the selection.)
         let was = (count > 1).then(|| self.ed.doc.shapes[i].params.clone());
         // (The cloth each photo is for, as it was: its thread goes with it.)
+        // (By uid: what's set of their sewing can put them in another order.)
         let cloths_were: Vec<(usize, bool)> = subjects
             .iter()
             .filter(|&&j| current == Kind::Photo && self.ed.doc.shapes[j].params.kind == Some(Kind::Photo))
-            .map(|&j| (j, self.ed.doc.shapes[j].params.dark == Some(true)))
+            .map(|&j| (self.ed.doc.shapes[j].uid, self.ed.doc.shapes[j].params.dark == Some(true)))
             .collect();
         let mixed = {
             let shapes = &self.ed.doc.shapes;
@@ -7559,12 +7583,10 @@ impl Studio {
             Some(RowsChoice::Flip(shape)) => self.lay_rows_selected(shape, true),
             Some(RowsChoice::Straight) | None => {}
         }
-        // (Where one object starts and ends, and what its thread does after
-        // it, are that object's: not shown for several.)
-        let sewing = current != Kind::Skip && count == 1;
+        let sewing = current != Kind::Skip;
         let left_out = left_out
             + if sewing {
-                self.sewing_rows(ui, i, how)
+                self.sewing_rows(ui, &sewn, how)
             } else {
                 0
             };
@@ -7607,24 +7629,24 @@ impl Studio {
             })
             .inner;
         // (Off, there's nothing more to set, but for the types themselves
-        // in the Compact layout. One object of any other type has its
-        // Sewing, which is open with the rest.)
+        // in the Compact layout. Any other type has its Sewing, which is
+        // open with the rest.)
         let more = self.prefs.compact
             || left_out > 0
             || (how == (Advanced::Folded { open: true }) && sewing);
         self.show_more(ui, "stitch", how, more);
         if reset {
-            // What the panel shows goes back: how they're stitched, and for
-            // one object, its Sewing.
-            for j in self.sewn_alike(i) {
-                crate::app::reset_settings(&mut self.ed.doc.shapes[j]);
-            }
-            let shape = &mut self.ed.doc.shapes[i];
-            crate::app::reset_settings(shape);
-            if count == 1 {
+            // What the panel shows goes back: how they're stitched, and
+            // their Sewing (its points for one object: they're not shown for
+            // several).
+            for j in std::iter::once(i).chain(self.sewn_alike(i)) {
+                let shape = &mut self.ed.doc.shapes[j];
+                crate::app::reset_settings(shape);
                 let pr = &mut shape.params;
-                pr.start = None;
-                pr.end = None;
+                if count == 1 {
+                    pr.start = None;
+                    pr.end = None;
+                }
                 pr.trim = None;
                 pr.trim_before = None;
                 pr.stop = None;
@@ -7633,16 +7655,16 @@ impl Studio {
                     pr.agent_set = None;
                 }
                 // (And the route it's gone on from by.)
-                if let Some(j) = self.route_to_take_off(i) {
-                    self.ed.doc.shapes[j].params.via = None;
+                if let Some(next) = self.route_to_take_off(j) {
+                    self.ed.doc.shapes[next].params.via = None;
                 }
             }
         }
         // A photo set for the other cloth (here, or by being reset) takes
         // the thread that shows on it, as the Trace Image window gives it:
         // unless it's been given one of its own.
-        for (j, was) in cloths_were {
-            let shape = &mut self.ed.doc.shapes[j];
+        for (uid, was) in cloths_were {
+            let Some(shape) = self.ed.doc.shapes.iter_mut().find(|s| s.uid == uid) else { continue };
             let now = shape.params.dark == Some(true);
             let thread = |dark: bool| {
                 if dark { zigzag::photo::LIGHT_THREAD } else { zigzag::photo::FlashOptions::default().thread }
@@ -7653,71 +7675,110 @@ impl Studio {
         }
     }
 
-    /// Where object `i` starts and ends sewing, and what happens after it
-    /// (Ink/Stitch's start, end, trim and stop commands).
+    /// Where an object starts and ends sewing, and what happens before and
+    /// after it (Ink/Stitch's start, end, trim and stop commands). Of
+    /// several (`of`), what the thread does before and after each, set for
+    /// them all at once: where one starts and ends is its own.
     /// An advanced row: returns 1 when it's left out (Basic, nothing set).
     fn sewing_rows(
         &mut self,
         ui: &mut egui::Ui,
-        i: usize,
+        of: &[usize],
         how: Advanced,
     ) -> usize {
         use crate::view_tools::Marker;
+        #[derive(Clone, Copy, PartialEq)]
+        enum Connection {
+            Auto,
+            Trim,
+            Join(Join),
+        }
         let advanced = matches!(how, Advanced::Shown | Advanced::Folded { open: true });
-        // (What's said of the thread about it, as it is: to tell a change.)
-        let said = |q: &Params| (q.trim, q.trim_before, q.stop, q.join);
-        let was = self.ed.doc.shapes[i].params.clone();
-        let (routed, kept) = (self.routed_next(i).is_some(), self.route_to_take_off(i));
-        // (A route's taken off with what it's changed for.)
-        let mut unroute = None;
-        let pr = &mut self.ed.doc.shapes[i].params;
-        let set = pr.start.is_some()
-            || routed
-            || pr.end.is_some()
-            || pr.trim.is_some()
-            || pr.join.is_some()
-            || pr.trim_before.is_some()
-            || pr.stop.is_some();
+        // The one object, where only one is selected (not one of several,
+        // the rest of them not stitched: its points are set on the canvas,
+        // for what's selected).
+        let one = match of {
+            [i] if self.subjects().len() == 1 => Some(*i),
+            _ => None,
+        };
+        let routed = self.routed_after(of);
+        let shapes = &self.ed.doc.shapes;
+        // Each setting: whether all of them have it, and whether any does.
+        let having = |has: &dyn Fn(usize) -> bool| {
+            let n = of.iter().filter(|&&j| has(j)).count();
+            (n > 0 && n == of.len(), n > 0)
+        };
+        let connection = |j: usize| {
+            let pr = &shapes[j].params;
+            if pr.trim == Some(true) {
+                Connection::Trim
+            } else if routed.contains(&j) {
+                Connection::Join(Join::Run)
+            } else {
+                pr.join.map_or(Connection::Auto, Connection::Join)
+            }
+        };
+        let start = one.is_some_and(|i| shapes[i].params.start.is_some());
+        let end = one.is_some_and(|i| shapes[i].params.end.is_some());
+        let before = having(&|j| shapes[j].params.trim_before == Some(true));
+        let trim = having(&|j| connection(j) == Connection::Trim);
+        let jump = having(&|j| connection(j) == Connection::Join(Join::Jump));
+        let run = having(&|j| connection(j) == Connection::Join(Join::Run));
+        let stop = having(&|j| shapes[j].params.stop == Some(true));
+        // (None of them: they differ.)
+        let current = of.first().map(|&j| connection(j)).filter(|c| of.iter().all(|&j| connection(j) == *c));
+        // (Said at all, if only to be off.)
+        let set = start
+            || end
+            || !routed.is_empty()
+            || of.iter().any(|&j| {
+                let pr = &shapes[j].params;
+                pr.trim.is_some() || pr.join.is_some() || pr.trim_before.is_some() || pr.stop.is_some()
+            });
+        let by_agent = of.iter().all(|&j| shapes[j].params.agent_set == Some(true));
         if !advanced && !set {
             return 1;
         }
         theme::section_break(ui);
         let p = pal_ui(ui);
         let picking = self.ws.view_tools.marker_pick;
-        let mut trim_before = None;
         let mut pick: Option<Option<Marker>> = None;
+        let mut clear: Option<Marker> = None;
+        // What's chosen, for all of them.
+        let (mut set_before, mut set_connection, mut set_stop) = (None, None, None);
         form_for(ui, "sewing-form", advanced, |fm| {
             fm.advanced(set);
             // Where it starts and how the thread comes to it; where it ends
             // and how the thread goes on from it: a menu of each, as a
             // Layers row's menu has them, the marks of what's set beside
             // its name (lit as the Layers bar lights them: an agent's as
-            // quiet as ZigZag's own).
+            // quiet as ZigZag's own; and dim, what only some of them have).
             fm.row(tr("Sewing"), |ui, lid| {
                 use crate::flyout::{RowIcon, menu_row, menu_row_told};
-                let lit = if pr.agent_set == Some(true) { p.text } else { p.accent };
-                let join = if routed { Some(Join::Run) } else { pr.join };
-                let (start, before) = (pr.start.is_some(), pr.trim_before == Some(true));
-                let (end, trim, stop) = (pr.end.is_some(), pr.trim == Some(true), pr.stop == Some(true));
-                let started: Vec<Mark> =
-                    [(start, Mark::SewStart), (before, Mark::Trim)].into_iter().filter_map(|(on, m)| on.then_some(m)).collect();
-                let ended: Vec<Mark> = [
-                    (end, Mark::SewEnd),
+                let lit = if by_agent { p.text } else { p.accent };
+                type Has = (bool, bool);
+                let shown = |marks: &[(Has, Mark)]| -> Vec<(Mark, Color32)> {
+                    marks
+                        .iter()
+                        .filter(|((_, any), _)| *any)
+                        .map(|&((all, _), m)| (m, if all { lit } else { p.tertiary }))
+                        .collect()
+                };
+                let started = shown(&[((start, start), Mark::SewStart), (before, Mark::Trim)]);
+                let ended = shown(&[
+                    ((end, end), Mark::SewEnd),
                     (trim, Mark::Trim),
-                    (join == Some(Join::Jump), Mark::Jump),
-                    (join == Some(Join::Run), Mark::Run),
+                    (jump, Mark::Jump),
+                    (run, Mark::Run),
                     (stop, Mark::Stop),
-                ]
-                .into_iter()
-                .filter_map(|(on, m)| on.then_some(m))
-                .collect();
+                ]);
                 // (Each mark in a slot of its own.)
                 const SLOT: f32 = 14.0;
-                let marks = |set: Vec<Mark>| {
+                let marks = |set: Vec<(Mark, Color32)>| {
                     move |pt: &egui::Painter, r: Rect, _: Color32| {
-                        for (k, &m) in set.iter().enumerate() {
+                        for (k, &(m, ink)) in set.iter().enumerate() {
                             let slot = Rect::from_min_size(r.min + Vec2::new(k as f32 * SLOT, 0.0), Vec2::new(SLOT, r.height()));
-                            paint_mark(pt, slot, m, lit);
+                            paint_mark(pt, slot, m, ink);
                         }
                     }
                 };
@@ -7732,6 +7793,13 @@ impl Studio {
                 };
                 let (start_word, end_word) = (trc("marker", "Start"), tr("End"));
                 let (start_w, end_w) = (wide(start_word, started.len()), wide(end_word, ended.len()));
+                // (Pointed at, where they differ, it says so.)
+                let told = |word: &str, differ: bool| {
+                    if differ { format!("{word} · {}", tr("Mixed")) } else { word.to_string() }
+                };
+                let differs = |(all, any): Has| any && !all;
+                let start_told = told(start_word, differs(before));
+                let end_told = told(end_word, current.is_none() || differs(stop));
                 // Point placement, trimming before and stopping are independent.
                 // Only the connection to the next object is a single choice.
                 theme::checks_menu(
@@ -7739,69 +7807,57 @@ impl Studio {
                     "start-menu",
                     lid,
                     start_word,
-                    start_word,
+                    &start_told,
                     (!started.is_empty()).then_some((started.len() as f32 * SLOT, &start_marks as &dyn Fn(&egui::Painter, Rect, Color32))),
                     start_w,
                     |ui| {
-                        if menu_row_told(ui, RowIcon::Mark(Mark::SewStart), tr("Set Start Point"), "", start || picking == Some(Marker::Start), true, tr("Click on the outline where this object should start sewing (drag the marker to move it)"))
-                            .clicked()
-                        {
-                            pick = Some(Some(Marker::Start));
-                            ui.close();
+                        if one.is_some() {
+                            if menu_row_told(ui, RowIcon::Mark(Mark::SewStart), tr("Set Start Point"), "", start || picking == Some(Marker::Start), true, tr("Click on the outline where this object should start sewing (drag the marker to move it)"))
+                                .clicked()
+                            {
+                                pick = Some(Some(Marker::Start));
+                                ui.close();
+                            }
+                            if start && menu_row(ui, RowIcon::Mark(Mark::Planned), tr("Clear Start Point"), "", false, true).clicked() {
+                                clear = Some(Marker::Start);
+                                pick = Some(None);
+                                ui.close();
+                            }
+                            ui.separator();
                         }
-                        if start && menu_row(ui, RowIcon::Mark(Mark::Planned), tr("Clear Start Point"), "", false, true).clicked() {
-                            pr.start = None;
-                            pr.agent_set = None;
-                            pick = Some(None);
-                            ui.close();
-                        }
-                        ui.separator();
-                        let mut cut = before;
-                        if ui.checkbox(&mut cut, tr("Trim Before"))
+                        let mut cut = before.0;
+                        if theme::check_of(ui, &mut cut, tr("Trim Before"), differs(before))
                             .on_hover_text(tr("Cut before this object if a thread is running; turn off to let the planner decide"))
                             .changed()
                         {
-                            trim_before = Some(cut);
-                            pr.agent_set = None;
-                            unroute = Some(i);
+                            set_before = Some(cut);
                             ui.close();
                         }
                     },
                 );
-                #[derive(Clone, Copy, PartialEq)]
-                enum Connection {
-                    Auto,
-                    Trim,
-                    Join(Join),
-                }
-                let current = if trim {
-                    Connection::Trim
-                } else {
-                    join.map_or(Connection::Auto, Connection::Join)
-                };
-                let mut chosen = None;
                 theme::checks_menu(
                     ui,
                     "end-menu",
                     lid,
                     end_word,
-                    end_word,
+                    &end_told,
                     (!ended.is_empty()).then_some((ended.len() as f32 * SLOT, &end_marks as &dyn Fn(&egui::Painter, Rect, Color32))),
                     end_w,
                     |ui| {
-                        if menu_row_told(ui, RowIcon::Mark(Mark::SewEnd), tr("Set End Point"), "", end || picking == Some(Marker::End), true, tr("Click on the outline where this object should finish (the thread goes on from there)"))
-                            .clicked()
-                        {
-                            pick = Some(Some(Marker::End));
-                            ui.close();
+                        if one.is_some() {
+                            if menu_row_told(ui, RowIcon::Mark(Mark::SewEnd), tr("Set End Point"), "", end || picking == Some(Marker::End), true, tr("Click on the outline where this object should finish (the thread goes on from there)"))
+                                .clicked()
+                            {
+                                pick = Some(Some(Marker::End));
+                                ui.close();
+                            }
+                            if end && menu_row(ui, RowIcon::Mark(Mark::Planned), tr("Clear End Point"), "", false, true).clicked() {
+                                clear = Some(Marker::End);
+                                pick = Some(None);
+                                ui.close();
+                            }
+                            ui.separator();
                         }
-                        if end && menu_row(ui, RowIcon::Mark(Mark::Planned), tr("Clear End Point"), "", false, true).clicked() {
-                            pr.end = None;
-                            pr.agent_set = None;
-                            pick = Some(None);
-                            ui.close();
-                        }
-                        ui.separator();
                         ui.strong(tr("Connection"));
                         for (choice, label, tip) in [
                             (Connection::Auto, tr("Automatic"), tr("Let the planner choose the connection to the next object")),
@@ -7809,59 +7865,88 @@ impl Studio {
                             (Connection::Join(Join::Jump), tr("Jump to Next"), tr("Never cut after this object: the needle is carried to the next one, leaving a loose thread (tied at both ends) to snip by hand")),
                             (Connection::Join(Join::Run), tr("Run to Next"), tr("Never cut after this object: the thread is sewn straight to the next one. It shows unless something sewn later covers it")),
                         ] {
-                            if ui.radio(choice == current, label).on_hover_text(tip).clicked() {
-                                if choice != current {
-                                    chosen = Some(choice);
+                            let on = Some(choice) == current;
+                            if ui.radio(on, label).on_hover_text(tip).clicked() {
+                                if !on {
+                                    set_connection = Some(choice);
                                 }
                                 ui.close();
                             }
                         }
                         ui.separator();
-                        let mut pause = stop;
-                        if ui.checkbox(&mut pause, tr("Stop"))
+                        let mut pause = stop.0;
+                        if theme::check_of(ui, &mut pause, tr("Stop"), differs(stop))
                             .on_hover_text(tr("Pause the machine after this object (to lay foam, or trim appliqué fabric)"))
                             .changed()
                         {
-                            pr.stop = pause.then_some(true);
-                            pr.agent_set = None;
+                            set_stop = Some(pause);
                             ui.close();
                         }
                     },
                 );
-                if let Some(choice) = chosen {
+            });
+        });
+        if let (Some(m), Some(i)) = (clear, one) {
+            let pr = &mut self.ed.doc.shapes[i].params;
+            match m {
+                Marker::Start => pr.start = None,
+                Marker::End => pr.end = None,
+            }
+            pr.agent_set = None;
+        }
+        if set_before.is_some() || set_connection.is_some() || set_stop.is_some() {
+            // (A route's taken off with what it's changed for.)
+            let mut unroute: Vec<usize> = Vec::new();
+            if set_before.is_some() {
+                unroute.extend(of.iter().filter(|&&j| self.ed.doc.shapes[j].params.via.is_some()));
+            }
+            if set_connection.is_some_and(|c| c != Connection::Join(Join::Run)) {
+                for &j in of {
+                    unroute.extend(self.route_to_take_off(j));
+                }
+            }
+            let mut said: Vec<(usize, Params)> = Vec::new();
+            for &j in of {
+                let shape = &self.ed.doc.shapes[j];
+                let mut pr = shape.params.clone();
+                if let Some(on) = set_before {
+                    // (Off, in a group that asks for it: said, so it's off.)
+                    pr.trim_before = shape.trim_before_setting(on);
+                }
+                if let Some(choice) = set_connection {
                     pr.trim = (choice == Connection::Trim).then_some(true);
                     pr.join = match choice {
                         Connection::Join(j) => Some(j),
                         _ => None,
                     };
-                    if pr.join != Some(Join::Run) {
-                        unroute = kept;
-                    }
+                }
+                if let Some(on) = set_stop {
+                    pr.stop = on.then_some(true);
+                }
+                let thread = |q: &Params| (q.trim, q.trim_before, q.stop, q.join);
+                if thread(&pr) != thread(&shape.params) {
+                    // (Set by hand now, whoever set them before.)
                     pr.agent_set = None;
+                    said.push((j, pr));
                 }
-            });
-        });
-        if let Some(on) = trim_before {
-            let shape = &mut self.ed.doc.shapes[i];
-            shape.params.trim_before = shape.trim_before_setting(on);
-        }
-        // A cut, a stop or a join changed here: made as a row's bar makes
-        // it, the object's block kept in the order listed (see
-        // `Self::block_pin`), in one undo step.
-        let unroute = unroute.filter(|&j| self.ed.doc.shapes[j].params.via.is_some());
-        if said(&self.ed.doc.shapes[i].params) != said(&was) || unroute.is_some() {
-            let new = std::mem::replace(&mut self.ed.doc.shapes[i].params, was);
-            let pin = self.block_pin(&self.sequence_order(), &[i]);
-            let done = self.structural(|d| {
-                d.shapes[i].params = new;
-                if let Some(j) = unroute {
-                    d.shapes[j].params.via = None;
+            }
+            // Made as a row's bar in Layers makes it, their blocks kept in
+            // the order listed (see `Self::block_pin`), in one undo step.
+            if !said.is_empty() || !unroute.is_empty() {
+                let pin = self.block_pin(&self.sequence_order(), of);
+                let done = self.structural(|d| {
+                    for (j, pr) in said {
+                        d.shapes[j].params = pr;
+                    }
+                    for j in unroute {
+                        d.shapes[j].params.via = None;
+                    }
+                    pin.apply(d);
+                    Ok(())
+                });
+                if done.is_ok() {
+                    self.ws.sequence_listed = pin.uids;
                 }
-                pin.apply(d);
-                Ok(())
-            });
-            if done.is_ok() {
-                self.ws.sequence_listed = pin.uids;
             }
         }
         if let Some(m) = pick {
@@ -13415,6 +13500,168 @@ mod tests {
         assert_eq!(hid, [true, true, false]);
     }
 
+    /// Four lines apart, the first three running stitch and the last a
+    /// satin, with the Stitch panel open on its own.
+    fn lines_apart() -> Harness<'static, Studio> {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="60mm" viewBox="0 0 100 60">
+            <path id="one_run" d="M10 50 L10 10 L20 30" fill="none" stroke="#202020" stroke-width="0.4"/>
+            <path id="two_run" d="M30 50 L30 10 L40 30" fill="none" stroke="#202020" stroke-width="0.4"/>
+            <path id="three_run" d="M50 50 L50 10 L60 30" fill="none" stroke="#202020" stroke-width="0.4"/>
+            <path id="four_satin" d="M75 50 L75 10" fill="none" stroke="#202020" stroke-width="3"/>
+        </svg>"##;
+        let doc = zigzag::document::Document::from_svg(svg, "t", None).unwrap();
+        let mut h = compact_harness(PanelId::Stitch, doc);
+        h.state_mut().prefs.compact = false;
+        h.state_mut().plan_now();
+        h.run_steps(5);
+        h
+    }
+
+    /// Several selected: what the thread does before and after each is set
+    /// for them all at once, in one undo step, and where each starts and
+    /// ends stays its own (issue 178).
+    #[test]
+    fn several_objects_are_cut_joined_and_stopped_together() {
+        use egui_kittest::kittest::Queryable;
+        use zigzag::params::Join;
+        let mut h = lines_apart();
+        for i in 0..2 {
+            let pr = &mut h.state_mut().ed.doc.shapes[i].params;
+            (pr.start, pr.end) = (Some(0.9999), Some(0.0));
+        }
+        h.state_mut().set_selection(&[0, 1, 2]);
+        h.state_mut().plan_now();
+        h.run_steps(5);
+        type Said = (Option<bool>, Option<Join>, Option<bool>, Option<bool>);
+        let said = |h: &Harness<'_, Studio>| -> Vec<Said> {
+            let mut all: Vec<_> = h.state().ed.doc.shapes.iter()
+                .map(|s| (s.uid, (s.params.trim, s.params.join, s.params.trim_before, s.params.stop)))
+                .collect();
+            all.sort_by_key(|s| s.0);
+            all.into_iter().map(|s| s.1).collect()
+        };
+        let none: Said = (None, None, None, None);
+        let steps = h.state().ed.undo.len();
+
+        choose_in_sewing_menu(&mut h, "End", "Trim After");
+        let cut: Said = (Some(true), None, None, None);
+        assert_eq!(said(&h), [cut, cut, cut, none]);
+        assert_eq!(h.state().ed.undo.len(), steps + 1, "one step");
+        assert_eq!(h.state().sel_indices().len(), 3, "still selected");
+        assert!(sewing_menu_has(&mut h, "End", "Trim After"));
+        h.state_mut().plan_now();
+        assert!(h.state().ed.design.trim_count() >= 3);
+
+        // A jump takes the cut's place, for each of them; a stop is apart.
+        choose_in_sewing_menu(&mut h, "End", "Jump to Next");
+        choose_in_sewing_menu(&mut h, "End", "Stop");
+        choose_in_sewing_menu(&mut h, "Start", "Trim Before");
+        let all: Said = (None, Some(Join::Jump), Some(true), Some(true));
+        assert_eq!(said(&h), [all, all, all, none]);
+        choose_in_sewing_menu(&mut h, "Start", "Trim Before");
+        choose_in_sewing_menu(&mut h, "End", "Stop");
+        choose_in_sewing_menu(&mut h, "End", "Automatic");
+        assert_eq!(said(&h), [none; 4]);
+        for s in h.state().ed.doc.shapes.iter().filter(|s| s.id.starts_with("one") || s.id.starts_with("two")) {
+            assert!(s.params.start.unwrap() > 0.99 && s.params.end == Some(0.0), "{}: {:?}", s.id, s.params.start);
+        }
+
+        // Its points are one object's to set.
+        press_sewing_menu(&mut h, "End");
+        assert!(h.query_by_label("Trim After").is_some());
+        assert!(h.query_by_label("Set End Point").is_none() && h.query_by_label("Clear End Point").is_none());
+        press_sewing_menu(&mut h, "End");
+
+        // Undone, a step at a time, for all of them.
+        let undo = |h: &mut Harness<'_, Studio>| {
+            h.state_mut().run_action(crate::commands::Action::Undo);
+            h.run_steps(3);
+        };
+        undo(&mut h);
+        let jump: Said = (None, Some(Join::Jump), None, None);
+        assert_eq!(said(&h), [jump, jump, jump, none]);
+        for _ in 0..3 {
+            undo(&mut h);
+        }
+        assert_eq!(said(&h)[..2], [(None, Some(Join::Jump), None, Some(true)); 2][..]);
+        for _ in 0..3 {
+            undo(&mut h);
+        }
+        assert_eq!(said(&h), [none; 4]);
+        assert_eq!(h.state().ed.undo.len(), steps);
+    }
+
+    /// Where they differ nothing's checked, and what's chosen is for all.
+    #[test]
+    fn objects_that_differ_are_set_alike() {
+        use zigzag::params::Join;
+        let mut h = lines_apart();
+        h.state_mut().ed.doc.shapes[0].params.trim = Some(true);
+        h.state_mut().ed.doc.shapes[0].params.stop = Some(true);
+        h.state_mut().ed.doc.shapes[1].params.join = Some(Join::Run);
+        // (With a satin among them: what's after an object is the same
+        // whatever its stitch type.)
+        h.state_mut().set_selection(&[0, 1, 3]);
+        h.state_mut().plan_now();
+        h.run_steps(5);
+        for row in ["Automatic", "Trim After", "Jump to Next", "Run to Next", "Stop"] {
+            assert!(!sewing_menu_has(&mut h, "End", row), "{row}");
+        }
+        choose_in_sewing_menu(&mut h, "End", "Run to Next");
+        assert!(sewing_menu_has(&mut h, "End", "Run to Next"));
+        choose_in_sewing_menu(&mut h, "End", "Stop");
+        assert!(sewing_menu_has(&mut h, "End", "Stop"));
+        for s in &h.state().ed.doc.shapes {
+            let of = !s.id.starts_with("three");
+            let pr = &s.params;
+            assert_eq!((pr.trim, pr.join, pr.stop), (None, of.then_some(Join::Run), of.then_some(true)), "{}", s.id);
+        }
+    }
+
+    /// One that's stitched, selected with one that isn't: its Sewing is
+    /// there, but not its points, which are set with it alone selected.
+    #[test]
+    fn a_stitched_object_among_unstitched_ones_has_no_points_to_set() {
+        use egui_kittest::kittest::Queryable;
+        let mut h = lines_apart();
+        h.state_mut().ed.doc.shapes[1].params.kind = Some(Kind::Skip);
+        for (sel, points) in [(vec![0, 1], false), (vec![0], true)] {
+            h.state_mut().set_selection(&sel);
+            h.state_mut().plan_now();
+            h.run_steps(5);
+            press_sewing_menu(&mut h, "Start");
+            assert!(h.query_by_label("Trim Before").is_some());
+            assert_eq!(h.query_by_label("Set Start Point").is_some(), points, "{sel:?}");
+            press_sewing_menu(&mut h, "Start");
+        }
+        h.state_mut().set_selection(&[0, 1]);
+        h.run_steps(5);
+        choose_in_sewing_menu(&mut h, "End", "Trim After");
+        let cut: Vec<_> = h.state().ed.doc.shapes.iter().map(|s| s.params.trim).collect();
+        assert_eq!(cut, [Some(true), None, None, None]);
+    }
+
+    /// Reset to Defaults puts back what the panel shows of several, and
+    /// not where each starts and ends, which it doesn't.
+    #[test]
+    fn resetting_several_puts_back_their_sewing() {
+        use egui_kittest::kittest::Queryable;
+        let mut h = lines_apart();
+        for i in 0..3 {
+            let pr = &mut h.state_mut().ed.doc.shapes[i].params;
+            (pr.trim, pr.stop, pr.trim_before, pr.start) = (Some(true), Some(true), Some(true), Some(0.25));
+        }
+        h.state_mut().set_selection(&[0, 1]);
+        h.run_steps(5);
+        h.get_by_label("Reset to Defaults").click();
+        h.run_steps(5);
+        let set: Vec<_> = h.state().ed.doc.shapes.iter()
+            .map(|s| (s.params.trim, s.params.stop, s.params.trim_before, s.params.start))
+            .collect();
+        let back = (None, None, None, Some(0.25));
+        assert_eq!(set[..3], [back, back, (Some(true), Some(true), Some(true), Some(0.25))]);
+    }
+
     #[test]
     fn layers_and_sequence_show_the_move_and_stop_as_one_button() {
         use egui_kittest::kittest::Queryable;
@@ -14624,8 +14871,8 @@ mod tests {
 
     /// Objects of one stitch type: a setting they share shows its value,
     /// and one they don't, a question mark, whatever's under More. Setting
-    /// that sets all of them, to what the first one has too. What's one
-    /// object's (Sewing, Trim, Connect) shows for one alone.
+    /// that sets all of them, to what the first one has too. Their Sewing
+    /// shows once one of them has any set, or under More.
     #[test]
     fn settings_that_differ_are_question_marks_until_theyre_set() {
         use egui::accesskit::Role;
@@ -14691,7 +14938,8 @@ mod tests {
             // The angle, and the pull that's under More.
             assert!(marks(&h) >= 2, "{what}: {} marks", marks(&h));
             assert!(shown(&h, "Pull comp."), "{what}");
-            assert!(!shown(&h, "Sewing") && !shown(&h, "Connect"), "{what}");
+            // (Nothing of their Sewing's set: under More, where there is one.)
+            assert_eq!(shown(&h, "Sewing"), !compact, "{what}");
             assert_eq!(h.state().ed.undo.len(), undo, "showing them changes nothing");
 
             // Contours: the option that's the first one's already.
@@ -14744,7 +14992,7 @@ mod tests {
             assert_eq!(marks(&h), 0, "{what}: one is never mixed");
             h.state_mut().set_selection(&[a, b]);
             h.run_steps(10);
-            assert!(!shown(&h, "Sewing"), "{what}: even with one set");
+            assert!(shown(&h, "Sewing"), "{what}: for several too");
         }
     }
 
@@ -15714,6 +15962,7 @@ mod tests {
 
     #[test]
     fn the_stitch_panel_is_one_height_whichever_layer_is_selected() {
+        use egui_kittest::kittest::NodeT;
         // The badge: a run, a satin and two fills, each with its own
         // settings (a satin's twice as many as a fill's).
         let path =
@@ -15770,8 +16019,9 @@ mod tests {
         h.state_mut().dock.heights[PanelId::Stitch.index()] = None;
         h.run_steps(4);
         assert!((foot(&h, "Stitch") - stitch).abs() < 0.5);
-        // Several stitch types: only as tall as the types, nothing cut
-        // off or left empty, and back to its height for one of them. (And
+        // Several stitch types: only as tall as the types and the Sewing
+        // under them, nothing cut off or left empty, and back to its height
+        // for one of them. (And
         // whatever height it's been given, unless that's shorter.)
         let other = (0..h.state().ed.doc.shapes.len())
             .find(|&i| h.state().ed.doc.shapes[i].params.kind.unwrap_or(Kind::Fill) != Kind::Fill)
@@ -15793,11 +16043,18 @@ mod tests {
             }
             assert!((now - want).abs() < 1.5, "{given:?}: {now}, {want}");
             assert!(now < stitch - 80.0, "{given:?}: {now}, {stitch}");
-            let last = h
+            let types = h
                 .query_all_by_label("Multiple")
                 .map(|n| n.rect())
                 .max_by(|a, b| a.bottom().total_cmp(&b.bottom()))
                 .expect("what says so");
+            let last = h
+                .query_all_by_role(egui::accesskit::Role::ComboBox)
+                .filter(|n| n.accesskit_node().label().as_deref() == Some("Sewing"))
+                .map(|n| n.rect())
+                .max_by(|a, b| a.bottom().total_cmp(&b.bottom()))
+                .expect("their Sewing");
+            assert!(last.top() > types.bottom(), "{types:?}, {last:?}");
             assert!(now > last.bottom() && now < last.bottom() + 30.0, "{now}: {last:?}");
             // Its edge dragged longer keeps what it's been given.
             let at = edge(&h);

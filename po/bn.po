@@ -6656,6 +6656,10 @@ msgctxt "marker"
 msgid "Start"
 msgstr "শুরু"
 
+#: src/studio/dock.rs src/studio/taskbar.rs
+msgid "Mixed"
+msgstr "মিশ্র"
+
 #: src/studio/dock.rs
 msgid "Set Start Point"
 msgstr "শুরুর পয়েন্ট দিন"
@@ -7081,10 +7085,6 @@ msgstr "চূড়া"
 #: src/studio/dock.rs
 msgid "Wave"
 msgstr "ওয়েভ"
-
-#: src/studio/dock.rs src/studio/taskbar.rs
-msgid "Mixed"
-msgstr "মিশ্র"
 
 #: src/studio/dock.rs
 msgid "Row Shape"

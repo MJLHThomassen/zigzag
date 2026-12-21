@@ -6976,9 +6976,9 @@ pub(crate) mod tests {
             assert_eq!((p.lock, p.keep), (Some(true), Some(true)));
             assert_eq!(p.thread, Some([1, 2, 3]));
         }
-        // (No Sewing rows are shown for several: those stay.)
-        assert_eq!(s[0].params.trim, Some(true));
-        assert_eq!(s[1].params.trim, Some(true));
+        // (Their Sewing is shown, and goes back with the rest.)
+        assert_eq!(s[0].params.trim, None);
+        assert_eq!(s[1].params.trim, None);
         assert_eq!(s[3].params.spacing, Some(3.0), "not selected");
     }
 
