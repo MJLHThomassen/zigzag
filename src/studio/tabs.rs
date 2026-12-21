@@ -58,6 +58,7 @@ pub struct Tab {
     open_runs: std::collections::HashMap<String, HashSet<usize>>,
     pub(crate) view: View,
     fit_pending: bool,
+    hoop_custom: bool,
     undo: Vec<Document>,
     redo: Vec<Document>,
     player: Option<usize>,
@@ -97,6 +98,7 @@ impl Tab {
             open_runs: Default::default(),
             view: View::default(),
             fit_pending: true,
+            hoop_custom: false,
             undo: Vec::new(),
             redo: Vec::new(),
             player: None,
@@ -340,6 +342,7 @@ impl Studio {
                 && t.undo.is_empty();
             let old_hoop = t.doc.settings.hoop;
             p.apply(&mut t.doc.settings, !blank);
+            t.hoop_custom = false;
             if blank {
                 p.apply(&mut t.stable.settings, false);
                 if t.doc.settings.hoop != old_hoop {
@@ -381,6 +384,7 @@ impl Studio {
         swap(&mut self.layout.open_runs, &mut t.open_runs);
         swap(&mut self.ws.view, &mut t.view);
         swap(&mut self.fit_pending, &mut t.fit_pending);
+        swap(&mut self.hoop_custom, &mut t.hoop_custom);
         swap(&mut self.ed.undo, &mut t.undo);
         swap(&mut self.ed.redo, &mut t.redo);
         swap(&mut self.player, &mut t.player);
@@ -407,6 +411,7 @@ impl Studio {
             selected: self.ed.selected,
             multi: self.ed.multi.clone(),
             view: self.ws.view,
+            hoop_custom: self.hoop_custom,
             ..Tab::blank(u32::MAX)
         }
     }

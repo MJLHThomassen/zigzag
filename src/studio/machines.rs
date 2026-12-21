@@ -1228,6 +1228,7 @@ mod tests {
         let saved = h.state().ed.doc.to_svg().unwrap();
         assert!(saved.contains("hoop_preset=mighty-115x115"), "{saved}");
         let reopened = Document::from_svg(&saved, "mighty", None).unwrap();
+        h.state_mut().new_tab();
         h.state_mut().set_document(reopened);
         h.run_steps(3);
         assert_eq!(h.state().hoop_label(), "115 × 115 mm · Mighty Hoop 5.5″");
@@ -1243,6 +1244,27 @@ mod tests {
         h.run_steps(4);
         assert_eq!(h.state().hoop_dims(), (115.0, 115.0));
         assert_eq!(h.state().ed.doc.settings.hoop_preset, None);
+        assert_eq!(h.state().hoop_label(), "Custom · 115 × 115 mm");
+        assert!(h.query_by_label("Hoop height").is_some());
+
+        // A Custom choice in this tab must not override the original tab's preset.
+        h.state_mut().switch_tab(0);
+        h.run_steps(4);
+        assert_eq!(h.state().hoop_label(), "115 × 115 mm · Mighty Hoop 5.5″");
+        assert!(!h.state().hoop_custom);
+        assert!(h.query_by_label("Hoop height").is_none(), "switched tabs");
+        h.state_mut().switch_tab(1);
+        h.run_steps(4);
+        assert!(h.state().hoop_custom);
+        assert!(h.query_by_label("Hoop height").is_some());
+
+        // Undo and redo change only the preset, not the field dimensions.
+        h.state_mut().ed.pending_history = Some(crate::app::History::Undo);
+        h.run_steps(4);
+        assert_eq!(h.state().hoop_label(), "115 × 115 mm · Mighty Hoop 5.5″");
+        assert!(h.query_by_label("Hoop height").is_none(), "undid Custom");
+        h.state_mut().ed.pending_history = Some(crate::app::History::Redo);
+        h.run_steps(4);
         assert_eq!(h.state().hoop_label(), "Custom · 115 × 115 mm");
         assert!(h.query_by_label("Hoop height").is_some());
 

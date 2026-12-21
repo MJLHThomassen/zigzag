@@ -1353,6 +1353,13 @@ impl Studio {
                 History::Undo => self.ed.redo.last(),
                 History::Redo => self.ed.undo.last(),
             };
+            // Undo can restore a preset without changing the field dimensions.
+            if before.is_some_and(|d| {
+                d.settings.hoop != self.ed.doc.settings.hoop
+                    || d.settings.hoop_preset != self.ed.doc.settings.hoop_preset
+            }) {
+                self.hoop_custom = false;
+            }
             if let Some((old, new)) = before.and_then(|d| group_rename(d, &self.ed.doc)) {
                 self.follow_group_rename(&old, &new);
             }

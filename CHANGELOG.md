@@ -30,6 +30,11 @@
   stepping while held (Shift: ten at a time). **Left** and **Right** do
   the same on the canvas when nothing is selected. The stitch just sewn
   is highlighted.
+- The **Machine** menu now includes BAi The Vision, The Vision 2-Head
+  and The Mirror, along with the Brother Innov-is BP2100.
+- Choose from 29 square and rectangular **Mighty Hoop** sizes in
+  **Document › Hoop**. ZigZag saves the preset with your design.
+  Entering the same dimensions by hand keeps the hoop **Custom**.
 - The stitch-out plays at your machine's own speed: 1× is real time.
   Each machine has a **Speed** in **Settings › Machines** (stitches a
   minute). ZigZag's machines come with their published top speed, and

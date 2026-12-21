@@ -439,6 +439,12 @@ mod tests {
             assert_eq!(p.spm, Some(1200.0), "{id}");
             assert_eq!(p.link, None, "{id}");
             assert!(!p.tested, "{id}");
+            // The profiles use the longer side as the width. A tall design
+            // needs a quarter turn to fit the same field.
+            let fits = |size, turn| smallest_hoop_fitting(&p.hoops, size, turn);
+            assert_eq!(fits((450.0, 320.0), false), Some(p.default_hoop), "{id}");
+            assert_eq!(fits((320.0, 450.0), false), None, "{id}");
+            assert_eq!(fits((320.0, 450.0), true), Some(p.default_hoop), "{id}");
             // Round tubular hoops are omitted until circular fields are checked.
             assert_eq!(
                 smallest_hoop_fitting(&p.hoops, (80.0, 80.0), true),

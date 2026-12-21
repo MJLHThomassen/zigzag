@@ -1114,7 +1114,7 @@
       "default_hoop": "500x400",
       "spm": 1200,
       "format": "dst",
-      "source": "BAi's The Vision (V22) specifications (bai.store/details/THEVISION, ibaima.com): 500 × 400 mm maximum embroidery field, 390 × 390 and 290 × 290 mm square hoops (its round 90, 120, 150 and 210 mm tubular hoops left out until circular fields are checked), up to 1,200 spm (950 spm on caps); reads DST and DSB (ZigZag writes DST). Untested from ZigZag.",
+      "source": "BAi UK lists a 500 × 400 mm field for The Vision (V22). ZigZag assumes 500 mm is the width. Check the usable area of your hoop on the machine.",
       "tested": false
     },
     {
@@ -1125,7 +1125,7 @@
       "default_hoop": "500x400",
       "spm": 1200,
       "format": "dst",
-      "source": "BAi's The Vision 2-Head (V22-2) specifications (bai.store/details/THEVISION2Heads, ibaima.com): 500 × 400 mm maximum embroidery field per head, 390 × 390 and 290 × 290 mm square hoops (its round 90, 120, 150 and 210 mm tubular hoops left out until circular fields are checked), up to 1,200 spm (950 spm on caps); reads DST and DSB (ZigZag writes DST). Untested from ZigZag.",
+      "source": "BAi UK lists a 500 × 400 mm field per head for The Vision 2-Head (V22-2). ZigZag assumes 500 mm is the width. Check the usable area of your hoop on the machine.",
       "tested": false
     },
     {
@@ -1136,7 +1136,7 @@
       "default_hoop": "500x350",
       "spm": 1200,
       "format": "dst",
-      "source": "BAi's The Mirror (1501) specifications and manual (ibaima.com): 500 × 350 mm maximum embroidery field, 290 × 290 mm square hoop (its round 90, 120, 150 and 200/210 mm tubular hoops left out until circular fields are checked), up to 1,200 spm (850 spm on caps); reads DST and DSB (ZigZag writes DST). Untested from ZigZag.",
+      "source": "BAi lists a 350 × 500 mm field for The Mirror (1501). ZigZag assumes 500 mm is the width. Check the usable area of your hoop on the machine.",
       "tested": false
     },
     {
