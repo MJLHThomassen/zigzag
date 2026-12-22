@@ -3489,8 +3489,8 @@ fn applique_runs(rings: &[Polyline], shape: &Shape, opt: &PlanOptions) -> ShapeR
         underlay_spacing: satin::ZIGZAG_UNDERLAY_SPACING,
         run_len: mm(2.5),
         short_stitches: p.short_stitches_on(),
-        split: None,
-        split_random: 0.0,
+        split: p.satin_split().map(mm),
+        split_random: p.satin_split_random(),
         edges: [0.; 2],
         style: Default::default(),
         lean: 0.0,
@@ -15996,6 +15996,27 @@ mod tests {
             assert!(piece.pts.iter().all(|q| (0.0..=100.0).contains(&q.x)));
         }
         assert!(groups[2].iter().flat_map(|p| &p.pts).any(|q| q.x > 110.0));
+    }
+
+    #[test]
+    fn an_appliques_cover_stitches_are_split_where_a_satins_would_be() {
+        // Wide all round, or only round the point of a narrow corner.
+        let point = vec![P::new(0.0, 0.0), P::new(500.0, 0.0), P::new(60.0, 160.0)];
+        for (outline, width) in [(sq(0.0, 0.0, 600.0), 20.0), (sq(0.0, 0.0, 600.0), 3.5), (point, 5.0)] {
+            let mut badge = shape(fill(outline), Kind::Applique, [200, 0, 0]);
+            badge.params.width = Some(width);
+            let longest = |s: &Shape| {
+                let d = plan("t", std::slice::from_ref(s), &PlanOptions::default());
+                let runs = d.shape_stitches(0);
+                let of = runs.iter().flat_map(|r| r.windows(2)).map(|w| w[0].dist(w[1]));
+                of.fold(0.0, f64::max)
+            };
+            let split = mm(defaults::SATIN_SPLIT);
+            assert!(longest(&badge) <= split + 1.0, "{width} mm: {:.1}", longest(&badge));
+            // (Off, they go straight across.)
+            badge.params.split = Some(0.0);
+            assert!(width < 4.0 || longest(&badge) > split + 5.0, "{width} mm: {:.1}", longest(&badge));
+        }
     }
 
     #[test]
