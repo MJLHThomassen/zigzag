@@ -1162,9 +1162,9 @@ fn to_svg_in_group(f: &StitchFile, group: Option<&str>, preserve_changes: bool) 
             String::new()
         };
         let pin = preserve_changes && group.is_some() && blk.given && !seen.insert(blk.color);
-        // A change to the very same thread is still a deliberate stop.
-        let stop = (preserve_changes || blk.vp3.is_some())
-            && f.blocks.get(bi + 1).is_some_and(|b| b.color == blk.color);
+        // A change to the very same thread is still a deliberate stop,
+        // whatever the format: to lay or trim an appliqué's cloth, say.
+        let stop = f.blocks.get(bi + 1).is_some_and(|b| b.color == blk.color);
         for (ri, run) in blk.runs.iter().enumerate() {
             let keep = if pin && ri == 0 { "_keep=1" } else { "" };
             let cut = if blk.vp3.is_some() && ri > 0 && blk.trims.get(ri) == Some(&true) {
@@ -1223,6 +1223,32 @@ mod tests {
     use super::*;
     use crate::design::{Block, Design, Run};
     use crate::formats::{dst, more, pes};
+
+    /// A stop between two steps in one thread, where the machine waits for
+    /// cloth to be laid or trimmed, is still there when a file is opened or
+    /// placed, saved, and written again.
+    #[test]
+    fn a_stop_in_the_same_thread_is_kept_in_every_format() {
+        use crate::document::{Document, Placement};
+        let mut d = sample();
+        d.blocks[1].color = d.blocks[0].color;
+        let last = d.blocks.len();
+        d.blocks.push(Block { color: [10, 85, 163], runs: d.blocks[1].runs.clone() });
+        for ext in ["pes", "pec", "dst", "exp", "jef", "vp3"] {
+            let bytes = crate::formats::write_format(&d, ext).unwrap();
+            let file = read_stitch_file(&bytes, ext).unwrap();
+            let blocks = |d: &Design| d.blocks.iter().map(|b| b.color).collect::<Vec<_>>();
+            let sewn: Vec<_> = file.blocks.iter().map(|b| b.color).collect();
+            assert_eq!(sewn.len(), last + 1, "{ext}");
+            let opened = Document::from_svg(&import_svg(&file, ext, None), "t", None).unwrap();
+            assert_eq!(blocks(&opened.plan()), sewn, "{ext} opened");
+            let again = Document::from_svg(&opened.to_svg().unwrap(), "t", None).unwrap();
+            assert_eq!(blocks(&again.plan()), sewn, "{ext} saved and opened again");
+            let mut host = Document::empty();
+            host.place_stitch_file(&bytes, ext, "patch", Placement::default()).unwrap();
+            assert_eq!(blocks(&host.plan()), sewn, "{ext} placed");
+        }
+    }
 
     fn sample() -> Design {
         let run = |pts: &[(f64, f64)]| Run {
