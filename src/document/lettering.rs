@@ -386,7 +386,9 @@ fn font_attrs(spec: &TextSpec) -> String {
     };
     format!(
         "font-family=\"{}\" font-weight=\"{}\" font-style=\"{}\"",
-        xml_escape(&family),
+        // (In double quotes here, so its own can stay as they're usually
+        // written.)
+        xml_escape(&family).replace("&apos;", "'"),
         if spec.bold { "bold" } else { "normal" },
         if spec.italic { "italic" } else { "normal" }
     )

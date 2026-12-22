@@ -1966,9 +1966,7 @@ pub(super) fn stroke_style_write(
                 })
                 .collect();
             decls.push(decl);
-            // (Escaped for whichever quotes the attribute is in.)
-            let value = xml_escape(&decls.join(";")).replace('\'', "&apos;");
-            Some((a.range_value(), value))
+            Some((a.range_value(), xml_escape(&decls.join(";"))))
         }
         None => {
             let at = n.attributes().find(|a| a.name() == "id")?.range().start;
@@ -2153,10 +2151,12 @@ fn root_settings(xml: &str) -> Settings {
         .unwrap_or_default()
 }
 
+/// `s` as it's written in an attribute, whichever quotes that's in (a file
+/// from elsewhere may use single ones), or as text.
 pub(crate) fn xml_escape(s: &str) -> String {
     // (Once through, and not at all for most: an embedded picture is tens
     // of megabytes with nothing in it to escape.)
-    let Some(first) = s.find(['&', '"', '<', '>']) else {
+    let Some(first) = s.find(['&', '"', '\'', '<', '>']) else {
         return s.to_owned();
     };
     let mut out = String::with_capacity(s.len() + 16);
@@ -2165,6 +2165,7 @@ pub(crate) fn xml_escape(s: &str) -> String {
         match c {
             '&' => out.push_str("&amp;"),
             '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&apos;"),
             '<' => out.push_str("&lt;"),
             '>' => out.push_str("&gt;"),
             c => out.push(c),
@@ -3121,6 +3122,37 @@ mod tests {
             .unwrap();
         let b2 = svg::shapes_bounds(std::slice::from_ref(s2));
         assert!((b2.center().x - b.center().x).abs() < 0.5);
+    }
+
+    /// A file with its attributes in single quotes, and an apostrophe in a
+    /// name: whatever is written into it, it can be read again.
+    #[test]
+    fn names_with_apostrophes_go_in_single_quotes() {
+        let svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60mm' height='40mm' viewBox='0 0 60 40'>\
+            <g id='sam&apos;s'><rect id='ada&apos;s_fill' x='5' y='5' width='20' height='10' fill='#0a0'/></g>\
+            <rect id='other' x='30' y='5' width='20' height='10' style='fill:#a00;font-family:&apos;A&apos;'/></svg>";
+        let mut d = Document::from_svg(svg, "t", None).unwrap();
+        assert_eq!(d.shapes[0].id, "ada's_fill");
+        d.shapes[0].color = [1, 2, 3];
+        d.shapes[0].params.spacing = Some(0.5);
+        d.shapes[1].color = [4, 5, 6];
+        d.sync().unwrap();
+        d.rename(1, "bo's").unwrap();
+        d.sync().unwrap();
+        let copies = d.duplicate(&[0], P::new(20.0, 20.0)).unwrap();
+        d.rename_group("sam's", "Kim's").unwrap();
+        let g = d.group(&[1, copies[0]]).unwrap();
+        d.rename_group(&g, "Lee's").unwrap();
+        d.add_svg(svg, Placement::default()).unwrap();
+        let again = Document::from_svg(&d.to_svg().unwrap(), "t", None).unwrap();
+        assert_eq!(again.shapes.len(), 5);
+        assert_eq!(again.shapes[0].color, [1, 2, 3]);
+        let named = |name: &str| again.shapes.iter().any(|s| s.id.contains(name));
+        assert!(named("ada's") && named("bo's"));
+        let mut groups: Vec<_> = again.shapes.iter().flat_map(|s| &s.groups).filter_map(|g| again.group_name(g)).collect();
+        groups.sort();
+        groups.dedup();
+        assert_eq!(groups, ["Kim's", "Lee's"]);
     }
 
     /// A two-color machine file: a red zigzag 10 mm wide and a blue line.
