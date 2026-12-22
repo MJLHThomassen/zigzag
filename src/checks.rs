@@ -1,7 +1,7 @@
 //! Design checks: the size and width rules experienced digitizers apply,
 //! reported per object so the editor (and agents) can point at the problem.
 
-use crate::design::{Design, PlanOptions, satin_rails};
+use crate::design::{Design, PlanOptions, geometry_bounds, satin_rails};
 use crate::geom::{Bounds, P, Polyline, polyline_length};
 use crate::issue_text::say;
 use crate::params::Kind;
@@ -2229,6 +2229,62 @@ fn satin_widths(s: &Shape, opt: &PlanOptions) -> Option<(f64, f64, f64)> {
     }
 }
 
+/// Whether the plan has no stitches at all for object `i` of its shapes:
+/// one that's there to be sewn, not hidden under what's on top of it, nor
+/// one whose stitches were all taken out by hand.
+fn sews_nothing(s: &Shape, i: usize, design: &Design) -> bool {
+    /// A path with no size (units) is a stray point, not an object.
+    const STRAY: f64 = 0.1;
+    let b = || geometry_bounds(s);
+    design.per_shape.get(i) == Some(&0)
+        && design.sew_order.contains(&i)
+        && !design.covered.get(i).copied().unwrap_or(false)
+        && s.stitches.is_none()
+        && b().width().max(b().height()) > STRAY
+}
+
+/// Whether a planner's note says why it sewed nothing of an object.
+fn says_why_unsewn(note: &str) -> bool {
+    [
+        "Couldn't",
+        "Pattern skipped",
+        "The motif has no lines",
+        "Part of this shape is too small to fill with yarn",
+        "This photo isn't sewn",
+    ]
+    .iter()
+    .any(|said| note.starts_with(said))
+}
+
+/// How wide (mm) a filled shape with no stitches is where it's widest, if
+/// it's for being so narrow that there are none, and Run would sew it: as
+/// wide as a rectangle with its area and as far round. (A motif may be too
+/// big for any shape; and a speck too small for Run isn't told to use it.)
+fn unfilled_width(s: &Shape) -> Option<f64> {
+    /// Run sews a line round a ring this far across, units.
+    const RUNS: f64 = 2.0;
+    let Geometry::Fill { rings, rule } = &s.geometry else { return None };
+    let b = ring_bounds(rings);
+    if s.params.kind == Some(Kind::Motif) || !b.width().max(b.height()).is_finite() {
+        return None;
+    }
+    let across = |r: &Polyline| {
+        let b = ring_bounds(std::slice::from_ref(r));
+        b.width().max(b.height())
+    };
+    if rings.iter().map(across).fold(0.0, f64::max) < RUNS {
+        return None;
+    }
+    let width = |c: &Vec<Polyline>| {
+        let round: f64 = c.iter().map(|r| polyline_length(r) + r[r.len() - 1].dist(r[0])).sum();
+        let holes: f64 = c[1..].iter().map(|r| crate::boolean::ring_area(r)).sum();
+        let area = (crate::boolean::ring_area(&c[0]) - holes).max(0.0);
+        (round - (round * round - 16.0 * area).max(0.0).sqrt()) / 4.0
+    };
+    let widest = satin::components(rings, *rule).iter().map(width).fold(0.0, f64::max);
+    Some(widest / 10.0)
+}
+
 /// Whether fill `s` would sew well as satin: all of it in columns, none
 /// too wide, and not too much of it too narrow. (Satin isn't suggested
 /// where it would have a warning of its own: changed to it and back, each
@@ -2448,18 +2504,37 @@ fn object_issues(
         if kind == Kind::Skip || s.params.hidden() {
             continue;
         }
+        let unsewn = sews_nothing(s, i, design);
         // Planner notes say what it did instead (e.g. filled part of a satin): informational.
         for (si, note) in &design.notes {
             if *si == i {
                 // An object the planner had to leave out is a warning, and
                 // so is one sewn in another stitch type than it's set to.
-                let level = if note.starts_with("Couldn't") || note.starts_with(SAID_FILLED) || note.starts_with(SAID_SATIN_GUIDES) {
+                let level = if unsewn && says_why_unsewn(note)
+                    || note.starts_with("Couldn't") || note.starts_with(SAID_FILLED) || note.starts_with(SAID_SATIN_GUIDES) {
                     Level::Warning
                 } else {
                     Level::Info
                 };
                 add(Some(i), None, level, note.clone());
             }
+        }
+        // Nothing sewn of it at all, and that not said yet.
+        if unsewn {
+            if !design.notes.iter().any(|(si, note)| *si == i && says_why_unsewn(note)) {
+                // (A hair's width isn't none.)
+                let mm = |v: f64| dp(v, if v < 0.1 { 2 } else { 1 });
+                let message = match unfilled_width(s) {
+                    Some(width) => say!(TOO_SMALL, size = mm(width)),
+                    None => {
+                        let b = geometry_bounds(s);
+                        let size = format!("{} × {} mm", mm(b.width() / 10.0), mm(b.height() / 10.0));
+                        say!(NOT_SEWN, error = size)
+                    }
+                };
+                add(Some(i), None, Level::Warning, message);
+            }
+            continue;
         }
         match (&s.geometry, kind) {
             (Geometry::Fill { rings, rule }, Kind::Fill) => {
@@ -3640,6 +3715,51 @@ mod tests {
         ];
         let d = plan("t", &shapes, &opt);
         assert_eq!(machine_issues(&d, &opt), []);
+    }
+
+    #[test]
+    fn an_object_that_sews_nothing_is_warned_of_whatever_its_stitch_type() {
+        use crate::document::Document;
+        let bar = |w: f64, h: f64| format!("M20 20h{w}v{h}h-{w}z");
+        let (thin, small) = ("Too small to fill: ", "Couldn't work out this object's stitches (");
+        for (id, d, says) in [
+            // Nothing of their stitching fits in it, where Run would sew it.
+            ("contour", bar(40.0, 0.4), format!("{thin}0.4 mm across")),
+            ("ripple", bar(40.0, 0.6), format!("{thin}0.6 mm across")),
+            ("meander", bar(1.0, 1.0), format!("{thin}1.0 mm across")),
+            ("cross", bar(1.0, 1.0), format!("{thin}1.0 mm across")),
+            ("fill", bar(40.0, 0.03), format!("{thin}0.03 mm across")),
+            // A speck even Run has no stitch for, and a motif too big for
+            // its shape.
+            ("fill", bar(0.05, 0.05), format!("{small}0.05 × 0.05 mm)")),
+            ("run", bar(0.05, 0.05), format!("{small}0.05 × 0.05 mm)")),
+            ("motif_motif=0:0+40:0+40:40", bar(30.0, 30.0), format!("{small}30.0 × 30.0 mm)")),
+        ] {
+            let svg = format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="80mm" viewBox="0 0 80 80"><path id="{id}" fill="#c00" d="{d}"/></svg>"##
+            );
+            let mut doc = Document::from_svg(&svg, "t", None).unwrap();
+            let opt = PlanOptions::default();
+            let issues = |doc: &Document| {
+                let design = crate::design::plan("t", &doc.shapes, &opt);
+                (design.per_shape[0], check(&doc.shapes, &design, &opt, None, [255; 3]))
+            };
+            let (sewn, found) = issues(&doc);
+            assert_eq!(sewn, 0, "{id}");
+            let of_it: Vec<&Issue> =
+                found.iter().filter(|i| i.shape == Some(0) && i.level == Level::Warning).collect();
+            assert!(of_it.len() == 1 && of_it[0].message.starts_with(&says), "{id}: {of_it:?}");
+            assert!(guide_for(of_it[0]).is_some(), "{id}");
+            // What Fix Issues would do to it by itself leaves it sewn.
+            if let Some(fix) = fix_for(of_it[0]) {
+                assert_eq!(fix, Fix::Kind(Kind::Run), "{id}");
+                doc.shapes[0].params.kind = Some(Kind::Run);
+                assert!(issues(&doc).0 > 1, "{id}: sewn as Run");
+            }
+            // Nothing's said of one that isn't meant to sew.
+            doc.shapes[0].params.kind = Some(Kind::Skip);
+            assert!(issues(&doc).1.iter().all(|i| i.shape.is_none()), "{id}");
+        }
     }
 
     #[test]

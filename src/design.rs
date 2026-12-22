@@ -4485,7 +4485,7 @@ fn corner_reach(s: &Shape, lines: Vec<(&Polyline, bool)>, w: f64) -> f64 {
     reach
 }
 
-fn geometry_bounds(s: &Shape) -> Bounds {
+pub(crate) fn geometry_bounds(s: &Shape) -> Bounds {
     let mut b = Bounds::empty();
     match &s.geometry {
         Geometry::Fill { rings, .. } => rings.iter().flatten().for_each(|&p| b.add(p)),
