@@ -603,10 +603,34 @@ fn matched(a: &[P], b: &[P], reach: usize) -> Vec<(usize, usize)> {
     out
 }
 
+/// `line`, cut at the outline, ended on `ways` instead: the lines sewn
+/// along to the next one, just inside the outline. Its ends then turn
+/// straight into the way there. What's left where the shape is too narrow
+/// for any stays as it is.
+pub fn ended_on(ways: &[Polyline], line: Polyline) -> Vec<Polyline> {
+    let cut = super::patterns::cut_at_outline(&line, ways, FillRule::NonZero);
+    if !cut.is_empty() {
+        return cut;
+    }
+    // (Between the ways and the outline there's nothing to sew: joins run
+    // there already.)
+    let mid = line[line.len() / 2];
+    let beside = ways.iter().any(|r| crate::design::dist_to_ring(r, mid) < 10.0);
+    if beside { Vec::new() } else { vec![line] }
+}
+
 /// Circles round `center`, `spacing` apart, out to `reach`: the lines of
 /// each that are inside the shape, and whether that's the whole circle (its
-/// first point then isn't repeated).
-pub fn circles(rings: &[Polyline], rule: FillRule, center: P, spacing: f64, reach: f64) -> Vec<(Polyline, bool)> {
+/// first point then isn't repeated). Those that aren't end on `ways`, if
+/// there are any (see [`ended_on`]), or else at the outline.
+pub fn circles(
+    rings: &[Polyline],
+    rule: FillRule,
+    ways: Option<&[Polyline]>,
+    center: P,
+    spacing: f64,
+    reach: f64,
+) -> Vec<(Polyline, bool)> {
     let n = (reach / spacing).ceil().max(1.0) as usize;
     let mut out = Vec::new();
     for k in 0..n {
@@ -636,7 +660,11 @@ pub fn circles(rings: &[Polyline], rule: FillRule, center: P, spacing: f64, reac
             joined.extend(cut[0].iter().skip(1));
             cut[0] = joined;
         }
-        out.extend(cut.into_iter().map(|line| (line, false)));
+        let cut = cut.into_iter().flat_map(|line| match ways {
+            Some(ways) => ended_on(ways, line),
+            None => vec![line],
+        });
+        out.extend(cut.map(|line| (line, false)));
     }
     out
 }
@@ -779,7 +807,7 @@ mod tests {
     fn circles_are_whole_or_cut_at_the_outline() {
         let sq = vec![vec![P::new(0.0, 0.0), P::new(200.0, 0.0), P::new(200.0, 200.0), P::new(0.0, 200.0)]];
         let c = P::new(100.0, 100.0);
-        let rows = circles(&sq, FillRule::NonZero, c, 20.0, 150.0);
+        let rows = circles(&sq, FillRule::NonZero, None, c, 20.0, 150.0);
         let whole = rows.iter().filter(|r| r.1).count();
         assert_eq!(whole, 5, "90 mm across the largest");
         // One more ring reaches past the sides, into the four corners.

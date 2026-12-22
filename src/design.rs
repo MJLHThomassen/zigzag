@@ -3312,7 +3312,9 @@ fn contour_fill(rings: &[Polyline], rule: FillRule, shape: &Shape, opt: &PlanOpt
         // (Joined along a line from the middle to there.)
         let toward = join_at.filter(|at| at.dist(center) > 1.0);
         links.begin = toward.map(|at| center + (at - center).norm() * (sp * 0.5));
-        let pieces: Vec<Piece> = contour::circles(rings, rule, center, sp, reach)
+        // (Arcs joined along the outline end where the way along it runs.)
+        let ways = (links.rings == RingJoin::Sewn).then(|| travel_ring(rings, rule));
+        let pieces: Vec<Piece> = contour::circles(rings, rule, ways.as_deref(), center, sp, reach)
             .iter()
             .filter(|(line, _)| crate::geom::polyline_length(line) >= opt.min_stitch.max(1.0) * 2.0)
             .map(|(line, whole)| {
@@ -3453,7 +3455,14 @@ fn spiral_runs(
     }
     // (Where a turn only grazes the outline, the crumb of it inside is
     // left: it's shorter than a stitch.)
-    let pieces: Vec<Piece> = crate::stitch::patterns::cut_at_outline(&pts, rings, rule)
+    let mut turns = crate::stitch::patterns::cut_at_outline(&pts, rings, rule);
+    // (They end where the way along the outline to the next runs, but an
+    // older design's, which sew as they did.)
+    if p.from.is_some() {
+        let ways = travel_ring(rings, rule);
+        turns = turns.into_iter().flat_map(|line| contour::ended_on(&ways, line)).collect();
+    }
+    let pieces: Vec<Piece> = turns
         .iter()
         .filter(|piece| crate::geom::polyline_length(piece) >= opt.min_stitch.max(1.0))
         .map(|piece| Piece::reversible(running(piece, false, len, 1)))
@@ -10528,7 +10537,7 @@ fn section_order(
 }
 
 /// How far `p` is from a closed ring's outline.
-fn dist_to_ring(ring: &[P], p: P) -> f64 {
+pub(crate) fn dist_to_ring(ring: &[P], p: P) -> f64 {
     let n = ring.len();
     (0..n)
         .map(|i| {
@@ -11988,6 +11997,34 @@ mod tests {
         s.params.spacing = Some(3.0);
         let first = plan("t", &[s], &PlanOptions::default()).blocks[0].runs[0].pts[0];
         assert!(first.dist(P::new(50.0, 60.0)) < 20.0, "{first:?}");
+    }
+
+    #[test]
+    fn arcs_end_on_the_way_to_the_next_with_no_hook() {
+        // How near the outline any stitch gets.
+        let edge = |set: &dyn Fn(&mut Shape)| {
+            let mut s = shape(fill(sq(0.0, 0.0, 600.0)), Kind::Contour, [0, 0, 0]);
+            s.params.spacing = Some(6.0);
+            set(&mut s);
+            let d = plan("t", &[s], &PlanOptions::default());
+            let pts = d.blocks.iter().flat_map(|b| &b.runs).flat_map(|r| &r.pts);
+            pts.map(|p| p.x.min(p.y).min(600.0 - p.x).min(600.0 - p.y)).fold(f64::INFINITY, f64::min)
+        };
+        let rings = |join| move |s: &mut Shape| {
+            s.params.follow = Some(Follow::Circle);
+            s.params.rings = Some(join);
+        };
+        let sewn = edge(&rings(RingJoin::Sewn));
+        assert!((4.9..5.5).contains(&sewn), "{sewn}");
+        let spiral = edge(&|s| {
+            s.params.set_spiral(true);
+            s.params.follow = Some(Follow::Circle);
+        });
+        assert!((4.9..5.5).contains(&spiral), "{spiral}");
+        // With nothing sewn between them they reach the outline, and so do
+        // the turns of an older design's spiral.
+        assert!(edge(&rings(RingJoin::Cut)) < 0.5);
+        assert!(edge(&|s| s.params.spiral = Some(true)) < 0.5);
     }
 
     #[test]
