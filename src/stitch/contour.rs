@@ -133,79 +133,14 @@ pub fn parts(rings: &[Polyline], rule: FillRule, spacing: f64, flexible: bool, w
     out
 }
 
-/// `ring` with each corner into the shape that's blunt (drawn with two points,
-/// or rounded a little, as the inside of a border's is) brought to the point
-/// its two sides meet at. Moved inward as it is, its few small turns come out
-/// as flats, wider with every row.
-fn pointed(ring: &[P]) -> Polyline {
-    let mut pts = ring.to_vec();
-    pts.dedup_by(|a, b| a.dist(*b) < 0.5);
-    while pts.len() > 1 && pts[0].dist(*pts.last().unwrap()) < 0.5 {
-        pts.pop();
-    }
-    let n = pts.len();
-    if n < 4 {
-        return ring.to_vec();
-    }
-    let way = signed_area(&pts).signum();
-    // How far into the shape it turns at each point.
-    let turn: Vec<f64> = (0..n)
-        .map(|i| {
-            let (a, b) = (pts[i] - pts[(i + n - 1) % n], pts[(i + 1) % n] - pts[i]);
-            -way * crate::geom::cross(a, b).atan2(a.dot(b))
-        })
-        .collect();
-    let inward = |i: usize| turn[i % n] > 0.03;
-    let Some(from) = (0..n).find(|&i| !inward(i)) else {
-        return pts;
-    };
-    let mut out = Vec::with_capacity(n);
-    let mut i = from;
-    while i < from + n {
-        let mut k = i;
-        while k < from + n && inward(k) {
-            k += 1;
-        }
-        // The points `i..k` turn in, one after another.
-        if k > i + 1 {
-            let (first, last) = (pts[i % n], pts[(k - 1) % n]);
-            let long: f64 = (i..k - 1).map(|j| pts[j % n].dist(pts[(j + 1) % n])).sum();
-            let whole: f64 = (i..k).map(|j| turn[j % n]).sum();
-            let (a, b) = ((first - pts[(i + n - 1) % n]).norm(), (pts[k % n] - last).norm());
-            let across = crate::geom::cross(a, b);
-            // (Rounder than 4 mm it's a curve, and meant.)
-            if (0.6..2.7).contains(&whole) && long < whole * 40.0 && across.abs() > 0.05 {
-                let t = crate::geom::cross(last - first, b) / across;
-                if t > 0.0 && t < long * 3.0 {
-                    out.push(first + a * t);
-                    i = k;
-                    continue;
-                }
-            }
-        }
-        out.push(pts[i % n]);
-        i += 1;
-    }
-    out
-}
-
-fn all_pointed(rings: &[Polyline], rule: FillRule) -> Vec<Polyline> {
-    // (Clean rings: each the way round its side of the shape is.)
-    boolean::Outline::new(rings, rule).offset(0.0).iter().map(|r| pointed(r)).collect()
-}
-
 /// How `rings`' even rows turn unless it's said.
 pub fn usual_bends(rings: &[Polyline], rule: FillRule) -> Bends {
-    if all_pointed(rings, rule).iter().any(|r| notched(r)) { Bends::Round } else { Bends::Sharp }
+    if boolean::Outline::new(rings, rule).offset(0.0).iter().any(|r| notched(r)) { Bends::Round } else { Bends::Sharp }
 }
 
 fn even_parts(rings: &[Polyline], rule: FillRule, spacing: f64, wound: bool, bends: Option<Bends>) -> Vec<Part> {
     let round = bends.unwrap_or_else(|| usual_bends(rings, rule)) == Bends::Round;
-    let outline = if round {
-        boolean::Outline::new(rings, rule)
-    } else {
-        boolean::Outline::new(&all_pointed(rings, rule), FillRule::NonZero)
-    };
+    let outline = boolean::Outline::new(rings, rule);
     let levels = crate::design::levels(1000, |i| {
         let d = -spacing * (i as f64 + 0.5);
         let level: Vec<Ring> = if round { outline.offset_round(d) } else { outline.offset(d) }
@@ -710,8 +645,7 @@ pub fn circles(rings: &[Polyline], rule: FillRule, center: P, spacing: f64, reac
 mod tests {
     use super::*;
 
-    /// A heart 70 mm across, its notch blunt: two points 3 mm apart with a
-    /// small curve between them.
+    /// A heart about 70 mm across, a little blunt at the notch.
     fn blunt_heart() -> Polyline {
         let half = |t: f64| P::new(160.0 * t.sin().powi(3) * 2.0, -(130.0 * t.cos() - 50.0 * (2.0 * t).cos() - 20.0 * (3.0 * t).cos() - 10.0 * (4.0 * t).cos()) * 2.0);
         let mut out: Polyline = (0..=120)
@@ -721,21 +655,6 @@ mod tests {
         let (a, b) = (*out.last().unwrap(), out[0]);
         out.extend([0.3, 0.7].map(|t| a.lerp(b, t) + P::new(0.0, 6.0)));
         out
-    }
-
-    #[test]
-    fn sharp_rows_come_to_one_point_under_a_blunt_notch() {
-        let heart = blunt_heart();
-        assert_eq!(usual_bends(std::slice::from_ref(&heart), FillRule::NonZero), Bends::Round);
-        let rows = parts(&[heart], FillRule::NonZero, 22.0, false, false, Some(Bends::Sharp));
-        assert!(rows[0].len() >= 5, "{}", rows[0].len());
-        for (k, r) in rows[0].iter().enumerate() {
-            // Under the notch: one corner that turns as the notch does.
-            let n = r.len();
-            let i = (0..n).filter(|&i| r[i].x.abs() < 1.0).min_by(|&a, &b| r[a].y.total_cmp(&r[b].y)).expect("a corner");
-            let (a, b) = ((r[i] - r[(i + n - 1) % n]).norm(), (r[(i + 1) % n] - r[i]).norm());
-            assert!(a.dot(b) < 0.3, "row {k}: {:?} {a:?} {b:?}", r[i]);
-        }
     }
 
     #[test]
