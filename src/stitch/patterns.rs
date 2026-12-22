@@ -31,6 +31,67 @@ pub fn clip_inside(pts: &[P], rings: &[Polyline], rule: FillRule) -> Vec<Polylin
     out
 }
 
+/// The parts of `pts` (a path) inside the shape, cut exactly where it
+/// crosses the outline: [`clip_inside`] leaves out the whole of a step that
+/// crosses it.
+pub fn cut_at_outline(pts: &[P], rings: &[Polyline], rule: FillRule) -> Vec<Polyline> {
+    use crate::geom::cross;
+    let shape = crate::geom::Banded::new(rings, rule);
+    // The outline's edges by how far down they are, for a step of the path
+    // to look only at those it could meet.
+    let (lo, hi) = bounds(rings);
+    let edges: Vec<(P, P)> = rings
+        .iter()
+        .filter(|r| r.len() >= 3)
+        .flat_map(|r| (0..r.len()).map(|i| (r[i], r[(i + 1) % r.len()])))
+        .collect();
+    let n = ((edges.len() as f64).sqrt() * 2.0).ceil().max(1.0);
+    let band = |y: f64| ((y - lo.y) / (hi.y - lo.y).max(1e-9) * n).clamp(0.0, n - 1.0) as usize;
+    let mut bands: Vec<Vec<(P, P)>> = vec![Vec::new(); n as usize];
+    for &(c, d) in &edges {
+        for b in &mut bands[band(c.y.min(d.y))..=band(c.y.max(d.y))] {
+            b.push((c, d));
+        }
+    }
+    let mut out = Vec::new();
+    let mut cur: Polyline = Vec::new();
+    let mut end = |cur: &mut Polyline| {
+        if cur.len() >= 2 {
+            out.push(std::mem::take(cur));
+        }
+        cur.clear();
+    };
+    for w in pts.windows(2) {
+        let (a, b) = (w[0], w[1]);
+        // How far along the step each crossing is, and whether what's
+        // between each two is in.
+        let mut at = vec![0.0, 1.0];
+        for &(c, d) in bands[band(a.y.min(b.y))..=band(a.y.max(b.y))].iter().flatten() {
+            let (from, to) = (cross(d - c, a - c), cross(d - c, b - c));
+            let (left, right) = (cross(b - a, c - a), cross(b - a, d - a));
+            if (from > 0.0) != (to > 0.0) && left.min(right) <= 0.0 && left.max(right) >= 0.0 {
+                at.push(from / (from - to));
+            }
+        }
+        at.sort_unstable_by(f64::total_cmp);
+        for t in at.windows(2) {
+            if t[1] - t[0] < 1e-9 {
+                continue;
+            }
+            if !shape.inside(a.lerp(b, (t[0] + t[1]) * 0.5)) {
+                end(&mut cur);
+                continue;
+            }
+            if cur.is_empty() {
+                cur.push(a.lerp(b, t[0]));
+            }
+            cur.push(a.lerp(b, t[1]));
+        }
+    }
+    end(&mut cur);
+    out
+}
+
 fn bounds(rings: &[Polyline]) -> (P, P) {
     let mut lo = P::new(f64::INFINITY, f64::INFINITY);
     let mut hi = P::new(f64::NEG_INFINITY, f64::NEG_INFINITY);
@@ -476,6 +537,35 @@ mod tests {
         runs.iter()
             .flatten()
             .all(|p| p.x >= -0.5 && p.x <= w + 0.5 && p.y >= -0.5 && p.y <= w + 0.5)
+    }
+
+    #[test]
+    fn a_path_is_cut_exactly_at_the_outline() {
+        // A square with a square hole: a line through both, one along a
+        // side, one that ends inside, and one that misses.
+        let mut rings = sq(100.0);
+        rings.push(sq(20.0).remove(0).iter().map(|&p| p + P::new(40.0, 40.0)).collect());
+        let cut = |pts: &[P]| cut_at_outline(pts, &rings, FillRule::EvenOdd);
+        let line = |x0: f64, y0: f64, x1: f64, y1: f64| [P::new(x0, y0), P::new(x1, y1)];
+        let near = |runs: Vec<Polyline>, want: &[(P, P)]| {
+            assert_eq!(runs.len(), want.len(), "{runs:?}");
+            for (run, (a, b)) in runs.iter().zip(want) {
+                assert!(run[0].dist(*a) < 1e-6 && run[run.len() - 1].dist(*b) < 1e-6, "{run:?}");
+            }
+        };
+        near(
+            cut(&line(-10.0, 50.0, 110.0, 50.0)),
+            &[(P::new(0.0, 50.0), P::new(40.0, 50.0)), (P::new(60.0, 50.0), P::new(100.0, 50.0))],
+        );
+        near(cut(&line(50.0, -5.0, 50.0, 20.0)), &[(P::new(50.0, 0.0), P::new(50.0, 20.0))]);
+        near(cut(&line(10.0, 90.0, 30.0, 90.0)), &[(P::new(10.0, 90.0), P::new(30.0, 90.0))]);
+        near(cut(&line(-10.0, 120.0, 110.0, 120.0)), &[]);
+        // In and out again within a step, by a corner and right across it.
+        near(
+            cut(&line(-10.0, 20.0, 20.0, -10.0)),
+            &[(P::new(0.0, 10.0), P::new(10.0, 0.0))],
+        );
+        assert!(cut_at_outline(&line(0.0, 0.0, 9.0, 9.0), &[], FillRule::EvenOdd).is_empty());
     }
 
     #[test]

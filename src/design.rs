@@ -3108,8 +3108,9 @@ fn levels<R: Send>(most: usize, f: impl Fn(usize) -> Option<R> + Sync) -> Vec<R>
 
 /// One spiral out from the shape's center (its start point, if set), the
 /// turns `spacing` apart, clipped to the shape: Ink/Stitch's circular
-/// fill. The pieces outside the shape are dropped; the planner joins what's
-/// left inside it.
+/// fill. Each turn is cut where it meets the outline, so a part narrower
+/// than a stitch is long is sewn across from edge to edge; the planner
+/// joins the pieces.
 fn spiral_runs(
     rings: &[Polyline],
     rule: FillRule,
@@ -3144,37 +3145,24 @@ fn spiral_runs(
     .map(|c| c.dist(center))
     .fold(0.0, f64::max)
         + sp;
-    // Archimedean spiral, points about `len` apart along it.
+    // Archimedean spiral, its points as close as keeps it round (0.05 mm
+    // off a true curve): the needle's own are placed along what's left of
+    // it inside the shape.
     let mut pts: Polyline = vec![center];
     let mut theta: f64 = 0.0;
     while theta * sp / std::f64::consts::TAU <= reach {
-        let r = theta * sp / std::f64::consts::TAU;
-        let step = (len / r.max(len)).min(std::f64::consts::FRAC_PI_3);
-        theta += step;
+        let r = (theta * sp / std::f64::consts::TAU).max(1.0);
+        theta += (len / r).min((8.0 * 0.5 / r).sqrt()).min(std::f64::consts::FRAC_PI_6);
         let r = theta * sp / std::f64::consts::TAU;
         pts.push(center + P::new(r * theta.cos(), r * theta.sin()));
     }
-    // Keep the parts inside the shape.
-    let mut pieces = Vec::new();
-    let mut cur: Polyline = Vec::new();
-    for w in pts.windows(2) {
-        if crate::geom::segment_inside(rings, rule, w[0], w[1], 2.0)
-            && crate::geom::point_inside(rings, rule, w[0])
-            && crate::geom::point_inside(rings, rule, w[1])
-        {
-            if cur.is_empty() {
-                cur.push(w[0]);
-            }
-            cur.push(w[1]);
-        } else if cur.len() >= 2 {
-            pieces.push(Piece::reversible(std::mem::take(&mut cur)));
-        } else {
-            cur.clear();
-        }
-    }
-    if cur.len() >= 2 {
-        pieces.push(Piece::reversible(cur));
-    }
+    // (Where a turn only grazes the outline, the crumb of it inside is
+    // left: it's shorter than a stitch.)
+    let pieces: Vec<Piece> = crate::stitch::patterns::cut_at_outline(&pts, rings, rule)
+        .iter()
+        .filter(|piece| crate::geom::polyline_length(piece) >= opt.min_stitch.max(1.0))
+        .map(|piece| Piece::reversible(running(piece, false, len, 1)))
+        .collect();
     if pieces.is_empty() {
         return Vec::new();
     }
@@ -5838,6 +5826,11 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
             shape.params.kind.unwrap_or(Kind::Fill),
             Kind::Fill | Kind::Satin
         );
+        // (A contour in one spiral is cut into turns side by side wherever
+        // the outline crosses it, and the thread between them shows on
+        // those already sewn just as it does on a fill's rows.)
+        let rows_show = is_tatami
+            || (shape.params.kind == Some(Kind::Contour) && shape.params.spiral == Some(true));
         let fill_sewn: std::cell::RefCell<Vec<(P, P)>> = std::cell::RefCell::new(Vec::new());
         let mut fill_sewing: Option<Vec<(P, P)>> = None;
         // Likewise where travel is out of sight (and, for a satin, how
@@ -6147,7 +6140,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                     how.set(TravelHow::Edge);
                     // (Not over rows already sewn, there either: at the
                     // edge it shows less, but it shows.)
-                    if is_tatami
+                    if rows_show
                         && !opt.over_sewn
                         && !fill_sewn.borrow().is_empty()
                         && let Some(path) = &across
@@ -6286,7 +6279,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                     // cover: what the way crosses under them, the last
                     // stitches of a column that butts into one, they hide.)
                     let mut own_zone = is_satin.then(|| zone.cover.clone());
-                    if is_tatami
+                    if rows_show
                         && !opt.over_sewn
                         && !fill_sewn.borrow().is_empty()
                         && let Some(path) = &across
@@ -6402,7 +6395,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                 .and_then(|k| satin_data.get_or_init(|| kept.satin(shape)).by_column.get(k).copied())
                 .filter(|i| !satin_sewn.borrow().contains(i));
             let rows =
-                (more && is_tatami && (gi == last_group || tops.contains(&gi)))
+                (more && rows_show && (gi == last_group || tops.contains(&gi)))
                     .then(|| straight_runs(pts));
             let left = is_satin && (gi != last_group || tops.contains(&gi));
             (part, rows, left)
@@ -7542,7 +7535,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                             + fill_sewing.as_ref().map_or(0, |rows| crossings(way, rows))
                     };
                     let leaves_core = feathered && !travel_area().is_some_and(|g| g.segment_inside(q, e, 2.0));
-                    let way = if leaves_core || (is_tatami && over(&[q, e]) > FEW_ROWS) {
+                    let way = if leaves_core || (rows_show && over(&[q, e]) > FEW_ROWS) {
                         round(q, e)
                     } else {
                         None
@@ -11473,6 +11466,30 @@ mod tests {
     }
 
     #[test]
+    fn a_spiral_is_sewn_right_across_the_narrow_parts_and_into_the_corners() {
+        let spiral = |ring: Polyline| {
+            let mut s = shape(fill(ring), Kind::Contour, [0, 0, 0]);
+            s.params.spiral = Some(true);
+            plan("t", &[s], &PlanOptions::default())
+        };
+        // A bar 96 x 1.5 mm: narrower than a stitch is long.
+        let bar = vec![P::new(0.0, 0.0), P::new(960.0, 0.0), P::new(960.0, 15.0), P::new(0.0, 15.0)];
+        let d = spiral(bar);
+        let runs = || d.blocks.iter().flat_map(|b| &b.runs);
+        for x in (5..960).step_by(10).map(f64::from) {
+            let mut here = Bounds::empty();
+            runs().flat_map(|r| &r.pts).filter(|p| (p.x - x).abs() < 10.0).for_each(|&p| here.add(p));
+            assert!(here.height() > 13.0, "{} across at {x}", here.height());
+        }
+        // And a square's corners, each to within a turn or so.
+        let d = spiral(sq(0.0, 0.0, 200.0));
+        for corner in sq(0.0, 0.0, 200.0) {
+            let near = all_points(&d).iter().map(|p| p.dist(corner)).fold(f64::INFINITY, f64::min);
+            assert!(near < 8.0, "{near} from {corner:?}");
+        }
+    }
+
+    #[test]
     fn spiral_fill_winds_out_from_the_center_inside_the_shape() {
         let mut s = shape(fill(sq(0.0, 0.0, 200.0)), Kind::Contour, [0, 0, 0]);
         s.params.spiral = Some(true);
@@ -11497,9 +11514,13 @@ mod tests {
         let d0 = pts[20].dist(P::new(100.0, 100.0));
         let d1 = pts[pts.len() / 2].dist(P::new(100.0, 100.0));
         assert!(d1 > d0 + 20.0, "{d0} {d1}");
-        // Inside a square, the spiral is clipped at the corners into a few
-        // pieces joined by travel, not cuts.
-        assert_eq!(d.trim_count(), 0);
+        // Inside a square, the spiral is clipped at the corners into
+        // pieces: those of a corner joined by travel, and the thread cut
+        // from one corner to the next at most, where the way there would be
+        // sewn over turns already done.
+        assert!(d.trim_count() <= 3, "{}", d.trim_count());
+        let shows = crate::checks::exposed_travel(&d);
+        assert!(shows.iter().all(|e| e.rows < crate::checks::EXPOSED_ROWS), "{shows:?}");
     }
 
     fn all_points(d: &Design) -> Vec<P> {
