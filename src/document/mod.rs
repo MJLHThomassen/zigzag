@@ -1531,7 +1531,17 @@ impl Document {
         };
         let current: Vec<(String, Part)> =
             self.shapes.iter().map(|s| (s.id.clone(), s.part)).collect();
-        let write_order = doc_order != current;
+        // What each object's groups give it.
+        let mut given: HashMap<&[String], Option<svg::Given>> = HashMap::new();
+        for s in &self.shapes {
+            given.entry(&s.groups).or_insert_with_key(|groups| svg::Given::by(groups));
+        }
+        // (Nor from the order they're read in: a group can say when what's
+        // in it is sewn.)
+        let write_order = doc_order != current
+            || !self.shapes.is_sorted_by_key(|s| {
+                given[&s.groups[..]].as_ref().and_then(|g| g.order(s.part)).unwrap_or(u32::MAX)
+            });
 
         let mut ids = CopyIds::default();
         ids.used.extend(
@@ -1663,6 +1673,19 @@ impl Document {
                             t
                         }
                     }));
+                }
+            }
+            // (What a group in the file gives, turned off on this one.)
+            if let Some(i) = fill.or(stroke)
+                && let Some(from) = &given[&self.shapes[i].groups[..]]
+            {
+                let words = tokens.join(" ");
+                if fill.is_some() && from.add_to(&words, Part::Fill, true) {
+                    tokens.push(svg::OWN_ONLY.into());
+                }
+                if stroke.is_some() && from.add_to(&words, Part::Stroke, has_fill) {
+                    let of = if has_fill { "stroke." } else { "" };
+                    tokens.push(format!("{of}{}", svg::OWN_ONLY));
                 }
             }
             let words = match &self.renaming {

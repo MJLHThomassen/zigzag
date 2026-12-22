@@ -1163,13 +1163,120 @@ fn within_reach(geometry: &Geometry) -> bool {
     }
 }
 
-/// Settings inherited from enclosing groups.
-#[derive(Clone, Default)]
-struct Inherit<'a> {
+/// What an id says of an object that takes no settings from the groups it's
+/// in (`stroke.inherit=0`: of a filled shape's outline). It's written where
+/// something a group gives was turned off on one object in it, as most
+/// settings are off by not being mentioned.
+pub(crate) const OWN_ONLY: &str = "inherit=0";
+
+fn own_only(id: &str, outline: bool) -> bool {
+    id.contains("inherit")
+        && crate::params::decode_illustrator_id(id)
+            .split([' ', '_', ',', ';'])
+            .filter_map(|t| if outline { t.strip_prefix("stroke.") } else { Some(t) })
+            .any(|t| t == OWN_ONLY)
+}
+
+/// The settings groups give what's in them.
+#[derive(Clone, Default, PartialEq)]
+pub(crate) struct Given {
     /// Unprefixed tokens (apply to fills, and to strokes of stroke-only elements).
     base: Params,
     /// `stroke.` tokens.
     stroke: Params,
+}
+
+impl Given {
+    /// What the groups with these ids give, the outermost first. None:
+    /// nothing.
+    pub(crate) fn by(groups: &[String]) -> Option<Given> {
+        let given = groups.iter().fold(Given::default(), |g, id| g.with(id));
+        (given != Given::default()).then_some(given)
+    }
+
+    /// With the settings of a group (or a filled element) in them.
+    fn with(&self, id: &str) -> Given {
+        let none = Given::default();
+        let from = if own_only(id, false) { &none } else { self };
+        Given {
+            base: from.base.merged(&Params::parse_part(id, false)),
+            stroke: from.stroke.merged(&stroke_only(id)),
+        }
+    }
+
+    /// The settings of an element's line, which is the outline of its shape
+    /// if it's `filled`. `ink` is what Ink/Stitch says of the line.
+    fn line(&self, id: &str, filled: bool, ink: Option<&Params>) -> Params {
+        // On an element that also has a fill, its unprefixed settings are
+        // the fill's (the outline's are the `stroke.` ones, which is how
+        // they're saved): an outline keeps its own thread and density
+        // whatever its shape is given. What groups give still reaches both,
+        // but for the stitch type. (Only where a filled shape was made of
+        // the element: a line has a fill by SVG's default and nothing to
+        // fill, and its settings are the line's, as they're saved.)
+        // Ink/Stitch's settings for the line sit under the element's own
+        // (ZigZag writes its settings into the id when it saves).
+        let none = Given::default();
+        let from = if own_only(id, filled) { &none } else { self };
+        let under = |p: &Params| ink.map_or_else(|| p.clone(), |ink| p.merged(ink));
+        if filled {
+            let base = Params {
+                kind: None,
+                ..from.base.clone()
+            };
+            let own = under(&from.stroke).merged(&stroke_only(id));
+            return Params {
+                keep: own.keep,
+                via: own.via.clone(),
+                ..base.merged(&own)
+            };
+        }
+        let base = under(&from.base).merged(&Params::parse_part(id, false));
+        let own = from.stroke.merged(&stroke_only(id));
+        Params {
+            // A route and a fixed sewing position belong to the element's
+            // own sewn part. On a stroke-only path both are unprefixed.
+            keep: own.keep.or(base.keep),
+            via: own.via.clone().or_else(|| base.via.clone()),
+            ..base.merged(&own)
+        }
+    }
+
+    /// Whether these add anything to what `words`, an id's, say of an
+    /// element's `part`: what it's to be sewn without.
+    pub(crate) fn add_to(&self, words: &str, part: Part, filled: bool) -> bool {
+        let read = |given: &Given| {
+            let p = match part {
+                Part::Fill => given.with(words).base,
+                Part::Stroke => given.line(words, filled, None),
+            };
+            Params {
+                // (No cut before it said and none mentioned are the same,
+                // and what's in a layer called "Photo" isn't a photo.)
+                trim_before: p.trim_before.filter(|&on| on),
+                kind: p.kind.filter(|&k| k != Kind::Photo),
+                ..p
+            }
+        };
+        let (mut with, without) = (read(self), read(&Given::default()));
+        // (When each is sewn is said of every object, or it's as it would
+        // be read: see `Document::render_xml`.)
+        if without.order.is_none() {
+            with.order = None;
+        }
+        with.tokens() != without.tokens()
+    }
+
+    /// When these say a `part` is sewn, if they do.
+    pub(crate) fn order(&self, part: Part) -> Option<u32> {
+        self.stroke.order.filter(|_| part == Part::Stroke).or(self.base.order)
+    }
+}
+
+/// What enclosing groups pass down.
+#[derive(Clone, Default)]
+struct Inherit<'a> {
+    given: Given,
     label: &'a str,
     groups: Vec<String>,
     /// Ink/Stitch's settings for lines, by element id
@@ -1181,8 +1288,7 @@ impl<'a> Inherit<'a> {
     fn child(&self, id: &'a str) -> Inherit<'a> {
         Inherit {
             groups: self.groups.clone(),
-            base: self.base.merged(&Params::parse_part(id, false)),
-            stroke: self.stroke.merged(&stroke_only(id)),
+            given: self.given.with(id),
             // Auto-assigned ids (`tl-N`) and pure settings carry no name; keep the layer's.
             label: if name_words(id).is_empty() {
                 self.label
@@ -1209,7 +1315,7 @@ fn walk(group: &usvg::Group, inherited: &Inherit, out: &mut Vec<Shape>) {
     if !group.id().is_empty() && !is_wrapper_group(group.id()) {
         ctx.groups.push(group.id().to_string());
     }
-    if ctx.base.kind == Some(Kind::Skip) && ctx.stroke.kind.is_none() {
+    if ctx.given.base.kind == Some(Kind::Skip) && ctx.given.stroke.kind.is_none() {
         return;
     }
     for node in group.children() {
@@ -1275,8 +1381,8 @@ fn import_path(path: &usvg::Path, inherited: &Inherit, out: &mut Vec<Shape>) {
             .collect();
         if !rings.is_empty() {
             let params = Params {
-                kind: Some(ctx.base.kind.unwrap_or(Kind::Fill)),
-                ..ctx.base.clone()
+                kind: Some(ctx.given.base.kind.unwrap_or(Kind::Fill)),
+                ..ctx.given.base.clone()
             };
             filled = push(
                 out,
@@ -1295,43 +1401,7 @@ fn import_path(path: &usvg::Path, inherited: &Inherit, out: &mut Vec<Shape>) {
         }
     }
     if let Some(s) = stroke {
-        // On an element that also has a fill, its unprefixed settings are
-        // the fill's (the outline's are the `stroke.` ones, which is how
-        // they're saved): an outline keeps its own thread and density
-        // whatever its shape is given. What groups give still reaches both,
-        // but for the stitch type. (Only where a filled shape was made of
-        // the element: a line has a fill by SVG's default and nothing to
-        // fill, and its settings are the line's, as they're saved.)
-        // Ink/Stitch's settings for the line sit under the element's own
-        // (ZigZag writes its settings into the id when it saves).
-        let (own_base, own_stroke) = match ink {
-            Some(ink) if filled => (
-                ctx.base.clone(),
-                inherited.stroke.merged(ink).merged(&stroke_only(path.id())),
-            ),
-            Some(ink) => (
-                inherited.base.merged(ink).merged(&Params::parse_part(path.id(), false)),
-                ctx.stroke.clone(),
-            ),
-            None => (ctx.base.clone(), ctx.stroke.clone()),
-        };
-        let base = if filled {
-            Params {
-                kind: None,
-                ..inherited.base.clone()
-            }
-        } else {
-            own_base.clone()
-        };
-        let params = Params {
-            // A route and a fixed sewing position belong to the element's
-            // own sewn part. On a stroke-only path both are unprefixed.
-            keep: own_stroke.keep.or(if filled { None } else { own_base.keep }),
-            via: own_stroke.via.clone().or_else(|| {
-                if filled { None } else { own_base.via.clone() }
-            }),
-            ..base.merged(&own_stroke)
-        };
+        let params = inherited.given.line(path.id(), filled, ink);
         let width = params
             .width
             .map(|w| w * 10.0)
@@ -1401,8 +1471,8 @@ fn import_text(text: &usvg::Text, inherited: &Inherit, out: &mut Vec<Shape>) {
         let stitches = crate::edited::Stitches::at_origin(&laid.runs, origin);
         if stitches.is_some() && !laid.outlines.is_empty() {
             let params = Params {
-                kind: Some(ctx.base.kind.unwrap_or(Kind::Fill)),
-                ..ctx.base.clone()
+                kind: Some(ctx.given.base.kind.unwrap_or(Kind::Fill)),
+                ..ctx.given.base.clone()
             };
             let geometry = Geometry::Fill {
                 rings: laid.outlines,
@@ -1422,8 +1492,8 @@ fn import_text(text: &usvg::Text, inherited: &Inherit, out: &mut Vec<Shape>) {
     collect_glyphs(text.flattened(), &mut rings, &mut color);
     if !rings.is_empty() {
         let mut params = Params {
-            kind: Some(ctx.base.kind.unwrap_or(Kind::Fill)),
-            ..ctx.base.clone()
+            kind: Some(ctx.given.base.kind.unwrap_or(Kind::Fill)),
+            ..ctx.given.base.clone()
         };
         // A single-line font (for running stitch: Hershey, the EMS fonts)
         // draws each stroke out and back along itself, as a font's

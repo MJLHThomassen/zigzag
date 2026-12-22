@@ -172,7 +172,10 @@ impl Document {
                 let group = fresh(&format!("{name}_columns"));
                 let mut body = String::new();
                 for (k, (path, params, what)) in pieces.paths.iter().enumerate() {
-                    let tokens = params.tokens().join("_");
+                    // (All of theirs, what the shape's groups give it too.)
+                    let mut tokens = params.tokens();
+                    tokens.push(crate::svg::OWN_ONLY.into());
+                    let tokens = tokens.join("_");
                     let id = fresh(&format!("{name}_{what}{}_{tokens}", k + 1));
                     let d = bezier::to_svg_d(&bezier::transform(
                         path,
