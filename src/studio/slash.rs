@@ -288,12 +288,22 @@ impl Studio {
                 if arg == "default" {
                     self.agent.set_effort(None);
                     say(self, tr("Effort is back to the default.").into());
-                } else if self.agent.efforts(ctx).contains(&arg) {
-                    self.agent.set_effort(Some(arg.clone()));
-                    say(self, tr!("Effort {effort} from the next message.", effort = arg));
                 } else {
-                    let all = self.agent.efforts(ctx).join(", ");
-                    say(self, tr!("Effort can be {efforts} or default.", efforts = all));
+                    let levels = self.agent.efforts(ctx);
+                    let unknown = !self.agent.efforts_known(ctx)
+                        && !arg.is_empty()
+                        && arg.len() <= 12
+                        && arg.chars().all(|c| c.is_ascii_alphabetic());
+                    if levels.contains(&arg) || unknown {
+                        self.agent.set_effort(Some(arg.clone()));
+                        say(self, tr!("Effort {effort} from the next message.", effort = arg));
+                    } else if levels.is_empty() {
+                        let about = tr!("Whatever {agent} uses on its own", agent = self.agent.kind.name());
+                        say(self, format!("/effort default — {about}"));
+                    } else {
+                        let all = levels.join(", ");
+                        say(self, tr!("Effort can be {efforts} or default.", efforts = all));
+                    }
                 }
             }
             "agent" => {
@@ -555,6 +565,7 @@ mod tests {
         let mut s = Studio::with_file(None, None);
         s.agent.config = None; // don't save choices
         s.agent.kind = AgentKind::Claude;
+        s.agent.use_test_claude_models();
         s.agent.found = [
             Some(Some(PathBuf::from("/usr/local/bin/claude"))),
             Some(None),
@@ -611,6 +622,22 @@ mod tests {
         assert!(matches!(s.agent.log.last(), Some(Entry::Info(t)) if t.contains("max")));
         s.run_slash("/effort default", &ctx);
         assert_eq!(s.agent.effort(), None);
+        s.run_slash("/model by-name", &ctx);
+        s.run_slash("/effort high", &ctx);
+        assert!(matches!(s.agent.log.last(), Some(Entry::Info(t)) if t.starts_with("/effort default")));
+        assert_eq!(s.agent.effort(), None);
+    }
+
+    #[test]
+    fn effort_is_taken_as_typed_until_the_agent_says_its_levels() {
+        let mut s = studio();
+        let ctx = egui::Context::default();
+        // (Still being asked, or it couldn't say.)
+        s.agent.forget_models();
+        s.run_slash("/effort high", &ctx);
+        assert_eq!(s.agent.effort(), Some("high"));
+        s.run_slash("/effort not a level", &ctx);
+        assert_eq!(s.agent.effort(), Some("high"));
     }
 
     #[test]

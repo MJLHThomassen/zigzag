@@ -199,7 +199,7 @@ impl Studio {
                             use crate::tools::{PREVIEW_THREAD_DEFAULT_MM, PREVIEW_THREAD_MIN_MM, PREVIEW_THREAD_MAX_MM};
                             ui.label(tr("Thread width"));
                             let w = &mut self.prefs.preview_thread_mm;
-                            let value = ui.add(egui::DragValue::new(w)
+                            let value = ui.add(crate::units::drag(w)
                                 .range(PREVIEW_THREAD_MIN_MM..=PREVIEW_THREAD_MAX_MM)
                                 .speed(0.01).fixed_decimals(2).suffix(" mm"))
                                 .on_hover_text(tr("Preview only. Stitch spacing and machine files stay the same."));
@@ -223,7 +223,9 @@ impl Studio {
                     });
                 // (To the left of the rest, when there's a newer ZigZag.)
                 ui.add_space(crate::theme::space::XS);
-                self.update_button(ui);
+                if crate::platform::UPDATES {
+                    self.update_button(ui);
+                }
             });
         });
         ui.painter().hline(
@@ -317,13 +319,89 @@ impl Studio {
         }
     }
 
+    fn single_thread_swatch(&mut self, ui: &mut egui::Ui) -> Rect {
+        let p = pal_ui(ui);
+        use crate::threads::SelThread;
+        let thread = self.selection_thread();
+        let sense = if thread == SelThread::None {
+            Sense::hover()
+        } else {
+            Sense::click()
+        };
+        let (r, resp) = ui.allocate_exact_size(Vec2::splat(crate::thread_parts::SWATCH_SIDE), sense);
+        resp.widget_info(|| {
+            egui::WidgetInfo::labeled(
+                egui::Role::Button,
+                thread != SelThread::None,
+                if thread == SelThread::Mixed {
+                    tr("Thread Color: several")
+                } else {
+                    tr("Thread Color")
+                },
+            )
+        });
+        match thread {
+            SelThread::One(c) => {
+                ui.painter().rect_filled(r, 5.0, crate::canvas::color32(c));
+                if let Some((stops, own)) = self.selection_gradient(ui.ctx()) {
+                    let cloth = self.ed.doc.settings.cloth;
+                    crate::color_stops::paint(ui.painter(), r.shrink(1.0), &stops, own, cloth);
+                }
+                ui.painter().rect_stroke(
+                    r,
+                    5.0,
+                    Stroke::new(1.0, Color32::from_black_alpha(70)),
+                    egui::StrokeKind::Inside,
+                );
+            }
+            // Layers in different threads: no one color to show.
+            SelThread::Mixed => crate::threads::paint_mixed(ui.painter(), r, 5.0, &p),
+            SelThread::None => {
+                // No selection: an empty swatch with a slash, like "None".
+                crate::threads::paint_none(ui.painter(), r, 5.0, &p);
+            }
+        }
+        let resp = resp.on_hover_text(match thread {
+            SelThread::One(c) => tr!(
+                "Thread: {name} · click to change",
+                name = crate::threads::named(self.brand, c).1
+            ),
+            SelThread::Mixed => {
+                tr("Several threads · click to pick one for all the selected layers").into()
+            }
+            SelThread::None => tr("Select layers to set their thread color").into(),
+        });
+        if resp.clicked() {
+            // (Open for an outline, it becomes the selection's.)
+            if self.picker.is_some() && self.picker_for.is_none() {
+                self.close_picker();
+            } else {
+                self.open_picker(r.right_top() + Vec2::new(10.0, -8.0), None);
+                self.keep_picker_clear(ui.ctx());
+            }
+        }
+        r
+    }
+
     /// The vertical tool strip, Illustrator-style.
     pub fn tool_strip(&mut self, ui: &mut egui::Ui) {
         let p = pal_ui(ui);
         ui.vertical_centered(|ui| {
-            ui.spacing_mut().item_spacing.y = 4.0;
+            // The buttons closer together where the window is too short for
+            // them all, the agent's at the bottom among them: how tall the
+            // strip would be, and how many are in it, is as it was last
+            // drawn.
+            const GAP: f32 = 4.0;
+            let strip = egui::Id::unique("tool-strip-height");
+            let (room, top) = (ui.available_height(), ui.cursor().top());
+            let drawn: Option<(f32, f32)> = ui.data(|d| d.get_temp(strip));
+            let gap = drawn.map_or(GAP, |(h, rows)| (GAP - (h - room).max(0.0) / rows).max(0.0));
+            ui.spacing_mut().item_spacing.y = gap;
+            // (The line, Zoom to Fit and the thread.)
+            let mut rows = 3.0;
             ui.add_space(8.0);
             for (t, label, _) in TOOLS {
+                rows += 1.0;
                 // Groups: the Pen's (Pen, Add / Delete Anchor Point, Anchor
                 // Point) and the shapes', each in one slot with a flyout.
                 match t {
@@ -340,6 +418,7 @@ impl Studio {
                         continue;
                     }
                     Tool::Shape => {
+                        rows += 2.0;
                         self.group_button(ui, crate::flyout::Group::Shape);
                         // Rotate comes after the drawing tools, as in
                         // Illustrator. (Not one of `TOOLS`: R alone is
@@ -396,6 +475,15 @@ impl Studio {
                 if r.clicked() {
                     self.set_tool(t);
                 }
+                // Gradient after Fill Angle, whose rows it goes across.
+                // (Not one of `TOOLS`: it has no key of its own.)
+                if t == Tool::Angle {
+                    rows += 1.0;
+                    let on = self.ws.tool == Tool::Gradient;
+                    if icon_button(ui, Icon::Gradient, trc("tool", "Gradient"), on, 30.0).clicked() {
+                        self.choose_gradient_tool(ui.ctx());
+                    }
+                }
             }
             ui.add_space(6.0);
             let (r, _) = ui.allocate_exact_size(Vec2::new(22.0, 1.0), Sense::hover());
@@ -405,63 +493,12 @@ impl Studio {
             if icon_button(ui, Icon::ZoomFit, tr("Zoom to Fit"), false, 30.0).clicked() {
                 self.request_fit();
             }
-            // The selection's thread, like Illustrator's fill swatch: click
-            // it for the color picker.
             ui.add_space(10.0);
-            use crate::threads::SelThread;
-            let thread = self.selection_thread();
-            let sense = if thread == SelThread::None {
-                Sense::hover()
+            let r = if let Some(pair) = self.thread_pair() {
+                self.paired_swatches(ui, pair)
             } else {
-                Sense::click()
+                self.single_thread_swatch(ui)
             };
-            let (r, resp) = ui.allocate_exact_size(Vec2::splat(24.0), sense);
-            resp.widget_info(|| {
-                egui::WidgetInfo::labeled(
-                    egui::Role::Button,
-                    thread != SelThread::None,
-                    if thread == SelThread::Mixed {
-                        tr("Thread Color: several")
-                    } else {
-                        tr("Thread Color")
-                    },
-                )
-            });
-            match thread {
-                SelThread::One(c) => {
-                    ui.painter().rect_filled(r, 5.0, crate::canvas::color32(c));
-                    ui.painter().rect_stroke(
-                        r,
-                        5.0,
-                        Stroke::new(1.0, Color32::from_black_alpha(70)),
-                        egui::StrokeKind::Inside,
-                    );
-                }
-                // Layers in different threads: no one color to show.
-                SelThread::Mixed => crate::threads::paint_mixed(ui.painter(), r, 5.0, &p),
-                SelThread::None => {
-                    // No selection: an empty swatch with a slash, like "None".
-                    crate::threads::paint_none(ui.painter(), r, 5.0, &p);
-                }
-            }
-            let resp = resp.on_hover_text(match thread {
-                SelThread::One(c) => tr!(
-                    "Thread: {name} · click to change",
-                    name = crate::threads::named(self.brand, c).1
-                ),
-                SelThread::Mixed => {
-                    tr("Several threads · click to pick one for all the selected layers").into()
-                }
-                SelThread::None => tr("Select layers to set their thread color").into(),
-            });
-            if resp.clicked() {
-                // (Open for an outline, it becomes the selection's.)
-                if self.picker.is_some() && self.picker_for.is_none() {
-                    self.close_picker();
-                } else {
-                    self.open_picker(r.right_top() + Vec2::new(10.0, -8.0), None);
-                }
-            }
             // A floating panel rather than a popup, so the palette menus
             // inside it can open their own popups.
             if let Some(at) = self.picker {
@@ -474,7 +511,11 @@ impl Studio {
                             .inner_margin(crate::theme::pad())
                             .show(ui, |ui| self.thread_picker(ui));
                     });
-                // A click anywhere else closes it (but not one in its menus).
+                // A click anywhere else closes it (but not one in its menus,
+                // or on its gradient's line on the canvas).
+                let on_line = ctx
+                    .input(|i| i.pointer.interact_pos())
+                    .is_some_and(|p| self.over_gradient_line(&ctx, p));
                 let outside = ctx.input(|i| {
                     i.pointer.any_pressed()
                         && i.pointer
@@ -482,6 +523,7 @@ impl Studio {
                             .is_some_and(|p| {
                                 !area.response.rect.contains(p)
                                     && !r.contains(p)
+                                    && !on_line
                                     && !self.palettes.search_rect.is_some_and(|s| s.contains(p))
                             })
                 });
@@ -490,6 +532,12 @@ impl Studio {
                 }
             }
             // At the bottom, apart from the tools: the agent's panel.
+            let agent = if self.ai() { 40.0 } else { 0.0 };
+            let tall = ui.cursor().top() - top + rows * (GAP - gap) + agent;
+            if drawn.is_none_or(|(h, _)| (h - tall).abs() > 0.5) {
+                ui.data_mut(|d| d.insert_temp(strip, (tall, rows)));
+                ui.ctx().request_repaint();
+            }
             ui.with_layout(egui::Layout::bottom_up(egui::Align::Center), |ui| {
                 if !self.ai() {
                     return;
@@ -545,6 +593,31 @@ impl Studio {
         });
     }
 
+    fn stitch_step_button(
+        &mut self,
+        ui: &mut egui::Ui,
+        total: usize,
+        by: isize,
+        label: &str,
+        help: &str,
+    ) {
+        let icon = if by < 0 { Icon::ChevronLeft } else { Icon::ChevronRight };
+        ui.add_enabled_ui(total > 0, |ui| {
+            let r = crate::theme::icon_control(ui, icon, label, false, 20.0).on_hover_text(help);
+            let by = if ui.input(|i| i.modifiers.shift) { by * 10 } else { by };
+            if r.is_pointer_button_down_on() && ui.input(|i| i.pointer.primary_down()) {
+                self.step_button = Some(by);
+            } else if r.clicked()
+                && (!r.clicked_by(egui::PointerButton::Primary) || ui.input(|i| i.pointer.primary_pressed()))
+            {
+                // Keyboard, accessibility, or a complete click between frames.
+                // A longer press already stepped via hold_step before release.
+                self.step_stitch(by);
+                ui.ctx().request_repaint();
+            }
+        });
+    }
+
     pub fn status_bar(&mut self, ui: &mut egui::Ui) {
         let p = pal_ui(ui);
         let total = self.ed.design.stitch_count();
@@ -581,32 +654,15 @@ impl Studio {
                     self.jump_stop(false);
                 }
             });
-            // A stitch at a time, either side of the bar: held, it keeps
-            // stepping (see `hold_step`). From the whole design, back is
-            // from the last stitch and on from the first.
-            let mut step_button = |ui: &mut egui::Ui, icon, label, help, by: isize| {
-                ui.add_enabled_ui(total > 0, |ui| {
-                    let r = crate::theme::icon_control(ui, icon, label, false, 20.0)
-                        .on_hover_text(help);
-                    // (Only the main button: a right click isn't a step.)
-                    if r.is_pointer_button_down_on() && ui.input(|i| i.pointer.primary_down()) {
-                        self.step_button = Some(if ui.input(|i| i.modifiers.shift) { by * 10 } else { by });
-                    }
-                });
-            };
-            step_button(ui, Icon::ChevronLeft, tr("Previous Stitch"), tr("A stitch back, or ten with Shift: hold to keep going (Left arrow)"), -1);
+            self.stitch_step_button(
+                ui, total, -1, tr("Previous Stitch"),
+                tr("A stitch back, or ten with Shift: hold to keep going (Left arrow)"),
+            );
             self.stitch_bar(ui, 176.0);
-            let mut step_button = |ui: &mut egui::Ui, icon, label, help, by: isize| {
-                ui.add_enabled_ui(total > 0, |ui| {
-                    let r = crate::theme::icon_control(ui, icon, label, false, 20.0)
-                        .on_hover_text(help);
-                    // (Only the main button: a right click isn't a step.)
-                    if r.is_pointer_button_down_on() && ui.input(|i| i.pointer.primary_down()) {
-                        self.step_button = Some(if ui.input(|i| i.modifiers.shift) { by * 10 } else { by });
-                    }
-                });
-            };
-            step_button(ui, Icon::ChevronRight, tr("Next Stitch"), tr("A stitch on, or ten with Shift: hold to keep going (Right arrow)"), 1);
+            self.stitch_step_button(
+                ui, total, 1, tr("Next Stitch"),
+                tr("A stitch on, or ten with Shift: hold to keep going (Right arrow)"),
+            );
             let pos = self.player.unwrap_or(total).min(total);
             ui.add_enabled_ui(pos < total, |ui| {
                 if crate::theme::icon_control(ui, Icon::StepForward, tr("Next Stop"), false, 20.0)
@@ -629,14 +685,20 @@ impl Studio {
             let widest = egui::WidgetText::from(count(total))
                 .into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Body)
                 .size();
-            ui.allocate_ui_with_layout(
+            let count = ui.allocate_ui_with_layout(
                 widest,
                 egui::Layout::left_to_right(egui::Align::Center),
                 |ui| {
                     ui.set_min_width(widest.x);
-                    ui.label(count(pos.min(total)));
+                    ui.add_enabled(self.can_find_stitch(), egui::Label::new(count(pos)).sense(Sense::click()))
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .on_hover_text(tr("Find Stitch…"))
                 },
-            );
+            ).inner;
+            if count.clicked() {
+                self.open_find_stitch();
+            }
+            self.find_stitch_popup(&count, total);
 
             // Times the machine's own speed: 1× is as fast as it sews.
             egui::ComboBox::from_id_salt("speed")
@@ -961,7 +1023,7 @@ impl Studio {
                                                     egui::Button::new(
                                                         egui::RichText::new(tr("Fix All"))
                                                             .size(12.0)
-                                                            .color(Color32::WHITE),
+                                                            .color(p.on_accent()),
                                                     )
                                                     .min_size(Vec2::new(0.0, h))
                                                     .corner_radius(h / 2.0)
@@ -1105,10 +1167,27 @@ impl Studio {
         let width = parts.iter().sum::<f32>() + gap * (n - 1) as f32;
         let h = key.size().y.max(after.size().y) + 2.0 * pad.y;
         let size = Vec2::new(width + 20.0, h + 12.0);
-        let bg = Rect::from_min_size(
+        let mut bg = Rect::from_min_size(
             Pos2::new(canvas.center().x - size.x / 2.0, canvas.top() + 14.0),
             size,
         );
+        // Floating bars paint above the canvas. Use their actual bounds
+        // so the hint also clears wrapped rows and stacked bars.
+        painter.ctx().memory(|m| {
+            let gap = crate::theme::space::S;
+            loop {
+                let below = m.layer_ids()
+                    .filter(|l| matches!(l.order, egui::Order::Middle | egui::Order::Foreground))
+                    .filter(|l| m.areas().is_visible(l))
+                    .filter_map(|l| m.area_rect(l.id))
+                    .filter(|r| canvas.contains_rect(*r) && r.intersects(bg.expand(gap)))
+                    .map(|r| r.bottom() + gap)
+                    .filter(|&y| y > bg.top() && y + size.y <= canvas.bottom())
+                    .reduce(f32::max);
+                let Some(y) = below else { break };
+                bg = Rect::from_min_size(Pos2::new(bg.left(), y), size);
+            }
+        });
         painter.rect_filled(bg, 8.0, p.hud);
         let mut x = bg.min.x + 10.0;
         let mid = bg.center().y;

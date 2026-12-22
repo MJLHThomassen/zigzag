@@ -9,12 +9,14 @@
 ## Connect a stick in Studio
 
 1. Choose your machine in the **Document** panel before pairing. Click the machine icon in the status bar, then **Use ZigZag Connect** beside **Instructions**.
-2. Follow the Wi-Fi instructions on the stick and sign in when prompted. Enter the six characters from **Add to ZigZag** and choose **Pair**. The local access code is separate.
+2. Follow the Wi-Fi instructions on the stick. With the screen facing you and the USB plug pointing down, hold **BOOT**, the button on the left, for two seconds and let go. Enter the eight digits the stick shows and choose **Pair**. The stick is paired once: with no account it works on this network, and when you’re signed in ZigZag adds it to your account as well, to send from anywhere. A stick on firmware before 0.2.17 has no eight-digit pairing: sign in and enter the six characters it shows under **Add to ZigZag**.
 3. A blue **Z** beside a machine means it has a paired stick, even when the stick is offline. ZigZag remembers the assignment on this computer. In **Settings → ZigZag Connect**, you can pair a stick, check its status and firmware, or change its machine.
 4. While a newly paired stick comes online, **Connecting…** replaces the Send button for up to 20 seconds. If it still says **Offline**, check the stick’s Wi-Fi connection and refresh the list.
 5. Check the machine and stick before choosing **Send**. Studio waits up to two minutes for the stick to confirm each file. If confirmation times out, check the stick before sending again. Sending a design does not start sewing.
 
 In **File → Browse…**, choose **This Computer** or **Cloud Designs**. Click to select, Shift-click for a range, or Command-click (Ctrl-click on Windows or Linux) for individual designs. Choose **Send to Device…** in the footer or right-click the selection. Cloud sends use the saved cloud versions and leave your open tabs untouched. Double-click to open one design, or use **Open** or Return for the full selection.
+
+A new local pairing can link to your account automatically once. Switching accounts leaves the existing link in place. To move it, choose **Link** beside the stick in **Settings → ZigZag Connect** while the stick is on your network. A stick has one account link. Linking it here replaces its previous link. For a stick paired in an older version, you may need to choose **Link** once.
 
 ## Device settings
 
@@ -27,6 +29,8 @@ On the stick’s local web page, firmware 0.2.10 adds **Display → Rotate displ
 ## Send several designs
 
 Select designs in **Browse → This Computer** or **Browse → Cloud Designs** and choose **Send to Device…**. With Connect firmware 0.2.15 or later, ZigZag can group up to eight designs and 1 MiB of original file data into a single gzip download. The stick unpacks the designs before taking the drive offline and reconnects it once per group. Larger selections split into groups. Oversized files and older sticks use individual transfers.
+
+A linked offline stick can queue several designs. Each queued design reserves its filename. Bring the stick online for EXP so ZigZag can check both the design and its INF thread colors before sending.
 
 Each design gets its own receipt. If a transfer stops partway through, **Try Again** skips confirmed files.
 
@@ -90,11 +94,11 @@ Open **File → Send to Machine**. Keep the existing design thumbnail, dimension
 
 ### Set up a ZigZag Connect stick
 
-Keep the Back icon and centered progress indicator. With a selected machine, signed-in users see **Wi-Fi → Pair device**. Signed-out users see **Wi-Fi → Sign in → Pair device**.
+Keep the Back icon and centered progress indicator. With a selected machine, users see **Wi-Fi → Pair device**, signed in or not. Signing in is offered, never required: a stick works on its own network without an account.
 
-1. **Wi-Fi.** Show a small outline of the stick beside “Scan the QR code on the stick with your phone and choose your 2.4 GHz Wi-Fi network.” Use **Setup help** for plugging it in, joining ZigZag-Setup and reopening the phone setup page. The QR code sets up Wi-Fi only. The Wi-Fi password stays in that setup flow. If the stick already shows **Add to ZigZag**, continue directly to pairing. Reserve firmware installation and first-boot confirmation for help with an unprepared board.
-2. **Sign in** if needed. Show **Sign in or create an account**, then “We’ll email you a sign-in code.” Use `hello@example.com` as the placeholder for the empty email field. Email a six-digit sign-in code and show a centered field with **Verify email**. The first verification creates the account. Email verification never pairs a device.
-3. **Pair device.** Use the current account automatically. Show `ABC 123` as an example on the stick illustration. Ask for the **six-character pairing code from the stick’s screen** under **Add to ZigZag**. Accept paste, spaces and lowercase. The code works once for ten minutes. Distinguish this from the email code and the eight-digit local administration code. For an expired code, ask for the current one. For too many attempts, show the retry time.
+1. **Wi-Fi.** Show a small outline of the stick beside “Scan the QR code on the stick with your phone and choose your 2.4 GHz Wi-Fi network.” Use **Setup help** for plugging it in, joining ZigZag-Setup and reopening the phone setup page. The QR code sets up Wi-Fi only. The Wi-Fi password stays in that setup flow. If the stick is already on Wi-Fi, continue directly to pairing. Reserve firmware installation and first-boot confirmation for help with an unprepared board.
+2. **Sign in**, only when the user chooses to or the stick is on firmware before 0.2.17. Show **Sign in or create an account**, then “We’ll email you a sign-in code.” Use `hello@example.com` as the placeholder for the empty email field. Email a six-digit sign-in code and show a centered field with **Verify email**. The first verification creates the account. Email verification never pairs a device.
+3. **Pair device.** Say which button and where: with the screen facing the user and the USB plug pointing down, hold **BOOT**, on the left, for two seconds and let go (RESET is across from it, and holding BOOT for five seconds clears the stick). Then enter the **eight digits it shows**. Accept paste and spaces. The code never leaves the computer. The stick is paired once: signed in, ZigZag hands it a link to the account’s relay inside the paired session, so there is no second code. Say so on the page. Distinguish the digits from the email code. For a wrong or expired code, ask for the one showing now. For too many attempts, ask the user to wait a minute. The Mac App Store and Microsoft Store builds are made without `connect-direct` and have no encryption of their own. They take the same eight digits: ZigZag unlocks the stick with them over the local network (in the clear, as the stick’s own page does), the stick fetches an account code from the server, and ZigZag passes it on (`connect/nearby.rs`, firmware 0.2.23 or later). Those builds need an account, and send through it. Only a stick on older firmware shows a **six-character code** itself, under **Add to ZigZag**; it is still accepted.
 4. **Return to the machine.** Wait for the stick to confirm the link. Associate it with the machine selected at the start of setup and preserve its hoop. Return to the same window. There is no device naming, second machine choice or hoop prompt. If that machine has been removed, ask for a replacement. Let users change the assignment later without re-pairing.
 5. Offer a test transfer when needed. Confirm that the machine can open the file from its USB menu before marking compatibility as verified.
 
@@ -194,7 +198,7 @@ Baseline reviewed in ZigZag `main` at `87de71d`, zigzag-server `8ad0baf` and zig
 | Machine reading or saving during delivery, power loss, partial companion transfer | Existing files survive. No incomplete design is advertised as ready. A failed attempt has a recovery path. |
 | Switch a PE900 from Wi-Fi to a stick and back | The machine appears once. Only the selected method receives each file. Direct send still works when signed out. |
 | First use | Learn more opens the landing page. Cancel preserves the introduction. Starting setup suppresses it next time. Successful pairing retains the selected machine and hoop. |
-| QR setup, email verification and device code | The phone handles network credentials. Signing in resumes pairing. Only the stick’s six-character code links it to the account. |
+| QR setup, email verification and device code | The phone handles network credentials. Pairing needs no account. The stick’s eight digits pair it once, and a signed-in ZigZag links it to the account itself. Six-character codes are only for sticks on older firmware. |
 | Direct discovery | Opening Send discovers the selected profile’s supported direct connections. Instructions, Refresh and the existing machine dropdown remain functional. |
 | PP1 session | Send on a Skitch document opens Bluetooth controls directly. A running job stays in that experience. The file picker and stick setup never offer the PP1 as a file destination. |
 | Idle behavior | Saving a profile starts no polling. Closing Send stops discovery. Only an active PP1 session or pending job continues to receive updates. |

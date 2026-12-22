@@ -16,7 +16,9 @@ mod geom;
 mod march;
 mod outline;
 mod palette;
+mod parallel;
 mod pipeline;
+mod quick;
 mod restore;
 #[cfg(test)]
 mod tests;

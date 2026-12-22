@@ -58,8 +58,19 @@ fn stroke_params<'a>(attr: impl Fn(&str) -> Option<&'a str>) -> Params {
     if manual {
         // Each node is a needle point: nothing else applies.
         tokens.push("manual".into());
+    } else if yes("satin_column") && method == Some("ripple_stitch") {
+        // A converted ripple can retain its old stroke method. The rungs
+        // of a satin column control direction and are never sewn as lines.
+        tokens.push("satin".into());
     } else if !yes("satin_column") {
         match method {
+            Some("ripple_stitch") => {
+                tokens.push("ripple".into());
+                if let Some(n) = number(attr("line_count")) {
+                    tokens.push(format!("ripplerows={}", n.round()));
+                }
+                if yes("reverse") { tokens.push("ripplereverse=1".into()); }
+            }
             Some("running_stitch") => tokens.push("run".into()),
             // A zigzag the width of the line: ZigZag's satin along it.
             Some("zigzag_stitch") => tokens.push("satin".into()),
@@ -113,6 +124,12 @@ mod tests {
         // A length alone leaves the stitch type to the line.
         let p = settings(r#"inkstitch:running_stitch_length_mm="1.5""#);
         assert_eq!((p.kind, p.len), (None, Some(1.5)));
+    }
+
+    #[test]
+    fn a_satin_column_takes_precedence_over_an_old_ripple_method() {
+        let p = settings(r#"inkstitch:satin_column="True" inkstitch:stroke_method="ripple_stitch""#);
+        assert_eq!(p.kind, Some(Kind::Satin));
     }
 
     #[test]

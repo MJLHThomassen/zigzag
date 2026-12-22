@@ -459,6 +459,7 @@ pub(crate) fn of_files(a: Action) -> bool {
             | PrintWorksheet
             | PrintTemplate
             | ExportNames
+            | ExportTestRegion
             | Share
             | OpenFromCloud
             | Browse
@@ -651,7 +652,7 @@ impl What {
         match self {
             What::Tool(t) => !matches!(
                 t,
-                Tool::Select | Tool::Direct | Tool::Lasso | Tool::Hand | Tool::Angle | Tool::Eyedropper | Tool::Measure
+                Tool::Select | Tool::Direct | Tool::Lasso | Tool::Hand | Tool::Angle | Tool::Gradient | Tool::Eyedropper | Tool::Measure
             ),
             What::Shape(_) | What::Type { .. } => true,
             What::Menu(_, a, _) => a.is_some_and(|a| !keeps_the_objects(a)),

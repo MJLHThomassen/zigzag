@@ -39,6 +39,149 @@ pub(crate) fn needle_point(
     None
 }
 
+/// Find works in the whole design's sewing order, including underlay and
+/// travel. Once found, the stitch-out bar owns the arrows, even with an
+/// object or a point selected.
+#[derive(Default)]
+pub(crate) enum FindStitch {
+    #[default]
+    Closed,
+    Input { text: String, fresh: bool },
+    Found(zigzag::geom::P),
+}
+
+/// Accept the numbers shown by the stitch-out bar as well as plain digits.
+/// A misplaced separator mustn't silently take us to a different needle.
+fn stitch_number(text: &str, total: usize) -> Option<usize> {
+    let text = text.trim();
+    let digits = text.replace(',', "");
+    if !digits.bytes().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    let n = digits.parse().ok()?;
+    ((1..=total).contains(&n) && (digits == text || crate::widgets::fmt_int(n) == text)).then_some(n)
+}
+
+/// How far the crosshair's arms reach.
+pub(crate) const CROSSHAIR: f32 = 14.0;
+
+pub(crate) fn crosshair(painter: &egui::Painter, at: Pos2) {
+    // A white edge against dark or red thread, a gap over the needle hole.
+    for stroke in [Stroke::new(4.0, Color32::WHITE), Stroke::new(2.0, Color32::from_rgb(224, 30, 44))] {
+        painter.circle_stroke(at, 6.0, stroke);
+        for dir in [Vec2::X, -Vec2::X, Vec2::Y, -Vec2::Y] {
+            painter.line_segment([at + dir * 4.0, at + dir * CROSSHAIR], stroke);
+        }
+    }
+}
+
+impl Studio {
+    pub(crate) fn can_find_stitch(&self) -> bool {
+        self.plan_is_current() && self.stops().last().is_some_and(|&n| n > 0) && self.sewing_view().is_none()
+    }
+
+    pub(crate) fn open_find_stitch(&mut self) {
+        self.playing = false;
+        let n = self.ws.picked_stitch(&self.ed).or(self.player).filter(|&n| n > 0);
+        let text = n.map(|n| n.to_string()).unwrap_or_default();
+        self.find_stitch = FindStitch::Input { text, fresh: true };
+    }
+
+    fn locate_stitch(&mut self, n: usize, total: usize) {
+        let Some((at, _)) = needle_point(&self.ed.design, n - 1) else { return };
+        if self.ws.view_tools.stitch_view == crate::canvas::StitchView::Shapes {
+            self.set_stitch_view(crate::canvas::StitchView::Lines);
+        }
+        self.fit_pending = false;
+        self.ws.view.center = at;
+        // The player uses None for a complete design. Keep the marker
+        // even there, so the very last needle can be found too.
+        self.player = (n < total).then_some(n);
+        self.find_stitch = FindStitch::Found(at);
+    }
+
+    pub(crate) fn dismiss_find_stitch(&mut self, ctx: &egui::Context) -> bool {
+        if matches!(self.find_stitch, FindStitch::Closed)
+            || !ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
+        {
+            return false;
+        }
+        // Cancel leaves a paused stitch-out alone. After a successful
+        // search, Escape shows the whole design again.
+        if matches!(self.find_stitch, FindStitch::Found(_)) {
+            self.stop_play();
+        }
+        self.find_stitch = FindStitch::Closed;
+        ctx.memory_mut(|m| m.surrender_focus(bar_id()));
+        true
+    }
+
+    pub(crate) fn find_stitch_popup(&mut self, count: &egui::Response, total: usize) {
+        let ctx = &count.ctx;
+        if matches!(self.find_stitch, FindStitch::Closed) {
+            return;
+        }
+        if self.playing || !count.enabled() {
+            self.find_stitch = FindStitch::Closed;
+            return;
+        }
+        let FindStitch::Input { text, fresh } = &mut self.find_stitch else {
+            if !has_keys(ctx) {
+                self.find_stitch = FindStitch::Closed;
+            }
+            return;
+        };
+        let mut open = true;
+        let mut target = None;
+        egui::Popup::from_response(count)
+            .open_bool(&mut open)
+            .align(egui::RectAlign::TOP)
+            .gap(8.0)
+            .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+            .frame(egui::Frame::popup(&ctx.global_style()).inner_margin(crate::theme::pad()))
+            .show(|ui| {
+                let label = ui.horizontal(|ui| {
+                    let label = ui.label(egui::RichText::new(tr("Stitch number")).strong());
+                    let p = pal_ui(ui);
+                    let invalid = !text.is_empty() && stitch_number(text, total).is_none();
+                    ui.colored_label(
+                        if invalid { p.error } else { p.secondary },
+                        format!("1–{}", crate::widgets::fmt_int(total)),
+                    );
+                    label
+                }).inner;
+                ui.horizontal(|ui| {
+                    let out = egui::TextEdit::singleline(text)
+                        .desired_width(114.0)
+                        .margin(egui::Margin::symmetric(6, 4))
+                        .show(ui);
+                    let r = out.response.response.labelled_by(label.id);
+                    let n = stitch_number(text, total);
+                    let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                    if crate::dialog::primary(ui, tr("Find"), n.is_some()).clicked() || enter {
+                        target = n;
+                    }
+                    // Typing replaces the current stitch, or an invalid entry.
+                    if std::mem::take(fresh) || (enter && n.is_none()) {
+                        use egui::text::{CCursor, CCursorRange};
+                        r.request_focus();
+                        let mut state = out.state;
+                        let end = CCursor::new(text.chars().count());
+                        state.cursor.set_char_range(Some(CCursorRange::two(CCursor::new(0), end)));
+                        state.store(ctx, r.id);
+                    }
+                });
+            });
+        if let Some(n) = target {
+            self.locate_stitch(n, total);
+            ctx.memory_mut(|m| m.request_focus(bar_id()));
+            ctx.request_repaint();
+        } else if !open {
+            self.find_stitch = FindStitch::Closed;
+        }
+    }
+}
+
 /// Room at either end of the bar for the needle's knob (its radius and
 /// outline, with a point to spare) so it isn't cut off at the ends.
 const INSET: f32 = 6.0;
@@ -129,6 +272,21 @@ pub(crate) fn has_keys(ctx: &egui::Context) -> bool {
     ctx.memory(|m| m.focused() == Some(bar_id()))
 }
 
+/// Whether a widget that's typed in has the keyboard. The bar, clicked,
+/// has it for its arrows alone: Space, the tools' keys, Undo and the rest
+/// stay what they are on the canvas.
+pub(crate) fn typing(ctx: &egui::Context) -> bool {
+    ctx.egui_wants_keyboard_input() && !has_keys(ctx)
+}
+
+/// Whether the pointer is on a window or a bar floating over the canvas:
+/// the arrows, with nothing focused, aren't the stitch-out's there.
+fn over_a_window(ctx: &egui::Context) -> bool {
+    ctx.pointer_latest_pos()
+        .and_then(|p| ctx.layer_id_at(p))
+        .is_some_and(|l| l.order != egui::Order::Background)
+}
+
 impl Studio {
     /// Cached `(stops, stop_blocks)` computed once per plan (the core's).
     fn stops_and_blocks(&self) -> (std::sync::Arc<[usize]>, std::sync::Arc<[usize]>) {
@@ -163,6 +321,11 @@ impl Studio {
         if total == 0 || by == 0 {
             return;
         }
+        if matches!(self.find_stitch, FindStitch::Found(_)) {
+            let n = self.player.unwrap_or(total).saturating_add_signed(by).clamp(1, total);
+            self.locate_stitch(n, total);
+            return;
+        }
         let at = match self.player.filter(|&p| p < total) {
             Some(p) => p as isize,
             None if by > 0 => 0,
@@ -180,7 +343,10 @@ impl Studio {
         match (held, self.step_hold) {
             (None, _) => self.step_hold = None,
             (Some(by), Some((was, next))) if was == by => {
-                if now >= next {
+                // (Held on past the last stitch, it stays there: only a
+                // new press starts again from the first.)
+                let done = by > 0 && self.player.is_none();
+                if now >= next && !done {
                     self.step_stitch(by);
                     // (Not more than one step a frame, after a slow one.)
                     self.step_hold = Some((by, next.max(now - HOLD_EVERY) + HOLD_EVERY));
@@ -202,11 +368,13 @@ impl Studio {
     /// ten with Shift. Asked by the canvas's keys (`layout_shortcuts`),
     /// so never while a window that takes the keys is up.
     pub(crate) fn step_keys(&self, ctx: &egui::Context) -> Option<isize> {
-        if self.ed.design.stitch_count() == 0 {
+        // A modal can own the keyboard even when none of its fields has focus.
+        if ctx.memory(|m| m.top_modal_layer().is_some()) || self.ed.design.stitch_count() == 0 {
             return None;
         }
         let theirs = has_keys(ctx)
             || (!ctx.egui_wants_keyboard_input()
+                && !over_a_window(ctx)
                 && self.sel_indices().is_empty()
                 && self.ed.selected_images().is_empty()
                 && self.ws.path_edit.selected.is_empty());
@@ -232,6 +400,7 @@ impl Studio {
     /// stops for it), or back to where this one or the last one began. Past
     /// the last stop it's the whole design.
     pub(crate) fn jump_stop(&mut self, forward: bool) {
+        self.find_stitch = FindStitch::Closed;
         let stops = self.stops();
         let total = *stops.last().unwrap_or(&0);
         let pos = self.player.unwrap_or(total).min(total);
@@ -303,6 +472,7 @@ impl Studio {
             && (resp.is_pointer_button_down_on() || resp.dragged())
             && let Some(at) = resp.interact_pointer_pos()
         {
+            self.find_stitch = FindStitch::Closed;
             let snapped = stops
                 .iter()
                 .copied()
@@ -340,6 +510,7 @@ impl Studio {
                 }
             });
             if let Some(to) = to {
+                self.find_stitch = FindStitch::Closed;
                 self.playing = false;
                 self.player = (to < total).then_some(to);
             }
@@ -629,6 +800,214 @@ mod tests {
         h
     }
 
+    #[test]
+    fn a_path_being_drawn_keeps_its_keys_with_the_bar_clicked() {
+        use crate::app::Tool;
+        use eframe::egui::Key;
+        use zigzag::geom::P;
+        for tool in [Tool::Pen, Tool::Column, Tool::Curvature] {
+            for focus in [false, true] {
+                let mut h = studio();
+                h.state_mut().set_tool(tool);
+                h.run_steps(3);
+                h.state_mut().set_selection(&[0]);
+                let at = [P::new(0.0, 0.0), P::new(50.0, 0.0), P::new(50.0, 50.0)];
+                let tools = &mut h.state_mut().ws;
+                match tool {
+                    Tool::Pen => tools.view_tools.pen.extend(at.map(zigzag::bezier::Anchor::corner)),
+                    Tool::Column => tools.column.pts.extend(at.map(|p| (p, true))),
+                    _ => tools.view_tools.curve.pts.extend(at.map(|p| (p, true))),
+                }
+                if focus {
+                    h.ctx.memory_mut(|m| m.request_focus(super::bar_id()));
+                }
+                h.run_steps(2);
+                let objects = h.state().ed.doc.shapes.len();
+                h.key_press(Key::Backspace);
+                h.run_steps(3);
+                let ws = &h.state().ws;
+                let left = match tool {
+                    Tool::Pen => ws.view_tools.pen.len(),
+                    Tool::Column => ws.column.pts.len(),
+                    _ => ws.view_tools.curve.pts.len(),
+                };
+                assert_eq!((left, h.state().ed.doc.shapes.len()), (2, objects), "{tool:?}, bar clicked: {focus}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_plan_that_gets_shorter_than_where_its_playing_ends_there() {
+        let mut h = studio();
+        let total = h.state().ed.design.stitch_count();
+        let s = h.state_mut();
+        (s.player, s.playing) = (Some(total - 5), true);
+        s.ed.design.blocks.truncate(1);
+        assert!(s.ed.design.stitch_count() < total - 5);
+        s.follow_plan(total);
+        assert_eq!((s.player, s.playing), (None, false));
+        // One it's still inside of goes on.
+        (s.player, s.playing) = (Some(3), true);
+        s.follow_plan(total);
+        assert_eq!((s.player, s.playing), (Some(3), true));
+    }
+
+    #[test]
+    fn find_stitch_accepts_displayed_numbers_and_rejects_invalid_input() {
+        use super::stitch_number;
+        assert_eq!(stitch_number(" 1,234 ", 1234), Some(1234));
+        assert_eq!(stitch_number("001", 1), Some(1));
+        for bad in ["", "0", "-1", "+1", "1235", "1,23", "1.2", "ab", "1000000000000000000000"] {
+            assert_eq!(stitch_number(bad, 1234), None, "{bad}");
+        }
+        let s = Studio::with_file(None, None);
+        let find = crate::commands::Action::FindStitch;
+        assert!(!s.action_enabled(find));
+        assert!(!s.action_enabled_with(find, &s.menu_state()));
+    }
+
+    #[test]
+    fn find_stitch_tracks_the_needle_across_colors_without_moving_the_selection() {
+        use eframe::egui::{Event, Key, Modifiers};
+        let mut h = studio();
+        h.state_mut().set_selection(&[0]);
+        h.run_steps(3);
+        let stop = h.state().stops()[1];
+        let scale = h.state().ws.view.scale;
+        let before = h.state().ed.doc.rev();
+        let at = |s: &Studio, n: usize| {
+            let p = s.ed.design.blocks.iter().flat_map(|b| &b.runs)
+                .flat_map(|r| &r.pts).nth(n - 1).unwrap();
+            assert_eq!(s.player, Some(n));
+            assert!(matches!(s.find_stitch, super::FindStitch::Found(q) if q == *p));
+            assert_eq!(s.ws.view.center, *p);
+            assert_eq!(s.ws.view.scale, scale);
+        };
+        h.key_press_modifiers(Modifiers::COMMAND | Modifiers::SHIFT, Key::F);
+        h.run_steps(3);
+        h.event(Event::Text(crate::widgets::fmt_int(stop)));
+        h.run_steps(2);
+        h.key_press(Key::Enter);
+        h.run_steps(3);
+        at(h.state(), stop);
+        assert!(super::has_keys(&h.ctx));
+        h.key_press(Key::ArrowRight);
+        h.run_steps(2);
+        at(h.state(), stop + 1);
+        h.key_press_modifiers(Modifiers::SHIFT, Key::ArrowLeft);
+        h.run_steps(2);
+        at(h.state(), stop - 9);
+        h.key_press(Key::Escape);
+        h.run_steps(2);
+        let s = h.state();
+        assert!(matches!(s.find_stitch, super::FindStitch::Closed));
+        assert_eq!(s.player, None);
+        assert_eq!(s.sel_indices(), vec![0]);
+        assert_eq!(s.ed.doc.rev(), before);
+    }
+
+    /// The number's beside the crosshair, as it is on a point the pointer
+    /// rests on: clear of the needle, on the canvas, and gone with it.
+    #[test]
+    fn a_found_stitch_has_its_number_beside_it() {
+        use eframe::egui::{Color32, Key, Rect, Shape};
+        let tab = |h: &Harness<'_, Studio>| -> Option<Rect> {
+            h.output().shapes.iter().find_map(|c| match &c.shape {
+                Shape::Rect(r) if r.fill == Color32::from_rgb(0, 101, 216) => Some(r.rect),
+                _ => None,
+            })
+        };
+        let says = |h: &Harness<'_, Studio>, n: usize| {
+            let r = tab(h).expect("its tab");
+            let number = crate::widgets::fmt_int(n);
+            h.output().shapes.iter().any(|c| {
+                matches!(&c.shape, Shape::Text(t) if t.galley.text() == number && r.contains(t.visual_bounding_rect().center()))
+            })
+        };
+        let needle = |h: &Harness<'_, Studio>| {
+            let s = h.state();
+            let super::FindStitch::Found(p) = s.find_stitch else { panic!("not found") };
+            s.ws.view.to_screen(s.ws.canvas_rect, p)
+        };
+        let mut h = studio();
+        assert!(tab(&h).is_none());
+        let total = h.state().ed.design.stitch_count();
+        assert!(total > 1000);
+        h.state_mut().locate_stitch(total - 1, total);
+        h.ctx.memory_mut(|m| m.request_focus(super::bar_id()));
+        h.run_steps(3);
+        assert!(says(&h, total - 1));
+        assert!(tab(&h).unwrap().left() > needle(&h).x + super::CROSSHAIR);
+        // The next one, which is the last: the whole design is showing.
+        h.key_press(Key::ArrowRight);
+        h.run_steps(3);
+        assert!(h.state().player.is_none() && says(&h, total));
+        // At the canvas's right edge it's on the left.
+        let (rect, at) = (h.state().ws.canvas_rect, needle(&h));
+        let view = &mut h.state_mut().ws.view;
+        let edge = eframe::egui::pos2(rect.right() - 20.0, at.y);
+        let across = view.to_design(rect, edge) - view.to_design(rect, at);
+        view.center = view.center - across;
+        h.run_steps(3);
+        assert!(says(&h, total));
+        assert!(tab(&h).unwrap().right() < needle(&h).x - super::CROSSHAIR);
+        h.key_press(Key::Escape);
+        h.run_steps(3);
+        assert!(tab(&h).is_none());
+    }
+
+    #[test]
+    fn find_stitch_from_the_count_includes_both_ends_and_cancels_invalid_input() {
+        use crate::canvas::StitchView;
+        use crate::commands::Action;
+        use eframe::egui::{Event, Key};
+        let mut h = studio();
+        h.state_mut().set_stitch_view(StitchView::Shapes);
+        h.run_steps(3);
+        let total = h.state().ed.design.stitch_count();
+        let count = crate::widgets::fmt_int(total);
+        h.get_by_label(&format!("{count} / {count}")).click();
+        h.run_steps(3);
+        let center = h.state().ws.view.center;
+        h.event(Event::Text("0".into()));
+        h.run_steps(2);
+        h.key_press(Key::Enter);
+        h.run_steps(2);
+        assert_eq!(h.state().ws.view.center, center);
+        assert_eq!(h.state().view_shown(), StitchView::Shapes);
+        assert!(h.query_by_label("Find").is_some());
+        h.key_press(Key::Escape);
+        h.run_steps(2);
+        assert!(h.query_by_label("Find").is_none());
+        for (n, key) in [(1, Key::ArrowLeft), (total, Key::ArrowRight)] {
+            // Playback temporarily shows Thread even if Shapes is selected.
+            if n == total {
+                let s = h.state_mut();
+                s.set_stitch_view(StitchView::Shapes);
+                s.player = Some(3);
+                s.playing = true;
+            }
+            h.state_mut().run_action(Action::FindStitch);
+            h.run_steps(3);
+            assert!(!h.state().playing);
+            h.event(Event::Text(n.to_string()));
+            h.run_steps(2);
+            h.get_by_label("Find").click();
+            h.run_steps(3);
+            h.key_press(key);
+            h.run_steps(2);
+            let s = h.state();
+            let (p, _) = super::needle_point(&s.ed.design, n - 1).unwrap();
+            assert_eq!(s.view_shown(), StitchView::Lines);
+            assert_eq!(s.player.unwrap_or(total), n);
+            assert!(matches!(s.find_stitch, super::FindStitch::Found(q) if q == p));
+            assert_eq!(s.ws.view.center, p);
+        }
+        h.state_mut().run_action(Action::PlayPause);
+        h.run_steps(2);
+        assert!(matches!(h.state().find_stitch, super::FindStitch::Closed));
+    }
+
     /// However few a stop's stitches, it shows, with the same gap beside
     /// it as any other; and a press finds the stitch that's drawn there.
     #[test]
@@ -699,6 +1078,178 @@ mod tests {
         assert_eq!(h.state().player, None);
         // (The bar's keys, not the selection's: nothing was moved.)
         assert_eq!(format!("{:?}", h.state().ed.doc.shapes[0].geometry), at);
+    }
+
+    mod playback_regressions {
+        use super::studio;
+        use eframe::egui::{Event, Key, PointerButton};
+        use egui_kittest::kittest::Queryable;
+
+        #[test]
+        fn settings_keeps_the_arrow_keys() {
+            let mut h = studio();
+            h.state_mut().set_selection(&[]);
+            h.state_mut().open_settings(crate::settings::Section::Machines);
+            h.run_steps(4);
+            assert!(h.ctx.memory(|m| m.top_modal_layer().is_some()));
+            h.key_press(Key::ArrowRight);
+            h.run_steps(2);
+            assert_eq!(h.state().player, None);
+        }
+
+        #[test]
+        fn a_click_between_frames_steps_once() {
+            let mut h = studio();
+            h.run_steps(3);
+            let pos = h.get_by_label("Next Stitch").rect().center();
+            h.hover_at(pos);
+            h.run_steps(2);
+            // Both events arrive in one frame when the UI is busy.
+            for pressed in [true, false] {
+                h.input_mut().events.push(Event::PointerButton {
+                    pos,
+                    button: PointerButton::Primary,
+                    pressed,
+                    modifiers: Default::default(),
+                });
+            }
+            h.run_steps(3);
+            assert_eq!(h.state().player, Some(1));
+            h.get_by_label("Next Stitch").click_modifiers(eframe::egui::Modifiers::SHIFT);
+            h.run_steps(3);
+            assert_eq!(h.state().player, Some(11));
+            h.get_by_label("Previous Stitch").click();
+            h.run_steps(3);
+            assert_eq!(h.state().player, Some(10));
+        }
+
+        #[test]
+        fn accesskit_activates_next_stitch() {
+            let mut h = studio();
+            h.run_steps(3);
+            h.get_by_label("Next Stitch").click_accesskit();
+            h.run_steps(3);
+            assert_eq!(h.state().player, Some(1));
+        }
+
+        #[test]
+        fn enter_activates_the_focused_step_button() {
+            let mut h = studio();
+            h.run_steps(3);
+            h.get_by_label("Next Stitch").focus();
+            h.run_steps(2);
+            assert!(h.ctx.egui_wants_keyboard_input());
+            h.key_press(Key::Enter);
+            h.run_steps(3);
+            assert_eq!(h.state().player, Some(1));
+        }
+
+        #[test]
+        fn clicking_the_bar_gives_it_the_arrows_even_with_a_selection() {
+            let mut h = studio();
+            h.state_mut().set_selection(&[0]);
+            h.run_steps(3);
+            h.get_by_label("Stitch position").click();
+            h.run_steps(3);
+            assert!(crate::stitch_bar::has_keys(&h.ctx));
+            let at = h.state().player.unwrap();
+            h.key_press(Key::ArrowRight);
+            h.run_steps(3);
+            assert_eq!(h.state().player, Some(at + 1));
+        }
+
+        #[test]
+        fn the_clicked_bar_leaves_the_other_keys_what_they_were() {
+            let mut h = studio();
+            h.state_mut().set_selection(&[]);
+            h.run_steps(3);
+            h.get_by_label("Stitch position").click();
+            h.run_steps(3);
+            assert!(crate::stitch_bar::has_keys(&h.ctx));
+            assert!(!crate::stitch_bar::typing(&h.ctx));
+            // A tool's key, as on the canvas.
+            let pen = crate::shortcuts::bindings()
+                .into_iter()
+                .find(|b| b.target.action() == Some(crate::commands::Action::Tool(crate::app::Tool::Pen)))
+                .and_then(|b| b.default)
+                .unwrap();
+            h.key_press(pen.key);
+            h.run_steps(3);
+            assert_eq!(h.state().ws.tool, crate::app::Tool::Pen);
+            // And Space plays from where the bar was clicked.
+            h.state_mut().set_tool(crate::app::Tool::Select);
+            h.get_by_label("Stitch position").click();
+            h.run_steps(3);
+            assert!(!h.state().playing);
+            h.key_press(Key::Space);
+            h.run_steps(2);
+            assert!(h.state().playing, "Space plays");
+        }
+
+        #[test]
+        fn held_past_the_last_stitch_it_stays_there() {
+            let mut h = studio();
+            let ctx = h.ctx.clone();
+            let total = h.state().ed.design.stitch_count();
+            let s = h.state_mut();
+            s.player = Some(total - 2);
+            s.hold_step(&ctx, Some(1));
+            assert_eq!(s.player, Some(total - 1));
+            for _ in 0..4 {
+                s.step_hold = s.step_hold.map(|(by, _)| (by, f64::MIN));
+                s.hold_step(&ctx, Some(1));
+                assert_eq!(s.player, None, "the whole design, and no further");
+            }
+            // Let go and pressed again: from the first stitch.
+            s.hold_step(&ctx, None);
+            s.hold_step(&ctx, Some(1));
+            assert_eq!(s.player, Some(1));
+        }
+
+        #[test]
+        fn the_arrows_over_an_open_window_dont_step() {
+            let mut h = studio();
+            h.state_mut().set_selection(&[]);
+            h.state_mut().run_action(crate::commands::Action::PrintTemplate);
+            h.run_steps(4);
+            assert!(h.state().template.is_some());
+            let on = h.get_by_label("Cancel").rect().center();
+            h.hover_at(on);
+            h.run_steps(2);
+            h.key_press(Key::ArrowRight);
+            h.run_steps(2);
+            assert_eq!(h.state().player, None);
+        }
+
+        #[test]
+        fn an_older_machine_restored_by_sync_uses_its_models_speed() {
+            let mut h = studio();
+            let v = serde_json::json!({ "machines": [
+                { "id": "my-xj1", "name": "My XJ1", "hoops": ["100x100"],
+                  "based_on": "brother-stellaire-xj1" },
+                { "id": "custom-xj1", "name": "Custom XJ1", "hoops": ["100x100"],
+                  "based_on": "brother-stellaire-xj1", "spm": 650 }
+            ] });
+            h.state_mut().ws.machines.set_mine_json(&v);
+            h.state_mut().choose_machine(Some("my-xj1"));
+            assert_eq!(h.state().spm(), 1050.0);
+            h.state_mut().choose_machine(Some("custom-xj1"));
+            assert_eq!(h.state().spm(), 650.0);
+        }
+
+        #[test]
+        fn ns1850d_uses_the_embroidery_speed() {
+            let mut h = studio();
+            h.state_mut().choose_machine(Some("brother-ns1850d"));
+            assert_eq!(h.state().spm(), 400.0);
+        }
+
+        #[test]
+        fn dream_machine_2_uses_the_embroidery_speed() {
+            let mut h = studio();
+            h.state_mut().choose_machine(Some("brother-dream-machine-2"));
+            assert_eq!(h.state().spm(), 1050.0);
+        }
     }
 
     #[test]
@@ -880,6 +1431,69 @@ mod tests {
         h.state_mut().toggle_play();
         h.state_mut().jump_stop(true);
         assert!(!h.state().playing);
+    }
+
+    #[test]
+    fn cancelling_find_stitch_keeps_the_paused_preview() {
+        use eframe::egui::Key;
+        let mut h = studio();
+        h.state_mut().step_stitch(10);
+        h.state_mut().open_find_stitch();
+        h.run_steps(3);
+        h.key_press(Key::Escape);
+        h.run_steps(2);
+        assert!(matches!(h.state().find_stitch, super::FindStitch::Closed));
+        assert_eq!(h.state().player, Some(10));
+        h.key_press(Key::Escape);
+        h.run_steps(2);
+        assert_eq!(h.state().player, None);
+    }
+
+    #[test]
+    fn the_preview_hint_clears_the_brush_bar_and_leaves_with_the_preview() {
+        use crate::app::Tool;
+        use eframe::egui::{Key, Shape};
+        let mut h = studio();
+        h.state_mut().set_tool(Tool::Brush);
+        h.run_steps(3);
+        h.get_by_label("Stitch position").click();
+        h.run_steps(4);
+        let hint = |h: &Harness<'_, Studio>| {
+            h.output().shapes.iter().find_map(|s| match &s.shape {
+                Shape::Text(t) if t.galley.text() == "Esc" => Some(t.pos),
+                _ => None,
+            })
+        };
+        let key = hint(&h).expect("the preview's Esc key");
+        assert!(key.y > h.get_by_label("Brush style").rect().bottom());
+        assert!(h.state().ws.canvas_rect.contains(key));
+        h.key_press(Key::Escape);
+        h.run_steps(2);
+        assert_eq!(h.state().ws.tool, Tool::Brush);
+        assert!(hint(&h).is_none());
+    }
+
+    #[test]
+    fn the_fade_covers_the_thread_beyond_the_needle_points_at_full_zoom() {
+        use eframe::egui::{Color32, Rect, Shape};
+        let mut h = studio();
+        let s = h.state_mut();
+        s.set_stitch_view(crate::canvas::StitchView::Thread);
+        s.ws.view.scale = 120.0;
+        s.prefs.preview_thread_mm = 0.4;
+        s.player = Some(0);
+        h.run_steps(2);
+        let s = h.state();
+        let [r, g, b] = s.ed.doc.settings.cloth;
+        let wash = Color32::from_rgba_unmultiplied(r, g, b, 190);
+        let bounds = s.design_bounds();
+        let screen = |p| s.ws.view.to_screen(s.ws.canvas_rect, p);
+        let needles = Rect::from_two_pos(screen(bounds.min), screen(bounds.max));
+        let radius = s.ws.view.scale * s.prefs.preview_thread_mm as f32 / 2.0;
+        assert!(radius > 6.0);
+        assert!(h.output().shapes.iter().any(|s| matches!(&s.shape,
+            Shape::Rect(r) if r.fill == wash && r.rect.contains_rect(needles.expand(radius))
+        )));
     }
 
     #[test]

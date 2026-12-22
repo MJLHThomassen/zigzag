@@ -35,7 +35,7 @@ pub struct ToolEntry {
 
 /// The tool strip's tools, top to bottom, each group's in its flyout's
 /// order.
-pub const TOOLS: [Tool; 28] = [
+pub const TOOLS: [Tool; 29] = [
     Tool::Select,
     Tool::Direct,
     Tool::Lasso,
@@ -60,6 +60,7 @@ pub const TOOLS: [Tool; 28] = [
     Tool::Scissors,
     Tool::Knife,
     Tool::Angle,
+    Tool::Gradient,
     Tool::Eyedropper,
     Tool::Measure,
     Tool::Text,
@@ -350,6 +351,19 @@ pub fn tool(t: Tool) -> ToolEntry {
                 "Stitches that follow the shape's direction, like the length of a leaf, catch the light better.",
             ],
         ),
+        Tool::Gradient => (
+            "Gradient",
+            "",
+            None,
+            "Fade a fill to bare fabric, or blend it through several threads.",
+            &[
+                "Choose the tool with a fill selected, or click a fill with it, to give it a gradient. It starts as the fill's own thread, fading to nothing.",
+                "Drag across the fill to aim it: the colors go the way you drag. The stitches run across that, so their direction turns with it.",
+                "Its colors are along a line. Click the line to add one, drag one to move it, or drag it off the line (or press {Delete}) to remove it.",
+                "Double-click a color to choose its thread. None makes it bare fabric.",
+                "Drag either end of the line to turn it. {Shift} keeps it to 15° steps. {Esc} when you're done.",
+            ],
+        ),
         Tool::Eyedropper => (
             "Eyedropper",
             "E",
@@ -435,6 +449,7 @@ pub fn icon(t: Tool) -> Icon {
         Tool::Scissors => Icon::Scissors,
         Tool::Eraser => Icon::Eraser,
         Tool::Angle => Icon::Angle,
+        Tool::Gradient => Icon::Gradient,
         Tool::Eyedropper => Icon::Eyedropper,
         Tool::Measure => Icon::Measure,
         Tool::Text => Icon::Text,
@@ -858,6 +873,7 @@ mod tests {
         }
         // (In the strip, but not one of `commands::TOOLS`: see `chrome`.)
         strip.push(Tool::Rotate);
+        strip.push(Tool::Gradient);
         for t in strip {
             assert!(TOOLS.contains(&t), "{t:?} isn't in the glossary");
         }

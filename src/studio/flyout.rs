@@ -104,6 +104,7 @@ impl Studio {
                 items.iter().find(|i| i.in_slot).map(|i| (i.label.to_string(), None))
             }
             Tool::Rotate => Some((trc("tool", "Rotate").to_string(), None)),
+            Tool::Gradient => Some((trc("tool", "Gradient").to_string(), None)),
             _ => crate::commands::TOOLS
                 .iter()
                 .find(|x| x.0 == t)
@@ -221,7 +222,7 @@ impl Studio {
                                             ui.painter().rect_filled(r, 4.0, p.accent);
                                         }
                                         let ink = if over {
-                                            Color32::WHITE
+                                            p.on_accent()
                                         } else if it.active {
                                             p.accent
                                         } else {
@@ -235,7 +236,7 @@ impl Studio {
                                                     Vec2::splat(5.0),
                                                 ),
                                                 0.0,
-                                                if over { Color32::WHITE } else { p.secondary },
+                                                if over { p.on_accent() } else { p.secondary },
                                             );
                                         }
                                         icons::paint(
@@ -550,7 +551,7 @@ pub fn menu_row_told(
     let ink = if !enabled {
         p.tertiary
     } else if over {
-        Color32::WHITE
+        p.on_accent()
     } else {
         p.text
     };
@@ -558,7 +559,7 @@ pub fn menu_row_told(
         ui.painter().rect_filled(
             Rect::from_center_size(Pos2::new(r.left() + 9.0, r.center().y), Vec2::splat(5.0)),
             0.0,
-            if over { Color32::WHITE } else { p.secondary },
+            if over { p.on_accent() } else { p.secondary },
         );
     }
     let ir = Rect::from_center_size(Pos2::new(r.left() + 28.0, r.center().y), Vec2::splat(15.0));
@@ -585,7 +586,7 @@ pub fn menu_row_told(
             egui::Align2::RIGHT_CENTER,
             key,
             egui::FontId::proportional(12.0),
-            if over { Color32::WHITE } else { p.secondary },
+            if over { p.on_accent() } else { p.secondary },
         );
         name_end = k.left() - 8.0;
     }

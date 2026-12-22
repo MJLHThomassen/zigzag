@@ -157,7 +157,8 @@ impl Workspace {
         // (Nor in the Shapes view: there are no stitches there for it to
         // be the direction of.)
         // (Nor for a live trace: its direction isn't to be changed.)
-        if self.shows_shapes() || ed.doc.traced_path(i) {
+        // (Nor under its gradient's line.)
+        if self.shows_shapes() || ed.doc.traced_path(i) || self.gradient_line {
             return None;
         }
         // (Nor while points of the outline are picked, see
@@ -727,6 +728,20 @@ impl Workspace {
                         ed.doc.shapes[j].params.angle = Some(deg);
                         if ed.doc.shapes[j].params.guide.is_some() && from != deg {
                             ed.doc.turn_line(j, from);
+                        }
+                        // (Its gradient turns no more than the rows do:
+                        // past upright the angle begins again from the
+                        // other side. Told from the start of the drag.)
+                        if let Some(was) = ed.stable.shapes.iter().find(|s| s.uid == ed.doc.shapes[j].uid)
+                            && was.params.gradient().is_some()
+                        {
+                            let turned = &mut ed.doc.shapes[j];
+                            turned.params.stops.clone_from(&was.params.stops);
+                            turned.params.fade = was.params.fade;
+                            let (before, now) = (was.params.rows_way(), turned.params.rows_way());
+                            if before.dot(now) < 0.0 {
+                                turned.params.reverse_gradient();
+                            }
                         }
                     }
                     let accent = crate::editor::tools::path_edit::LINE_COLOR;

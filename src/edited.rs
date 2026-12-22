@@ -299,6 +299,13 @@ impl Stitches {
             .collect()
     }
 
+    /// The same needle points, where they are in the design, kept from
+    /// another origin: for an object made anew where it was, whose own
+    /// origin isn't the old one's.
+    pub fn rebased(&self, from: P, to: P) -> Option<Arc<Stitches>> {
+        Self::stepped_at_origin(&self.placed(from), &self.layers, &self.stops, to)
+    }
+
     /// The stitches turned and stretched as their object was: by the
     /// matrix `[a, b, c, d]` (x' = a·x + c·y, y' = b·x + d·y). None when
     /// that leaves nothing of them (the object was flattened).
@@ -423,6 +430,7 @@ mod tests {
             stitches: None,
             photo: None,
             satin_guides: None,
+            layered: Vec::new(),
         }
     }
 

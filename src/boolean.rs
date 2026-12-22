@@ -231,13 +231,30 @@ pub fn pathfinder(parts: &[(Vec<Polyline>, FillRule)], op: PathOp) -> Vec<Polyli
 
 /// Grow (positive `d`) or shrink (negative) a shape by `d` units.
 pub fn offset(rings: &[Polyline], r: FillRule, d: f64) -> Vec<Polyline> {
-    if d.abs() < 1e-9 {
-        return from_shapes(normalized(rings, r));
-    }
-    let shapes = normalized(rings, r);
-    let style = OutlineStyle::new(d).line_join(LineJoin::Miter(0.5));
-    from_shapes(shapes.outline(&style))
+    Outline::new(rings, r).offset(d)
 }
+
+/// A shape made ready to grow or shrink by several distances.
+pub struct Outline(Vec<Vec<Vec<[f64; 2]>>>);
+
+impl Outline {
+    pub fn new(rings: &[Polyline], r: FillRule) -> Outline {
+        Outline(normalized(rings, r))
+    }
+
+    /// [`offset`] of the shape.
+    pub fn offset(&self, d: f64) -> Vec<Polyline> {
+        if d.abs() < 1e-9 {
+            return from_shapes(self.0.clone());
+        }
+        let style = OutlineStyle::new(d).line_join(LineJoin::Miter(SHARPEST));
+        from_shapes(self.0.outline(&style))
+    }
+}
+
+/// The sharpest corner (radians between its sides) [`offset`] moves out
+/// whole: a sharper one's point is cut off square.
+pub(crate) const SHARPEST: f64 = 0.5;
 
 /// Arcs in steps of a fifth of the radius: 0.1 mm on a 1 mm brush.
 const ARC: f64 = 0.2;

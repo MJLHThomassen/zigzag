@@ -53,6 +53,10 @@ pub struct Shape {
     /// Ids of the groups this element sits in, outermost first (ZigZag's
     /// own wrapper groups left out).
     pub groups: Vec<String>,
+    /// Where it's in a layer (which isn't one of its `groups`) that says
+    /// how what's in it is sewn: every group it's in, the layers too.
+    /// Otherwise empty.
+    pub layered: Vec<String>,
     /// The stroke of an element that's also filled: the outline of that
     /// shape. Each of its subpaths is an edge to sew along (two of them
     /// are never the two rails of one satin column, as a stroked path's
@@ -85,6 +89,44 @@ pub struct Shape {
 }
 
 impl Shape {
+    /// Every thread it's sewn in, once each (see [`crate::params::Params::threads`]).
+    pub fn threads(&self) -> Vec<[u8; 3]> {
+        self.params.threads(self.color)
+    }
+
+    /// Change every thread it has, each to what `to` gives for it. Whether
+    /// any did.
+    pub fn map_threads(&mut self, mut to: impl FnMut([u8; 3]) -> [u8; 3]) -> bool {
+        let mut changed = false;
+        let mut to = |c| {
+            let now = to(c);
+            changed |= now != c;
+            now
+        };
+        // (A tartan with no sett of its own makes one from its thread: its
+        // stripes are threads too, and it gets one of its own where the
+        // new thread wouldn't make the same.)
+        let made = (self.params.kind == Some(Kind::Tartan) && self.params.sett.is_none())
+            .then(|| self.params.tartan_sett(self.color));
+        self.color = to(self.color);
+        self.params.map_threads(&mut to);
+        if let Some(mut sett) = made {
+            sett.iter_mut().for_each(|s| s.0 = to(s.0));
+            if sett != self.params.tartan_sett(self.color) {
+                self.params.sett = Some(sett);
+            }
+        }
+        changed
+    }
+
+    /// [`Shape::map_threads`] by (thread, new thread) pairs, all at once:
+    /// two can change places.
+    pub fn swap_threads(&mut self, swaps: &[([u8; 3], [u8; 3])]) -> bool {
+        self.map_threads(|c| swaps.iter().find(|s| s.0 == c).map_or(c, |s| s.1))
+    }
+}
+
+impl Shape {
     /// Whether satin guides belong on it: a satin's area, or one whose
     /// stitches are switched off for now. Any other stitch type has no use
     /// for them, however it was chosen, and [`crate::document::Document::sync`]
@@ -107,13 +149,26 @@ impl Shape {
         self.part == Part::Fill && matches!(self.geometry, Geometry::Stroke { .. })
     }
 
+    /// Whether subpaths can form a satin column. Explicit rail selection
+    /// takes precedence over a detached outline's independent centerlines.
+    pub fn can_pair_rails(&self) -> bool {
+        !self.outline && !self.is_single_line()
+            && (self.params.centerlines != Some(true) || self.params.satin_rails().is_some())
+    }
+
+    /// The groups that give it settings, outermost first: those it's in,
+    /// and a layer that says how what's in it is sewn.
+    pub(crate) fn given_by(&self) -> &[String] {
+        if self.layered.is_empty() { &self.groups } else { &self.layered }
+    }
+
     /// Only keep an explicit off setting when a group would turn it on.
     pub fn trim_before_setting(&self, on: bool) -> Option<bool> {
         if on {
             return Some(true);
         }
         let base = || {
-            self.groups
+            self.given_by()
                 .iter()
                 .rev()
                 .find_map(|id| Params::parse(id).trim_before)
@@ -128,7 +183,7 @@ impl Shape {
 
     /// A stroke-specific group setting takes precedence over plain tokens.
     pub(crate) fn inherited_stroke_trim_before(&self) -> Option<bool> {
-        self.groups
+        self.given_by()
             .iter()
             .rev()
             .find_map(|id| stroke_only(id).trim_before)
@@ -186,7 +241,9 @@ fn layer_ids_in(doc: &roxmltree::Document) -> std::collections::HashSet<String> 
         let top = n.ancestors().skip(1).filter(|a| a.is_element()).all(|a| {
             a.tag_name().name() == "svg" || a.attribute("id").is_some_and(is_wrapper_group)
         });
-        let named = layer_name(id) || n.attribute("data-name").is_some_and(layer_name);
+        // A group named in ZigZag can itself be called "Layer 1".
+        let named = !n.has_attribute(crate::document::GROUP_NAME_ATTR)
+            && (layer_name(id) || n.attribute("data-name").is_some_and(layer_name));
         let clipped = n.attribute("clip-path").is_some()
             || n.attribute("style")
                 .is_some_and(|s| s.contains("clip-path"));
@@ -1058,7 +1115,20 @@ pub fn load_with_tree_and<T>(
         ..Inherit::default()
     };
     walk(tree.root(), &ctx, &mut shapes);
+    if let Some(s) = shapes.iter().find(|s| !within_reach(&s.geometry)) {
+        anyhow::bail!(
+            "{} reaches more than {:.0} m from the page, too far to be stitched; check its coordinates",
+            if s.id.is_empty() { "an object".to_owned() } else { format!("the object \"{}\"", s.id) },
+            FURTHEST / 10_000.0
+        );
+    }
+    // (Which of the layers give settings, each looked at once.)
+    let giving: std::collections::HashSet<&String> =
+        layers.iter().filter(|l| Given::by(std::slice::from_ref(*l)).is_some()).collect();
     for (i, s) in shapes.iter_mut().enumerate() {
+        if s.groups.iter().any(|g| giving.contains(g)) {
+            s.layered.clone_from(&s.groups);
+        }
         s.groups.retain(|g| !layers.contains(g));
         s.uid = i;
     }
@@ -1105,13 +1175,135 @@ pub fn load_with_tree_and<T>(
     Ok((shapes, tree, extra))
 }
 
-/// Settings inherited from enclosing groups.
-#[derive(Clone, Default)]
-struct Inherit<'a> {
+/// The furthest from the page an object can be, units: 100 m. Only a
+/// mistake in a file is further, and planning stitches that far would
+/// take more memory than there is.
+const FURTHEST: f64 = 1e6;
+
+/// Whether every point is a number, and no further than [`FURTHEST`].
+fn within_reach(geometry: &Geometry) -> bool {
+    // (A NaN is neither less nor more.)
+    let near = |pts: &Polyline| pts.iter().all(|p| p.x.abs() <= FURTHEST && p.y.abs() <= FURTHEST);
+    match geometry {
+        Geometry::Fill { rings, .. } => rings.iter().all(near),
+        Geometry::Stroke { lines, width } => *width <= FURTHEST && lines.iter().all(|(l, _)| near(l)),
+    }
+}
+
+/// What an id says of an object that takes no settings from the groups it's
+/// in (`stroke.inherit=0`: of a filled shape's outline). It's written where
+/// something a group gives was turned off on one object in it, as most
+/// settings are off by not being mentioned.
+pub(crate) const OWN_ONLY: &str = "inherit=0";
+
+fn own_only(id: &str, outline: bool) -> bool {
+    id.contains("inherit")
+        && crate::params::decode_illustrator_id(id)
+            .split([' ', '_', ',', ';'])
+            .filter_map(|t| if outline { t.strip_prefix("stroke.") } else { Some(t) })
+            .any(|t| t == OWN_ONLY)
+}
+
+/// The settings groups give what's in them.
+#[derive(Clone, Default, PartialEq)]
+pub(crate) struct Given {
     /// Unprefixed tokens (apply to fills, and to strokes of stroke-only elements).
     base: Params,
     /// `stroke.` tokens.
     stroke: Params,
+}
+
+impl Given {
+    /// What the groups with these ids give, the outermost first. None:
+    /// nothing.
+    pub(crate) fn by(groups: &[String]) -> Option<Given> {
+        let given = groups.iter().fold(Given::default(), |g, id| g.with(id));
+        (given != Given::default()).then_some(given)
+    }
+
+    /// With the settings of a group (or a filled element) in them.
+    fn with(&self, id: &str) -> Given {
+        let none = Given::default();
+        let from = if own_only(id, false) { &none } else { self };
+        Given {
+            base: from.base.merged(&Params::parse_part(id, false)),
+            stroke: from.stroke.merged(&stroke_only(id)),
+        }
+    }
+
+    /// The settings of an element's line, which is the outline of its shape
+    /// if it's `filled`. `ink` is what Ink/Stitch says of the line.
+    fn line(&self, id: &str, filled: bool, ink: Option<&Params>) -> Params {
+        // On an element that also has a fill, its unprefixed settings are
+        // the fill's (the outline's are the `stroke.` ones, which is how
+        // they're saved): an outline keeps its own thread and density
+        // whatever its shape is given. What groups give still reaches both,
+        // but for the stitch type. (Only where a filled shape was made of
+        // the element: a line has a fill by SVG's default and nothing to
+        // fill, and its settings are the line's, as they're saved.)
+        // Ink/Stitch's settings for the line sit under the element's own
+        // (ZigZag writes its settings into the id when it saves).
+        let none = Given::default();
+        let from = if own_only(id, filled) { &none } else { self };
+        let under = |p: &Params| ink.map_or_else(|| p.clone(), |ink| p.merged(ink));
+        if filled {
+            let base = Params {
+                kind: None,
+                ..from.base.clone()
+            };
+            let own = under(&from.stroke).merged(&stroke_only(id));
+            return Params {
+                keep: own.keep,
+                via: own.via.clone(),
+                ..base.merged(&own)
+            };
+        }
+        let base = under(&from.base).merged(&Params::parse_part(id, false));
+        let own = from.stroke.merged(&stroke_only(id));
+        Params {
+            // A route and a fixed sewing position belong to the element's
+            // own sewn part. On a stroke-only path both are unprefixed.
+            keep: own.keep.or(base.keep),
+            via: own.via.clone().or_else(|| base.via.clone()),
+            ..base.merged(&own)
+        }
+    }
+
+    /// Whether these add anything to what `words`, an id's, say of an
+    /// element's `part`: what it's to be sewn without.
+    pub(crate) fn add_to(&self, words: &str, part: Part, filled: bool) -> bool {
+        let read = |given: &Given| {
+            let p = match part {
+                Part::Fill => given.with(words).base,
+                Part::Stroke => given.line(words, filled, None),
+            };
+            Params {
+                // (No cut before it said and none mentioned are the same,
+                // and what's in a layer called "Photo" isn't a photo.)
+                trim_before: p.trim_before.filter(|&on| on),
+                kind: p.kind.filter(|&k| k != Kind::Photo),
+                ..p
+            }
+        };
+        let (mut with, without) = (read(self), read(&Given::default()));
+        // (When each is sewn is said of every object, or it's as it would
+        // be read: see `Document::render_xml`.)
+        if without.order.is_none() {
+            with.order = None;
+        }
+        with.tokens() != without.tokens()
+    }
+
+    /// When these say a `part` is sewn, if they do.
+    pub(crate) fn order(&self, part: Part) -> Option<u32> {
+        self.stroke.order.filter(|_| part == Part::Stroke).or(self.base.order)
+    }
+}
+
+/// What enclosing groups pass down.
+#[derive(Clone, Default)]
+struct Inherit<'a> {
+    given: Given,
     label: &'a str,
     groups: Vec<String>,
     /// Ink/Stitch's settings for lines, by element id
@@ -1123,8 +1315,7 @@ impl<'a> Inherit<'a> {
     fn child(&self, id: &'a str) -> Inherit<'a> {
         Inherit {
             groups: self.groups.clone(),
-            base: self.base.merged(&Params::parse_part(id, false)),
-            stroke: self.stroke.merged(&stroke_only(id)),
+            given: self.given.with(id),
             // Auto-assigned ids (`tl-N`) and pure settings carry no name; keep the layer's.
             label: if name_words(id).is_empty() {
                 self.label
@@ -1151,7 +1342,7 @@ fn walk(group: &usvg::Group, inherited: &Inherit, out: &mut Vec<Shape>) {
     if !group.id().is_empty() && !is_wrapper_group(group.id()) {
         ctx.groups.push(group.id().to_string());
     }
-    if ctx.base.kind == Some(Kind::Skip) && ctx.stroke.kind.is_none() {
+    if ctx.given.base.kind == Some(Kind::Skip) && ctx.given.stroke.kind.is_none() {
         return;
     }
     for node in group.children() {
@@ -1217,8 +1408,8 @@ fn import_path(path: &usvg::Path, inherited: &Inherit, out: &mut Vec<Shape>) {
             .collect();
         if !rings.is_empty() {
             let params = Params {
-                kind: Some(ctx.base.kind.unwrap_or(Kind::Fill)),
-                ..ctx.base.clone()
+                kind: Some(ctx.given.base.kind.unwrap_or(Kind::Fill)),
+                ..ctx.given.base.clone()
             };
             filled = push(
                 out,
@@ -1237,43 +1428,7 @@ fn import_path(path: &usvg::Path, inherited: &Inherit, out: &mut Vec<Shape>) {
         }
     }
     if let Some(s) = stroke {
-        // On an element that also has a fill, its unprefixed settings are
-        // the fill's (the outline's are the `stroke.` ones, which is how
-        // they're saved): an outline keeps its own thread and density
-        // whatever its shape is given. What groups give still reaches both,
-        // but for the stitch type. (Only where a filled shape was made of
-        // the element: a line has a fill by SVG's default and nothing to
-        // fill, and its settings are the line's, as they're saved.)
-        // Ink/Stitch's settings for the line sit under the element's own
-        // (ZigZag writes its settings into the id when it saves).
-        let (own_base, own_stroke) = match ink {
-            Some(ink) if filled => (
-                ctx.base.clone(),
-                inherited.stroke.merged(ink).merged(&stroke_only(path.id())),
-            ),
-            Some(ink) => (
-                inherited.base.merged(ink).merged(&Params::parse_part(path.id(), false)),
-                ctx.stroke.clone(),
-            ),
-            None => (ctx.base.clone(), ctx.stroke.clone()),
-        };
-        let base = if filled {
-            Params {
-                kind: None,
-                ..inherited.base.clone()
-            }
-        } else {
-            own_base.clone()
-        };
-        let params = Params {
-            // A route and a fixed sewing position belong to the element's
-            // own sewn part. On a stroke-only path both are unprefixed.
-            keep: own_stroke.keep.or(if filled { None } else { own_base.keep }),
-            via: own_stroke.via.clone().or_else(|| {
-                if filled { None } else { own_base.via.clone() }
-            }),
-            ..base.merged(&own_stroke)
-        };
+        let params = inherited.given.line(path.id(), filled, ink);
         let width = params
             .width
             .map(|w| w * 10.0)
@@ -1304,6 +1459,12 @@ fn import_path(path: &usvg::Path, inherited: &Inherit, out: &mut Vec<Shape>) {
         };
         if lines.is_empty() {
             return;
+        }
+        // Open ripples need two rails. A single Ink/Stitch guide or a
+        // closed path keeps its visible running line.
+        let mut params = params;
+        if kind == Kind::Ripple && (lines.len() < 2 || lines.iter().take(2).any(|(_, closed)| *closed)) {
+            params.kind = Some(Kind::Run);
         }
         if let Some(made) = push(
             out,
@@ -1337,8 +1498,8 @@ fn import_text(text: &usvg::Text, inherited: &Inherit, out: &mut Vec<Shape>) {
         let stitches = crate::edited::Stitches::at_origin(&laid.runs, origin);
         if stitches.is_some() && !laid.outlines.is_empty() {
             let params = Params {
-                kind: Some(ctx.base.kind.unwrap_or(Kind::Fill)),
-                ..ctx.base.clone()
+                kind: Some(ctx.given.base.kind.unwrap_or(Kind::Fill)),
+                ..ctx.given.base.clone()
             };
             let geometry = Geometry::Fill {
                 rings: laid.outlines,
@@ -1358,8 +1519,8 @@ fn import_text(text: &usvg::Text, inherited: &Inherit, out: &mut Vec<Shape>) {
     collect_glyphs(text.flattened(), &mut rings, &mut color);
     if !rings.is_empty() {
         let mut params = Params {
-            kind: Some(ctx.base.kind.unwrap_or(Kind::Fill)),
-            ..ctx.base.clone()
+            kind: Some(ctx.given.base.kind.unwrap_or(Kind::Fill)),
+            ..ctx.given.base.clone()
         };
         // A single-line font (for running stitch: Hershey, the EMS fonts)
         // draws each stroke out and back along itself, as a font's
@@ -1471,6 +1632,7 @@ fn push<'a>(
         params,
         uid: 0,
         groups: ctx.groups.clone(),
+        layered: Vec::new(),
         outline: false,
         origin: P::default(),
         joined: Vec::new(),
@@ -1669,8 +1831,46 @@ pub fn display_names(shapes: &[Shape]) -> Vec<String> {
 mod tests {
     use super::*;
 
+    /// A layer isn't a group, but what its name says still reaches what's in
+    /// it, and turned off on one of those it stays off.
+    #[test]
+    fn what_a_layer_gives_can_be_turned_off() {
+        use crate::document::Document;
+        for layer in ["", "data-name=\"Layer 1\"", "inkscape:groupmode=\"layer\""] {
+            let svg = format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="80mm" height="80mm" viewBox="0 0 80 80"><g id="flowers_trim_trimbefore" {layer}><g id="leaves"><rect id="leaf" x="4" y="2" width="20" height="15" fill="#0000c8"/><path id="stem" d="M5 40H60" fill="none" stroke="#080" stroke-width="0.4"/></g></g></svg>"##
+            );
+            let mut doc = Document::from_svg(&svg, "t", None).unwrap();
+            assert_eq!(doc.shapes[0].groups.contains(&"flowers_trim_trimbefore".to_owned()), layer.is_empty());
+            for s in &mut doc.shapes {
+                assert_eq!((s.params.trim, s.params.trim_before), (Some(true), Some(true)), "{layer}");
+                s.params.trim = None;
+                s.params.trim_before = s.trim_before_setting(false);
+            }
+            let back = Document::from_svg(&doc.to_svg().unwrap(), "t", None).unwrap();
+            for s in &back.shapes {
+                assert_eq!(s.params.trim, None, "{layer} {}", s.id);
+                assert_ne!(s.params.trim_before, Some(true), "{layer} {}", s.id);
+            }
+        }
+    }
+
     /// With no system fonts at all, the ones that come with ZigZag stand in
     /// for a font that isn't here.
+    #[test]
+    fn an_object_impossibly_far_away_is_refused_by_name() {
+        let at = |x: &str| {
+            format!(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100"><path id="stray" d="M0 0L{x} 5" fill="none" stroke="red" stroke-width="2"/></svg>"#
+            )
+        };
+        assert!(load(at("9000").as_bytes()).is_ok(), "nine metres is only big");
+        for x in ["1e8", "-1e20", "1e30"] {
+            let e = load(at(x).as_bytes()).unwrap_err().to_string();
+            assert!(e.contains("stray"), "{x}: {e}");
+        }
+    }
+
     #[test]
     fn a_font_that_isnt_here_always_has_a_stand_in() {
         use usvg::fontdb::{Database, Family, Query};

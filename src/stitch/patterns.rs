@@ -31,6 +31,67 @@ pub fn clip_inside(pts: &[P], rings: &[Polyline], rule: FillRule) -> Vec<Polylin
     out
 }
 
+/// The parts of `pts` (a path) inside the shape, cut exactly where it
+/// crosses the outline: [`clip_inside`] leaves out the whole of a step that
+/// crosses it.
+pub fn cut_at_outline(pts: &[P], rings: &[Polyline], rule: FillRule) -> Vec<Polyline> {
+    use crate::geom::cross;
+    let shape = crate::geom::Banded::new(rings, rule);
+    // The outline's edges by how far down they are, for a step of the path
+    // to look only at those it could meet.
+    let (lo, hi) = bounds(rings);
+    let edges: Vec<(P, P)> = rings
+        .iter()
+        .filter(|r| r.len() >= 3)
+        .flat_map(|r| (0..r.len()).map(|i| (r[i], r[(i + 1) % r.len()])))
+        .collect();
+    let n = ((edges.len() as f64).sqrt() * 2.0).ceil().max(1.0);
+    let band = |y: f64| ((y - lo.y) / (hi.y - lo.y).max(1e-9) * n).clamp(0.0, n - 1.0) as usize;
+    let mut bands: Vec<Vec<(P, P)>> = vec![Vec::new(); n as usize];
+    for &(c, d) in &edges {
+        for b in &mut bands[band(c.y.min(d.y))..=band(c.y.max(d.y))] {
+            b.push((c, d));
+        }
+    }
+    let mut out = Vec::new();
+    let mut cur: Polyline = Vec::new();
+    let mut end = |cur: &mut Polyline| {
+        if cur.len() >= 2 {
+            out.push(std::mem::take(cur));
+        }
+        cur.clear();
+    };
+    for w in pts.windows(2) {
+        let (a, b) = (w[0], w[1]);
+        // How far along the step each crossing is, and whether what's
+        // between each two is in.
+        let mut at = vec![0.0, 1.0];
+        for &(c, d) in bands[band(a.y.min(b.y))..=band(a.y.max(b.y))].iter().flatten() {
+            let (from, to) = (cross(d - c, a - c), cross(d - c, b - c));
+            let (left, right) = (cross(b - a, c - a), cross(b - a, d - a));
+            if (from > 0.0) != (to > 0.0) && left.min(right) <= 0.0 && left.max(right) >= 0.0 {
+                at.push(from / (from - to));
+            }
+        }
+        at.sort_unstable_by(f64::total_cmp);
+        for t in at.windows(2) {
+            if t[1] - t[0] < 1e-9 {
+                continue;
+            }
+            if !shape.inside(a.lerp(b, (t[0] + t[1]) * 0.5)) {
+                end(&mut cur);
+                continue;
+            }
+            if cur.is_empty() {
+                cur.push(a.lerp(b, t[0]));
+            }
+            cur.push(a.lerp(b, t[1]));
+        }
+    }
+    end(&mut cur);
+    out
+}
+
 fn bounds(rings: &[Polyline]) -> (P, P) {
     let mut lo = P::new(f64::INFINITY, f64::INFINITY);
     let mut hi = P::new(f64::NEG_INFINITY, f64::NEG_INFINITY);
@@ -164,6 +225,33 @@ pub fn meander(
     out
 }
 
+/// Open ripples between a pair of editable rails. Sample corresponding
+/// points (including rung constraints), then sew alternate rows backwards.
+/// Include the joins in the length limit, even across a wide gap.
+pub fn between_rails(
+    lines: &[(Polyline, bool)], marked: Option<(usize, usize)>,
+    count: usize, len: f64, reverse: bool,
+) -> Option<Polyline> {
+    let r = super::satin::rails_from_subpaths(lines, marked.or_else(|| (lines.len() == 2).then_some((0, 1))))?;
+    if r.closed { return None; }
+    let samples = super::satin::pairs(&r, 3.0);
+    if samples.len() < 2 { return None; }
+    let mut run = Vec::<P>::new();
+    let n = count.clamp(2, 100);
+    for k in 0..n {
+        let t = k as f64 / (n - 1) as f64;
+        let mut row: Polyline = samples.iter().map(|(a, b)| a.lerp(*b, t)).collect();
+        if k % 2 == 1 { row.reverse(); }
+        if let Some(&last) = run.last() {
+            let join = super::stroke::running(&[last, row[0]], false, len, 1);
+            run.extend(join.iter().skip(1).take(join.len().saturating_sub(2)));
+        }
+        run.extend(super::stroke::running(&row, false, len, 1));
+    }
+    if reverse { run.reverse(); }
+    Some(run)
+}
+
 /// Ripple: running-stitch rows `spacing` apart that follow the outline
 /// inward, like contour fill but open (`spacing` is 1 mm and up) and
 /// joined into one continuous spiral when `spiral` is set. Returns the
@@ -224,8 +312,11 @@ pub fn ripple(
 }
 
 /// Cross-stitch: an X in every `cell`-sized square whose center is inside
-/// the shape, sewn as rows of half-crosses out and back (as hand
-/// cross-stitch is), one row of cells at a time.
+/// the shape, sewn as rows out and back, one row of cells at a time: one
+/// arm of every X on the way out, the other on the way back. Only the arms
+/// are sewn. (Leaning all of a pass's arms the same way, as by hand, would
+/// need a stitch down the side of every cell, which by hand is behind the
+/// cloth and by machine is in plain sight.)
 pub fn cross_stitch(rings: &[Polyline], rule: FillRule, cell: f64) -> Vec<Polyline> {
     if !cell.is_finite() || cell <= 0.0 {
         return Vec::new();
@@ -267,18 +358,20 @@ pub fn cross_stitch(rings: &[Polyline], rule: FillRule, cell: f64) -> Vec<Polyli
             }
             let (ca, cb) = (cells[i], cells[j]);
             let mut row: Polyline = Vec::new();
-            // Out: bottom-left to top-right of each cell.
-            for c in ca..=cb {
-                let x = c as f64 * cell;
-                row.push(P::new(x, y1));
-                row.push(P::new(x + cell, y0));
-            }
-            // Back: top-left to bottom-right, right to left.
-            for c in (ca..=cb).rev() {
-                let x = c as f64 * cell;
-                row.push(P::new(x + cell, y1));
-                row.push(P::new(x, y0));
-            }
+            // A corner of the grid: at column line `c`, on the row's top or
+            // bottom line, `flip` for the opposite one.
+            let corner = |c: i64, flip: bool| {
+                let low = ((c - ca) % 2 == 0) != flip;
+                P::new(c as f64 * cell, if low { y1 } else { y0 })
+            };
+            // Out: one diagonal of each cell, up and down in turn, so each
+            // begins where the last ended and nothing joins them.
+            row.extend((ca..=cb + 1).map(|c| corner(c, false)));
+            // Across to the other corner by the last cell's middle: over
+            // the arm just sewn and under the one about to be.
+            row.push(P::new((cb as f64 + 0.5) * cell, y0 + cell * 0.5));
+            // Back: the other diagonals.
+            row.extend((ca..=cb + 1).rev().map(|c| corner(c, true)));
             out.push(row);
             i = j + 1;
         }
@@ -414,6 +507,7 @@ pub fn tartan(
                     pattern: None,
                     pattern_only: None,
                     fade: 0.0,
+                    blend: None,
                 };
                 let rows: Vec<Polyline> = tatami(&clipped, FillRule::EvenOdd, &fp)
                     .into_iter()
@@ -446,6 +540,35 @@ mod tests {
     }
 
     #[test]
+    fn a_path_is_cut_exactly_at_the_outline() {
+        // A square with a square hole: a line through both, one along a
+        // side, one that ends inside, and one that misses.
+        let mut rings = sq(100.0);
+        rings.push(sq(20.0).remove(0).iter().map(|&p| p + P::new(40.0, 40.0)).collect());
+        let cut = |pts: &[P]| cut_at_outline(pts, &rings, FillRule::EvenOdd);
+        let line = |x0: f64, y0: f64, x1: f64, y1: f64| [P::new(x0, y0), P::new(x1, y1)];
+        let near = |runs: Vec<Polyline>, want: &[(P, P)]| {
+            assert_eq!(runs.len(), want.len(), "{runs:?}");
+            for (run, (a, b)) in runs.iter().zip(want) {
+                assert!(run[0].dist(*a) < 1e-6 && run[run.len() - 1].dist(*b) < 1e-6, "{run:?}");
+            }
+        };
+        near(
+            cut(&line(-10.0, 50.0, 110.0, 50.0)),
+            &[(P::new(0.0, 50.0), P::new(40.0, 50.0)), (P::new(60.0, 50.0), P::new(100.0, 50.0))],
+        );
+        near(cut(&line(50.0, -5.0, 50.0, 20.0)), &[(P::new(50.0, 0.0), P::new(50.0, 20.0))]);
+        near(cut(&line(10.0, 90.0, 30.0, 90.0)), &[(P::new(10.0, 90.0), P::new(30.0, 90.0))]);
+        near(cut(&line(-10.0, 120.0, 110.0, 120.0)), &[]);
+        // In and out again within a step, by a corner and right across it.
+        near(
+            cut(&line(-10.0, 20.0, 20.0, -10.0)),
+            &[(P::new(0.0, 10.0), P::new(10.0, 0.0))],
+        );
+        assert!(cut_at_outline(&line(0.0, 0.0, 9.0, 9.0), &[], FillRule::EvenOdd).is_empty());
+    }
+
+    #[test]
     fn meander_is_one_line_covering_the_shape() {
         let rings = sq(200.0);
         let runs = meander(&rings, FillRule::NonZero, 30.0, 20.0, 7);
@@ -458,6 +581,22 @@ mod tests {
         // It visits all four corners of the square.
         let near = |x: f64, y: f64| runs.iter().flatten().any(|p| p.dist(P::new(x, y)) < 45.0);
         assert!(near(0.0, 0.0) && near(200.0, 0.0) && near(0.0, 200.0) && near(200.0, 200.0));
+    }
+
+    #[test]
+    fn ripple_runs_alternate_and_reverse_as_a_whole() {
+        let rails = [
+            (vec![P::new(0., 0.), P::new(100., 0.)], false),
+            (vec![P::new(100., 80.), P::new(0., 80.)], false),
+        ];
+        let run = between_rails(&rails, None, 3, 20., false).unwrap();
+        let mut reverse = between_rails(&rails, None, 3, 20., true).unwrap();
+        reverse.reverse();
+        assert_eq!(run, reverse);
+        assert_eq!(run.first(), Some(&P::new(0., 0.)));
+        assert_eq!(run.last(), Some(&P::new(100., 80.)));
+        assert!(run.contains(&P::new(0., 40.)));
+        assert!(run.windows(2).all(|p| p[0].dist(p[1]) <= 20.01));
     }
 
     #[test]
@@ -479,7 +618,13 @@ mod tests {
         // 4 rows of 4 cells, each row one out-and-back run.
         assert_eq!(rows.len(), 4);
         for r in &rows {
-            assert_eq!(r.len(), 16);
+            // Five corners each way, and the turn at the end.
+            assert_eq!(r.len(), 11);
+            // Every stitch lies along an X's arm: none up a cell's side.
+            for w in r.windows(2) {
+                let d = w[1] - w[0];
+                assert!((d.x.abs() - d.y.abs()).abs() < 1e-9 && d.x.abs() > 1.0, "{w:?}");
+            }
         }
         assert!(all_inside(&rows, 100.0));
         // Invalid or huge grids return empty without OOM or hang.

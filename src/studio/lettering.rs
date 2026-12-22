@@ -304,7 +304,7 @@ impl Typing {
 
 /// A field for a scale, in percent.
 fn pct_field(v: &mut f64) -> egui::DragValue<'_> {
-    egui::DragValue::new(v).range(20.0..=400.0).speed(1.0).fixed_decimals(0).suffix("%")
+    crate::units::drag(v).range(20.0..=400.0).speed(1.0).fixed_decimals(0).suffix("%")
 }
 
 /// What a font menu lists: a search field (the keyboard's when the menu
@@ -611,7 +611,9 @@ impl Studio {
                 spec
             }
         };
+        // (Nor kerned: that's of the last text's letters.)
         spec.text = String::new();
+        spec.kern.clear();
         spec.path = None;
         spec.path_end = None;
         spec
@@ -621,6 +623,7 @@ impl Studio {
     pub fn remember_text(&mut self, spec: &TextSpec) {
         self.lettering.last = Some(TextSpec {
             text: String::new(),
+            kern: Vec::new(),
             path: None,
             ..spec.clone()
         });
@@ -729,24 +732,33 @@ impl Studio {
         };
         let mut fields = |fm: &mut crate::theme::Form| {
             if fm.basic() {
+                // (The Font menu's width: room at its right for Font
+                // Explorer and Add Fonts, and a long name cut short within
+                // it, not let grow past it, as a combo box's text otherwise
+                // is. The Text field above is as wide, the two in line.)
+                let font_width = |ui: &egui::Ui| {
+                    let add = 22.0 + ui.spacing().item_spacing.x;
+                    (ui.available_width() - 2.0 * add).clamp(36.0, 170.0)
+                };
                 fm.row(tr("Text"), |ui, lid| {
+                    let w = font_width(ui);
+                    let mut text = spec.text.clone();
                     let r = ui
                         .add(
-                            egui::TextEdit::multiline(&mut spec.text)
+                            egui::TextEdit::multiline(&mut text)
                                 .id(text_field_id(id))
                                 .hint_text(tr("Your text"))
                                 .desired_rows(1)
-                                .desired_width(f32::INFINITY),
+                                .desired_width(w),
                         )
                         .labelled_by(lid);
+                    if text != spec.text {
+                        spec.retype(&text);
+                    }
                     committed |= done(&r);
                 });
                 fm.row(tr("Font"), |ui, lid| {
-                    // (Room at its right for Font Explorer and Add Fonts: a
-                    // long name is cut short within the menu's width, not
-                    // let grow past it, as a combo box's text otherwise is.)
-                    let add = 22.0 + ui.spacing().item_spacing.x;
-                    let w = (ui.available_width() - 2.0 * add).clamp(36.0, 170.0);
+                    let w = font_width(ui);
                     let was = spec.font.clone();
                     let r = ui
                         .scope(|ui| {
@@ -930,7 +942,7 @@ impl Studio {
                 fm.row(tr("Leading"), |ui, lid| {
                     let d = crate::theme::number(
                             ui,
-                            egui::DragValue::new(&mut spec.leading)
+                            crate::units::drag(&mut spec.leading)
                                 .range(0.5..=5.0)
                                 .speed(0.02)
                                 .fixed_decimals(2)
@@ -1016,7 +1028,7 @@ impl Studio {
                     }
                 });
                 let pct = |v: &mut f64, ui: &mut egui::Ui, tip: &str| {
-                    let field = egui::DragValue::new(v)
+                    let field = crate::units::drag(v)
                         .range(0.0..=100.0)
                         .speed(1.0)
                         .fixed_decimals(0)
@@ -1311,16 +1323,14 @@ impl Studio {
         spec.arc_mm = 0.0;
         spec.align = zigzag::document::Align::Left;
         let (t_uid, p_uid) = (self.ed.doc.shapes[t].uid, self.ed.doc.shapes[p].uid);
-        let mut new_uid = None;
-        // The text is re-made at the path's center (its baseline is relative
-        // to that), in the path's place in the order; the old one goes.
+        // The text goes to the path's center (its baseline is relative to
+        // that): the object it was, with its settings, where it was in the
+        // order.
         let r = self.structural(|d| {
             let Some(ti) = d.shapes.iter().position(|s| s.uid == t_uid) else {
                 anyhow::bail!("text vanished")
             };
-            d.delete(ti)?;
-            let ni = d.add_lettering(&spec, (c.x / 10.0, c.y / 10.0))?;
-            new_uid = d.shapes.get(ni).map(|s| s.uid);
+            d.put_lettering_on_path(ti, &spec, (c.x / 10.0, c.y / 10.0))?;
             if let Some(pi) = d.shapes.iter().position(|s| s.uid == p_uid) {
                 d.shapes[pi].params.kind = Some(Kind::Skip);
             }
@@ -1332,9 +1342,7 @@ impl Studio {
                     "The text follows the path now. Offset and Flip are in the Lettering panel.",
                 )
                 .into();
-                if let Some(uid) = new_uid
-                    && let Some(idx) = self.ed.doc.shapes.iter().position(|s| s.uid == uid)
-                {
+                if let Some(idx) = self.ed.doc.shapes.iter().position(|s| s.uid == t_uid) {
                     self.set_selection(&[idx]);
                 }
             }
@@ -1818,10 +1826,8 @@ impl Studio {
             // outline, and vanish) but are hidden; just the frame and caret
             // show.
             if !t.text.trim().is_empty() {
-                let new = TextSpec {
-                    text: t.text.clone(),
-                    ..spec
-                };
+                let mut new = spec;
+                new.retype(&t.text);
                 // Live: no undo step per keystroke (one at the end).
                 if self.ed.doc.set_lettering(i, &new).is_ok() {
                     self.ed.dirty = true;
@@ -2003,47 +2009,29 @@ impl Studio {
         };
         let fonts = self.fonts();
         let mut filter = std::mem::take(&mut self.lettering.font_filter);
-        let mut open = true;
         let mut add = false;
         let mut cancel = false;
         let mut picked = false;
         let mut add_font = false;
-        let window = egui::Window::new(tr("Add Text"))
-            .id(egui::Id::unique("add-text"))
-            .title_frame(crate::theme::title_frame(ctx))
-            .open(&mut open)
-            .resizable(false)
-            .collapsible(false);
-        crate::dialog::opens(window, ctx, egui::Align2::CENTER_TOP, egui::Vec2::new(0.0, 90.0))
-            .default_width(360.0)
-            .show(ctx, |ui| {
-                picked |= Self::text_fields(ui, &mut spec, &fonts, &mut filter, "new-text", None, &[], false).0;
-                add_font |= add_font_asked(ui.ctx());
-                ui.add_space(crate::theme::space::XS);
-                ui.add_space(crate::theme::space::S);
-                // A button row (right-aligned), only as tall as its buttons.
-                ui.allocate_ui_with_layout(
-                    egui::vec2(ui.available_width(), 24.0),
-                    egui::Layout::right_to_left(egui::Align::Center),
-                    |ui| {
-                        let ok = !spec.text.trim().is_empty();
-                        let add_btn = egui::Button::new(
-                            egui::RichText::new(tr("Add to Design")).color(egui::Color32::WHITE),
-                        )
-                        .fill(crate::theme::pal_ui(ui).accent);
-                        // (Enter in the text itself is a new line: there,
-                        // Cmd/Ctrl+Enter adds it.)
-                        let in_text = ui.memory(|m| m.has_focus(text_field_id("new-text")));
-                        add = ui.add_enabled(ok, add_btn).clicked()
-                            || (ok && ui.input(|i| i.key_pressed(egui::Key::Enter) && (i.modifiers.command || !in_text)));
-                        cancel = ui.button(tr("Cancel")).clicked()
-                            || ui.input(|i| i.key_pressed(egui::Key::Escape));
-                    },
-                );
+        use crate::dialog;
+        let id = egui::Id::unique("add-text");
+        dialog::show(ctx, id, dialog::Place::Top, |ui| {
+            ui.set_width(360.0);
+            dialog::heading(ui, tr("Add Text"));
+            picked |= Self::text_fields(ui, &mut spec, &fonts, &mut filter, "new-text", None, &[], false).0;
+            add_font |= add_font_asked(ui.ctx());
+            dialog::buttons(ui, |ui| {
+                let ok = !spec.text.trim().is_empty();
+                // (Enter in the text itself is a new line: there,
+                // Cmd/Ctrl+Enter adds it.)
+                let in_text = ui.memory(|m| m.has_focus(text_field_id("new-text")));
+                let command = ui.input(|i| i.key_pressed(egui::Key::Enter) && i.modifiers.command);
+                add = dialog::primary(ui, tr("Add to Design"), ok).clicked()
+                    || (ok && if in_text { command } else { dialog::enter(ui) });
+                cancel = dialog::secondary(ui, tr("Cancel")).clicked()
+                    || ui.input(|i| i.key_pressed(egui::Key::Escape));
             });
-        if cancel {
-            open = false;
-        }
+        });
         if add_font {
             self.ask_add_font();
         }
@@ -2063,7 +2051,7 @@ impl Studio {
                 Err(e) => self.ws.status = tr!("Couldn't add text: {error}", error = format!("{e:#}")),
             }
         }
-        if open {
+        if !cancel {
             self.lettering.new = Some(spec);
         }
     }
@@ -2863,6 +2851,32 @@ mod tests {
     }
 
     #[test]
+    fn the_text_field_is_as_wide_as_the_font_menu() {
+        use egui::accesskit::Role;
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400.0, 860.0))
+            .build_ui_state(
+                |ui, s: &mut Studio| s.frame(ui),
+                Studio::with_file(None, None),
+            );
+        h.run_steps(2);
+        let spec = TextSpec { text: "Hello".into(), ..TextSpec::default() };
+        h.state_mut().add_lettering(&spec, (0.0, 0.0)).unwrap();
+        h.run_steps(6);
+        let texts: Vec<_> = h.query_all_by_role_and_label(Role::MultilineTextInput, "Text").map(|n| n.rect()).collect();
+        let fonts: Vec<_> = h.query_all_by_role_and_label(Role::ComboBox, "Font").map(|n| n.rect()).collect();
+        // (The Text panel's: the Type tool's bar has a Font menu too.)
+        assert_eq!(texts.len(), 1, "{texts:?}");
+        let text = texts[0];
+        let font = fonts
+            .iter()
+            .min_by(|a, b| (a.top() - text.bottom()).abs().total_cmp(&(b.top() - text.bottom()).abs()))
+            .expect("a Font menu");
+        assert!((text.left() - font.left()).abs() < 1.0, "{text:?} {font:?}");
+        assert!((text.right() - font.right()).abs() < 1.0, "{text:?} {font:?}");
+    }
+
+    #[test]
     fn the_font_menu_has_add_fonts_beside_it() {
         let mut h = Harness::builder()
             .with_size(Vec2::new(1400.0, 860.0))
@@ -2909,7 +2923,9 @@ mod tests {
             );
         h.run_steps(2);
         h.state_mut().run_action(crate::commands::Action::AddText);
-        h.run_steps(2);
+        // (Till the window has opened: its rows are still finding their
+        // places in its first frames, the Font menu over the Text field.)
+        h.run_steps(6);
         h.get_by_label("Text").click();
         h.run_steps(1);
         h.get_by_label("Text").type_text("CAMP");

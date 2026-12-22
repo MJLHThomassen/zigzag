@@ -381,7 +381,7 @@ impl Workspace {
             let images0 = ed.images.clone();
             let deleted_names0 = ed.deleted_names.clone();
             let agent_set0 = ed.agent_set.clone();
-            let (said, steps): (Vec<String>, Vec<Value>) = steps.into_iter().unzip();
+            let (mut said, steps): (Vec<String>, Vec<Value>) = steps.into_iter().unzip();
             // (A shape's outline grown: by the document itself, as one
             // undo step, in place of a batch of tool calls.)
             let grown = match steps.as_slice() {
@@ -429,6 +429,14 @@ impl Workspace {
                     at.sort();
                     at.dedup();
                     at.reverse();
+                    // (Nothing but such pieces: there'd be no stitches left
+                    // to keep, so it isn't sewn. Its shape stays.)
+                    let all: usize = runs.iter().map(Vec::len).sum();
+                    if !at.is_empty() && all < at.len() + 2 {
+                        let name = ed.names.get(i).cloned().unwrap_or_else(|| format!("object {i}"));
+                        said = vec![format!("{name}: not sewn, as all its pieces are too short to trim")];
+                        vec![json!({ "tool": "set_object", "arguments": { "object": i, "kind": Kind::Skip.name() } })]
+                    } else {
                     let edits: Vec<Value> = at.iter().map(|(r, k)| json!({ "op": "delete", "run": r + 1, "point": k + 1 })).collect();
                     // (No more in a call than `edit_stitches` takes; still
                     // from the last back, call after call.)
@@ -436,6 +444,7 @@ impl Workspace {
                         .chunks(2_000)
                         .map(|e| json!({ "tool": "edit_stitches", "arguments": { "object": i, "edits": e } }))
                         .collect()
+                    }
                 }
                 _ => steps,
             };

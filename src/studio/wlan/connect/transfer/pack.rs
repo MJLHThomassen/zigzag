@@ -35,7 +35,7 @@ impl SendSession<'_> {
     pub(in crate::wlan) fn supports_batch(&mut self, stop: &SendStop) -> bool {
         if self.listing.is_none() && !stop.requested() {
             if self.api.is_none() {
-                self.api = cloud::account::session(&self.login.base, &self.login.device).ok();
+                self.api = self.login.api(self.id).ok();
             }
             if let Some(api) = &self.api {
                 let url = format!("{DEVICES}/{}/files", self.id);

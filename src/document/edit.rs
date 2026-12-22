@@ -124,7 +124,7 @@ pub struct Fragment {
 }
 
 /// ` xmlns:prefix="uri"` for each of `names`.
-fn xmlns<'a>(names: impl IntoIterator<Item = &'a (String, String)>) -> String {
+pub(super) fn xmlns<'a>(names: impl IntoIterator<Item = &'a (String, String)>) -> String {
     names
         .into_iter()
         .map(|(p, u)| format!(" xmlns:{p}=\"{}\"", xml_escape(u)))
@@ -320,6 +320,14 @@ impl Document {
             })
             .map(|s| (s.uid, s.params.fill_angle()))
             .collect();
+        // And its gradient, which goes across the rows: an angle is the
+        // same half a turn on, but the gradient would be from the other side.
+        let gradients: Vec<(usize, P)> = self
+            .shapes
+            .iter()
+            .filter(|s| affected.contains(s.id.as_str()) && s.params.gradient().is_some())
+            .map(|s| (s.uid, s.params.rows_way().perp()))
+            .collect();
         // A flat or an oval brush turns with its line, which keeps its widths.
         let nibs: HashMap<usize, (f64, f64)> = self
             .shapes
@@ -334,7 +342,8 @@ impl Document {
         // `Params::satin_position`): mirrored, the line runs the other way,
         // so the side it keeps is the other number. (A closed line's is
         // inside or out, which a mirror doesn't change.)
-        let flipped: HashSet<usize> = if m[0] * m[3] - m[1] * m[2] < 0.0 {
+        let mirrored = m[0] * m[3] - m[1] * m[2] < 0.0;
+        let flipped: HashSet<usize> = if mirrored {
             self.shapes
                 .iter()
                 .filter(|s| affected.contains(s.id.as_str()) && s.params.satin_position.is_some())
@@ -421,6 +430,11 @@ impl Document {
                 }
             }
             if let Some(&a) = angles.get(&s.uid) {
+                // The underlay's angle is relative to the top rows (or guide).
+                // A reflection reverses that turn, even if the top holds still.
+                if mirrored {
+                    s.params.underlay_angle = s.params.underlay_angle.map(|v| -v);
+                }
                 let b = turned_angle(a, m);
                 // Angles wrap at a half turn. Keep a one-sided feather
                 // on the same physical end when that reverses the axis.
@@ -463,6 +477,14 @@ impl Document {
                         })
                         .collect(),
                 );
+            }
+        }
+        for (uid, across) in gradients {
+            if let Some(s) = self.shapes.iter_mut().find(|s| s.uid == uid) {
+                let now = affine_apply([m[0], m[1], m[2], m[3], 0.0, 0.0], across);
+                if now.dot(s.params.rows_way().perp()) < 0.0 {
+                    s.params.reverse_gradient();
+                }
             }
         }
         // Stitches edited by hand turn and stretch with their object (they're
@@ -868,12 +890,8 @@ impl Document {
         }
         body.push_str(&pictures);
         tree.emit(&pieces, &mut ids, &group_names, &mut body);
-        let close = self
-            .xml
-            .rfind("</svg>")
-            .ok_or_else(|| anyhow!("document has no closing </svg>"))?;
         let mut xml = self.xml.clone();
-        xml.insert_str(close, &body);
+        super::insert_before_root_close(&mut xml, &body)?;
         if !declared.is_empty() {
             let tag = super::root_tag(&xml).ok_or_else(|| anyhow!("document has no <svg>"))?;
             let at = tag.as_ptr() as usize - xml.as_ptr() as usize
@@ -1112,6 +1130,45 @@ mod tests {
         assert!(super::super::uses::written_out(&round).is_none());
     }
 
+    /// Turned or flipped, a fill's gradient goes with it: each color is on the
+    /// part of the shape it was on, by angle and by a direction line.
+    #[test]
+    fn a_fills_gradient_turns_and_flips_with_it() {
+        use crate::params::{FadeStop, LinePoint};
+        let line = |a: (f64, f64), b: (f64, f64)| Some(vec![LinePoint::corner(a.0, a.1), LinePoint::corner(b.0, b.1)]);
+        let flip = |c: P, x: f64, y: f64| scale_about(c, x, y);
+        for (angle, guide) in [(30.0, None), (0.0, None), (90.0, None), (-80.0, None),
+            (0.0, line((0.0, 0.0), (10.0, 2.0))), (0.0, line((10.0, 2.0), (0.0, 0.0)))]
+        {
+            for (fade, stops) in [(Some(60.0), None), (None, Some(vec![
+                FadeStop { color: None, at: 0.0, opacity: 100.0 },
+                FadeStop { color: Some([200, 0, 0]), at: 100.0, opacity: 100.0 },
+            ]))] {
+                let mut d = Document::from_svg(ART, "t", None).unwrap();
+                let p = &mut d.shapes[0].params;
+                (p.angle, p.guide, p.fade, p.stops) = (Some(angle), guide.clone(), fade, stops);
+                // (Where it begins: its own thread, or where it's whole.)
+                let start = |d: &Document| {
+                    let (a, b) = crate::design::gradient_line(&d.shapes[0]).unwrap();
+                    let p = &d.shapes[0].params;
+                    let first = p.stops.as_ref().map_or_else(|| p.fade.unwrap() > 0.0, |s| s[0].color.is_none());
+                    if first { (a, b) } else { (b, a) }
+                };
+                let c = bounds(&d, 0).center();
+                let (was, end) = start(&d);
+                for m in [rotate_about(c, 180.0), rotate_about(c, 90.0), rotate_about(c, -100.0), rotate_about(c, 20.0),
+                    flip(c, -1.0, 1.0), flip(c, 1.0, -1.0), affine_mul(rotate_about(c, 50.0), flip(c, -1.0, 1.0))]
+                {
+                    let mut e = d.clone();
+                    e.transform(&[0], m).unwrap();
+                    let (now, then) = start(&e);
+                    let want = (affine_apply(m, end) - affine_apply(m, was)).norm();
+                    assert!((then - now).norm().dot(want) > 0.99, "{angle} {:?} {m:?}: {now:?} to {then:?}", guide.is_some());
+                }
+            }
+        }
+    }
+
     #[test]
     fn a_fills_direction_line_moves_scales_and_turns_with_it() {
         let mut d = Document::from_svg(ART, "t", None).unwrap();
@@ -1274,6 +1331,26 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_mirror_reverses_only_the_selected_fills_relative_underlay_angle() {
+        let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="20mm" viewBox="0 0 60 20">
+            <rect id="plain_fill_a=0_ua=30" x="1" y="1" width="12" height="12"/>
+            <rect id="bent_fill_ua=-15_guide=16:5+22:9+28:5" x="16" y="1" width="12" height="12"/>
+            <rect id="auto_fill" x="31" y="1" width="12" height="12"/>
+            <rect id="other_fill_ua=45" x="46" y="1" width="12" height="12"/>
+        </svg>"#;
+        let mut d = Document::from_svg(svg, "t", None).unwrap();
+        let angles = |d: &Document| reopen(d).shapes.iter().map(|s| s.params.underlay_angle).collect::<Vec<_>>();
+        let original = angles(&d);
+        d.transform(&[0, 1, 2], [-1., 0., 0., 1., 0., 0.]).unwrap();
+        let reflected = [Some(-30.), Some(15.), None, Some(45.)];
+        assert_eq!(angles(&d), reflected);
+        d.transform(&[0, 1, 2], [0., 1., -1., 0., 0., 0.]).unwrap();
+        assert_eq!(angles(&d), reflected);
+        d.transform(&[0, 1, 2], [1., 0., 0., -1., 0., 0.]).unwrap();
+        assert_eq!(angles(&d), original);
     }
 
     #[test]

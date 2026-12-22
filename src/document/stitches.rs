@@ -48,7 +48,7 @@ impl Document {
         match s.params.kind.unwrap_or(Kind::Fill) {
             Kind::Skip => Err(NoStitchEdit::NotSewn),
             Kind::Tartan => Err(NoStitchEdit::ManyThreads),
-            _ if s.params.colors.as_ref().is_some_and(|c| !c.is_empty()) => {
+            _ if s.params.colors.as_ref().is_some_and(|c| !c.is_empty()) || s.params.fill_stops().is_some() => {
                 Err(NoStitchEdit::ManyThreads)
             }
             _ => Ok(()),
@@ -127,6 +127,8 @@ fn sewing_settings(p: &Params, other: &Params) -> Params {
     let mut p = p.clone();
     (p.thread, p.order, p.via, p.trim, p.join) = (None, None, None, None, None);
     (p.agent_set, p.trim_before, p.hide, p.lock, p.stop, p.keep) = (None, None, None, None, None, None);
+    // Remembering which fill to restore never changes any needle points.
+    p.resume_fill = None;
     if p.kind == Some(Kind::Skip) || other.kind == Some(Kind::Skip) {
         p.kind = None;
     }

@@ -44,7 +44,7 @@ impl Studio {
     /// Enter and Escape end the line being drawn, keeping it; Backspace
     /// takes out the point last touched.
     pub fn curvature_keys(&mut self, ctx: &egui::Context) -> bool {
-        if self.ws.tool != Tool::Curvature || ctx.egui_wants_keyboard_input() {
+        if self.ws.tool != Tool::Curvature || crate::stitch_bar::typing(ctx) {
             return false;
         }
         if self.ws.view_tools.curve.pts.is_empty() {
@@ -78,7 +78,7 @@ impl Studio {
         let [(s, k)] = self.ws.path_edit.selected[..] else {
             return false;
         };
-        if self.ws.view_tools.curve.held.is_some() || crate::stitch_bar::has_keys(ctx) {
+        if self.ws.view_tools.curve.held.is_some() {
             return false;
         }
         let (end, back) = ctx.input_mut(|i| {

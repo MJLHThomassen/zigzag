@@ -1132,6 +1132,9 @@ fn open_page(url: &str) {
 /// from source asks nowhere: ZigZag's releases would replace it, a fork
 /// included, with ZigZag.
 fn feed() -> Option<String> {
+    if !crate::platform::UPDATES {
+        return None;
+    }
     std::env::var("ZIGZAG_UPDATE_FEED")
         .ok()
         .or_else(|| crate::about::ONLINE.then(|| LATEST.to_string()))
@@ -1141,7 +1144,9 @@ fn can_install() -> bool {
     #[cfg(windows)]
     return windows::installed().is_some();
     #[cfg(not(windows))]
-    cfg!(target_os = "macos")
+    {
+        cfg!(target_os = "macos") && crate::platform::UPDATES
+    }
 }
 
 // The Mac release goes live before the Windows build finishes. During
@@ -1931,7 +1936,7 @@ impl crate::app::Studio {
                 Icon::Download,
                 tr!("Update to {version}", version = version_name(r.version)),
                 p.accent,
-                Color32::WHITE,
+                p.on_accent(),
                 if can_fetch(r) {
                     tr("Downloads it and checks it's ZigZag's. Nothing changes until you relaunch.")
                 } else {
@@ -1977,7 +1982,7 @@ impl crate::app::Studio {
                 Icon::Rocket,
                 tr("Relaunch to Update").to_string(),
                 p.accent,
-                Color32::WHITE,
+                p.on_accent(),
                 tr("Puts the update in place and reopens ZigZag. Your open documents come back."),
                 true,
                 None,
@@ -1993,7 +1998,7 @@ impl crate::app::Studio {
                 Icon::Rocket,
                 tr("Quit to Finish Updating").to_string(),
                 p.accent,
-                Color32::WHITE,
+                p.on_accent(),
                 tr("The update is in place: quit ZigZag and open it again"),
                 true,
                 None,
@@ -2005,7 +2010,7 @@ impl crate::app::Studio {
                 Icon::Warning,
                 tr("Update Failed").to_string(),
                 p.error,
-                Color32::WHITE,
+                crate::theme::on_color(p.error),
                 tr("Says what went wrong, and tries again"),
                 true,
                 None,
@@ -2111,7 +2116,7 @@ impl crate::app::Studio {
                     ui.painter().rect_filled(r, 4.0, p.accent);
                 }
                 let ink = if over {
-                    Color32::WHITE
+                    p.on_accent()
                 } else if dim {
                     p.secondary
                 } else {
@@ -2257,6 +2262,10 @@ impl crate::app::Studio {
     pub(crate) fn update_window(&mut self, ctx: &eframe::egui::Context) {
         use crate::dialog;
         use eframe::egui;
+        if !crate::platform::UPDATES {
+            self.whats_new_window(ctx);
+            return;
+        }
         let status = self.updater.status();
         // Installed: quit, and the new one opens (every tab comes back,
         // as after any quit).

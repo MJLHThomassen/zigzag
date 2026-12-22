@@ -67,6 +67,7 @@ escapes are decoded, and group settings apply to everything inside the group.
 | `needles=pattern` | a fill with a pattern's texture: needle points only on the pattern, and where a stitch would be longer than its length (`all` by default) |
 | `t=e8a33c` | thread color override |
 | `o=2` | sewing order |
+| `inherit=0` | takes no settings from its groups, only its own (`stroke.inherit=0` for the stroke of an object that also has a fill); ZigZag writes it where something a group gives is turned off on one object |
 | `stroke.…` | applies only to the stroke of an object that also has a fill, e.g. `stroke.run` (the object's other settings are its fill's) |
 
 Example layer names: `logo fill a=45 s=0.35`, `title satin`, `outline stroke.satin stroke.w=1.5`.

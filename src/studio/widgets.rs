@@ -8,7 +8,7 @@ pub use zigzag::editor::objects::kind_name;
 
 /// A stitch type's name as it's shown, in the language in use.
 pub fn kind_label(k: Kind) -> &'static str {
-    tr(kind_name(zigzag::editor::objects::offered_as(k)))
+    if k == Kind::Ripple { tr("Ripple") } else { tr(kind_name(k)) }
 }
 
 fn satin_widths() -> String {
@@ -30,6 +30,7 @@ pub fn kind_help(k: Kind, on_filled_shape: bool) -> String {
         (Kind::Run, true) => tr("Running stitch along the outline: a thin line. (R)"),
         (Kind::Run, false) => tr("Running stitch: a thin line for details and fine outlines. (R)"),
         (Kind::Skip, _) => tr("Don't stitch this object. (X)"),
+        (Kind::Ripple, false) => tr("Rows between two open lines."),
         (Kind::Contour | Kind::Ripple, _) => {
             tr("Contour fill: rows that follow the outline inward, like ripples, or a spiral out from the center. Good for organic shapes. (C)")
         }
@@ -295,6 +296,91 @@ fn kind_stroke(p: &egui::Painter, c: Color32) -> Stroke {
     zigzag::editor::icon::kind_stroke(p.pixels_per_point(), c)
 }
 
+/// The same two satin columns in every swatch. Only the stitches at
+/// the bend change. Use the control's ink for hover, selection and themes.
+pub fn satin_corner_icon(corner: zigzag::stitch::satin::SatinCorner, side: f32) -> egui::Atom<'static> {
+    use zigzag::stitch::satin::SatinCorner;
+    egui::Atom::paint([side, side], move |ui, args| {
+        let p = ui.painter();
+        let stroke = kind_stroke(p, args.fallback_text_color);
+        // Align the bend to the optical center of the adjacent label.
+        let origin = args.rect.min + Vec2::new(0., 1.);
+        let at = |x, y| origin + Vec2::new(x, y) * (side / 18.);
+        let line = |x, y, u, v| p.line_segment([at(x, y), at(u, v)], stroke);
+
+        for t in [1., 4., 7.] {
+            line(1., t, 8., t);
+            line(18. - t, 10., 18. - t, 17.);
+        }
+        match corner {
+            SatinCorner::Auto => {
+                // Fan from the inside of the bend.
+                for i in 1..=3 {
+                    let (sin, cos) = (i as f32 * std::f32::consts::FRAC_PI_8).sin_cos();
+                    line(11. - 3. * cos, 7. + 3. * sin, 11. - 10. * cos, 7. + 10. * sin);
+                }
+            }
+            SatinCorner::HandSewn => {
+                for y in [10., 13., 16.] {
+                    line(1., y, 8., y);
+                }
+            }
+            SatinCorner::Mitered => {
+                // Shorten both runs up to their diagonal seam.
+                line(1., 10., 5., 10.);
+                line(8., 13., 8., 17.);
+                line(1., 13., 2., 13.);
+                line(5., 16., 5., 17.);
+                line(1., 17., 8., 10.);
+            }
+            SatinCorner::Capped => {
+                line(1., 10., 8., 17.);
+                line(1., 14., 4., 17.);
+                line(5., 10., 8., 13.);
+            }
+        }
+    })
+}
+
+/// How a satin's top stitches cross its column, 16 by 14 points: straight
+/// lines, S-curves, or one open zigzag.
+pub fn satin_style_icon(style: zigzag::stitch::satin::SatinStyle) -> egui::Atom<'static> {
+    use zigzag::stitch::satin::SatinStyle;
+    egui::Atom::paint([16.0, 14.0], move |ui, args| {
+        let p = ui.painter();
+        let ppp = p.pixels_per_point();
+        let stroke = kind_stroke(p, args.fallback_text_color);
+        // (A line's edges on whole pixels, for the straight ones to be sharp
+        // and evenly apart.)
+        let left = ((args.rect.left() - stroke.width / 2.0) * ppp).round() / ppp + stroke.width / 2.0;
+        let origin = Pos2::new(left, args.rect.top());
+        let at = |x: f32, y: f32| origin + Vec2::new(x, y);
+        match style {
+            SatinStyle::Plain => {
+                for x in [2.0, 5.0, 8.0, 11.0, 14.0] {
+                    p.line_segment([at(x, 2.0), at(x, 12.0)], stroke);
+                }
+            }
+            SatinStyle::SStitch => {
+                for x in [2.3, 6.1, 9.9, 13.7] {
+                    p.add(egui::epaint::CubicBezierShape::from_points_stroke(
+                        [at(x + 0.8, 2.0), at(x - 2.9, 5.5), at(x + 2.9, 8.5), at(x - 0.8, 12.0)],
+                        false,
+                        Color32::TRANSPARENT,
+                        stroke,
+                    ));
+                }
+            }
+            SatinStyle::Zigzag => {
+                // (From one edge to the other: ending where it began, it's
+                // an M.)
+                let pts = (0..6).map(|i| at(1.0 + 2.8 * i as f32, if i % 2 == 0 { 12.0 } else { 2.0 }));
+                p.add(egui::Shape::line(pts.collect(), stroke));
+            }
+        }
+    })
+}
+
 /// A reference image's icon, where a layer has its stitch type's (and
 /// drawn with the same line, as wide): a picture between the corner marks
 /// artwork's lined up by. It's there to trace, not sewn.
@@ -339,7 +425,8 @@ pub fn kind_blurb(k: Kind) -> String {
         Kind::Fill => return tr!("Rows of stitches covering an area wider than ~{width}.", width = crate::units::fmt_mm(7.0)),
         Kind::Satin => return tr!("Glossy columns {width} wide: borders, letters, rings.", width = satin_widths()),
         Kind::Run => tr("A line of stitches for details; triple run is bolder."),
-        Kind::Contour | Kind::Ripple => tr("Rows following the outline inward."),
+        Kind::Contour => tr("Rows following the outline inward."),
+        Kind::Ripple => tr("Rows between two open lines."),
         Kind::Blanket => tr("A line with prongs, for appliqué and patch edges."),
         Kind::Couching => tr("Yarn held down along a line, with the couching foot."),
         Kind::Applique => tr("Fabric instead of stitches, with stops to place and trim it."),

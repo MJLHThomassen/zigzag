@@ -118,9 +118,10 @@ impl Editor {
         lost
     }
 
-    /// Batches need stable indices until they have combined their steps.
+    /// Batches and an agent's calls need stable indices until they have
+    /// combined their steps.
     pub fn trim_history(&mut self) {
-        if !self.batching && self.undo.len() > UNDO_STEPS {
+        if !self.batching && !self.hold_history && self.undo.len() > UNDO_STEPS {
             let extra = self.undo.len() - UNDO_STEPS;
             self.undo.drain(..extra);
         }
@@ -306,6 +307,20 @@ impl Editor {
         (edited || returned_to_stable, differs_stable, lost)
     }
 
+    /// Back to how the document was before the in-place edits being made (a
+    /// drag called off), with no undo step for them.
+    pub fn call_off_in_place(&mut self) {
+        if !self.editing {
+            return;
+        }
+        self.doc = self.stable.clone();
+        self.editing = false;
+        if self.undo.last().is_some_and(|u| docs_snap_eq(u, &self.doc)) {
+            self.undo.pop();
+        }
+        self.dirty = true;
+    }
+
     /// Put `doc` in the place of the document (open, new): its history
     /// starts afresh, nothing is selected, and nothing's planned of it
     /// yet. A design with a lot to plan is planned on the worker from the
@@ -446,11 +461,13 @@ impl Editor {
         Ok(was)
     }
 
-    /// Ask for the plan: made here if plans are quick, else sent to the
-    /// worker (woken by `wake`), the current plan staying until it's back.
+    /// Ask the worker (woken by `wake`) for the plan. A quick one is waited
+    /// for and taken in here; past that the current plan stays until it's
+    /// back.
     pub fn ask_for_plan(&mut self, wake: impl FnOnce() -> super::planner::Wake) -> Asked {
         self.planner.unhold();
-        if !self.planner.slow {
+        // (In a test that reads the plan straight away: see `timed`.)
+        if !self.planner.slow && !self.planner.timed {
             return Asked::Here(self.plan());
         }
         let job = super::planner::Job {
@@ -467,7 +484,27 @@ impl Editor {
         // Names are cheap, and the lists show them straight away.
         self.names = self.doc.object_names();
         self.dirty = false;
+        if !self.planner.slow {
+            if self.planner.wait(super::planner::SLOW_MS)
+                && let Some(planned) = self.take_plan()
+            {
+                return Asked::Here(planned);
+            }
+            self.planner.expect_slow();
+        }
         Asked::Sent
+    }
+
+    /// [`Editor::ask_for_plan`] in the middle of a frame, of the worker
+    /// that's there: the plan if it was quick, none if it's still to come.
+    pub fn plan_if_quick(&mut self) -> Option<Planned> {
+        if !self.planner.timed || !self.planner.started() {
+            return Some(self.plan());
+        }
+        match self.ask_for_plan(|| std::sync::Arc::new(|| {})) {
+            Asked::Here(planned) => Some(planned),
+            Asked::Sent => None,
+        }
     }
 
     /// Take in a plan the worker finished, if it's still the newest and
@@ -523,6 +560,40 @@ mod tests {
         let mut e = Editor::new(Document::from_svg(svg, "t", None).unwrap());
         e.planner.timed = false;
         e
+    }
+
+    /// However quick the last plan was, a slow one is never waited for here.
+    #[test]
+    fn a_plan_that_turns_out_slow_is_left_to_the_worker() {
+        let mut e = editor();
+        e.planner.timed = true;
+        let wake = || -> crate::editor::planner::Wake { std::sync::Arc::new(|| {}) };
+        // Rows of rings, each worked out alone: far over a frame's time.
+        let rings: String = (0..900)
+            .map(|k| {
+                let (x, y) = (k % 30 * 4, k / 30 * 4);
+                format!("M{x} {y}h3v3h-3z M{} {}h1v1h-1z ", x + 1, y + 1)
+            })
+            .collect();
+        let svg = format!(
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="130mm" height="130mm" viewBox="0 0 130 130"><path id="rings" fill-rule="evenodd" d="{rings}" fill="#c03030"/></svg>"##
+        );
+        e.doc = Document::from_svg(&svg, "t", None).unwrap();
+        let t = std::time::Instant::now();
+        assert!(matches!(e.ask_for_plan(wake), Asked::Sent));
+        let waited = t.elapsed().as_secs_f64() * 1000.0;
+        assert!(e.planner.pending && e.planner.slow);
+        let t = std::time::Instant::now();
+        let planned = loop {
+            if let Some(p) = e.take_plan() {
+                break p;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        };
+        planned.unwrap();
+        let took = t.elapsed().as_secs_f64() * 1000.0;
+        assert!(waited < 12.0 + took, "waited {waited:.0} ms of {took:.0}");
+        assert!(e.design.stitch_count() > 0 && e.plan_is_current());
     }
 
     #[test]

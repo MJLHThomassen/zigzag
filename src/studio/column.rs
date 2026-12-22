@@ -14,7 +14,7 @@ impl Studio {
     /// Enter and Escape end the column being drawn, keeping it; Backspace
     /// takes back its last point.
     pub fn column_keys(&mut self, ctx: &egui::Context) -> bool {
-        if self.ws.tool != Tool::Column || ctx.egui_wants_keyboard_input() || self.ws.column.pts.is_empty() {
+        if self.ws.tool != Tool::Column || crate::stitch_bar::typing(ctx) || self.ws.column.pts.is_empty() {
             return false;
         }
         let (end, back) = ctx.input_mut(|i| {

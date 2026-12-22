@@ -182,6 +182,12 @@ fn fingerprint(shapes: &[&Shape], px: u32) -> u64 {
     px.hash(&mut h);
     for s in shapes {
         s.color.hash(&mut h);
+        if let Some(stops) = s.params.gradient() {
+            s.params.fill_angle().to_bits().hash(&mut h);
+            for zigzag::params::FadeStop { color, at, opacity } in stops {
+                (color, at.to_bits(), opacity.to_bits()).hash(&mut h);
+            }
+        }
         match &s.geometry {
             Geometry::Fill { rings, rule } => {
                 (0u8, *rule == FillRule::EvenOdd, rings.len()).hash(&mut h);
@@ -199,6 +205,30 @@ fn fingerprint(shapes: &[&Shape], px: u32) -> u64 {
         }
     }
     h.finish()
+}
+
+/// A fill's gradient, across its rows from the side they start at (as
+/// `stitch::fill` lays them), where `at` puts points in the picture.
+fn gradient(
+    s: &Shape,
+    at: &impl Fn(&P) -> (f32, f32),
+) -> Option<tiny_skia::Shader<'static>> {
+    let stops = s.params.gradient()?;
+    let (from, to) = zigzag::design::gradient_line(s)?;
+    let to_px = |p: P| {
+        let (x, y) = at(&p);
+        tiny_skia::Point::from_xy(x, y)
+    };
+    let stops = stops
+        .iter()
+        .map(|g| {
+            let c = g.color.unwrap_or(s.color);
+            let a = (g.opacity * 2.55).round() as u8;
+            tiny_skia::GradientStop::new((g.at / 100.0) as f32, tiny_skia::Color::from_rgba8(c[0], c[1], c[2], a))
+        })
+        .collect();
+    let none = tiny_skia::Transform::identity();
+    tiny_skia::LinearGradient::new(to_px(from), to_px(to), stops, tiny_skia::SpreadMode::Pad, none)
 }
 
 fn finite(p: &P) -> bool {
@@ -306,6 +336,9 @@ fn render(shapes: &[&Shape], px: u32) -> Option<egui::ColorImage> {
                     FillRule::NonZero => tiny_skia::FillRule::Winding,
                     FillRule::EvenOdd => tiny_skia::FillRule::EvenOdd,
                 };
+                if let Some(shader) = gradient(s, &at) {
+                    paint.shader = shader;
+                }
                 pm.fill_path(&path, &paint, rule, none, None);
                 // (A hairline round it, so a sliver still shows; plain
                 // joins, which are much the quicker.)

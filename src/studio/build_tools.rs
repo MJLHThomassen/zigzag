@@ -47,7 +47,7 @@ impl Studio {
             self.ws.tool,
             Tool::Knife | Tool::Blob | Tool::ShapeBuilder | Tool::Eraser
         )
-            || ctx.egui_wants_keyboard_input()
+            || crate::stitch_bar::typing(ctx)
         {
             return false;
         }

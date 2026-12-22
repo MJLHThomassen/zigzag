@@ -46,7 +46,7 @@ impl Studio {
     /// The Rotate tool's keys: Return opens the window for an exact angle,
     /// Escape calls off a turn under way. True if one was taken.
     pub fn rotate_keys(&mut self, ctx: &egui::Context) -> bool {
-        if self.ws.tool != crate::app::Tool::Rotate || ctx.egui_wants_keyboard_input() {
+        if self.ws.tool != crate::app::Tool::Rotate || crate::stitch_bar::typing(ctx) {
             return false;
         }
         if self.ws.drag.is_some() {
@@ -103,7 +103,7 @@ impl Studio {
                 let r = ui
                     .add_sized(
                         [FIELD_W, 22.0],
-                        egui::DragValue::new(&mut d.angle)
+                        crate::units::drag(&mut d.angle)
                             .speed(1.0)
                             .range(-360.0..=360.0)
                             .max_decimals(3)
@@ -144,8 +144,7 @@ impl Studio {
             ui.add_space(8.0 - ui.spacing().item_spacing.y);
             ui.checkbox(&mut d.preview, tr("Preview"));
             dialog::buttons(ui, |ui| {
-                ok = dialog::primary(ui, tr("OK"), true).clicked()
-                    || ui.input(|i| i.key_pressed(Key::Enter));
+                ok = dialog::primary(ui, tr("OK"), true).clicked() || dialog::enter(ui);
                 cancel = dialog::secondary(ui, tr("Cancel")).clicked()
                     || ui.input(|i| i.key_pressed(Key::Escape));
             });

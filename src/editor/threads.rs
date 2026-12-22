@@ -5,7 +5,7 @@
 pub use crate::formats::charts::brother_number;
 use crate::formats::charts::BROTHER_NUMBERS;
 use crate::formats::jef_data::JEF_PALETTE;
-use crate::formats::pec_data::PEC_PALETTE;
+use crate::formats::pec_data;
 use crate::formats::thread_library;
 #[allow(unused_imports)]
 use crate::{i18n::tr, tr};
@@ -144,9 +144,7 @@ pub fn charts_from_json(v: &serde_json::Value) -> Vec<Brand> {
 /// A chart's threads: (color, name, catalog number if known).
 pub fn chart(b: Brand) -> Vec<([u8; 3], &'static str, Option<&'static str>)> {
     match b {
-        Brand::Brother => PEC_PALETTE
-            .iter()
-            .skip(1)
+        Brand::Brother => pec_data::threads()
             .map(|&(r, g, bl, n)| ([r, g, bl], n, brother_number([r, g, bl])))
             .collect(),
         Brand::Janome => JEF_PALETTE
@@ -428,24 +426,137 @@ pub fn label(name: &str, number: Option<&str>) -> String {
     }
 }
 
+/// How many stitches each object has in each thread. (Whose each stretch of
+/// a run is, not each block: one is shared where an object begins in the
+/// thread the one before it ended in.)
+fn sewn_in(d: &crate::design::Design) -> std::collections::HashMap<(usize, [u8; 3]), usize> {
+    let mut out = std::collections::HashMap::new();
+    for (b, runs) in d.blocks.iter().zip(&d.stitch_shapes) {
+        for (run, spans) in b.runs.iter().zip(runs) {
+            for (k, &(from, i)) in spans.iter().enumerate() {
+                let to = spans.get(k + 1).map_or(run.pts.len(), |next| next.0);
+                *out.entry((i, b.color)).or_insert(0) += to.saturating_sub(from);
+            }
+        }
+    }
+    out
+}
+
 /// The design's threads, once each, in the order objects are listed: each
 /// with the objects sewn in it and how many stitches they come to (the
 /// Threads panel). What's off or hidden isn't sewn, so isn't a thread to
 /// load.
 pub fn in_design(ed: &super::Editor) -> Vec<([u8; 3], Vec<usize>, usize)> {
     let mut out: Vec<([u8; 3], Vec<usize>, usize)> = Vec::new();
+    // (Asked every frame the panel's up: worked out once for all of them,
+    // and only for a design with an object sewn in several.)
+    let mut sewn = None;
     for (i, s) in ed.doc.shapes.iter().enumerate() {
         if s.params.kind == Some(crate::params::Kind::Skip) || s.params.hidden() {
             continue;
         }
         let n = ed.design.per_shape.get(i).copied().unwrap_or(0);
-        match out.iter_mut().find(|(c, _, _)| *c == s.color) {
-            Some(e) => {
-                e.1.push(i);
-                e.2 += n;
+        let threads = s.threads();
+        // (Of one sewn in several, what each sews; the rest is the first's.)
+        let others: Vec<usize> = threads[1..]
+            .iter()
+            .map(|&c| *sewn.get_or_insert_with(|| sewn_in(&ed.design)).get(&(i, c)).unwrap_or(&0))
+            .collect();
+        let first = n.saturating_sub(others.iter().sum());
+        // (Its own thread sews none of a gradient that begins in bare
+        // fabric and goes on in others: it isn't one to load.)
+        let unsewn = usize::from(
+            n > 0 && sewn.as_ref().is_some_and(|sewn| threads.len() > 1 && !sewn.contains_key(&(i, threads[0]))),
+        );
+        for (c, n) in threads.into_iter().zip(std::iter::once(first).chain(others)).skip(unsewn) {
+            match out.iter_mut().find(|e| e.0 == c) {
+                Some(e) => {
+                    e.1.push(i);
+                    e.2 += n;
+                }
+                None => out.push((c, vec![i], n)),
             }
-            None => out.push((s.color, vec![i], n)),
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::document::Document;
+    use crate::editor::Editor;
+    use crate::params::{FadeStop, Kind};
+
+    const BLUE: [u8; 3] = [0, 0, 200];
+    const RED: [u8; 3] = [200, 0, 0];
+
+    /// A blue square and what's drawn after it, the square changed by `f`.
+    fn planned(after: &str, f: impl FnOnce(&mut crate::svg::Shape)) -> Editor {
+        let svg = format!(
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="40mm" viewBox="0 0 80 40"><rect x="2" width="30" height="30" fill="#0000c8"/>{after}</svg>"##
+        );
+        let mut doc = Document::from_svg(&svg, "t", None).unwrap();
+        f(&mut doc.shapes[0]);
+        let mut ed = Editor::new(doc);
+        ed.plan().unwrap();
+        ed
+    }
+
+    /// What the plan sews in each thread, whoever's.
+    fn sewn(ed: &Editor, c: [u8; 3]) -> usize {
+        ed.design.blocks.iter().filter(|b| b.color == c).flat_map(|b| &b.runs).map(|r| r.pts.len()).sum()
+    }
+
+    fn to_red(from: f64) -> Option<Vec<FadeStop>> {
+        Some(vec![
+            FadeStop { color: None, at: 0.0, opacity: from },
+            FadeStop { color: Some(RED), at: 100.0, opacity: 100.0 },
+        ])
+    }
+
+    #[test]
+    fn a_block_two_objects_share_counts_for_each() {
+        let red = r##"<rect x="40" width="30" height="30" fill="#c80000"/>"##;
+        let ed = planned(red, |s| s.params.stops = to_red(100.0));
+        assert!(ed.design.block_shapes.iter().any(|of| of.len() == 2), "{:?}", ed.design.block_shapes);
+        let threads = in_design(&ed);
+        assert_eq!(threads.iter().map(|t| (t.0, t.1.clone())).collect::<Vec<_>>(), [(BLUE, vec![0]), (RED, vec![0, 1])]);
+        // (But for the few that only take the thread from one place to the
+        // next, which aren't counted as an object's.)
+        for (c, _, n) in threads {
+            assert!(n.abs_diff(sewn(&ed, c)) < 40, "{c:?}: {n}, {}", sewn(&ed, c));
+        }
+    }
+
+    #[test]
+    fn a_thread_that_sews_nothing_isnt_one_to_load() {
+        let ed = planned("", |s| s.params.stops = to_red(0.0));
+        assert_eq!(in_design(&ed), [(RED, vec![0], sewn(&ed, RED))]);
+    }
+
+    #[test]
+    fn a_tartans_made_up_stripe_is_a_thread_like_any_other() {
+        let light = [128, 128, 228];
+        let ed = planned("", |s| s.params.kind = Some(Kind::Tartan));
+        let threads = in_design(&ed);
+        assert_eq!(threads.iter().map(|t| t.0).collect::<Vec<_>>(), [BLUE, light]);
+        assert_eq!(threads[1].2, sewn(&ed, light));
+        assert!(threads.iter().all(|t| t.2 > 0));
+        // All of it matched to black sews in black alone, opened again too.
+        let ed = planned("", |s| {
+            s.params.kind = Some(Kind::Tartan);
+            assert!(s.map_threads(|_| [0; 3]));
+        });
+        assert!(ed.design.blocks.iter().all(|b| b.color == [0; 3]));
+        let mut again = Editor::new(Document::from_svg(&ed.doc.to_svg().unwrap(), "t", None).unwrap());
+        again.plan().unwrap();
+        assert!(again.design.blocks.iter().all(|b| b.color == [0; 3]));
+        // Left as it is, it still makes its own from its thread.
+        let ed = planned("", |s| {
+            s.params.kind = Some(Kind::Tartan);
+            assert!(!s.map_threads(|c| c));
+        });
+        assert!(ed.doc.shapes[0].params.sett.is_none());
+    }
 }

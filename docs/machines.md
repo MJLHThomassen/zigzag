@@ -74,8 +74,8 @@ A machine plugged in by its USB cable is listed by its name as a drive
 stick isn't listed: that's Export's). It's told from a stick by the maker
 its device reports (Brother, Baby Lock), which **hasn't yet been tried with
 a real machine plugged in**. Send Design writes the design at the top of
-the drive, in the machine's format, named after the design (`badge.pes`,
-then `badge-2.pes`: nothing is written over), and only says it's sent once
+the drive, in the machine's format, named after the design (`mosaic.pes`,
+then `mosaic-2.pes` to keep the first copy), and only says it's sent once
 it's there. On the machine, open the designs from the computer and pick
 it; they're gone when it turns off, so save one to the machine's memory to
 keep it. **Eject** before unplugging the cable. On the command line:

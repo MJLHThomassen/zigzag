@@ -8,6 +8,20 @@ Linux tarball and the web package to the same release — one release page
 and one source tag for all platforms.
 Build products stay in the ignored `dist/` directory, outside Git history.
 
+## Optional Store distribution
+
+Keep publishing the DMG, Windows installer and zip as usual. Merge the
+Store workflows to `main` before tagging. Each Store upload has its own
+opt-in setting and credentials. Neither blocks the direct downloads.
+
+- [Microsoft Store](packaging/windows/microsoft-store.md) checks silent
+  installation, registration and removal after the Windows release.
+  Publish the first listing in Partner Center before enabling draft updates.
+- [Mac App Store](packaging/macos/app-store.md) builds the sandboxed
+  desktop editor from the release tag. Approve the deployment in Actions
+  to sign and upload it. Select the processed build in App Store Connect
+  and submit for review separately.
+
 The 0.1.25 cloud exporter was updated to ZigZag `d606977f9c` in
 zigzag-server `d8a12f7` on 16 December 2026. First and repeated dev
 downloads matched Studio byte for byte for both a multishade VP3 and

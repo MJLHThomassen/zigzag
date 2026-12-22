@@ -3,8 +3,7 @@
 //! sides or points while dragging, and the tools' tests.
 
 use crate::app::Studio;
-use crate::theme::space;
-use eframe::egui::{self, Color32, Key, Vec2};
+use eframe::egui::{self, Key};
 use zigzag::i18n::tr;
 
 pub use zigzag::editor::tools::shapes::*;
@@ -49,71 +48,54 @@ impl Studio {
         let Some(mut d) = self.ws.shapes.dialog else {
             return;
         };
-        let mut open = true;
         let (mut ok, mut cancel) = (false, false);
-        let window = egui::Window::new(tr(d.kind.name()))
-            .id(egui::Id::unique("shape-size-window"))
-            .title_frame(crate::theme::title_frame(ctx))
-            .open(&mut open)
-            .resizable(false)
-            .collapsible(false);
-        crate::dialog::opens(window, ctx, egui::Align2::CENTER_CENTER, Vec2::new(0.0, -60.0))
-            .show(ctx, |ui| {
-                let num = |ui: &mut egui::Ui, v: &mut f64, label: &str, suffix: &str| {
-                    ui.horizontal(|ui| {
-                        ui.add_sized(
-                            [72.0, 20.0],
-                            // (Shortened, if a translation is wider than
-                            // the column, and shown whole on hover.)
-                            egui::Label::new(
-                                egui::RichText::new(label)
-                                    .color(crate::theme::pal_ui(ui).secondary),
-                            )
-                            .truncate(),
-                        );
-                        let r = ui.add(if suffix == "°" {
-                            egui::DragValue::new(v)
-                                .range(0.0..=400.0)
-                                .speed(0.1)
-                                .fixed_decimals(1)
-                                .suffix(suffix)
-                        } else {
-                            crate::units::drag_mm(v, 0.0..=400.0, 0.1)
-                        });
-                        r.widget_info(|| {
-                            egui::WidgetInfo::labeled(egui::Role::SpinButton, true, label)
-                        });
+        use crate::dialog;
+        let id = egui::Id::unique("shape-size-window");
+        dialog::show(ctx, id, dialog::Place::Top, |ui| {
+            dialog::heading(ui, tr(d.kind.name()));
+            let num = |ui: &mut egui::Ui, v: &mut f64, label: &str, suffix: &str| {
+                ui.horizontal(|ui| {
+                    ui.add_sized(
+                        [72.0, 20.0],
+                        // (Shortened, if a translation is wider than
+                        // the column, and shown whole on hover.)
+                        egui::Label::new(
+                            egui::RichText::new(label)
+                                .color(crate::theme::pal_ui(ui).secondary),
+                        )
+                        .truncate(),
+                    );
+                    let r = ui.add(if suffix == "°" {
+                        crate::units::drag(v)
+                            .range(0.0..=400.0)
+                            .speed(0.1)
+                            .fixed_decimals(1)
+                            .suffix(suffix)
+                    } else {
+                        crate::units::drag_mm(v, 0.0..=400.0, 0.1)
                     });
-                };
-                match d.kind {
-                    ShapeKind::Rect | ShapeKind::Ellipse => {
-                        num(ui, &mut d.a, tr("Width"), " mm");
-                        num(ui, &mut d.b, tr("Height"), " mm");
-                    }
-                    ShapeKind::Polygon | ShapeKind::Star => num(ui, &mut d.a, tr("Radius"), " mm"),
-                    ShapeKind::Line => {
-                        num(ui, &mut d.a, tr("Length"), " mm");
-                        num(ui, &mut d.b, tr("Angle"), "°");
-                    }
+                    r.widget_info(|| {
+                        egui::WidgetInfo::labeled(egui::Role::SpinButton, true, label)
+                    });
+                });
+            };
+            match d.kind {
+                ShapeKind::Rect | ShapeKind::Ellipse => {
+                    num(ui, &mut d.a, tr("Width"), " mm");
+                    num(ui, &mut d.b, tr("Height"), " mm");
                 }
-                ui.add_space(space::S);
-                ui.allocate_ui_with_layout(
-                    egui::vec2(ui.available_width(), 24.0),
-                    egui::Layout::right_to_left(egui::Align::Center),
-                    |ui| {
-                        let accent = crate::theme::pal_ui(ui).accent;
-                        ok = ui
-                            .add(
-                                egui::Button::new(egui::RichText::new(tr("OK")).color(Color32::WHITE))
-                                    .fill(accent),
-                            )
-                            .clicked()
-                            || ui.input(|i| i.key_pressed(Key::Enter));
-                        cancel = ui.button(tr("Cancel")).clicked()
-                            || ui.input(|i| i.key_pressed(Key::Escape));
-                    },
-                );
+                ShapeKind::Polygon | ShapeKind::Star => num(ui, &mut d.a, tr("Radius"), " mm"),
+                ShapeKind::Line => {
+                    num(ui, &mut d.a, tr("Length"), " mm");
+                    num(ui, &mut d.b, tr("Angle"), "°");
+                }
+            }
+            dialog::buttons(ui, |ui| {
+                ok = dialog::primary(ui, tr("OK"), true).clicked() || dialog::enter(ui);
+                cancel = dialog::secondary(ui, tr("Cancel")).clicked()
+                    || ui.input(|i| i.key_pressed(Key::Escape));
             });
+        });
         self.ws.shapes.dialog = Some(d);
         if ok {
             self.ws.shapes.dialog = None;
@@ -130,7 +112,7 @@ impl Studio {
                 self.ws.add_shape(&mut self.ed, &path);
                 self.ws.shapes.kind = kind;
             }
-        } else if cancel || !open {
+        } else if cancel {
             self.ws.shapes.dialog = None;
         }
     }
