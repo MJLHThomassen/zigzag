@@ -66,6 +66,8 @@ pub struct DistortDialog {
     points: usize,
     /// Free Distort: the corner being dragged.
     grabbed: Option<usize>,
+    /// Where it opened.
+    place: Option<crate::dialog::Place>,
 }
 
 fn close(a: &Bounds, b: &Bounds) -> bool {
@@ -528,6 +530,7 @@ impl Studio {
             opened,
             points,
             grabbed: None,
+            place: None,
         });
     }
 
@@ -581,7 +584,15 @@ impl Studio {
         // nothing else may edit it until OK or Cancel. The tall ones sit
         // beside the design rather than over it.
         let place = match kind {
-            Kind::FreeDistort | Kind::Transform | Kind::Tweak => dialog::Place::TopLeft,
+            Kind::FreeDistort | Kind::Transform | Kind::Tweak => *d.place.get_or_insert_with(|| {
+                let mut b = Bounds::empty();
+                for t in effect_bounds(&d.targets, Across::Each) {
+                    b.add(t.min);
+                    b.add(t.max);
+                }
+                let at = |p| self.ws.view.to_screen(self.ws.canvas_rect, p);
+                dialog::beside(ctx, egui::Rect::from_two_pos(at(b.min), at(b.max)))
+            }),
             _ => dialog::Place::Top,
         };
         dialog::show(ctx, egui::Id::unique("distort"), place, |ui| {

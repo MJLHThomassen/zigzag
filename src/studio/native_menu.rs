@@ -117,6 +117,12 @@ mod imp {
         })
     }
 
+    /// `label` for the menu bar to show as it is. (muda takes an & for the
+    /// mark of an access key, and leaves it out: two are one that shows.)
+    fn shown(label: &str) -> String {
+        label.replace('&', "&&")
+    }
+
     /// Only ⌘ shortcuts become key equivalents; single-letter tool keys stay
     /// in the canvas so they never steal typing.
     fn accel(sc: Option<Sc>) -> Option<Accelerator> {
@@ -147,12 +153,12 @@ mod imp {
                 match e {
                     Entry::Sep => sub.append(&PredefinedMenuItem::separator())?,
                     Entry::Sub(title, v) => {
-                        let s = Submenu::new(tr(title), true);
+                        let s = Submenu::new(shown(tr(title)), true);
                         self.fill(&s, v, studio, ms)?;
                         sub.append(&s)?;
                     }
                     Entry::Recent => {
-                        let s = Submenu::new(tr(crate::commands::RECENT_TITLE), true);
+                        let s = Submenu::new(shown(tr(crate::commands::RECENT_TITLE)), true);
                         sub.append(&s)?;
                         self.recent = Some(s);
                         self.fill_recent(studio);
@@ -180,7 +186,7 @@ mod imp {
                             Some(c) => {
                                 let item = CheckMenuItem::with_id(
                                     id(*a),
-                                    tr(label),
+                                    shown(tr(label)),
                                     enabled,
                                     c,
                                     accel(sc),
@@ -189,7 +195,7 @@ mod imp {
                                 Handle::Check(item)
                             }
                             None => {
-                                let item = MenuItem::with_id(id(*a), tr(label), enabled, accel(sc));
+                                let item = MenuItem::with_id(id(*a), shown(tr(label)), enabled, accel(sc));
                                 sub.append(&item)?;
                                 Handle::Plain(item)
                             }
@@ -219,8 +225,7 @@ mod imp {
                     _ => {}
                 }
                 if let Some(l) = &label {
-                    // (An & in a machine's name is the name's.)
-                    row.item.set_text(l.replace('&', "&&"));
+                    row.item.set_text(shown(l));
                 }
                 row.shown = label;
             }
@@ -240,9 +245,7 @@ mod imp {
             for (i, label) in studio.recent.labels().into_iter().take(crate::recent::MENU).enumerate() {
                 let a = Action::OpenRecent(i);
                 self.by_id.insert(id(a), a);
-                // (An & in a file's name is the name's, not a mnemonic.)
-                let label = label.replace('&', "&&");
-                let _ = sub.append(&MenuItem::with_id(id(a), label, true, None));
+                let _ = sub.append(&MenuItem::with_id(id(a), shown(&label), true, None));
             }
             if !files.is_empty() {
                 let _ = sub.append(&PredefinedMenuItem::separator());
@@ -251,7 +254,7 @@ mod imp {
             self.by_id.insert(id(a), a);
             let _ = sub.append(&MenuItem::with_id(
                 id(a),
-                tr(crate::commands::SHOW_MORE_RECENT),
+                shown(tr(crate::commands::SHOW_MORE_RECENT)),
                 !files.is_empty(),
                 None,
             ));
@@ -259,7 +262,7 @@ mod imp {
             self.by_id.insert(id(a), a);
             let _ = sub.append(&MenuItem::with_id(
                 id(a),
-                tr(crate::commands::CLEAR_RECENT),
+                shown(tr(crate::commands::CLEAR_RECENT)),
                 !files.is_empty(),
                 None,
             ));
@@ -321,7 +324,7 @@ mod imp {
             me.fill(&app, &[crate::commands::QUIT_ITEM], studio, &ms)?;
             me._menu.append(&app)?;
             for (title, entries) in studio.menus() {
-                let sub = Submenu::new(tr(title), true);
+                let sub = Submenu::new(shown(tr(title)), true);
                 if title == "Window" {
                     sub.append_items(&[
                         &PredefinedMenuItem::minimize(Some(tr("Minimize"))),

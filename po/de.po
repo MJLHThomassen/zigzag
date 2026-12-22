@@ -1459,7 +1459,7 @@ msgstr "Schmalere Füllungen, die als Satin gestickt werden könnten, sehen so s
 
 #: src/limits.rs
 msgid "Smallest letters"
-msgstr "Kleinste Buchstaben"
+msgstr "Kleinste Schrift"
 
 #: src/limits.rs
 msgid "Lettering sewn as fill with letters shorter than this won't read: Satin, or taller."

@@ -37,6 +37,22 @@ pub enum Place {
     /// no dimming: for a dialog too big to sit over the design it previews
     /// on.
     TopLeft,
+    /// The same at the top right, over the right dock.
+    TopRight,
+}
+
+/// The top left or the top right, whichever covers less of `keep` (the
+/// object a dialog previews on, on screen): the left if it's all the same.
+pub fn beside(ctx: &egui::Context, keep: egui::Rect) -> Place {
+    let screen = ctx.content_rect();
+    let wide = MIN_W + 2.0 * f32::from(MARGIN);
+    let over = |place: Place| {
+        let (align, at, _) = place_at(place);
+        let r = align.align_size_within_rect(Vec2::new(wide, screen.height()), screen);
+        let r = r.translate(Vec2::new(at.x, 0.0)).intersect(keep);
+        r.width().max(0.0)
+    };
+    if over(Place::TopRight) < over(Place::TopLeft) { Place::TopRight } else { Place::TopLeft }
 }
 
 /// Where a place is in the window: the corner or edge it's measured from,
@@ -46,6 +62,7 @@ fn place_at(place: Place) -> (egui::Align2, Vec2, bool) {
         Place::Center => (egui::Align2::CENTER_CENTER, Vec2::ZERO, true),
         Place::Top => (egui::Align2::CENTER_TOP, Vec2::new(0.0, 90.0), false),
         Place::TopLeft => (egui::Align2::LEFT_TOP, Vec2::new(56.0, 64.0), false),
+        Place::TopRight => (egui::Align2::RIGHT_TOP, Vec2::new(-12.0, 64.0), false),
     }
 }
 

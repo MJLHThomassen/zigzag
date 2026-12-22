@@ -515,7 +515,7 @@ msgstr "Тартан"
 
 #: src/studio/commands.rs src/studio/widgets.rs
 msgid "Pattern Fill"
-msgstr "Заповнення візерунком"
+msgstr "Візерунок"
 
 #: src/studio/commands.rs src/studio/widgets.rs
 msgid "Couching"
@@ -667,7 +667,7 @@ msgstr "Розумні напрямні"
 
 #: src/studio/commands.rs src/studio/settings.rs
 msgid "Units"
-msgstr "Одиниці вимірювання"
+msgstr "Одиниці"
 
 #: src/studio/commands.rs
 msgid "Millimeters"
@@ -9320,7 +9320,7 @@ msgstr "Редагувати на полотні"
 
 #: src/studio/patterns.rs
 msgid "Pattern saved. Select a shape and choose Pattern Fill."
-msgstr "Візерунок збережено. Виділіть фігуру й виберіть «Заповнення візерунком»."
+msgstr "Візерунок збережено. Виділіть фігуру й виберіть «Візерунок»."
 
 #: src/studio/patterns.rs
 msgid "Draw one repeat of the pattern, then save it to your design."
@@ -10372,7 +10372,7 @@ msgstr "Локалізація ще розвивається: деякі пан�
 
 #: src/studio/settings.rs
 msgid "Measurements"
-msgstr "Одиниці вимірювання"
+msgstr "Одиниці"
 
 #: src/studio/settings.rs
 msgid "What lengths are shown and typed in"

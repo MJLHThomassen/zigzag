@@ -387,9 +387,21 @@ impl Studio {
     pub fn tool_strip(&mut self, ui: &mut egui::Ui) {
         let p = pal_ui(ui);
         ui.vertical_centered(|ui| {
-            ui.spacing_mut().item_spacing.y = 4.0;
+            // The buttons closer together where the window is too short for
+            // them all, the agent's at the bottom among them: how tall the
+            // strip would be, and how many are in it, is as it was last
+            // drawn.
+            const GAP: f32 = 4.0;
+            let strip = egui::Id::unique("tool-strip-height");
+            let (room, top) = (ui.available_height(), ui.cursor().top());
+            let drawn: Option<(f32, f32)> = ui.data(|d| d.get_temp(strip));
+            let gap = drawn.map_or(GAP, |(h, rows)| (GAP - (h - room).max(0.0) / rows).max(0.0));
+            ui.spacing_mut().item_spacing.y = gap;
+            // (The line, Zoom to Fit and the thread.)
+            let mut rows = 3.0;
             ui.add_space(8.0);
             for (t, label, _) in TOOLS {
+                rows += 1.0;
                 // Groups: the Pen's (Pen, Add / Delete Anchor Point, Anchor
                 // Point) and the shapes', each in one slot with a flyout.
                 match t {
@@ -406,6 +418,7 @@ impl Studio {
                         continue;
                     }
                     Tool::Shape => {
+                        rows += 2.0;
                         self.group_button(ui, crate::flyout::Group::Shape);
                         // Rotate comes after the drawing tools, as in
                         // Illustrator. (Not one of `TOOLS`: R alone is
@@ -465,6 +478,7 @@ impl Studio {
                 // Gradient after Fill Angle, whose rows it goes across.
                 // (Not one of `TOOLS`: it has no key of its own.)
                 if t == Tool::Angle {
+                    rows += 1.0;
                     let on = self.ws.tool == Tool::Gradient;
                     if icon_button(ui, Icon::Gradient, trc("tool", "Gradient"), on, 30.0).clicked() {
                         self.choose_gradient_tool(ui.ctx());
@@ -518,6 +532,12 @@ impl Studio {
                 }
             }
             // At the bottom, apart from the tools: the agent's panel.
+            let agent = if self.ai() { 40.0 } else { 0.0 };
+            let tall = ui.cursor().top() - top + rows * (GAP - gap) + agent;
+            if drawn.is_none_or(|(h, _)| (h - tall).abs() > 0.5) {
+                ui.data_mut(|d| d.insert_temp(strip, (tall, rows)));
+                ui.ctx().request_repaint();
+            }
             ui.with_layout(egui::Layout::bottom_up(egui::Align::Center), |ui| {
                 if !self.ai() {
                     return;
