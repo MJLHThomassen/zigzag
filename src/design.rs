@@ -892,7 +892,8 @@ struct ShapeRuns {
 /// See [`ShapeRuns::links`].
 #[derive(Clone, Copy)]
 struct RowLinks {
-    /// From one ring to the next in the same part.
+    /// From one ring to the next in the same part (when cut, from an arc of
+    /// one too).
     rings: RingJoin,
     /// From one part to another: cut, whatever's near.
     apart: bool,
@@ -910,7 +911,7 @@ impl RowLinks {
         if from != to {
             self.apart.then_some(RingJoin::Cut)
         } else {
-            (a && b).then_some(self.rings)
+            (a && b || self.rings == RingJoin::Cut).then_some(self.rings)
         }
     }
 }
@@ -3241,7 +3242,7 @@ fn contour_fill(rings: &[Polyline], rule: FillRule, shape: &Shape, opt: &PlanOpt
     // the way from one part to another; between open ones it'd show.
     let open = sp > opt.max_jump_no_trim;
     let mut links = RowLinks {
-        rings: p.rings.unwrap_or(RingJoin::Sewn),
+        rings: p.rings.filter(|_| !spiral).unwrap_or(RingJoin::Sewn),
         apart: open || (!spiral && p.rings == Some(RingJoin::Cut)),
         in_order: false,
         begin: None,
@@ -3273,7 +3274,7 @@ fn contour_fill(rings: &[Polyline], rule: FillRule, shape: &Shape, opt: &PlanOpt
             .collect();
         let mut sr = ShapeRuns::new(vec![pieces], area);
         // (Arcs that end at the outline go from one to the next along it,
-        // as a fill's rows do.)
+        // as a fill's rows do, unless they're set to be cut.)
         links.apart = false;
         sr.links = Some(links);
         return sr;
@@ -11763,7 +11764,9 @@ mod tests {
         let whole = |d: &Design| {
             d.blocks.iter().flat_map(|b| &b.runs).filter(|r| r.pts[0].dist(*r.pts.last().unwrap()) < 1.0).count()
         };
-        assert_eq!(whole(&with(Some(RingJoin::Cut), Some(Follow::Circle))), 4);
+        // Four of them, and one that's left only in the corners.
+        let cut = with(Some(RingJoin::Cut), Some(Follow::Circle));
+        assert_eq!((whole(&cut), cut.trim_count()), (4, 7));
         assert_eq!(whole(&with(Some(RingJoin::Sewn), Some(Follow::Circle))), 0);
     }
 
