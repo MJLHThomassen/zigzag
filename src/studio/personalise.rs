@@ -14,6 +14,7 @@
 use crate::app::Studio;
 use crate::theme::{caption, pal_ui};
 use eframe::egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver};
@@ -90,6 +91,11 @@ pub struct NamesWindow {
     pub format: &'static str,
     pub worksheet: bool,
     pub folder: Option<PathBuf>,
+    /// The files that are in the folder already, by their names in
+    /// lowercase (case doesn't tell files apart on most disks), and which
+    /// folder that is; and the look being taken at one.
+    there: Option<(PathBuf, HashSet<String>)>,
+    looking: Option<(PathBuf, Job<HashSet<String>>)>,
     /// The design as it was when the window opened (it's modal: nothing
     /// changes it meanwhile), shared with the workers.
     doc: Arc<Document>,
@@ -122,6 +128,8 @@ impl NamesWindow {
             format,
             worksheet: false,
             folder,
+            there: None,
+            looking: None,
             doc: Arc::new(doc),
             hoop,
             changed: None,
@@ -228,6 +236,30 @@ impl NamesWindow {
                 Err(mpsc::TryRecvError::Empty) => {}
             }
         }
+        // What's in the folder, looked at again when it's another one, or
+        // has been written to.
+        if !self.busy()
+            && let Some(folder) = &self.folder
+            && self.there.as_ref().is_none_or(|t| t.0 != *folder)
+            && self.looking.as_ref().is_none_or(|l| l.0 != *folder)
+        {
+            let dir = folder.clone();
+            let job = spawn(ctx, move |send, _| {
+                let files = std::fs::read_dir(&dir).into_iter().flatten().flatten();
+                send(files.map(|f| f.file_name().to_string_lossy().to_lowercase()).collect());
+            });
+            self.looking = Some((folder.clone(), job));
+        }
+        if let Some((folder, job)) = &self.looking {
+            match job.rx.try_recv() {
+                Ok(files) => {
+                    self.there = Some((folder.clone(), files));
+                    self.looking = None;
+                }
+                Err(mpsc::TryRecvError::Disconnected) => self.looking = None,
+                Err(mpsc::TryRecvError::Empty) => {}
+            }
+        }
         if let Some(job) = &self.exporting {
             let mut over = false;
             loop {
@@ -249,9 +281,22 @@ impl NamesWindow {
             }
             if over {
                 self.exporting = None;
+                self.there = None;
                 self.summary = Some(self.summarise());
             }
         }
+    }
+
+    /// Whether exporting now would replace a file that's in the folder with
+    /// name `i`'s: from an earlier list, or this one exported before.
+    fn replaces(&self, i: usize) -> bool {
+        let Some((folder, files)) = &self.there else { return false };
+        if files.is_empty() || self.folder.as_ref() != Some(folder) {
+            return false;
+        }
+        let stem = self.stems[i].to_lowercase();
+        files.contains(&format!("{stem}.{}", self.format))
+            || (self.worksheet && files.contains(&format!("{stem}.html")))
     }
 
     /// The name that's widest: measured, else guessed from its letters.
@@ -300,7 +345,7 @@ impl NamesWindow {
             if let Err(e) = personalise::ready_folder(&batch.folder) {
                 let e = format!("{e:#}");
                 for (i, name) in names.iter().enumerate() {
-                    send((i, Outcome { name: name.clone(), files: vec![], stitches: 0, fit: None, error: Some(e.clone()) }));
+                    send((i, Outcome { name: name.clone(), files: vec![], stitches: 0, fit: None, replaced: false, error: Some(e.clone()) }));
                 }
                 return;
             }
@@ -311,11 +356,16 @@ impl NamesWindow {
     /// What the export came to, in a line.
     fn summarise(&self) -> String {
         let written = self.done.iter().flatten().filter(|o| o.error.is_none()).count();
+        let replaced = self.done.iter().flatten().filter(|o| o.replaced).count();
         let failed = self.done.iter().flatten().filter(|o| o.error.is_some()).count();
         let warned = self.warned();
         let mut s = trn!("Wrote {n} file", "Wrote {n} files", n = written);
         if written < self.names.len() && failed == 0 {
             s = tr!("{done} (stopped)", done = s);
+        }
+        if replaced > 0 {
+            s.push_str(" · ");
+            s.push_str(&trn!("{n} replaced", "{n} replaced", n = replaced));
         }
         if failed > 0 {
             s.push_str(" · ");
@@ -497,6 +547,12 @@ impl Studio {
                     ui.add(egui::Spinner::new().size(12.0));
                     caption(ui, tr!("Exported {n} of {total}", n = n, total = w.names.len()));
                 });
+            } else {
+                let n = (0..w.names.len()).filter(|&i| w.replaces(i)).count();
+                if n > 0 {
+                    ui.add_space(4.0);
+                    caption(ui, trn!("{n} file in the folder will be replaced", "{n} files in the folder will be replaced", n = n));
+                }
             }
             dialog::buttons(ui, |ui| {
                 let can = !busy && !w.names.is_empty() && w.folder.is_some();
@@ -690,11 +746,19 @@ fn row_status(w: &NamesWindow, i: usize) -> (String, bool) {
             let mut s = f.warnings.iter().map(warning_text).collect::<Vec<_>>().join("; ");
             if let Some(o) = done {
                 s = format!("{s} \u{b7} {}", stitches(o));
+            } else if w.replaces(i) {
+                s = format!("{s} \u{b7} {}", tr("replaces a file"));
             }
             (s, true)
         }
         _ if done.is_some() => (stitches(done.unwrap()), false),
-        Some(Ok(f)) => (crate::units::fmt_size(f.text_w_mm * 10.0, f.text_h_mm * 10.0), false),
+        Some(Ok(f)) => {
+            let mut s = crate::units::fmt_size(f.text_w_mm * 10.0, f.text_h_mm * 10.0);
+            if w.replaces(i) {
+                s = format!("{s} \u{b7} {}", tr("replaces a file"));
+            }
+            (s, false)
+        }
         None => ("\u{2026}".into(), false),
     }
 }
@@ -753,22 +817,36 @@ impl Studio {
         let stems = personalise::file_stems(&names);
         let stop = AtomicBool::new(false);
         let warnings = |f: &Fit| f.warnings.iter().map(personalise::Warning::message).collect::<Vec<_>>();
+        let folder = args.get("folder").and_then(Value::as_str);
+        let worksheet = args.get("worksheet").and_then(Value::as_bool) == Some(true);
         if args.get("dry_run").and_then(Value::as_bool) == Some(true) {
+            let folder = folder.and_then(|p| Some(self.resolve_agent_path(p).ok()?.0));
+            let there = |stem: &String| {
+                folder.as_ref().is_some_and(|d| {
+                    let is = |ext: &str| d.join(format!("{stem}.{ext}")).exists();
+                    is(format) || (worksheet && is("html"))
+                })
+            };
             let fits = personalise::fit_names(&self.ed.doc, text, &names, hoop, &stop, &|_, _| {});
             let rows: Vec<Value> = names.iter().zip(&stems).zip(fits).map(|((n, stem), f)| match f {
-                Some(Ok(f)) => json!({ "name": n, "file": format!("{stem}.{format}"), "text_mm": [round1(f.text_w_mm), round1(f.text_h_mm)], "design_mm": [round1(f.width_mm), round1(f.height_mm)], "warnings": warnings(&f) }),
+                Some(Ok(f)) => {
+                    let mut r = json!({ "name": n, "file": format!("{stem}.{format}"), "text_mm": [round1(f.text_w_mm), round1(f.text_h_mm)], "design_mm": [round1(f.width_mm), round1(f.height_mm)], "warnings": warnings(&f) });
+                    if there(stem) {
+                        r["replaces"] = json!(true);
+                    }
+                    r
+                }
                 Some(Err(e)) => json!({ "name": n, "error": e }),
                 None => json!({ "name": n, "error": "not checked" }),
             }).collect();
             let warned = rows.iter().filter(|r| r.get("error").is_some() || r["warnings"].as_array().is_some_and(|w| !w.is_empty())).count();
             return Ok(crate::mcp::ToolResult::json(&json!({ "names": names.len(), "with_warnings": warned, "hoop_mm": [hoop.0, hoop.1], "results": rows })));
         }
-        let folder = match args.get("folder").and_then(Value::as_str) {
+        let folder = match folder {
             Some(p) => self.agent_path(p)?,
             None => return Err("folder is required (or dry_run)".into()),
         };
         personalise::ready_folder(&folder).map_err(|e| format!("{e:#}"))?;
-        let worksheet = args.get("worksheet").and_then(Value::as_bool) == Some(true);
         let batch = Batch {
             text,
             format: format.to_string(),
@@ -783,6 +861,9 @@ impl Studio {
                 r["design_mm"] = json!([round1(f.width_mm), round1(f.height_mm)]);
                 r["warnings"] = json!(warnings(f));
             }
+            if o.replaced {
+                r["replaced"] = json!(true);
+            }
             if let Some(e) = &o.error {
                 r["error"] = json!(e);
             }
@@ -790,7 +871,12 @@ impl Studio {
         }).collect();
         let written = out.iter().flatten().filter(|o| o.error.is_none()).count();
         self.ws.status = trn!("Exported {n} name to {folder}", "Exported {n} names to {folder}", n = written, folder = folder.display());
-        Ok(crate::mcp::ToolResult::json(&json!({ "written": written, "of": names.len(), "folder": folder.display().to_string(), "results": rows })))
+        let replaced = out.iter().flatten().filter(|o| o.replaced).count();
+        if replaced > 0 {
+            self.ws.status.push_str(" · ");
+            self.ws.status.push_str(&trn!("{n} replaced", "{n} replaced", n = replaced));
+        }
+        Ok(crate::mcp::ToolResult::json(&json!({ "written": written, "replaced": replaced, "of": names.len(), "folder": folder.display().to_string(), "results": rows })))
     }
 }
 
@@ -866,6 +952,17 @@ mod tests {
             assert!(dir.join(f).is_file(), "{f}");
         }
         assert!(std::fs::read_to_string(dir.join("Leo.html")).unwrap().contains("Leo"));
+        // Again, with another name: what's replaced is said, before and after.
+        assert!(!text(&r).contains("\"replaced\":true") && v["replaced"] == 0, "{v}");
+        let again = json!({ "names": ["Ava", "Maja"], "folder": dir.to_str().unwrap(), "format": "dst" });
+        let mut dry = again.clone();
+        dry["dry_run"] = json!(true);
+        let v: Value = serde_json::from_str(&text(&s.run_tool("export_names", &dry))).unwrap();
+        assert!(v["results"][0]["replaces"] == true && v["results"][1].get("replaces").is_none(), "{v}");
+        let v: Value = serde_json::from_str(&text(&s.run_tool("export_names", &again))).unwrap();
+        assert!(v["results"][0]["replaced"] == true && v["results"][1].get("replaced").is_none(), "{v}");
+        assert_eq!((v["written"].as_u64(), v["replaced"].as_u64()), (Some(2), Some(1)), "{v}");
+        assert!(s.ws.status.contains("1 replaced"), "{}", s.ws.status);
         // The open design is as it was.
         assert_eq!(s.ed.doc.xml, before);
         // Mistakes are said.
@@ -940,6 +1037,33 @@ mod tests {
         let summary = w.summary.clone().expect("finished");
         assert!(summary.contains("Wrote 2 files") && summary.contains("1 to look at"), "{summary}");
         assert!(dir.join("Ava.pes").is_file() && dir.join("MAXIMILIANA_THEODORA.pes").is_file());
+        assert!(!summary.contains("replaced"), "{summary}");
+        // Another list with one of the names in it: before it's exported,
+        // its row and the line under the list say a file will be replaced.
+        h.state_mut().names_window.as_mut().unwrap().set_list("Ava\nMaja\n".into(), 0.0);
+        for _ in 0..600 {
+            if settled(&h) && h.state().names_window.as_ref().unwrap().there.is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+            h.run_steps(1);
+        }
+        let w = h.state().names_window.as_ref().unwrap();
+        assert!(row_status(w, 0).0.contains("replaces a file"), "{}", row_status(w, 0).0);
+        assert!(!row_status(w, 1).0.contains("replaces"), "{}", row_status(w, 1).0);
+        h.run_steps(1);
+        h.get_by_label("1 file in the folder will be replaced");
+        h.get_by_label("Export").click();
+        h.run_steps(1);
+        for _ in 0..600 {
+            if h.state().names_window.as_ref().unwrap().summary.is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+            h.run_steps(1);
+        }
+        let summary = h.state().names_window.as_ref().unwrap().summary.clone().expect("finished");
+        assert_eq!(summary, "Wrote 2 files \u{b7} 1 replaced");
         // Close: the summary stays in the status line.
         h.get_by_label("Close").click();
         h.run_steps(2);

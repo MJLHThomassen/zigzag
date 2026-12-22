@@ -809,7 +809,7 @@ pub fn tool_specs() -> Value {
         }),
         json!({
             "name": "export_names",
-            "description": "Personalised copies, as for an Etsy order with a name on each (File › Export Names…): set each name in turn in a text object of the design (its font, height and settings; centered across where the text is) and write one machine file per name into a folder, named after the name with only letters, numbers, - and _ (Brother machines don't list other names; Zoë → Zoe.pes, a name that comes twice once). Each name is checked: the design wider or taller than the hoop, letters under 5 mm tall, characters the font hasn't got; these are warnings, and the file is written anyway. Give the names as a list, or as text (a name a line, or a CSV with a header: a personalisation column, Etsy's Variations with Personalization:…, or a Name column), or as the path of such a file. dry_run sets and checks every name without writing anything. The open design isn't changed.",
+            "description": "Personalised copies, as for an Etsy order with a name on each (File › Export Names…): set each name in turn in a text object of the design (its font, height and settings; centered across where the text is) and write one machine file per name into a folder, named after the name with only letters, numbers, - and _ (Brother machines don't list other names; Zoë → Zoe.pes, a name that comes twice once; one in another script gets a code of its own, 李 → name_3f9a2c.pes, so say whose file is whose). A file of that name already in the folder is replaced, and its row says replaced (replaces, in a dry_run given the folder). Each name is checked: the design wider or taller than the hoop, letters under 5 mm tall, characters the font hasn't got; these are warnings, and the file is written anyway. Give the names as a list, or as text (a name a line, or a CSV with a header: a personalisation column, Etsy's Variations with Personalization:…, or a Name column), or as the path of such a file. dry_run sets and checks every name without writing anything. The open design isn't changed.",
             "inputSchema": { "type": "object", "properties": {
                 "names": { "type": "array", "items": { "type": "string" }, "description": "The names, one per file (a line break makes a name of two lines)." },
                 "text": { "type": "string", "description": "The names as text: one a line, or a CSV export." },
@@ -1254,7 +1254,7 @@ impl Studio {
     /// given, `~/…` resolves under the home folder (rejecting bare `~`, `~/`,
     /// leading extra slashes, or `..` traversal), and relative file/subpath
     /// names resolve under the Settings exports folder.
-    fn resolve_agent_path(&self, given: &str) -> Result<(PathBuf, bool), String> {
+    pub(crate) fn resolve_agent_path(&self, given: &str) -> Result<(PathBuf, bool), String> {
         use std::path::Component;
         let given = given.trim();
         if given.is_empty() {
