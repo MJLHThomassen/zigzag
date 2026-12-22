@@ -611,7 +611,9 @@ impl Studio {
                 spec
             }
         };
+        // (Nor kerned: that's of the last text's letters.)
         spec.text = String::new();
+        spec.kern.clear();
         spec.path = None;
         spec.path_end = None;
         spec
@@ -621,6 +623,7 @@ impl Studio {
     pub fn remember_text(&mut self, spec: &TextSpec) {
         self.lettering.last = Some(TextSpec {
             text: String::new(),
+            kern: Vec::new(),
             path: None,
             ..spec.clone()
         });
@@ -739,15 +742,19 @@ impl Studio {
                 };
                 fm.row(tr("Text"), |ui, lid| {
                     let w = font_width(ui);
+                    let mut text = spec.text.clone();
                     let r = ui
                         .add(
-                            egui::TextEdit::multiline(&mut spec.text)
+                            egui::TextEdit::multiline(&mut text)
                                 .id(text_field_id(id))
                                 .hint_text(tr("Your text"))
                                 .desired_rows(1)
                                 .desired_width(w),
                         )
                         .labelled_by(lid);
+                    if text != spec.text {
+                        spec.retype(&text);
+                    }
                     committed |= done(&r);
                 });
                 fm.row(tr("Font"), |ui, lid| {
@@ -1316,16 +1323,14 @@ impl Studio {
         spec.arc_mm = 0.0;
         spec.align = zigzag::document::Align::Left;
         let (t_uid, p_uid) = (self.ed.doc.shapes[t].uid, self.ed.doc.shapes[p].uid);
-        let mut new_uid = None;
-        // The text is re-made at the path's center (its baseline is relative
-        // to that), in the path's place in the order; the old one goes.
+        // The text goes to the path's center (its baseline is relative to
+        // that): the object it was, with its settings, where it was in the
+        // order.
         let r = self.structural(|d| {
             let Some(ti) = d.shapes.iter().position(|s| s.uid == t_uid) else {
                 anyhow::bail!("text vanished")
             };
-            d.delete(ti)?;
-            let ni = d.add_lettering(&spec, (c.x / 10.0, c.y / 10.0))?;
-            new_uid = d.shapes.get(ni).map(|s| s.uid);
+            d.put_lettering_on_path(ti, &spec, (c.x / 10.0, c.y / 10.0))?;
             if let Some(pi) = d.shapes.iter().position(|s| s.uid == p_uid) {
                 d.shapes[pi].params.kind = Some(Kind::Skip);
             }
@@ -1337,9 +1342,7 @@ impl Studio {
                     "The text follows the path now. Offset and Flip are in the Lettering panel.",
                 )
                 .into();
-                if let Some(uid) = new_uid
-                    && let Some(idx) = self.ed.doc.shapes.iter().position(|s| s.uid == uid)
-                {
+                if let Some(idx) = self.ed.doc.shapes.iter().position(|s| s.uid == t_uid) {
                     self.set_selection(&[idx]);
                 }
             }
@@ -1823,10 +1826,8 @@ impl Studio {
             // outline, and vanish) but are hidden; just the frame and caret
             // show.
             if !t.text.trim().is_empty() {
-                let new = TextSpec {
-                    text: t.text.clone(),
-                    ..spec
-                };
+                let mut new = spec;
+                new.retype(&t.text);
                 // Live: no undo step per keystroke (one at the end).
                 if self.ed.doc.set_lettering(i, &new).is_ok() {
                     self.ed.dirty = true;

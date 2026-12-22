@@ -221,7 +221,7 @@ pub fn text_props(new: bool) -> Value {
 /// Apply text tool arguments onto a spec.
 pub fn apply_text_args(spec: &mut crate::document::TextSpec, args: &Value) -> Result<(), String> {
     if let Some(v) = args.get("text") {
-        spec.text = v.as_str().ok_or("text must be a string")?.to_string();
+        spec.retype(v.as_str().ok_or("text must be a string")?);
     }
     let font_changed = args.get("font").is_some();
     if let Some(v) = args.get("font") {

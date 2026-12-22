@@ -248,6 +248,29 @@ impl TextSpec {
         }
     }
 
+    /// Set the words to `text`, the kerning staying with the pairs of letters
+    /// it was set for: those before what changed as they were, those after
+    /// it moved along, and a pair that's no longer one without.
+    pub fn retype(&mut self, text: &str) {
+        let was: Vec<char> = self.text.chars().collect();
+        let now: Vec<char> = text.chars().collect();
+        let most = was.len().min(now.len());
+        let before = (0..most).take_while(|&k| was[k] == now[k]).count();
+        let after = (1..=most - before)
+            .take_while(|&k| was[was.len() - k] == now[now.len() - k])
+            .count();
+        self.kern.retain_mut(|(k, _)| {
+            if *k < before {
+                return true;
+            }
+            // (Both its letters after what changed. Nothing changed: all are.)
+            let follows = *k > was.len() - after || was == now;
+            *k = (*k + now.len()).saturating_sub(was.len());
+            follows
+        });
+        self.text = text.to_string();
+    }
+
     /// SVG `dx`: one shift per character (the kerns), or nothing.
     fn dx_attr(&self) -> String {
         if self.kern.is_empty() {
@@ -1443,6 +1466,34 @@ impl Document {
 
     /// [`Self::set_lettering`], put where `placed` says (its transform, less
     /// its glyph scale) instead of where it is.
+    /// Put the lettering on the path in `spec` (which is drawn about its
+    /// middle), that middle at `center_mm`: it stays the object it was, its
+    /// name, settings, group and place in the order with it.
+    pub fn put_lettering_on_path(
+        &mut self,
+        index: usize,
+        spec: &TextSpec,
+        center_mm: (f64, f64),
+    ) -> Result<()> {
+        self.sync()?;
+        let id = self.shapes.get(index).ok_or_else(|| anyhow!("no object {index}"))?.id.clone();
+        let at = affine_mul(
+            affine_mul(self.root_transform()?, self.mm_to_user()?),
+            crate::geom::translation(P::new(center_mm.0, center_mm.1)),
+        );
+        // (Within the groups it's in, which place it too.)
+        let group = {
+            let doc = crate::svg::parse_xml(&self.xml).context("parsing document")?;
+            let ids = std::slice::from_ref(&id);
+            self.parent_transforms(&super::elements_by_id(&doc), ids)?
+                .remove(&id)
+                .and_then(affine_inv)
+                .ok_or_else(|| anyhow!("its group is flattened to nothing"))?
+        };
+        let placed = affine_mul(group, at);
+        self.set_lettering_placed(index, spec, Some(placed))
+    }
+
     fn set_lettering_placed(
         &mut self,
         index: usize,
@@ -2386,6 +2437,54 @@ mod tests {
             "plan_cached after a keystroke: {:.1} ms",
             t.elapsed().as_secs_f64() * 1000.0
         );
+    }
+
+    #[test]
+    fn kerning_stays_with_its_pair_as_the_text_changes() {
+        // V–A kerned in each.
+        for (was, at, now, want) in [
+            ("AVA", 2, "AVA!", Some(2)),
+            ("AVA", 2, "LAVA", Some(3)),
+            ("AVA", 2, "VA", Some(1)),
+            ("AVA", 2, "AV A", None),
+            ("AVA", 2, "AVX", None),
+            ("AVA", 2, "Tom", None),
+            ("AVA", 2, "", None),
+            ("AVA", 2, "AVA", Some(2)),
+            ("Été VA", 5, "Un été VA", Some(8)),
+        ] {
+            let mut s = TextSpec { text: was.into(), kern: vec![(at, -0.4)], ..TextSpec::default() };
+            s.retype(now);
+            assert_eq!(s.text, now);
+            let got: Vec<usize> = s.kern.iter().map(|(k, _)| *k).collect();
+            assert_eq!(got, want.into_iter().collect::<Vec<_>>(), "{was:?} -> {now:?}");
+        }
+    }
+
+    #[test]
+    fn text_put_on_a_path_is_the_object_it_was() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="80mm" viewBox="0 0 80 80"><path id="under" d="M5 5h10v10h-10z" fill="#111"/><path id="over" d="M50 50h10v10h-10z" fill="#222"/></svg>"##;
+        let mut d = Document::from_svg(svg, "t", None).unwrap();
+        let spec = TextSpec { text: "AVA".into(), size_mm: 8.0, ..TextSpec::default() };
+        let t = d.add_lettering(&spec, (0.0, 0.0)).unwrap();
+        d.shapes[t].params.spacing = Some(0.61);
+        d.shapes[t].params.trim = Some(true);
+        d.rename(t, "motto").unwrap();
+        d.group(&[1, 2]).unwrap();
+        let t = d.text_objects()[0];
+        d.transform(&[t], [0.0, 1.0, -1.0, 0.0, 30.0, 0.0]).unwrap();
+        let t = d.text_objects()[0];
+        let (uid, groups) = (d.shapes[t].uid, d.shapes[t].groups.clone());
+        assert!(!groups.is_empty());
+        let mut on = d.lettering(t).unwrap();
+        on.path = Some(crate::bezier::from_svg_d("M-200 0L200 0"));
+        d.put_lettering_on_path(t, &on, (12.0, -7.0)).unwrap();
+        let s = &d.shapes[t];
+        assert_eq!((s.uid, &s.groups), (uid, &groups));
+        assert_eq!((s.params.spacing, s.params.trim), (Some(0.61), Some(true)));
+        assert!(d.object_names()[t].contains("motto"));
+        let b = crate::svg::shapes_bounds(std::slice::from_ref(s));
+        assert!((b.max.y + 70.0).abs() < 6.0, "on the line: {b:?}");
     }
 
     #[test]
