@@ -189,10 +189,11 @@ pub struct Tabs {
     /// (their recovery numbers), until another tab is brought forward:
     /// closed before then, it gives way to the one it was opened from.
     opened_from: Option<(u32, u32)>,
-    /// The first tab the strip shows, when they don't all fit: where it
-    /// was last frame, moved only as far as brings the tab in front into
-    /// view.
-    first: usize,
+    /// How far along the strip is scrolled, when the tabs don't all fit.
+    scroll: f32,
+    /// The tab last brought into view: which one (its recovery number), how
+    /// wide, and in how much room.
+    brought: Option<(u32, f32, f32)>,
 }
 
 impl Default for Tabs {
@@ -208,7 +209,8 @@ impl Default for Tabs {
             outside: None,
             drag: None,
             opened_from: None,
-            first: 0,
+            scroll: 0.0,
+            brought: None,
         }
     }
 }
@@ -843,27 +845,40 @@ impl Studio {
         let room = strip.width() - BUTTON_W;
         let overflow = widths.iter().sum::<f32>() > room;
         let room = room - if overflow { BUTTON_W } else { 0.0 };
-        let first = if overflow {
-            first_tab_shown(&widths, active, room, self.tabs.first)
-        } else {
-            0
-        };
-        self.tabs.first = first;
+        // Two fingers along the strip, or a wheel over it, move the tabs.
+        if overflow && ui.rect_contains_pointer(strip) {
+            let by = ui.input(|i| i.smooth_scroll_delta);
+            self.tabs.scroll -= if by.x.abs() >= by.y.abs() { by.x } else { by.y };
+        }
+        // The tab in front comes into view when it's another one, or the
+        // room changes; otherwise they stay where they were scrolled to
+        // (as when one of the others is closed).
+        let front = widths.get(active).map(|w| (self.session.rec, *w, room));
+        let bring = front != self.tabs.brought;
+        self.tabs.brought = front;
+        self.tabs.scroll = strip_scroll(&widths, room, self.tabs.scroll, bring.then_some(active));
+        let view = Rect::from_min_size(strip.min, Vec2::new(room, strip.height()));
         // The strip's bottom edge, broken under the tab in front.
         let base = strip.bottom() - 0.5;
-        let mut x = strip.left();
+        let mut x = strip.left() - (self.tabs.scroll * ui.pixels_per_point()).round() / ui.pixels_per_point();
         let mut shown: Vec<(usize, Rect)> = Vec::new();
         let mut op = None;
         let pointer = ui.input(|i| i.pointer.interact_pos());
-        for (i, w) in widths.iter().enumerate().skip(first) {
-            if x + w > strip.left() + room && i != active && !shown.is_empty() {
-                break;
-            }
-            let r = Rect::from_min_size(Pos2::new(x, strip.top()), Vec2::new(*w, STRIP_H));
-            shown.push((i, r));
-            x += w;
-        }
         let dragging = self.tabs.drag;
+        for (i, w) in widths.iter().enumerate() {
+            let r = Rect::from_min_size(Pos2::new(x, strip.top()), Vec2::new(*w, STRIP_H));
+            x += w;
+            // (One being dragged is under the pointer, wherever its place is.)
+            if (r.right() > view.left() + 0.5 && r.left() < view.right() - 0.5)
+                || dragging.is_some_and(|(d, _)| d == i)
+            {
+                shown.push((i, r));
+            }
+        }
+        // (Those at the ends may be cut off by the edge.)
+        let whole = ui.clip_rect();
+        ui.set_clip_rect(whole.intersect(view));
+        let painter = ui.painter().clone();
         for &(i, r) in &shown {
             let is_active = i == active;
             let id = ui.scope_id().with(("doc-tab", i));
@@ -1019,8 +1034,10 @@ impl Studio {
                 ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
             }
         }
+        ui.set_clip_rect(whole);
+        let painter = ui.painter().clone();
         // The rest of the strip's bottom edge, after the tabs.
-        let end = shown.last().map(|(_, r)| r.right()).unwrap_or(strip.left());
+        let end = x.min(view.right());
         painter.line_segment(
             [Pos2::new(end, base), Pos2::new(strip.right(), base)],
             Stroke::new(1.0, p.separator),
@@ -1079,6 +1096,10 @@ impl Studio {
                         }
                     });
             });
+        }
+        // (The one already in front, picked from the list: into view.)
+        if matches!(op, Some(TabOp::Switch(i)) if i == active) {
+            self.tabs.brought = None;
         }
         if op.is_some() {
             self.tabs.pending = op;
@@ -1416,27 +1437,20 @@ pub(crate) enum Quit {
     Go,
 }
 
-/// The first of tabs `widths` wide that the strip shows in `room`, having
-/// shown them from tab `was` on: the same one, or one as much earlier or
-/// later as brings the `active` tab into view. (Not worked out afresh from
-/// the tab in front each time: a click on a tab in view would then slide
-/// the whole strip along under the pointer, and a tab dragged from there
-/// be dropped among tabs that had moved.) And no later than leaves the
-/// strip full, after tabs to the right are closed.
-fn first_tab_shown(widths: &[f32], active: usize, room: f32, was: usize) -> usize {
-    let n = widths.len();
-    if n == 0 {
-        return 0;
+/// How far along the strip is scrolled, over tabs `widths` wide in `room`,
+/// having been scrolled to `was`: as far as that, or by as little as brings
+/// tab `bring` into view. (Not worked out afresh from the tab in front each
+/// time: a click on a tab in view would then slide the whole strip along
+/// under the pointer, and a tab dragged from there be dropped among tabs
+/// that had moved.) And no further than leaves the strip full, after tabs
+/// to the right are closed.
+fn strip_scroll(widths: &[f32], room: f32, was: f32, bring: Option<usize>) -> f32 {
+    let mut at = was;
+    if let Some((i, w)) = bring.and_then(|i| Some((i, widths.get(i)?))) {
+        let left: f32 = widths[..i].iter().sum();
+        at = at.max(left + w - room).min(left);
     }
-    let active = active.min(n - 1);
-    let mut first = was.min(active);
-    while first < active && widths[first..=active].iter().sum::<f32>() > room {
-        first += 1;
-    }
-    while first > 0 && widths[first - 1..].iter().sum::<f32>() <= room {
-        first -= 1;
-    }
-    first
+    at.clamp(0.0, (widths.iter().sum::<f32>() - room).max(0.0))
 }
 
 #[cfg(test)]
@@ -1947,16 +1961,22 @@ mod tests {
         let w = [100.0; 10];
         // Everything from the first that fits; the tab in front brought
         // into view from either side, by as little as does it.
-        assert_eq!(first_tab_shown(&w, 2, 500.0, 0), 0);
-        assert_eq!(first_tab_shown(&w, 7, 500.0, 0), 3);
-        assert_eq!(first_tab_shown(&w, 4, 500.0, 3), 3, "one in view: the strip stays put");
-        assert_eq!(first_tab_shown(&w, 3, 500.0, 3), 3);
-        assert_eq!(first_tab_shown(&w, 1, 500.0, 3), 1);
-        assert_eq!(first_tab_shown(&w, 9, 500.0, 3), 5);
+        assert_eq!(strip_scroll(&w, 480.0, 0.0, Some(2)), 0.0);
+        assert_eq!(strip_scroll(&w, 480.0, 0.0, Some(7)), 320.0);
+        assert_eq!(strip_scroll(&w, 480.0, 310.0, Some(4)), 310.0, "one in view: the strip stays put");
+        assert_eq!(strip_scroll(&w, 480.0, 310.0, Some(3)), 300.0, "one cut off at the edge: all of it");
+        assert_eq!(strip_scroll(&w, 480.0, 310.0, Some(9)), 520.0);
+        // Scrolled by hand, the one in front may go out of view: as far as
+        // the ends, and no further.
+        assert_eq!(strip_scroll(&w, 480.0, 450.0, None), 450.0);
+        assert_eq!(strip_scroll(&w, 480.0, 900.0, None), 520.0);
+        assert_eq!(strip_scroll(&w, 480.0, -30.0, None), 0.0);
         // Tabs closed at the right: the strip is kept full.
-        assert_eq!(first_tab_shown(&w[..7], 6, 500.0, 5), 2);
-        assert_eq!(first_tab_shown(&w[..4], 3, 500.0, 5), 0);
-        assert_eq!(first_tab_shown(&[], 0, 500.0, 5), 0);
+        assert_eq!(strip_scroll(&w[..7], 480.0, 500.0, Some(6)), 220.0);
+        assert_eq!(strip_scroll(&w[..4], 480.0, 500.0, Some(3)), 0.0);
+        assert_eq!(strip_scroll(&[], 480.0, 500.0, Some(0)), 0.0);
+        // A tab wider than the strip shows its beginning.
+        assert_eq!(strip_scroll(&[100.0, 600.0], 480.0, 0.0, Some(1)), 100.0);
     }
 
     /// The tabs in view, left to right: (name, left edge).
@@ -2011,6 +2031,64 @@ mod tests {
         let now = in_view(&h);
         assert_eq!(now[0].0, format!("design {:02}", first - 1));
         assert_eq!(now[1].0, shown[0].0);
+    }
+
+    #[test]
+    fn two_fingers_or_a_wheel_over_the_strip_move_the_tabs() {
+        let mut h = crowded();
+        let front = display_name(&h.state().ed.doc);
+        let end = in_view(&h);
+        let over = h.get_by_label(&format!("{} tab", end[1].0)).rect().center();
+        let turn = |h: &mut Harness<'_, Studio>, at: Pos2, unit, delta| {
+            h.hover_at(at);
+            h.run_steps(1);
+            let (phase, modifiers) = (egui::TouchPhase::Move, egui::Modifiers::NONE);
+            let source = egui::MouseWheelSource::Unknown;
+            h.event(egui::Event::MouseWheel { source, unit, delta, phase, modifiers });
+            h.run_steps(40);
+        };
+        // Along the strip with two fingers: by just that much, the one in
+        // front out of view and still in front.
+        let points = egui::MouseWheelUnit::Point;
+        turn(&mut h, over, points, Vec2::new(300.0, 4.0));
+        let back = in_view(&h);
+        let x = |v: &[(String, i32)], name: &str| v.iter().find(|t| t.0 == name).map(|t| t.1);
+        assert_eq!(x(&back, &end[1].0).unwrap() - end[1].1, 300);
+        assert_eq!(x(&back, "design 13"), None, "{back:?}");
+        assert_eq!(display_name(&h.state().ed.doc), front);
+        h.run_steps(5);
+        assert_eq!(in_view(&h), back, "and there they stay");
+        // As far as the first, and no further.
+        turn(&mut h, over, points, Vec2::new(9000.0, 0.0));
+        let start = in_view(&h);
+        assert_eq!(start[0].0, "design 00");
+        turn(&mut h, over, points, Vec2::new(200.0, 0.0));
+        assert_eq!(in_view(&h), start);
+        // A mouse's wheel, turned down: on along the strip, to its end.
+        turn(&mut h, over, egui::MouseWheelUnit::Line, Vec2::new(0.0, -2.0));
+        assert!(x(&in_view(&h), "design 02").unwrap() < x(&start, "design 02").unwrap());
+        turn(&mut h, over, egui::MouseWheelUnit::Line, Vec2::new(0.0, -200.0));
+        assert_eq!(in_view(&h), end);
+        // One closed that isn't in front: the rest close up, and no more.
+        turn(&mut h, over, points, Vec2::new(9000.0, 0.0));
+        h.state_mut().discard_tab(1);
+        h.run_steps(3);
+        let closed = in_view(&h);
+        assert_eq!((closed[0].clone(), &closed[1].0[..]), (start[0].clone(), "design 02"));
+        assert_eq!(closed[1].1, start[1].1);
+        turn(&mut h, over, points, Vec2::new(-9000.0, 0.0));
+        // (To within how a place is rounded, with fewer tabs before it.)
+        let now = in_view(&h);
+        assert!(now.iter().zip(&end).all(|(a, b)| a.0 == b.0 && (a.1 - b.1).abs() <= 1), "{now:?}");
+        let end = now;
+        // Over the canvas it isn't the tabs that move.
+        turn(&mut h, over + Vec2::new(0.0, 300.0), points, Vec2::new(300.0, 0.0));
+        assert_eq!(in_view(&h), end);
+        // And another tab brought forward comes into view, from wherever
+        // they were scrolled to.
+        h.state_mut().switch_tab(2);
+        h.run_steps(3);
+        assert_eq!(in_view(&h)[0].0, "design 03");
     }
 
     #[test]
