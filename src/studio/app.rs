@@ -2237,6 +2237,8 @@ impl eframe::App for Studio {
         crate::lights::sync(crate::chrome::bars(ui.ctx()).titlebar);
         crate::profile::whole_frame(frame.info().cpu_usage);
         if let Some(mut b) = self.render_bench.take() {
+        #[cfg(target_os = "macos")]
+        crate::mac_cursor::settle();
             b.tick(self, ui.ctx(), frame.info().cpu_usage);
             self.render_bench = Some(b);
         }

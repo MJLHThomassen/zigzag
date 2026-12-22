@@ -32,6 +32,8 @@ mod commands;
 mod crash;
 mod crop_box;
 mod cursors;
+#[cfg(target_os = "macos")]
+mod mac_cursor;
 mod color_stops;
 mod column;
 mod stitch_edit;

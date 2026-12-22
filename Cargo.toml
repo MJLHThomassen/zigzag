@@ -103,7 +103,7 @@ zigzag-matte = { path = "crates/matte", optional = true, features = ["catalog"] 
 # The macOS menu bar (studio). Elsewhere the menus are drawn in the window.
 muda = { version = "0.21", default-features = false }
 objc2 = { version = "0.6", optional = true }
-objc2-app-kit = { version = "0.3", optional = true, default-features = false, features = ["std", "NSApplication", "NSImage", "NSPasteboard"] }
+objc2-app-kit = { version = "0.3", optional = true, default-features = false, features = ["std", "NSApplication", "NSCursor", "NSImage", "NSPasteboard"] }
 objc2-foundation = { version = "0.3", optional = true, default-features = false, features = ["std", "NSData", "NSAppleEventDescriptor", "NSAppleEventManager", "NSNotification", "NSString", "NSURL", "NSDictionary", "NSValue", "NSError", "NSObject", "NSArray"] }
 # A lesson saved as a video (studio): the system's own H.264 encoder.
 objc2-av-foundation = { version = "0.3", optional = true, default-features = false, features = ["std", "objc2-core-media", "objc2-core-video", "AVAssetWriter", "AVAssetWriterInput", "AVMediaFormat", "AVVideoSettings", "AVAsset", "AVAssetReader", "AVAssetReaderOutput", "AVAssetTrack"] }
