@@ -30,6 +30,6 @@ A linked shape is an ordinary row with a small link mark. "Around Heart" goes ri
 
 1. Should the Background be sewn first (it's the bottom row in Layers), or last, after the design?
 2. Clicks on empty cloth: should they select the Background, or should it only be selectable from Layers so it doesn't get in the way?
-3. Is one Background per design enough to start? And for a quilt block, should "Inside a shape" pick a drawn rectangle, or should that rectangle itself become the Background?
+3. Is one Background per design enough? A design could also want two, for example quilting only inside a square block and something different around it.
 
 If this looks good, I'd build it in three PRs: first the Contour "Rings start at" row, then the Background, then Shape Around Selection (which the appliqué work can share).
