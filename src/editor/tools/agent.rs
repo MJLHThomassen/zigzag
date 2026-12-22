@@ -847,6 +847,7 @@ pub fn with_more_props(mut tool: Value) -> Value {
         "layout": { "type": ["string", "null"], "enum": ["grid", "brick", "brickcol", "hex", "hexcol", null], "description": "How the motif's tiles are laid out: grid, brick (every other row shifted half a tile; the default), brickcol (columns shifted), hex or hexcol." },
         "pattern_only": { "type": ["boolean", "null"], "description": "On a fill with a motif: needle points only where the motif is, and where a stitch would be longer than length_mm without one (12 unless it's set, the longest machines take). The motif shows clearly, in long loose stitches that can snag: lower length_mm to shorten them. Off (the default): the fill's own needle points too." },
         "direction_mm": { "description": "Fill: a direction line its rows follow instead of one angle (along a leaf, round a bend, in waves): the points [[x, y], …] (mm from the hoop center) of a line laid across or along the fill, two to 64 of them; a point it curves through is [x, y, in_x, in_y, out_x, out_y], its two handles each from the point. The rows lie along the line where it passes and turn with it. Two plain points are just an angle. \"follow\": the line is laid down the middle of the shape, end to end, so the rows run the way the shape does (Follow Shape; not for a ring, which has no ends). \"arc\", \"peak\" or \"wave\": a line of that shape laid across the fill at its angle, from side to side through its middle, so its rows run in arcs (an arc of a circle, as far round as its rows follow, up to half a circle), chevrons or an S; the same again on that fill lays it the other way (the Stitch panel's Arc, Peak and Wave). [] or null: no line, rows straight at the fill's angle (Straight there). get_design gives a fill's line back as `direction_mm`.", "oneOf": [{ "type": "array", "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 6 }, "maxItems": 64 }, { "type": "string", "enum": ["follow", "arc", "peak", "wave"] }, { "type": "null" }] },
+        "contour_corners": { "type": ["string", "null"], "enum": ["round", "sharp", null], "description": "Contour that follows the shape in even rows: how they pass a corner into the shape, as at the top of a heart: round it in a curve, or with a sharp corner of their own (which may divide a spiral, a heart into two). Null: round where the corner is sharper than square." },
         "contour_center_mm": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "Contour in circles: what they go round, as a point [x, y] in mm from the hoop center. It moves with the object. Null: the middle of the shape." },
         "contour_join_mm": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "Contour as rings: where they're joined, as a point [x, y] in mm from the hoop center, moved to the nearest point of the object's outline. The joins go as near it as they can without leaving the shape. Null: where the rings are close together." },
         "start_mm": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "Where sewing starts, as a point [x, y] in mm from the hoop center: moved to the nearest point of the object's outline, and kept as start. Null: the planner chooses." },
@@ -1192,6 +1193,9 @@ impl Workspace {
                 settings.insert("contour_follow".into(), json!(p.contour_follow().name()));
                 if p.contour_follow() == crate::stitch::contour::Follow::Shape {
                     settings.insert("contour_rows".into(), json!(if p.contour_flexible() { "flexible" } else { "even" }));
+                    if !p.contour_flexible() {
+                        settings.insert("contour_corners".into(), json!(crate::design::contour_bends(s).name()));
+                    }
                 }
                 if p.spiral == Some(true) {
                     settings.insert("contour_start".into(), json!(if p.contour_from_center() { "center" } else { "edge" }));
@@ -4026,6 +4030,9 @@ impl Workspace {
             }
             if let Some(v) = word("contour_rows")? {
                 p.rows = v.map(|s| Rows::parse(s).ok_or("`contour_rows` must be even, flexible or null")).transpose()?;
+            }
+            if let Some(v) = word("contour_corners")? {
+                p.bends = v.map(|s| crate::stitch::contour::Bends::parse(s).ok_or("`contour_corners` must be round, sharp or null")).transpose()?;
             }
             if let Some(v) = word("contour_rings")? {
                 p.rings = v.map(|s| RingJoin::parse(s).ok_or("`contour_rings` must be sewn, cut or null")).transpose()?;

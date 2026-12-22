@@ -6476,6 +6476,24 @@ msgstr ""
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr ""
 
+#: src/studio/dock.rs
+msgctxt "rows"
+msgid "Round"
+msgstr ""
+
+#: src/studio/dock.rs
+msgctxt "rows"
+msgid "Sharp"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "The rows go round inner corners in a curve, like at the top of a heart"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "The rows keep inner corners sharp. A spiral may divide there, a heart into two."
+msgstr ""
+
 #: src/studio/dock.rs src/studio/rehearse.rs src/studio/sew.rs
 msgid "Start"
 msgstr ""

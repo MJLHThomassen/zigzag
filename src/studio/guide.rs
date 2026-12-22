@@ -165,6 +165,7 @@ const SETTINGS: &[(&str, &str)] = &[
     ("spiral", "**Stitch** panel, [[Style]] row: [[Rings]] or [[Spiral]] (contour fills)."),
     ("contour_follow", "**Stitch** panel, [[Follow]] row: [[Shape]] or [[Circle]] (contour fills)."),
     ("contour_rows", "**Stitch** panel, [[Rows]] row: [[Even]] or [[Flexible]] (contour fills with [[Follow]] set to [[Shape]])."),
+    ("contour_corners", "**Stitch** panel, [[Corners]] row: [[Round]] or [[Sharp]] (contour fills with [[Follow]] set to [[Shape]] and [[Rows]] to [[Even]])."),
     ("contour_rings", "**Stitch** panel, [[Join]] row: [[Sewn]] or [[Cut]] (contour fills with [[Style]] set to [[Rings]])."),
     ("contour_start", "**Stitch** panel, [[Start]] row: [[Center]] or [[Edge]] (contour fills with [[Style]] set to [[Spiral]])."),
     ("contour_center_mm", "**Stitch** panel, [[Center]] row: [[Custom]], then drag the marker (contour fills with [[Follow]] set to [[Circle]])."),

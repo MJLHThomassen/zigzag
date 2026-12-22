@@ -59,6 +59,31 @@ impl Rows {
     }
 }
 
+/// How even rows go past a corner into the shape, as a heart has at the top.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Bends {
+    /// Round it, as far from it as everywhere.
+    Round,
+    /// With a corner of their own, which reaches further in with each.
+    Sharp,
+}
+
+impl Bends {
+    pub fn name(self) -> &'static str {
+        match self {
+            Bends::Round => "round",
+            Bends::Sharp => "sharp",
+        }
+    }
+    pub fn parse(s: &str) -> Option<Bends> {
+        match s {
+            "round" => Some(Bends::Round),
+            "sharp" => Some(Bends::Sharp),
+            _ => None,
+        }
+    }
+}
+
 /// What the thread does from one ring to the next.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum RingJoin {
@@ -91,26 +116,31 @@ pub type Part = Vec<Polyline>;
 /// A shape's rows `spacing` apart, by part. `flexible` rows are smaller
 /// copies of the outline, for each piece of the shape that has a middle to
 /// shrink to (see [`middle_seeing_all`]); the others' are even. `wound`:
-/// for spirals, which rows that turn gently at a sharp notch suit: the
-/// notch, kept, would soon divide them (a heart's into its two lobes).
-pub fn parts(rings: &[Polyline], rule: FillRule, spacing: f64, flexible: bool, wound: bool) -> Vec<Part> {
+/// for spirals. Unless `bends` says, rows turn gently at a notch sharper than
+/// square: kept, it would soon divide them (a heart's into its two lobes).
+pub fn parts(rings: &[Polyline], rule: FillRule, spacing: f64, flexible: bool, wound: bool, bends: Option<Bends>) -> Vec<Part> {
     if !flexible {
-        return even_parts(rings, rule, spacing, wound);
+        return even_parts(rings, rule, spacing, wound, bends);
     }
     let mut out = Vec::new();
     for piece in boolean::parts(rings, rule) {
         match &piece[..] {
             [ring] if let Some(c) = middle_seeing_all(ring) => out.push(copies(ring, c, spacing)),
-            _ => out.extend(even_parts(&piece, FillRule::EvenOdd, spacing, wound)),
+            _ => out.extend(even_parts(&piece, FillRule::EvenOdd, spacing, wound, bends)),
         }
     }
     out.retain(|part| !part.is_empty());
     out
 }
 
-fn even_parts(rings: &[Polyline], rule: FillRule, spacing: f64, wound: bool) -> Vec<Part> {
+/// How `rings`' even rows turn unless it's said.
+pub fn usual_bends(rings: &[Polyline], rule: FillRule) -> Bends {
+    if boolean::Outline::new(rings, rule).offset(0.0).iter().any(|r| notched(r)) { Bends::Round } else { Bends::Sharp }
+}
+
+fn even_parts(rings: &[Polyline], rule: FillRule, spacing: f64, wound: bool, bends: Option<Bends>) -> Vec<Part> {
     let outline = boolean::Outline::new(rings, rule);
-    let round = wound && outline.offset(0.0).iter().any(|r| notched(r));
+    let round = bends.unwrap_or_else(|| usual_bends(rings, rule)) == Bends::Round;
     let levels = crate::design::levels(1000, |i| {
         let d = -spacing * (i as f64 + 0.5);
         let level: Vec<Ring> = if round { outline.offset_round(d) } else { outline.offset(d) }
@@ -237,7 +267,7 @@ fn notched(ring: &[P]) -> bool {
     let n = ring.len();
     (0..n).any(|i| {
         let (a, b) = ((ring[i] - ring[(i + n - 1) % n]).norm(), (ring[(i + 1) % n] - ring[i]).norm());
-        crate::geom::cross(a, b) < 0.0 && a.dot(b) < -0.17
+        crate::geom::cross(a, b) < 0.0 && a.dot(b) < -0.02
     })
 }
 
@@ -560,7 +590,7 @@ mod tests {
     #[test]
     fn a_stars_spiral_keeps_its_turns_apart_and_its_tips() {
         for spacing in [15.0, 23.0, 25.0, 40.0] {
-            let parts = parts(&star(), FillRule::NonZero, spacing, false, true);
+            let parts = parts(&star(), FillRule::NonZero, spacing, false, true, None);
             assert_eq!(parts.len(), 1, "one part at {spacing}");
             let line = spiral(&parts[0], spacing, None);
             // Leaving out the last two turns, where all is close together.
@@ -587,7 +617,7 @@ mod tests {
 
     #[test]
     fn an_h_is_a_part_round_it_all_and_one_down_each_leg() {
-        let parts = parts(&letter_h(), FillRule::NonZero, 30.0, false, true);
+        let parts = parts(&letter_h(), FillRule::NonZero, 30.0, false, true, None);
         assert_eq!(parts.len(), 3);
         // Its spirals never go from one leg to the other but by the bar.
         for part in &parts {
@@ -601,7 +631,7 @@ mod tests {
     #[test]
     fn a_hole_parts_the_rows_round_it_from_those_round_the_outside() {
         let sq = |a: f64, b: f64| vec![P::new(a, a), P::new(b, a), P::new(b, b), P::new(a, b)];
-        let parts = parts(&[sq(0.0, 600.0), sq(200.0, 400.0)], FillRule::EvenOdd, 20.0, false, true);
+        let parts = parts(&[sq(0.0, 600.0), sq(200.0, 400.0)], FillRule::EvenOdd, 20.0, false, true, None);
         assert_eq!(parts.len(), 2);
         assert!(parts.iter().all(|p| p.len() == 5), "{:?}", parts.iter().map(Vec::len).collect::<Vec<_>>());
     }
@@ -611,12 +641,12 @@ mod tests {
         assert!(middle_seeing_all(&letter_h()[0]).is_none());
         let c = middle_seeing_all(&star()[0]).unwrap();
         assert!(c.dist(P::new(400.0, 400.0)) < 1.0, "{c:?}");
-        let rows = parts(&star(), FillRule::NonZero, 20.0, true, true);
+        let rows = parts(&star(), FillRule::NonZero, 20.0, true, true, None);
         assert_eq!(rows.len(), 1);
         assert!(rows[0].iter().all(|r| r.len() == 10));
         let (h, even) = (
-            parts(&letter_h(), FillRule::NonZero, 30.0, true, true),
-            parts(&letter_h(), FillRule::NonZero, 30.0, false, true),
+            parts(&letter_h(), FillRule::NonZero, 30.0, true, true, None),
+            parts(&letter_h(), FillRule::NonZero, 30.0, false, true, None),
         );
         assert_eq!(h.len(), even.len());
     }

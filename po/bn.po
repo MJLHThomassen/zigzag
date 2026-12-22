@@ -6479,6 +6479,24 @@ msgstr "সারিগুলোর মধ্যে সব জায়গায
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "প্রতিটি সারি রূপরেখার ছোট অনুলিপি, আকৃতি যেখানে সরু সেখানে কাছাকাছি। H-এর মতো স্পষ্ট কেন্দ্রহীন আকৃতি সমান সারি পায়।"
 
+#: src/studio/dock.rs
+msgctxt "rows"
+msgid "Round"
+msgstr "গোল"
+
+#: src/studio/dock.rs
+msgctxt "rows"
+msgid "Sharp"
+msgstr "তীক্ষ্ণ"
+
+#: src/studio/dock.rs
+msgid "The rows go round inner corners in a curve, like at the top of a heart"
+msgstr "সারিগুলো ভেতরের কোণ বাঁক নিয়ে ঘোরে, যেমন হৃদয়ের ওপরে"
+
+#: src/studio/dock.rs
+msgid "The rows keep inner corners sharp. A spiral may divide there, a heart into two."
+msgstr "সারিগুলো ভেতরের কোণ তীক্ষ্ণ রাখে। সর্পিল সেখানে ভাগ হতে পারে, হৃদয় দুটিতে।"
+
 #: src/studio/dock.rs src/studio/rehearse.rs src/studio/sew.rs
 msgid "Start"
 msgstr "শুরু"

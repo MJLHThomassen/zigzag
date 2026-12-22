@@ -6479,6 +6479,24 @@ msgstr "As fileiras ficam à mesma distância em toda parte"
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "Cada fileira é uma cópia menor do contorno, mais juntas onde a forma é estreita. Uma forma sem um centro claro, como um H, recebe fileiras uniformes."
 
+#: src/studio/dock.rs
+msgctxt "rows"
+msgid "Round"
+msgstr "Redondos"
+
+#: src/studio/dock.rs
+msgctxt "rows"
+msgid "Sharp"
+msgstr "Vivos"
+
+#: src/studio/dock.rs
+msgid "The rows go round inner corners in a curve, like at the top of a heart"
+msgstr "As fileiras contornam os cantos internos em curva, como no topo de um coração"
+
+#: src/studio/dock.rs
+msgid "The rows keep inner corners sharp. A spiral may divide there, a heart into two."
+msgstr "As fileiras mantêm vivos os cantos internos. Uma espiral pode se dividir ali, um coração em duas."
+
 #: src/studio/dock.rs src/studio/rehearse.rs src/studio/sew.rs
 msgid "Start"
 msgstr "Iniciar"

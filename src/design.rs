@@ -3213,6 +3213,19 @@ pub fn contour_middle(shape: &Shape) -> Option<P> {
     Some(middle_of(rings, shape))
 }
 
+/// How a contour's even rows turn at a corner into the shape: as it's set, or
+/// round one sharper than square (an older design's rings, never).
+pub fn contour_bends(shape: &Shape) -> contour::Bends {
+    let p = &shape.params;
+    match (&shape.geometry, p.bends) {
+        (_, Some(b)) => b,
+        (Geometry::Fill { rings, rule }, None) if p.spiral == Some(true) || p.rings.is_some() => {
+            contour::usual_bends(rings, *rule)
+        }
+        _ => contour::Bends::Sharp,
+    }
+}
+
 /// `at` (design units) as [`crate::params::Params::middle`] keeps it.
 pub fn contour_middle_from(shape: &Shape, at: P) -> (f64, f64) {
     let r = |v: f64| (v * 10.0).round() / 100.0;
@@ -3321,13 +3334,13 @@ fn contour_fill(rings: &[Polyline], rule: FillRule, shape: &Shape, opt: &PlanOpt
         sr.links = Some(links);
         return sr;
     }
-    if !spiral && !p.contour_flexible() && p.rings.is_none() && join_at.is_none() {
+    if !spiral && !p.contour_flexible() && p.rings.is_none() && join_at.is_none() && p.bends.is_none() {
         let rows = contour_runs(rings, rule, shape, opt);
         if !rows.is_empty() || !p.contour_opens() {
             return ShapeRuns::new(rows, area);
         }
     }
-    let parts = contour::parts(rings, rule, sp, p.contour_flexible(), spiral);
+    let parts = contour::parts(rings, rule, sp, p.contour_flexible(), spiral, p.bends);
     links.in_order = true;
     links.lined_up = join_at.is_some();
     let outward = p.contour_from_center();
@@ -11894,6 +11907,39 @@ mod tests {
             });
             inside(&d, &format!("a spiral of {spacing} mm"));
         }
+    }
+
+    #[test]
+    fn a_contours_rows_pass_inner_corners_as_theyre_set() {
+        // A heart of sorts, its notch only a little sharper than square.
+        let heart: Polyline = [(0.0, 0.0), (230.0, 270.0), (460.0, 0.0), (600.0, 150.0), (230.0, 700.0), (-140.0, 150.0)]
+            .map(|(x, y)| P::new(x, y))
+            .to_vec();
+        // How far down the row a few in from the notch comes to it.
+        let runs = |spiral: bool, bends: Option<contour::Bends>| {
+            let mut s = shape(fill(heart.clone()), Kind::Contour, [0, 0, 0]);
+            (s.params.rings, s.params.bends, s.params.spacing) = (Some(RingJoin::Cut), bends, Some(3.0));
+            (s.params.follow, s.params.spiral, s.params.from) =
+                (Some(Follow::Shape), spiral.then_some(true), Some(crate::stitch::couching::Start::Center));
+            assert_eq!(contour_bends(&s) == contour::Bends::Round, bends != Some(contour::Bends::Sharp));
+            let d = plan("t", &[s], &PlanOptions::default());
+            d.blocks.iter().flat_map(|b| &b.runs).map(|r| r.pts.clone()).collect::<Vec<_>>()
+        };
+        let below = |rows: &[Vec<P>]| {
+            let mut at: Vec<f64> = rows
+                .iter()
+                .flat_map(|r| r.windows(2))
+                .filter(|w| (w[0].x - 230.0) * (w[1].x - 230.0) <= 0.0 && w[0].dist(w[1]) > 0.1)
+                .map(|w| w[0].lerp(w[1], ((230.0 - w[0].x) / (w[1].x - w[0].x)).clamp(0.0, 1.0)).y - 270.0)
+                .collect();
+            at.sort_by(f64::total_cmp);
+            at[3]
+        };
+        let (round, sharp) = (runs(false, None), runs(false, Some(contour::Bends::Sharp)));
+        assert!((below(&round) - 105.0).abs() < 4.0, "{}", below(&round));
+        assert!(below(&sharp) > 130.0, "{}", below(&sharp));
+        assert_eq!(round, runs(false, Some(contour::Bends::Round)));
+        assert_eq!(runs(true, None).len(), 1, "one spiral");
     }
 
     #[test]

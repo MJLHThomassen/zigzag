@@ -6766,6 +6766,7 @@ impl Studio {
         let placed = count == 1 && self.subjects().len() == 1;
         let middle = design::contour_middle(&self.ed.doc.shapes[i])
             .map(|at| design::contour_middle_from(&self.ed.doc.shapes[i], at));
+        let bends = design::contour_bends(&self.ed.doc.shapes[i]);
         let joining = self.ws.view_tools.marker_pick == Some(crate::view_tools::Marker::Join);
         let mut place: Option<(crate::view_tools::Marker, bool)> = None;
         let pr = &mut self.ed.doc.shapes[i].params;
@@ -7152,6 +7153,24 @@ impl Studio {
                                 pr.rows = Some(rows);
                             }
                         });
+                        if !pr.contour_flexible() {
+                            use zigzag::stitch::contour::Bends;
+                            fm.row(tr("Corners"), |ui, _| {
+                                let mut bends = bends;
+                                if mixed_choice(&mixed, Setting::Bends, |many| theme::segmented_tips_of(
+                                    ui,
+                                    "contour-bends",
+                                    &mut bends,
+                                    &[(Bends::Round, trc("rows", "Round")), (Bends::Sharp, trc("rows", "Sharp"))],
+                                    &[
+                                        tr("The rows go round inner corners in a curve, like at the top of a heart"),
+                                        tr("The rows keep inner corners sharp. A spiral may divide there, a heart into two."),
+                                    ],
+                                    many)) {
+                                    pr.bends = Some(bends);
+                                }
+                            });
+                        }
                     }
                     if spiral {
                         fm.row(tr("Start"), |ui, _| {

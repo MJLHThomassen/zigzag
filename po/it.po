@@ -6479,6 +6479,24 @@ msgstr "Le righe sono ovunque alla stessa distanza"
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "Ogni riga è una copia più piccola del contorno, più fitta dove la forma è stretta. Una forma senza un centro chiaro, come una H, riceve righe uniformi."
 
+#: src/studio/dock.rs
+msgctxt "rows"
+msgid "Round"
+msgstr "Tondi"
+
+#: src/studio/dock.rs
+msgctxt "rows"
+msgid "Sharp"
+msgstr "Vivi"
+
+#: src/studio/dock.rs
+msgid "The rows go round inner corners in a curve, like at the top of a heart"
+msgstr "Le righe girano in curva intorno agli angoli interni, come in cima a un cuore"
+
+#: src/studio/dock.rs
+msgid "The rows keep inner corners sharp. A spiral may divide there, a heart into two."
+msgstr "Le righe mantengono vivi gli angoli interni. Una spirale può dividersi lì, un cuore in due."
+
 #: src/studio/dock.rs src/studio/rehearse.rs src/studio/sew.rs
 msgid "Start"
 msgstr "Avvia"

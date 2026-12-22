@@ -4253,6 +4253,7 @@ pub(crate) enum Setting {
     Spiral,
     Follow,
     Rows,
+    Bends,
     Rings,
     Sequence,
     From,
@@ -4291,7 +4292,7 @@ pub(crate) enum Setting {
 }
 
 impl Setting {
-    pub(crate) const ALL: [Setting; 52] = [
+    pub(crate) const ALL: [Setting; 53] = [
         Setting::Angle,
         Setting::Spacing,
         Setting::Len,
@@ -4309,6 +4310,7 @@ impl Setting {
         Setting::Spiral,
         Setting::Follow,
         Setting::Rows,
+        Setting::Bends,
         Setting::Rings,
         Setting::Sequence,
         Setting::From,
@@ -4415,6 +4417,8 @@ impl Setting {
                 let shape = |p: &Params| p.contour_follow() == zigzag::stitch::contour::Follow::Shape;
                 kind == Kind::Contour && shape(p) && shape(q) && p.contour_flexible() != q.contour_flexible()
             }
+            // (Unsaid, it's the shape's: what's said is all there is to go by.)
+            Setting::Bends => kind == Kind::Contour && p.bends != q.bends,
             Setting::Rings => {
                 kind == Kind::Contour
                     && p.spiral != Some(true)

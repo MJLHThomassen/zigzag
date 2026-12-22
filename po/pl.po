@@ -6560,6 +6560,24 @@ msgstr "Rzędy są wszędzie w tej samej odległości"
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "Każdy rząd to mniejsza kopia konturu, gęściej tam, gdzie kształt jest wąski. Kształt bez wyraźnego środka, jak H, dostaje równe rzędy."
 
+#: src/studio/dock.rs
+msgctxt "rows"
+msgid "Round"
+msgstr "Zaokrąglone"
+
+#: src/studio/dock.rs
+msgctxt "rows"
+msgid "Sharp"
+msgstr "Ostre"
+
+#: src/studio/dock.rs
+msgid "The rows go round inner corners in a curve, like at the top of a heart"
+msgstr "Rzędy omijają wewnętrzne narożniki łukiem, jak u góry serca"
+
+#: src/studio/dock.rs
+msgid "The rows keep inner corners sharp. A spiral may divide there, a heart into two."
+msgstr "Rzędy zachowują ostre wewnętrzne narożniki. Spirala może się tam podzielić, serce na dwie."
+
 #: src/studio/dock.rs src/studio/rehearse.rs src/studio/sew.rs
 msgid "Start"
 msgstr "Start"

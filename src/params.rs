@@ -36,6 +36,9 @@
 //!   rings=J    contour fill's rings: joined by a stitch (sewn) or each tied off
 //!              (cut). Unset: whichever the way between them allows
 //!   from=F     contour spiral: starts at the edge or the center
+//!   bends=B    how a contour's even rows go past a corner into the shape: round or
+//!              sharp. Unset: round one sharper than square (for rings, only if
+//!              `rings` is set)
 //!   middle=X:Y what a contour's circles go round, mm from the element's own origin
 //!              (as `guide`). Unset: the middle of the shape
 //!   joinat=T   the point of the outline (0-1 along it) a contour's rings are
@@ -382,7 +385,7 @@ pub const MAX_UNDERLAY_LEN_MM: f64 = 7.0;
 pub const MIN_UNDERLAY_ANGLE_DEG: f64 = -90.0;
 pub const MAX_UNDERLAY_ANGLE_DEG: f64 = 90.0;
 
-use crate::stitch::contour::{Follow, RingJoin, Rows};
+use crate::stitch::contour::{Bends, Follow, RingJoin, Rows};
 use crate::stitch::fill::{FeatherPosition, FeatherSide, Texture};
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -479,6 +482,9 @@ pub struct Params {
     pub rows: Option<Rows>,
     /// Contour fill: what the thread does between its rings.
     pub rings: Option<RingJoin>,
+    /// How a contour's even rows go past a corner into the shape (see
+    /// [`crate::design::contour_bends`]).
+    pub bends: Option<Bends>,
     /// What a contour's circles go round, where that isn't the middle of the
     /// shape: mm from the element's own origin, as [`Params::guide`].
     pub middle: Option<(f64, f64)>,
@@ -882,6 +888,7 @@ impl Params {
             follow,
             rows,
             rings,
+            bends,
             middle,
             join_at,
             sequence,
@@ -962,6 +969,7 @@ impl Params {
         follow.hash(h);
         rows.hash(h);
         rings.hash(h);
+        bends.hash(h);
         middle.map(|(x, y)| (fbits(x), fbits(y))).hash(h);
         hopt_f64(*join_at, h);
         sequence.hash(h);
@@ -1177,6 +1185,7 @@ impl Params {
             } else if self.rings.is_none() && self.contour_rings() == RingJoin::Sewn {
                 // (Its rings were joined wherever they were near enough.)
                 self.rings = Some(RingJoin::Sewn);
+                self.bends = self.bends.or(Some(Bends::Sharp));
             }
         }
         self
@@ -1595,6 +1604,7 @@ impl Params {
             follow: child.follow.or(self.follow),
             rows: child.rows.or(self.rows),
             rings: child.rings.or(self.rings),
+            bends: child.bends.or(self.bends),
             // (An object's own: places on it, not on its group.)
             middle: child.middle,
             join_at: child.join_at,
@@ -1777,6 +1787,7 @@ impl Params {
             "follow" => self.follow = Follow::parse(v),
             "rows" => self.rows = Rows::parse(v),
             "rings" => self.rings = RingJoin::parse(v),
+            "bends" => self.bends = Bends::parse(v),
             "middle" => {
                 self.middle = v.split_once(':').and_then(|(x, y)| {
                     let n = |v: &str| v.parse::<f64>().ok().filter(|v| v.is_finite() && v.abs() <= 10_000.0);
@@ -1904,6 +1915,9 @@ impl Params {
         }
         if let Some(r) = self.rings {
             t.push(format!("rings={}", r.name()));
+        }
+        if let Some(b) = self.bends {
+            t.push(format!("bends={}", b.name()));
         }
         if let Some((x, y)) = self.middle {
             t.push(format!("middle={x}:{y}"));
@@ -2462,6 +2476,7 @@ mod tests {
             follow: Some(Follow::Circle),
             rows: Some(Rows::Flexible),
             rings: Some(RingJoin::Cut),
+            bends: Some(Bends::Round),
             middle: Some((12.5, -3.25)),
             join_at: Some(0.75),
             from: Some(crate::stitch::couching::Start::Center),
