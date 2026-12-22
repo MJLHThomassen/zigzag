@@ -217,7 +217,11 @@ pub fn apart<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
 /// The default button (Enter): the accent color.
 pub fn primary(ui: &mut egui::Ui, label: &str, enabled: bool) -> Response {
     let p = pal_ui(ui);
-    let fg = if enabled { Color32::WHITE } else { p.tertiary };
+    let fg = if enabled {
+        crate::theme::on_color(p.accent)
+    } else {
+        p.tertiary
+    };
     let (rect, resp, galley) = allocate(ui, label, fg, enabled);
     let bg = match (enabled, resp.hovered(), resp.is_pointer_button_down_on()) {
         (false, ..) => p.control,

@@ -232,6 +232,10 @@ pub struct Studio {
     pub(crate) account: crate::account::AccountUi,
     /// Settings that follow you between computers (see `sync.rs`).
     pub(crate) sync: crate::sync::Sync,
+    /// Built-in and user-imported color themes (see `themes.rs`).
+    pub(crate) themes: crate::themes::ThemeCatalog,
+    /// Watches the Linux desktop's light/dark preference for live updates.
+    pub(crate) theme_watcher: Option<crate::theme::SystemThemeWatcher>,
 }
 
 impl Studio {
@@ -281,6 +285,8 @@ impl Studio {
         s.agent = crate::agent::AgentState::load();
         s.dock_saved = s.dock.clone();
         s.egui_ctx = Some(cc.egui_ctx.clone());
+        s.themes = crate::themes::ThemeCatalog::load();
+        s.theme_watcher = crate::theme::SystemThemeWatcher::start(cc.egui_ctx.clone());
         // (An open menu is what's at a point on it, for assistive tools.)
         cc.egui_ctx.add_plugin(crate::popup_order::PopupsOnTop);
         // (Another version than opened here last: it says so once, in the
@@ -317,6 +323,13 @@ impl Studio {
                 Ok("shapes") => s.ws.view_tools.stitch_view = crate::canvas::StitchView::Shapes,
                 Ok("settings") => s.open_settings(Section::Machines),
                 Ok("settings-general") => s.open_settings(Section::General),
+                Ok("settings-appearance") => {
+                    if cfg!(target_os = "linux") {
+                        s.open_settings(Section::Appearance);
+                    } else {
+                        s.open_settings(Section::General);
+                    }
+                }
                 Ok("settings-agent") => s.open_settings(Section::Agent),
                 Ok("settings-connect") => s.open_settings(Section::Connect),
                 Ok(w @ ("send-machine" | "send-connect")) => {
@@ -974,6 +987,8 @@ impl Studio {
             support: Default::default(),
             account: Default::default(),
             sync: Default::default(),
+            themes: crate::themes::ThemeCatalog::in_memory(),
+            theme_watcher: None,
             remote: None,
             agents: Default::default(),
         };
@@ -2675,6 +2690,16 @@ impl Studio {
         self.apply_limits();
         // (What's drawn without the studio to hand asks the frame's layout.)
         crate::theme::set_compact(&ctx, self.prefs.compact);
+        if self.prefs.appearance == crate::settings::Appearance::System
+            && let Some(theme) = self
+                .theme_watcher
+                .as_ref()
+                .and_then(|w| w.take_changed())
+            && std::env::var_os("ZIGZAG_THEME").is_none()
+            && std::env::var_os("THREADLINE_THEME").is_none()
+        {
+            ctx.set_theme(theme);
+        }
         // A finger is blunter than a pointer: on a touch screen, a touch that
         // lands near a control (within 10 points, twice egui's own
         // allowance) is a touch on it.

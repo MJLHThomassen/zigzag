@@ -12,7 +12,7 @@ use egui::{
 use std::sync::Arc;
 
 /// Colors for custom painting, matching the active appearance.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Pal {
     pub dark: bool,
     /// Title bar / toolbar.
@@ -80,16 +80,66 @@ pub const DARK: Pal = Pal {
     hud: Color32::from_rgba_premultiplied(20, 20, 22, 225),
 };
 
-pub fn pal(ctx: &egui::Context) -> Pal {
-    if ctx.theme() == Theme::Dark {
-        DARK
-    } else {
-        LIGHT
+/// Active palettes for Light and Dark modes on this context.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct ActivePals {
+    light: Pal,
+    dark: Pal,
+}
+
+fn active_pals_id() -> egui::Id {
+    egui::Id::unique("zigzag-active-pals")
+}
+
+/// Apply custom Light (day) and Dark (night) palettes to `ctx`, rebuilding
+/// egui's Light and Dark styles while preserving fonts and spacing.
+pub fn apply_palettes(ctx: &egui::Context, light: Pal, dark: Pal) {
+    let next = ActivePals { light, dark };
+    let same = ctx.data(|d| d.get_temp::<ActivePals>(active_pals_id())) == Some(next);
+    if same {
+        return;
     }
+    ctx.data_mut(|d| d.insert_temp(active_pals_id(), next));
+    let base = (*ctx.global_style()).clone();
+    ctx.set_style_of(Theme::Light, style_for(&light, &base));
+    ctx.set_style_of(Theme::Dark, style_for(&dark, &base));
+}
+
+pub fn pal(ctx: &egui::Context) -> Pal {
+    let dark = ctx.theme() == Theme::Dark;
+    ctx.data(|d| d.get_temp::<ActivePals>(active_pals_id()))
+        .map_or(if dark { DARK } else { LIGHT }, |p| {
+            if dark { p.dark } else { p.light }
+        })
 }
 
 pub fn pal_ui(ui: &egui::Ui) -> Pal {
-    if ui.visuals().dark_mode { DARK } else { LIGHT }
+    pal(ui.ctx())
+}
+
+/// Blend `a` toward `b` by `t` in `0.0..=1.0`.
+fn mix_rgb(a: Color32, b: Color32, t: f32) -> Color32 {
+    let lerp = |x: u8, y: u8| -> u8 { (x as f32 + (y as f32 - x as f32) * t).round().clamp(0.0, 255.0) as u8 };
+    Color32::from_rgb(lerp(a.r(), b.r()), lerp(a.g(), b.g()), lerp(a.b(), b.b()))
+}
+
+/// Background fill for a selected icon/tool button, derived from `p`.
+pub fn selected_bg(p: Pal) -> Color32 {
+    if p.dark {
+        mix_rgb(p.control, p.text, 0.12)
+    } else {
+        mix_rgb(p.header, p.separator, 0.45)
+    }
+}
+
+/// Contrasting ink (white or near-black) for text painted on top of `bg`.
+pub fn on_color(bg: Color32) -> Color32 {
+    let luma = 0.2126 * bg.r() as f32 + 0.7152 * bg.g() as f32 + 0.0722 * bg.b() as f32;
+    if luma > 155.0 {
+        Color32::from_rgb(20, 20, 22)
+    } else {
+        Color32::WHITE
+    }
 }
 
 /// System UI font: San Francisco on macOS, else Inter or another clean sans.
@@ -152,14 +202,14 @@ fn visuals(p: &Pal) -> Visuals {
     w.inactive.fg_stroke = Stroke::new(1.0, p.text);
     w.inactive.corner_radius = r;
     let hover_bg = if p.dark {
-        Color32::from_rgb(76, 76, 80)
+        mix_rgb(p.control, p.text, 0.08)
     } else {
-        Color32::from_rgb(247, 247, 247)
+        mix_rgb(p.control, p.dock, 0.35)
     };
     let active_bg = if p.dark {
-        Color32::from_rgb(90, 90, 95)
+        mix_rgb(p.control, p.text, 0.16)
     } else {
-        Color32::from_rgb(232, 232, 232)
+        mix_rgb(p.control, p.dock, 0.75)
     };
     w.hovered.bg_fill = hover_bg;
     w.hovered.weak_bg_fill = hover_bg;
@@ -175,31 +225,24 @@ fn visuals(p: &Pal) -> Visuals {
     w.active.expansion = 0.0;
     w.open = w.hovered;
     v.selection.bg_fill = p.accent;
-    v.selection.stroke = Stroke::new(1.0, Color32::WHITE);
+    v.selection.stroke = Stroke::new(1.0, on_color(p.accent));
     v.hyperlink_color = p.accent;
     v.faint_bg_color = p.header;
     v.extreme_bg_color = if p.dark {
-        Color32::from_rgb(28, 28, 30)
+        mix_rgb(p.desk, p.dock, 0.35)
     } else {
-        Color32::WHITE
+        p.control
     };
     v.text_edit_bg_color = Some(v.extreme_bg_color);
     v.warn_fg_color = p.warning;
     v.error_fg_color = p.error;
     v.panel_fill = p.dock;
     v.window_fill = if p.dark {
-        Color32::from_rgb(40, 40, 42)
+        mix_rgb(p.dock, p.header, 0.5)
     } else {
-        Color32::from_rgb(250, 250, 250)
+        mix_rgb(p.toolbar, p.control, 0.45)
     };
-    v.window_stroke = Stroke::new(
-        1.0,
-        if p.dark {
-            Color32::from_rgb(70, 70, 74)
-        } else {
-            Color32::from_rgb(208, 208, 208)
-        },
-    );
+    v.window_stroke = Stroke::new(1.0, p.control_border);
     v.window_corner_radius = CornerRadius::same(10);
     v.menu_corner_radius = CornerRadius::same(8);
     let shadow = Shadow {
@@ -275,6 +318,242 @@ pub fn heavy(size: f32) -> FontId {
     }
 }
 
+/// The `ThemePreference` to give egui for "Match System".
+///
+/// On Linux, winit 0.30's `EventLoop::system_theme()` always returns `None`
+/// (so egui falls back to Dark) and X11 maps `None` to `_GTK_THEME_VARIANT=dark`.
+/// Query the desktop's preference directly so both the UI and the native title
+/// bar match the system theme.
+pub fn system_theme_preference() -> egui::ThemePreference {
+    #[cfg(target_os = "linux")]
+    {
+        match detect_linux_system_theme() {
+            Some(Theme::Light) => egui::ThemePreference::Light,
+            Some(Theme::Dark) => egui::ThemePreference::Dark,
+            None => egui::ThemePreference::System,
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        egui::ThemePreference::System
+    }
+}
+
+/// Watches the desktop's light/dark preference on Linux and wakes the window
+/// when it changes (winit 0.30 does not emit `ThemeChanged` on Linux).
+#[cfg(target_os = "linux")]
+pub struct SystemThemeWatcher {
+    pending: Arc<std::sync::atomic::AtomicU8>,
+    child: Arc<std::sync::Mutex<Option<std::process::Child>>>,
+}
+
+#[cfg(target_os = "linux")]
+impl SystemThemeWatcher {
+    pub fn start(ctx: egui::Context) -> Option<Self> {
+        use std::io::{BufRead, BufReader};
+        use std::process::{Command, Stdio};
+        use std::sync::atomic::Ordering;
+
+        let mut child = Command::new("dbus-monitor")
+            .args([
+                "--session",
+                "type='signal',interface='org.freedesktop.portal.Settings',member='SettingChanged',arg0='org.freedesktop.appearance',arg1='color-scheme'",
+            ])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .ok()?;
+        let stdout = child.stdout.take()?;
+        let pending = Arc::new(std::sync::atomic::AtomicU8::new(0));
+        let child = Arc::new(std::sync::Mutex::new(Some(child)));
+        let pending_bg = Arc::clone(&pending);
+        std::thread::Builder::new()
+            .name("system-theme-watch".into())
+            .spawn(move || {
+                let reader = BufReader::new(stdout);
+                for line in reader.lines().map_while(Result::ok) {
+                    if line.contains("member=SettingChanged")
+                        && let Some(theme) = detect_linux_system_theme()
+                    {
+                        let code = match theme {
+                            Theme::Dark => 1,
+                            Theme::Light => 2,
+                        };
+                        pending_bg.store(code, Ordering::Release);
+                        ctx.request_repaint();
+                    }
+                }
+            })
+            .ok()?;
+        Some(Self { pending, child })
+    }
+
+    pub fn take_changed(&self) -> Option<egui::ThemePreference> {
+        match self.pending.swap(0, std::sync::atomic::Ordering::AcqRel) {
+            1 => Some(egui::ThemePreference::Dark),
+            2 => Some(egui::ThemePreference::Light),
+            _ => None,
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+impl Drop for SystemThemeWatcher {
+    fn drop(&mut self) {
+        if let Ok(mut guard) = self.child.lock()
+            && let Some(mut child) = guard.take()
+        {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+pub struct SystemThemeWatcher;
+
+#[cfg(not(target_os = "linux"))]
+impl SystemThemeWatcher {
+    pub fn start(_ctx: egui::Context) -> Option<Self> {
+        None
+    }
+
+    pub fn take_changed(&self) -> Option<egui::ThemePreference> {
+        None
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn detect_linux_system_theme() -> Option<Theme> {
+    use std::process::{Command, Stdio};
+
+    let run = |program: &str, args: &[&str]| -> Option<String> {
+        let out = Command::new(program)
+            .args(args)
+            .stdin(Stdio::null())
+            .stderr(Stdio::null())
+            .output()
+            .ok()?;
+        out.status
+            .success()
+            .then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+    };
+
+    // 1. Standard XDG Desktop Portal (GNOME, KDE, Cinnamon, XFCE, COSMIC, …).
+    if let Some(out) = run(
+        "dbus-send",
+        &[
+            "--session",
+            "--print-reply=literal",
+            "--dest=org.freedesktop.portal.Desktop",
+            "/org/freedesktop/portal/desktop",
+            "org.freedesktop.portal.Settings.Read",
+            "string:org.freedesktop.appearance",
+            "string:color-scheme",
+        ],
+    ) && let Some(theme) = parse_portal_color_scheme(&out)
+    {
+        return Some(theme);
+    }
+
+    // 2. GNOME / GTK color-scheme via gsettings.
+    if let Some(out) = run("gsettings", &["get", "org.gnome.desktop.interface", "color-scheme"])
+        && let Some(theme) = parse_gsettings_color_scheme(&out)
+    {
+        return Some(theme);
+    }
+
+    // 3. GTK theme name via gsettings (e.g. Mint-Y-Blue vs Mint-Y-Dark).
+    if let Some(out) = run("gsettings", &["get", "org.gnome.desktop.interface", "gtk-theme"])
+        && let Some(theme) = parse_theme_name(&out)
+    {
+        return Some(theme);
+    }
+
+    // 4. GTK_THEME environment variable.
+    if let Ok(val) = std::env::var("GTK_THEME")
+        && let Some(theme) = parse_theme_name(&val)
+    {
+        return Some(theme);
+    }
+
+    // 5. KDE Plasma kdeglobals window background luminance.
+    let kdeglobals = std::env::var_os("XDG_CONFIG_HOME")
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config")))
+        .map(|d| d.join("kdeglobals"));
+    if let Some(path) = kdeglobals
+        && let Ok(contents) = std::fs::read_to_string(path)
+        && let Some(theme) = parse_kdeglobals(&contents)
+    {
+        return Some(theme);
+    }
+
+    None
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn parse_portal_color_scheme(out: &str) -> Option<Theme> {
+    let mut tokens = out.split_whitespace();
+    while let Some(tok) = tokens.next() {
+        if tok == "uint32" {
+            return match tokens.next()?.parse::<u32>().ok()? {
+                1 => Some(Theme::Dark),
+                2 => Some(Theme::Light),
+                _ => None, // 0 = no preference
+            };
+        }
+    }
+    None
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn parse_gsettings_color_scheme(out: &str) -> Option<Theme> {
+    let v = out.trim().trim_matches('\'').trim_matches('"');
+    match v {
+        "prefer-dark" => Some(Theme::Dark),
+        "prefer-light" => Some(Theme::Light),
+        _ => None,
+    }
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn parse_theme_name(out: &str) -> Option<Theme> {
+    let v = out.trim().trim_matches('\'').trim_matches('"').trim();
+    if v.is_empty() {
+        return None;
+    }
+    if v.to_ascii_lowercase().contains("dark") {
+        Some(Theme::Dark)
+    } else {
+        Some(Theme::Light)
+    }
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn parse_kdeglobals(contents: &str) -> Option<Theme> {
+    let mut in_window_colors = false;
+    for raw in contents.lines() {
+        let line = raw.trim();
+        if line.starts_with('[') && line.ends_with(']') {
+            in_window_colors = line == "[Colors:Window]";
+            continue;
+        }
+        if in_window_colors
+            && let Some(val) = line.strip_prefix("BackgroundNormal=")
+        {
+            let mut parts = val.split(',').filter_map(|s| s.trim().parse::<u32>().ok());
+            let (Some(r), Some(g), Some(b)) = (parts.next(), parts.next(), parts.next()) else {
+                return None;
+            };
+            let luma = (299 * r + 587 * g + 114 * b) / 1000;
+            return Some(if luma < 128 { Theme::Dark } else { Theme::Light });
+        }
+    }
+    None
+}
+
 /// Fonts and both appearances; the system setting picks between them.
 pub fn install(ctx: &egui::Context) {
     install_look(ctx);
@@ -285,7 +564,7 @@ pub fn install(ctx: &egui::Context) {
     ctx.set_theme(match forced.as_deref() {
         Ok("light") => egui::ThemePreference::Light,
         Ok("dark") => egui::ThemePreference::Dark,
-        _ => egui::ThemePreference::System,
+        _ => system_theme_preference(),
     });
 }
 
@@ -1941,11 +2220,7 @@ fn paint_icon_control(
     let p = pal_ui(ui);
     let enabled = ui.is_enabled();
     let bg = if selected {
-        Some(if p.dark {
-            Color32::from_rgb(70, 70, 74)
-        } else {
-            Color32::from_rgb(222, 222, 224)
-        })
+        Some(selected_bg(p))
     } else if resp.is_pointer_button_down_on() {
         Some(p.pressed)
     } else if resp.hovered() && enabled {
@@ -2121,9 +2396,9 @@ pub fn segmented_tips_of<T: PartialEq + Copy>(
     let total: f32 = widths.iter().sum::<f32>() + 4.0;
     let (rect, _) = ui.allocate_exact_size(Vec2::new(total, 24.0), Sense::hover());
     let track = if p.dark {
-        Color32::from_rgb(28, 28, 30)
+        mix_rgb(p.desk, p.dock, 0.35)
     } else {
-        Color32::from_rgb(227, 227, 229)
+        mix_rgb(p.header, p.desk, 0.45)
     };
     ui.painter().rect_filled(rect, 7.0, track);
     let mut x = rect.left() + 2.0;
@@ -2141,9 +2416,9 @@ pub fn segmented_tips_of<T: PartialEq + Copy>(
         resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, true, on, *label));
         if on {
             let sel = if p.dark {
-                Color32::from_rgb(99, 99, 102)
+                mix_rgb(p.control, p.text, 0.20)
             } else {
-                Color32::WHITE
+                p.control
             };
             ui.painter().rect_filled(r, 5.0, sel);
             if !p.dark {
@@ -2321,5 +2596,39 @@ mod tests {
                 "the status bar's, at {ppp}×"
             );
         }
+    }
+
+    #[test]
+    fn linux_theme_parsers() {
+        assert_eq!(
+            parse_portal_color_scheme("   variant       variant          uint32 2\n"),
+            Some(Theme::Light)
+        );
+        assert_eq!(
+            parse_portal_color_scheme("   variant       variant          uint32 1\n"),
+            Some(Theme::Dark)
+        );
+        assert_eq!(
+            parse_portal_color_scheme("   variant       variant          uint32 0\n"),
+            None
+        );
+
+        assert_eq!(parse_gsettings_color_scheme("'prefer-dark'\n"), Some(Theme::Dark));
+        assert_eq!(parse_gsettings_color_scheme("'prefer-light'\n"), Some(Theme::Light));
+        assert_eq!(parse_gsettings_color_scheme("'default'\n"), None);
+
+        assert_eq!(parse_theme_name("'Mint-Y-Blue'\n"), Some(Theme::Light));
+        assert_eq!(parse_theme_name("'Mint-Y-Dark-Blue'\n"), Some(Theme::Dark));
+        assert_eq!(parse_theme_name("Adwaita:dark"), Some(Theme::Dark));
+        assert_eq!(parse_theme_name("''\n"), None);
+
+        assert_eq!(
+            parse_kdeglobals("[Colors:Window]\nBackgroundNormal=239,240,241\n"),
+            Some(Theme::Light)
+        );
+        assert_eq!(
+            parse_kdeglobals("[Colors:Window]\nBackgroundNormal=35,38,41\n"),
+            Some(Theme::Dark)
+        );
     }
 }
