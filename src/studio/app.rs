@@ -285,7 +285,9 @@ impl Studio {
         s.agent = crate::agent::AgentState::load();
         s.dock_saved = s.dock.clone();
         s.egui_ctx = Some(cc.egui_ctx.clone());
-        s.themes = crate::themes::ThemeCatalog::load();
+        if crate::settings::THEMES {
+            s.themes = crate::themes::ThemeCatalog::load();
+        }
         s.theme_watcher = crate::theme::SystemThemeWatcher::start(cc.egui_ctx.clone());
         // (An open menu is what's at a point on it, for assistive tools.)
         cc.egui_ctx.add_plugin(crate::popup_order::PopupsOnTop);
@@ -324,11 +326,8 @@ impl Studio {
                 Ok("settings") => s.open_settings(Section::Machines),
                 Ok("settings-general") => s.open_settings(Section::General),
                 Ok("settings-appearance") => {
-                    if cfg!(target_os = "linux") {
-                        s.open_settings(Section::Appearance);
-                    } else {
-                        s.open_settings(Section::General);
-                    }
+                    // (General, where there is no Appearance.)
+                    s.open_settings(Section::Appearance);
                 }
                 Ok("settings-agent") => s.open_settings(Section::Agent),
                 Ok("settings-connect") => s.open_settings(Section::Connect),

@@ -546,22 +546,17 @@ impl Prefs {
                 Appearance::System => {}
             }
         }
-        if let Some(id) = v["theme"].as_str().map(str::trim).filter(|s| !s.is_empty()) {
-            p.theme = id.to_string();
-        }
-        if let Some(id) = v["day_theme"]
-            .as_str()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-        {
-            p.day_theme = id.to_string();
-        }
-        if let Some(id) = v["night_theme"]
-            .as_str()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-        {
-            p.night_theme = id.to_string();
+        // (Themes are Linux's: elsewhere a file that has them changes nothing.)
+        if THEMES {
+            for (key, to) in [
+                ("theme", &mut p.theme),
+                ("day_theme", &mut p.day_theme),
+                ("night_theme", &mut p.night_theme),
+            ] {
+                if let Some(id) = v[key].as_str().map(str::trim).filter(|s| !s.is_empty()) {
+                    *to = id.to_string();
+                }
+            }
         }
         if let Some(size) = v["interface_size"]
             .as_u64()
@@ -717,9 +712,11 @@ impl Prefs {
             "template_colors": self.template_colors,
         });
         // (On its own: `json!` takes no more than it has.)
-        v["theme"] = self.theme.clone().into();
-        v["day_theme"] = self.day_theme.clone().into();
-        v["night_theme"] = self.night_theme.clone().into();
+        if THEMES {
+            v["theme"] = self.theme.clone().into();
+            v["day_theme"] = self.day_theme.clone().into();
+            v["night_theme"] = self.night_theme.clone().into();
+        }
         v["font_preview_share"] = self.font_preview_share.into();
         v["view"] = self.view.to_json();
         if let Some(dir) = path.parent() {
@@ -792,7 +789,7 @@ impl Section {
     /// Agent, only with the AI features on (`ai`: see `Studio::ai`).
     fn offered(self, ai: bool) -> bool {
         match self {
-            Section::Appearance => cfg!(target_os = "linux"),
+            Section::Appearance => THEMES,
             Section::Agent => ai,
             _ => true,
         }
@@ -858,10 +855,13 @@ pub struct SettingsUi {
 /// groups with a rule between them, and every row's label in one column.
 ///
 /// How wide its contents are, and how tall under the heading.
-const WIDTH: f32 = if cfg!(target_os = "linux") { 900.0 } else { 720.0 };
+/// Color themes, and the Appearance section that has them, are only on
+/// Linux: ZigZag is light or dark, in its own colors, everywhere else.
+pub(crate) const THEMES: bool = cfg!(target_os = "linux");
+const WIDTH: f32 = if THEMES { 900.0 } else { 720.0 };
 /// (It's taller where Appearance has its themes, but never more than the
 /// window has room for: see `body_h`.)
-const BODY_H: f32 = if cfg!(target_os = "linux") { 600.0 } else { 480.0 };
+const BODY_H: f32 = if THEMES { 600.0 } else { 480.0 };
 /// What the window needs besides: the dialog's margins and heading, and a
 /// little of the window showing round it.
 const AROUND_BODY: f32 = 96.0;
@@ -878,7 +878,7 @@ fn body_h(ctx: &egui::Context) -> f32 {
 }
 /// The list of sections (and the padding inside its well), and the gap
 /// between it and the settings.
-const SIDE_W: f32 = if cfg!(target_os = "linux") { 180.0 } else { 168.0 };
+const SIDE_W: f32 = if THEMES { 180.0 } else { 168.0 };
 const WELL: f32 = 6.0;
 const GUTTER: f32 = 20.0;
 const PANE_W: f32 = WIDTH - SIDE_W - GUTTER;
@@ -886,7 +886,7 @@ const PANE_W: f32 = WIDTH - SIDE_W - GUTTER;
 const MACHINE_ROW_H: f32 = 42.0;
 const CATALOGUE_H: f32 = 360.0;
 /// The column of row labels; a text field or menu; a hoop in a list.
-const LABEL_W: f32 = if cfg!(target_os = "linux") { 148.0 } else { 112.0 };
+const LABEL_W: f32 = if THEMES { 148.0 } else { 112.0 };
 const FIELD_W: f32 = 280.0;
 const HOOP_W: f32 = 260.0;
 
@@ -1448,7 +1448,7 @@ impl Studio {
         let forced = std::env::var_os("ZIGZAG_THEME").is_some()
             || std::env::var_os("THREADLINE_THEME").is_some();
         if let Some(ctx) = self.egui_ctx.as_ref().filter(|_| !forced) {
-            if cfg!(target_os = "linux") {
+            if THEMES {
                 if self.prefs.appearance == Appearance::System {
                     let day = self.themes.resolve(&self.prefs.day_theme, false).pal;
                     let night = self.themes.resolve(&self.prefs.night_theme, true).pal;
@@ -1628,7 +1628,7 @@ impl Studio {
                             Vec2::new(PANE_W, dialog::BUTTON_H),
                             egui::Layout::left_to_right(egui::Align::Center),
                             |ui| {
-                                if cfg!(target_os = "linux")
+                                if THEMES
                                     && self.settings_ui.section == Section::Appearance
                                 {
                                     let is_default = self.prefs.appearance == Appearance::System
@@ -2251,7 +2251,7 @@ impl Studio {
             tr("More, at the bottom of a panel, has the rest. The Compact layout always keeps its less used settings there."),
         );
 
-        if cfg!(not(target_os = "linux")) {
+        if !THEMES {
             group(ui, tr("Appearance"), false);
             row(ui, tr("Theme"), |ui, _| {
                 let options = Appearance::ALL.map(|a| (a, a.label()));
@@ -3352,6 +3352,35 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// Anywhere but Linux there's no Appearance section, and a settings file
+    /// with themes in it leaves ZigZag its own Light and Dark.
+    #[test]
+    fn themes_are_only_on_linux() {
+        let dir = std::env::temp_dir().join(format!("zigzag-themes-linux-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("settings.json");
+        let saved = r#"{"appearance": "system", "theme": "gruvbox-dark", "day_theme": "gruvbox-light", "night_theme": "gruvbox-dark"}"#;
+        std::fs::write(&file, saved).unwrap();
+        let prefs = Prefs::load_from(Some(file.clone()));
+        let mut s = crate::app::Studio::with_file(None, None);
+        let ctx = egui::Context::default();
+        s.egui_ctx = Some(ctx.clone());
+        s.prefs = prefs;
+        s.apply_prefs();
+        ctx.set_theme(egui::Theme::Light);
+        let light = crate::theme::pal(&ctx);
+        ctx.set_theme(egui::Theme::Dark);
+        let dark = crate::theme::pal(&ctx);
+        s.open_settings(Section::Appearance);
+        let own = light == crate::theme::LIGHT && dark == crate::theme::DARK;
+        assert_eq!(own, !cfg!(target_os = "linux"));
+        assert_eq!(s.settings_ui.section == Section::Appearance, cfg!(target_os = "linux"));
+        s.prefs.write(&file);
+        let kept = std::fs::read_to_string(&file).unwrap().contains("gruvbox");
+        assert_eq!(kept, cfg!(target_os = "linux"));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     /// A theme file chosen in the file dialog is added and used where it was

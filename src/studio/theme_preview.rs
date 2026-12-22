@@ -8,7 +8,7 @@
 
 use crate::icons::Icon;
 use crate::theme::{Pal, mix_rgb, selected_bg, semibold};
-use eframe::egui::{self, Align2, Color32, CornerRadius, FontId, Painter, Pos2, Rect, Stroke, StrokeKind, Vec2, pos2, vec2};
+use eframe::egui::{Align2, Color32, CornerRadius, FontId, Painter, Pos2, Rect, Stroke, StrokeKind, Vec2, pos2, vec2};
 use zigzag::i18n::tr;
 
 /// How much of a preview's width the panel takes.
@@ -100,7 +100,7 @@ fn close_up(painter: &Painter, rect: Rect, pal: Pal, radius: u8) {
 
     // A setting's name, and its field.
     let bottom = Rect::from_min_max(pos2(panel.left() + 7.0, panel.bottom() - 18.0), panel.max - vec2(6.0, 4.0));
-    let field = Rect::from_min_max(pos2(bottom.right() - 60.0, bottom.top()), bottom.max);
+    let field = Rect::from_min_max(pos2(bottom.right() - 52.0, bottom.top()), bottom.max);
     words(painter, bottom.left_center(), field.left() - 4.0, tr("Spacing"), font.clone(), pal.secondary);
     painter.rect(field, 3.0, pal.control, Stroke::new(1.0, pal.control_border), StrokeKind::Inside);
     words(painter, field.left_center() + vec2(5.0, 0.0), field.right() - 12.0, "0.4 mm", font, pal.text);
