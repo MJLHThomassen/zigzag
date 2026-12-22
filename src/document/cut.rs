@@ -139,7 +139,7 @@ impl<'a> Column<'a> {
         // silently drop them by treating every non-rail as a rung.
         if rungs
             .iter()
-            .any(|r| satin::rung_syncs(&rails.a, &rails.b, r.2).is_empty())
+            .any(|r| satin::rung_marks(&rails.a, &rails.b, r.2).is_empty())
         {
             return None;
         }
@@ -232,9 +232,9 @@ impl<'a> Column<'a> {
             // Keep each original rung that still crosses both sides.
             // A rung on the new end is already represented by the tips.
             for &(_, rung, line) in &self.rungs {
-                if satin::rung_syncs(la, lb, line)
+                if satin::rung_marks(la, lb, line)
                     .iter()
-                    .any(|&(x, y)| x > SAME && y > SAME && x < na - SAME && y < nb - SAME)
+                    .any(|&(x, y, _)| x > SAME && y > SAME && x < na - SAME && y < nb - SAME)
                 {
                     piece.push(rung.clone());
                 }
@@ -254,7 +254,12 @@ impl<'a> Column<'a> {
             self.rails.row_fractions(f, s == j)?
         } else {
             let &(_, _, rung) = self.rungs.iter().find(|r| r.0 == s)?;
-            let (sa, sb) = *satin::rung_syncs(&self.rails.a, &self.rails.b, rung).first()?;
+            // (Where the column has a stitch along it, for a rung that
+            // could mark more than one.)
+            let unsewn = |m: &(f64, f64, f64)| !self.rails.sync.contains(&(m.0, m.1));
+            let (sa, sb, _) = satin::rung_marks(&self.rails.a, &self.rails.b, rung)
+                .into_iter()
+                .min_by(|x, y| unsewn(x).cmp(&unsewn(y)).then(x.2.total_cmp(&y.2)))?;
             (
                 sa / polyline_length(&self.rails.a),
                 sb / polyline_length(&self.rails.b),
@@ -1080,6 +1085,27 @@ mod tests {
                 assert!(end.dist(pairs[1][k].0) < 0.1, "side {side}, rail {k}, {end:?}");
                 assert!(right[k].anchors[0].p.dist(end) < 0.01);
             }
+        }
+    }
+
+    #[test]
+    fn scissors_on_a_rung_cut_where_its_stitch_is() {
+        // A 6 as a drawn column: its last rung reaches past the inner rail
+        // to where the column begins, which is nearer than the outer rail.
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100">
+          <path id="six_satin_rails=1+2" fill="none" stroke="#123456" stroke-width="0.2" transform="translate(50 50)"
+            d="M0 -5 H40 V40 H-10 V-40 M0 5 H30 V30 H0 V-40 M20 -6.5 V6.5 M28.5 17 H41.5 M15 28.5 V41.5 M1.5 -4.9 L-11.5 -6.2"/>
+        </svg>"##;
+        let mut d = Document::from_svg(svg, "t", None).unwrap();
+        let end = |sp: &SubPath| sp.anchors.last().unwrap().p;
+        let was = d.edit_path(0).unwrap();
+        let parts = d.scissors(0, 5, 0, 0.5).unwrap();
+        assert_eq!(parts.len(), 2);
+        let first = d.edit_path(parts[0]).unwrap();
+        // Across the last stretch, down from the corner at its top.
+        for (rail, corner) in [(0, 3), (1, 3)] {
+            let (at, from) = (end(&first[rail]), was[rail].anchors[corner].p);
+            assert!((at.x - from.x).abs() < 0.5 && at.y < from.y - 300.0, "rail {rail}: {at:?}");
         }
     }
 

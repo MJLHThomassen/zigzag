@@ -506,6 +506,25 @@ mod tests {
     }
 
     #[test]
+    fn a_column_that_closes_on_its_own_side_sews_as_it_did() {
+        // A 6, 28 mm tall, and the same turned over: where the bowl comes
+        // back to the stem, the rungs written across it reach the column's
+        // own beginning. (Read as going there, they filled in the bowl.)
+        for turn in ["", " transform=\"rotate(180 22 18)\""] {
+            let six = format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100">
+                  <path id="six_satin" fill="#123456" fill-rule="evenodd"{turn} d="M22 4 L25 7 C19 10 16 13 15 17 C17 15 19 14 22 14 C27 14 31 18 31 23 C31 28 27 32 22 32 C15 32 11 27 11 20 C11 13 15 7 22 4 Z M21.5 18 C18 18 15.5 20 15.5 23 C15.5 26 18 28 21.5 28 C25 28 27 26 27 23 C27 20 25 18 21.5 18 Z"/>
+                </svg>"##
+            );
+            let mut d = Document::from_svg(&six, "t", None).unwrap();
+            let before = d.plan().stitch_count() as f64;
+            d.break_into_columns(&[0]).unwrap();
+            let after = d.plan().stitch_count() as f64;
+            assert!((after / before - 1.0).abs() < 0.05, "{before} stitches, then {after}");
+        }
+    }
+
+    #[test]
     fn overlapping_columns_break_out_and_sew_as_they_did() {
         let svg = H.replace("H_satin", "H_satin_overlap");
         let was = Document::from_svg(&svg, "t", None).unwrap();
