@@ -9414,6 +9414,11 @@ msgstr "删除参考线"
 msgid "No room for another line here. Drag across the satin to set a direction."
 msgstr "这里没有空间再放一条线。横跨缎面拖动可设置方向。"
 
+#, python-brace-format
+#: src/studio/session.rs
+msgid "Couldn't keep the unsaved changes to {name}: {error}"
+msgstr "无法保留 {name} 未存储的更改：{error}"
+
 #: src/studio/session.rs
 msgid "your {n} document"
 msgid_plural "your {n} documents"

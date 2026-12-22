@@ -9533,6 +9533,11 @@ msgstr "Elimina guida"
 msgid "No room for another line here. Drag across the satin to set a direction."
 msgstr "Qui non c’è spazio per un’altra linea. Trascina attraverso il raso per impostare una direzione."
 
+#, python-brace-format
+#: src/studio/session.rs
+msgid "Couldn't keep the unsaved changes to {name}: {error}"
+msgstr "Impossibile conservare le modifiche non salvate di {name}: {error}"
+
 #: src/studio/session.rs
 msgid "your {n} document"
 msgid_plural "your {n} documents"

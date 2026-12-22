@@ -9414,6 +9414,11 @@ msgstr "안내선 삭제"
 msgid "No room for another line here. Drag across the satin to set a direction."
 msgstr "여기에는 선을 더 놓을 자리가 없습니다. 새틴을 가로질러 드래그해 방향을 설정하세요."
 
+#, python-brace-format
+#: src/studio/session.rs
+msgid "Couldn't keep the unsaved changes to {name}: {error}"
+msgstr "저장하지 않은 변경 사항을 보관할 수 없습니다: {name}({error})"
+
 #: src/studio/session.rs
 msgid "your {n} document"
 msgid_plural "your {n} documents"

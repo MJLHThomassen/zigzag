@@ -9414,6 +9414,11 @@ msgstr "Xóa đường gióng"
 msgid "No room for another line here. Drag across the satin to set a direction."
 msgstr "Chỗ này không đủ để đặt thêm đường hướng. Kéo ngang qua satin để đặt hướng."
 
+#, python-brace-format
+#: src/studio/session.rs
+msgid "Couldn't keep the unsaved changes to {name}: {error}"
+msgstr "Không giữ được các thay đổi chưa lưu của {name}: {error}"
+
 #: src/studio/session.rs
 msgid "your {n} document"
 msgid_plural "your {n} documents"

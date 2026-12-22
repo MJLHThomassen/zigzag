@@ -10042,6 +10042,11 @@ msgstr "Тут немає місця для ще однієї лінії. Про
 
 #, python-brace-format
 #: src/studio/session.rs
+msgid "Couldn't keep the unsaved changes to {name}: {error}"
+msgstr "Не вдалося зберегти незаписані зміни до {name}: {error}"
+
+#, python-brace-format
+#: src/studio/session.rs
 msgid "your {n} document"
 msgid_plural "your {n} documents"
 msgstr[0] "ваші документи (кількість: {n})"

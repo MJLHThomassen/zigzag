@@ -9533,6 +9533,11 @@ msgstr "गाइड हटाएँ"
 msgid "No room for another line here. Drag across the satin to set a direction."
 msgstr "यहाँ एक और लाइन के लिए जगह नहीं है। दिशा तय करने के लिए साटन के आर-पार ड्रैग करें।"
 
+#, python-brace-format
+#: src/studio/session.rs
+msgid "Couldn't keep the unsaved changes to {name}: {error}"
+msgstr "{name} के बिना सहेजे बदलाव सुरक्षित नहीं रखे जा सके: {error}"
+
 #: src/studio/session.rs
 msgid "your {n} document"
 msgid_plural "your {n} documents"

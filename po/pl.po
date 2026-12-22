@@ -9652,6 +9652,11 @@ msgstr "Usuń prowadnicę"
 msgid "No room for another line here. Drag across the satin to set a direction."
 msgstr "Nie ma tu miejsca na kolejną linię. Przeciągnij w poprzek satyny, aby ustawić kierunek."
 
+#, python-brace-format
+#: src/studio/session.rs
+msgid "Couldn't keep the unsaved changes to {name}: {error}"
+msgstr "Nie można przechować niezachowanych zmian w {name}: {error}"
+
 #: src/studio/session.rs
 msgid "your {n} document"
 msgid_plural "your {n} documents"

@@ -96,10 +96,26 @@ struct SavedAck {
     meta: SessionMetaKey,
 }
 
+struct Unkept {
+    rec: u32,
+    name: String,
+    /// It as it was then: tried again once it's changed.
+    at: (u64, Snap),
+    why: String,
+}
+
+impl Unkept {
+    fn new(doc: &Document, rec: u32, e: anyhow::Error) -> Unkept {
+        Unkept { rec, name: doc.name.clone(), at: (doc.rev(), snapshot_of(doc)), why: format!("{e:#}") }
+    }
+}
+
 struct SessionJob {
     id: u64,
     ops: Vec<FileOp>,
     ack: SavedAck,
+    /// The documents whose changes can't be written, and why: the rest are.
+    unkept: Vec<Unkept>,
     wake: Option<eframe::egui::Context>,
 }
 
@@ -206,6 +222,8 @@ pub struct SessionState {
     pub(crate) plan: KeptPlan,
     /// What `session.json` last acknowledged writing.
     saved_meta: Option<SessionMetaKey>,
+    /// Documents whose unsaved changes couldn't be written down.
+    unkept: Vec<Unkept>,
     /// Background disk writer (spawned lazily on first async write).
     writer: Option<SessionWriter>,
     /// In tests, opt into the threaded `SessionWriter` path from `keep_session_at`.
@@ -332,14 +350,19 @@ fn clean_sources(dir: &Path) {
     }
 }
 
-fn recovery_ops(doc: &Document, svg: &Path, ops: &mut Vec<FileOp>) -> Option<String> {
-    let dir = svg.parent()?;
-    doc.recovery_with_sources(|source| {
-        ops.push(FileOp::Source {
+/// `doc` as its recovery file says it, the writes of its pictures added to
+/// `ops`: none of them if it can't be written.
+fn recovery_ops(doc: &Document, svg: &Path, ops: &mut Vec<FileOp>) -> anyhow::Result<String> {
+    let dir = svg.parent().ok_or_else(|| anyhow::anyhow!("missing session folder"))?;
+    let mut sources = Vec::new();
+    let text = doc.recovery_with_sources(|source| {
+        sources.push(FileOp::Source {
             path: source_file(dir, source.key()),
             source: source.source.clone(),
         });
-    }).ok()
+    })?;
+    ops.append(&mut sources);
+    Ok(text)
 }
 
 fn read_recovery(
@@ -370,7 +393,7 @@ fn read_recovery(
 pub(crate) fn write_copy(doc: &Document, svg: &Path) -> std::io::Result<()> {
     let mut ops = Vec::new();
     let xml = recovery_ops(doc, svg, &mut ops)
-        .ok_or_else(|| std::io::Error::other("the design couldn't be written out"))?;
+        .map_err(|e| std::io::Error::other(format!("{e:#}")))?;
     for op in ops {
         if let FileOp::Source { path, source } = op
             && !path.exists()
@@ -780,8 +803,9 @@ impl Studio {
         // (The tabs not in front can only have changed on their way to the
         // back, and that changes which one is in front.)
         let changed = std::mem::take(&mut self.session.behind)
-            || self.doc_unsaved_changed()
-            || (self.ed.modified && self.session.plan.wanted(self.plan_is_current()))
+            || !self.known_unkept()
+                && (self.doc_unsaved_changed()
+                    || (self.ed.modified && self.session.plan.wanted(self.plan_is_current())))
             || !self
                 .session
                 .saved_meta
@@ -953,40 +977,47 @@ impl Studio {
         let recovery = self.ed.modified;
         let mut ops = Vec::new();
         let mut docs = Vec::new();
+        // (One that can't be written, however it came about, doesn't keep
+        // the others from being.)
+        let mut unkept = Vec::new();
 
         // Front tab recovery SVG + plan cache.
         if self.doc_unsaved_changed() {
             if recovery {
-                let text = recovery_ops(&self.ed.doc, &svg, &mut ops)?;
-                let plan_key = crate::plan_keep::key_of(&text, &self.ed.limits);
-                ops.push(FileOp::Write {
-                    path: svg.clone(),
-                    bytes: text.into_bytes(),
-                });
-                let plan_kept = if self.plan_is_current() {
-                    let bytes = crate::plan_keep::encode(
-                        plan_key,
-                        self.ed.doc.offset,
-                        &self.ed.design,
-                        &self.ed.issues,
-                    );
-                    ops.push(FileOp::WriteBestEffort {
-                        path: plan_file(&svg),
-                        bytes,
-                    });
-                    true
-                } else {
-                    false
-                };
-                docs.push(DocAck {
-                    rec: self.session.rec,
-                    update: DocAckUpdate::Written {
-                        rev: self.ed.doc.rev(),
-                        snap: snapshot_of(&self.ed.doc),
-                        plan_key,
-                        plan_kept,
-                    },
-                });
+                match recovery_ops(&self.ed.doc, &svg, &mut ops) {
+                    Err(e) => unkept.push(Unkept::new(&self.ed.doc, self.session.rec, e)),
+                    Ok(text) => {
+                        let plan_key = crate::plan_keep::key_of(&text, &self.ed.limits);
+                        ops.push(FileOp::Write {
+                            path: svg.clone(),
+                            bytes: text.into_bytes(),
+                        });
+                        let plan_kept = if self.plan_is_current() {
+                            let bytes = crate::plan_keep::encode(
+                                plan_key,
+                                self.ed.doc.offset,
+                                &self.ed.design,
+                                &self.ed.issues,
+                            );
+                            ops.push(FileOp::WriteBestEffort {
+                                path: plan_file(&svg),
+                                bytes,
+                            });
+                            true
+                        } else {
+                            false
+                        };
+                        docs.push(DocAck {
+                            rec: self.session.rec,
+                            update: DocAckUpdate::Written {
+                                rev: self.ed.doc.rev(),
+                                snap: snapshot_of(&self.ed.doc),
+                                plan_key,
+                                plan_kept,
+                            },
+                        });
+                    }
+                }
             } else {
                 ops.push(FileOp::RemoveRecovery { svg });
                 docs.push(DocAck {
@@ -1029,7 +1060,13 @@ impl Studio {
                     .as_ref()
                     .is_none_or(|(rev, snap)| *rev != t.doc.rev() || !snap_matches(&t.doc, snap));
                 if stale {
-                    let text = recovery_ops(&t.doc, &f, &mut ops)?;
+                    let text = match recovery_ops(&t.doc, &f, &mut ops) {
+                        Ok(text) => text,
+                        Err(e) => {
+                            unkept.push(Unkept::new(&t.doc, t.rec, e));
+                            continue;
+                        }
+                    };
                     let plan_key = crate::plan_keep::key_of(&text, &self.ed.limits);
                     ops.push(FileOp::Write {
                         path: f.clone(),
@@ -1103,7 +1140,32 @@ impl Studio {
                 docs,
                 meta: meta_key,
             },
+            unkept,
             wake,
+        })
+    }
+
+    /// The documents just found that can't be written to their recovery
+    /// files: said once each, and not tried again until they're changed.
+    /// True if there are none.
+    fn note_unkept(&mut self, now: Vec<Unkept>) -> bool {
+        for u in &now {
+            if !self.session.unkept.iter().any(|was| was.rec == u.rec) {
+                self.ws.status = tr!(
+                    "Couldn't keep the unsaved changes to {name}: {error}",
+                    name = u.name,
+                    error = u.why
+                );
+            }
+        }
+        self.session.unkept = now;
+        self.session.unkept.is_empty()
+    }
+
+    /// The document in front, as it is, is one of those.
+    fn known_unkept(&self) -> bool {
+        self.session.unkept.iter().any(|u| {
+            u.rec == self.session.rec && u.at.0 == self.ed.doc.rev() && snap_matches(&self.ed.doc, &u.at.1)
         })
     }
 
@@ -1111,14 +1173,15 @@ impl Studio {
     fn write_session_sync(&mut self) -> bool {
         self.session.due = None;
         self.session.since = None;
-        let Some(job) = self.build_session_job(0, None) else {
+        let Some(mut job) = self.build_session_job(0, None) else {
             return false;
         };
+        let kept = self.note_unkept(std::mem::take(&mut job.unkept));
         let (_, Ok(ack)) = execute_job(job) else {
             return false;
         };
         self.apply_session_ack(ack);
-        true
+        kept
     }
 
     /// A Windows update closes the editor without a Save dialog. Refuse
@@ -1161,9 +1224,10 @@ impl Studio {
             self.write_session_sync();
             return;
         };
-        let Some(job) = self.build_session_job(id, self.egui_ctx.clone()) else {
+        let Some(mut job) = self.build_session_job(id, self.egui_ctx.clone()) else {
             return;
         };
+        self.note_unkept(std::mem::take(&mut job.unkept));
         if let Some(w) = &mut self.session.writer {
             if w.tx.as_ref().is_some_and(|tx| tx.send(job).is_ok()) {
                 w.in_flight = Some(id);
@@ -2405,6 +2469,35 @@ mod tests {
         std::fs::create_dir_all(f.join("in the way")).unwrap();
         s.structural(|d| d.delete(0)).unwrap();
         assert!(!s.keep_unsaved());
+    }
+
+    #[test]
+    fn a_document_that_cant_be_written_keeps_no_other_from_being() {
+        let dir = temp_dir("one-bad");
+        let mut s = studio_in(&dir);
+        s.set_document(Document::from_svg(SVG, "good", None).unwrap());
+        s.ed.modified = true;
+        let good = s.session.rec;
+        s.new_tab();
+        s.set_document(Document::from_svg(SVG, "bad", None).unwrap());
+        s.ed.modified = true;
+        s.ed.doc.xml = "<svg".into();
+        assert!(s.ed.doc.recovery_with_sources(|_| {}).is_err(), "this one can't be written");
+        s.write_session();
+        assert!(dir.join(recovery_file(good)).is_file(), "the good one is kept");
+        assert!(s.ws.status.contains("bad"), "it's said: {}", s.ws.status);
+        // Said once, and not tried over and over.
+        assert_eq!(s.keep_session_at(100.0, false, false), None);
+        s.ws.status.clear();
+        assert!(!s.keep_unsaved(), "quitting would lose it");
+        assert_eq!(s.ws.status, "");
+        drop(s);
+        let mut back = studio_in(&dir);
+        back.start_with(&[], None, true);
+        assert!((0..back.tab_count()).any(|i| {
+            back.switch_tab(i);
+            back.ed.doc.name == "good" && back.ed.modified
+        }));
     }
 
     #[test]

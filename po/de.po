@@ -9531,6 +9531,11 @@ msgstr "Hilfslinie löschen"
 msgid "No room for another line here. Drag across the satin to set a direction."
 msgstr "Hier ist kein Platz für eine weitere Linie. Ziehe über den Satinstich, um eine Richtung festzulegen."
 
+#, python-brace-format
+#: src/studio/session.rs
+msgid "Couldn't keep the unsaved changes to {name}: {error}"
+msgstr "Die nicht gesicherten Änderungen an {name} konnten nicht aufbewahrt werden: {error}"
+
 #: src/studio/session.rs
 msgid "your {n} document"
 msgid_plural "your {n} documents"

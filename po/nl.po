@@ -9533,6 +9533,11 @@ msgstr "Hulplijn verwijderen"
 msgid "No room for another line here. Drag across the satin to set a direction."
 msgstr "Hier is geen ruimte voor nog een lijn. Sleep dwars over het satijn om een richting in te stellen."
 
+#, python-brace-format
+#: src/studio/session.rs
+msgid "Couldn't keep the unsaved changes to {name}: {error}"
+msgstr "Kan de niet-bewaarde wijzigingen in {name} niet vasthouden: {error}"
+
 #: src/studio/session.rs
 msgid "your {n} document"
 msgid_plural "your {n} documents"

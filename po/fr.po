@@ -9533,6 +9533,11 @@ msgstr "Supprimer le repère"
 msgid "No room for another line here. Drag across the satin to set a direction."
 msgstr "Pas de place pour une autre ligne ici. Faites glisser en travers du satin pour définir une direction."
 
+#, python-brace-format
+#: src/studio/session.rs
+msgid "Couldn't keep the unsaved changes to {name}: {error}"
+msgstr "Impossible de conserver les modifications non enregistrées de {name} : {error}"
+
 #: src/studio/session.rs
 msgid "your {n} document"
 msgid_plural "your {n} documents"

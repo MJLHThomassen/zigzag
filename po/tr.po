@@ -9533,6 +9533,11 @@ msgstr "Kılavuzu sil"
 msgid "No room for another line here. Drag across the satin to set a direction."
 msgstr "Burada başka bir çizgi için yer yok. Yön belirlemek için satenin üzerinden enine sürükleyin."
 
+#, python-brace-format
+#: src/studio/session.rs
+msgid "Couldn't keep the unsaved changes to {name}: {error}"
+msgstr "{name} belgesinin kaydedilmemiş değişiklikleri korunamadı: {error}"
+
 #: src/studio/session.rs
 msgid "your {n} document"
 msgid_plural "your {n} documents"
