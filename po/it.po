@@ -3821,6 +3821,14 @@ msgid "Sewing ends there. Drag the marker to move it."
 msgstr "Il ricamo finisce lì. Trascina l'indicatore per spostarlo."
 
 #: src/editor/tools/view_tools.rs
+msgid "The rings are joined as near there as they can be. Drag the marker to move it."
+msgstr "Gli anelli sono uniti il più vicino possibile a quel punto. Trascina il marcatore per spostarlo."
+
+#: src/editor/tools/view_tools.rs src/studio/dock.rs
+msgid "Drag the marker to move the center."
+msgstr "Trascina il marcatore per spostare il centro."
+
+#: src/editor/tools/view_tools.rs
 msgid "D  {distance}\nAngle  {angle}°\nW  {width}    H  {height}"
 msgstr "D  {distance}\nAngolo  {angle}°\nL  {width}    A  {height}"
 
@@ -6511,6 +6519,30 @@ msgid "Each ring is tied off and cut, so nothing shows between them. Takes longe
 msgstr "Ogni anello viene fermato e tagliato, così non si vede nulla tra l’uno e l’altro. Il ricamo richiede più tempo."
 
 #: src/studio/dock.rs
+msgid "Join at"
+msgstr "Unione a"
+
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "Auto"
+
+#: src/studio/dock.rs
+msgid "Each ring is joined to the next where they're close together"
+msgstr "Ogni anello è unito al successivo dove sono vicini"
+
+#: src/studio/dock.rs
+msgid "Click on the outline where the rings should be joined (drag the marker to move it)"
+msgstr "Fai clic sul contorno dove unire gli anelli (trascina il marcatore per spostarlo)"
+
+#: src/studio/dock.rs
+msgid "The circles go round the middle of the shape"
+msgstr "I cerchi girano intorno al centro della forma"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the circles should have their center"
+msgstr "Trascina il marcatore nella forma dove deve stare il centro dei cerchi"
+
+#: src/studio/dock.rs
 msgid "Distance between the rows"
 msgstr "Distanza tra le file"
 
@@ -6549,10 +6581,6 @@ msgstr "Il filato va avanti e indietro in file dritte"
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "L’angolo da cui parte la prima fila, con le file ruotate dall’angolo"
-
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "Auto"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -6697,6 +6725,10 @@ msgstr "Passate"
 #: src/studio/dock.rs
 msgid "This object won't be stitched."
 msgstr "Questo oggetto non verrà ricamato."
+
+#: src/studio/dock.rs
+msgid "Click on the object's outline where its rings should be joined. Esc cancels."
+msgstr "Fai clic sul contorno dell’oggetto dove unire i suoi anelli. Esc annulla."
 
 #: src/studio/dock.rs
 msgid "Back to the fabric's defaults for this stitch type"

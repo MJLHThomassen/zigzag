@@ -15,7 +15,10 @@
   its own spiral with nothing sewn between them.
 - Contours in designs you already have sew as before, but for spirals set to
   Open, which get these fixes. Agents can set `contour_follow`,
-  `contour_rows`, `contour_rings` and `contour_start`.
+  `contour_rows`, `contour_rings`, `contour_start`, `contour_join_mm` and
+  `contour_center_mm`.
+- Choose where a contour's rings are joined (**Join at**) and what its
+  circles go round (**Center**): set either to **Custom** and drag its marker.
 
 ## 0.1.27 — 2026-12-21
 

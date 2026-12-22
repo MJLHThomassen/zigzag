@@ -110,6 +110,8 @@ pub fn give_settings(shape: &mut Shape, src: &Params) {
         hide: own.hide,
         // (Drawn across this shape, where it is: another's wouldn't fit.)
         guide: own.guide,
+        middle: own.middle,
+        join_at: own.join_at,
         ..src.clone()
     };
     // (Copied from a ripple between lines, say.)

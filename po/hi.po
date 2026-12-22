@@ -3821,6 +3821,14 @@ msgid "Sewing ends there. Drag the marker to move it."
 msgstr "सिलाई यहाँ खत्म होती है। बदलने के लिए मार्कर ड्रैग करें।"
 
 #: src/editor/tools/view_tools.rs
+msgid "The rings are joined as near there as they can be. Drag the marker to move it."
+msgstr "छल्ले वहाँ के जितना हो सके पास जुड़ते हैं। हटाने के लिए निशान खींचें।"
+
+#: src/editor/tools/view_tools.rs src/studio/dock.rs
+msgid "Drag the marker to move the center."
+msgstr "केंद्र हटाने के लिए निशान खींचें।"
+
+#: src/editor/tools/view_tools.rs
 msgid "D  {distance}\nAngle  {angle}°\nW  {width}    H  {height}"
 msgstr "दूरी  {distance}\nएंगल  {angle}°\nचौ  {width}    ऊँ  {height}"
 
@@ -6511,6 +6519,30 @@ msgid "Each ring is tied off and cut, so nothing shows between them. Takes longe
 msgstr "हर छल्ला बाँधकर काटा जाता है, इसलिए बीच में कुछ नहीं दिखता। कढ़ाई में ज़्यादा समय लगता है।"
 
 #: src/studio/dock.rs
+msgid "Join at"
+msgstr "जोड़ की जगह"
+
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "ऑटो"
+
+#: src/studio/dock.rs
+msgid "Each ring is joined to the next where they're close together"
+msgstr "हर छल्ला अगले से वहाँ जुड़ता है जहाँ वे पास हों"
+
+#: src/studio/dock.rs
+msgid "Click on the outline where the rings should be joined (drag the marker to move it)"
+msgstr "रूपरेखा पर वहाँ क्लिक करें जहाँ छल्ले जुड़ने चाहिए (निशान खींचकर हटाएँ)"
+
+#: src/studio/dock.rs
+msgid "The circles go round the middle of the shape"
+msgstr "वृत्त आकृति के बीच के चारों ओर घूमते हैं"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the circles should have their center"
+msgstr "आकृति में निशान को वहाँ खींचें जहाँ वृत्तों का केंद्र होना चाहिए"
+
+#: src/studio/dock.rs
 msgid "Distance between the rows"
 msgstr "लाइनों के बीच की दूरी"
 
@@ -6549,10 +6581,6 @@ msgstr "धागा सीधी पंक्तियों में आग�
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "वह कोना जहाँ पहली पंक्ति शुरू होती है, कोण के अनुसार पंक्तियाँ घुमाने के बाद"
-
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "ऑटो"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -6697,6 +6725,10 @@ msgstr "पास"
 #: src/studio/dock.rs
 msgid "This object won't be stitched."
 msgstr "यह ऑब्जेक्ट नहीं सिलेगा।"
+
+#: src/studio/dock.rs
+msgid "Click on the object's outline where its rings should be joined. Esc cancels."
+msgstr "वस्तु की रूपरेखा पर वहाँ क्लिक करें जहाँ उसके छल्ले जुड़ने चाहिए। Esc से रद्द करें।"
 
 #: src/studio/dock.rs
 msgid "Back to the fabric's defaults for this stitch type"

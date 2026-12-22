@@ -247,6 +247,11 @@ impl Outline {
         self.joined(d, LineJoin::Miter(SHARPEST))
     }
 
+    /// [`offset`] of the shape, all but the very sharpest corners whole.
+    pub fn offset_sharp(&self, d: f64) -> Vec<Polyline> {
+        self.joined(d, LineJoin::Miter(0.1))
+    }
+
     /// [`offset_round`] of the shape.
     pub fn offset_round(&self, d: f64) -> Vec<Polyline> {
         self.joined(d, LineJoin::Round(ARC))

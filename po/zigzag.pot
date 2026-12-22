@@ -3818,6 +3818,14 @@ msgid "Sewing ends there. Drag the marker to move it."
 msgstr ""
 
 #: src/editor/tools/view_tools.rs
+msgid "The rings are joined as near there as they can be. Drag the marker to move it."
+msgstr ""
+
+#: src/editor/tools/view_tools.rs src/studio/dock.rs
+msgid "Drag the marker to move the center."
+msgstr ""
+
+#: src/editor/tools/view_tools.rs
 msgid "D  {distance}\nAngle  {angle}°\nW  {width}    H  {height}"
 msgstr ""
 
@@ -6508,6 +6516,30 @@ msgid "Each ring is tied off and cut, so nothing shows between them. Takes longe
 msgstr ""
 
 #: src/studio/dock.rs
+msgid "Join at"
+msgstr ""
+
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Each ring is joined to the next where they're close together"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Click on the outline where the rings should be joined (drag the marker to move it)"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "The circles go round the middle of the shape"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the circles should have their center"
+msgstr ""
+
+#: src/studio/dock.rs
 msgid "Distance between the rows"
 msgstr ""
 
@@ -6545,10 +6577,6 @@ msgstr ""
 
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
-msgstr ""
-
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -6693,6 +6721,10 @@ msgstr ""
 
 #: src/studio/dock.rs
 msgid "This object won't be stitched."
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Click on the object's outline where its rings should be joined. Esc cancels."
 msgstr ""
 
 #: src/studio/dock.rs

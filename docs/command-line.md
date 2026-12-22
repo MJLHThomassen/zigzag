@@ -63,6 +63,8 @@ escapes are decoded, and group settings apply to everything inside the group.
 | `spiral` | a contour wound as a spiral instead of rings |
 | `rows=flexible` | a contour's rows as smaller copies of the outline, instead of evenly spaced (`even`) |
 | `rings=cut` | each of a contour's rings tied off and cut, or a stitch sewn from one to the next (`sewn`); unset, sewn where they're close |
+| `joinat=0.25` | the point of the outline (0–1 along it) a contour's rings are joined nearest; unset, wherever they're close |
+| `middle=12:-4` | what a contour's circles go round, mm from the element's own origin; unset, the middle of the shape |
 | `seq=zigzag` | how a couched fill's yarn is laid: `spiral` (default) or `zigzag` rows |
 | `from=center` | where a contour's spiral starts: `center` (default) or `edge`. Where a couched fill starts: `edge` (default) or `center` for a spiral; `auto` (default), `tl`, `tr`, `bl` or `br` for zigzag |
 | `ends=start` | where its yarn ends: `opposite` its start (default) or back at the `start` |

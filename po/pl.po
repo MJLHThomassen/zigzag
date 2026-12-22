@@ -3869,6 +3869,14 @@ msgid "Sewing ends there. Drag the marker to move it."
 msgstr "Tu kończy się haftowanie. Przeciągnij znacznik, aby go przesunąć."
 
 #: src/editor/tools/view_tools.rs
+msgid "The rings are joined as near there as they can be. Drag the marker to move it."
+msgstr "Pierścienie łączą się możliwie najbliżej tego miejsca. Przeciągnij znacznik, aby go przesunąć."
+
+#: src/editor/tools/view_tools.rs src/studio/dock.rs
+msgid "Drag the marker to move the center."
+msgstr "Przeciągnij znacznik, aby przesunąć środek."
+
+#: src/editor/tools/view_tools.rs
 msgid "D  {distance}\nAngle  {angle}°\nW  {width}    H  {height}"
 msgstr "Odl.  {distance}\nKąt  {angle}°\nS  {width}    W  {height}"
 
@@ -6592,6 +6600,30 @@ msgid "Each ring is tied off and cut, so nothing shows between them. Takes longe
 msgstr "Każdy pierścień jest zakończony i obcięty, więc nic między nimi nie widać. Haftowanie trwa dłużej."
 
 #: src/studio/dock.rs
+msgid "Join at"
+msgstr "Łącz przy"
+
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "Auto"
+
+#: src/studio/dock.rs
+msgid "Each ring is joined to the next where they're close together"
+msgstr "Każdy pierścień łączy się z następnym tam, gdzie są blisko siebie"
+
+#: src/studio/dock.rs
+msgid "Click on the outline where the rings should be joined (drag the marker to move it)"
+msgstr "Kliknij kontur w miejscu, gdzie pierścienie mają się łączyć (przeciągnij znacznik, aby go przesunąć)"
+
+#: src/studio/dock.rs
+msgid "The circles go round the middle of the shape"
+msgstr "Okręgi biegną wokół środka kształtu"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the circles should have their center"
+msgstr "Przeciągnij znacznik w kształcie tam, gdzie ma być środek okręgów"
+
+#: src/studio/dock.rs
 msgid "Distance between the rows"
 msgstr "Odstęp między rzędami"
 
@@ -6630,10 +6662,6 @@ msgstr "Przędza biegnie tam i z powrotem prostymi rzędami"
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "Róg, w którym zaczyna się pierwszy rząd, wg kąta obrotu rzędów"
-
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "Auto"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -6778,6 +6806,10 @@ msgstr "Przejścia"
 #: src/studio/dock.rs
 msgid "This object won't be stitched."
 msgstr "Ten obiekt nie zostanie wyhaftowany."
+
+#: src/studio/dock.rs
+msgid "Click on the object's outline where its rings should be joined. Esc cancels."
+msgstr "Kliknij kontur obiektu w miejscu, gdzie pierścienie mają się łączyć. Esc anuluje."
 
 #: src/studio/dock.rs
 msgid "Back to the fabric's defaults for this stitch type"

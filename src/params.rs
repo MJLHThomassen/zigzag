@@ -36,6 +36,10 @@
 //!   rings=J    contour fill's rings: joined by a stitch (sewn) or each tied off
 //!              (cut). Unset: whichever the way between them allows
 //!   from=F     contour spiral: starts at the edge or the center
+//!   middle=X:Y what a contour's circles go round, mm from the element's own origin
+//!              (as `guide`). Unset: the middle of the shape
+//!   joinat=T   the point of the outline (0-1 along it) a contour's rings are
+//!              joined nearest
 //!   seq=S      couching fill: spiral (round and round) or zigzag (back and forth rows)
 //!   from=F     couching fill starts: edge or center (spiral), auto, tl, tr, bl or br (zigzag)
 //!   ends=E     couching fill ends at the start or opposite it (start, opposite)
@@ -475,6 +479,12 @@ pub struct Params {
     pub rows: Option<Rows>,
     /// Contour fill: what the thread does between its rings.
     pub rings: Option<RingJoin>,
+    /// What a contour's circles go round, where that isn't the middle of the
+    /// shape: mm from the element's own origin, as [`Params::guide`].
+    pub middle: Option<(f64, f64)>,
+    /// The point of the outline (0-1 along it) a contour's rings are joined
+    /// nearest.
+    pub join_at: Option<f64>,
     /// Couching fill: the way the yarn goes (see
     /// [`crate::stitch::couching::Sequence`]).
     pub sequence: Option<crate::stitch::couching::Sequence>,
@@ -872,6 +882,8 @@ impl Params {
             follow,
             rows,
             rings,
+            middle,
+            join_at,
             sequence,
             from,
             back,
@@ -950,6 +962,8 @@ impl Params {
         follow.hash(h);
         rows.hash(h);
         rings.hash(h);
+        middle.map(|(x, y)| (fbits(x), fbits(y))).hash(h);
+        hopt_f64(*join_at, h);
         sequence.hash(h);
         from.hash(h);
         back.hash(h);
@@ -1581,6 +1595,9 @@ impl Params {
             follow: child.follow.or(self.follow),
             rows: child.rows.or(self.rows),
             rings: child.rings.or(self.rings),
+            // (An object's own: places on it, not on its group.)
+            middle: child.middle,
+            join_at: child.join_at,
             sequence: child.sequence.or(self.sequence),
             from: child.from.or(self.from),
             back: child.back.or(self.back),
@@ -1760,6 +1777,13 @@ impl Params {
             "follow" => self.follow = Follow::parse(v),
             "rows" => self.rows = Rows::parse(v),
             "rings" => self.rings = RingJoin::parse(v),
+            "middle" => {
+                self.middle = v.split_once(':').and_then(|(x, y)| {
+                    let n = |v: &str| v.parse::<f64>().ok().filter(|v| v.is_finite() && v.abs() <= 10_000.0);
+                    Some((n(x)?, n(y)?))
+                });
+            }
+            "joinat" => self.join_at = num.map(along_outline),
             "nib" => self.satin_brush = crate::stitch::satin::SatinBrush::parse(v),
             "corner" => self.satin_corner = crate::stitch::satin::SatinCorner::parse(v),
             "nibturn" => self.satin_brush_turn = num.filter(|v| v.is_finite()).map(|v| v % 180.0),
@@ -1881,6 +1905,9 @@ impl Params {
         if let Some(r) = self.rings {
             t.push(format!("rings={}", r.name()));
         }
+        if let Some((x, y)) = self.middle {
+            t.push(format!("middle={x}:{y}"));
+        }
         if let Some(q) = self.sequence {
             t.push(format!("seq={}", q.name()));
         }
@@ -1948,6 +1975,7 @@ impl Params {
         num("ripplereverse", self.ripple_reverse.map(|b| u8::from(b) as f64));
         num("lean", self.lean.filter(|l| *l != 0.0));
         num("st", self.start);
+        num("joinat", self.join_at);
         num("en", self.end);
         num("cell", self.cell);
         num("fade", self.fade);
@@ -2434,6 +2462,8 @@ mod tests {
             follow: Some(Follow::Circle),
             rows: Some(Rows::Flexible),
             rings: Some(RingJoin::Cut),
+            middle: Some((12.5, -3.25)),
+            join_at: Some(0.75),
             from: Some(crate::stitch::couching::Start::Center),
             style: Some(crate::stitch::satin::SatinStyle::SStitch),
             colors: Some(vec![[255, 0, 0], [0, 0, 255]]),

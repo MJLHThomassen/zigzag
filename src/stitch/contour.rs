@@ -134,7 +134,9 @@ fn even_parts(rings: &[Polyline], rule: FillRule, spacing: f64, wound: bool) -> 
         }
     }
     // Each ring goes on the part of the one before it, unless that divides
-    // here, or two meet.
+    // here, or two meet, or (for a spiral, which can't wind from the whole of
+    // one to a corner of it) the next is of only a piece of it: the others
+    // had no room for one.
     let mut out: Vec<Part> = Vec::new();
     let mut before: Vec<(Ring, usize)> = Vec::new();
     for level in levels {
@@ -147,7 +149,10 @@ fn even_parts(rings: &[Polyline], rule: FillRule, spacing: f64, wound: bool) -> 
                     !r.hole
                         && before.iter().any(|(h, _)| h.hole && before[k].0.holds(h) && !r.holds(h))
                 };
-                (0..before.len()).filter(|&k| r.is_next_of(&before[k].0) && !met(k)).collect()
+                let next = |k: usize| {
+                    r.is_next_of(&before[k].0) && !met(k) && !(wound && leaves(&before[k].0, r, spacing))
+                };
+                (0..before.len()).filter(|&k| next(k)).collect()
             })
             .collect();
         let mut nexts = vec![0; before.len()];
@@ -169,6 +174,28 @@ fn even_parts(rings: &[Polyline], rule: FillRule, spacing: f64, wound: bool) -> 
             .collect();
     }
     out
+}
+
+/// Whether `ring`, the next in from `before`, is nowhere near some length of
+/// it, as when one leg of an H has room for another ring and the rest hasn't.
+fn leaves(before: &Ring, ring: &Ring, spacing: f64) -> bool {
+    if ring.hole {
+        return false;
+    }
+    let grown = boolean::Outline::new(std::slice::from_ref(&ring.pts), FillRule::NonZero).offset_sharp(spacing * 1.2);
+    let round = crate::geom::polyline_length(&before.pts);
+    let step = (spacing * 0.5).max(round / 400.0);
+    let mut line = before.pts.clone();
+    line.push(line[0]);
+    let alone: Vec<bool> =
+        walk(&line, step).iter().map(|&p| !point_inside(&grown, FillRule::NonZero, p)).collect();
+    let most = (spacing * 4.0 / step).ceil().max(3.0) as usize;
+    // (Twice round, for a stretch across where it begins.)
+    let mut run = 0;
+    alone.iter().chain(&alone).any(|&a| {
+        run = if a { run + 1 } else { 0 };
+        run > most
+    })
 }
 
 struct Ring {
@@ -277,7 +304,7 @@ pub fn middle_seeing_all(ring: &[P]) -> Option<P> {
     (0..=20).map(|k| mass.lerp(mid, k as f64 / 20.0)).find(|&p| point_inside(std::slice::from_ref(&seen), FillRule::NonZero, p))
 }
 
-fn centroid(r: &[P]) -> P {
+pub fn centroid(r: &[P]) -> P {
     let o = r[0];
     let (mut sum, mut area) = (P::default(), 0.0);
     for w in r[1..].windows(2) {
@@ -329,6 +356,27 @@ pub fn spiral(part: &[Polyline], spacing: f64, near: Option<P>) -> Polyline {
         }
         out.push(w[1]);
     }
+    out
+}
+
+/// The rings of `part`, each beginning (and so ending) beside where the next
+/// one does, the innermost as near `at` as it goes. From a point of a ring to
+/// the nearest of the one round it is as short as the way between them gets,
+/// and never leaves the shape; the other way about, the nearest can be right
+/// across it.
+pub fn lined_up(part: &[Polyline], at: P) -> Part {
+    let mut at = at;
+    let mut out: Part = part
+        .iter()
+        .rev()
+        .map(|ring| {
+            let mut ring = begun_near(ring, at);
+            ring.pop();
+            at = ring[0];
+            ring
+        })
+        .collect();
+    out.reverse();
     out
 }
 

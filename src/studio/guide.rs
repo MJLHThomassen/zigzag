@@ -167,6 +167,8 @@ const SETTINGS: &[(&str, &str)] = &[
     ("contour_rows", "**Stitch** panel, [[Rows]] row: [[Even]] or [[Flexible]] (contour fills with [[Follow]] set to [[Shape]])."),
     ("contour_rings", "**Stitch** panel, [[Join]] row: [[Sewn]] or [[Cut]] (contour fills with [[Style]] set to [[Rings]])."),
     ("contour_start", "**Stitch** panel, [[Start]] row: [[Center]] or [[Edge]] (contour fills with [[Style]] set to [[Spiral]])."),
+    ("contour_center_mm", "**Stitch** panel, [[Center]] row: [[Custom]], then drag the marker (contour fills with [[Follow]] set to [[Circle]])."),
+    ("contour_join_mm", "**Stitch** panel, [[Join at]] row: [[Custom]], then click the outline (contour fills with [[Style]] set to [[Rings]] and [[Join]] to [[Sewn]])."),
     ("underlay", "**Stitch** panel, [[Underlay]]."),
     ("fill_underlay", "**Stitch** panel, [[Underlay]], and its passes: [[Edge walk]] and [[Rows]]."),
     ("satin_underlay", "**Stitch** panel, [[Underlay]], and its passes: [[Center]], [[Contour]] and [[Zigzag]]."),

@@ -3821,6 +3821,14 @@ msgid "Sewing ends there. Drag the marker to move it."
 msgstr "Het borduren eindigt hier. Sleep de markering om hem te verplaatsen."
 
 #: src/editor/tools/view_tools.rs
+msgid "The rings are joined as near there as they can be. Drag the marker to move it."
+msgstr "De ringen gaan zo dicht mogelijk bij dat punt in elkaar over. Sleep de markering om die te verplaatsen."
+
+#: src/editor/tools/view_tools.rs src/studio/dock.rs
+msgid "Drag the marker to move the center."
+msgstr "Sleep de markering om het midden te verplaatsen."
+
+#: src/editor/tools/view_tools.rs
 msgid "D  {distance}\nAngle  {angle}°\nW  {width}    H  {height}"
 msgstr "A  {distance}\nHoek  {angle}°\nB  {width}    H  {height}"
 
@@ -6511,6 +6519,30 @@ msgid "Each ring is tied off and cut, so nothing shows between them. Takes longe
 msgstr "Elke ring wordt afgehecht en afgeknipt, zodat er niets tussen te zien is. Borduren duurt langer."
 
 #: src/studio/dock.rs
+msgid "Join at"
+msgstr "Overgang bij"
+
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "Auto"
+
+#: src/studio/dock.rs
+msgid "Each ring is joined to the next where they're close together"
+msgstr "Elke ring gaat over in de volgende waar ze dicht bij elkaar liggen"
+
+#: src/studio/dock.rs
+msgid "Click on the outline where the rings should be joined (drag the marker to move it)"
+msgstr "Klik op de omtrek waar de ringen in elkaar moeten overgaan (sleep de markering om die te verplaatsen)"
+
+#: src/studio/dock.rs
+msgid "The circles go round the middle of the shape"
+msgstr "De cirkels draaien om het midden van de vorm"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the circles should have their center"
+msgstr "Sleep de markering in de vorm naar waar het midden van de cirkels moet liggen"
+
+#: src/studio/dock.rs
 msgid "Distance between the rows"
 msgstr "Afstand tussen de rijen"
 
@@ -6549,10 +6581,6 @@ msgstr "Het garen gaat heen en weer in rechte rijen"
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "De hoek waar de eerste rij begint, zoals de hoek de rijen draait"
-
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "Auto"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -6697,6 +6725,10 @@ msgstr "Doorgangen"
 #: src/studio/dock.rs
 msgid "This object won't be stitched."
 msgstr "Dit object wordt niet geborduurd."
+
+#: src/studio/dock.rs
+msgid "Click on the object's outline where its rings should be joined. Esc cancels."
+msgstr "Klik op de omtrek van het object waar de ringen in elkaar moeten overgaan. Esc annuleert."
 
 #: src/studio/dock.rs
 msgid "Back to the fabric's defaults for this stitch type"

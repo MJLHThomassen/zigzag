@@ -3819,6 +3819,14 @@ msgid "Sewing ends there. Drag the marker to move it."
 msgstr "Das Sticken endet dort. Zieh die Markierung, um sie zu verschieben."
 
 #: src/editor/tools/view_tools.rs
+msgid "The rings are joined as near there as they can be. Drag the marker to move it."
+msgstr "Die Ringe werden so nah wie möglich dort verbunden. Ziehe die Markierung, um sie zu verschieben."
+
+#: src/editor/tools/view_tools.rs src/studio/dock.rs
+msgid "Drag the marker to move the center."
+msgstr "Ziehe die Markierung, um die Mitte zu verschieben."
+
+#: src/editor/tools/view_tools.rs
 msgid "D  {distance}\nAngle  {angle}°\nW  {width}    H  {height}"
 msgstr "D  {distance}\nWinkel  {angle}°\nB  {width}    H  {height}"
 
@@ -6509,6 +6517,30 @@ msgid "Each ring is tied off and cut, so nothing shows between them. Takes longe
 msgstr "Jeder Ring wird vernäht und abgeschnitten, sodass dazwischen nichts zu sehen ist. Das Sticken dauert länger."
 
 #: src/studio/dock.rs
+msgid "Join at"
+msgstr "Übergang bei"
+
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "Auto"
+
+#: src/studio/dock.rs
+msgid "Each ring is joined to the next where they're close together"
+msgstr "Jeder Ring geht dort in den nächsten über, wo sie nah beieinander liegen"
+
+#: src/studio/dock.rs
+msgid "Click on the outline where the rings should be joined (drag the marker to move it)"
+msgstr "Klicke auf den Umriss, wo die Ringe verbunden werden sollen (Markierung ziehen, um sie zu verschieben)"
+
+#: src/studio/dock.rs
+msgid "The circles go round the middle of the shape"
+msgstr "Die Kreise laufen um die Mitte der Form"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the circles should have their center"
+msgstr "Ziehe die Markierung in der Form dorthin, wo die Mitte der Kreise liegen soll"
+
+#: src/studio/dock.rs
 msgid "Distance between the rows"
 msgstr "Abstand zwischen den Reihen"
 
@@ -6547,10 +6579,6 @@ msgstr "Das Garn läuft in geraden Reihen hin und her"
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "Die Ecke, in der die erste Reihe beginnt, so wie der Winkel die Reihen dreht"
-
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "Auto"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -6695,6 +6723,10 @@ msgstr "Durchgänge"
 #: src/studio/dock.rs
 msgid "This object won't be stitched."
 msgstr "Dieses Objekt wird nicht gestickt."
+
+#: src/studio/dock.rs
+msgid "Click on the object's outline where its rings should be joined. Esc cancels."
+msgstr "Klicke auf den Umriss des Objekts, wo seine Ringe verbunden werden sollen. Esc bricht ab."
 
 #: src/studio/dock.rs
 msgid "Back to the fabric's defaults for this stitch type"

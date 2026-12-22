@@ -3975,6 +3975,14 @@ msgstr "Точка початку вишивання. Перетягніть м�
 msgid "Sewing ends there. Drag the marker to move it."
 msgstr "Точка завершення вишивання. Перетягніть маркер, щоб змінити її розташування."
 
+#: src/editor/tools/view_tools.rs
+msgid "The rings are joined as near there as they can be. Drag the marker to move it."
+msgstr "Кільця з’єднуються якомога ближче до цього місця. Перетягніть позначку, щоб перемістити її."
+
+#: src/editor/tools/view_tools.rs src/studio/dock.rs
+msgid "Drag the marker to move the center."
+msgstr "Перетягніть позначку, щоб перемістити центр."
+
 #, python-brace-format
 #: src/editor/tools/view_tools.rs
 msgid "D  {distance}\nAngle  {angle}°\nW  {width}    H  {height}"
@@ -6837,6 +6845,30 @@ msgid "Each ring is tied off and cut, so nothing shows between them. Takes longe
 msgstr "Кожне кільце закріплюється й обрізається, тож між ними нічого не видно. Вишивання триває довше."
 
 #: src/studio/dock.rs
+msgid "Join at"
+msgstr "Перехід у"
+
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "Авто"
+
+#: src/studio/dock.rs
+msgid "Each ring is joined to the next where they're close together"
+msgstr "Кожне кільце переходить у наступне там, де вони поруч"
+
+#: src/studio/dock.rs
+msgid "Click on the outline where the rings should be joined (drag the marker to move it)"
+msgstr "Клацніть контур там, де кільця мають з’єднуватися (перетягніть позначку, щоб перемістити її)"
+
+#: src/studio/dock.rs
+msgid "The circles go round the middle of the shape"
+msgstr "Кола йдуть навколо середини фігури"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the circles should have their center"
+msgstr "Перетягніть позначку у фігурі туди, де має бути центр кіл"
+
+#: src/studio/dock.rs
 msgid "Distance between the rows"
 msgstr "Крок між рядами"
 
@@ -6875,10 +6907,6 @@ msgstr "Пряжа йде вперед і назад прямими рядами
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "Кут, з якого починається перший ряд, після повороту рядів на кут"
-
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "Авто"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -7023,6 +7051,10 @@ msgstr "Проходи"
 #: src/studio/dock.rs
 msgid "This object won't be stitched."
 msgstr "Цей об’єкт не буде вишито."
+
+#: src/studio/dock.rs
+msgid "Click on the object's outline where its rings should be joined. Esc cancels."
+msgstr "Клацніть контур об’єкта там, де його кільця мають з’єднуватися. Esc скасовує."
 
 #: src/studio/dock.rs
 msgid "Back to the fabric's defaults for this stitch type"

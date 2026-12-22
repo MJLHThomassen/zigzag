@@ -6762,6 +6762,12 @@ impl Studio {
                 (self.ed.doc.shapes[j].params.satin_edges() != [0.; 2]) != first
             });
         }
+        // (A contour's own points: one object's at a time.)
+        let placed = count == 1 && self.subjects().len() == 1;
+        let middle = design::contour_middle(&self.ed.doc.shapes[i])
+            .map(|at| design::contour_middle_from(&self.ed.doc.shapes[i], at));
+        let joining = self.ws.view_tools.marker_pick == Some(crate::view_tools::Marker::Join);
+        let mut place: Option<(crate::view_tools::Marker, bool)> = None;
         let pr = &mut self.ed.doc.shapes[i].params;
         let warnings = if matches!(current, Kind::Fill | Kind::Motif) && !mixed.has(Setting::Motif) {
             design::shape_motif(pr).map(|m| {
@@ -7177,6 +7183,44 @@ impl Studio {
                                 ],
                                 many)) {
                                 pr.rings = Some(join);
+                            }
+                        });
+                    }
+                    if placed && !spiral && pr.contour_rings() == RingJoin::Sewn {
+                        fm.row(tr("Join at"), |ui, _| {
+                            let mut set = pr.join_at.is_some() || joining;
+                            if theme::segmented_tips_of(
+                                ui,
+                                "contour-join-at",
+                                &mut set,
+                                &[(false, tr("Auto")), (true, tr("Custom"))],
+                                &[
+                                    tr("Each ring is joined to the next where they're close together"),
+                                    tr("Click on the outline where the rings should be joined (drag the marker to move it)"),
+                                ],
+                                false,
+                            ) {
+                                pr.join_at = None;
+                                place = Some((crate::view_tools::Marker::Join, set));
+                            }
+                        });
+                    }
+                    if placed && pr.contour_follow() == Follow::Circle {
+                        fm.row(tr("Center"), |ui, _| {
+                            let mut set = pr.middle.is_some();
+                            if theme::segmented_tips_of(
+                                ui,
+                                "contour-middle",
+                                &mut set,
+                                &[(false, tr("Auto")), (true, tr("Custom"))],
+                                &[
+                                    tr("The circles go round the middle of the shape"),
+                                    tr("Drag the marker in the shape to where the circles should have their center"),
+                                ],
+                                false,
+                            ) {
+                                pr.middle = middle.filter(|_| set);
+                                place = Some((crate::view_tools::Marker::Middle, set));
                             }
                         });
                     }
@@ -7686,6 +7730,15 @@ impl Studio {
                 self.ed.doc.shapes[j].params.set_fill_texture(texture);
             }
         }
+        if let Some((m, set)) = place {
+            use crate::view_tools::Marker;
+            self.ws.view_tools.marker_pick = (set && m == Marker::Join).then_some(m);
+            self.ws.status = match m {
+                _ if !set => String::new(),
+                Marker::Join => tr("Click on the object's outline where its rings should be joined. Esc cancels.").into(),
+                _ => tr("Drag the marker to move the center.").into(),
+            };
+        }
         if matches!(laying, Some(RowsChoice::Straight)) {
             for j in std::iter::once(i).chain(self.sewn_alike(i)) {
                 self.ed.doc.shapes[j].params.straighten_rows();
@@ -8045,6 +8098,8 @@ impl Studio {
             match m {
                 Marker::Start => pr.start = None,
                 Marker::End => pr.end = None,
+                Marker::Join => pr.join_at = None,
+                Marker::Middle => pr.middle = None,
             }
             pr.agent_set = None;
         }
@@ -8113,6 +8168,8 @@ impl Studio {
                     Marker::End => {
                         tr("Click on the object's outline where it should finish. Esc cancels.")
                     }
+                    // (From their own rows.)
+                    Marker::Join | Marker::Middle => "",
                 }
                 .into();
             }

@@ -900,6 +900,8 @@ struct RowLinks {
     /// The pieces are to be sewn part by part, each part's in order;
     /// otherwise the nearest next.
     in_order: bool,
+    /// The rings begin where they're to be joined already.
+    lined_up: bool,
     /// Where to begin, whatever's nearer to where the thread is.
     begin: Option<P>,
 }
@@ -3200,25 +3202,53 @@ pub(crate) fn levels<R: Send>(most: usize, f: impl Fn(usize) -> Option<R> + Sync
     found
 }
 
-/// What a contour's circles go round (the shape's start point if it's set,
-/// or its center), and how far from there the shape goes.
+/// What a contour's circles go round: where it's set, or the middle of the
+/// shape (the center of mass of its biggest ring). An older design's spiral,
+/// which doesn't say where it starts, goes on round what it did: its start
+/// point, or the average of the points it's drawn with.
+pub fn contour_middle(shape: &Shape) -> Option<P> {
+    let Geometry::Fill { rings, .. } = &shape.geometry else {
+        return None;
+    };
+    Some(middle_of(rings, shape))
+}
+
+/// `at` (design units) as [`crate::params::Params::middle`] keeps it.
+pub fn contour_middle_from(shape: &Shape, at: P) -> (f64, f64) {
+    let r = |v: f64| (v * 10.0).round() / 100.0;
+    (r(at.x - shape.origin.x), r(at.y - shape.origin.y))
+}
+
+fn middle_of(rings: &[Polyline], shape: &Shape) -> P {
+    let p = &shape.params;
+    if let Some((x, y)) = p.middle {
+        return shape.origin + P::new(mm(x), mm(y));
+    }
+    let biggest = |rings: &[Polyline]| {
+        rings.iter().max_by(|a, c| boolean::ring_area(a).total_cmp(&boolean::ring_area(c))).cloned()
+    };
+    let older = p.spiral == Some(true) && p.from.is_none();
+    if older && let Some(at) = p.start.and_then(|t| outline_at(&shape.geometry, t)) {
+        return at;
+    }
+    if !older
+        && let Geometry::Fill { rings, .. } = &shape.geometry
+        && let Some(r) = biggest(rings).filter(|r| r.len() > 2)
+    {
+        return contour::centroid(&r);
+    }
+    biggest(rings)
+        .map(|r| {
+            let n = r.len().max(1) as f64;
+            r.iter().fold(P::default(), |acc, q| acc + *q) * (1.0 / n)
+        })
+        .unwrap_or(geometry_bounds(shape).center())
+}
+
+/// What a contour's circles go round, and how far from there the shape goes.
 fn circled(rings: &[Polyline], shape: &Shape) -> (P, f64) {
     let b = geometry_bounds(shape);
-    let center = shape
-        .params
-        .start
-        .and_then(|t| outline_at(&shape.geometry, t))
-        .unwrap_or_else(|| {
-            // The centroid of the biggest ring.
-            rings
-                .iter()
-                .max_by(|a, c| boolean::ring_area(a).total_cmp(&boolean::ring_area(c)))
-                .map(|r| {
-                    let n = r.len().max(1) as f64;
-                    r.iter().fold(P::default(), |acc, q| acc + *q) * (1.0 / n)
-                })
-                .unwrap_or(b.center())
-        });
+    let center = middle_of(rings, shape);
     let reach = [
         b.min,
         P::new(b.max.x, b.min.y),
@@ -3245,8 +3275,10 @@ fn contour_fill(rings: &[Polyline], rule: FillRule, shape: &Shape, opt: &PlanOpt
         rings: p.rings.filter(|_| !spiral).unwrap_or(RingJoin::Sewn),
         apart: open || (!spiral && p.rings == Some(RingJoin::Cut)),
         in_order: false,
+        lined_up: false,
         begin: None,
     };
+    let join_at = p.join_at.filter(|_| !spiral).and_then(|t| outline_at(&shape.geometry, t));
     if p.contour_follow() == Follow::Circle {
         if spiral {
             let groups = spiral_runs(rings, rule, shape, opt);
@@ -3264,11 +3296,21 @@ fn contour_fill(rings: &[Polyline], rule: FillRule, shape: &Shape, opt: &PlanOpt
             return sr;
         }
         let (center, reach) = circled(rings, shape);
+        // (Joined along a line from the middle to there.)
+        let toward = join_at.filter(|at| at.dist(center) > 1.0);
+        links.begin = toward.map(|at| center + (at - center).norm() * (sp * 0.5));
         let pieces: Vec<Piece> = contour::circles(rings, rule, center, sp, reach)
             .iter()
             .filter(|(line, _)| crate::geom::polyline_length(line) >= opt.min_stitch.max(1.0) * 2.0)
             .map(|(line, whole)| {
-                let sewn = running(line, *whole, len, 1);
+                let line = match toward.filter(|_| *whole) {
+                    Some(at) => {
+                        let on = center + (at - center).norm() * line[0].dist(center);
+                        contour::lined_up(std::slice::from_ref(line), on).remove(0)
+                    }
+                    None => line.clone(),
+                };
+                let sewn = running(&line, *whole, len, 1);
                 if *whole { Piece::ring(sewn) } else { Piece::reversible(sewn) }
             })
             .collect();
@@ -3279,7 +3321,7 @@ fn contour_fill(rings: &[Polyline], rule: FillRule, shape: &Shape, opt: &PlanOpt
         sr.links = Some(links);
         return sr;
     }
-    if !spiral && !p.contour_flexible() && p.rings.is_none() {
+    if !spiral && !p.contour_flexible() && p.rings.is_none() && join_at.is_none() {
         let rows = contour_runs(rings, rule, shape, opt);
         if !rows.is_empty() || !p.contour_opens() {
             return ShapeRuns::new(rows, area);
@@ -3287,11 +3329,16 @@ fn contour_fill(rings: &[Polyline], rule: FillRule, shape: &Shape, opt: &PlanOpt
     }
     let parts = contour::parts(rings, rule, sp, p.contour_flexible(), spiral);
     links.in_order = true;
+    links.lined_up = join_at.is_some();
     let outward = p.contour_from_center();
     // (The outer end of a spiral is what a point on the outline can say.)
     let outer = if outward { p.end } else { p.start }.and_then(|t| outline_at(&shape.geometry, t));
     let sewn: Vec<Vec<Piece>> = in_parallel(parts, |part| {
         if !spiral {
+            let part = match join_at {
+                Some(at) => contour::lined_up(&part, at),
+                None => part,
+            };
             return part.iter().map(|r| Piece::ring(running(r, true, len, 1))).collect();
         }
         if let [ring] = &part[..] {
@@ -3317,7 +3364,7 @@ fn contour_fill(rings: &[Polyline], rule: FillRule, shape: &Shape, opt: &PlanOpt
 /// time, the nearest next, its rings outside in and each begun beside where
 /// the one before ends. With an `end` to finish at, the part nearest it is
 /// last, its rings inside out (but one that has to begin at `start`).
-fn in_part_order(pieces: Vec<Piece>, here: Option<P>, starts: bool, end: Option<P>) -> Vec<Piece> {
+fn in_part_order(pieces: Vec<Piece>, lined_up: bool, here: Option<P>, starts: bool, end: Option<P>) -> Vec<Piece> {
     let mut parts: Vec<Vec<Piece>> = Vec::new();
     for piece in pieces {
         match parts.last_mut() {
@@ -3325,9 +3372,10 @@ fn in_part_order(pieces: Vec<Piece>, here: Option<P>, starts: bool, end: Option<
             _ => parts.push(vec![piece]),
         }
     }
-    // Its rings begun one beside the other, from the point nearest `at`.
+    // Its rings begun one beside the other, near `at`: from the innermost out
+    // (see [`contour::lined_up`]).
     let line_up = |part: &mut Vec<Piece>, mut at: P| {
-        for piece in part.iter_mut().filter(|p| p.ring) {
+        for piece in part.iter_mut().rev().filter(|p| p.ring && !lined_up) {
             let (_, i) = piece.nearest_start(at);
             piece.pts = rotate_ring(&piece.pts, i);
             at = piece.pts[0];
@@ -7443,7 +7491,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                 planned = true;
             } else if links.is_some_and(|l| l.in_order) {
                 let at = start_at.or(cursor);
-                group = in_part_order(std::mem::take(&mut group), at, start_at.is_some(), end_at);
+                group = in_part_order(std::mem::take(&mut group), links.is_some_and(|l| l.lined_up), at, start_at.is_some(), end_at);
                 planned = true;
                 ender = None;
             } else if joined.is_some() {
@@ -11798,6 +11846,101 @@ mod tests {
             let (first, last) = (deep(&round.pts[0]), deep(round.pts.last().unwrap()));
             assert_eq!(first > last, center, "{first} in at first, {last} at last");
         }
+    }
+
+    /// An H, one leg wider than the rest: only that has room for its
+    /// innermost rings.
+    fn lopsided_h() -> Polyline {
+        [
+            (0.0, 0.0), (350.0, 0.0), (250.0, 310.0), (435.0, 310.0), (435.0, 0.0), (600.0, 0.0),
+            (600.0, 753.0), (435.0, 753.0), (435.0, 443.0), (162.0, 443.0), (162.0, 753.0), (0.0, 753.0),
+        ]
+        .map(|(x, y)| P::new(x, y))
+        .to_vec()
+    }
+
+    #[test]
+    fn a_contour_never_crosses_from_one_leg_to_another() {
+        let h = lopsided_h();
+        let inside = |d: &Design, what: &str| {
+            for r in d.blocks.iter().flat_map(|b| &b.runs) {
+                for w in r.pts.windows(2) {
+                    assert!(w[0].dist(w[1]) < 50.0, "{what}: {w:?}");
+                    let mid = w[0].lerp(w[1], 0.5);
+                    assert!(crate::geom::point_inside(std::slice::from_ref(&h), FillRule::NonZero, mid), "{what}: {w:?}");
+                }
+            }
+        };
+        let make = |set: &dyn Fn(&mut crate::params::Params)| {
+            let mut s = shape(fill(h.clone()), Kind::Contour, [0, 0, 0]);
+            s.params.follow = Some(Follow::Shape);
+            s.params.spacing = Some(2.5);
+            set(&mut s.params);
+            plan("t", &[s], &PlanOptions::default())
+        };
+        inside(&make(&|p| p.rings = Some(RingJoin::Sewn)), "wherever");
+        // Joined where it's asked, all round the outline.
+        for k in 0..12 {
+            let d = make(&|p| {
+                p.rings = Some(RingJoin::Sewn);
+                p.join_at = Some(k as f64 / 12.0);
+            });
+            inside(&d, &format!("joined at {k}/12"));
+        }
+        for spacing in [0.8, 1.2, 2.5, 4.0] {
+            let d = make(&|p| {
+                p.spacing = Some(spacing);
+                p.set_spiral(true);
+            });
+            inside(&d, &format!("a spiral of {spacing} mm"));
+        }
+    }
+
+    #[test]
+    fn a_contours_rings_are_joined_where_asked() {
+        let ring = sq(0.0, 0.0, 600.0);
+        for follow in [Follow::Shape, Follow::Circle] {
+            for at in [P::new(600.0, 300.0), P::new(300.0, 0.0), P::new(0.0, 300.0)] {
+                let mut s = shape(fill(ring.clone()), Kind::Contour, [0, 0, 0]);
+                (s.params.follow, s.params.rings, s.params.spacing) = (Some(follow), Some(RingJoin::Sewn), Some(3.0));
+                s.params.join_at = outline_param(&s.geometry, at);
+                let d = plan("t", &[s], &PlanOptions::default());
+                let first = &d.blocks[0].runs[0].pts;
+                let begins = if follow == Follow::Shape { at } else { P::new(300.0, 300.0) };
+                assert!(first[0].dist(begins) < 17.0, "{follow:?} {at:?}: {:?}", first[0]);
+                // (Straight in from there: the rings' own stitches lie across
+                // or round it.)
+                let way = (P::new(300.0, 300.0) - at).norm();
+                let joins = first
+                    .windows(2)
+                    .filter(|w| {
+                        let on = |p: P| crate::geom::cross(way, p - at).abs() < 1.0 && (p - at).dot(way) < 301.0;
+                        on(w[0]) && on(w[1]) && w[0].dist(w[1]) > 10.0
+                    })
+                    .count();
+                assert!(joins >= 8, "{follow:?} {at:?}: {joins}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_contours_circles_go_round_the_middle_or_wherever_its_put() {
+        // A square drawn with far more points along one side.
+        let mut ring = vec![P::new(0.0, 0.0)];
+        ring.extend((1..=50).map(|k| P::new(k as f64 * 4.0, 0.0)));
+        ring.extend([P::new(200.0, 200.0), P::new(0.0, 200.0)]);
+        let mut s = shape(fill(ring), Kind::Contour, [0, 0, 0]);
+        s.params.set_spiral(true);
+        let older = contour_middle(&s).unwrap();
+        s.params.follow = Some(Follow::Circle);
+        assert!(contour_middle(&s).unwrap().dist(P::new(100.0, 100.0)) < 1.0, "{older:?}");
+        // One that says no more than an older design did stays where it was.
+        s.params.from = None;
+        assert!(contour_middle(&s).unwrap().y < 20.0);
+        s.params.middle = Some(contour_middle_from(&s, P::new(50.0, 60.0)));
+        s.params.spacing = Some(3.0);
+        let first = plan("t", &[s], &PlanOptions::default()).blocks[0].runs[0].pts[0];
+        assert!(first.dist(P::new(50.0, 60.0)) < 20.0, "{first:?}");
     }
 
     #[test]

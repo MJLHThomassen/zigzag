@@ -3821,6 +3821,14 @@ msgid "Sewing ends there. Drag the marker to move it."
 msgstr "Dikiş orada biter. Taşımak için işaretçiyi sürükleyin."
 
 #: src/editor/tools/view_tools.rs
+msgid "The rings are joined as near there as they can be. Drag the marker to move it."
+msgstr "Halkalar oraya olabildiğince yakın birleşir. Taşımak için işareti sürükleyin."
+
+#: src/editor/tools/view_tools.rs src/studio/dock.rs
+msgid "Drag the marker to move the center."
+msgstr "Merkezi taşımak için işareti sürükleyin."
+
+#: src/editor/tools/view_tools.rs
 msgid "D  {distance}\nAngle  {angle}°\nW  {width}    H  {height}"
 msgstr "U  {distance}\nAçı  {angle}°\nG  {width}    Y  {height}"
 
@@ -6511,6 +6519,30 @@ msgid "Each ring is tied off and cut, so nothing shows between them. Takes longe
 msgstr "Her halka sabitlenip kesilir, aralarında hiçbir şey görünmez. İşlemesi daha uzun sürer."
 
 #: src/studio/dock.rs
+msgid "Join at"
+msgstr "Birleşim yeri"
+
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "Otomatik"
+
+#: src/studio/dock.rs
+msgid "Each ring is joined to the next where they're close together"
+msgstr "Her halka sonrakine yakın oldukları yerde bağlanır"
+
+#: src/studio/dock.rs
+msgid "Click on the outline where the rings should be joined (drag the marker to move it)"
+msgstr "Halkaların birleşeceği yerde dış hatta tıklayın (taşımak için işareti sürükleyin)"
+
+#: src/studio/dock.rs
+msgid "The circles go round the middle of the shape"
+msgstr "Daireler şeklin ortası çevresinde döner"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the circles should have their center"
+msgstr "Şeklin içindeki işareti dairelerin merkezinin olacağı yere sürükleyin"
+
+#: src/studio/dock.rs
 msgid "Distance between the rows"
 msgstr "Sıralar arası mesafe"
 
@@ -6549,10 +6581,6 @@ msgstr "İplik düz sıralarla gidip gelir"
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "İlk sıranın başladığı köşe (sıralar açıyla döndürülmüş hâliyle)"
-
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "Otomatik"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -6697,6 +6725,10 @@ msgstr "Geçiş"
 #: src/studio/dock.rs
 msgid "This object won't be stitched."
 msgstr "Bu nesne dikilmeyecek."
+
+#: src/studio/dock.rs
+msgid "Click on the object's outline where its rings should be joined. Esc cancels."
+msgstr "Nesnenin dış hattında halkaların birleşeceği yere tıklayın. Esc iptal eder."
 
 #: src/studio/dock.rs
 msgid "Back to the fabric's defaults for this stitch type"

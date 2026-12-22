@@ -3821,6 +3821,14 @@ msgid "Sewing ends there. Drag the marker to move it."
 msgstr "সেলাই এখানে শেষ। সরাতে মার্কার টানুন।"
 
 #: src/editor/tools/view_tools.rs
+msgid "The rings are joined as near there as they can be. Drag the marker to move it."
+msgstr "বলয়গুলো যতটা সম্ভব সেখানকার কাছে যুক্ত হয়। সরাতে চিহ্নটি টানুন।"
+
+#: src/editor/tools/view_tools.rs src/studio/dock.rs
+msgid "Drag the marker to move the center."
+msgstr "কেন্দ্র সরাতে চিহ্নটি টানুন।"
+
+#: src/editor/tools/view_tools.rs
 msgid "D  {distance}\nAngle  {angle}°\nW  {width}    H  {height}"
 msgstr "দূরত্ব  {distance}\nঅ্যাঙ্গেল  {angle}°\nচওড়া  {width}    উঁচু  {height}"
 
@@ -6511,6 +6519,30 @@ msgid "Each ring is tied off and cut, so nothing shows between them. Takes longe
 msgstr "প্রতিটি বলয় বেঁধে কাটা হয়, তাই মাঝে কিছু দেখা যায় না। সেলাইয়ে বেশি সময় লাগে।"
 
 #: src/studio/dock.rs
+msgid "Join at"
+msgstr "সংযোগের স্থান"
+
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "অটো"
+
+#: src/studio/dock.rs
+msgid "Each ring is joined to the next where they're close together"
+msgstr "প্রতিটি বলয় পরেরটির সঙ্গে যেখানে কাছাকাছি সেখানে যুক্ত হয়"
+
+#: src/studio/dock.rs
+msgid "Click on the outline where the rings should be joined (drag the marker to move it)"
+msgstr "রূপরেখার যেখানে বলয়গুলো যুক্ত হবে সেখানে ক্লিক করুন (সরাতে চিহ্নটি টানুন)"
+
+#: src/studio/dock.rs
+msgid "The circles go round the middle of the shape"
+msgstr "বৃত্তগুলো আকৃতির মাঝখান ঘিরে ঘোরে"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the circles should have their center"
+msgstr "আকৃতির চিহ্নটি টেনে বৃত্তগুলোর কেন্দ্র যেখানে হবে সেখানে নিন"
+
+#: src/studio/dock.rs
 msgid "Distance between the rows"
 msgstr "সারির মাঝের দূরত্ব"
 
@@ -6549,10 +6581,6 @@ msgstr "সুতো সোজা সারিতে এদিক-ওদিক �
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "যে কোণে প্রথম সারি শুরু হয়, কোণ অনুযায়ী সারি ঘোরানোর পরে"
-
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "অটো"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -6697,6 +6725,10 @@ msgstr "পাস"
 #: src/studio/dock.rs
 msgid "This object won't be stitched."
 msgstr "এই অবজেক্ট সেলাই হবে না।"
+
+#: src/studio/dock.rs
+msgid "Click on the object's outline where its rings should be joined. Esc cancels."
+msgstr "বস্তুর রূপরেখায় যেখানে বলয়গুলো যুক্ত হবে সেখানে ক্লিক করুন। Esc বাতিল করে।"
 
 #: src/studio/dock.rs
 msgid "Back to the fabric's defaults for this stitch type"
