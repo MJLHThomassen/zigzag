@@ -467,12 +467,12 @@ fn window_tab(ui: &mut egui::Ui, icon: crate::icons::Icon, label: &str, on: bool
     } else if r.hovered() {
         painter.rect_filled(rect, 7.0, p.hover);
     }
-    crate::icons::paint(
-        painter,
-        egui::Rect::from_center_size(egui::pos2(rect.left() + pad + icon_w / 2.0, rect.center().y), Vec2::splat(icon_w)),
-        icon,
-        ink,
-    );
+    // (Level with the middle of the title's capitals, which isn't quite its
+    // line's: how far off depends on the font.)
+    let caps = painter.layout_no_wrap("H".into(), egui::FontId::proportional(14.0), ink);
+    let down = caps.mesh_bounds.center().y - caps.rect.center().y;
+    let middle = egui::pos2(rect.left() + pad + icon_w / 2.0, rect.center().y + down);
+    crate::icons::paint(painter, egui::Rect::from_center_size(middle, Vec2::splat(icon_w)), icon, ink);
     painter.galley(
         egui::pos2(rect.left() + pad + icon_w + gap, rect.center().y - g.size().y / 2.0),
         g,

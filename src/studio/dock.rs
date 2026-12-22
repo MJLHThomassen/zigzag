@@ -1657,7 +1657,7 @@ impl Studio {
             }
             icons::paint(
                 ui.painter(),
-                Rect::from_center_size(hrect.center(), Vec2::splat(12.0)),
+                Rect::from_center_size(hrect.center(), Vec2::splat(14.0)),
                 Icon::History,
                 if hresp.hovered() || open {
                     p.text

@@ -908,8 +908,10 @@ pub fn draw(out: &mut Overlay, r: Rect, icon: Icon, c: Color32, pixels_per_point
         }
         Icon::Check => line(&[(0.16, 0.54), (0.4, 0.78), (0.86, 0.24)]),
         Icon::History => {
-            p.circle_stroke(at(0.5, 0.5), side * 0.42, s);
-            line(&[(0.5, 0.26), (0.5, 0.5), (0.68, 0.62)]);
+            // (With room round it: a circle as large as its box looks
+            // larger than the icons beside it.)
+            p.circle_stroke(at(0.5, 0.5), side * 0.36, s);
+            line(&[(0.5, 0.29), (0.5, 0.5), (0.65, 0.6)]);
         }
         Icon::PenAdd | Icon::PenDelete => {
             // The nib, a little smaller and to the right, the sign at top left.
