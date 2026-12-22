@@ -20,16 +20,17 @@ command-line tool.
 
 - **Draws like Illustrator:** Pen, Curvature, Brush, Shape Builder, Pathfinder,
   smart guides, groups and layers.
-- **Digitizes:** tatami fills, satin, running stitch, appliqué, motifs,
-  cross-stitch and more, with underlay, pull compensation and presets for eight
-  kinds of fabric.
+- **Digitizes:** tatami and gradient fills, satin, running stitch, appliqué,
+  motifs, cross-stitch and more, with underlay, pull compensation and presets
+  for eight kinds of fabric.
 - **Sets lettering:** in system fonts, fonts you add or Embrilliance BX fonts,
   straight, on an arc or along a path.
 - **Traces images:** logos and photos become flat shapes in real thread colors.
 - **Keeps thread out of sight:** travel is routed under later stitches, and
   trims are kept to where nothing else works.
 - **Checks before you sew:** design issues are shown on the canvas, with a
-  stitch player, density map and worksheet.
+  stitch player that steps one stitch at a time, a density map and a worksheet.
+  Export a test area to try part of a design first.
 - **Opens** PES, PEC, DST, EXP, JEF, VP3, ZHS and CSE files, and **exports** PES, PEC,
   DST, EXP, JEF and VP3.
 - **Sends to machines:** a Brother Skitch (PP1) over Bluetooth, or a Brother or
@@ -37,7 +38,10 @@ command-line tool.
 
 If your embroidery machine reads designs from a USB drive,
 [**ZigZag Connect**](https://zigzag.diy/connect-usb/) lets you send designs
-from ZigZag over Wi-Fi while the USB stick stays in your machine.
+from ZigZag over Wi-Fi while the USB stick stays in your machine. Pair it with
+the eight digits it shows. On Mac and Linux, you can send to it over your own
+network without an account. On Windows, it's added to your free zigzag.diy
+account.
 
 https://github.com/user-attachments/assets/94812f25-82f4-429f-85db-5e20c1d5e723
 
@@ -191,12 +195,13 @@ What each system needs, and how a source build differs from a release, is in
 ZigZag works without an account, sends no usage statistics or crash reports,
 and keeps your designs on your computer unless you share them. It asks GitHub
 whether there's a newer release (Settings › General turns that off) and talks
-to zigzag.diy only when you sign in, sync or share a design. The details are
-in the [privacy policy](https://zigzag.diy/privacy/).
+to zigzag.diy only for features that use it, such as signing in, syncing,
+sharing a design, getting fonts, or sending through your account with ZigZag
+Connect. The details are in the [privacy policy](https://zigzag.diy/privacy/).
 
 ## Testing
 
-- Over 2,000 tests of the library, the editor and its MCP server (UI
+- Over 2,900 tests of the library, the editor and its MCP server (UI
   interactions via egui_kittest, a full agent workflow, a real HTTP JSON-RPC
   session, the Skitch and Wi-Fi flows against simulated machines).
 - Every writer (PES, DST, EXP, JEF, VP3) reads back through pyembroidery with
