@@ -49,8 +49,7 @@ impl Appearance {
 
     pub fn theme(self) -> egui::ThemePreference {
         match self {
-            Appearance::System if !cfg!(test) => crate::theme::system_theme_preference(),
-            Appearance::System => egui::ThemePreference::System,
+            Appearance::System => crate::theme::system_theme_preference(),
             Appearance::Light => egui::ThemePreference::Light,
             Appearance::Dark => egui::ThemePreference::Dark,
         }
@@ -417,6 +416,20 @@ fn documents_in(home: &std::path::Path, config: Option<PathBuf>) -> PathBuf {
 }
 
 impl Prefs {
+    /// Use `theme`: at night or by day when following the system, else for
+    /// everything.
+    pub(crate) fn pick_theme(&mut self, theme: &crate::themes::ThemeDef, night: bool) {
+        let id = theme.id.clone();
+        if self.appearance != Appearance::System {
+            self.theme = id;
+            self.appearance = if theme.dark { Appearance::Dark } else { Appearance::Light };
+        } else if night {
+            self.night_theme = id;
+        } else {
+            self.day_theme = id;
+        }
+    }
+
     /// Where agents put the files they save or export when they're given
     /// a file name and no folder: the one chosen in Settings, else
     /// `Documents/ZigZag`.
@@ -835,6 +848,9 @@ pub struct SettingsUi {
     /// Appearance: status or error notice from importing/exporting a theme
     /// `(message, is_error)`.
     pub theme_notice: Option<(String, bool)>,
+    /// Appearance: the theme (its id) being exported, while the file dialog
+    /// asks where.
+    pub exporting: Option<String>,
 }
 
 /// The window, laid out as Illustrator's Preferences are: the sections
@@ -843,11 +859,23 @@ pub struct SettingsUi {
 ///
 /// How wide its contents are, and how tall under the heading.
 const WIDTH: f32 = if cfg!(target_os = "linux") { 900.0 } else { 720.0 };
+/// (It's taller where Appearance has its themes, but never more than the
+/// window has room for: see `body_h`.)
 const BODY_H: f32 = if cfg!(target_os = "linux") { 600.0 } else { 480.0 };
+/// What the window needs besides: the dialog's margins and heading, and a
+/// little of the window showing round it.
+const AROUND_BODY: f32 = 96.0;
 /// The settings beside the list: as tall as it, less the bar at the foot
 /// (a rule and Done, whose bottom edge is level with the list's). They
 /// scroll when there's more.
-const PANE_H: f32 = BODY_H - dialog::BUTTON_H - 2.0 * space::M - 1.0;
+fn pane_h(ctx: &egui::Context) -> f32 {
+    body_h(ctx) - dialog::BUTTON_H - 2.0 * space::M - 1.0
+}
+
+/// How tall the contents are in this window.
+fn body_h(ctx: &egui::Context) -> f32 {
+    BODY_H.min(ctx.content_rect().height() - AROUND_BODY)
+}
 /// The list of sections (and the padding inside its well), and the gap
 /// between it and the settings.
 const SIDE_W: f32 = if cfg!(target_os = "linux") { 180.0 } else { 168.0 };
@@ -963,7 +991,7 @@ fn machine_row(
         let font = egui::FontId::proportional(11.5);
         let word = ui
             .painter()
-            .layout_no_wrap(tr("Set as Default").to_string(), font, egui::Color32::WHITE);
+            .layout_no_wrap(tr("Set as Default").to_string(), font, p.on_accent());
         let full = word.size().x + 14.0;
         let pill = egui::Rect::from_min_max(
             egui::pos2(circle.right() - 18.0 - full * open, circle.top()),
@@ -972,7 +1000,7 @@ fn machine_row(
         ui.painter().rect_filled(pill, 10.0, p.accent);
         if open > 0.6 {
             let at = egui::pos2(pill.left() + 8.0, circle.center().y - word.size().y / 2.0);
-            let tint = egui::Color32::WHITE.gamma_multiply((open - 0.6) / 0.4);
+            let tint = p.on_accent().gamma_multiply((open - 0.6) / 0.4);
             ui.painter().with_clip_rect(pill).galley(at, word, tint);
         }
         if open < 1.0 || !showing {
@@ -986,7 +1014,7 @@ fn machine_row(
         let c = circle.center();
         let radius = 9.0;
         let (fill, mark) = if default {
-            (p.accent, egui::Color32::WHITE)
+            (p.accent, p.on_accent())
         } else if check.hovered() {
             (egui::Color32::TRANSPARENT, p.secondary)
         } else {
@@ -1554,7 +1582,7 @@ impl Studio {
                         .show(ui, |ui| {
                             ui.vertical(|ui| {
                                 ui.set_width(SIDE_W - 2.0 * WELL);
-                                ui.set_min_height(BODY_H - 2.0 * WELL);
+                                ui.set_min_height(body_h(ui.ctx()) - 2.0 * WELL);
                                 ui.spacing_mut().item_spacing.y = 2.0;
                                 let ai = self.ai();
                                 for s in Section::ALL.into_iter().filter(|s| s.offered(ai)) {
@@ -1574,8 +1602,8 @@ impl Studio {
                         ui.spacing_mut().item_spacing.y = 0.0;
                         egui::ScrollArea::vertical()
                             .id_salt(("settings-pane", self.settings_ui.section))
-                            .max_height(PANE_H)
-                            .min_scrolled_height(PANE_H)
+                            .max_height(pane_h(ui.ctx()))
+                            .min_scrolled_height(pane_h(ui.ctx()))
                             .auto_shrink([false, false])
                             .show(ui, |ui| {
                                 ui.vertical(|ui| {
@@ -1793,7 +1821,7 @@ impl Studio {
         hline(ui);
         let shown = selected.as_deref().and_then(|id| self.ws.machines.find(id)).cloned();
         if let Some(m) = shown {
-            let room = (PANE_H - (ui.cursor().top() - top)).max(ROW_H);
+            let room = (pane_h(ui.ctx()) - (ui.cursor().top() - top)).max(ROW_H);
             egui::ScrollArea::vertical()
                 .id_salt("settings-machine")
                 .max_height(room)
@@ -2418,6 +2446,33 @@ impl Studio {
         );
     }
 
+    /// Add the color theme in the file at `path`, and use it: in the slot
+    /// being chosen for when following the system, else for everything.
+    pub(crate) fn import_theme(&mut self, path: &std::path::Path) {
+        match self.themes.import_from_path(path) {
+            Ok(def) => {
+                self.settings_ui.theme_notice =
+                    Some((tr!("Imported \"{name}\".", name = def.name), false));
+                self.prefs.pick_theme(&def, self.settings_ui.editing_night);
+                self.prefs.save();
+                self.apply_prefs();
+            }
+            Err(msg) => self.settings_ui.theme_notice = Some((msg, true)),
+        }
+    }
+
+    /// Write the theme being exported to the file at `path`.
+    pub(crate) fn export_theme(&mut self, path: &std::path::Path) {
+        let Some(def) = self.settings_ui.exporting.take().and_then(|id| self.themes.find(&id)) else {
+            return;
+        };
+        let json = crate::themes::export_theme_json(def);
+        self.settings_ui.theme_notice = Some(match zigzag::safe_write::write(path, json.as_bytes()) {
+            Ok(()) => (tr!("Exported \"{name}\".", name = def.display_name()), false),
+            Err(_) => (tr("Could not save the theme file.").to_string(), true),
+        });
+    }
+
     fn settings_appearance(&mut self, ui: &mut egui::Ui) {
         let mut prefs = self.prefs.clone();
         let p = pal_ui(ui);
@@ -2469,37 +2524,11 @@ impl Studio {
             };
         }
 
-        // Import JSON theme file via native file dialog.
-        if import_clicked
-            && let Some(path) = rfd::FileDialog::new()
-                .add_filter("JSON", &["json"])
-                .pick_file()
-        {
-            match self.themes.import_from_path(&path) {
-                Ok(def) => {
-                    if prefs.appearance == Appearance::System {
-                        if self.settings_ui.editing_night {
-                            prefs.night_theme = def.id.clone();
-                        } else {
-                            prefs.day_theme = def.id.clone();
-                        }
-                    } else {
-                        prefs.theme = def.id.clone();
-                        prefs.appearance = if def.dark {
-                            Appearance::Dark
-                        } else {
-                            Appearance::Light
-                        };
-                    }
-                    self.settings_ui.theme_notice = Some((
-                        tr!("Imported \"{name}\".", name = def.name),
-                        false,
-                    ));
-                }
-                Err(msg) => {
-                    self.settings_ui.theme_notice = Some((msg, true));
-                }
-            }
+        if import_clicked {
+            self.file_dialog(
+                crate::file_dialog::Request::open().filter("JSON", &["json"]),
+                crate::file_dialog::Then::ImportTheme,
+            );
         }
 
         // Feedback notice from import / export.
@@ -2665,7 +2694,7 @@ impl Studio {
                 .inner_margin(egui::Margin::same(space::S as i8))
                 .show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    let browser_h = (PANE_H - 250.0).clamp(240.0, 340.0);
+                    let browser_h = (pane_h(ui.ctx()) - 250.0).clamp(240.0, 340.0);
                     egui::ScrollArea::vertical()
                         .id_salt(("settings-theme-browser", self.settings_ui.theme_list_view))
                         .max_height(browser_h)
@@ -2726,44 +2755,17 @@ impl Studio {
         }
 
         if let Some(id) = picked_id {
-            let chosen = self.themes.resolve(&id, true).clone();
-            if prefs.appearance == Appearance::System {
-                if self.settings_ui.editing_night {
-                    prefs.night_theme = chosen.id;
-                } else {
-                    prefs.day_theme = chosen.id;
-                }
-            } else {
-                prefs.theme = chosen.id;
-                prefs.appearance = if chosen.dark {
-                    Appearance::Dark
-                } else {
-                    Appearance::Light
-                };
-            }
+            prefs.pick_theme(self.themes.resolve(&id, true), self.settings_ui.editing_night);
         }
 
-        if let Some(def) = export_theme
-            && let Some(path) = rfd::FileDialog::new()
-                .set_file_name(format!("{}.json", def.id))
-                .add_filter("JSON", &["json"])
-                .save_file()
-        {
-            let json = crate::themes::export_theme_json(&def);
-            match std::fs::write(&path, json) {
-                Ok(()) => {
-                    self.settings_ui.theme_notice = Some((
-                        tr!("Exported \"{name}\".", name = def.display_name()),
-                        false,
-                    ));
-                }
-                Err(_) => {
-                    self.settings_ui.theme_notice = Some((
-                        tr("Could not save the theme file.").to_string(),
-                        true,
-                    ));
-                }
-            }
+        if let Some(def) = export_theme {
+            self.settings_ui.exporting = Some(def.id.clone());
+            self.file_dialog(
+                crate::file_dialog::Request::save()
+                    .filter("JSON", &["json"])
+                    .file_name(format!("{}.json", def.id)),
+                crate::file_dialog::Then::ExportTheme,
+            );
         }
 
         if let Some(id) = remove_id
@@ -3091,7 +3093,7 @@ fn theme_slot_card(
         egui::pos2(rect.left() + 8.0, rect.top() + 9.0),
         Vec2::new(56.0, 38.0),
     );
-    paint_theme_preview(ui.painter(), thumb, def.pal, 4.0);
+    crate::theme_preview::paint(ui.painter(), thumb, def.pal, 4);
 
     // Slot title + active theme name.
     let text_left = thumb.right() + 8.0;
@@ -3150,7 +3152,7 @@ fn theme_grid_card(
 ) -> ThemeCardAction {
     let p = pal_ui(ui);
     let mut act = ThemeCardAction::default();
-    let preview_h = 64.0;
+    let preview_h = crate::theme_preview::CARD_H;
     let footer_h = 38.0;
     let total_h = preview_h + footer_h + 12.0;
 
@@ -3177,25 +3179,26 @@ fn theme_grid_card(
         egui::pos2(rect.left() + 6.0, rect.top() + 6.0),
         Vec2::new(width - 12.0, preview_h),
     );
-    paint_theme_preview(ui.painter(), preview, def.pal, 5.0);
+    crate::theme_preview::paint(ui.painter(), preview, def.pal, 5);
 
     // Active check badge in top-right of preview.
     if active {
-        let badge_c = egui::pos2(preview.right() - 10.0, preview.top() + 10.0);
+        let badge_c = egui::pos2(preview.right() - 11.0, preview.top() + 10.0);
         ui.painter().circle_filled(badge_c, 7.5, p.accent);
         let check_rect = egui::Rect::from_center_size(badge_c, Vec2::splat(9.5));
         crate::icons::paint(ui.painter(), check_rect, Icon::Check, crate::theme::on_color(p.accent));
     }
 
-    // Secondary slot pill (Day / Night) in top-left of preview when paired.
+    // The other slot it is used in (Day / Night), clear of the menus' words.
     if let Some(badge) = other_badge {
+        let right = preview.right() - if active { 22.0 } else { 4.0 };
         let g = ui.painter().layout_no_wrap(
             badge.to_string(),
             egui::FontId::proportional(9.5),
             crate::theme::on_color(p.accent),
         );
         let pill = egui::Rect::from_min_size(
-            egui::pos2(preview.left() + 4.0, preview.top() + 4.0),
+            egui::pos2(right - g.size().x - 8.0, preview.top() + 3.0),
             Vec2::new(g.size().x + 8.0, 14.0),
         );
         ui.painter()
@@ -3269,8 +3272,8 @@ fn theme_list_row(
             ui.horizontal(|ui| {
                 // Clickable left/center area: mini preview + name + subtitle.
                 let (thumb_rect, thumb_resp) =
-                    ui.allocate_exact_size(Vec2::new(46.0, 26.0), egui::Sense::click());
-                paint_theme_preview(ui.painter(), thumb_rect, def.pal, 4.0);
+                    ui.allocate_exact_size(Vec2::new(52.0, 34.0), egui::Sense::click());
+                crate::theme_preview::paint(ui.painter(), thumb_rect, def.pal, 4);
                 if thumb_resp.clicked() {
                     act.picked = true;
                 }
@@ -3322,144 +3325,67 @@ fn theme_list_row(
     act
 }
 
-/// Paint a miniature ZigZag studio window (toolbar, tool strip, canvas desk
-/// with a tiny embroidery hoop, and inspector panel) in `pal`.
-fn paint_theme_preview(painter: &egui::Painter, rect: egui::Rect, pal: crate::theme::Pal, radius: f32) {
-    // Outer frame / desk ground.
-    painter.rect(
-        rect,
-        radius,
-        pal.desk,
-        egui::Stroke::new(1.0, pal.separator),
-        egui::StrokeKind::Inside,
-    );
-
-    let inner = rect.shrink(1.0);
-    let top_h = (inner.height() * 0.22).clamp(8.0, 14.0);
-    let left_w = (inner.width() * 0.16).clamp(8.0, 20.0);
-    let right_w = (inner.width() * 0.26).clamp(14.0, 38.0);
-
-    // Top toolbar strip.
-    let toolbar = egui::Rect::from_min_max(inner.min, egui::pos2(inner.right(), inner.top() + top_h));
-    painter.rect_filled(
-        toolbar,
-        egui::CornerRadius {
-            nw: radius as u8,
-            ne: radius as u8,
-            sw: 0,
-            se: 0,
-        },
-        pal.toolbar,
-    );
-    // Tiny window traffic/accent dots in the toolbar.
-    let dot_r = (top_h * 0.18).clamp(1.3, 2.2);
-    let dot_y = toolbar.center().y;
-    painter.circle_filled(egui::pos2(toolbar.left() + 6.0, dot_y), dot_r, pal.error);
-    painter.circle_filled(egui::pos2(toolbar.left() + 12.0, dot_y), dot_r, pal.warning);
-    painter.circle_filled(egui::pos2(toolbar.left() + 18.0, dot_y), dot_r, pal.accent);
-
-    // Left tool strip.
-    let left = egui::Rect::from_min_max(
-        egui::pos2(inner.left(), toolbar.bottom()),
-        egui::pos2(inner.left() + left_w, inner.bottom()),
-    );
-    painter.rect_filled(left, 0.0, pal.dock);
-    for i in 0..4 {
-        let y = left.top() + 4.0 + i as f32 * ((left.height() - 8.0) / 4.0);
-        if y + 2.5 < left.bottom() {
-            let color = if i == 0 { pal.accent } else { pal.secondary };
-            painter.rect_filled(
-                egui::Rect::from_min_size(
-                    egui::pos2(left.left() + 3.0, y),
-                    Vec2::new((left.width() - 6.0).max(3.0), 2.5),
-                ),
-                1.0,
-                color,
-            );
-        }
-    }
-
-    // Right inspector panel.
-    let right = egui::Rect::from_min_max(
-        egui::pos2(inner.right() - right_w, toolbar.bottom()),
-        inner.max,
-    );
-    painter.rect_filled(right, 0.0, pal.dock);
-    let hdr = egui::Rect::from_min_size(right.min, Vec2::new(right.width(), 6.0));
-    painter.rect_filled(hdr, 0.0, pal.header);
-    // Mini control pill inside inspector.
-    let ctrl = egui::Rect::from_min_size(
-        egui::pos2(right.left() + 3.0, hdr.bottom() + 4.0),
-        Vec2::new((right.width() - 6.0).max(6.0), 7.0),
-    );
-    if ctrl.bottom() < right.bottom() - 2.0 {
-        painter.rect(
-            ctrl,
-            2.0,
-            pal.control,
-            egui::Stroke::new(0.75, pal.control_border),
-            egui::StrokeKind::Inside,
-        );
-        // Mini text line below control.
-        let line_y = ctrl.bottom() + 5.0;
-        if line_y + 2.0 < right.bottom() {
-            painter.rect_filled(
-                egui::Rect::from_min_size(
-                    egui::pos2(right.left() + 3.0, line_y),
-                    Vec2::new((right.width() - 9.0).max(4.0), 2.0),
-                ),
-                1.0,
-                pal.text.gamma_multiply(0.75),
-            );
-        }
-    }
-
-    // Separators.
-    let sep = egui::Stroke::new(0.75, pal.separator);
-    painter.line_segment([egui::pos2(inner.left(), toolbar.bottom()), egui::pos2(inner.right(), toolbar.bottom())], sep);
-    painter.line_segment([egui::pos2(left.right(), toolbar.bottom()), egui::pos2(left.right(), inner.bottom())], sep);
-    painter.line_segment([egui::pos2(right.left(), toolbar.bottom()), egui::pos2(right.left(), inner.bottom())], sep);
-
-    // Center canvas: miniature embroidery hoop with a colorful stitch motif.
-    let canvas = egui::Rect::from_min_max(
-        egui::pos2(left.right(), toolbar.bottom()),
-        egui::pos2(right.left(), inner.bottom()),
-    );
-    let hoop_side = (canvas.width().min(canvas.height()) * 0.72).max(12.0);
-    let hoop = egui::Rect::from_center_size(canvas.center(), Vec2::splat(hoop_side));
-    painter.rect(
-        hoop,
-        hoop_side * 0.22,
-        egui::Color32::from_rgb(248, 247, 244),
-        egui::Stroke::new(1.5, pal.text.gamma_multiply(0.55)),
-        egui::StrokeKind::Inside,
-    );
-    // Tiny embroidered diamond/stitch motif inside the hoop.
-    let c = hoop.center();
-    let d = hoop_side * 0.22;
-    painter.line_segment(
-        [egui::pos2(c.x - d, c.y), egui::pos2(c.x, c.y - d)],
-        egui::Stroke::new(1.6, pal.accent),
-    );
-    painter.line_segment(
-        [egui::pos2(c.x, c.y - d), egui::pos2(c.x + d, c.y)],
-        egui::Stroke::new(1.6, pal.error),
-    );
-    painter.line_segment(
-        [egui::pos2(c.x + d, c.y), egui::pos2(c.x, c.y + d)],
-        egui::Stroke::new(1.6, pal.warning),
-    );
-    painter.line_segment(
-        [egui::pos2(c.x, c.y + d), egui::pos2(c.x - d, c.y)],
-        egui::Stroke::new(1.6, pal.accent),
-    );
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     /// The Documents folder is the one the desktop names, on Linux.
+    /// All of the Settings window is in the smallest window, its heading
+    /// and Done too, whichever section is open.
+    #[test]
+    fn settings_fits_the_smallest_window() {
+        use egui_kittest::kittest::Queryable;
+        let size = crate::ui_scale::MIN_WINDOW;
+        let mut h = egui_kittest::Harness::builder().with_size(size).build_ui_state(
+            |ui, s: &mut crate::app::Studio| s.frame(ui),
+            crate::app::Studio::with_file(None, None),
+        );
+        for section in Section::ALL.into_iter().filter(|s| s.offered(true)) {
+            h.state_mut().open_settings(section);
+            h.run_steps(5);
+            let window = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
+            for name in ["Settings", "Done"] {
+                let all: Vec<_> = h.query_all_by_label(name).map(|n| n.rect()).collect();
+                assert!(
+                    all.iter().any(|r| window.shrink(12.0).contains_rect(*r)),
+                    "{name} in {section:?}: {all:?}"
+                );
+            }
+        }
+    }
+
+    /// A theme file chosen in the file dialog is added and used where it was
+    /// asked for; one that can't be read says so and changes nothing.
+    #[test]
+    fn an_imported_theme_is_used_in_the_slot_being_chosen_for() {
+        use crate::file_dialog::Then;
+        let dir = std::env::temp_dir().join(format!("zigzag-theme-import-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("warm.json");
+        std::fs::write(&file, r##"{"name": "Warm", "base": "dark", "colors": {"accent": "#d95f02"}}"##).unwrap();
+        let mut s = crate::app::Studio::with_file(None, None);
+        s.settings_ui.editing_night = true;
+        s.file_chosen(Then::ImportTheme, Some(file.clone()), None);
+        assert_eq!((s.prefs.night_theme.as_str(), s.prefs.day_theme.as_str()), ("warm", "light"));
+        assert_eq!(s.prefs.appearance, Appearance::System);
+        s.prefs.appearance = Appearance::Light;
+        s.file_chosen(Then::ImportTheme, Some(file.clone()), None);
+        assert_eq!((s.prefs.theme.as_str(), s.prefs.appearance), ("warm", Appearance::Dark));
+        // Exported, it's the same theme.
+        let out = dir.join("out.json");
+        s.settings_ui.exporting = Some("warm".into());
+        s.file_chosen(Then::ExportTheme, Some(out.clone()), None);
+        let back = crate::themes::parse_theme_json(&std::fs::read_to_string(&out).unwrap(), "x").unwrap();
+        assert_eq!(back.pal, s.themes.find("warm").unwrap().pal);
+        // Not a theme.
+        std::fs::write(&file, "{").unwrap();
+        let before = s.prefs.clone();
+        s.file_chosen(Then::ImportTheme, Some(file), None);
+        assert!(s.settings_ui.theme_notice.as_ref().is_some_and(|(_, error)| *error));
+        assert!(s.prefs == before);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     #[test]
     fn documents_is_the_desktops() {
         let dir = std::env::temp_dir().join(format!("zigzag-user-dirs-{}", std::process::id()));

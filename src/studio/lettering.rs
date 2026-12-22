@@ -2033,7 +2033,7 @@ impl Studio {
                     |ui| {
                         let ok = !spec.text.trim().is_empty();
                         let add_btn = egui::Button::new(
-                            egui::RichText::new(tr("Add to Design")).color(egui::Color32::WHITE),
+                            egui::RichText::new(tr("Add to Design")).color(crate::theme::pal_ui(ui).on_accent()),
                         )
                         .fill(crate::theme::pal_ui(ui).accent);
                         // (Enter in the text itself is a new line: there,

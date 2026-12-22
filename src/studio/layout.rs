@@ -1176,7 +1176,7 @@ impl Studio {
                     |ui| {
                     let accent = crate::theme::pal_ui(ui).accent;
                     ok = ui
-                        .add(egui::Button::new(egui::RichText::new(tr("OK")).color(egui::Color32::WHITE)).fill(accent))
+                        .add(egui::Button::new(egui::RichText::new(tr("OK")).color(crate::theme::pal_ui(ui).on_accent())).fill(accent))
                         .clicked()
                         || ui.input(|i| i.key_pressed(Key::Enter));
                     cancel = ui.button(tr("Cancel")).clicked() || ui.input(|i| i.key_pressed(Key::Escape));

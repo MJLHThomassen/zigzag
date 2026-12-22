@@ -349,7 +349,7 @@ impl Studio {
                         save = ui
                             .add_enabled(
                                 ready,
-                                egui::Button::new(egui::RichText::new(tr("Save PDF…")).color(Color32::WHITE))
+                                egui::Button::new(egui::RichText::new(tr("Save PDF…")).color(p.on_accent()))
                                     .fill(p.accent),
                             )
                             .clicked()

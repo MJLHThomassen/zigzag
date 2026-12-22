@@ -115,6 +115,7 @@ mod sync;
 mod tabs;
 mod taskbar;
 mod teach;
+mod theme_preview;
 mod themes;
 mod thread_match;
 mod thread_parts;

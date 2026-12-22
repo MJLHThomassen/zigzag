@@ -5,7 +5,7 @@
 //! fall back to the default Light or Dark palette for any missing/invalid
 //! fields or unreadable files so a broken theme can never break the UI.
 
-use crate::theme::{DARK, LIGHT, Pal};
+use crate::theme::{DARK, LIGHT, Pal, contrast_ratio};
 use eframe::egui::Color32;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -30,6 +30,9 @@ pub struct ThemeDef {
     pub high_contrast: bool,
     pub builtin: bool,
     pub pal: Pal,
+    /// The file an imported theme is kept in (one put in the folder by hand
+    /// has whatever name it was given).
+    pub file: Option<PathBuf>,
 }
 
 impl ThemeDef {
@@ -103,6 +106,7 @@ impl ThemeCatalog {
                     .and_then(|s| s.to_str())
                     .unwrap_or("custom");
                 if let Ok(mut def) = parse_theme_json(&text, stem) {
+                    def.file = Some(path.clone());
                     // Never let an imported file shadow a built-in id or duplicate another imported id.
                     if is_builtin_id(&def.id) || imported.iter().any(|t: &ThemeDef| t.id == def.id)
                     {
@@ -124,15 +128,9 @@ impl ThemeCatalog {
         self.builtin.iter().chain(self.imported.iter())
     }
 
-    /// Look up a theme by id (including legacy aliases for renamed built-ins).
+    /// Look up a theme by id.
     pub fn find(&self, id: &str) -> Option<&ThemeDef> {
-        let canonical = match id {
-            "catppuccin-latte" => "catppuccin-light",
-            "catppuccin-mocha" => "catppuccin-dark",
-            "tokyo-night" => "tokyo-night-dark",
-            other => other,
-        };
-        self.all().find(|t| t.id == canonical)
+        self.all().find(|t| t.id == id)
     }
 
     /// Resolve `id` safely, falling back to the default Light or Dark theme if
@@ -173,15 +171,30 @@ impl ThemeCatalog {
     pub fn import_json(&mut self, text: &str, fallback_id: &str) -> Result<ThemeDef, String> {
         let mut def = parse_theme_json(text, fallback_id)?;
         if is_builtin_id(&def.id) {
-            def.id = unique_imported_id(&format!("custom-{}", def.id), &self.imported);
+            def.id = format!("custom-{}", def.id);
+        }
+        // The same theme again takes the place of the one there; another
+        // that only comes to the same id (names in other scripts all do)
+        // gets one of its own.
+        let same = self
+            .imported
+            .iter()
+            .find(|t| t.name == def.name && (t.id == def.id || is_numbered(&t.id, &def.id)));
+        match same {
+            Some(t) => {
+                def.id = t.id.clone();
+                def.file = t.file.clone();
+            }
+            None => def.id = unique_imported_id(&def.id, &self.imported),
         }
         if let Some(dir) = &self.dir {
-            std::fs::create_dir_all(dir)
-                .map_err(|_| tr("Could not save the imported theme.").to_string())?;
-            let dest = dir.join(format!("{}.json", def.id));
-            let normalized = export_theme_json(&def);
-            std::fs::write(dest, normalized)
-                .map_err(|_| tr("Could not save the imported theme.").to_string())?;
+            let failed = |_| tr("Could not save the imported theme.").to_string();
+            std::fs::create_dir_all(dir).map_err(failed)?;
+            let dest = def
+                .file
+                .get_or_insert_with(|| dir.join(format!("{}.json", def.id)))
+                .clone();
+            zigzag::safe_write::write(&dest, export_theme_json(&def).as_bytes()).map_err(failed)?;
         }
         if let Some(slot) = self.imported.iter_mut().find(|t| t.id == def.id) {
             *slot = def.clone();
@@ -194,13 +207,11 @@ impl ThemeCatalog {
 
     /// Remove an imported theme by id. Built-in themes cannot be removed.
     pub fn remove_imported(&mut self, id: &str) -> bool {
-        let before = self.imported.len();
-        self.imported.retain(|t| t.id != id);
-        if self.imported.len() == before {
+        let Some(at) = self.imported.iter().position(|t| t.id == id) else {
             return false;
-        }
-        if let Some(dir) = &self.dir {
-            let _ = std::fs::remove_file(dir.join(format!("{id}.json")));
+        };
+        if let Some(file) = self.imported.remove(at).file {
+            let _ = std::fs::remove_file(file);
         }
         true
     }
@@ -234,6 +245,13 @@ fn unique_imported_id(base: &str, existing: &[ThemeDef]) -> String {
     candidate
 }
 
+/// Whether `id` is `base` with the number [`unique_imported_id`] puts after it.
+fn is_numbered(id: &str, base: &str) -> bool {
+    id.strip_prefix(base)
+        .and_then(|n| n.strip_prefix('-'))
+        .is_some_and(|n| n.parse::<u32>().is_ok())
+}
+
 /// Sanitize a theme identifier to lowercase ASCII `[a-z0-9-_]`.
 fn sanitize_id(raw: &str) -> String {
     let mut out = String::new();
@@ -260,7 +278,8 @@ fn sanitize_id(raw: &str) -> String {
 
 /// Parse `#RRGGBB` or `#RRGGBBAA` into an egui `Color32`.
 fn parse_hex_color(s: &str) -> Option<Color32> {
-    let hex = s.trim().strip_prefix('#')?;
+    // (Cut up by the byte below: a letter of several bytes would be cut in two.)
+    let hex = s.trim().strip_prefix('#').filter(|h| h.is_ascii())?;
     match hex.len() {
         6 => {
             let r = u8::from_str_radix(&hex[0..2], 16).ok()?;
@@ -286,25 +305,6 @@ fn format_hex_color(c: Color32) -> String {
         let [r, g, b, a] = c.to_srgba_unmultiplied();
         format!("#{:02x}{:02x}{:02x}{:02x}", r, g, b, a)
     }
-}
-
-fn relative_luminance(c: Color32) -> f64 {
-    let channel = |v: u8| {
-        let s = v as f64 / 255.0;
-        if s <= 0.03928 {
-            s / 12.92
-        } else {
-            ((s + 0.055) / 1.055).powf(2.4)
-        }
-    };
-    0.2126 * channel(c.r()) + 0.7152 * channel(c.g()) + 0.0722 * channel(c.b())
-}
-
-fn contrast_ratio(a: Color32, b: Color32) -> f64 {
-    let la = relative_luminance(a);
-    let lb = relative_luminance(b);
-    let (hi, lo) = if la > lb { (la, lb) } else { (lb, la) };
-    (hi + 0.05) / (lo + 0.05)
 }
 
 /// Parse and validate a custom theme JSON string.
@@ -403,6 +403,7 @@ pub fn parse_theme_json(json: &str, fallback_id: &str) -> Result<ThemeDef, Strin
         high_contrast,
         builtin: false,
         pal,
+        file: None,
     })
 }
 
@@ -450,6 +451,7 @@ pub fn builtin_themes() -> Vec<ThemeDef> {
             dark: false,
             high_contrast: false,
             builtin: true,
+            file: None,
             pal: LIGHT,
         },
         ThemeDef {
@@ -458,6 +460,7 @@ pub fn builtin_themes() -> Vec<ThemeDef> {
             dark: true,
             high_contrast: false,
             builtin: true,
+            file: None,
             pal: DARK,
         },
         // 2. Catppuccin (Light / Dark)
@@ -467,6 +470,7 @@ pub fn builtin_themes() -> Vec<ThemeDef> {
             dark: false,
             high_contrast: false,
             builtin: true,
+            file: None,
             pal: Pal {
                 dark: false,
                 toolbar: rgb(239, 241, 245),
@@ -493,6 +497,7 @@ pub fn builtin_themes() -> Vec<ThemeDef> {
             dark: true,
             high_contrast: false,
             builtin: true,
+            file: None,
             pal: Pal {
                 dark: true,
                 toolbar: rgb(24, 24, 37),
@@ -520,6 +525,7 @@ pub fn builtin_themes() -> Vec<ThemeDef> {
             dark: false,
             high_contrast: false,
             builtin: true,
+            file: None,
             pal: Pal {
                 dark: false,
                 toolbar: rgb(246, 248, 250),
@@ -546,6 +552,7 @@ pub fn builtin_themes() -> Vec<ThemeDef> {
             dark: true,
             high_contrast: false,
             builtin: true,
+            file: None,
             pal: Pal {
                 dark: true,
                 toolbar: rgb(1, 4, 9),
@@ -573,6 +580,7 @@ pub fn builtin_themes() -> Vec<ThemeDef> {
             dark: false,
             high_contrast: false,
             builtin: true,
+            file: None,
             pal: Pal {
                 dark: false,
                 toolbar: rgb(249, 245, 215),
@@ -599,6 +607,7 @@ pub fn builtin_themes() -> Vec<ThemeDef> {
             dark: true,
             high_contrast: false,
             builtin: true,
+            file: None,
             pal: Pal {
                 dark: true,
                 toolbar: rgb(50, 48, 47),
@@ -626,6 +635,7 @@ pub fn builtin_themes() -> Vec<ThemeDef> {
             dark: false,
             high_contrast: false,
             builtin: true,
+            file: None,
             pal: Pal {
                 dark: false,
                 toolbar: rgb(245, 239, 222),
@@ -652,6 +662,7 @@ pub fn builtin_themes() -> Vec<ThemeDef> {
             dark: true,
             high_contrast: false,
             builtin: true,
+            file: None,
             pal: Pal {
                 dark: true,
                 toolbar: rgb(7, 54, 66),
@@ -679,6 +690,7 @@ pub fn builtin_themes() -> Vec<ThemeDef> {
             dark: false,
             high_contrast: false,
             builtin: true,
+            file: None,
             pal: Pal {
                 dark: false,
                 toolbar: rgb(225, 226, 231),
@@ -705,6 +717,7 @@ pub fn builtin_themes() -> Vec<ThemeDef> {
             dark: true,
             high_contrast: false,
             builtin: true,
+            file: None,
             pal: Pal {
                 dark: true,
                 toolbar: rgb(22, 22, 30),
@@ -748,6 +761,14 @@ mod tests {
                 "low text/dock contrast in {}",
                 t.id
             );
+            // Words on a selected row, a button, a menu's row: on the accent,
+            // and on the fainter one of a layer selected with others.
+            for (ink, strength) in [(t.pal.on_accent(), 1.0), (t.pal.on_faded_accent(0.55), 0.55)] {
+                let ground = t.pal.dock.blend(t.pal.accent.gamma_multiply(strength));
+                let stock = t.id == DEFAULT_LIGHT || t.id == DEFAULT_DARK;
+                let ratio = contrast_ratio(ink, ground);
+                assert!(stock || ratio >= 3.0, "{ratio:.2} on the accent at {strength} in {}", t.id);
+            }
             assert!(
                 contrast_ratio(t.pal.text, t.pal.control) >= 4.5,
                 "low text/control contrast in {}",
@@ -762,9 +783,6 @@ mod tests {
         assert_eq!(cat.resolve("does-not-exist", false).id, DEFAULT_LIGHT);
         assert_eq!(cat.resolve("does-not-exist", true).id, DEFAULT_DARK);
         assert_eq!(cat.resolve("github-dark", false).id, "github-dark");
-        // Legacy aliases resolve seamlessly.
-        assert_eq!(cat.resolve("catppuccin-latte", true).id, "catppuccin-light");
-        assert_eq!(cat.resolve("catppuccin-mocha", false).id, "catppuccin-dark");
     }
 
     #[test]
@@ -804,6 +822,51 @@ mod tests {
             }
         }"##;
         assert!(parse_theme_json(unreadable, "x").is_err());
+    }
+
+    fn theme(name: &str, accent: &str) -> String {
+        format!(r##"{{"name": "{name}", "base": "dark", "colors": {{"accent": "{accent}"}}}}"##)
+    }
+
+    #[test]
+    fn a_color_with_an_accented_letter_is_no_color() {
+        let json = r##"{"base": "dark", "colors": {"accent": "#aébcd", "desk": "#101010"}}"##;
+        let def = parse_theme_json(json, "x").expect("the other color counts");
+        assert_eq!(def.pal.accent, DARK.accent);
+        assert!(parse_theme_json(&theme("x", "#aébcdef"), "x").is_err());
+    }
+
+    #[test]
+    fn an_imported_theme_named_like_a_built_in_family_is_the_one_shown() {
+        let mut cat = ThemeCatalog::in_memory();
+        for name in ["Tokyo Night", "Catppuccin Mocha", "Catppuccin Latte"] {
+            let def = cat.import_json(&theme(name, "#ff0000"), "x").unwrap();
+            let shown = cat.resolve(&def.id, true);
+            assert!(!shown.builtin, "{name} shows {}", shown.id);
+            assert_eq!(shown.pal.accent, Color32::RED);
+        }
+    }
+
+    #[test]
+    fn themes_that_come_to_the_same_id_are_all_kept() {
+        let dir = std::env::temp_dir().join(format!("zigzag-themes-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut cat = ThemeCatalog::load_from_dir(Some(dir.clone()));
+        let night = cat.import_json(&theme("夜", "#ff0000"), "x").unwrap();
+        let forest = cat.import_json(&theme("森", "#00ff00"), "x").unwrap();
+        assert_ne!(night.id, forest.id);
+        // The same one again, changed, takes its own place.
+        let again = cat.import_json(&theme("森", "#0000ff"), "x").unwrap();
+        assert_eq!(again.id, forest.id);
+        assert_eq!(cat.imported.len(), 2);
+        // Both are there next time; one put there by hand goes with its file.
+        std::fs::write(dir.join("by hand.json"), theme("Mine", "#ffff00")).unwrap();
+        let mut cat = ThemeCatalog::load_from_dir(Some(dir.clone()));
+        assert_eq!(cat.imported.len(), 3);
+        assert_eq!(cat.resolve(&forest.id, true).pal.accent, Color32::BLUE);
+        assert!(cat.remove_imported("mine"));
+        assert_eq!(ThemeCatalog::load_from_dir(Some(dir.clone())).imported.len(), 2);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

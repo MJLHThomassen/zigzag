@@ -359,7 +359,7 @@ impl TraceUi {
             let cancel = tool(ui, square(crop_center - gap), tr("Cancel crop"), false, true);
             let apply = tool(ui, square(crop_center), tr("Apply crop"), true, true);
             crate::icons::paint(ui.painter(), cancel.rect.shrink(5.), Icon::Close, Color32::WHITE);
-            crate::icons::paint(ui.painter(), apply.rect.shrink(5.), Icon::Check, Color32::WHITE);
+            crate::icons::paint(ui.painter(), apply.rect.shrink(5.), Icon::Check, theme::pal_ui(ui).on_accent());
             self.handles_over(ui, cancel.rect.union(apply.rect));
             if apply.clicked() {
                 self.finish_crop();

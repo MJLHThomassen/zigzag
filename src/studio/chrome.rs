@@ -1003,7 +1003,7 @@ impl Studio {
                                                     egui::Button::new(
                                                         egui::RichText::new(tr("Fix All"))
                                                             .size(12.0)
-                                                            .color(Color32::WHITE),
+                                                            .color(p.on_accent()),
                                                     )
                                                     .min_size(Vec2::new(0.0, h))
                                                     .corner_radius(h / 2.0)

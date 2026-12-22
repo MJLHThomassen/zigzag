@@ -1936,7 +1936,7 @@ impl crate::app::Studio {
                 Icon::Download,
                 tr!("Update to {version}", version = version_name(r.version)),
                 p.accent,
-                Color32::WHITE,
+                p.on_accent(),
                 if can_fetch(r) {
                     tr("Downloads it and checks it's ZigZag's. Nothing changes until you relaunch.")
                 } else {
@@ -1982,7 +1982,7 @@ impl crate::app::Studio {
                 Icon::Rocket,
                 tr("Relaunch to Update").to_string(),
                 p.accent,
-                Color32::WHITE,
+                p.on_accent(),
                 tr("Puts the update in place and reopens ZigZag. Your open documents come back."),
                 true,
                 None,
@@ -1998,7 +1998,7 @@ impl crate::app::Studio {
                 Icon::Rocket,
                 tr("Quit to Finish Updating").to_string(),
                 p.accent,
-                Color32::WHITE,
+                p.on_accent(),
                 tr("The update is in place: quit ZigZag and open it again"),
                 true,
                 None,
@@ -2010,7 +2010,7 @@ impl crate::app::Studio {
                 Icon::Warning,
                 tr("Update Failed").to_string(),
                 p.error,
-                Color32::WHITE,
+                crate::theme::on_color(p.error),
                 tr("Says what went wrong, and tries again"),
                 true,
                 None,
@@ -2116,7 +2116,7 @@ impl crate::app::Studio {
                     ui.painter().rect_filled(r, 4.0, p.accent);
                 }
                 let ink = if over {
-                    Color32::WHITE
+                    p.on_accent()
                 } else if dim {
                     p.secondary
                 } else {

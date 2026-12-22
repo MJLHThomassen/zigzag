@@ -8,7 +8,7 @@
 
 use crate::app::Studio;
 use crate::theme::space;
-use eframe::egui::{self, Color32, Key, Vec2};
+use eframe::egui::{self, Key, Vec2};
 use zigzag::bezier::{self};
 use zigzag::document::{CleanUp, CleanUpReport};
 use zigzag::pathtools::{self};
@@ -253,7 +253,7 @@ impl Studio {
                         ok = ui
                             .add_enabled(
                                 found.total() > 0,
-                                egui::Button::new(egui::RichText::new(tr("OK")).color(Color32::WHITE))
+                                egui::Button::new(egui::RichText::new(tr("OK")).color(crate::theme::pal_ui(ui).on_accent()))
                                     .fill(accent),
                             )
                             .clicked()

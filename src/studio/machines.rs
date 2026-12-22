@@ -35,7 +35,7 @@ pub(crate) fn connect_mark(ui: &egui::Ui, rect: egui::Rect) {
     let points = [(-3., -3.5), (3., -3.5), (-3., 3.5), (3., 3.5)];
     p.add(egui::Shape::line(
         points.map(|(x, y)| c + egui::vec2(x, y)).to_vec(),
-        egui::Stroke::new(1.6, egui::Color32::WHITE),
+        egui::Stroke::new(1.6, crate::theme::pal_ui(ui).on_accent()),
     ));
 }
 

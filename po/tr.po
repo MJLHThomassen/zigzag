@@ -7,7 +7,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/theme_preview.rs
 msgid "File"
 msgstr "Dosya"
 
@@ -135,7 +135,7 @@ msgstr "Şablon…"
 msgid "Send to Machine…"
 msgstr "Makineye Gönder…"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/theme_preview.rs
 msgid "Edit"
 msgstr "Düzen"
 
@@ -207,7 +207,7 @@ msgstr "Resmi Yeniden Renklendir…"
 msgid "Keyboard Shortcuts…"
 msgstr "Klavye kısayolları…"
 
-#: src/studio/commands.rs src/studio/teach.rs
+#: src/studio/commands.rs src/studio/teach.rs src/studio/theme_preview.rs
 msgid "Object"
 msgstr "Nesne"
 
@@ -471,11 +471,11 @@ msgstr "Dikiş"
 msgid "Stitch Type"
 msgstr "Dikiş Türü"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs src/studio/widgets.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs src/studio/thread_parts.rs src/studio/threads.rs src/studio/widgets.rs
 msgid "Fill"
 msgstr "Dolgu"
 
-#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
 msgid "Satin"
 msgstr "Saten"
 
@@ -651,7 +651,7 @@ msgstr "Kılavuzlar"
 msgid "Lock Guides"
 msgstr "Kılavuzları kilitle"
 
-#: src/stitch/motif.rs src/studio/chrome.rs src/studio/commands.rs
+#: src/stitch/motif.rs src/studio/chrome.rs src/studio/commands.rs src/studio/settings.rs
 msgid "Grid"
 msgstr "Izgara"
 
@@ -755,7 +755,7 @@ msgstr "Sonraki Belge"
 msgid "Previous Document"
 msgstr "Önceki Belge"
 
-#: src/studio/commands.rs src/studio/dock.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs
 msgid "Layers"
 msgstr "Katmanlar"
 
@@ -3890,7 +3890,7 @@ msgstr "Ekran adı"
 msgid "Cancel"
 msgstr "Vazgeç"
 
-#: src/studio/account.rs
+#: src/studio/account.rs src/studio/settings.rs
 msgid "Change"
 msgstr "Değiştir"
 
@@ -5085,7 +5085,7 @@ msgstr "Bu sınırların dışa aktarıldıkları dosyadaki adı: örneğin dük
 msgid "Check by the limits in a stitch limits file (.json): a shop's, or your own from another computer."
 msgstr "Bir dikiş sınırları dosyasındaki (.json) sınırlarla denetle: bir dükkânın ya da başka bir bilgisayardan kendi dosyanız."
 
-#: src/studio/check_limits.rs src/studio/test_region.rs
+#: src/studio/check_limits.rs src/studio/settings.rs src/studio/test_region.rs
 msgid "Export…"
 msgstr "Dışa Aktar…"
 
@@ -6281,7 +6281,7 @@ msgstr "Fotoğraf, tek tek düzenlenebilen iğne noktalarına dönüşür: artı
 msgid "Off: not stitched. Pick a stitch type to stitch it."
 msgstr "Kapalı: işlenmez. İşlemek için bir dikiş türü seçin."
 
-#: src/studio/dock.rs src/studio/swatches.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/swatches.rs src/studio/theme_preview.rs src/studio/trace_ui.rs
 msgid "Spacing"
 msgstr "Aralık"
 
@@ -6325,11 +6325,11 @@ msgstr "Resmin kendi açık ve koyusundan daha düz ya da daha keskin"
 msgid "Fabric"
 msgstr "Kumaş"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Light"
 msgstr "Açık"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Dark"
 msgstr "Koyu"
 
@@ -7540,7 +7540,7 @@ msgstr "%{n} büyüt"
 msgid "Widen"
 msgstr "Genişlet"
 
-#: src/studio/issue_spot.rs src/studio/patterns.rs src/studio/wlan.rs
+#: src/studio/issue_spot.rs src/studio/patterns.rs src/studio/settings.rs src/studio/wlan.rs
 msgid "Remove"
 msgstr "Kaldır"
 
@@ -9582,6 +9582,10 @@ msgid "General"
 msgstr "Genel"
 
 #: src/studio/settings.rs
+msgid "Appearance"
+msgstr "Görünüm"
+
+#: src/studio/settings.rs
 msgid "Checks"
 msgstr "Denetimler"
 
@@ -9680,6 +9684,10 @@ msgstr "Ayarlar"
 #: src/studio/settings.rs
 msgid "Signed in as"
 msgstr "Oturum açan:"
+
+#: src/studio/settings.rs src/studio/shortcuts.rs
+msgid "Restore Defaults"
+msgstr "Varsayılanlara dön"
 
 #: src/studio/settings.rs
 msgid "Your Machines"
@@ -9884,40 +9892,8 @@ msgid "More, at the bottom of a panel, has the rest. The Compact layout always k
 msgstr "Diğerleri, panelin altındaki “Daha fazla” düğmesindedir. Sıkışık yerleşimde az kullanılan ayarlar her zaman oradadır."
 
 #: src/studio/settings.rs
-msgid "Appearance"
-msgstr "Görünüm"
-
-#: src/studio/settings.rs
 msgid "Theme"
 msgstr "Tema"
-
-#: src/studio/settings.rs
-msgid "Interface size"
-msgstr "Arayüz boyutu"
-
-#: src/studio/settings.rs
-msgid "This display doesn't have room for it."
-msgstr "Bu ekranda buna yer yok."
-
-#: src/studio/settings.rs
-msgid "How large everything in the window is drawn"
-msgstr "Penceredeki her şeyin ne kadar büyük çizildiği"
-
-#: src/studio/settings.rs
-msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
-msgstr "%{size} olarak gösteriliyor, bu ekranın sığdırabildiği en büyük boyut. Paneller, metin, düğmeler ve tuvaldeki tutamaçlar; tasarımınız olduğu boyutta kalır."
-
-#: src/studio/settings.rs
-msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
-msgstr "Paneller, metin, düğmeler ve tuvaldeki tutamaçlar. Tasarımınız olduğu boyutta kalır."
-
-#: src/studio/settings.rs
-msgid "Standard"
-msgstr "Standart"
-
-#: src/studio/settings.rs
-msgid "Compact"
-msgstr "Sıkışık"
 
 #: src/studio/settings.rs
 msgid "Shortcuts"
@@ -10018,6 +9994,112 @@ msgstr "Bu sürüm"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Şimdi Denetle"
+
+#: src/studio/settings.rs
+msgid "Interface size"
+msgstr "Arayüz boyutu"
+
+#: src/studio/settings.rs
+msgid "This display doesn't have room for it."
+msgstr "Bu ekranda buna yer yok."
+
+#: src/studio/settings.rs
+msgid "How large everything in the window is drawn"
+msgstr "Penceredeki her şeyin ne kadar büyük çizildiği"
+
+#: src/studio/settings.rs
+msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
+msgstr "%{size} olarak gösteriliyor, bu ekranın sığdırabildiği en büyük boyut. Paneller, metin, düğmeler ve tuvaldeki tutamaçlar; tasarımınız olduğu boyutta kalır."
+
+#: src/studio/settings.rs
+msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
+msgstr "Paneller, metin, düğmeler ve tuvaldeki tutamaçlar. Tasarımınız olduğu boyutta kalır."
+
+#: src/studio/settings.rs
+msgid "Standard"
+msgstr "Standart"
+
+#: src/studio/settings.rs
+msgid "Compact"
+msgstr "Sıkışık"
+
+#: src/studio/settings.rs
+msgid "Imported \"{name}\"."
+msgstr "\"{name}\" içe aktarıldı."
+
+#: src/studio/settings.rs
+msgid "Exported \"{name}\"."
+msgstr "\"{name}\" dışa aktarıldı."
+
+#: src/studio/settings.rs
+msgid "Could not save the theme file."
+msgstr "Tema dosyası kaydedilemedi."
+
+#: src/studio/settings.rs
+msgid "{n} theme"
+msgid_plural "{n} themes"
+msgstr[0] "{n} tema"
+msgstr[1] "{n} tema"
+
+#: src/studio/settings.rs
+msgid "One theme"
+msgstr "Tek tema"
+
+#: src/studio/settings.rs
+msgid "Follow system"
+msgstr "Sistemi izle"
+
+#: src/studio/settings.rs
+msgid "Import theme file…"
+msgstr "Tema dosyası içe aktar…"
+
+#: src/studio/settings.rs
+msgid "Switches automatically with your operating system."
+msgstr "İşletim sisteminizle birlikte otomatik olarak değişir."
+
+#: src/studio/settings.rs
+msgid "Day theme"
+msgstr "Gündüz teması"
+
+#: src/studio/settings.rs
+msgid "Night theme"
+msgstr "Gece teması"
+
+#: src/studio/settings.rs
+msgid "Light {n}"
+msgstr "Açık {n}"
+
+#: src/studio/settings.rs
+msgid "Dark {n}"
+msgstr "Koyu {n}"
+
+#: src/studio/settings.rs
+msgid "High contrast {n}"
+msgstr "Yüksek kontrast {n}"
+
+#: src/studio/settings.rs
+msgid "Imported {n}"
+msgstr "İçe aktarılan {n}"
+
+#: src/studio/settings.rs
+msgid "List"
+msgstr "Liste"
+
+#: src/studio/settings.rs
+msgid "Day"
+msgstr "Gündüz"
+
+#: src/studio/settings.rs
+msgid "Night"
+msgstr "Gece"
+
+#: src/studio/settings.rs
+msgid "No imported themes yet. Use Import theme file… to add a JSON theme."
+msgstr "Henüz içe aktarılmış tema yok. JSON teması eklemek için Tema dosyası içe aktar… seçeneğini kullanın."
+
+#: src/studio/settings.rs
+msgid "Interface"
+msgstr "Arayüz"
 
 #: src/studio/settings.rs
 msgid "Agent Panel"
@@ -10138,6 +10220,38 @@ msgstr "Ajanların yaptıklarının kaydını tut"
 #: src/studio/settings.rs
 msgid "Every tool call: when, which tool, what it was asked and what it answered. Kept on this computer, in ZigZag's settings folder."
 msgstr "Her araç çağrısı: ne zaman, hangi araç, ne istendi ve ne yanıt verdi. Bu bilgisayarda, ZigZag’ın ayarlar klasöründe tutulur."
+
+#: src/studio/settings.rs
+msgid "Built-in · High contrast"
+msgstr "Yerleşik · Yüksek kontrast"
+
+#: src/studio/settings.rs
+msgid "Built-in"
+msgstr "Yerleşik"
+
+#: src/studio/settings.rs
+msgid "Imported · High contrast"
+msgstr "İçe aktarılan · Yüksek kontrast"
+
+#: src/studio/settings.rs
+msgid "Imported"
+msgstr "İçe aktarılan"
+
+#: src/studio/settings.rs
+msgid "Pick below"
+msgstr "Aşağıdan seçin"
+
+#: src/studio/settings.rs
+msgid "Export theme…"
+msgstr "Temayı dışa aktar…"
+
+#: src/studio/settings.rs
+msgid "Remove theme"
+msgstr "Temayı kaldır"
+
+#: src/studio/settings.rs
+msgid "Right-click to export or remove"
+msgstr "Dışa aktarmak veya kaldırmak için sağ tıklayın"
 
 #: src/studio/sew.rs
 msgctxt "step"
@@ -10801,10 +10915,6 @@ msgstr "{key} ayrılmış."
 #: src/studio/shortcuts.rs
 msgid "Keyboard Shortcuts"
 msgstr "Klavye kısayolları"
-
-#: src/studio/shortcuts.rs
-msgid "Restore Defaults"
-msgstr "Varsayılanlara dön"
 
 #: src/studio/shortcuts.rs
 msgid "Tools"
@@ -11947,6 +12057,42 @@ msgstr "Daha az"
 #: src/studio/theme.rs
 msgid "An advanced setting, shown because it's been changed. Reset to Defaults puts it back."
 msgstr "Gelişmiş bir ayar; değiştirildiği için gösteriliyor. Varsayılanlara Sıfırla eski hâline getirir."
+
+#: src/studio/themes.rs
+msgid "Could not read the selected theme file."
+msgstr "Seçilen tema dosyası okunamadı."
+
+#: src/studio/themes.rs
+msgid "Theme file is too large (max 256 KB)."
+msgstr "Tema dosyası çok büyük (en fazla 256 KB)."
+
+#: src/studio/themes.rs
+msgid "Could not save the imported theme."
+msgstr "İçe aktarılan tema kaydedilemedi."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: not valid JSON."
+msgstr "Geçersiz tema dosyası: geçerli JSON değil."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: expected a JSON object."
+msgstr "Geçersiz tema dosyası: JSON nesnesi bekleniyordu."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: \"base\" must be \"light\" or \"dark\"."
+msgstr "Geçersiz tema dosyası: \"base\" değeri \"light\" veya \"dark\" olmalıdır."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: missing \"colors\" object."
+msgstr "Geçersiz tema dosyası: \"colors\" nesnesi eksik."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: no valid hex colors found."
+msgstr "Geçersiz tema dosyası: geçerli hex rengi bulunamadı."
+
+#: src/studio/themes.rs
+msgid "Theme rejected: text contrast against panels or controls is too low."
+msgstr "Tema reddedildi: metnin paneller veya denetimlerle kontrastı çok düşük."
 
 #: src/studio/thread_match.rs
 msgid "No thread by that name or number."

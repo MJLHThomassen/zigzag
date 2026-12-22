@@ -7,7 +7,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/theme_preview.rs
 msgid "File"
 msgstr "ファイル"
 
@@ -135,7 +135,7 @@ msgstr "型紙…"
 msgid "Send to Machine…"
 msgstr "ミシンに送信…"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/theme_preview.rs
 msgid "Edit"
 msgstr "編集"
 
@@ -207,7 +207,7 @@ msgstr "オブジェクトを再配色…"
 msgid "Keyboard Shortcuts…"
 msgstr "キーボードショートカット…"
 
-#: src/studio/commands.rs src/studio/teach.rs
+#: src/studio/commands.rs src/studio/teach.rs src/studio/theme_preview.rs
 msgid "Object"
 msgstr "オブジェクト"
 
@@ -471,11 +471,11 @@ msgstr "ステッチ"
 msgid "Stitch Type"
 msgstr "ステッチの種類"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs src/studio/widgets.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs src/studio/thread_parts.rs src/studio/threads.rs src/studio/widgets.rs
 msgid "Fill"
 msgstr "タタミ"
 
-#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
 msgid "Satin"
 msgstr "サテン"
 
@@ -651,7 +651,7 @@ msgstr "ガイド"
 msgid "Lock Guides"
 msgstr "ガイドをロック"
 
-#: src/stitch/motif.rs src/studio/chrome.rs src/studio/commands.rs
+#: src/stitch/motif.rs src/studio/chrome.rs src/studio/commands.rs src/studio/settings.rs
 msgid "Grid"
 msgstr "グリッド"
 
@@ -755,7 +755,7 @@ msgstr "次の書類"
 msgid "Previous Document"
 msgstr "前の書類"
 
-#: src/studio/commands.rs src/studio/dock.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs
 msgid "Layers"
 msgstr "レイヤー"
 
@@ -3841,7 +3841,7 @@ msgstr "表示名"
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: src/studio/account.rs
+#: src/studio/account.rs src/studio/settings.rs
 msgid "Change"
 msgstr "変更"
 
@@ -5019,7 +5019,7 @@ msgstr "書き出したファイルでのこの制限の名前。たとえばお
 msgid "Check by the limits in a stitch limits file (.json): a shop's, or your own from another computer."
 msgstr "ステッチ制限ファイル（.json）の制限でチェックします：お店のものや、別のコンピュータで作った自分のもの。"
 
-#: src/studio/check_limits.rs src/studio/test_region.rs
+#: src/studio/check_limits.rs src/studio/settings.rs src/studio/test_region.rs
 msgid "Export…"
 msgstr "書き出す…"
 
@@ -6201,7 +6201,7 @@ msgstr "写真は針落ち点になり、1点ずつ編集できます。今後�
 msgid "Off: not stitched. Pick a stitch type to stitch it."
 msgstr "オフ：縫いません。縫うにはステッチの種類を選んでください。"
 
-#: src/studio/dock.rs src/studio/swatches.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/swatches.rs src/studio/theme_preview.rs src/studio/trace_ui.rs
 msgid "Spacing"
 msgstr "間隔"
 
@@ -6245,11 +6245,11 @@ msgstr "画像本来の明暗より平坦に、またはくっきりと"
 msgid "Fabric"
 msgstr "生地"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Light"
 msgstr "ライト"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Dark"
 msgstr "ダーク"
 
@@ -7455,7 +7455,7 @@ msgstr "{n}% 大きく"
 msgid "Widen"
 msgstr "幅を広げる"
 
-#: src/studio/issue_spot.rs src/studio/patterns.rs src/studio/wlan.rs
+#: src/studio/issue_spot.rs src/studio/patterns.rs src/studio/settings.rs src/studio/wlan.rs
 msgid "Remove"
 msgstr "削除"
 
@@ -9461,6 +9461,10 @@ msgid "General"
 msgstr "一般"
 
 #: src/studio/settings.rs
+msgid "Appearance"
+msgstr "外観"
+
+#: src/studio/settings.rs
 msgid "Checks"
 msgstr "チェック"
 
@@ -9559,6 +9563,10 @@ msgstr "設定"
 #: src/studio/settings.rs
 msgid "Signed in as"
 msgstr "サインイン中"
+
+#: src/studio/settings.rs src/studio/shortcuts.rs
+msgid "Restore Defaults"
+msgstr "デフォルトに戻す"
 
 #: src/studio/settings.rs
 msgid "Your Machines"
@@ -9762,40 +9770,8 @@ msgid "More, at the bottom of a panel, has the rest. The Compact layout always k
 msgstr "残りの設定は、パネル下部の「もっと見る」にあります。コンパクトレイアウトでは、あまり使わない設定は常にそこにあります。"
 
 #: src/studio/settings.rs
-msgid "Appearance"
-msgstr "外観"
-
-#: src/studio/settings.rs
 msgid "Theme"
 msgstr "テーマ"
-
-#: src/studio/settings.rs
-msgid "Interface size"
-msgstr "インターフェイスのサイズ"
-
-#: src/studio/settings.rs
-msgid "This display doesn't have room for it."
-msgstr "このディスプレイには入りきりません。"
-
-#: src/studio/settings.rs
-msgid "How large everything in the window is drawn"
-msgstr "ウインドウ内のすべてを描画する大きさ"
-
-#: src/studio/settings.rs
-msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
-msgstr "{size}% で表示中（このディスプレイで可能な最大）。パネル、文字、ボタン、カンバス上のハンドルが対象で、デザインのサイズは変わりません。"
-
-#: src/studio/settings.rs
-msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
-msgstr "パネル、文字、ボタン、カンバス上のハンドルが対象です。デザインのサイズは変わりません。"
-
-#: src/studio/settings.rs
-msgid "Standard"
-msgstr "標準"
-
-#: src/studio/settings.rs
-msgid "Compact"
-msgstr "コンパクト"
 
 #: src/studio/settings.rs
 msgid "Shortcuts"
@@ -9896,6 +9872,111 @@ msgstr "このバージョン"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "今すぐ確認"
+
+#: src/studio/settings.rs
+msgid "Interface size"
+msgstr "インターフェイスのサイズ"
+
+#: src/studio/settings.rs
+msgid "This display doesn't have room for it."
+msgstr "このディスプレイには入りきりません。"
+
+#: src/studio/settings.rs
+msgid "How large everything in the window is drawn"
+msgstr "ウインドウ内のすべてを描画する大きさ"
+
+#: src/studio/settings.rs
+msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
+msgstr "{size}% で表示中（このディスプレイで可能な最大）。パネル、文字、ボタン、カンバス上のハンドルが対象で、デザインのサイズは変わりません。"
+
+#: src/studio/settings.rs
+msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
+msgstr "パネル、文字、ボタン、カンバス上のハンドルが対象です。デザインのサイズは変わりません。"
+
+#: src/studio/settings.rs
+msgid "Standard"
+msgstr "標準"
+
+#: src/studio/settings.rs
+msgid "Compact"
+msgstr "コンパクト"
+
+#: src/studio/settings.rs
+msgid "Imported \"{name}\"."
+msgstr "「{name}」を読み込みました。"
+
+#: src/studio/settings.rs
+msgid "Exported \"{name}\"."
+msgstr "「{name}」を書き出しました。"
+
+#: src/studio/settings.rs
+msgid "Could not save the theme file."
+msgstr "テーマファイルを保存できませんでした。"
+
+#: src/studio/settings.rs
+msgid "{n} theme"
+msgid_plural "{n} themes"
+msgstr[0] "{n} 件のテーマ"
+
+#: src/studio/settings.rs
+msgid "One theme"
+msgstr "単一テーマ"
+
+#: src/studio/settings.rs
+msgid "Follow system"
+msgstr "システムに従う"
+
+#: src/studio/settings.rs
+msgid "Import theme file…"
+msgstr "テーマファイルを読み込む…"
+
+#: src/studio/settings.rs
+msgid "Switches automatically with your operating system."
+msgstr "OS の設定に合わせて自動的に切り替わります。"
+
+#: src/studio/settings.rs
+msgid "Day theme"
+msgstr "昼のテーマ"
+
+#: src/studio/settings.rs
+msgid "Night theme"
+msgstr "夜のテーマ"
+
+#: src/studio/settings.rs
+msgid "Light {n}"
+msgstr "ライト {n}"
+
+#: src/studio/settings.rs
+msgid "Dark {n}"
+msgstr "ダーク {n}"
+
+#: src/studio/settings.rs
+msgid "High contrast {n}"
+msgstr "ハイコントラスト {n}"
+
+#: src/studio/settings.rs
+msgid "Imported {n}"
+msgstr "読み込み済み {n}"
+
+#: src/studio/settings.rs
+msgid "List"
+msgstr "リスト"
+
+#: src/studio/settings.rs
+msgid "Day"
+msgstr "昼"
+
+#: src/studio/settings.rs
+msgid "Night"
+msgstr "夜"
+
+#: src/studio/settings.rs
+msgid "No imported themes yet. Use Import theme file… to add a JSON theme."
+msgstr "読み込んだテーマはまだありません。「テーマファイルを読み込む…」から JSON テーマを追加できます。"
+
+#: src/studio/settings.rs
+msgid "Interface"
+msgstr "インターフェース"
 
 #: src/studio/settings.rs
 msgid "Agent Panel"
@@ -10016,6 +10097,38 @@ msgstr "エージェントの操作をログに記録"
 #: src/studio/settings.rs
 msgid "Every tool call: when, which tool, what it was asked and what it answered. Kept on this computer, in ZigZag's settings folder."
 msgstr "すべてのツール呼び出し：日時、ツール、依頼内容、応答。このコンピュータの ZigZag の設定フォルダに保存されます。"
+
+#: src/studio/settings.rs
+msgid "Built-in · High contrast"
+msgstr "内蔵 · ハイコントラスト"
+
+#: src/studio/settings.rs
+msgid "Built-in"
+msgstr "内蔵"
+
+#: src/studio/settings.rs
+msgid "Imported · High contrast"
+msgstr "読み込み済み · ハイコントラスト"
+
+#: src/studio/settings.rs
+msgid "Imported"
+msgstr "読み込み済み"
+
+#: src/studio/settings.rs
+msgid "Pick below"
+msgstr "下から選択"
+
+#: src/studio/settings.rs
+msgid "Export theme…"
+msgstr "テーマを書き出す…"
+
+#: src/studio/settings.rs
+msgid "Remove theme"
+msgstr "テーマを削除"
+
+#: src/studio/settings.rs
+msgid "Right-click to export or remove"
+msgstr "右クリックで書き出しまたは削除"
 
 #: src/studio/sew.rs
 msgctxt "step"
@@ -10678,10 +10791,6 @@ msgstr "{key} は予約されています。"
 #: src/studio/shortcuts.rs
 msgid "Keyboard Shortcuts"
 msgstr "キーボードショートカット"
-
-#: src/studio/shortcuts.rs
-msgid "Restore Defaults"
-msgstr "デフォルトに戻す"
 
 #: src/studio/shortcuts.rs
 msgid "Tools"
@@ -11817,6 +11926,42 @@ msgstr "閉じる"
 #: src/studio/theme.rs
 msgid "An advanced setting, shown because it's been changed. Reset to Defaults puts it back."
 msgstr "詳細設定です。変更されているため表示しています。「デフォルトに戻す」で元に戻せます。"
+
+#: src/studio/themes.rs
+msgid "Could not read the selected theme file."
+msgstr "選択したテーマファイルを読み込めませんでした。"
+
+#: src/studio/themes.rs
+msgid "Theme file is too large (max 256 KB)."
+msgstr "テーマファイルが大きすぎます（最大 256 KB）。"
+
+#: src/studio/themes.rs
+msgid "Could not save the imported theme."
+msgstr "読み込んだテーマを保存できませんでした。"
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: not valid JSON."
+msgstr "無効なテーマファイル：正しい JSON ではありません。"
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: expected a JSON object."
+msgstr "無効なテーマファイル：JSON オブジェクトが必要です。"
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: \"base\" must be \"light\" or \"dark\"."
+msgstr "無効なテーマファイル：\"base\" は \"light\" または \"dark\" にしてください。"
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: missing \"colors\" object."
+msgstr "無効なテーマファイル：\"colors\" オブジェクトがありません。"
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: no valid hex colors found."
+msgstr "無効なテーマファイル：有効な 16 進カラーが見つかりません。"
+
+#: src/studio/themes.rs
+msgid "Theme rejected: text contrast against panels or controls is too low."
+msgstr "テーマを拒否しました：パネルやコントロールに対する文字のコントラストが低すぎます。"
 
 #: src/studio/thread_match.rs
 msgid "No thread by that name or number."

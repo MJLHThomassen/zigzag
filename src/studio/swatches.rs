@@ -5,7 +5,7 @@
 
 use crate::app::{Studio, shape_bounds};
 use crate::theme::space;
-use eframe::egui::{self, Color32, Key, Vec2};
+use eframe::egui::{self, Key, Vec2};
 use zigzag::document::TextSpec;
 use zigzag::geom::P;
 use zigzag::params::{Kind, Params};
@@ -232,7 +232,7 @@ impl Studio {
                         let accent = crate::theme::pal_ui(ui).accent;
                         ok = ui
                             .add(
-                                egui::Button::new(egui::RichText::new(tr("Make")).color(Color32::WHITE))
+                                egui::Button::new(egui::RichText::new(tr("Make")).color(crate::theme::pal_ui(ui).on_accent()))
                                     .fill(accent),
                             )
                             .clicked()

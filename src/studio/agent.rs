@@ -1225,7 +1225,7 @@ fn choices_card(ui: &mut egui::Ui, e: &mut Entry, busy: bool) -> bool {
                     Vec2::splat(BADGE),
                 );
                 let (fill, ink) = if marked && !faded {
-                    (p.accent, Color32::WHITE)
+                    (p.accent, p.on_accent())
                 } else if faded {
                     (p.dock, p.secondary.gamma_multiply(0.6))
                 } else {
@@ -5086,6 +5086,7 @@ fn badge(
     );
     let r = Rect::from_min_size(at, size);
     let a = (k * 235.0) as u8;
+    let ink = crate::theme::on_color(accent).gamma_multiply_u8(a);
     painter.rect_filled(
         r,
         11.0,
@@ -5095,13 +5096,13 @@ fn badge(
         painter,
         egui::pos2(r.left() + 12.0, r.center().y),
         4.0,
-        Color32::from_white_alpha(a),
+        ink,
         time,
     );
     painter.galley(
         egui::pos2(r.left() + 22.0, r.center().y - galley.size().y / 2.0),
         galley,
-        Color32::from_white_alpha(a),
+        ink,
     );
 }
 
@@ -5854,7 +5855,7 @@ fn blue_button(ui: &mut egui::Ui, label: &str, enabled: bool) -> egui::Response 
     ui.painter().galley(
         rect.center() - g.size() / 2.0,
         g,
-        Color32::WHITE.gamma_multiply(0.7),
+        p.on_faded_accent(0.4).gamma_multiply(0.7),
     );
     r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, false, label));
     r

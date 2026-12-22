@@ -1624,7 +1624,7 @@ impl Studio {
                 painter,
                 egui::Rect::from_center_size(bin.center(), Vec2::splat(radius + 1.0)),
                 crate::icons::Icon::Trash,
-                Color32::WHITE,
+                if bin_r.hovered() { crate::theme::on_color(p.error) } else { Color32::WHITE },
             );
         }
         bin_r.clicked()

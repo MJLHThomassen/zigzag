@@ -1457,7 +1457,7 @@ impl Studio {
             if !rect.contains(at) {
                 continue;
             }
-            let g = painter.layout_no_wrap((k + 1).to_string(), font.clone(), Color32::WHITE);
+            let g = painter.layout_no_wrap((k + 1).to_string(), font.clone(), p.on_accent());
             let size = Vec2::new(g.size().x.max(g.size().y) + 8.0, g.size().y + 4.0);
             let mut r = Rect::from_center_size(at, size);
             // (One that has stepped off the canvas shows no more, however
@@ -1470,7 +1470,7 @@ impl Studio {
             }
             placed.add(r);
             painter.rect_filled(r, size.y / 2.0, p.accent);
-            painter.galley(r.min + (size - g.size()) / 2.0, g, Color32::WHITE);
+            painter.galley(r.min + (size - g.size()) / 2.0, g, p.on_accent());
         }
     }
 

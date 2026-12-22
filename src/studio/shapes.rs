@@ -4,7 +4,7 @@
 
 use crate::app::Studio;
 use crate::theme::space;
-use eframe::egui::{self, Color32, Key, Vec2};
+use eframe::egui::{self, Key, Vec2};
 use zigzag::i18n::tr;
 
 pub use zigzag::editor::tools::shapes::*;
@@ -104,7 +104,7 @@ impl Studio {
                         let accent = crate::theme::pal_ui(ui).accent;
                         ok = ui
                             .add(
-                                egui::Button::new(egui::RichText::new(tr("OK")).color(Color32::WHITE))
+                                egui::Button::new(egui::RichText::new(tr("OK")).color(crate::theme::pal_ui(ui).on_accent()))
                                     .fill(accent),
                             )
                             .clicked()

@@ -7,7 +7,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/theme_preview.rs
 msgid "File"
 msgstr "Archief"
 
@@ -135,7 +135,7 @@ msgstr "Sjabloon…"
 msgid "Send to Machine…"
 msgstr "Stuur naar machine…"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/theme_preview.rs
 msgid "Edit"
 msgstr "Wijzig"
 
@@ -207,7 +207,7 @@ msgstr "Artwork herkleuren…"
 msgid "Keyboard Shortcuts…"
 msgstr "Sneltoetsen…"
 
-#: src/studio/commands.rs src/studio/teach.rs
+#: src/studio/commands.rs src/studio/teach.rs src/studio/theme_preview.rs
 msgid "Object"
 msgstr "Object"
 
@@ -471,11 +471,11 @@ msgstr "Steek"
 msgid "Stitch Type"
 msgstr "Steeksoort"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs src/studio/widgets.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs src/studio/thread_parts.rs src/studio/threads.rs src/studio/widgets.rs
 msgid "Fill"
 msgstr "Vulsteek"
 
-#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
 msgid "Satin"
 msgstr "Satijnsteek"
 
@@ -651,7 +651,7 @@ msgstr "Hulplijnen"
 msgid "Lock Guides"
 msgstr "Hulplijnen vergrendelen"
 
-#: src/stitch/motif.rs src/studio/chrome.rs src/studio/commands.rs
+#: src/stitch/motif.rs src/studio/chrome.rs src/studio/commands.rs src/studio/settings.rs
 msgid "Grid"
 msgstr "Raster"
 
@@ -755,7 +755,7 @@ msgstr "Volgend document"
 msgid "Previous Document"
 msgstr "Vorig document"
 
-#: src/studio/commands.rs src/studio/dock.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs
 msgid "Layers"
 msgstr "Lagen"
 
@@ -3890,7 +3890,7 @@ msgstr "Schermnaam"
 msgid "Cancel"
 msgstr "Annuleer"
 
-#: src/studio/account.rs
+#: src/studio/account.rs src/studio/settings.rs
 msgid "Change"
 msgstr "Wijzig"
 
@@ -5085,7 +5085,7 @@ msgstr "Hoe deze limieten heten in het bestand waarnaar ze geëxporteerd worden:
 msgid "Check by the limits in a stitch limits file (.json): a shop's, or your own from another computer."
 msgstr "Controleer met de limieten in een steeklimietenbestand (.json): die van een atelier, of je eigen van een andere computer."
 
-#: src/studio/check_limits.rs src/studio/test_region.rs
+#: src/studio/check_limits.rs src/studio/settings.rs src/studio/test_region.rs
 msgid "Export…"
 msgstr "Exporteer…"
 
@@ -6281,7 +6281,7 @@ msgstr "Een foto wordt zijn naaldpunten, om één voor één te bewerken: hij wo
 msgid "Off: not stitched. Pick a stitch type to stitch it."
 msgstr "Uit: wordt niet geborduurd. Kies een steeksoort om het te borduren."
 
-#: src/studio/dock.rs src/studio/swatches.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/swatches.rs src/studio/theme_preview.rs src/studio/trace_ui.rs
 msgid "Spacing"
 msgstr "Afstand"
 
@@ -6325,11 +6325,11 @@ msgstr "Vlakker of sterker dan het licht en donker van de afbeelding zelf"
 msgid "Fabric"
 msgstr "Stof"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Light"
 msgstr "Licht"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Dark"
 msgstr "Donker"
 
@@ -7540,7 +7540,7 @@ msgstr "{n}% groter"
 msgid "Widen"
 msgstr "Verbreden"
 
-#: src/studio/issue_spot.rs src/studio/patterns.rs src/studio/wlan.rs
+#: src/studio/issue_spot.rs src/studio/patterns.rs src/studio/settings.rs src/studio/wlan.rs
 msgid "Remove"
 msgstr "Verwijder"
 
@@ -9582,6 +9582,10 @@ msgid "General"
 msgstr "Algemeen"
 
 #: src/studio/settings.rs
+msgid "Appearance"
+msgstr "Weergave"
+
+#: src/studio/settings.rs
 msgid "Checks"
 msgstr "Controles"
 
@@ -9680,6 +9684,10 @@ msgstr "Instellingen"
 #: src/studio/settings.rs
 msgid "Signed in as"
 msgstr "Ingelogd als"
+
+#: src/studio/settings.rs src/studio/shortcuts.rs
+msgid "Restore Defaults"
+msgstr "Standaard herstellen"
 
 #: src/studio/settings.rs
 msgid "Your Machines"
@@ -9884,40 +9892,8 @@ msgid "More, at the bottom of a panel, has the rest. The Compact layout always k
 msgstr "‘Meer’, onder aan een paneel, bevat de rest. In de compacte indeling staan minder gebruikte instellingen daar altijd."
 
 #: src/studio/settings.rs
-msgid "Appearance"
-msgstr "Weergave"
-
-#: src/studio/settings.rs
 msgid "Theme"
 msgstr "Thema"
-
-#: src/studio/settings.rs
-msgid "Interface size"
-msgstr "Interfacegrootte"
-
-#: src/studio/settings.rs
-msgid "This display doesn't have room for it."
-msgstr "Dit scherm heeft er geen ruimte voor."
-
-#: src/studio/settings.rs
-msgid "How large everything in the window is drawn"
-msgstr "Hoe groot alles in het venster wordt getekend"
-
-#: src/studio/settings.rs
-msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
-msgstr "Getoond op {size}%, het maximum waarvoor dit scherm ruimte heeft. Panelen, tekst, knoppen en de grepen op het canvas; je ontwerp blijft even groot."
-
-#: src/studio/settings.rs
-msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
-msgstr "Panelen, tekst, knoppen en de grepen op het canvas. Je ontwerp blijft even groot."
-
-#: src/studio/settings.rs
-msgid "Standard"
-msgstr "Standaard"
-
-#: src/studio/settings.rs
-msgid "Compact"
-msgstr "Compact"
 
 #: src/studio/settings.rs
 msgid "Shortcuts"
@@ -10018,6 +9994,112 @@ msgstr "Deze versie"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Controleer nu"
+
+#: src/studio/settings.rs
+msgid "Interface size"
+msgstr "Interfacegrootte"
+
+#: src/studio/settings.rs
+msgid "This display doesn't have room for it."
+msgstr "Dit scherm heeft er geen ruimte voor."
+
+#: src/studio/settings.rs
+msgid "How large everything in the window is drawn"
+msgstr "Hoe groot alles in het venster wordt getekend"
+
+#: src/studio/settings.rs
+msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
+msgstr "Getoond op {size}%, het maximum waarvoor dit scherm ruimte heeft. Panelen, tekst, knoppen en de grepen op het canvas; je ontwerp blijft even groot."
+
+#: src/studio/settings.rs
+msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
+msgstr "Panelen, tekst, knoppen en de grepen op het canvas. Je ontwerp blijft even groot."
+
+#: src/studio/settings.rs
+msgid "Standard"
+msgstr "Standaard"
+
+#: src/studio/settings.rs
+msgid "Compact"
+msgstr "Compact"
+
+#: src/studio/settings.rs
+msgid "Imported \"{name}\"."
+msgstr "\"{name}\" geïmporteerd."
+
+#: src/studio/settings.rs
+msgid "Exported \"{name}\"."
+msgstr "\"{name}\" geëxporteerd."
+
+#: src/studio/settings.rs
+msgid "Could not save the theme file."
+msgstr "Kan het themabestand niet opslaan."
+
+#: src/studio/settings.rs
+msgid "{n} theme"
+msgid_plural "{n} themes"
+msgstr[0] "{n} thema"
+msgstr[1] "{n} thema's"
+
+#: src/studio/settings.rs
+msgid "One theme"
+msgstr "Eén thema"
+
+#: src/studio/settings.rs
+msgid "Follow system"
+msgstr "Systeem volgen"
+
+#: src/studio/settings.rs
+msgid "Import theme file…"
+msgstr "Themabestand importeren…"
+
+#: src/studio/settings.rs
+msgid "Switches automatically with your operating system."
+msgstr "Schakelt automatisch mee met je besturingssysteem."
+
+#: src/studio/settings.rs
+msgid "Day theme"
+msgstr "Dagthema"
+
+#: src/studio/settings.rs
+msgid "Night theme"
+msgstr "Nachtthema"
+
+#: src/studio/settings.rs
+msgid "Light {n}"
+msgstr "Licht {n}"
+
+#: src/studio/settings.rs
+msgid "Dark {n}"
+msgstr "Donker {n}"
+
+#: src/studio/settings.rs
+msgid "High contrast {n}"
+msgstr "Hoog contrast {n}"
+
+#: src/studio/settings.rs
+msgid "Imported {n}"
+msgstr "Geïmporteerd {n}"
+
+#: src/studio/settings.rs
+msgid "List"
+msgstr "Lijst"
+
+#: src/studio/settings.rs
+msgid "Day"
+msgstr "Dag"
+
+#: src/studio/settings.rs
+msgid "Night"
+msgstr "Nacht"
+
+#: src/studio/settings.rs
+msgid "No imported themes yet. Use Import theme file… to add a JSON theme."
+msgstr "Nog geen geïmporteerde thema's. Gebruik Themabestand importeren… om een JSON-thema toe te voegen."
+
+#: src/studio/settings.rs
+msgid "Interface"
+msgstr "Interface"
 
 #: src/studio/settings.rs
 msgid "Agent Panel"
@@ -10138,6 +10220,38 @@ msgstr "Houd een log bij van wat agents doen"
 #: src/studio/settings.rs
 msgid "Every tool call: when, which tool, what it was asked and what it answered. Kept on this computer, in ZigZag's settings folder."
 msgstr "Elke gereedschapsaanroep: wanneer, welk gereedschap, wat er gevraagd werd en wat het antwoordde. Bewaard op deze computer, in de instellingenmap van ZigZag."
+
+#: src/studio/settings.rs
+msgid "Built-in · High contrast"
+msgstr "Ingebouwd · Hoog contrast"
+
+#: src/studio/settings.rs
+msgid "Built-in"
+msgstr "Ingebouwd"
+
+#: src/studio/settings.rs
+msgid "Imported · High contrast"
+msgstr "Geïmporteerd · Hoog contrast"
+
+#: src/studio/settings.rs
+msgid "Imported"
+msgstr "Geïmporteerd"
+
+#: src/studio/settings.rs
+msgid "Pick below"
+msgstr "Kies hieronder"
+
+#: src/studio/settings.rs
+msgid "Export theme…"
+msgstr "Thema exporteren…"
+
+#: src/studio/settings.rs
+msgid "Remove theme"
+msgstr "Thema verwijderen"
+
+#: src/studio/settings.rs
+msgid "Right-click to export or remove"
+msgstr "Rechtsklik om te exporteren of te verwijderen"
 
 #: src/studio/sew.rs
 msgctxt "step"
@@ -10801,10 +10915,6 @@ msgstr "{key} is gereserveerd."
 #: src/studio/shortcuts.rs
 msgid "Keyboard Shortcuts"
 msgstr "Sneltoetsen"
-
-#: src/studio/shortcuts.rs
-msgid "Restore Defaults"
-msgstr "Standaard herstellen"
 
 #: src/studio/shortcuts.rs
 msgid "Tools"
@@ -11947,6 +12057,42 @@ msgstr "Minder"
 #: src/studio/theme.rs
 msgid "An advanced setting, shown because it's been changed. Reset to Defaults puts it back."
 msgstr "Een geavanceerde instelling, getoond omdat ze gewijzigd is. Herstel standaardwaarden zet haar terug."
+
+#: src/studio/themes.rs
+msgid "Could not read the selected theme file."
+msgstr "Kan het geselecteerde themabestand niet lezen."
+
+#: src/studio/themes.rs
+msgid "Theme file is too large (max 256 KB)."
+msgstr "Themabestand is te groot (max. 256 KB)."
+
+#: src/studio/themes.rs
+msgid "Could not save the imported theme."
+msgstr "Kan het geïmporteerde thema niet opslaan."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: not valid JSON."
+msgstr "Ongeldig themabestand: geen geldige JSON."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: expected a JSON object."
+msgstr "Ongeldig themabestand: JSON-object verwacht."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: \"base\" must be \"light\" or \"dark\"."
+msgstr "Ongeldig themabestand: \"base\" moet \"light\" of \"dark\" zijn."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: missing \"colors\" object."
+msgstr "Ongeldig themabestand: object \"colors\" ontbreekt."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: no valid hex colors found."
+msgstr "Ongeldig themabestand: geen geldige hex-kleuren gevonden."
+
+#: src/studio/themes.rs
+msgid "Theme rejected: text contrast against panels or controls is too low."
+msgstr "Thema afgewezen: tekstcontrast met panelen of knoppen is te laag."
 
 #: src/studio/thread_match.rs
 msgid "No thread by that name or number."

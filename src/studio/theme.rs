@@ -118,18 +118,32 @@ pub fn pal_ui(ui: &egui::Ui) -> Pal {
 }
 
 /// Blend `a` toward `b` by `t` in `0.0..=1.0`.
-fn mix_rgb(a: Color32, b: Color32, t: f32) -> Color32 {
+pub fn mix_rgb(a: Color32, b: Color32, t: f32) -> Color32 {
     let lerp = |x: u8, y: u8| -> u8 { (x as f32 + (y as f32 - x as f32) * t).round().clamp(0.0, 255.0) as u8 };
     Color32::from_rgb(lerp(a.r(), b.r()), lerp(a.g(), b.g()), lerp(a.b(), b.b()))
 }
 
+/// A color ZigZag's own Light and Dark have picked by hand, worked out from
+/// the palette for every other theme.
+fn shade(p: &Pal, light: Color32, dark: Color32, other: impl FnOnce() -> Color32) -> Color32 {
+    if *p == LIGHT {
+        light
+    } else if *p == DARK {
+        dark
+    } else {
+        other()
+    }
+}
+
 /// Background fill for a selected icon/tool button, derived from `p`.
 pub fn selected_bg(p: Pal) -> Color32 {
-    if p.dark {
-        mix_rgb(p.control, p.text, 0.12)
-    } else {
-        mix_rgb(p.header, p.separator, 0.45)
-    }
+    shade(&p, Color32::from_rgb(222, 222, 224), Color32::from_rgb(70, 70, 74), || {
+        if p.dark {
+            mix_rgb(p.control, p.text, 0.12)
+        } else {
+            mix_rgb(p.header, p.separator, 0.45)
+        }
+    })
 }
 
 /// Contrasting ink (white or near-black) for text painted on top of `bg`.
@@ -139,6 +153,44 @@ pub fn on_color(bg: Color32) -> Color32 {
         Color32::from_rgb(20, 20, 22)
     } else {
         Color32::WHITE
+    }
+}
+
+fn relative_luminance(c: Color32) -> f64 {
+    let channel = |v: u8| {
+        let s = v as f64 / 255.0;
+        if s <= 0.03928 {
+            s / 12.92
+        } else {
+            ((s + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * channel(c.r()) + 0.7152 * channel(c.g()) + 0.0722 * channel(c.b())
+}
+
+/// How well two colors read on one another: WCAG's ratio, 1 to 21.
+pub fn contrast_ratio(a: Color32, b: Color32) -> f64 {
+    let la = relative_luminance(a);
+    let lb = relative_luminance(b);
+    let (hi, lo) = if la > lb { (la, lb) } else { (lb, la) };
+    (hi + 0.05) / (lo + 0.05)
+}
+
+impl Pal {
+    /// Text and icons on the accent color.
+    pub fn on_accent(&self) -> Color32 {
+        on_color(self.accent)
+    }
+
+    /// Text and icons on the accent color let through to `strength`, over a
+    /// panel: over a dark one a pale accent takes white after all.
+    pub fn on_faded_accent(&self, strength: f32) -> Color32 {
+        shade(self, Color32::WHITE, Color32::WHITE, || {
+            let ground = mix_rgb(self.dock, self.accent, strength);
+            let ink = Color32::from_rgb(20, 20, 22);
+            let reads = |c| contrast_ratio(c, ground);
+            if reads(ink) > reads(Color32::WHITE) { ink } else { Color32::WHITE }
+        })
     }
 }
 
@@ -201,16 +253,20 @@ fn visuals(p: &Pal) -> Visuals {
     w.inactive.bg_stroke = Stroke::new(1.0, p.control_border);
     w.inactive.fg_stroke = Stroke::new(1.0, p.text);
     w.inactive.corner_radius = r;
-    let hover_bg = if p.dark {
-        mix_rgb(p.control, p.text, 0.08)
-    } else {
-        mix_rgb(p.control, p.dock, 0.35)
-    };
-    let active_bg = if p.dark {
-        mix_rgb(p.control, p.text, 0.16)
-    } else {
-        mix_rgb(p.control, p.dock, 0.75)
-    };
+    let hover_bg = shade(p, Color32::from_rgb(247, 247, 247), Color32::from_rgb(76, 76, 80), || {
+        if p.dark {
+            mix_rgb(p.control, p.text, 0.08)
+        } else {
+            mix_rgb(p.control, p.dock, 0.35)
+        }
+    });
+    let active_bg = shade(p, Color32::from_rgb(232, 232, 232), Color32::from_rgb(90, 90, 95), || {
+        if p.dark {
+            mix_rgb(p.control, p.text, 0.16)
+        } else {
+            mix_rgb(p.control, p.dock, 0.75)
+        }
+    });
     w.hovered.bg_fill = hover_bg;
     w.hovered.weak_bg_fill = hover_bg;
     w.hovered.bg_stroke = Stroke::new(1.0, p.control_border);
@@ -228,21 +284,24 @@ fn visuals(p: &Pal) -> Visuals {
     v.selection.stroke = Stroke::new(1.0, on_color(p.accent));
     v.hyperlink_color = p.accent;
     v.faint_bg_color = p.header;
-    v.extreme_bg_color = if p.dark {
-        mix_rgb(p.desk, p.dock, 0.35)
-    } else {
-        p.control
-    };
+    v.extreme_bg_color = shade(p, Color32::WHITE, Color32::from_rgb(28, 28, 30), || {
+        if p.dark { mix_rgb(p.desk, p.dock, 0.35) } else { p.control }
+    });
     v.text_edit_bg_color = Some(v.extreme_bg_color);
     v.warn_fg_color = p.warning;
     v.error_fg_color = p.error;
     v.panel_fill = p.dock;
-    v.window_fill = if p.dark {
-        mix_rgb(p.dock, p.header, 0.5)
-    } else {
-        mix_rgb(p.toolbar, p.control, 0.45)
-    };
-    v.window_stroke = Stroke::new(1.0, p.control_border);
+    v.window_fill = shade(p, Color32::from_rgb(250, 250, 250), Color32::from_rgb(40, 40, 42), || {
+        if p.dark {
+            mix_rgb(p.dock, p.header, 0.5)
+        } else {
+            mix_rgb(p.toolbar, p.control, 0.45)
+        }
+    });
+    v.window_stroke = Stroke::new(
+        1.0,
+        shade(p, Color32::from_rgb(208, 208, 208), Color32::from_rgb(70, 70, 74), || p.control_border),
+    );
     v.window_corner_radius = CornerRadius::same(10);
     v.menu_corner_radius = CornerRadius::same(8);
     let shadow = Shadow {
@@ -318,42 +377,51 @@ pub fn heavy(size: f32) -> FontId {
     }
 }
 
+/// The desktop's light or dark, as last found on Linux (0: not known).
+/// Asking takes other programs (`dbus-send`, `gsettings`), so it's only ever
+/// done off the UI thread, by [`SystemThemeWatcher`], and read from here.
+#[cfg(target_os = "linux")]
+static DESKTOP_THEME: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
 /// The `ThemePreference` to give egui for "Match System".
 ///
 /// On Linux, winit 0.30's `EventLoop::system_theme()` always returns `None`
 /// (so egui falls back to Dark) and X11 maps `None` to `_GTK_THEME_VARIANT=dark`.
-/// Query the desktop's preference directly so both the UI and the native title
-/// bar match the system theme.
+/// So there it's what the desktop itself said, so both the UI and the native
+/// title bar match the system theme.
 pub fn system_theme_preference() -> egui::ThemePreference {
     #[cfg(target_os = "linux")]
-    {
-        match detect_linux_system_theme() {
-            Some(Theme::Light) => egui::ThemePreference::Light,
-            Some(Theme::Dark) => egui::ThemePreference::Dark,
-            None => egui::ThemePreference::System,
-        }
+    match DESKTOP_THEME.load(std::sync::atomic::Ordering::Acquire) {
+        1 => return egui::ThemePreference::Dark,
+        2 => return egui::ThemePreference::Light,
+        _ => {}
     }
-    #[cfg(not(target_os = "linux"))]
-    {
-        egui::ThemePreference::System
-    }
+    egui::ThemePreference::System
 }
 
-/// Watches the desktop's light/dark preference on Linux and wakes the window
-/// when it changes (winit 0.30 does not emit `ThemeChanged` on Linux).
+/// Finds the desktop's light/dark preference on Linux, watches it, and wakes
+/// the window when it changes (winit 0.30 does not emit `ThemeChanged` there).
 #[cfg(target_os = "linux")]
 pub struct SystemThemeWatcher {
-    pending: Arc<std::sync::atomic::AtomicU8>,
-    child: Arc<std::sync::Mutex<Option<std::process::Child>>>,
+    changed: Arc<std::sync::atomic::AtomicBool>,
+    child: Option<std::process::Child>,
 }
+
+/// How long the window waits for the desktop's first answer, so it opens in
+/// the right colors. A desktop that's slower (a portal that's stuck can take
+/// many seconds) is followed when it does answer.
+#[cfg(target_os = "linux")]
+const FIRST_ANSWER: std::time::Duration = std::time::Duration::from_millis(250);
 
 #[cfg(target_os = "linux")]
 impl SystemThemeWatcher {
     pub fn start(ctx: egui::Context) -> Option<Self> {
         use std::io::{BufRead, BufReader};
         use std::process::{Command, Stdio};
-        use std::sync::atomic::Ordering;
+        use std::sync::atomic::{AtomicBool, Ordering};
 
+        // (Listening before asking: a change between the two isn't missed.
+        // Without `dbus-monitor` the desktop is still asked, once.)
         let mut child = Command::new("dbus-monitor")
             .args([
                 "--session",
@@ -363,47 +431,52 @@ impl SystemThemeWatcher {
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
-            .ok()?;
-        let stdout = child.stdout.take()?;
-        let pending = Arc::new(std::sync::atomic::AtomicU8::new(0));
-        let child = Arc::new(std::sync::Mutex::new(Some(child)));
-        let pending_bg = Arc::clone(&pending);
-        std::thread::Builder::new()
+            .ok();
+        let stdout = child.as_mut().and_then(|c| c.stdout.take());
+        let changed = Arc::new(AtomicBool::new(false));
+        let tell = Arc::clone(&changed);
+        let (first, answered) = std::sync::mpsc::channel();
+        let spawned = std::thread::Builder::new()
             .name("system-theme-watch".into())
             .spawn(move || {
-                let reader = BufReader::new(stdout);
-                for line in reader.lines().map_while(Result::ok) {
-                    if line.contains("member=SettingChanged")
-                        && let Some(theme) = detect_linux_system_theme()
-                    {
-                        let code = match theme {
-                            Theme::Dark => 1,
-                            Theme::Light => 2,
-                        };
-                        pending_bg.store(code, Ordering::Release);
+                let ask = || {
+                    let code = match detect_linux_system_theme() {
+                        Some(Theme::Dark) => 1,
+                        Some(Theme::Light) => 2,
+                        None => return,
+                    };
+                    if DESKTOP_THEME.swap(code, Ordering::AcqRel) != code {
+                        tell.store(true, Ordering::Release);
                         ctx.request_repaint();
                     }
+                };
+                ask();
+                let _ = first.send(());
+                let Some(stdout) = stdout else { return };
+                for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+                    if line.contains("member=SettingChanged") {
+                        ask();
+                    }
                 }
-            })
-            .ok()?;
-        Some(Self { pending, child })
+            });
+        let watcher = Self { changed, child };
+        spawned.ok()?;
+        let _ = answered.recv_timeout(FIRST_ANSWER);
+        Some(watcher)
     }
 
+    /// The preference to follow now, if it has changed since this was last asked.
     pub fn take_changed(&self) -> Option<egui::ThemePreference> {
-        match self.pending.swap(0, std::sync::atomic::Ordering::AcqRel) {
-            1 => Some(egui::ThemePreference::Dark),
-            2 => Some(egui::ThemePreference::Light),
-            _ => None,
-        }
+        self.changed
+            .swap(false, std::sync::atomic::Ordering::AcqRel)
+            .then(system_theme_preference)
     }
 }
 
 #[cfg(target_os = "linux")]
 impl Drop for SystemThemeWatcher {
     fn drop(&mut self) {
-        if let Ok(mut guard) = self.child.lock()
-            && let Some(mut child) = guard.take()
-        {
+        if let Some(mut child) = self.child.take() {
             let _ = child.kill();
             let _ = child.wait();
         }
@@ -424,6 +497,8 @@ impl SystemThemeWatcher {
     }
 }
 
+/// Ask the desktop: runs other programs and waits for them, so never on the
+/// UI thread.
 #[cfg(target_os = "linux")]
 fn detect_linux_system_theme() -> Option<Theme> {
     use std::process::{Command, Stdio};
@@ -445,6 +520,8 @@ fn detect_linux_system_theme() -> Option<Theme> {
         "dbus-send",
         &[
             "--session",
+            // (It waits 25 seconds for a portal that's stuck, left alone.)
+            "--reply-timeout=2000",
             "--print-reply=literal",
             "--dest=org.freedesktop.portal.Desktop",
             "/org/freedesktop/portal/desktop",
@@ -2395,11 +2472,13 @@ pub fn segmented_tips_of<T: PartialEq + Copy>(
     let widths: Vec<f32> = text.iter().map(|t| t + pad).collect();
     let total: f32 = widths.iter().sum::<f32>() + 4.0;
     let (rect, _) = ui.allocate_exact_size(Vec2::new(total, 24.0), Sense::hover());
-    let track = if p.dark {
-        mix_rgb(p.desk, p.dock, 0.35)
-    } else {
-        mix_rgb(p.header, p.desk, 0.45)
-    };
+    let track = shade(&p, Color32::from_rgb(227, 227, 229), Color32::from_rgb(28, 28, 30), || {
+        if p.dark {
+            mix_rgb(p.desk, p.dock, 0.35)
+        } else {
+            mix_rgb(p.header, p.desk, 0.45)
+        }
+    });
     ui.painter().rect_filled(rect, 7.0, track);
     let mut x = rect.left() + 2.0;
     let mut changed = false;
@@ -2415,11 +2494,9 @@ pub fn segmented_tips_of<T: PartialEq + Copy>(
         let on = !mixed && *value == *v;
         resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, true, on, *label));
         if on {
-            let sel = if p.dark {
-                mix_rgb(p.control, p.text, 0.20)
-            } else {
-                p.control
-            };
+            let sel = shade(&p, Color32::WHITE, Color32::from_rgb(99, 99, 102), || {
+                if p.dark { mix_rgb(p.control, p.text, 0.20) } else { p.control }
+            });
             ui.painter().rect_filled(r, 5.0, sel);
             if !p.dark {
                 ui.painter().rect_stroke(
@@ -2595,6 +2672,26 @@ mod tests {
                 icons::line_width(STATUS_ICON, ppp),
                 "the status bar's, at {ppp}×"
             );
+        }
+    }
+
+    /// The colors worked out for other themes leave ZigZag's own two as they
+    /// were, on every system.
+    #[test]
+    fn zigzags_own_light_and_dark_keep_their_colors() {
+        let rgb = Color32::from_rgb;
+        for (p, hover, active, window, edge, picked) in [
+            (LIGHT, rgb(247, 247, 247), rgb(232, 232, 232), rgb(250, 250, 250), rgb(208, 208, 208), rgb(222, 222, 224)),
+            (DARK, rgb(76, 76, 80), rgb(90, 90, 95), rgb(40, 40, 42), rgb(70, 70, 74), rgb(70, 70, 74)),
+        ] {
+            let v = visuals(&p);
+            assert_eq!(v.widgets.hovered.bg_fill, hover);
+            assert_eq!(v.widgets.active.bg_fill, active);
+            assert_eq!(v.window_fill, window);
+            assert_eq!(v.window_stroke.color, edge);
+            assert_eq!(selected_bg(p), picked);
+            assert_eq!(p.on_accent(), Color32::WHITE);
+            assert_eq!(p.on_faded_accent(0.55), Color32::WHITE);
         }
     }
 

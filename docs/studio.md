@@ -31,7 +31,8 @@ Laid out like Illustrator, styled like a Mac app.
 - **Right-click menus** on the canvas and the Layers list, styled like the tool flyouts: the stitch types with their icons, then the usual commands with their shortcuts.
 - **Cursors drawn for each tool:** the Pen's nib (with what a click will do), crosshairs for the Shape, Rotate, Measure and Fill Angle tools, Direct Selection's hollow arrow, and a curved arrow at rotate corners and while the Rotate tool turns.
 - Follows the system's **light or dark** appearance (`ZIGZAG_THEME=light|dark` overrides) and uses the San Francisco system font on a Mac.
-- **Interface size:** Settings › General draws everything in the window larger or smaller (90% to 150%): panels, text, buttons and the handles on the canvas. Your design keeps the size it has on screen, the window never gets smaller than the layout needs, and a size the display has no room for steps down to the largest that fits.
+- **Themes (Linux):** Settings › Appearance has six color themes, each light and dark: ZigZag's own, Catppuccin, GitHub, Gruvbox, Solarized and Tokyo Night. Use one all the time, or choose one for day and one for night and ZigZag switches with the system. Import theme file… adds one of your own; right-click a theme to export or remove it. A theme file is JSON: `name`, `base` (`light` or `dark`) and `colors`, each `#rrggbb` or `#rrggbbaa`. Export one to see the colors' names. A color that's left out or can't be read is the base theme's, and a theme whose text can't be read on its panels is refused.
+- **Interface size:** Settings › General (on Linux, Settings › Appearance) draws everything in the window larger or smaller (90% to 150%): panels, text, buttons and the handles on the canvas. Your design keeps the size it has on screen, the window never gets smaller than the layout needs, and a size the display has no room for steps down to the largest that fits.
 
 ## Drawing and editing shapes
 

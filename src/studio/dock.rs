@@ -2078,12 +2078,12 @@ impl Studio {
         let galley = painter.layout_no_wrap(
             tr("Drop to attach").to_string(),
             egui::FontId::proportional(13.0),
-            Color32::WHITE,
+            p.on_accent(),
         );
         let pill = Rect::from_center_size(inset.center(), galley.size() + Vec2::new(24.0, 12.0));
         if inset.height() >= pill.height() + 4.0 && inset.width() >= pill.width() + 4.0 {
             painter.rect_filled(pill, pill.height() / 2.0, p.accent);
-            painter.galley(pill.center() - galley.size() / 2.0, galley, Color32::WHITE);
+            painter.galley(pill.center() - galley.size() / 2.0, galley, p.on_accent());
         }
     }
 
@@ -3951,9 +3951,9 @@ impl Studio {
                                 if selected { p.accent } else { p.hover },
                             );
                         }
-                        let fg = if selected { Color32::WHITE } else { p.text };
+                        let fg = if selected { p.on_accent() } else { p.text };
                         let fg2 = if selected {
-                            Color32::from_white_alpha(200)
+                            fg.gamma_multiply_u8(200)
                         } else {
                             p.secondary
                         };
@@ -4244,9 +4244,9 @@ impl Studio {
                             if !open && members.iter().any(|&m| at_end(self.ed.doc.shapes[m].uid)) {
                                 paint_route_end(painter, body, route_green);
                             }
-                            let fg = if all { Color32::WHITE } else { p.text };
+                            let fg = if all { p.on_accent() } else { p.text };
                             let fg2 = if all {
-                                Color32::from_white_alpha(200)
+                                fg.gamma_multiply_u8(200)
                             } else {
                                 p.secondary
                             };
@@ -4757,12 +4757,11 @@ impl Studio {
                     if !cols.compact {
                         eye_and_lock(painter, rect, resp.hover_pos(), hidden, locked, &p);
                     }
+                    // (The one the panels show is the full accent; others
+                    // selected with it are fainter.)
+                    let strength = if Some(i) == sel { 1.0 } else { 0.55 };
                     if selected {
-                        let c = if Some(i) == sel {
-                            p.accent
-                        } else {
-                            p.accent.gamma_multiply(0.55)
-                        };
+                        let c = p.accent.gamma_multiply(strength);
                         painter.rect_filled(body, 5.0, c);
                     } else if resp.hovered() || on_kind || self.ws.hovered == Some(i) {
                         painter.rect_filled(body, 5.0, p.hover);
@@ -4770,9 +4769,9 @@ impl Studio {
                     if at_end(self.ed.doc.shapes[i].uid) {
                         paint_route_end(painter, body, route_green);
                     }
-                    let fg = if selected { Color32::WHITE } else { p.text };
+                    let fg = if selected { p.on_faded_accent(strength) } else { p.text };
                     let fg2 = if selected {
-                        Color32::from_white_alpha(200)
+                        fg.gamma_multiply_u8(200)
                     } else {
                         p.secondary
                     };
@@ -4986,12 +4985,12 @@ impl Studio {
                             let set = if by_agent {
                                 fg2
                             } else if selected {
-                                Color32::WHITE
+                                fg
                             } else {
                                 p.accent
                             };
                             let faint = if selected {
-                                Color32::from_white_alpha(120)
+                                fg.gamma_multiply_u8(120)
                             } else {
                                 p.tertiary
                             };
@@ -5073,7 +5072,7 @@ impl Studio {
                             painter,
                             wr,
                             Icon::Warning,
-                            if selected { Color32::WHITE } else { p.warning },
+                            if selected { fg } else { p.warning },
                         );
                         // Pointed at, it says what's wrong, as Issues does.
                         let id = ui.scope_id().with(("warning of", sequence, self.ed.doc.shapes[i].uid));
@@ -5611,13 +5610,13 @@ impl Studio {
                 egui::Id::unique("layer-drag-ghost"),
             ));
             let galley =
-                painter.layout_no_wrap(label, egui::FontId::proportional(13.0), Color32::WHITE);
+                painter.layout_no_wrap(label, egui::FontId::proportional(13.0), p.on_faded_accent(0.75));
             let r = Rect::from_min_size(
                 at + Vec2::new(12.0, -11.0),
                 galley.size() + Vec2::new(16.0, 8.0),
             );
             painter.rect_filled(r, 5.0, p.accent.gamma_multiply(0.75));
-            painter.galley(r.min + Vec2::new(8.0, 4.0), galley, Color32::WHITE);
+            painter.galley(r.min + Vec2::new(8.0, 4.0), galley, p.on_faded_accent(0.75));
         }
         ui.ctx().request_repaint();
     }
@@ -6240,7 +6239,7 @@ impl Studio {
                                                 ui.spacing_mut().button_padding = Vec2::new(9.0, 2.0);
                                                 for (n, (fix, what)) in fixes.iter().enumerate() {
                                                     let main = n == 0 && crate::issue_spot::automatic_fix(issue, &fixes).is_some();
-                                                    let (fg, fill) = if main { (Color32::WHITE, p.accent) } else { (p.text, p.hover) };
+                                                    let (fg, fill) = if main { (p.on_accent(), p.accent) } else { (p.text, p.hover) };
                                                     if crate::issue_spot::pill(ui, &crate::issue_spot::fix_label(*fix), 11.5, fg, fill, !busy).on_hover_text(what).clicked() {
                                                         act = Some((k, IssueAct::Fix(*fix)));
                                                     }

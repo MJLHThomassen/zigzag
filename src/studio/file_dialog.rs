@@ -73,6 +73,10 @@ pub(crate) enum Then {
     /// one.
     ImportLimits,
     ExportLimits,
+    /// Settings › Appearance: a color theme to add, or where to write one
+    /// (`SettingsUi::exporting`).
+    ImportTheme,
+    ExportTheme,
     /// File › Print › Template: where the PDF goes.
     Template { tab: u32 },
 }
@@ -375,6 +379,8 @@ impl Studio {
                     | Then::ImportPattern
                     | Then::ImportLimits
                     | Then::ExportLimits
+                    | Then::ImportTheme
+                    | Then::ExportTheme
             )
         {
             self.teach_own_design();
@@ -406,11 +412,15 @@ impl Studio {
                 | Then::ImportPattern
                 | Then::ImportLimits
                 | Then::ExportLimits
+                | Then::ImportTheme
+                | Then::ExportTheme
         );
         match then {
             Then::ImportPattern => self.import_pattern(&path),
             Then::ImportLimits => self.import_limits(&path),
             Then::ExportLimits => self.export_limits(&path),
+            Then::ImportTheme => self.import_theme(&path),
+            Then::ExportTheme => self.export_theme(&path),
             Then::Open => self.load(&path),
             Then::Place => self.place_svg(&path),
             Then::ImportReference => self.import_reference(path),
