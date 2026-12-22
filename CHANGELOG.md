@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.1.27 — Unreleased
+## 0.1.27 — 2026-12-21
+
+### Gradients
 
 - Fills can have a gradient: to bare fabric, through several colors, or
   both at once. Select a fill and choose the new **Gradient** tool, or
@@ -20,78 +22,82 @@
 - Recolor Artwork, Convert Threads, Match All to Palette and the
   **Threads** panel include every thread of a gradient, a multicolor
   satin and a tartan, not only the object's main one.
-- Cross-stitch sews only its X's. It no longer adds a vertical line
-  between them, and takes about 40% fewer stitches.
-- PES and PEC files mark an appliqué's placement line and tack-down the
-  way Brother does. Ordinary orange, cream and pale pink threads are no
-  longer saved as appliqué steps. Thanks to Maarten Thomassen for the
-  research.
-- Opening a PES or PEC file with appliqué steps and saving it again keeps
-  them, until you change the thread of that step.
+
+### Stitch-out
+
+- Step through the stitch-out one stitch at a time. The **Previous
+  Stitch** and **Next Stitch** arrows beside the stitch-out bar keep
+  stepping while held (Shift: ten at a time). **Left** and **Right** do
+  the same on the canvas when nothing is selected. The stitch just sewn
+  is highlighted.
+- The stitch-out plays at your machine's own speed: 1× is real time.
+  Each machine has a **Speed** in **Settings › Machines** (stitches a
+  minute). ZigZag's machines come with their published top speed, and
+  800 is used where none is known. Playback goes from 0.1× to 64×.
+- Press **Esc** during a stitch-out or while paused to see the whole
+  design again. Stitches still to come appear faded, and a hint on the
+  canvas shows how to leave the preview. Thanks to Maarten Thomassen.
 - Choose **Stitch › Find Stitch…** or click the stitch count to jump to
   a stitch by number. A red crosshair marks the needle point, with its
   number beside it. Use the left and right arrows to follow the thread one
   stitch at a time.
-- A fill keeps following its stitch direction line however steeply the line
-  bends, with its rows evenly spaced and no gaps where the line folds.
-  Moving a point a little could make the stitches snap back to straight
-  rows.
-- **Font Explorer** picks the font you click while its list is still
-  filling in. It could pick the one above.
-- Press **Esc** during a stitch-out or while paused to see the whole
-  design again. Stitches still to come appear faded, and a hint on the
-  canvas shows how to leave the preview. Thanks to Maarten Thomassen.
 - Pause over a needle point to see its position in the full stitch-out.
   The **Stitch** panel and **Issues** use the same numbering across all
   objects and colors. **Layers** still shows each object's stitch count.
-- Rename a group in Layers by double-clicking its name, pressing F2
-  or choosing **Rename**. Its row stays open through Undo and Redo.
-- Expand **Underlay** in the **Stitch** panel to set stitch length for
-  fills and satin, or change the angle of the rows under a fill. Underlay
-  follows tight bends and mirrors with the fill. Thanks to Pedro Henrique
-  for the controls and machine testing.
+- Shortening a design while its stitch-out plays ends the playback. It
+  started again from the first stitch.
+
+### Outlines, satin and fills
+
+- Detach an outline to cut or edit it independently, or switch off just the fill.
 - Choose how a satin line turns its corners: click **…** beside **Stitch**
   and set **Corner** to **Auto**, **Hand sewn**, **Mitred** or **Capped**.
   Lines with many separate outlines are sewn from each to the nearest, so
   the new corners don't add trims.
 - Satin lines turn cleanly on the inside of corners at any Position,
   and small rings keep their openings.
-- On Linux, **Match System** follows the desktop's light or dark setting,
-  and changes with it. ZigZag was always dark before.
-- On Linux, **Settings › Appearance** has 12 color themes, light and dark.
-  Use one all the time, or choose one for day and one for night. You can
-  import and export themes as files. **Interface size** and **Layout** have
-  moved there too. Thanks to Pedro Henrique.
-- **View Options** follows the View menu and includes **Density map**
-  and **Sewing order**.
-- Detach an outline to cut or edit it independently, or switch off just the fill.
-- Move and resize a sample of the planned stitches, including satin, with **File › Export › Export Test Area**.
-- Sew adjustable ripple rows between two lines. Import Ink/Stitch ripples
-  drawn as two open rails, including their line count.
 - Choose a satin style from the **Stitch** dropdown, where an icon shows how each one sews. Click **…** (Options) beside it and choose **Straight** or **Random** under **Edge**. Random reveals a slider for each side. Hover over one to see its edge on the canvas.
 - **Vary split** controls where long satin stitches split. It was called **Randomness**.
+- Wide satin borders with split stitches now travel along the center
+  of each side. Planning nearby ripple objects is faster, and retraced
+  running stitches show the needle number for the selected pass.
+- Expand **Underlay** in the **Stitch** panel to set stitch length for
+  fills and satin, or change the angle of the rows under a fill. Underlay
+  follows tight bends and mirrors with the fill. Thanks to Pedro Henrique
+  for the controls and machine testing.
+- Sew adjustable ripple rows between two lines. Import Ink/Stitch ripples
+  drawn as two open rails, including their line count.
+- A fill keeps following its stitch direction line however steeply the line
+  bends, with its rows evenly spaced and no gaps where the line folds.
+  Moving a point a little could make the stitches snap back to straight
+  rows.
+- A **Contour** fill of a thin or winding shape no longer takes many
+  seconds to plan. As a spiral, it's sewn right across narrow parts and
+  into corners, which it left bare.
+- A feathered fill is feathered only at its own edge. It was also around
+  shapes on top of it, where fabric showed.
 - Couching is sewn as Brother sews it: from each triangle's point the
   needle goes in one straight stitch to the next triangle's point, round
   curves too, without first stitching down where the next triangle's
   base crosses the line.
-- **File › Open Recent › Show More…** shows the designs you opened
-  lately as pictures, in a new **Recent** tab of the designs window. It
-  keeps your last 30; the menu still lists 10. Right-click a design to
-  remove it from the list, or Clear History to empty it.
-- Step through the stitch-out one stitch at a time. The **Previous
-  Stitch** and **Next Stitch** arrows beside the stitch-out bar keep
-  stepping while held (Shift: ten at a time). **Left** and **Right** do
-  the same on the canvas when nothing is selected. The stitch just sewn
-  is highlighted.
-- The **Machine** menu now includes BAi The Vision, The Vision 2-Head
-  and The Mirror, along with the Brother Innov-is BP2100.
-- Choose from 29 square and rectangular **Mighty Hoop** sizes in
-  **Document › Hoop**. ZigZag saves the preset with your design.
-  Entering the same dimensions by hand keeps the hoop **Custom**.
-- The stitch-out plays at your machine's own speed: 1× is real time.
-  Each machine has a **Speed** in **Settings › Machines** (stitches a
-  minute). ZigZag's machines come with their published top speed, and
-  800 is used where none is known. Playback goes from 0.1× to 64×.
+- Cross-stitch sews only its X's. It no longer adds a vertical line
+  between them, and takes about 40% fewer stitches.
+- Choosing **Column** or **Border** for a satin no longer makes the
+  **Stitch** panel jump: the **Shape** row stays under the pointer.
+
+### Appliqué and lettering
+
+- Long stitches in the cover of a wide appliqué are split the way a
+  satin's are.
+- Breaking an appliqué text apart keeps its stitches. In some fonts it
+  gained or lost a few.
+- **Break into Columns** keeps the holes in letters such as 6, 9, a and d
+  open, and keeps a shape's outline.
+- Putting text on a path keeps its name, group, place in the order and
+  stitch settings. Kerning stays with its pair of letters as you type.
+
+### ZigZag Connect
+
 - On Mac and Linux builds from zigzag.diy, you can pair a ZigZag Connect
   stick on your network with the eight digits it shows. You can send to
   it directly, with or without an account. A new pairing links to your
@@ -104,35 +110,64 @@
   the stick turns one down, ZigZag says why in **Settings › ZigZag
   Connect**, also after a restart. A server problem no longer disconnects
   your Connect account for ten minutes.
-- Wide satin borders with split stitches now travel along the center
-  of each side. Planning nearby ripple objects is faster, and retraced
-  running stitches show the needle number for the selected pass.
-- Dialogs grow to fit their buttons rather than lay one over another.
-  The pattern dialog's buttons overlapped in Ukrainian on Linux.
-- Smaller dots and clearer lines make the Manual Stitches icon easier to
-  read in the Layers panel, stitch picker and Pen tool.
-- **Teach me** now uses the same model and effort as the rest of the
-  Agent panel. On **Default**, the agent chooses. This fixes lessons
-  that could fail because ZigZag picked a model Codex couldn't use
-  with your ChatGPT account. **Settings › Agent** and `/model` list
-  the models reported by the installed agent.
+
+### Machines, hoops and files
+
+- The **Machine** menu now includes BAi The Vision, The Vision 2-Head
+  and The Mirror, along with the Brother Innov-is BP2100.
+- Choose from 29 square and rectangular **Mighty Hoop** sizes in
+  **Document › Hoop**. ZigZag saves the preset with your design.
+  Entering the same dimensions by hand keeps the hoop **Custom**.
+- Move and resize a sample of the planned stitches, including satin, with **File › Export › Export Test Area**.
+- **File › Open Recent › Show More…** shows the designs you opened
+  lately as pictures, in a new **Recent** tab of the designs window. It
+  keeps your last 30; the menu still lists 10. Right-click a design to
+  remove it from the list, or Clear History to empty it.
+- PES and PEC files mark an appliqué's placement line and tack-down the
+  way Brother does. Ordinary orange, cream and pale pink threads are no
+  longer saved as appliqué steps. Thanks to Maarten Thomassen for the
+  research.
+- Opening a PES or PEC file with appliqué steps and saving it again keeps
+  them, until you change the thread of that step.
+- PES, PEC and JEF files keep a stop between two steps in the same color.
+- Threads are no longer named after Brother's appliqué steps: pale pink
+  was called "Applique".
+- Opening a machine file and exporting it again no longer adds lock
+  stitches each time.
+- A design with nothing to sew isn't exported. The file it made couldn't
+  be read.
+- **Export Names** says which files in the folder will be replaced. Names
+  in other scripts, such as Анна and 李, each have a file of their own.
+- A design you moved off the middle of the hoop is there when you open it
+  again. It was centered. Artwork from other programs is still centered.
+- Placing a design ZigZag saved keeps its edited stitches, effects, live
+  corners, satin guides, group names and text on an arc.
+- You can place artwork with text on a path, and add to an SVG however its
+  last tag is written.
+- Names with an apostrophe no longer keep an SVG that uses single quotes
+  from being edited or saved.
+- An SVG with an object impossibly far away gets an error that names the
+  object. It used to crash.
+
+### Keeping your work safe
+
 - ZigZag asks before saving over a file another app has changed since you
   opened it. **Save As** keeps both; **Replace** saves yours.
+- Two tabs with the same file open no longer save over each other without
+  asking.
 - If ZigZag can't keep your unsaved changes when you quit, it says so and
   asks again. It also says when a design from last time can't be opened,
   and never replaces a copy it kept from an earlier crash.
-- The Mac App Store edition remembers files on a drive that isn't
-  plugged in.
-- Opening a machine file and exporting it again no longer adds lock
-  stitches each time.
-- **Backspace** removes the last point you drew with the Pen, Satin Column
-  and Curvature tools after you've used the stitch-out bar. It deleted the
-  selected object instead.
-- Shortening a design while its stitch-out plays ends the playback. It
-  started again from the first stitch.
-- **Sewing order** labels stay fast with hundreds of overlapping objects.
-- An SVG with an object impossibly far away gets an error that names the
-  object. It used to crash.
+- One design that can't be kept no longer stops the others from being
+  kept if ZigZag quits. ZigZag names the design.
+- Keys do nothing behind a question such as **Save changes?**. Ctrl+Tab
+  there could switch tabs, and **Don't Save** then closed the wrong design.
+  A file dropped on the window opens once you've answered.
+- **Enter** presses the button that's highlighted, so on **Cancel** it
+  cancels. **Tab** now shows which button that is.
+
+### Panels, layers and issues
+
 - With several objects selected, the **Stitch** panel's **Sewing** menus
   set **Trim Before**, the connection to the next object and **Stop** for
   all of them at once, whatever their stitch types. **Reset to Defaults**
@@ -140,75 +175,83 @@
 - In **Layers** and **Sequence**, **Trim After**, **Jump to Next**, **Run to
   Next** and **Stop** on one of several selected rows set all of them, as
   **Hide** and **Lock** do.
-- Choosing **Column** or **Border** for a satin no longer makes the
-  **Stitch** panel jump: the **Shape** row stays under the pointer.
+- Rename a group in Layers by double-clicking its name, pressing F2
+  or choosing **Rename**. Its row stays open through Undo and Redo.
+- **Issues** warns about any object that would sew nothing, whatever its
+  stitch type.
+- Point at the warning sign on an object in **Layers** or **Sequence** to
+  see what's wrong. After **Fix All**, **Issues** says how many it fixed
+  and how many need you to choose.
+- **Remove Pieces** works on an object made only of pieces too short to
+  trim. It did nothing before.
+- **View Options** follows the View menu and includes **Density map**
+  and **Sewing order**.
 - A start or end point set at the far end of an open line stays there when
   you move objects or save. It jumped to the line's beginning, and the
   stitches ran back to it.
-- ZigZag is faster in the places you wait for it. Tracing an image, seeing
-  new stitches after an edit, and saving a picture each take about a third
-  of the time they did, and a design's first stitches after you open it
-  about 40% less. The stitches are the same.
-- Pictures of designs (PNG) are quicker to make and about half as big
-  again as files.
+- A setting that comes from a group or a layer, such as **Trim After**,
+  stays off on an object you turned it off for.
+- **Backspace** removes the last point you drew with the Pen, Satin Column
+  and Curvature tools after you've used the stitch-out bar. It deleted the
+  selected object instead.
+- When the document tabs don't all fit, scroll through them with two
+  fingers or the mouse wheel.
 - On Mac, a tool's pointer over the canvas is the Mac's own, so it no
   longer trails behind your hand, and the arrow no longer shows beside it.
   Over a connection line it's only the hand. The Point tool's white arrow
   is about the size of the Mac's black one.
-- When the document tabs don't all fit, scroll through them with two
-  fingers or the mouse wheel.
-- A **Contour** fill of a thin or winding shape no longer takes many
-  seconds to plan. As a spiral, it's sewn right across narrow parts and
-  into corners, which it left bare.
-- A feathered fill is feathered only at its own edge. It was also around
-  shapes on top of it, where fabric showed.
-- Long stitches in the cover of a wide appliqué are split the way a
-  satin's are.
-- **Issues** warns about any object that would sew nothing, whatever its
-  stitch type.
-- Shapes with hundreds of separate parts, such as halftone dots, and
-  lettering with a distort effect are planned several times faster.
-- A design you moved off the middle of the hoop is there when you open it
-  again. It was centered. Artwork from other programs is still centered.
-- Keys do nothing behind a question such as **Save changes?**. Ctrl+Tab
-  there could switch tabs, and **Don't Save** then closed the wrong design.
-  A file dropped on the window opens once you've answered.
-- **Enter** presses the button that's highlighted, so on **Cancel** it
-  cancels. **Tab** now shows which button that is.
-- Two tabs with the same file open no longer save over each other without
-  asking.
-- One design that can't be kept no longer stops the others from being
-  kept if ZigZag quits. ZigZag names the design.
-- Names with an apostrophe no longer keep an SVG that uses single quotes
-  from being edited or saved.
-- Dragging or typing no longer freezes the window while a slow design is
-  worked out again: the stitches follow a moment later.
-- Placing a design ZigZag saved keeps its edited stitches, effects, live
-  corners, satin guides, group names and text on an arc.
-- You can place artwork with text on a path, and add to an SVG however its
-  last tag is written.
-- Putting text on a path keeps its name, group, place in the order and
-  stitch settings. Kerning stays with its pair of letters as you type.
-- **Break into Columns** keeps the holes in letters such as 6, 9, a and d
-  open, and keeps a shape's outline.
-- PES, PEC and JEF files keep a stop between two steps in the same color.
-- Threads are no longer named after Brother's appliqué steps: pale pink
-  was called "Applique".
-- A design with nothing to sew isn't exported. The file it made couldn't
-  be read.
-- Angles, percentages and other plain numbers take a decimal comma.
-- **Export Names** says which files in the folder will be replaced. Names
-  in other scripts, such as Анна and 李, each have a file of their own.
-- A setting that comes from a group or a layer, such as **Trim After**,
-  stays off on an object you turned it off for.
-- Undo takes back everything an agent did in one call, and a call that
-  fails changes nothing. Agents are told when a value is of the wrong kind,
-  and "a" and "A" are different objects to them.
 - **Offset Path**, **Clean Up**, **Test Swatches**, **Add Text** and the
   shape size dialog work like the other dialogs. **Transform** and **Free
   Distort** open clear of what you're changing.
+- Dialogs grow to fit their buttons rather than lay one over another.
+  The pattern dialog's buttons overlapped in Ukrainian on Linux.
+- Smaller dots and clearer lines make the Manual Stitches icon easier to
+  read in the Layers panel, stitch picker and Pen tool.
+- Angles, percentages and other plain numbers take a decimal comma.
 - The Agent button no longer covers the thread colors in a small window,
   and menus on Mac show the "&" in their names.
+- **Font Explorer** picks the font you click while its list is still
+  filling in. It could pick the one above.
+
+### Speed
+
+- ZigZag is faster in the places you wait for it. Tracing an image, seeing
+  new stitches after an edit, and saving a picture each take about a third
+  of the time they did, and a design's first stitches after you open it
+  about 40% less. The stitches are the same.
+- Dragging or typing no longer freezes the window while a slow design is
+  worked out again: the stitches follow a moment later.
+- Shapes with hundreds of separate parts, such as halftone dots, and
+  lettering with a distort effect are planned several times faster.
+- **Sewing order** labels stay fast with hundreds of overlapping objects.
+- Pictures of designs (PNG) are quicker to make. Their files are about
+  50% larger.
+
+### Agents
+
+- **Teach me** now uses the same model and effort as the rest of the
+  Agent panel. On **Default**, the agent chooses. This fixes lessons
+  that could fail because ZigZag picked a model Codex couldn't use
+  with your ChatGPT account. **Settings › Agent** and `/model` list
+  the models reported by the installed agent.
+- Undo takes back everything an agent did in one call, and a call that
+  fails changes nothing. Agents are told when a value is of the wrong kind,
+  and "a" and "A" are different objects to them.
+
+### Mac App Store, Microsoft Store and Linux
+
+- This is the first version prepared for the Mac App Store and the
+  Microsoft Store. It appears in each once it's approved there. The Mac
+  App Store edition updates through the App Store and has no outside
+  agents. You can delete your account from its **Settings**.
+- The Mac App Store edition remembers files on a drive that isn't
+  plugged in.
+- On Linux, **Match System** follows the desktop's light or dark setting,
+  and changes with it. ZigZag was always dark before.
+- On Linux, **Settings › Appearance** has 12 color themes, light and dark.
+  Use one all the time, or choose one for day and one for night. You can
+  import and export themes as files. **Interface size** and **Layout** have
+  moved there too. Thanks to Pedro Henrique.
 
 ## 0.1.26 — 2026-12-17
 
