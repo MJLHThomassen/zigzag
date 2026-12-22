@@ -135,6 +135,13 @@ fn check_colors(ext: &str, count: usize) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// A file with nothing to sew isn't written: with no stitches it has no
+/// end mark either, and reads back as damaged or as something else.
+fn check_stitches(d: &Design) -> anyhow::Result<()> {
+    anyhow::ensure!(d.stitch_count() > 0, "there are no stitches to export");
+    Ok(())
+}
+
 /// Encode a design in the machine format for `ext` (no preview formats),
 /// with the usual locks and no shortest stitch.
 pub fn write_format(d: &Design, ext: &str) -> anyhow::Result<Vec<u8>> {
@@ -145,6 +152,7 @@ pub fn write_format(d: &Design, ext: &str) -> anyhow::Result<Vec<u8>> {
 /// stream has locks of its own, matched to Brother's app: `opt` isn't for it.)
 pub fn write_format_with(d: &Design, ext: &str, opt: &ExportOptions) -> anyhow::Result<Vec<u8>> {
     if ext.eq_ignore_ascii_case("pen") {
+        check_stitches(d)?;
         return Ok(pen::encode(d).bytes);
     }
     write_format_checked(d, ext, opt, |_| Ok(()))
@@ -160,6 +168,7 @@ pub fn write_format_checked(
     check: impl FnOnce(&[Cmd]) -> anyhow::Result<()>,
 ) -> anyhow::Result<Vec<u8>> {
     let ext = ext.to_ascii_lowercase();
+    check_stitches(d)?;
     check_colors(&ext, d.blocks.len())?;
     let Some(step) = max_step(&ext) else {
         anyhow::bail!("unknown machine format '.{ext}' (use pes, dst, exp, jef, vp3 or pec)");
@@ -878,6 +887,19 @@ pub fn pec_palette() -> Vec<Option<[u8; 3]>> {
 mod lock_tests {
     use super::*;
     use crate::design::{Block, Run};
+
+    /// A design with nothing to sew isn't written, in any format: the file
+    /// had no end mark, and read back as damaged.
+    #[test]
+    fn a_design_with_no_stitches_isnt_exported() {
+        let bare = Block { color: [255, 0, 0], runs: vec![Run { pts: Vec::new(), trim_before: true }] };
+        for d in [Design::default(), Design { blocks: vec![bare], ..Default::default() }] {
+            for (ext, _) in MACHINE_FORMATS {
+                let e = write_format(&d, ext).unwrap_err();
+                assert_eq!(e.to_string(), "there are no stitches to export", "{ext}");
+            }
+        }
+    }
 
     #[test]
     fn checked_bounds_match_encoded_stitches_across_color_changes() {
