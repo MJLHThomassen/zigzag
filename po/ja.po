@@ -12515,6 +12515,10 @@ msgid "The latest release on GitHub isn't one ZigZag can update to."
 msgstr "GitHub の最新リリースは、ZigZag がアップデートできるものではありません。"
 
 #: src/studio/update.rs
+msgid "The update didn't pass its own check on this computer, so it wasn't installed ({error}). Nothing was changed."
+msgstr "アップデートがこのコンピューターでの自己チェックに通らなかったため、インストールしませんでした（{error}）。何も変更していません。"
+
+#: src/studio/update.rs
 msgid "The update didn't pass its own check on this Mac, so it wasn't installed ({error}). Nothing was changed."
 msgstr "アップデートがこの Mac での自己チェックに通らなかったため、インストールしませんでした（{error}）。何も変更していません。"
 
@@ -12611,6 +12615,22 @@ msgid "Couldn't put the update in place ({error}), and the old ZigZag is now at 
 msgstr "アップデートを配置できませんでした（{error}）。古い ZigZag は現在 {old} にあります。{app} に戻してください。"
 
 #: src/studio/update.rs
+msgid "Couldn't find ZigZag inside the download."
+msgstr "ダウンロード内に ZigZag が見つかりませんでした。"
+
+#: src/studio/update.rs
+msgid "The download doesn't contain zigzag-studio."
+msgstr "ダウンロードに zigzag-studio が含まれていません。"
+
+#: src/studio/update.rs
+msgid "Couldn't read {folder} ({error})."
+msgstr "{folder} を読み取れませんでした（{error}）。"
+
+#: src/studio/update.rs
+msgid "The version before this one isn't kept on this computer any more."
+msgstr "1 つ前のバージョンは、もうこのコンピューターに保管されていません。"
+
+#: src/studio/update.rs
 msgid "The update is installed, but ZigZag couldn't reopen itself ({error}). Quit and open it again."
 msgstr "アップデートはインストールされましたが、ZigZag は自身を開き直せませんでした（{error}）。終了してもう一度開いてください。"
 
@@ -12621,6 +12641,10 @@ msgstr "このZigZagはソースからビルドされたため、アップデー
 #: src/studio/update.rs
 msgid "ZigZag isn't running as an app here, so it can't replace itself."
 msgstr "ここでは ZigZag がアプリとして実行されていないため、自身を置き換えられません。"
+
+#: src/studio/update.rs
+msgid "ZigZag isn't running from an extracted folder here, so it can't replace itself."
+msgstr "ここでは ZigZag が展開されたフォルダーから実行されていないため、自身を置き換えられません。"
 
 #: src/studio/update.rs
 msgid "{got} of {total} MB"
@@ -12789,6 +12813,10 @@ msgstr "Windows 版はまだダウンロードできません。数分後にも�
 #: src/studio/update.rs
 msgid "Install and Relaunch"
 msgstr "インストールして再起動"
+
+#: src/studio/update.rs
+msgid "Downloads it, checks it, puts it in place of this one and opens it. Your open documents come back."
+msgstr "ダウンロードして確認し、このアプリと置き換えて開きます。開いている書類は元に戻ります。"
 
 #: src/studio/update.rs
 msgid "Downloads it, checks it's signed by ZigZag's developer, puts it in place of this one and opens it. Your open documents come back."

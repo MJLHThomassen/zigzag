@@ -12656,6 +12656,10 @@ msgid "The latest release on GitHub isn't one ZigZag can update to."
 msgstr "GitHub-এর সর্বশেষ রিলিজে ZigZag আপডেট করা যায় না।"
 
 #: src/studio/update.rs
+msgid "The update didn't pass its own check on this computer, so it wasn't installed ({error}). Nothing was changed."
+msgstr "আপডেটটি এই কম্পিউটারে নিজের যাচাইয়ে পাস করেনি, তাই ইনস্টল হয়নি ({error})। কিছু বদলায়নি।"
+
+#: src/studio/update.rs
 msgid "The update didn't pass its own check on this Mac, so it wasn't installed ({error}). Nothing was changed."
 msgstr "আপডেটটি এই Mac-এ নিজের যাচাইয়ে পাস করেনি, তাই ইনস্টল হয়নি ({error})। কিছু বদলায়নি।"
 
@@ -12752,6 +12756,22 @@ msgid "Couldn't put the update in place ({error}), and the old ZigZag is now at 
 msgstr "আপডেট বসানো যায়নি ({error}), আর পুরোনো ZigZag এখন {old}-এ আছে। এটি আবার {app}-এ সরান।"
 
 #: src/studio/update.rs
+msgid "Couldn't find ZigZag inside the download."
+msgstr "ডাউনলোডের ভেতরে ZigZag পাওয়া যায়নি।"
+
+#: src/studio/update.rs
+msgid "The download doesn't contain zigzag-studio."
+msgstr "ডাউনলোডে zigzag-studio নেই।"
+
+#: src/studio/update.rs
+msgid "Couldn't read {folder} ({error})."
+msgstr "{folder} পড়া যায়নি ({error})।"
+
+#: src/studio/update.rs
+msgid "The version before this one isn't kept on this computer any more."
+msgstr "এর আগের সংস্করণ আর এই কম্পিউটারে রাখা নেই।"
+
+#: src/studio/update.rs
 msgid "The update is installed, but ZigZag couldn't reopen itself ({error}). Quit and open it again."
 msgstr "আপডেট ইনস্টল হয়েছে, কিন্তু ZigZag নিজেকে আবার খুলতে পারেনি ({error})। বন্ধ করে আবার খুলুন।"
 
@@ -12762,6 +12782,10 @@ msgstr "ZigZag-এর এই কপি সোর্স থেকে বিল্
 #: src/studio/update.rs
 msgid "ZigZag isn't running as an app here, so it can't replace itself."
 msgstr "ZigZag এখানে অ্যাপ হিসেবে চলছে না, তাই নিজেকে বদলাতে পারে না।"
+
+#: src/studio/update.rs
+msgid "ZigZag isn't running from an extracted folder here, so it can't replace itself."
+msgstr "ZigZag এখানে এক্সট্র্যাক্ট করা ফোল্ডার থেকে চলছে না, তাই নিজেকে বদলাতে পারে না।"
 
 #: src/studio/update.rs
 msgid "{got} of {total} MB"
@@ -12930,6 +12954,10 @@ msgstr "Windows-এর ডাউনলোডটি এখনও প্রস্�
 #: src/studio/update.rs
 msgid "Install and Relaunch"
 msgstr "ইনস্টল করে রিস্টার্ট"
+
+#: src/studio/update.rs
+msgid "Downloads it, checks it, puts it in place of this one and opens it. Your open documents come back."
+msgstr "ডাউনলোড করে, যাচাই করে, এর জায়গায় বসিয়ে খোলে। আপনার খোলা ডকুমেন্টগুলো ফিরে আসে।"
 
 #: src/studio/update.rs
 msgid "Downloads it, checks it's signed by ZigZag's developer, puts it in place of this one and opens it. Your open documents come back."
