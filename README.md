@@ -36,6 +36,8 @@ command-line tool.
 - **Sends to machines:** a Brother Skitch (PP1) over Bluetooth, or a Brother or
   Baby Lock machine over Wi-Fi or its USB cable.
 
+See [every tool and stitch type](https://zigzag.diy/guides/tools/) in action.
+
 If your embroidery machine reads designs from a USB drive,
 [**ZigZag Connect**](https://zigzag.diy/connect-usb/) lets you send designs
 from ZigZag over Wi-Fi while the USB stick stays in your machine. Pair it with
@@ -158,6 +160,7 @@ The rest is in [Command line](docs/command-line.md).
 
 | | |
 |---|---|
+| [Tools and stitch types](https://zigzag.diy/guides/tools/) | Every tool, with a short animation, and every stitch type sewing out |
 | [The studio](docs/studio.md) | Every tool, panel and setting |
 | [Stitches](docs/stitches.md) | The stitch types, and how a design is planned |
 | [Satin Path](docs/satin-path.md) | Satins with stitch directions you draw |
