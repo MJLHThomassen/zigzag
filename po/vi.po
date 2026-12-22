@@ -6094,6 +6094,10 @@ msgid "Click again to turn its stitching off."
 msgstr "Nhấp lần nữa để tắt thêu."
 
 #: src/studio/dock.rs
+msgid "After each object"
+msgstr "Sau mỗi đối tượng"
+
+#: src/studio/dock.rs
 msgid "Nothing selected"
 msgstr "Chưa chọn gì"
 

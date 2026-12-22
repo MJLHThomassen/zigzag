@@ -6246,6 +6246,10 @@ msgid "Click again to turn its stitching off."
 msgstr "Kliknij ponownie, aby go nie haftować."
 
 #: src/studio/dock.rs
+msgid "After each object"
+msgstr "Po każdym obiekcie"
+
+#: src/studio/dock.rs
 msgid "Nothing selected"
 msgstr "Nic nie zaznaczono"
 

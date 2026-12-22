@@ -6484,6 +6484,10 @@ msgid "Click again to turn its stitching off."
 msgstr "Клацніть ще раз, щоб вимкнути вишивання цього об’єкта."
 
 #: src/studio/dock.rs
+msgid "After each object"
+msgstr "Після кожного об’єкта"
+
+#: src/studio/dock.rs
 msgid "Nothing selected"
 msgstr "Нічого не виділено"
 

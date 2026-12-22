@@ -6094,6 +6094,10 @@ msgid "Click again to turn its stitching off."
 msgstr "다시 클릭하면 수놓지 않습니다."
 
 #: src/studio/dock.rs
+msgid "After each object"
+msgstr "각 오브젝트 뒤"
+
+#: src/studio/dock.rs
 msgid "Nothing selected"
 msgstr "선택 항목 없음"
 

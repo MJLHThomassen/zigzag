@@ -6170,6 +6170,10 @@ msgid "Click again to turn its stitching off."
 msgstr "इसकी सिलाई बंद करने के लिए फिर क्लिक करें।"
 
 #: src/studio/dock.rs
+msgid "After each object"
+msgstr "हर ऑब्जेक्ट के बाद"
+
+#: src/studio/dock.rs
 msgid "Nothing selected"
 msgstr "कुछ नहीं चुना"
 

@@ -385,7 +385,7 @@ pub struct DockUi {
     pub peek_letters: bool,
     /// A row's command place is pointed at (or its bar is open): what
     /// the thread does there, to light up on the canvas this frame.
-    pub link_shown: Option<Link>,
+    pub link_shown: Vec<Link>,
     /// The issue pointed at in the Issues list this frame, to ring on the
     /// canvas.
     pub issue_hovered: Option<zigzag::checks::Issue>,
@@ -2200,7 +2200,32 @@ impl Studio {
                 }
             }
         }
-        let (b, r, k) = at?;
+        self.link_from(after, at?)
+    }
+
+    /// [`Self::link_at`] after each of `of`, in one look through the plan
+    /// however many they are.
+    fn links_after(&self, of: &[usize]) -> Vec<Link> {
+        if !self.ed.sequence_planned() {
+            return Vec::new();
+        }
+        let mut last: Vec<Option<(usize, usize, usize)>> = vec![None; self.ed.doc.shapes.len()];
+        for (b, runs) in self.ed.design.stitch_shapes.iter().enumerate() {
+            for (r, spans) in runs.iter().enumerate() {
+                for (k, s) in spans.iter().enumerate() {
+                    if let Some(at) = last.get_mut(s.1) {
+                        *at = Some((b, r, k));
+                    }
+                }
+            }
+        }
+        of.iter().filter_map(|&i| self.link_from(true, (*last.get(i)?)?)).collect()
+    }
+
+    /// [`Self::link_at`], for the place in the plan where an object's
+    /// stitches end (begin): block, run, and which of the run's spans.
+    fn link_from(&self, after: bool, (b, r, k): (usize, usize, usize)) -> Option<Link> {
+        let d = &self.ed.design;
         let runs = &d.blocks.get(b)?.runs;
         let spans = &d.stitch_shapes[b][r];
         let pts = &runs.get(r)?.pts;
@@ -3837,8 +3862,8 @@ impl Studio {
         // when it's a group's.)
         let mut drag_start: Option<(Vec<usize>, String, Option<String>)> = None;
         let mut image_drop: Option<(String, bool)> = None;
-        // A command chosen from a Sequence row: whose, and which.
-        let mut command: Option<(usize, RowCommand)> = None;
+        // What was chosen from a row's bar or menu: whose, and which.
+        let mut command: Option<Vec<(usize, RowCommand)>> = None;
         let mut peek = true;
         // Where ZigZag cuts the thread of its own accord, for the rows'
         // dim marks (Show Commands).
@@ -4483,7 +4508,7 @@ impl Studio {
                                 });
                                 if cols.compact {
                                     let of = menu_of(members, &all_sel);
-                                    s.row_menu_items(ui, &of, rename, None);
+                                    s.row_menu_items(ui, &of, rename, &[]);
                                 } else {
                                     s.object_menu_items(ui, rename);
                                 }
@@ -4869,6 +4894,9 @@ impl Studio {
                         paint_flags(painter, picture, hidden, locked, resp.hover_pos());
                     }
                     let mut after_bar: Option<AfterBar> = None;
+                    // (Of several selected, any of whose rows this is: what's
+                    // chosen here is for them all, as Hide and Lock are.)
+                    let several = selected && all_sel.len() > 1;
                     // What the thread does after this object (a cut, a
                     // stop, on to the next), beside its count: what the
                     // person set, always; the rest when the row's pointed
@@ -4881,20 +4909,9 @@ impl Studio {
                         self.dock.layers_commands
                     };
                     if !hidden && kind != Kind::Skip {
-                        let routed = any_route && self.routed_next(i).is_some();
-                        let pr = &self.ed.doc.shapes[i].params;
                         let uid = self.ed.doc.shapes[i].uid;
-                        let own = pr.trim == Some(true) || pr.stop == Some(true) || routed || pr.join.is_some();
-                        // A cut that's asked for before the object sewn
-                        // next (its Trim Before): the same cut, shown
-                        // here, where the thread is cut. Whose it is, is
-                        // that object's to say.
-                        let next_cut = cuts
-                            .cut_by
-                            .get(&uid)
-                            .and_then(|next| self.ed.doc.shapes.iter().position(|s| s.uid == *next))
-                            .filter(|&j| self.ed.doc.shapes[j].params.trim_before == Some(true))
-                            .filter(|_| !own);
+                        let bar = self.after_bar_of(i, &cuts, any_route);
+                        let AfterBar { own, next_cut, thread_end, by_agent, .. } = bar;
                         let explicit = own || next_cut.is_some();
                         // Not asked for, and cut all the same: the plan's.
                         let cut = !explicit && cuts.cut.contains(&uid);
@@ -4904,23 +4921,8 @@ impl Studio {
                         // or of the design.
                         let change = cuts.change.get(&uid).copied().filter(|_| !explicit);
                         let last = !explicit && cuts.end == Some(uid);
-                        let block_end = cuts.change.contains_key(&uid) || cuts.end == Some(uid);
-                        // (Its block ends there for its own stop, with more
-                        // of the same thread after it: that's not the
-                        // thread's end.)
-                        let stopped = pr.stop == Some(true)
-                            && cuts.change.get(&uid) == Some(&self.ed.doc.shapes[i].color);
-                        let thread_end = block_end && !stopped;
-                        // Set by the person: blue. An agent's: as ZigZag's
-                        // own (it's the automatic choice made for them),
-                        // as quiet as the count beside it.
-                        let by_agent = match next_cut {
-                            Some(j) => self.ed.doc.shapes[j].params.agent_set == Some(true),
-                            None => self.ed.doc.shapes[i].params.agent_set == Some(true),
-                        };
                         // (The canvas's connection, lit: where it begins.)
                         let from_here = lit_from == Some(uid);
-                        let bar = AfterBar { i, next_cut, routed, block_end, thread_end, by_agent };
                         // (The last of its thread, nothing set: nothing to
                         // choose, so its mark only says so.)
                         let choices = !thread_end || explicit;
@@ -4942,11 +4944,9 @@ impl Studio {
                             // The same actions as the pop-up, in its order. Stop is
                             // independent of how the thread travels. A second mark takes
                             // space from this name only, keeping the count and ⋮ fixed.
-                            let actions = explicit.then(|| self.after_choices(bar));
+                            let actions = explicit.then(|| self.after_choices(&[bar]));
                             let active = || {
-                                actions.iter().flatten().filter_map(|&(mark, label, on, _)| {
-                                    on.then_some((mark, label))
-                                })
+                                actions.iter().flatten().filter(|c| c.on).map(|c| (c.mark, c.label))
                             };
                             let first = active().next().map(|(mark, _)| mark);
                             let count = active().count();
@@ -4984,7 +4984,13 @@ impl Studio {
                             // Pointed at (or being set): where that is, on
                             // the canvas.
                             if end.hovered() || open {
-                                self.dock_ui.link_shown = self.link_at(i, true);
+                                // (Of several, while it's set for them
+                                // all: each of the places.)
+                                self.dock_ui.link_shown = if open && several {
+                                    self.links_after(&menu_of(&[i], &all_sel))
+                                } else {
+                                    self.link_at(i, true).into_iter().collect()
+                                };
                             }
                             let offered = resp.hovered() || end.hovered() || open || pointed;
                             let set = if by_agent {
@@ -5060,7 +5066,12 @@ impl Studio {
                                         .inner_margin(egui::Margin::same(4)),
                                 )
                                 .show(|ui| {
-                                    if let Some(c) = self.after_bar(ui, bar) {
+                                    let bars = if several {
+                                        self.after_bars(&menu_of(&[i], &all_sel))
+                                    } else {
+                                        vec![bar]
+                                    };
+                                    if let Some(c) = self.after_bar(ui, &bars) {
                                         command = Some(c);
                                     }
                                 });
@@ -5176,7 +5187,12 @@ impl Studio {
                         let rename = Some(RenameOf::Object(uid));
                         if cols.compact {
                             let of = menu_of(&[i], &all_sel);
-                            if let Some(c) = s.row_menu_items(ui, &of, rename, after_bar) {
+                            let bars = if several {
+                                s.after_bars(&of)
+                            } else {
+                                after_bar.into_iter().collect()
+                            };
+                            if let Some(c) = s.row_menu_items(ui, &of, rename, &bars) {
                                 command = Some(c);
                             }
                         } else {
@@ -5344,42 +5360,46 @@ impl Studio {
                 Ok(())
             });
         }
-        if let Some((i, what)) = command
-            && i < self.ed.doc.shapes.len()
-        {
-            let pin = self.block_pin(&self.sequence_order(), &[i]);
+        if let Some(set) = command.filter(|c| c.iter().all(|&(i, _)| i < self.ed.doc.shapes.len())) {
+            let of: Vec<usize> = set.iter().map(|&(i, _)| i).collect();
+            let pin = self.block_pin(&self.sequence_order(), &of);
             // (Anything but a run there takes the place of the route the
             // thread went on by, and so does nothing set.)
-            let route = match what {
-                RowCommand::Before(_) => Some(i),
-                RowCommand::Trim(_) | RowCommand::Join(None | Some(Join::Jump)) => self.route_to_take_off(i),
-                RowCommand::Join(Some(Join::Run)) | RowCommand::Stop(_) => None,
-            };
+            let routes: Vec<usize> = set
+                .iter()
+                .filter_map(|&(i, what)| match what {
+                    RowCommand::Before(_) => Some(i),
+                    RowCommand::Trim(_) | RowCommand::Join(None | Some(Join::Jump)) => self.route_to_take_off(i),
+                    RowCommand::Join(Some(Join::Run)) | RowCommand::Stop(_) => None,
+                })
+                .collect();
             let done = self.structural(|d| {
-                if let Some(j) = route {
+                for j in routes {
                     d.shapes[j].params.via = None;
                 }
-                let s = &mut d.shapes[i];
-                match what {
-                    // (Off, in a group that asks for it: said, so it's off.)
-                    RowCommand::Before(on) => s.params.trim_before = s.trim_before_setting(on),
-                    // (A cut, or on to the next uncut: not both.)
-                    RowCommand::Trim(on) => {
-                        s.params.trim = on.then_some(true);
-                        if on {
-                            s.params.join = None;
+                for (i, what) in set {
+                    let s = &mut d.shapes[i];
+                    match what {
+                        // (Off, in a group that asks for it: said, so it's off.)
+                        RowCommand::Before(on) => s.params.trim_before = s.trim_before_setting(on),
+                        // (A cut, or on to the next uncut: not both.)
+                        RowCommand::Trim(on) => {
+                            s.params.trim = on.then_some(true);
+                            if on {
+                                s.params.join = None;
+                            }
                         }
-                    }
-                    RowCommand::Join(join) => {
-                        s.params.join = join;
-                        if join.is_some() {
-                            s.params.trim = None;
+                        RowCommand::Join(join) => {
+                            s.params.join = join;
+                            if join.is_some() {
+                                s.params.trim = None;
+                            }
                         }
+                        RowCommand::Stop(on) => s.params.stop = on.then_some(true),
                     }
-                    RowCommand::Stop(on) => s.params.stop = on.then_some(true),
+                    // (Set by hand now, whoever set them before.)
+                    s.params.agent_set = None;
                 }
-                // (Set by hand now, whoever set them before.)
-                s.params.agent_set = None;
                 pin.apply(d);
                 Ok(())
             });
@@ -5741,55 +5761,137 @@ impl Studio {
             *id = new.to_owned();
         }
     }
-
-    /// What the thread can do after an object: each one's mark and name,
-    /// whether it's set, and what choosing it does, and to which object
-    /// (one that's set is taken off; nothing set, ZigZag decides). Nothing
-    /// to do where it can't be chosen.
-    fn after_choices(&self, bar: AfterBar) -> [(Mark, &'static str, bool, Option<(usize, RowCommand)>); 4] {
-        let AfterBar { i, next_cut, routed, block_end, thread_end, .. } = bar;
+    /// What the thread can be told to do after an object, or after each of
+    /// several (`bars`): each lit where all of them have it. Chosen, it's
+    /// set on those without it, or taken off them all when it's lit.
+    fn after_choices(&self, bars: &[AfterBar]) -> [AfterChoice; 4] {
         // (A cut and a stop each their own, as in the Stitch panel: both
-        // can be set.)
-        let pr = &self.ed.doc.shapes[i].params;
-        let (trim, stop) = (pr.trim == Some(true), pr.stop == Some(true));
-        let cut = match next_cut.filter(|_| !trim) {
-            // (The next object's Trim Before: taken off there.)
-            Some(j) => (j, RowCommand::Before(false)),
-            None => (i, RowCommand::Trim(!trim)),
-        };
-        // (The last of its thread has nothing to set: the thread ends
-        // there, so a cut or a stop comes to nothing in any file, and
-        // there's nothing to go on to. What's set can still be taken off.)
-        let offer = |on: bool, set: (usize, RowCommand)| (on || !thread_end).then_some(set);
-        let trimmed = trim || next_cut.is_some();
-        // Or not cut, however far the next is: the needle carried there, or
-        // sewn there (one or neither, and not with a cut).
-        let set = if routed { Some(Join::Run) } else { pr.join };
-        let join = |join: Join| {
-            let on = set == Some(join);
-            let set = (i, RowCommand::Join((!on).then_some(join)));
-            (on, (on || !block_end).then_some(set))
-        };
-        let (jump, run) = (join(Join::Jump), join(Join::Run));
+        // can be set. The needle carried to the next, or the thread sewn
+        // there: one or neither, and not with a cut.)
         [
-            (Mark::Trim, tr("Trim After"), trimmed, offer(trimmed, cut)),
-            (Mark::Jump, tr("Jump to Next"), jump.0, jump.1),
-            (Mark::Run, tr("Run to Next"), run.0, run.1),
-            (Mark::Stop, tr("Stop"), stop, offer(stop, (i, RowCommand::Stop(!stop)))),
+            (Mark::Trim, tr("Trim After")),
+            (Mark::Jump, tr("Jump to Next")),
+            (Mark::Run, tr("Run to Next")),
+            (Mark::Stop, tr("Stop")),
         ]
+        .map(|(mark, label)| {
+            let each: Vec<_> = bars.iter().map(|&bar| (bar, self.has_after(bar, mark))).collect();
+            let on = !each.is_empty() && each.iter().all(|e| e.1);
+            // (The last of its thread has nothing to set: the thread ends
+            // there, so a cut or a stop comes to nothing in any file, and
+            // there's nothing to go on to. What's set can still be taken
+            // off.)
+            let ends = |bar: &AfterBar| match mark {
+                Mark::Jump | Mark::Run => bar.block_end,
+                _ => bar.thread_end,
+            };
+            let offered = each.iter().any(|(bar, has)| *has || !ends(bar));
+            let set = each
+                .iter()
+                .filter(|(_, has)| *has == on)
+                .map(|&(bar, _)| match mark {
+                    // (The next object's Trim Before: taken off there.)
+                    Mark::Trim => match bar.next_cut {
+                        Some(next) if on => (next, RowCommand::Before(false)),
+                        _ => (bar.i, RowCommand::Trim(!on)),
+                    },
+                    Mark::Jump => (bar.i, RowCommand::Join((!on).then_some(Join::Jump))),
+                    Mark::Run => (bar.i, RowCommand::Join((!on).then_some(Join::Run))),
+                    _ => (bar.i, RowCommand::Stop(!on)),
+                })
+                .collect();
+            AfterChoice { mark, label, on, set: offered.then_some(set) }
+        })
+    }
+
+    /// Whether what `mark` stands for is set after `bar`'s object.
+    fn has_after(&self, bar: AfterBar, mark: Mark) -> bool {
+        let pr = &self.ed.doc.shapes[bar.i].params;
+        let join = if bar.routed { Some(Join::Run) } else { pr.join };
+        match mark {
+            Mark::Trim => pr.trim == Some(true) || bar.next_cut.is_some(),
+            Mark::Jump => join == Some(Join::Jump),
+            Mark::Run => join == Some(Join::Run),
+            _ => pr.stop == Some(true),
+        }
+    }
+
+    /// What's sewn after object `i`, and what's set there.
+    fn after_bar_of(&mut self, i: usize, cuts: &PlannedAfter, any_route: bool) -> AfterBar {
+        let routed = any_route && self.routed_next(i).is_some();
+        let shapes = &self.ed.doc.shapes;
+        let (pr, uid) = (&shapes[i].params, shapes[i].uid);
+        let own = pr.trim == Some(true) || pr.stop == Some(true) || routed || pr.join.is_some();
+        // A cut that's asked for before the object sewn next (its Trim
+        // Before): the same cut, shown here, where the thread is cut.
+        // Whose it is, is that object's to say.
+        let next_cut = cuts
+            .cut_by
+            .get(&uid)
+            .and_then(|next| shapes.iter().position(|s| s.uid == *next))
+            .filter(|&j| shapes[j].params.trim_before == Some(true))
+            .filter(|_| !own);
+        let block_end = cuts.change.contains_key(&uid) || cuts.end == Some(uid);
+        // (Its block ends there for its own stop, with more of the same
+        // thread after it: that's not the thread's end.)
+        let stopped = pr.stop == Some(true) && cuts.change.get(&uid) == Some(&shapes[i].color);
+        AfterBar {
+            i,
+            next_cut,
+            routed,
+            own,
+            block_end,
+            thread_end: block_end && !stopped,
+            // Set by the person: blue. An agent's: as ZigZag's own (it's
+            // the automatic choice made for them), as quiet as the count
+            // beside it.
+            by_agent: shapes[next_cut.unwrap_or(i)].params.agent_set == Some(true),
+        }
+    }
+
+    /// [`Self::after_bar_of`] each of `of` that's stitched, in the order
+    /// they're listed.
+    fn after_bars(&mut self, of: &[usize]) -> Vec<AfterBar> {
+        let cuts = self.planned_after();
+        let any_route = self.ed.doc.shapes.iter().any(|s| s.params.via.is_some());
+        let mut of = of.to_vec();
+        of.sort_unstable();
+        of.retain(|&i| self.ed.doc.shapes.get(i).is_some_and(|s| s.params.kind != Some(Kind::Skip) && !s.params.hidden()));
+        of.into_iter().map(|i| self.after_bar_of(i, &cuts, any_route)).collect()
     }
 
     /// [`Self::after_choices`] as a small bar of buttons under a row's mark
     /// (as the canvas's bar under a selection): each named when pointed at,
     /// those set lit. What was clicked.
-    fn after_bar(&self, ui: &mut egui::Ui, bar: AfterBar) -> Option<(usize, RowCommand)> {
+    fn after_bar(&self, ui: &mut egui::Ui, bars: &[AfterBar]) -> Option<Vec<(usize, RowCommand)>> {
         let p = pal_ui(ui);
         let mut command = None;
+        let by_agent = bars.iter().all(|b| b.by_agent);
+        // The buttons' size and the room between them, and how far in from a
+        // button's edge its mark begins.
+        const BUTTON: f32 = 26.0;
+        const GAP: f32 = 4.0;
+        const INK: f32 = 7.0;
+        ui.spacing_mut().item_spacing.y = 0.0;
+        // Set for several at once: how many, as a heading over the buttons
+        // (as over a menu's rows), in line with the first one's mark.
+        if bars.len() > 1 {
+            let wide = 4.0 * BUTTON + 3.0 * GAP;
+            let (head, _) = ui.allocate_exact_size(Vec2::new(wide, 24.0), Sense::hover());
+            let inside = head.shrink2(Vec2::new(INK, 0.0));
+            let mut line = ui.new_child(
+                egui::UiBuilder::new().max_rect(inside).layout(egui::Layout::left_to_right(egui::Align::Center)),
+            );
+            let words = trn!("{n} object", "{n} objects", n = bars.len());
+            line.add(egui::Label::new(egui::RichText::new(words).size(11.0).color(p.secondary)).truncate());
+            ui.painter().hline(inside.x_range(), head.bottom(), Stroke::new(1.0, p.separator));
+            ui.add_space(GAP);
+        }
         ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 4.0;
-            for (mark, label, on, choose) in self.after_choices(bar) {
-                let Some(choose) = choose else {
-                    let (r, resp) = ui.allocate_exact_size(Vec2::splat(26.0), Sense::hover());
+            ui.spacing_mut().item_spacing.x = GAP;
+            for AfterChoice { mark, label, on, set } in self.after_choices(bars) {
+                let Some(choose) = set else {
+                    let (r, resp) = ui.allocate_exact_size(Vec2::splat(BUTTON), Sense::hover());
                     resp.widget_info(|| {
                         egui::WidgetInfo::labeled(egui::Role::Button, false, label)
                     });
@@ -5797,7 +5899,7 @@ impl Studio {
                     resp.on_hover_text(nothing_after());
                     continue;
                 };
-                let (r, resp) = ui.allocate_exact_size(Vec2::splat(26.0), Sense::click());
+                let (r, resp) = ui.allocate_exact_size(Vec2::splat(BUTTON), Sense::click());
                 resp.widget_info(|| {
                     egui::WidgetInfo::selected(egui::Role::Button, true, on, label)
                 });
@@ -5806,7 +5908,7 @@ impl Studio {
                 } else if resp.hovered() {
                     ui.painter().rect_filled(r, 6.0, p.hover);
                 }
-                let ink = if on && !bar.by_agent {
+                let ink = if on && !by_agent {
                     p.accent
                 } else if on || resp.hovered() {
                     p.text
@@ -5890,15 +5992,16 @@ impl Studio {
     /// A Compact row's menu (its ⋮, a right-click or a finger held on it):
     /// first what the row itself has no room for, for the layers `of` (its
     /// own, or the selection it's in), then the selection's. `rename`: the
-    /// object or group of this row. `bar`: what the thread does after it.
+    /// object or group of this row. `bars`: what the thread does after it,
+    /// or after each of the selection it's in.
     /// Hidden or locked layers can be shown or unlocked here.
     fn row_menu_items(
         &mut self,
         ui: &mut egui::Ui,
         of: &[usize],
         rename: Option<RenameOf>,
-        bar: Option<AfterBar>,
-    ) -> Option<(usize, RowCommand)> {
+        bars: &[AfterBar],
+    ) -> Option<Vec<(usize, RowCommand)>> {
         use crate::flyout::{RowIcon, menu_heading, menu_row, menu_separator};
         ui.spacing_mut().item_spacing.y = 0.0;
         for (flag, set, unset, set_icon, unset_icon) in [
@@ -5913,10 +6016,11 @@ impl Studio {
             }
         }
         let mut command = None;
-        if let Some(bar) = bar {
+        let choices = self.after_choices(bars);
+        if choices.iter().any(|c| c.set.is_some()) {
             menu_separator(ui);
-            menu_heading(ui, tr("After this object"));
-            for (mark, label, on, choose) in self.after_choices(bar) {
+            menu_heading(ui, if bars.len() > 1 { tr("After each object") } else { tr("After this object") });
+            for AfterChoice { mark, label, on, set: choose } in choices {
                 let row = menu_row(ui, RowIcon::Mark(mark), label, "", on, choose.is_some());
                 match choose {
                     Some(choose) if row.clicked() => {
@@ -8615,6 +8719,17 @@ fn nothing_after() -> &'static str {
     tr("The last object in this thread: the thread ends here anyway")
 }
 
+/// One thing the thread can be told to do after an object, or after each of
+/// several (see [`Studio::after_choices`]).
+struct AfterChoice {
+    mark: Mark,
+    label: &'static str,
+    /// Set already, for all of them.
+    on: bool,
+    /// What choosing it sets, and on which. None: nothing to choose.
+    set: Option<Vec<(usize, RowCommand)>>,
+}
+
 /// What an object's choices of what the thread does after it are made
 /// from.
 #[derive(Clone, Copy)]
@@ -8624,6 +8739,8 @@ struct AfterBar {
     next_cut: Option<usize>,
     /// The thread goes on by a route that's been drawn for it.
     routed: bool,
+    /// It has something set of its own (not the next one's Trim Before).
+    own: bool,
     /// It's the last of its thread: nothing to go on to.
     block_end: bool,
     /// It's the last sewn in its thread (not only before its own stop).
@@ -13589,6 +13706,121 @@ mod tests {
         h.run_steps(6);
         let hid: Vec<bool> = h.state().ed.doc.shapes.iter().map(|s| s.params.hidden()).collect();
         assert_eq!(hid, [true, true, false]);
+    }
+
+    /// What the thread does after each, set from the mark or the menu of one
+    /// of several selected: for them all, in one step, and taken off them
+    /// all again. A row that isn't selected is on its own (issue 178).
+    #[test]
+    fn a_rows_mark_and_menu_set_the_thread_for_the_selection_its_in() {
+        use egui_kittest::kittest::Queryable;
+        type Said = (Option<bool>, Option<Join>, Option<bool>);
+        let said = |h: &Harness<'_, Studio>| -> Vec<Said> {
+            h.state().ed.doc.shapes.iter().map(|s| (s.params.trim, s.params.join, s.params.stop)).collect()
+        };
+        let point_at = |h: &mut Harness<'_, Studio>, row: &str| {
+            let at = layer_row(h, row).center();
+            h.hover_at(at);
+            h.run_steps(3);
+        };
+        let away = |h: &mut Harness<'_, Studio>| {
+            h.hover_at(Pos2::new(300.0, 500.0));
+            h.run_steps(5);
+        };
+        let none: Said = (None, None, None);
+        for panel in [PanelId::Objects, PanelId::Sequence] {
+            // (A mark that's shown at rest has a row to itself: with nothing
+            // set, the only one there is the pointed at row's.)
+            let mark = |h: &mut Harness<'_, Studio>, row: &str, choose: &str| {
+                point_at(h, row);
+                let r = layer_row(h, row);
+                h.query_all_by_label("After this object").find(|n| r.contains(n.rect().center())).expect("its mark").click();
+                h.run_steps(5);
+                let many = h.query_by_label("2 objects").is_some();
+                h.get_by_label(choose).click();
+                h.run_steps(5);
+                many
+            };
+            let mut h = compact_harness(panel, three_red_squares());
+            h.state_mut().set_selection(&[0, 1]);
+            h.run_steps(3);
+            let steps = h.state().ed.undo.len();
+            assert!(mark(&mut h, "one", "Trim After"), "it says for how many");
+            let cut: Said = (Some(true), None, None);
+            assert_eq!(said(&h), [cut, cut, none], "{panel:?}");
+            assert_eq!(h.state().ed.undo.len(), steps + 1, "one step");
+            assert_eq!(h.state().sel_indices().len(), 2, "still selected");
+
+            // From the other's: a jump in the cut's place, for both.
+            assert!(mark(&mut h, "two", "Jump to Next"));
+            let jump: Said = (None, Some(Join::Jump), None);
+            assert_eq!(said(&h), [jump, jump, none]);
+
+            // One that isn't selected: only its own.
+            h.state_mut().set_selection(&[1, 2]);
+            h.run_steps(3);
+            assert!(!mark(&mut h, "one", "Jump to Next"));
+            assert_eq!(said(&h), [none, jump, none]);
+
+            // They differ: chosen, both have it; again, neither.
+            h.state_mut().set_selection(&[0, 1]);
+            h.run_steps(3);
+            for want in [jump, none] {
+                point_at(&mut h, "two");
+                h.get_by_label("Layer Options").click();
+                h.run_steps(6);
+                assert!(h.query_by_label("After each object").is_some());
+                h.get_by_label("Jump to Next").click();
+                h.run_steps(6);
+                assert_eq!(said(&h), [want, want, none]);
+            }
+            away(&mut h);
+
+            // With one selected its menu's its own.
+            h.state_mut().set_selection(&[1]);
+            point_at(&mut h, "two");
+            h.get_by_label("Layer Options").click();
+            h.run_steps(6);
+            assert!(h.query_by_label("After each object").is_none() && h.query_by_label("Trim After").is_some());
+        }
+    }
+
+    /// While it's set for several, the canvas shows each place it's for:
+    /// the same as each on its own.
+    #[test]
+    fn the_places_after_several_are_those_after_each() {
+        let mut doc = three_red_squares();
+        doc.shapes[0].params.trim = Some(true);
+        doc.shapes[1].params.join = Some(Join::Run);
+        let mut h = compact_harness(PanelId::Sequence, doc);
+        h.state_mut().plan_now();
+        let s = h.state();
+        let each: Vec<Link> = (0..3).filter_map(|i| s.link_at(i, true)).collect();
+        assert!(each.len() == 2 && matches!(each[..], [Link::Cut(_), Link::Way(_)]), "{each:?}");
+        assert_eq!(s.links_after(&[0, 1, 2]), each);
+        assert_eq!(s.links_after(&[1]), each[1..]);
+    }
+
+    /// A cut that's the next object's Trim Before is lit after this one, and
+    /// taken off there: for several selected as for one.
+    #[test]
+    fn taking_the_cuts_off_several_takes_off_the_nexts_trim_before() {
+        use egui_kittest::kittest::Queryable;
+        let mut doc = three_red_squares();
+        doc.shapes[0].params.trim = Some(true);
+        doc.shapes[2].params.trim_before = Some(true);
+        let mut h = compact_harness(PanelId::Objects, doc);
+        h.state_mut().set_selection(&[0, 1]);
+        h.state_mut().plan_now();
+        let two = layer_row(&h, "two").center();
+        h.hover_at(two);
+        h.run_steps(5);
+        h.get_by_label("Layer Options").click();
+        h.run_steps(6);
+        h.get_by_label("Trim After").click();
+        h.run_steps(6);
+        let set: Vec<_> = h.state().ed.doc.shapes.iter().map(|s| (s.params.trim, s.params.trim_before)).collect();
+        assert_eq!(set, [(None, None); 3]);
     }
 
     /// Four lines apart, the first three running stitch and the last a

@@ -3923,11 +3923,10 @@ impl Studio {
         };
         crate::profile::mark("c:stitches");
         // What a Sequence row's command place is about, while it's
-        // pointed at: the way the thread goes on (yellow), or where it's
-        // cut (a red point).
-        if let Some(link) = self.dock_ui.link_shown.take()
-            && self.plan_is_current()
-        {
+        // pointed at (or of several, being set for them all): the way the
+        // thread goes on (yellow), or where it's cut (a red point).
+        let links = std::mem::take(&mut self.dock_ui.link_shown);
+        for link in links.into_iter().filter(|_| self.plan_is_current()) {
             let p = crate::theme::pal(painter.ctx());
             let edge = Color32::from_rgba_unmultiplied(0, 0, 0, 170);
             match link {
