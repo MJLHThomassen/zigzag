@@ -10091,14 +10091,56 @@ mod tests {
             assert_eq!(selected.accesskit_node().value().as_deref(), Some("Round"));
             assert_eq!(brush.left(), stitch.left(), "compact={compact}");
             if compact {
-                assert!(brush.width() <= 41. && brush.right() < stitch.right(), "{brush:?}");
+                assert!(brush.width() <= 41., "{brush:?}");
             } else {
                 assert_eq!(brush.right(), stitch.right());
             }
-            assert_eq!(menu("Underlay").x_range(), stitch.x_range(), "compact={compact}");
-            assert!(stitch.right() < satin_arrow(&h, "Stitch").left());
             let density = h.get_by_role_and_label(Role::Slider, "Density").rect();
-            assert_eq!(stitch.x_range(), density.x_range(), "compact={compact}");
+            assert_eq!(menu("Underlay").x_range(), density.x_range(), "compact={compact}");
+            if compact {
+                // Both are as wide as their icon needs.
+                assert_eq!(stitch.x_range(), brush.x_range());
+            } else {
+                assert_eq!(stitch.x_range(), density.x_range());
+            }
+            // Its options are in line with the row below's all the same.
+            assert!(density.right() < satin_arrow(&h, "Stitch").left());
+            assert_eq!(satin_arrow(&h, "Stitch").x_range(), satin_arrow(&h, "Underlay").x_range());
+        }
+    }
+
+    #[test]
+    fn the_stitch_menu_names_its_choice_beside_the_icon_unless_mixed() {
+        use egui::accesskit::Role;
+        use egui_kittest::kittest::NodeT;
+        use zigzag::stitch::satin::SatinStyle;
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="70mm" height="40mm" viewBox="0 0 70 40">
+          <path id="a_satin_w=5" fill="none" stroke="#008888" stroke-width="5" d="M5 10H65"/>
+          <path id="b_satin_w=5" fill="none" stroke="#008888" stroke-width="5" d="M5 30H65"/>
+        </svg>"##;
+        for compact in [false, true] {
+            let doc = zigzag::document::Document::from_svg(svg, "lines", None).unwrap();
+            let mut h = compact_harness(PanelId::Stitch, doc);
+            h.state_mut().prefs.compact = compact;
+            h.state_mut().prefs.set_fold("more-stitch", true);
+            h.state_mut().set_selection(&[0, 1]);
+            h.run_steps(10);
+            let now = |h: &Harness<'_, Studio>| {
+                h.get_by_role_and_label(Role::ComboBox, "Stitch").accesskit_node().value()
+            };
+            assert_eq!(now(&h).as_deref(), Some("Satin"), "compact={compact}");
+            h.state_mut().ed.doc.shapes[1].params.style = Some(SatinStyle::Zigzag);
+            h.run_steps(10);
+            assert_eq!(now(&h).as_deref(), Some(theme::MIXED), "compact={compact}");
+            // One picked for both.
+            h.get_by_role_and_label(Role::ComboBox, "Stitch").click();
+            h.run_steps(6);
+            h.get_by_label("S-stitch").click();
+            h.run_steps(6);
+            assert_eq!(now(&h).as_deref(), Some("S-stitch"), "compact={compact}");
+            for i in [0, 1] {
+                assert_eq!(h.state().ed.doc.shapes[i].params.style, Some(SatinStyle::SStitch));
+            }
         }
     }
 
@@ -10162,10 +10204,10 @@ mod tests {
             toggle_satin_details(&mut h, "Stitch");
             let menu = h.get_by_role_and_label(Role::ComboBox, "Corner");
             assert_eq!(menu.accesskit_node().value().as_deref(), Some(theme::MIXED));
-            // As wide as the Stitch menu above it (less its section's
-            // inset in Compact), not the panel.
-            let stitch = h.get_by_role_and_label(Role::ComboBox, "Stitch").rect();
-            assert!((menu.rect().width() - stitch.width()).abs() <= 8., "{:?} {stitch:?}", menu.rect());
+            // As wide as the sliders (less its section's inset in
+            // Compact), not the panel.
+            let density = h.get_by_role_and_label(Role::Slider, "Density").rect();
+            assert!((menu.rect().width() - density.width()).abs() <= 8., "{:?} {density:?}", menu.rect());
             let edge = if compact {
                 h.get_by_role_and_label(Role::ComboBox, "Edge")
             } else {
@@ -17829,15 +17871,49 @@ fn satin_stitch_rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, id: egui::Id
             .map_or(theme::MIXED, |(_, name)| *name);
         // Keep the menu arrow visible even in Compact. The ellipsis
         // opens the settings shared by all three styles.
-        let menu = egui::ComboBox::from_id_salt("satin-stitch").selected_text(label);
-        let shown = stitch_menu(ui, lid, menu, label, |ui| {
+        let menu = egui::ComboBox::from_id_salt("satin-stitch");
+        let width = theme::length_slider_width(ui);
+        let icon = satin_style_icon(current);
+        let items = |ui: &mut egui::Ui| {
+            ui.spacing_mut().icon_spacing = 8.;
+            ui.spacing_mut().interact_size.y = 26.;
             for (style, name) in choices {
                 let selected = !many && current == style;
-                if ui.selectable_label(selected, name).clicked() && !selected {
+                if ui.selectable_label(selected, (satin_style_icon(style), name)).clicked() && !selected {
                     mixed.set(Setting::Style, true);
                     pr.style = (style != SatinStyle::Plain).then_some(style);
                 }
             }
+        };
+        let shown = if width < 100. {
+            // Fit the icon and arrow, as the Brush menu above does.
+            // Hovering names it.
+            let left = ui.cursor().left();
+            let mut shown = ui.scope(|ui| {
+                ui.spacing_mut().button_padding.x = 5.;
+                ui.spacing_mut().icon_width = 10.;
+                let menu = if many { menu.selected_text(label) } else { menu.selected_text(icon) };
+                menu.width(40.).show_ui(ui, items)
+            }).inner;
+            shown.response = shown.response.labelled_by(lid).on_hover_text(label);
+            // The options button stays in line with the other rows'.
+            ui.add_space((left + width - shown.response.rect.right()).max(0.));
+            shown
+        } else {
+            ui.spacing_mut().button_padding.x = 6.;
+            ui.spacing_mut().icon_spacing = 6.;
+            let font = egui::TextStyle::Button.resolve(ui.style());
+            let name = ui.painter().layout_no_wrap(label.to_owned(), font, Color32::PLACEHOLDER).size().x;
+            // (A long name, as some translations are, takes the icon's
+            // place rather than being cut short.)
+            let fits = name <= width - 2. * 6. - 16. - 2. * 6. - ui.spacing().icon_width;
+            let menu = if fits && !many { menu.selected_text((icon, label)) } else { menu.selected_text(label) };
+            stitch_menu(ui, lid, menu, label, items)
+        };
+        shown.response.widget_info(|| {
+            let mut info = egui::WidgetInfo::labeled(egui::Role::ComboBox, true, tr("Stitch"));
+            info.current_text_value = Some(label.to_owned());
+            info
         });
         if satin.show_styles {
             egui::Popup::open_id(ui.ctx(), egui::Popup::default_response_id(&shown.response));
