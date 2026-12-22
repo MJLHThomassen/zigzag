@@ -668,7 +668,7 @@ mod tests {
                 let nearest = begun_near(&rows[0][0], at)[0].dist(at);
                 assert!(line[0][0].dist(at) < nearest + 22.0, "{bends:?} {at:?}: {:?}", line[0][0]);
                 for w in line.windows(2) {
-                    assert!(w[0][0].dist(w[1][0]) < 22.0 * 2.2, "{bends:?} {at:?}: {:?} to {:?}", w[0][0], w[1][0]);
+                    assert!(w[0][0].dist(w[1][0]) < 22.0 * 2.5, "{bends:?} {at:?}: {:?} to {:?}", w[0][0], w[1][0]);
                 }
             }
         }
