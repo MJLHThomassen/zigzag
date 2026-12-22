@@ -3062,38 +3062,48 @@ fn contour_runs(
     let sp = mm(p.contour_spacing()).max(2.0);
     let len = mm(p.run_len(&opt.fabric));
     let outline = boolean::Outline::new(rings, rule);
-    let level = |d: f64| -> Vec<Piece> {
-        outline
+    levels(1000, |i| {
+        // (Half a spacing in, then a spacing on each time, added up: what
+        // a level's distance rounds to is part of what's sewn.)
+        let d = (0..i).fold(sp * 0.5, |d, _| d + sp);
+        let level: Vec<Piece> = outline
             .offset(-d)
             .iter()
             .filter(|r| r.len() >= 3 && boolean::ring_area(r) > sp * sp)
             .map(|r| Piece::ring(running(r, true, len, 1)))
-            .collect()
-    };
-    // Each ring is worked out from the outline itself, so several at once:
-    // no more than could fit, up to the first that's empty.
-    let mut b = Bounds::empty();
-    rings.iter().flatten().for_each(|&p| b.add(p));
-    let most = ((b.width().min(b.height()) * 0.5 / sp).ceil().max(0.0) as usize + 1).min(1000);
-    let mut groups = Vec::new();
-    let mut d = sp * 0.5;
-    while groups.len() < 1000 {
-        let batch = most.saturating_sub(groups.len()).clamp(1, 32).min(1000 - groups.len());
-        let ds: Vec<f64> = (0..batch)
-            .map(|_| {
-                let here = d;
-                d += sp;
-                here
-            })
             .collect();
-        for level in in_parallel(ds, level) {
-            if level.is_empty() {
-                return groups;
+        (!level.is_empty()).then_some(level)
+    })
+}
+
+/// `f` of 0, 1, 2 and on, up to the first there's none of (or `most`): the
+/// levels of a shape going inward, each worked out by itself, several at
+/// once.
+///
+/// How many there are isn't known until one is empty, and one past the last
+/// can take longer than all the rest (an outline moved in by many times its
+/// width crosses itself everywhere). So no more are begun at once than have
+/// been found, and none once an earlier one is known to be empty.
+fn levels<R: Send>(most: usize, f: impl Fn(usize) -> Option<R> + Sync) -> Vec<R> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let mut found = Vec::new();
+    let end = AtomicUsize::new(most);
+    while found.len() < end.load(Ordering::Relaxed) {
+        let from = found.len();
+        let to = (from + from.clamp(1, 32)).min(most);
+        let batch = in_parallel((from..to).collect(), |i| {
+            if i >= end.load(Ordering::Relaxed) {
+                return None;
             }
-            groups.push(level);
-        }
+            let level = f(i);
+            if level.is_none() {
+                end.fetch_min(i, Ordering::Relaxed);
+            }
+            level
+        });
+        found.extend(batch.into_iter().map_while(|level| level));
     }
-    groups
+    found
 }
 
 /// One spiral out from the shape's center (its start point, if set), the
@@ -11443,6 +11453,23 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn levels_past_the_last_are_hardly_begun() {
+        // However few there are, those worked out for nothing are no more
+        // than those there are (and one, to find that out).
+        for n in [0, 1, 2, 3, 7, 40, 100] {
+            let begun = std::sync::atomic::AtomicUsize::new(0);
+            let found = levels(1000, |i| {
+                begun.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                (i < n).then_some(i)
+            });
+            assert_eq!(found, (0..n).collect::<Vec<_>>());
+            let begun = begun.into_inner();
+            assert!(begun <= 2 * n + 1, "{begun} begun for {n}");
+        }
+        assert_eq!(levels(5, Some).len(), 5, "no more than asked for");
     }
 
     #[test]
