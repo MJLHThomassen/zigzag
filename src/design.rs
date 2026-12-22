@@ -3319,7 +3319,7 @@ fn contour_fill(rings: &[Polyline], rule: FillRule, shape: &Shape, opt: &PlanOpt
                 let line = match toward.filter(|_| *whole) {
                     Some(at) => {
                         let on = center + (at - center).norm() * line[0].dist(center);
-                        contour::lined_up(std::slice::from_ref(line), on).remove(0)
+                        contour::lined_up(std::slice::from_ref(line), sp, on).remove(0)
                     }
                     None => line.clone(),
                 };
@@ -3349,7 +3349,7 @@ fn contour_fill(rings: &[Polyline], rule: FillRule, shape: &Shape, opt: &PlanOpt
     let sewn: Vec<Vec<Piece>> = in_parallel(parts, |part| {
         if !spiral {
             let part = match join_at {
-                Some(at) => contour::lined_up(&part, at),
+                Some(at) => contour::lined_up(&part, sp, at),
                 None => part,
             };
             return part.iter().map(|r| Piece::ring(running(r, true, len, 1))).collect();
@@ -3385,8 +3385,9 @@ fn in_part_order(pieces: Vec<Piece>, lined_up: bool, here: Option<P>, starts: bo
             _ => parts.push(vec![piece]),
         }
     }
-    // Its rings begun one beside the other, near `at`: from the innermost out
-    // (see [`contour::lined_up`]).
+    // Its rings begun one beside the other, near `at`: from the innermost
+    // out, since from a ring to the nearest point of the one round it is
+    // always the short way between them.
     let line_up = |part: &mut Vec<Piece>, mut at: P| {
         for piece in part.iter_mut().rev().filter(|p| p.ring && !lined_up) {
             let (_, i) = piece.nearest_start(at);

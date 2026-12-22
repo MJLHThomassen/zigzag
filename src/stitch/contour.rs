@@ -133,14 +133,79 @@ pub fn parts(rings: &[Polyline], rule: FillRule, spacing: f64, flexible: bool, w
     out
 }
 
+/// `ring` with each corner into the shape that's blunt (drawn with two points,
+/// or rounded a little, as the inside of a border's is) brought to the point
+/// its two sides meet at. Moved inward as it is, its few small turns come out
+/// as flats, wider with every row.
+fn pointed(ring: &[P]) -> Polyline {
+    let mut pts = ring.to_vec();
+    pts.dedup_by(|a, b| a.dist(*b) < 0.5);
+    while pts.len() > 1 && pts[0].dist(*pts.last().unwrap()) < 0.5 {
+        pts.pop();
+    }
+    let n = pts.len();
+    if n < 4 {
+        return ring.to_vec();
+    }
+    let way = signed_area(&pts).signum();
+    // How far into the shape it turns at each point.
+    let turn: Vec<f64> = (0..n)
+        .map(|i| {
+            let (a, b) = (pts[i] - pts[(i + n - 1) % n], pts[(i + 1) % n] - pts[i]);
+            -way * crate::geom::cross(a, b).atan2(a.dot(b))
+        })
+        .collect();
+    let inward = |i: usize| turn[i % n] > 0.03;
+    let Some(from) = (0..n).find(|&i| !inward(i)) else {
+        return pts;
+    };
+    let mut out = Vec::with_capacity(n);
+    let mut i = from;
+    while i < from + n {
+        let mut k = i;
+        while k < from + n && inward(k) {
+            k += 1;
+        }
+        // The points `i..k` turn in, one after another.
+        if k > i + 1 {
+            let (first, last) = (pts[i % n], pts[(k - 1) % n]);
+            let long: f64 = (i..k - 1).map(|j| pts[j % n].dist(pts[(j + 1) % n])).sum();
+            let whole: f64 = (i..k).map(|j| turn[j % n]).sum();
+            let (a, b) = ((first - pts[(i + n - 1) % n]).norm(), (pts[k % n] - last).norm());
+            let across = crate::geom::cross(a, b);
+            // (Rounder than 4 mm it's a curve, and meant.)
+            if (0.6..2.7).contains(&whole) && long < whole * 40.0 && across.abs() > 0.05 {
+                let t = crate::geom::cross(last - first, b) / across;
+                if t > 0.0 && t < long * 3.0 {
+                    out.push(first + a * t);
+                    i = k;
+                    continue;
+                }
+            }
+        }
+        out.push(pts[i % n]);
+        i += 1;
+    }
+    out
+}
+
+fn all_pointed(rings: &[Polyline], rule: FillRule) -> Vec<Polyline> {
+    // (Clean rings: each the way round its side of the shape is.)
+    boolean::Outline::new(rings, rule).offset(0.0).iter().map(|r| pointed(r)).collect()
+}
+
 /// How `rings`' even rows turn unless it's said.
 pub fn usual_bends(rings: &[Polyline], rule: FillRule) -> Bends {
-    if boolean::Outline::new(rings, rule).offset(0.0).iter().any(|r| notched(r)) { Bends::Round } else { Bends::Sharp }
+    if all_pointed(rings, rule).iter().any(|r| notched(r)) { Bends::Round } else { Bends::Sharp }
 }
 
 fn even_parts(rings: &[Polyline], rule: FillRule, spacing: f64, wound: bool, bends: Option<Bends>) -> Vec<Part> {
-    let outline = boolean::Outline::new(rings, rule);
     let round = bends.unwrap_or_else(|| usual_bends(rings, rule)) == Bends::Round;
+    let outline = if round {
+        boolean::Outline::new(rings, rule)
+    } else {
+        boolean::Outline::new(&all_pointed(rings, rule), FillRule::NonZero)
+    };
     let levels = crate::design::levels(1000, |i| {
         let d = -spacing * (i as f64 + 0.5);
         let level: Vec<Ring> = if round { outline.offset_round(d) } else { outline.offset(d) }
@@ -401,25 +466,108 @@ pub fn spiral(part: &[Polyline], spacing: f64, near: Option<P>) -> Polyline {
     out
 }
 
-/// The rings of `part`, each beginning (and so ending) beside where the next
-/// one does, the innermost as near `at` as it goes. From a point of a ring to
-/// the nearest of the one round it is as short as the way between them gets,
-/// and never leaves the shape; the other way about, the nearest can be right
-/// across it.
-pub fn lined_up(part: &[Polyline], at: P) -> Part {
-    let mut at = at;
-    let mut out: Part = part
+/// The rings of `part`, each beginning (and so ending) where the way to the
+/// next is short: the outermost as near `at` as it goes, and from there
+/// straight in. (Not the nearest point ring by ring, which from one leg of an
+/// H can be across the gap in the other.)
+pub fn lined_up(part: &[Polyline], spacing: f64, at: P) -> Part {
+    if part.len() < 2 {
+        return part.iter().map(|r| begun(r, at)).collect();
+    }
+    let longest = |r: &Polyline| crate::geom::polyline_length(r) + r[0].dist(*r.last().unwrap());
+    let step = (spacing * 0.5).max(longest(&part[0]) / 300.0);
+    let spots: Vec<Polyline> = part
         .iter()
-        .rev()
-        .map(|ring| {
-            let mut ring = begun_near(ring, at);
-            ring.pop();
-            at = ring[0];
-            ring
+        .map(|r| {
+            let mut line = r.clone();
+            line.push(r[0]);
+            let mut line = walk(&line, step);
+            line.pop();
+            line
         })
         .collect();
-    out.reverse();
-    out
+    // From each spot, in spacings: what a join costs is its length squared,
+    // so that they share out what they have to lean; much longer than the
+    // spacing, a lot more; and where it begins, more than any lean.
+    let (reach, long) = ((spacing * 4.0).max(step * 3.0), (spacing * 1.8).max(step * 1.5));
+    let mut costs: Vec<f64> = spots[0].iter().map(|p| 30.0 * (p.dist(at) / spacing).powi(2)).collect();
+    let mut came: Vec<Vec<usize>> = Vec::with_capacity(spots.len());
+    for (k, pair) in spots.windows(2).enumerate() {
+        let (outer, inner) = (&pair[0], &pair[1]);
+        let whole = std::slice::from_ref(&part[k]);
+        let next: Vec<(f64, usize)> = inner
+            .iter()
+            .map(|&q| {
+                let mut best = (f64::INFINITY, 0);
+                for (i, &p) in outer.iter().enumerate() {
+                    let d = p.dist(q);
+                    if d > reach {
+                        continue;
+                    }
+                    let over = (d - long).max(0.0) / spacing;
+                    let cost = costs[i] + (d / spacing).powi(2) + 1e6 * over * over;
+                    // (Much longer than the way between them, it might cut
+                    // across a corner of the outline.)
+                    if cost < best.0
+                        && (d < spacing * 1.1
+                            || [0.25, 0.5, 0.75].iter().all(|&t| {
+                                let m = p.lerp(q, t);
+                                point_inside(whole, FillRule::NonZero, m) != is_hole(&part[k])
+                            }))
+                    {
+                        best = (cost, i);
+                    }
+                }
+                best
+            })
+            .collect();
+        costs = next.iter().map(|n| n.0).collect();
+        came.push(next.into_iter().map(|n| n.1).collect());
+    }
+    let (mut i, least) = costs.iter().copied().enumerate().min_by(|a, b| a.1.total_cmp(&b.1)).unwrap();
+    // (No way in at all: rings that don't lie one inside the next.)
+    if !least.is_finite() {
+        return part.iter().map(|r| begun(r, at)).collect();
+    }
+    let mut on = vec![P::default(); part.len()];
+    for k in (0..part.len()).rev() {
+        on[k] = spots[k][i];
+        if k > 0 {
+            i = came[k - 1][i];
+        }
+    }
+    // The spots are a step apart: the line through them drawn straight.
+    let near = |k: usize, p: P| begun_near(&part[k], p)[0];
+    let first = near(0, at);
+    if first.dist(on[0]) < step * 1.5 {
+        on[0] = first;
+    }
+    for _ in 0..12 {
+        for k in 1..on.len() {
+            let to = match on.get(k + 1) {
+                Some(&next) => on[k - 1].lerp(next, 0.5),
+                None => on[k - 1],
+            };
+            let to = near(k, to);
+            if to.dist(on[k]) < step {
+                on[k] = to;
+            }
+        }
+    }
+    part.iter().zip(on).map(|(r, p)| begun(r, p)).collect()
+}
+
+fn is_hole(ring: &[P]) -> bool {
+    signed_area(ring) < 0.0
+}
+
+/// `ring` beginning at its point nearest `p`.
+fn begun(ring: &[P], p: P) -> Polyline {
+    let mut ring = begun_near(ring, p);
+    if ring.len() > 2 {
+        ring.pop();
+    }
+    ring
 }
 
 /// `ring` beginning at its point nearest `p`, and closed.
@@ -561,6 +709,51 @@ pub fn circles(rings: &[Polyline], rule: FillRule, center: P, spacing: f64, reac
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A heart 70 mm across, its notch blunt: two points 3 mm apart with a
+    /// small curve between them.
+    fn blunt_heart() -> Polyline {
+        let half = |t: f64| P::new(160.0 * t.sin().powi(3) * 2.0, -(130.0 * t.cos() - 50.0 * (2.0 * t).cos() - 20.0 * (3.0 * t).cos() - 10.0 * (4.0 * t).cos()) * 2.0);
+        let mut out: Polyline = (0..=120)
+            .map(|k| half(std::f64::consts::TAU * k as f64 / 120.0))
+            .filter(|p| !(p.x.abs() < 15.0 && p.y < 0.0))
+            .collect();
+        let (a, b) = (*out.last().unwrap(), out[0]);
+        out.extend([0.3, 0.7].map(|t| a.lerp(b, t) + P::new(0.0, 6.0)));
+        out
+    }
+
+    #[test]
+    fn sharp_rows_come_to_one_point_under_a_blunt_notch() {
+        let heart = blunt_heart();
+        assert_eq!(usual_bends(std::slice::from_ref(&heart), FillRule::NonZero), Bends::Round);
+        let rows = parts(&[heart], FillRule::NonZero, 22.0, false, false, Some(Bends::Sharp));
+        assert!(rows[0].len() >= 5, "{}", rows[0].len());
+        for (k, r) in rows[0].iter().enumerate() {
+            // Under the notch: one corner that turns as the notch does.
+            let n = r.len();
+            let i = (0..n).filter(|&i| r[i].x.abs() < 1.0).min_by(|&a, &b| r[a].y.total_cmp(&r[b].y)).expect("a corner");
+            let (a, b) = ((r[i] - r[(i + n - 1) % n]).norm(), (r[(i + 1) % n] - r[i]).norm());
+            assert!(a.dot(b) < 0.3, "row {k}: {:?} {a:?} {b:?}", r[i]);
+        }
+    }
+
+    #[test]
+    fn joins_begin_where_asked_and_stay_short() {
+        let heart = blunt_heart();
+        for bends in [Bends::Sharp, Bends::Round] {
+            let rows = parts(std::slice::from_ref(&heart), FillRule::NonZero, 22.0, false, false, Some(bends));
+            for k in 0..24 {
+                let at = heart[k * heart.len() / 24];
+                let line = lined_up(&rows[0], 22.0, at);
+                let nearest = begun_near(&rows[0][0], at)[0].dist(at);
+                assert!(line[0][0].dist(at) < nearest + 22.0, "{bends:?} {at:?}: {:?}", line[0][0]);
+                for w in line.windows(2) {
+                    assert!(w[0][0].dist(w[1][0]) < 22.0 * 2.2, "{bends:?} {at:?}: {:?} to {:?}", w[0][0], w[1][0]);
+                }
+            }
+        }
+    }
 
     fn star() -> Vec<Polyline> {
         let ring = (0..10)
