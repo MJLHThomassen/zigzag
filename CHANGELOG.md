@@ -33,8 +33,9 @@
   number beside it. Use the left and right arrows to follow the thread one
   stitch at a time.
 - A fill keeps following its stitch direction line however steeply the line
-  bends. Moving a point a little could make the stitches snap back to
-  straight rows.
+  bends, with its rows evenly spaced and no gaps where the line folds.
+  Moving a point a little could make the stitches snap back to straight
+  rows.
 - **Font Explorer** picks the font you click while its list is still
   filling in. It could pick the one above.
 - Press **Esc** during a stitch-out or while paused to see the whole
@@ -141,6 +142,63 @@
   about 40% less. The stitches are the same.
 - Pictures of designs (PNG) are quicker to make and about half as big
   again as files.
+- On Mac, a tool's pointer over the canvas is the Mac's own, so it no
+  longer trails behind your hand, and the arrow no longer shows beside it.
+  Over a connection line it's only the hand. The Point tool's white arrow
+  is about the size of the Mac's black one.
+- When the document tabs don't all fit, scroll through them with two
+  fingers or the mouse wheel.
+- A **Contour** fill of a thin or winding shape no longer takes many
+  seconds to plan. As a spiral, it's sewn right across narrow parts and
+  into corners, which it left bare.
+- A feathered fill is feathered only at its own edge. It was also around
+  shapes on top of it, where fabric showed.
+- Long stitches in the cover of a wide appliqué are split the way a
+  satin's are.
+- **Issues** warns about any object that would sew nothing, whatever its
+  stitch type.
+- Shapes with hundreds of separate parts, such as halftone dots, and
+  lettering with a distort effect are planned several times faster.
+- A design you moved off the middle of the hoop is there when you open it
+  again. It was centered. Artwork from other programs is still centered.
+- Keys do nothing behind a question such as **Save changes?**. Ctrl+Tab
+  there could switch tabs, and **Don't Save** then closed the wrong design.
+- **Enter** presses the button that's highlighted, so on **Cancel** it
+  cancels. **Tab** now shows which button that is.
+- Two tabs with the same file open no longer save over each other without
+  asking.
+- One design that can't be kept no longer stops the others from being
+  kept if ZigZag quits. ZigZag names the design.
+- Names with an apostrophe no longer keep an SVG that uses single quotes
+  from being edited or saved.
+- Dragging or typing no longer freezes the window while a slow design is
+  worked out again: the stitches follow a moment later.
+- Placing a design ZigZag saved keeps its edited stitches, effects, live
+  corners, satin guides, group names and text on an arc.
+- You can place artwork with text on a path, and add to an SVG however its
+  last tag is written.
+- Putting text on a path keeps its name, group, place in the order and
+  stitch settings. Kerning stays with its pair of letters as you type.
+- **Break into Columns** keeps the holes in letters such as 6, 9, a and d
+  open, and keeps a shape's outline.
+- PES, PEC and JEF files keep a stop between two steps in the same color.
+- Threads are no longer named after Brother's appliqué steps: pale pink
+  was called "Applique".
+- A design with nothing to sew isn't exported. The file it made couldn't
+  be read.
+- Angles, percentages and other plain numbers take a decimal comma.
+- **Export Names** says which files in the folder will be replaced. Names
+  in other scripts, such as Анна and 李, each have a file of their own.
+- A setting that comes from a group, such as **Trim After**, stays off on
+  an object you turned it off for.
+- Undo takes back everything an agent did in one call, and a call that
+  fails changes nothing. Agents are told when a value is of the wrong kind,
+  and "a" and "A" are different objects to them.
+- **Offset Path**, **Clean Up**, **Test Swatches**, **Add Text** and the
+  shape size dialog work like the other dialogs. **Transform** and **Free
+  Distort** open clear of what you're changing.
+- The Agent button no longer covers the thread colors in a small window,
+  and menus on Mac show the "&" in their names.
 
 ## 0.1.26 — 2026-12-17
 
