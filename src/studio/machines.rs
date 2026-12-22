@@ -35,7 +35,7 @@ pub(crate) fn connect_mark(ui: &egui::Ui, rect: egui::Rect) {
     let points = [(-3., -3.5), (3., -3.5), (-3., 3.5), (3., 3.5)];
     p.add(egui::Shape::line(
         points.map(|(x, y)| c + egui::vec2(x, y)).to_vec(),
-        egui::Stroke::new(1.6, egui::Color32::WHITE),
+        egui::Stroke::new(1.6, crate::theme::pal_ui(ui).on_accent()),
     ));
 }
 
@@ -1169,14 +1169,31 @@ mod tests {
         h.get_by_label("Show advanced settings").click();
         h.run_steps(3);
         assert!(h.state().prefs.advanced);
-        h.get_by_label("Dark").scroll_to_me();
-        h.run_steps(20);
-        h.get_by_label("Dark").click();
-        h.run_steps(3);
-        assert_eq!(
-            h.state().prefs.appearance,
-            crate::settings::Appearance::Dark
-        );
+        if cfg!(target_os = "linux") {
+            h.state_mut()
+                .open_settings(crate::settings::Section::Appearance);
+            h.run_steps(4);
+            h.get_by_label("One theme").click();
+            h.run_steps(3);
+            h.get_by_label("Dark").scroll_to_me();
+            h.run_steps(20);
+            h.get_by_label("Dark").click();
+            h.run_steps(3);
+            assert_eq!(
+                h.state().prefs.appearance,
+                crate::settings::Appearance::Dark
+            );
+            assert_eq!(h.state().prefs.theme, "dark");
+        } else {
+            h.get_by_label("Dark").scroll_to_me();
+            h.run_steps(20);
+            h.get_by_label("Dark").click();
+            h.run_steps(3);
+            assert_eq!(
+                h.state().prefs.appearance,
+                crate::settings::Appearance::Dark
+            );
+        }
         // (The Agent panel has the same name as the section: opened here
         // as the menu would.)
         h.state_mut().open_settings(crate::settings::Section::Agent);

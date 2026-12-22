@@ -3181,8 +3181,10 @@ fn send_button(ui: &mut egui::Ui, state: &SendState) -> egui::Response {
         p.text
     } else if matches!(state, SendState::Off | SendState::Stopping) {
         p.secondary.gamma_multiply(0.7)
-    } else {
+    } else if matches!(state, SendState::Sent | SendState::Confirmed) {
         Color32::WHITE
+    } else {
+        p.on_accent()
     };
     let word = match state {
         SendState::Retry => tr("Try Again"),

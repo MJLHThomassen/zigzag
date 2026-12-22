@@ -1162,7 +1162,7 @@ impl Studio {
                         ok = ui
                             .add_enabled(
                                 ready,
-                                egui::Button::new(egui::RichText::new(label).color(Color32::WHITE)).fill(accent),
+                                egui::Button::new(egui::RichText::new(label).color(crate::theme::pal_ui(ui).on_accent())).fill(accent),
                             )
                             .clicked()
                             || (ready

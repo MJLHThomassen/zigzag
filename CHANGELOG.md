@@ -56,6 +56,12 @@
   the new corners don't add trims.
 - Satin lines turn cleanly on the inside of corners at any Position,
   and small rings keep their openings.
+- On Linux, **Match System** follows the desktop's light or dark setting,
+  and changes with it. ZigZag was always dark before.
+- On Linux, **Settings › Appearance** has 12 color themes, light and dark.
+  Use one all the time, or choose one for day and one for night. You can
+  import and export themes as files. **Interface size** and **Layout** have
+  moved there too. Thanks to Pedro Henrique.
 - **View Options** follows the View menu and includes **Density map**
   and **Sewing order**.
 - Detach an outline to cut or edit it independently, or switch off just the fill.

@@ -180,7 +180,7 @@ pub(crate) const GOOD: Color32 = Color32::from_rgb(52, 168, 83);
 pub(crate) fn primary(ui: &mut egui::Ui, text: &str) -> egui::Response {
     let accent = pal_ui(ui).accent;
     ui.add(
-        egui::Button::new(RichText::new(text).color(Color32::WHITE))
+        egui::Button::new(RichText::new(text).color(crate::theme::on_color(accent)))
             .fill(accent)
             .min_size(Vec2::new(0.0, 26.0)),
     )
@@ -228,7 +228,7 @@ fn transport(
     let p = pal_ui(ui);
     let ink = match (enabled, main) {
         (false, _) => p.tertiary,
-        (true, true) => Color32::WHITE,
+        (true, true) => p.on_accent(),
         (true, false) => p.text,
     };
     let galley =
@@ -1331,7 +1331,7 @@ impl Studio {
                 send = ui
                     .add_sized(
                         [ui.available_width(), 30.0],
-                        egui::Button::new(RichText::new(tr("Send Design")).color(Color32::WHITE))
+                        egui::Button::new(RichText::new(tr("Send Design")).color(p.on_accent()))
                             .fill(p.accent),
                     )
                     .clicked();

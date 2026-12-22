@@ -7,7 +7,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/theme_preview.rs
 msgid "File"
 msgstr "文件"
 
@@ -135,7 +135,7 @@ msgstr "模板…"
 msgid "Send to Machine…"
 msgstr "发送到机器…"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/theme_preview.rs
 msgid "Edit"
 msgstr "编辑"
 
@@ -207,7 +207,7 @@ msgstr "重新着色图稿…"
 msgid "Keyboard Shortcuts…"
 msgstr "键盘快捷键…"
 
-#: src/studio/commands.rs src/studio/teach.rs
+#: src/studio/commands.rs src/studio/teach.rs src/studio/theme_preview.rs
 msgid "Object"
 msgstr "对象"
 
@@ -471,11 +471,11 @@ msgstr "针迹"
 msgid "Stitch Type"
 msgstr "针迹类型"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs src/studio/widgets.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs src/studio/thread_parts.rs src/studio/threads.rs src/studio/widgets.rs
 msgid "Fill"
 msgstr "填充"
 
-#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
 msgid "Satin"
 msgstr "缎纹"
 
@@ -651,7 +651,7 @@ msgstr "参考线"
 msgid "Lock Guides"
 msgstr "锁定参考线"
 
-#: src/stitch/motif.rs src/studio/chrome.rs src/studio/commands.rs
+#: src/stitch/motif.rs src/studio/chrome.rs src/studio/commands.rs src/studio/settings.rs
 msgid "Grid"
 msgstr "网格"
 
@@ -755,7 +755,7 @@ msgstr "下一个文稿"
 msgid "Previous Document"
 msgstr "上一个文稿"
 
-#: src/studio/commands.rs src/studio/dock.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs
 msgid "Layers"
 msgstr "图层"
 
@@ -3841,7 +3841,7 @@ msgstr "昵称"
 msgid "Cancel"
 msgstr "取消"
 
-#: src/studio/account.rs
+#: src/studio/account.rs src/studio/settings.rs
 msgid "Change"
 msgstr "更改"
 
@@ -5019,7 +5019,7 @@ msgstr "这些限制在导出的文件中的名称，例如你店铺的名字。
 msgid "Check by the limits in a stitch limits file (.json): a shop's, or your own from another computer."
 msgstr "按针迹限制文件（.json）中的限制检查：可以是店铺的，也可以是你在另一台电脑上的。"
 
-#: src/studio/check_limits.rs src/studio/test_region.rs
+#: src/studio/check_limits.rs src/studio/settings.rs src/studio/test_region.rs
 msgid "Export…"
 msgstr "导出…"
 
@@ -6205,7 +6205,7 @@ msgstr "照片会变成它的针点，可逐个编辑：不再根据图片重新
 msgid "Off: not stitched. Pick a stitch type to stitch it."
 msgstr "关闭：不刺绣。选择一种针迹类型即可刺绣。"
 
-#: src/studio/dock.rs src/studio/swatches.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/swatches.rs src/studio/theme_preview.rs src/studio/trace_ui.rs
 msgid "Spacing"
 msgstr "间距"
 
@@ -6249,11 +6249,11 @@ msgstr "比图片本身的明暗更平或更强烈"
 msgid "Fabric"
 msgstr "面料"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Light"
 msgstr "浅色"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Dark"
 msgstr "深色"
 
@@ -7459,7 +7459,7 @@ msgstr "放大 {n}%"
 msgid "Widen"
 msgstr "加宽"
 
-#: src/studio/issue_spot.rs src/studio/patterns.rs src/studio/wlan.rs
+#: src/studio/issue_spot.rs src/studio/patterns.rs src/studio/settings.rs src/studio/wlan.rs
 msgid "Remove"
 msgstr "移除"
 
@@ -9484,6 +9484,10 @@ msgid "General"
 msgstr "通用"
 
 #: src/studio/settings.rs
+msgid "Appearance"
+msgstr "外观"
+
+#: src/studio/settings.rs
 msgid "Checks"
 msgstr "检查"
 
@@ -9582,6 +9586,10 @@ msgstr "设置"
 #: src/studio/settings.rs
 msgid "Signed in as"
 msgstr "登录身份"
+
+#: src/studio/settings.rs src/studio/shortcuts.rs
+msgid "Restore Defaults"
+msgstr "恢复默认"
 
 #: src/studio/settings.rs
 msgid "Your Machines"
@@ -9785,40 +9793,8 @@ msgid "More, at the bottom of a panel, has the rest. The Compact layout always k
 msgstr "其余设置在面板底部的“更多”中。在紧凑布局中，不常用的设置始终在那里。"
 
 #: src/studio/settings.rs
-msgid "Appearance"
-msgstr "外观"
-
-#: src/studio/settings.rs
 msgid "Theme"
 msgstr "主题"
-
-#: src/studio/settings.rs
-msgid "Interface size"
-msgstr "界面大小"
-
-#: src/studio/settings.rs
-msgid "This display doesn't have room for it."
-msgstr "此显示器没有足够空间。"
-
-#: src/studio/settings.rs
-msgid "How large everything in the window is drawn"
-msgstr "窗口中所有内容的绘制大小"
-
-#: src/studio/settings.rs
-msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
-msgstr "以 {size}% 显示，这是此显示器能容纳的最大值。包括面板、文字、按钮和画布上的手柄；你的图案保持原有大小。"
-
-#: src/studio/settings.rs
-msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
-msgstr "面板、文字、按钮和画布上的手柄。你的图案保持原有大小。"
-
-#: src/studio/settings.rs
-msgid "Standard"
-msgstr "标准"
-
-#: src/studio/settings.rs
-msgid "Compact"
-msgstr "紧凑"
 
 #: src/studio/settings.rs
 msgid "Shortcuts"
@@ -9919,6 +9895,111 @@ msgstr "此版本"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "立即检查"
+
+#: src/studio/settings.rs
+msgid "Interface size"
+msgstr "界面大小"
+
+#: src/studio/settings.rs
+msgid "This display doesn't have room for it."
+msgstr "此显示器没有足够空间。"
+
+#: src/studio/settings.rs
+msgid "How large everything in the window is drawn"
+msgstr "窗口中所有内容的绘制大小"
+
+#: src/studio/settings.rs
+msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
+msgstr "以 {size}% 显示，这是此显示器能容纳的最大值。包括面板、文字、按钮和画布上的手柄；你的图案保持原有大小。"
+
+#: src/studio/settings.rs
+msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
+msgstr "面板、文字、按钮和画布上的手柄。你的图案保持原有大小。"
+
+#: src/studio/settings.rs
+msgid "Standard"
+msgstr "标准"
+
+#: src/studio/settings.rs
+msgid "Compact"
+msgstr "紧凑"
+
+#: src/studio/settings.rs
+msgid "Imported \"{name}\"."
+msgstr "已导入“{name}”。"
+
+#: src/studio/settings.rs
+msgid "Exported \"{name}\"."
+msgstr "已导出“{name}”。"
+
+#: src/studio/settings.rs
+msgid "Could not save the theme file."
+msgstr "无法保存主题文件。"
+
+#: src/studio/settings.rs
+msgid "{n} theme"
+msgid_plural "{n} themes"
+msgstr[0] "{n} 个主题"
+
+#: src/studio/settings.rs
+msgid "One theme"
+msgstr "单个主题"
+
+#: src/studio/settings.rs
+msgid "Follow system"
+msgstr "跟随系统"
+
+#: src/studio/settings.rs
+msgid "Import theme file…"
+msgstr "导入主题文件…"
+
+#: src/studio/settings.rs
+msgid "Switches automatically with your operating system."
+msgstr "随操作系统自动切换。"
+
+#: src/studio/settings.rs
+msgid "Day theme"
+msgstr "日间主题"
+
+#: src/studio/settings.rs
+msgid "Night theme"
+msgstr "夜间主题"
+
+#: src/studio/settings.rs
+msgid "Light {n}"
+msgstr "浅色 {n}"
+
+#: src/studio/settings.rs
+msgid "Dark {n}"
+msgstr "深色 {n}"
+
+#: src/studio/settings.rs
+msgid "High contrast {n}"
+msgstr "高对比度 {n}"
+
+#: src/studio/settings.rs
+msgid "Imported {n}"
+msgstr "已导入 {n}"
+
+#: src/studio/settings.rs
+msgid "List"
+msgstr "列表"
+
+#: src/studio/settings.rs
+msgid "Day"
+msgstr "日间"
+
+#: src/studio/settings.rs
+msgid "Night"
+msgstr "夜间"
+
+#: src/studio/settings.rs
+msgid "No imported themes yet. Use Import theme file… to add a JSON theme."
+msgstr "尚未导入主题。点击“导入主题文件…”添加 JSON 主题。"
+
+#: src/studio/settings.rs
+msgid "Interface"
+msgstr "界面"
 
 #: src/studio/settings.rs
 msgid "Agent Panel"
@@ -10039,6 +10120,38 @@ msgstr "记录智能体的操作"
 #: src/studio/settings.rs
 msgid "Every tool call: when, which tool, what it was asked and what it answered. Kept on this computer, in ZigZag's settings folder."
 msgstr "每次工具调用：时间、工具、请求内容和回应内容。保存在这台电脑上 ZigZag 的设置文件夹中。"
+
+#: src/studio/settings.rs
+msgid "Built-in · High contrast"
+msgstr "内置 · 高对比度"
+
+#: src/studio/settings.rs
+msgid "Built-in"
+msgstr "内置"
+
+#: src/studio/settings.rs
+msgid "Imported · High contrast"
+msgstr "已导入 · 高对比度"
+
+#: src/studio/settings.rs
+msgid "Imported"
+msgstr "已导入"
+
+#: src/studio/settings.rs
+msgid "Pick below"
+msgstr "在下方选择"
+
+#: src/studio/settings.rs
+msgid "Export theme…"
+msgstr "导出主题…"
+
+#: src/studio/settings.rs
+msgid "Remove theme"
+msgstr "移除主题"
+
+#: src/studio/settings.rs
+msgid "Right-click to export or remove"
+msgstr "右键点击可导出或移除"
 
 #: src/studio/sew.rs
 msgctxt "step"
@@ -10701,10 +10814,6 @@ msgstr "{key} 已保留。"
 #: src/studio/shortcuts.rs
 msgid "Keyboard Shortcuts"
 msgstr "键盘快捷键"
-
-#: src/studio/shortcuts.rs
-msgid "Restore Defaults"
-msgstr "恢复默认"
 
 #: src/studio/shortcuts.rs
 msgid "Tools"
@@ -11840,6 +11949,42 @@ msgstr "收起"
 #: src/studio/theme.rs
 msgid "An advanced setting, shown because it's been changed. Reset to Defaults puts it back."
 msgstr "高级设置，因已更改而显示。“恢复默认”可将其恢复。"
+
+#: src/studio/themes.rs
+msgid "Could not read the selected theme file."
+msgstr "无法读取所选主题文件。"
+
+#: src/studio/themes.rs
+msgid "Theme file is too large (max 256 KB)."
+msgstr "主题文件过大（最大 256 KB）。"
+
+#: src/studio/themes.rs
+msgid "Could not save the imported theme."
+msgstr "无法保存导入的主题。"
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: not valid JSON."
+msgstr "无效的主题文件：不是有效的 JSON。"
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: expected a JSON object."
+msgstr "无效的主题文件：需要一个 JSON 对象。"
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: \"base\" must be \"light\" or \"dark\"."
+msgstr "无效的主题文件：\"base\" 必须是 \"light\" 或 \"dark\"。"
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: missing \"colors\" object."
+msgstr "无效的主题文件：缺少 \"colors\" 对象。"
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: no valid hex colors found."
+msgstr "无效的主题文件：未找到有效的十六进制颜色。"
+
+#: src/studio/themes.rs
+msgid "Theme rejected: text contrast against panels or controls is too low."
+msgstr "主题已被拒绝：文本与面板或控件的对比度过低。"
 
 #: src/studio/thread_match.rs
 msgid "No thread by that name or number."

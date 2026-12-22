@@ -7,7 +7,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/theme_preview.rs
 msgid "File"
 msgstr "ফাইল"
 
@@ -135,7 +135,7 @@ msgstr "টেমপ্লেট…"
 msgid "Send to Machine…"
 msgstr "মেশিনে পাঠান…"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/theme_preview.rs
 msgid "Edit"
 msgstr "এডিট"
 
@@ -207,7 +207,7 @@ msgstr "আর্টওয়ার্ক রিকালার…"
 msgid "Keyboard Shortcuts…"
 msgstr "কীবোর্ড শর্টকাট…"
 
-#: src/studio/commands.rs src/studio/teach.rs
+#: src/studio/commands.rs src/studio/teach.rs src/studio/theme_preview.rs
 msgid "Object"
 msgstr "অবজেক্ট"
 
@@ -471,11 +471,11 @@ msgstr "স্টিচ"
 msgid "Stitch Type"
 msgstr "স্টিচের ধরন"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs src/studio/widgets.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs src/studio/thread_parts.rs src/studio/threads.rs src/studio/widgets.rs
 msgid "Fill"
 msgstr "ফিল"
 
-#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
 msgid "Satin"
 msgstr "সাটিন"
 
@@ -651,7 +651,7 @@ msgstr "গাইড"
 msgid "Lock Guides"
 msgstr "গাইড লক করুন"
 
-#: src/stitch/motif.rs src/studio/chrome.rs src/studio/commands.rs
+#: src/stitch/motif.rs src/studio/chrome.rs src/studio/commands.rs src/studio/settings.rs
 msgid "Grid"
 msgstr "গ্রিড"
 
@@ -755,7 +755,7 @@ msgstr "পরের ডকুমেন্ট"
 msgid "Previous Document"
 msgstr "আগের ডকুমেন্ট"
 
-#: src/studio/commands.rs src/studio/dock.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs
 msgid "Layers"
 msgstr "লেয়ার"
 
@@ -3890,7 +3890,7 @@ msgstr "স্ক্রিন নাম"
 msgid "Cancel"
 msgstr "বাতিল"
 
-#: src/studio/account.rs
+#: src/studio/account.rs src/studio/settings.rs
 msgid "Change"
 msgstr "বদলান"
 
@@ -5085,7 +5085,7 @@ msgstr "এক্সপোর্ট করা ফাইলে এই সীম�
 msgid "Check by the limits in a stitch limits file (.json): a shop's, or your own from another computer."
 msgstr "একটি স্টিচ সীমার ফাইল (.json) অনুযায়ী চেক করুন: কোনো দোকানের, বা অন্য কম্পিউটার থেকে আপনার নিজের।"
 
-#: src/studio/check_limits.rs src/studio/test_region.rs
+#: src/studio/check_limits.rs src/studio/settings.rs src/studio/test_region.rs
 msgid "Export…"
 msgstr "এক্সপোর্ট…"
 
@@ -6285,7 +6285,7 @@ msgstr "ফটো সুইয়ের পয়েন্টে পরিণত
 msgid "Off: not stitched. Pick a stitch type to stitch it."
 msgstr "বন্ধ: সেলাই হয় না। সেলাই করতে একটি স্টিচের ধরন বাছুন।"
 
-#: src/studio/dock.rs src/studio/swatches.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/swatches.rs src/studio/theme_preview.rs src/studio/trace_ui.rs
 msgid "Spacing"
 msgstr "স্পেসিং"
 
@@ -6329,11 +6329,11 @@ msgstr "ছবির নিজের আলো-ছায়ার চেয়�
 msgid "Fabric"
 msgstr "কাপড়"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Light"
 msgstr "হালকা"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Dark"
 msgstr "গাঢ়"
 
@@ -7544,7 +7544,7 @@ msgstr "{n}% বড়"
 msgid "Widen"
 msgstr "চওড়া করুন"
 
-#: src/studio/issue_spot.rs src/studio/patterns.rs src/studio/wlan.rs
+#: src/studio/issue_spot.rs src/studio/patterns.rs src/studio/settings.rs src/studio/wlan.rs
 msgid "Remove"
 msgstr "বাদ দিন"
 
@@ -9607,6 +9607,10 @@ msgid "General"
 msgstr "সাধারণ"
 
 #: src/studio/settings.rs
+msgid "Appearance"
+msgstr "চেহারা"
+
+#: src/studio/settings.rs
 msgid "Checks"
 msgstr "চেক"
 
@@ -9705,6 +9709,10 @@ msgstr "সেটিংস"
 #: src/studio/settings.rs
 msgid "Signed in as"
 msgstr "সাইন ইন করা আছে"
+
+#: src/studio/settings.rs src/studio/shortcuts.rs
+msgid "Restore Defaults"
+msgstr "ডিফল্ট ফেরান"
 
 #: src/studio/settings.rs
 msgid "Your Machines"
@@ -9909,40 +9917,8 @@ msgid "More, at the bottom of a panel, has the rest. The Compact layout always k
 msgstr "বাকিগুলো প্যানেলের নিচে ‘আরও’-তে থাকে। কমপ্যাক্ট লেআউটে কম ব্যবহৃত সেটিংস সব সময় সেখানেই থাকে।"
 
 #: src/studio/settings.rs
-msgid "Appearance"
-msgstr "চেহারা"
-
-#: src/studio/settings.rs
 msgid "Theme"
 msgstr "থিম"
-
-#: src/studio/settings.rs
-msgid "Interface size"
-msgstr "ইন্টারফেসের মাপ"
-
-#: src/studio/settings.rs
-msgid "This display doesn't have room for it."
-msgstr "এই ডিসপ্লেতে এর জায়গা নেই।"
-
-#: src/studio/settings.rs
-msgid "How large everything in the window is drawn"
-msgstr "উইন্ডোর সবকিছু কত বড় দেখাবে"
-
-#: src/studio/settings.rs
-msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
-msgstr "{size}%-এ দেখানো হচ্ছে, এই ডিসপ্লেতে এর বেশি আঁটে না। প্যানেল, লেখা, বাটন ও ক্যানভাসের হ্যান্ডেল; আপনার ডিজাইনের মাপ একই থাকে।"
-
-#: src/studio/settings.rs
-msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
-msgstr "প্যানেল, লেখা, বাটন ও ক্যানভাসের হ্যান্ডেল। আপনার ডিজাইনের মাপ একই থাকে।"
-
-#: src/studio/settings.rs
-msgid "Standard"
-msgstr "সাধারণ"
-
-#: src/studio/settings.rs
-msgid "Compact"
-msgstr "কমপ্যাক্ট"
 
 #: src/studio/settings.rs
 msgid "Shortcuts"
@@ -10043,6 +10019,112 @@ msgstr "এই সংস্করণ"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "এখনই দেখুন"
+
+#: src/studio/settings.rs
+msgid "Interface size"
+msgstr "ইন্টারফেসের মাপ"
+
+#: src/studio/settings.rs
+msgid "This display doesn't have room for it."
+msgstr "এই ডিসপ্লেতে এর জায়গা নেই।"
+
+#: src/studio/settings.rs
+msgid "How large everything in the window is drawn"
+msgstr "উইন্ডোর সবকিছু কত বড় দেখাবে"
+
+#: src/studio/settings.rs
+msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
+msgstr "{size}%-এ দেখানো হচ্ছে, এই ডিসপ্লেতে এর বেশি আঁটে না। প্যানেল, লেখা, বাটন ও ক্যানভাসের হ্যান্ডেল; আপনার ডিজাইনের মাপ একই থাকে।"
+
+#: src/studio/settings.rs
+msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
+msgstr "প্যানেল, লেখা, বাটন ও ক্যানভাসের হ্যান্ডেল। আপনার ডিজাইনের মাপ একই থাকে।"
+
+#: src/studio/settings.rs
+msgid "Standard"
+msgstr "সাধারণ"
+
+#: src/studio/settings.rs
+msgid "Compact"
+msgstr "কমপ্যাক্ট"
+
+#: src/studio/settings.rs
+msgid "Imported \"{name}\"."
+msgstr "\"{name}\" আমদানি করা হয়েছে।"
+
+#: src/studio/settings.rs
+msgid "Exported \"{name}\"."
+msgstr "\"{name}\" রপ্তানি করা হয়েছে।"
+
+#: src/studio/settings.rs
+msgid "Could not save the theme file."
+msgstr "থিম ফাইলটি সংরক্ষণ করা যায়নি।"
+
+#: src/studio/settings.rs
+msgid "{n} theme"
+msgid_plural "{n} themes"
+msgstr[0] "{n}টি থিম"
+msgstr[1] "{n}টি থিম"
+
+#: src/studio/settings.rs
+msgid "One theme"
+msgstr "একটি থিম"
+
+#: src/studio/settings.rs
+msgid "Follow system"
+msgstr "সিস্টেম অনুসরণ করুন"
+
+#: src/studio/settings.rs
+msgid "Import theme file…"
+msgstr "থিম ফাইল আমদানি করুন…"
+
+#: src/studio/settings.rs
+msgid "Switches automatically with your operating system."
+msgstr "আপনার অপারেটিং সিস্টেমের সাথে স্বয়ংক্রিয়ভাবে পরিবর্তিত হয়।"
+
+#: src/studio/settings.rs
+msgid "Day theme"
+msgstr "দিনের থিম"
+
+#: src/studio/settings.rs
+msgid "Night theme"
+msgstr "রাতের থিম"
+
+#: src/studio/settings.rs
+msgid "Light {n}"
+msgstr "হালকা {n}"
+
+#: src/studio/settings.rs
+msgid "Dark {n}"
+msgstr "গাঢ় {n}"
+
+#: src/studio/settings.rs
+msgid "High contrast {n}"
+msgstr "উচ্চ কনট্রাস্ট {n}"
+
+#: src/studio/settings.rs
+msgid "Imported {n}"
+msgstr "আমদানিকৃত {n}"
+
+#: src/studio/settings.rs
+msgid "List"
+msgstr "তালিকা"
+
+#: src/studio/settings.rs
+msgid "Day"
+msgstr "দিন"
+
+#: src/studio/settings.rs
+msgid "Night"
+msgstr "রাত"
+
+#: src/studio/settings.rs
+msgid "No imported themes yet. Use Import theme file… to add a JSON theme."
+msgstr "এখনও কোনো থিম আমদানি করা হয়নি। একটি JSON থিম যোগ করতে থিম ফাইল আমদানি করুন… ব্যবহার করুন।"
+
+#: src/studio/settings.rs
+msgid "Interface"
+msgstr "ইন্টারফেস"
 
 #: src/studio/settings.rs
 msgid "Agent Panel"
@@ -10163,6 +10245,38 @@ msgstr "এজেন্ট কী করে, তার লগ রাখুন"
 #: src/studio/settings.rs
 msgid "Every tool call: when, which tool, what it was asked and what it answered. Kept on this computer, in ZigZag's settings folder."
 msgstr "প্রতিটি টুল কল: কখন, কোন টুল, কী চাওয়া হয়েছে ও কী উত্তর এসেছে। এই কম্পিউটারে ZigZag-এর সেটিংস ফোল্ডারে রাখা হয়।"
+
+#: src/studio/settings.rs
+msgid "Built-in · High contrast"
+msgstr "বিল্ট-ইন · উচ্চ কনট্রাস্ট"
+
+#: src/studio/settings.rs
+msgid "Built-in"
+msgstr "বিল্ট-ইন"
+
+#: src/studio/settings.rs
+msgid "Imported · High contrast"
+msgstr "আমদানিকৃত · উচ্চ কনট্রাস্ট"
+
+#: src/studio/settings.rs
+msgid "Imported"
+msgstr "আমদানিকৃত"
+
+#: src/studio/settings.rs
+msgid "Pick below"
+msgstr "নিচে বাছাই করুন"
+
+#: src/studio/settings.rs
+msgid "Export theme…"
+msgstr "থিম রপ্তানি করুন…"
+
+#: src/studio/settings.rs
+msgid "Remove theme"
+msgstr "থিম সরান"
+
+#: src/studio/settings.rs
+msgid "Right-click to export or remove"
+msgstr "রপ্তানি বা সরাতে ডান-ক্লিক করুন"
 
 #: src/studio/sew.rs
 msgctxt "step"
@@ -10826,10 +10940,6 @@ msgstr "{key} সংরক্ষিত।"
 #: src/studio/shortcuts.rs
 msgid "Keyboard Shortcuts"
 msgstr "কীবোর্ড শর্টকাট"
-
-#: src/studio/shortcuts.rs
-msgid "Restore Defaults"
-msgstr "ডিফল্ট ফেরান"
 
 #: src/studio/shortcuts.rs
 msgid "Tools"
@@ -11972,6 +12082,42 @@ msgstr "কম"
 #: src/studio/theme.rs
 msgid "An advanced setting, shown because it's been changed. Reset to Defaults puts it back."
 msgstr "অ্যাডভান্সড সেটিং, বদলানো হয়েছে বলে দেখানো হচ্ছে। ‘ডিফল্টে ফেরান’ দিলে আগের মানে ফেরে।"
+
+#: src/studio/themes.rs
+msgid "Could not read the selected theme file."
+msgstr "নির্বাচিত থিম ফাইলটি পড়া যায়নি।"
+
+#: src/studio/themes.rs
+msgid "Theme file is too large (max 256 KB)."
+msgstr "থিম ফাইলটি খুব বড় (সর্বোচ্চ 256 KB)।"
+
+#: src/studio/themes.rs
+msgid "Could not save the imported theme."
+msgstr "আমদানিকৃত থিমটি সংরক্ষণ করা যায়নি।"
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: not valid JSON."
+msgstr "অবৈধ থিম ফাইল: বৈধ JSON নয়।"
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: expected a JSON object."
+msgstr "অবৈধ থিম ফাইল: একটি JSON অবজেক্ট প্রত্যাশিত।"
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: \"base\" must be \"light\" or \"dark\"."
+msgstr "অবৈধ থিম ফাইল: \"base\" অবশ্যই \"light\" বা \"dark\" হতে হবে।"
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: missing \"colors\" object."
+msgstr "অবৈধ থিম ফাইল: \"colors\" অবজেক্ট অনুপস্থিত।"
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: no valid hex colors found."
+msgstr "অবৈধ থিম ফাইল: কোনো বৈধ হেক্স রঙ পাওয়া যায়নি।"
+
+#: src/studio/themes.rs
+msgid "Theme rejected: text contrast against panels or controls is too low."
+msgstr "থিম প্রত্যাখ্যাত: প্যানেল বা কন্ট্রোলের বিপরীতে লেখার কনট্রাস্ট খুব কম।"
 
 #: src/studio/thread_match.rs
 msgid "No thread by that name or number."

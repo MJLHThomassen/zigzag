@@ -582,7 +582,7 @@ fn setup_steps(ui: &mut Ui, page: Stage, sign_in: bool) {
                     egui::Align2::CENTER_CENTER,
                     (i + 1).to_string(),
                     egui::FontId::proportional(11.5),
-                    if i > current { ink } else { Color32::WHITE },
+                    if i > current { ink } else { p.on_accent() },
                 );
             }
             ui.label(RichText::new(title).size(12.5).color(ink));

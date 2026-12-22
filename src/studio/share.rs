@@ -321,7 +321,7 @@ fn accent_button(ui: &mut egui::Ui, icon: Icon, text: &str, enabled: bool, worki
     let font = egui::FontId::proportional(14.0);
     let galley = ui
         .painter()
-        .layout_no_wrap(text.to_string(), font, egui::Color32::WHITE);
+        .layout_no_wrap(text.to_string(), font, egui::Color32::PLACEHOLDER);
     let (icon_w, gap) = (14.0, 7.0);
     let h = 36.0;
     let sense = if enabled {
@@ -343,18 +343,25 @@ fn accent_button(ui: &mut egui::Ui, icon: Icon, text: &str, enabled: bool, worki
         p.accent
     };
     ui.painter().rect_filled(rect, h / 2.0, fill);
+    let ink = p.on_faded_accent(if working {
+        0.7
+    } else if enabled {
+        1.0
+    } else {
+        0.45
+    });
     let left = rect.center().x - (icon_w + gap + galley.size().x) / 2.0;
     let at = egui::Rect::from_center_size(
         egui::pos2(left + icon_w / 2.0, rect.center().y),
         Vec2::splat(icon_w),
     );
     if working {
-        egui::Spinner::new().size(icon_w).color(egui::Color32::WHITE).paint_at(ui, at);
+        egui::Spinner::new().size(icon_w).color(ink).paint_at(ui, at);
     } else {
-        crate::icons::paint(ui.painter(), at, icon, egui::Color32::WHITE);
+        crate::icons::paint(ui.painter(), at, icon, ink);
     }
     let text_at = egui::pos2(at.right() + gap, rect.center().y - galley.size().y / 2.0);
-    ui.painter().galley(text_at, galley, egui::Color32::WHITE);
+    ui.painter().galley(text_at, galley, ink);
     if enabled {
         r.on_hover_cursor(egui::CursorIcon::PointingHand)
     } else {

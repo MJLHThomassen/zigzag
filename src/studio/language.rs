@@ -1330,6 +1330,8 @@ mod fits {
             }),
             ("Settings › Machines", |s| s.open_settings(Section::Machines)),
             ("Settings › General", |s| s.open_settings(Section::General)),
+            #[cfg(target_os = "linux")]
+            ("Settings › Appearance", |s| s.open_settings(Section::Appearance)),
             ("Settings › Agent", |s| s.open_settings(Section::Agent)),
             ("Settings › Account", |s| s.open_settings(Section::Account)),
         ]

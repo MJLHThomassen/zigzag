@@ -893,7 +893,8 @@ impl Studio {
                             // (Each way of fixing it, the usual one first.)
                             for (n, (fix, what)) in fixes.iter().enumerate() {
                                 let fill = if n == 0 && automatic_fix(issue, &fixes).is_some() { p.accent } else { grey };
-                                if pill(ui, &fix_label(*fix), 12.0, Color32::WHITE, fill, !busy).on_hover_text(what).clicked() {
+                                let ink = if fill == p.accent { p.on_accent() } else { Color32::WHITE };
+                                if pill(ui, &fix_label(*fix), 12.0, ink, fill, !busy).on_hover_text(what).clicked() {
                                     act = Some(IssueAct::Fix(*fix));
                                 }
                             }
