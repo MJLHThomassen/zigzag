@@ -456,6 +456,19 @@ pub struct Placement {
     pub height_mm: Option<f64>,
 }
 
+impl Placement {
+    /// How much artwork `w` × `h` px is scaled by.
+    fn scale(&self, w: f64, h: f64) -> f64 {
+        let to = |mm: f64, px: f64| mm * 10.0 / PX_TO_UNITS / px.max(1e-9);
+        match (self.width_mm, self.height_mm) {
+            (Some(mw), Some(mh)) => to(mw, w).min(to(mh, h)),
+            (Some(mw), None) => to(mw, w),
+            (None, Some(mh)) => to(mh, h),
+            (None, None) => 1.0,
+        }
+    }
+}
+
 /// What agents and the command line are told of a file opened with
 /// [`Document::incomplete`] (the window says it in the person's language).
 pub const INCOMPLETE_FILE: &str = "The file may be damaged or cut short: some stitches could be missing.";
@@ -1130,6 +1143,11 @@ impl Document {
     /// the indices of the new shapes. Stitch settings in the artwork's ids apply.
     /// Place imports vector artwork; open the document to keep its references.
     pub fn add_svg(&mut self, fragment: &str, place: Placement) -> Result<Vec<usize>> {
+        if root_tag(fragment)
+            .is_some_and(|t| t.contains(SETTINGS_ATTR) || t.contains(OLD_SETTINGS_ATTR))
+        {
+            return self.place_design(fragment, place);
+        }
         self.sync()?;
         let frag = svg::parse_tree(fragment.as_bytes()).context("parsing the added SVG")?;
         let Some(bbox) = frag
@@ -1217,14 +1235,7 @@ impl Document {
         // Fragment px → main px.
         let (fw, fh) = (bbox.width() as f64, bbox.height() as f64);
         let fc = (bbox.x() as f64 + fw / 2.0, bbox.y() as f64 + fh / 2.0);
-        let mut s = 1.0f64;
-        let to_px = |mm: f64| mm * 10.0 / PX_TO_UNITS;
-        match (place.width_mm, place.height_mm) {
-            (Some(w), Some(h)) => s = (to_px(w) / fw.max(1e-9)).min(to_px(h) / fh.max(1e-9)),
-            (Some(w), None) => s = to_px(w) / fw.max(1e-9),
-            (None, Some(h)) => s = to_px(h) / fh.max(1e-9),
-            _ => {}
-        }
+        let s = place.scale(fw, fh);
         let (cx, cy) = place.center_mm.unwrap_or((0.0, 0.0));
         let target = (
             (cx * 10.0 + self.offset.x) / PX_TO_UNITS,
@@ -1268,6 +1279,43 @@ impl Document {
             .filter(|(_, s)| !before.contains(&(s.id.clone(), s.part)))
             .map(|(i, _)| i)
             .collect())
+    }
+
+    /// Place a design ZigZag saved. Its objects are copied from it and
+    /// pasted here, so they keep all that's theirs alone: stitches edited
+    /// by hand, effects, live corners, satin guides, text on its arc, and
+    /// their groups' names.
+    fn place_design(&mut self, saved: &str, place: Placement) -> Result<Vec<usize>> {
+        let mut from = Document::from_svg(saved, "", None).context("parsing the added SVG")?;
+        // (With the width its lines are drawn at.)
+        let mut b = crate::geom::Bounds::empty();
+        for s in &from.shapes {
+            let own = svg::shapes_bounds(std::slice::from_ref(s));
+            let half = match &s.geometry {
+                Geometry::Stroke { width, .. } => width / 2.0,
+                Geometry::Fill { .. } => 0.0,
+            };
+            if !own.is_empty() {
+                b.add(own.min - P::new(half, half));
+                b.add(own.max + P::new(half, half));
+            }
+        }
+        if b.is_empty() {
+            bail!("the added SVG has nothing visible in it");
+        }
+        let s = place.scale(b.width() / PX_TO_UNITS, b.height() / PX_TO_UNITS);
+        let (x, y) = place.center_mm.unwrap_or((0.0, 0.0));
+        let mut to = P::new(x * 10.0, y * 10.0) - b.center() * s;
+        if s == 1.0 {
+            // (By whole 0.1 mm units: its stitches are on the machine's
+            // grid, and stay the ones it was saved with.)
+            to = P::new(to.x.round(), to.y.round());
+        }
+        let all: Vec<usize> = (0..from.shapes.len()).collect();
+        from.transform(&all, [s, 0.0, 0.0, s, to.x, to.y])?;
+        let all: Vec<usize> = (0..from.shapes.len()).collect();
+        let copied = from.copy(&all)?;
+        self.paste(&copied, P::default())
     }
 
     /// Place a file in this design (Illustrator's Place): SVG artwork as
@@ -3145,6 +3193,96 @@ mod tests {
             .unwrap();
         let b2 = svg::shapes_bounds(std::slice::from_ref(s2));
         assert!((b2.center().x - b.center().x).abs() < 0.5);
+    }
+
+    /// A design ZigZag saved, placed in another: what was made by hand is
+    /// still there, and it's sewn just as it is when it's opened.
+    #[test]
+    fn a_placed_zigzag_design_keeps_what_was_made_by_hand() {
+        use crate::stitch::satin_guides::Bead;
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="60mm" viewBox="0 0 100 60">
+            <rect id="hand" x="5" y="5" width="20" height="10" fill="#0a0"/>
+            <rect id="bloated" x="30" y="5" width="20" height="10" fill="#a00"/>
+            <rect id="rounded" x="55" y="5" width="20" height="10" fill="#00a"/>
+            <rect id="guided_satin" x="5" y="25" width="6" height="25" fill="#aa0"/></svg>"##;
+        let at = |d: &Document, name: &str| {
+            d.shapes.iter().position(|s| s.id.starts_with(name)).unwrap_or_else(|| panic!("no {name}"))
+        };
+        let mut d = Document::from_svg(svg, "t", None).unwrap();
+        let effect = crate::distort::Effect::PuckerBloat { amount: 40.0 };
+        let i = at(&d, "bloated");
+        d.set_effect(&[i], &effect, Across::Each).unwrap();
+        let i = at(&d, "rounded");
+        d.round_corners(&[i], 20.0, crate::bezier::CornerKind::Round, &[]).unwrap();
+        let i = at(&d, "guided");
+        d.prepare_satin_path(i).unwrap();
+        let mut g = d.shapes[i].satin_guides.clone().unwrap();
+        let c = svg::shapes_bounds(&d.shapes[i..=i]).center();
+        g.add(false, [P::new(c.x - 40.0, c.y - 20.0), P::new(c.x + 40.0, c.y + 20.0)].map(Bead::free));
+        d.set_satin_guides(i, g).unwrap();
+        let arched = TextSpec { text: "ABC".into(), size_mm: 6.0, arc_mm: 20.0, ..TextSpec::default() };
+        d.add_lettering(&arched, (20.0, 10.0)).unwrap();
+        let group = d.group(&[at(&d, "bloated"), at(&d, "rounded")]).unwrap();
+        d.rename_group(&group, "Sam & Ada's").unwrap();
+        let i = at(&d, "hand");
+        let mut own = d.plan().shape_stitches(i);
+        own[0][1] = own[0][1] + P::new(10.0, 0.0);
+        let own = crate::edited::Stitches::at_origin(&own, d.shapes[i].origin);
+        d.set_stitches(i, own);
+        let saved = d.to_svg().unwrap();
+        let opened = Document::from_svg(&saved, "t", None).unwrap();
+
+        let has_it_all = |d: &Document, new: &[usize]| {
+            let one = |name: &str| *new.iter().find(|&&i| d.shapes[i].id.starts_with(name)).unwrap();
+            assert_eq!(new.len(), opened.shapes.len());
+            assert!(d.shapes[one("hand")].stitches.is_some());
+            assert_eq!(d.live_effect(one("bloated")), Some(effect.clone()));
+            assert!(d.live_corners(one("rounded")).unwrap().radii.iter().flatten().any(|r| *r > 0.0));
+            assert_eq!(d.shapes[one("guided")].satin_guides.as_ref().unwrap().angle_lines.len(), 1);
+            let group = &d.shapes[one("bloated")].groups[0];
+            assert_eq!(d.group_name(group), Some("Sam & Ada's"));
+            let text = *new.iter().find(|&&i| d.lettering(i).is_some()).unwrap();
+            assert!((d.lettering(text).unwrap().arc_mm - 20.0).abs() < 0.01);
+        };
+        // In a design with an arc and a "hand" of its own.
+        let mut host = Document::from_svg(svg, "host", None).unwrap();
+        host.add_lettering(&TextSpec { arc_mm: 50.0, ..arched.clone() }, (0.0, 0.0)).unwrap();
+        let there = host.shapes.len();
+        for center_mm in [None, Some((10.0, -5.0))] {
+            let new = host.add_svg(&saved, Placement { center_mm, ..Default::default() }).unwrap();
+            has_it_all(&host, &new);
+            let placed: Vec<Shape> = new.iter().map(|&i| host.shapes[i].clone()).collect();
+            let (x, y) = center_mm.unwrap_or_default();
+            let c = svg::shapes_bounds(&placed).center();
+            assert!(c.dist(P::new(x * 10.0, y * 10.0)) < 3.0, "{c:?}");
+        }
+        let host = Document::from_svg(&host.to_svg().unwrap(), "host", None).unwrap();
+        assert_eq!(host.shapes.len(), there + 2 * opened.shapes.len());
+
+        // The edited stitches are sewn point for point, the rest planned as
+        // it is there.
+        let sewn = |d: &Document| {
+            let plan = d.plan();
+            let hand = &plan.blocks[0].runs[0].pts;
+            let from: Vec<P> = hand.iter().map(|&p| p - hand[0]).collect();
+            (from, plan.blocks.iter().map(|b| (b.color, b.runs.len())).collect::<Vec<_>>())
+        };
+        let mut alone = Document::empty();
+        let new = alone.add_svg(&saved, Placement::default()).unwrap();
+        has_it_all(&alone, &new);
+        let (placed, was) = (sewn(&alone), sewn(&opened));
+        assert_eq!(placed.1, was.1);
+        assert_eq!(placed.0.len(), was.0.len());
+        assert!(placed.0.iter().zip(&was.0).all(|(a, b)| a.dist(*b) < 0.01));
+        // Made bigger, it's all still there.
+        let mut big = Document::empty();
+        let wide = Placement { width_mm: Some(150.0), ..Default::default() };
+        let new = big.add_svg(&saved, wide).unwrap();
+        let edited = big.shapes.iter().any(|s| s.stitches.is_some());
+        assert!(edited);
+        assert_eq!(new.len(), opened.shapes.len());
+        let w = svg::shapes_bounds(&big.shapes).width();
+        assert!((w - 1500.0).abs() < 5.0, "{w}");
     }
 
     /// Text on a path from another program is placed as it's opened, the
