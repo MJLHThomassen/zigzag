@@ -1739,7 +1739,9 @@ impl Document {
             if base.is_empty() { "text" } else { &base },
             spec.id_tokens().join("_")
         );
-        let id = self.insert_shape_painted(&path, Some(index), &name, &paint)?;
+        // (Finely enough that they're sewn as the text was: moved by half
+        // a thousandth of a millimeter, a point can cost or gain a stitch.)
+        let id = self.insert_shape_painted(&path, Some(index), &name, &paint, 6)?;
         let uid_old = self.shapes[index].uid;
         let map = self.uid_map(&HashMap::new());
         self.import(&map)?;

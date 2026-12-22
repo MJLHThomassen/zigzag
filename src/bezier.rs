@@ -199,9 +199,14 @@ pub fn transform(path: &BezPath, m: Affine) -> BezPath {
 
 /// Write `v` to 3 decimal places, without trailing zeros (and no "-0").
 pub fn write_num(out: &mut String, v: f64) {
+    write_num_to(out, v, 3);
+}
+
+/// [`write_num`], with up to `places` decimals.
+fn write_num_to(out: &mut String, v: f64, places: usize) {
     use std::fmt::Write;
     let start = out.len();
-    let _ = write!(out, "{v:.3}");
+    let _ = write!(out, "{v:.places$}");
     if out[start..].contains('.') {
         let keep = out.trim_end_matches('0').trim_end_matches('.').len();
         out.truncate(keep);
@@ -214,11 +219,16 @@ pub fn write_num(out: &mut String, v: f64) {
 
 /// SVG path data. Straight segments are written as lines.
 pub fn to_svg_d(path: &BezPath) -> String {
+    to_svg_d_to(path, 3)
+}
+
+/// [`to_svg_d`], its numbers with up to `places` decimals.
+pub fn to_svg_d_to(path: &BezPath, places: usize) -> String {
     let mut d = String::new();
     let xy = |d: &mut String, p: P| {
-        write_num(d, p.x);
+        write_num_to(d, p.x, places);
         d.push(' ');
-        write_num(d, p.y);
+        write_num_to(d, p.y, places);
     };
     for sp in path {
         let Some(first) = sp.anchors.first() else {

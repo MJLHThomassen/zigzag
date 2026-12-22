@@ -1116,20 +1116,22 @@ impl Document {
         behind: Option<usize>,
         name: &str,
     ) -> Result<String> {
-        self.insert_shape_painted(path, behind, name, "fill=\"#000\" fill-rule=\"evenodd\"")
+        self.insert_shape_painted(path, behind, name, "fill=\"#000\" fill-rule=\"evenodd\"", 3)
     }
 
     /// [`Document::insert_shape`] with `paint` (the element's paint
-    /// attributes) in place of a fill.
+    /// attributes) in place of a fill, its path written with up to `places`
+    /// decimals (of a millimeter).
     pub(super) fn insert_shape_painted(
         &mut self,
         path: &BezPath,
         behind: Option<usize>,
         name: &str,
         paint: &str,
+        places: usize,
     ) -> Result<String> {
         let m = self.mm_to_user()?;
-        let d = bezier::to_svg_d(&bezier::transform(path, [0.1, 0.0, 0.0, 0.1, 0.0, 0.0]));
+        let d = bezier::to_svg_d_to(&bezier::transform(path, [0.1, 0.0, 0.0, 0.1, 0.0, 0.0]), places);
         let (id, at) = {
             let doc = crate::svg::parse_xml(&self.xml).context("parsing document")?;
             let behind_id = behind.and_then(|i| self.shapes.get(i)).map(|s| s.id.as_str());
@@ -1661,7 +1663,7 @@ impl Document {
             let mut params = self.shapes[i].params.clone();
             params.kind = Some(kind);
             let (color, name) = (self.shapes[i].color, self.name_of(i));
-            let id = self.insert_shape_painted(&path, Some(i), &name, "fill=\"#000\"")?;
+            let id = self.insert_shape_painted(&path, Some(i), &name, "fill=\"#000\"", 3)?;
             let i = self.shapes.iter().position(|s| s.uid == uid).unwrap();
             self.delete(i)?;
             let n = self.finish_new(&id, color, params)?;
