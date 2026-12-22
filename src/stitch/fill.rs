@@ -256,7 +256,51 @@ fn turn_round(rows: &mut [Row]) {
 
 /// Returns one stitched polyline per section, in original coordinates.
 pub fn tatami(rings: &[Polyline], rule: FillRule, p: &FillParams) -> Vec<Polyline> {
-    sections_sewn(rings, rule, p, None).0
+    sections_sewn(rings, rule, p, None, None).0
+}
+
+/// [`tatami`] (or [`tatami_toward`], with an `exit`), of what's left of the
+/// outline `whole` under others: the row ends where they cover it aren't
+/// feathered.
+pub fn tatami_part(
+    rings: &[Polyline],
+    whole: &[Polyline],
+    rule: FillRule,
+    p: &FillParams,
+    exit: Option<P>,
+) -> (Vec<Polyline>, usize) {
+    let own = Own::new(rings, p, Some(whole));
+    let own = own.as_ref().map(|own| |q: P| own.has(q));
+    sections_sewn(rings, rule, p, exit, own.as_ref().map(|own| own as &dyn Fn(P) -> bool))
+}
+
+/// Whether a row ends on a shape's own outline, where it's feathered, or
+/// where what's on top of the shape was cut out of it.
+struct Own<'a> {
+    whole: &'a [Polyline],
+    edges: crate::stitch::near::Edges,
+}
+
+impl<'a> Own<'a> {
+    /// How far off the outline an end on it can seem, units: it's cut into
+    /// straight pieces where rows follow a line.
+    const OFF: f64 = 1.0;
+
+    /// None where it doesn't matter: all of the shape is filled, or it
+    /// isn't feathered.
+    fn new(rings: &[Polyline], p: &FillParams, whole: Option<&'a [Polyline]>) -> Option<Self> {
+        let whole = whole.filter(|whole| p.texture.feather_mm > 0.0 && *whole != rings)?;
+        Some(Own { whole, edges: crate::stitch::near::Edges::new(whole) })
+    }
+
+    fn has(&self, q: P) -> bool {
+        let to = |_, _, a: P, b: P| {
+            let ab = b - a;
+            let t = ((q - a).dot(ab) / ab.dot(ab).max(1e-12)).clamp(0.0, 1.0);
+            Some((q.dist(a + ab * t), ()))
+        };
+        self.edges.nearest(self.whole, q, to).is_some_and(|(off, ())| off <= Self::OFF)
+    }
 }
 
 /// As [`tatami`], but finishing at `exit` (a point on the outline): the
@@ -277,14 +321,17 @@ pub fn tatami_toward(
     p: &FillParams,
     exit: P,
 ) -> (Vec<Polyline>, usize) {
-    sections_sewn(rings, rule, p, Some(exit))
+    sections_sewn(rings, rule, p, Some(exit), None)
 }
 
+/// `is_own`: whether a point of the outline is one of the shape's own, for a
+/// feathered fill of which only a part is sewn (see [`Own`]).
 fn sections_sewn(
     rings: &[Polyline],
     rule: FillRule,
     p: &FillParams,
     exit: Option<P>,
+    is_own: Option<&dyn Fn(P) -> bool>,
 ) -> (Vec<Polyline>, usize) {
     let (c, s) = ((-p.angle).cos(), (-p.angle).sin());
     let mut edges: Vec<Edge> = Vec::new();
@@ -320,6 +367,7 @@ fn sections_sewn(
     // with the same settings (and origin) line up.
     let lines = row_lines(p, ymin, ymax);
     let shrink = p.inset - p.pull;
+    let (cb, sb) = (p.angle.cos(), p.angle.sin());
     let outside = p.texture.feather_mm > 0.0 && p.texture.position == FeatherPosition::Outside;
     let min_row = (p.spacing * 0.5).max(3.0);
 
@@ -380,7 +428,9 @@ fn sections_sewn(
             // a slit narrower than the two widenings and a pull's width of
             // cloth left between, each side takes half of what's over.
             let (lo, hi) = (a + p.inset, b - p.inset);
-            let (left, right) = p.texture.ends(k, lo, hi, min_row.max(p.min_stitch));
+            let feathers = |x: f64| is_own.is_none_or(|is| is(P::new(x, y).rotate(cb, sb) + p.origin));
+            let (left, right) =
+                p.texture.ends(k, lo, hi, min_row.max(p.min_stitch), (feathers(a), feathers(b)));
             let (ra, rb) = if outside { (lo, hi) } else { (left, right) };
             let (mut xa, mut xb) = (left - p.pull, right + p.pull);
             // Outside tips leave a gap across a slit even with pull off.
@@ -1605,8 +1655,9 @@ pub fn guided(rings: &[Polyline], rule: FillRule, p: &FillParams, line: &[P]) ->
     guided_rows(rings, rule, p, line, None, None)
 }
 
-/// [`guided`], for a fill that blends of which only `rings` are to be sewn,
-/// of the outline `whole`: its colors are where they'd be on all of it.
+/// [`guided`], for a fill that blends, or is feathered, of which only
+/// `rings` are to be sewn, of the outline `whole`: its colors are where
+/// they'd be on all of it, and only the row ends on it are feathered.
 pub fn guided_part(rings: &[Polyline], whole: &[Polyline], rule: FillRule, p: &FillParams, line: &[P]) -> Vec<Polyline> {
     guided_rows(rings, rule, p, line, None, Some(whole))
 }
@@ -1712,12 +1763,19 @@ fn guided_rows(
     let across = underlay_angle.unwrap_or(0.0);
     let follows = across == 0.0;
     let area = underlay_angle.map(|_| crate::geom::Banded::new(rings, rule));
+    let own = Own::new(rings, p, whole);
+    // (Rows laid where the line is straight, `back` the way from there.)
+    let laid = |rings: &[Polyline], p: &FillParams, back: &dyn Fn(P) -> P| {
+        let own = own.as_ref().map(|own| |q: P| own.has(back(q)));
+        sections_sewn(rings, rule, p, None, own.as_ref().map(|own| own as &dyn Fn(P) -> bool)).0
+    };
+    let whole = whole.filter(|_| p.blend.is_some());
     let plain = || {
         let angle = match (line.first(), line.last()) {
             (Some(&a), Some(&b)) if a.dist(b) > 1e-6 => along(a, b) + across,
             _ => p.angle + across,
         };
-        tatami(rings, rule, &blended_over(FillParams { angle, ..p.clone() }, whole.map(<[_]>::to_vec)))
+        laid(rings, &blended_over(FillParams { angle, ..p.clone() }, whole.map(<[_]>::to_vec)), &|q| q)
     };
     let parallel = |ease: usize| -> Option<Vec<Polyline>> {
         let by = Along::new(line, ease)?;
@@ -1763,12 +1821,12 @@ fn guided_rows(
                     .iter()
                     .map(|ring| ring.iter().map(|&q| level.to(q)).collect())
                     .collect();
-                tatami(&levelled, rule, &flat)
+                laid(&levelled, &flat, &|q| by.back(level.back(q)))
                     .into_iter()
                     .map(|section| section.into_iter().map(|q| level.back(q)).collect())
                     .collect()
             }
-            None => tatami(&straight, rule, &flat),
+            None => laid(&straight, &flat, &|q| by.back(q)),
         };
         let rows: Vec<Polyline> = sections
             .into_iter()
@@ -1817,7 +1875,7 @@ fn guided_rows(
             ..p.clone()
         };
         let flat = blended_over(flat, whole.map(|w| bend.taken(w)));
-        tatami(&straight, rule, &flat)
+        laid(&straight, &flat, &|q| bend.bend(q))
             .into_iter()
             .map(|section| match &area {
                 Some(area) => bend_underlay(&section, |q| bend.bend(q), area, p),
@@ -2067,11 +2125,11 @@ mod tests {
     fn texture_respects_slivers_holes_and_guides() {
         let t = Texture { feather_mm: Texture::MAX_DEPTH, ..Texture::FUR };
         for k in 0..100 {
-            let (a, b) = t.ends(k, 0.0, 6.0, 4.0);
+            let (a, b) = t.ends(k, 0.0, 6.0, 4.0, (true, true));
             assert!(a >= 0.0 && b <= 6.0 && b - a >= 4.0 - 1e-8);
         }
         let rings = vec![square(0.0, 0.0, 300.0), square(100.0, 100.0, 100.0)];
-        let (core, rule) = t.core(&rings, FillRule::EvenOdd, 0.0, false);
+        let (core, rule) = t.core(&rings, FillRule::EvenOdd, 0.0, false, None);
         let inside = |x, y| crate::geom::point_inside(&core, rule, P::new(x, y));
         assert!(inside(150.0, 30.0));
         assert!(!inside(30.0, 30.0) && !inside(270.0, 30.0));

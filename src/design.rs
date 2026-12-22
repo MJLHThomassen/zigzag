@@ -2752,7 +2752,12 @@ fn fill_runs(
     let texture = p.fill_texture();
     // Even without underlay the thread may have to travel between
     // sections. Use the same solid area for both, including after clipping.
-    let (base, base_rule) = texture.core(rings, rule, angle, line.is_some());
+    // (`rings` are what's left of the shape under what's on top of it.)
+    let whole = match &shape.geometry {
+        Geometry::Fill { rings: whole, rule } if whole.as_slice() != rings => Some((whole.as_slice(), *rule)),
+        _ => None,
+    };
+    let (base, base_rule) = texture.core(rings, rule, angle, line.is_some(), whole);
     if passes & fill_underlay::WALK != 0 {
         let inset = boolean::offset(&base, base_rule, -p.underlay_inset.map_or(5.0, mm));
         let walk_len = mm(p.underlay_len_mm(defaults::FILL_WALK_LEN_MM));
@@ -2813,16 +2818,16 @@ fn fill_runs(
         blend: None,
     };
     let sew = |top: &FillParams, exit: Option<P>| -> Vec<Piece> {
-        let (rows, toward) = match (&line, exit) {
-            (Some(line), _) => match (&top.blend, &shape.geometry) {
-                // (Partly covered, its colors stay where they were.)
-                (Some(_), Geometry::Fill { rings: whole, .. }) if whole.as_slice() != rings => {
-                    (crate::stitch::fill::guided_part(rings, whole, rule, top, line), 0)
-                }
-                _ => (crate::stitch::fill::guided(rings, rule, top, line), 0),
+        let (rows, toward) = match (&line, whole) {
+            // (Partly covered, a blend's colors stay where they were, and
+            // feathering at its own outline.)
+            (Some(line), Some((whole, _))) => (crate::stitch::fill::guided_part(rings, whole, rule, top, line), 0),
+            (Some(line), None) => (crate::stitch::fill::guided(rings, rule, top, line), 0),
+            (None, Some((whole, _))) => crate::stitch::fill::tatami_part(rings, whole, rule, top, exit),
+            (None, None) => match exit {
+                Some(exit) => crate::stitch::fill::tatami_toward(rings, rule, top, exit),
+                None => (tatami(rings, rule, top), 0),
             },
-            (None, Some(exit)) => crate::stitch::fill::tatami_toward(rings, rule, top, exit),
-            (None, None) => (tatami(rings, rule, top), 0),
         };
         // (Those sewn toward the exit are sewn as they are.)
         let turnable = rows.len() - toward;
@@ -3935,7 +3940,7 @@ pub fn coverage(shape: &Shape) -> Option<(Vec<Polyline>, FillRule)> {
         (Kind::Fill, Geometry::Fill { rings, rule }) => {
             // Keep the thread underneath just where the gaps can show.
             let p = &shape.params;
-            let core = p.fill_texture().core(rings, *rule, p.fill_angle().to_radians(), p.guide.is_some());
+            let core = p.fill_texture().core(rings, *rule, p.fill_angle().to_radians(), p.guide.is_some(), None);
             (!core.0.is_empty()).then_some(core)
         }
         (Kind::Contour | Kind::Applique, Geometry::Fill { rings, rule }) => {
@@ -15991,6 +15996,50 @@ mod tests {
             assert!(piece.pts.iter().all(|q| (0.0..=100.0).contains(&q.x)));
         }
         assert!(groups[2].iter().flat_map(|p| &p.pts).any(|q| q.x > 110.0));
+    }
+
+    #[test]
+    fn a_fill_is_feathered_at_its_own_outline_only_not_where_one_on_top_covers_it() {
+        // A square with a smaller one cut out of its middle: across that,
+        // rows end as near it as those of a fill that isn't feathered.
+        let mut under = shape(fill(sq(0.0, 0.0, 400.0)), Kind::Fill, [200, 0, 0]);
+        let top = shape(fill(sq(150.0, 150.0, 100.0)), Kind::Fill, [0, 0, 200]);
+        let opt = PlanOptions::default();
+        let level = vec![P::new(-20.0, 200.0), P::new(420.0, 200.0)];
+        let bent = vec![P::new(-20.0, 170.0), P::new(200.0, 230.0), P::new(420.0, 170.0)];
+        for line in [None, Some(level), Some(bent)] {
+            under.params.angle = Some(0.0);
+            let corner = |q: &P| crate::params::LinePoint::corner(q.x / 10.0, q.y / 10.0);
+            under.params.guide = line.as_ref().map(|line| line.iter().map(corner).collect());
+            let mut ends = |feather: Option<f64>| -> (f64, f64, f64) {
+                under.params.feather = feather;
+                under.params.feather_side = Some(crate::stitch::fill::FeatherSide::Both);
+                let d = plan("t", &[under.clone(), top.clone()], &opt);
+                let rows: Vec<P> = d.shape_stitches(0).concat();
+                // Of each band of rows across the cut, how far short of it
+                // they stop; and of the outline's left side.
+                let short = |lo: f64, hi: f64, far: fn(f64, f64) -> f64, to: f64| {
+                    (16..24)
+                        .map(|k| {
+                            let band = |q: &&P| (q.y - k as f64 * 10.0 - 5.0).abs() < 5.0 && q.x > lo && q.x < hi;
+                            let x = rows.iter().filter(band).map(|q| q.x).fold(f64::NAN, far);
+                            (x - to).abs()
+                        })
+                        .fold(0.0, f64::max)
+                };
+                (short(0.0, 200.0, f64::max, 150.0), short(200.0, 400.0, f64::min, 250.0), {
+                    let mut xs: Vec<f64> =
+                        rows.windows(2).filter(|w| w[0].x < 60.0 && w[1].x > w[0].x + 5.0).map(|w| w[0].x).collect();
+                    xs.sort_by(f64::total_cmp);
+                    xs[xs.len() * 9 / 10] - xs[0]
+                })
+            };
+            let (left, right, _) = ends(None);
+            let (feathered_left, feathered_right, outline) = ends(Some(4.0));
+            assert!(feathered_left < left + 2.0 && feathered_right < right + 2.0,
+                "{line:?}: {feathered_left:.1} and {feathered_right:.1} short of the cut, {left:.1} and {right:.1} plain");
+            assert!(outline > 15.0, "{line:?}: feathered at its own outline: {outline:.1}");
+        }
     }
 
     #[test]
