@@ -890,12 +890,8 @@ impl Document {
         }
         body.push_str(&pictures);
         tree.emit(&pieces, &mut ids, &group_names, &mut body);
-        let close = self
-            .xml
-            .rfind("</svg>")
-            .ok_or_else(|| anyhow!("document has no closing </svg>"))?;
         let mut xml = self.xml.clone();
-        xml.insert_str(close, &body);
+        super::insert_before_root_close(&mut xml, &body)?;
         if !declared.is_empty() {
             let tag = super::root_tag(&xml).ok_or_else(|| anyhow!("document has no <svg>"))?;
             let at = tag.as_ptr() as usize - xml.as_ptr() as usize

@@ -1246,11 +1246,7 @@ impl Document {
             "<g id=\"{gid}\" transform=\"matrix({} {} {} {} {} {})\">{inner}</g>\n",
             w[0], w[1], w[2], w[3], w[4], w[5]
         );
-        let close = self
-            .xml
-            .rfind("</svg>")
-            .ok_or_else(|| anyhow!("document has no closing </svg>"))?;
-        self.xml.insert_str(close, &group);
+        insert_before_root_close(&mut self.xml, &group)?;
         let before: HashSet<(String, Part)> =
             self.shapes.iter().map(|s| (s.id.clone(), s.part)).collect();
         let (xml, _) = prepare_ids(&self.xml, &mut self.next_group)?;
@@ -2103,12 +2099,31 @@ fn root_prefix_len(xml: &str, start: usize) -> usize {
     tag[..end].find(':').map(|i| i + 1).unwrap_or(0)
 }
 
-/// Insert `snippet` just before the root `<svg>` closing tag, expanding a
-/// self-closing `<svg .../>` and handling namespace-prefixed `</svg:svg>`.
+/// `snippet` as it goes among `root`'s children: where the file writes SVG
+/// with a prefix (`<svg:svg>`), its plain names have to be said to be SVG.
+pub(super) fn among_children<'a>(root: roxmltree::Node, snippet: &'a str) -> std::borrow::Cow<'a, str> {
+    match root.tag_name().namespace() {
+        Some(svg) if root.default_namespace() != Some(svg) => {
+            format!("<g xmlns=\"{svg}\">{snippet}</g>").into()
+        }
+        _ => snippet.into(),
+    }
+}
+
+/// Insert `snippet` just before the root `<svg>` closing tag, however it's
+/// written: `</svg >`, `</svg:svg>`, a self-closing `<svg .../>`, or one
+/// with comments after it.
 pub(super) fn insert_before_root_close(xml: &mut String, snippet: &str) -> Result<()> {
+    // As nearly every file ends, so it needn't be read to find it.
+    let end = xml.trim_end().len();
+    if xml[..end].ends_with("</svg>") {
+        xml.insert_str(end - "</svg>".len(), snippet);
+        return Ok(());
+    }
     let doc = crate::svg::parse_xml(xml)?;
     let root = doc.root_element();
     let range = root.range();
+    let snippet = &*among_children(root, snippet);
     if xml[range.clone()].ends_with("/>") {
         let start = range.start + 1;
         let len = root.tag_name().name().len() + root_prefix_len(xml, range.start);
@@ -3153,6 +3168,41 @@ mod tests {
         groups.sort();
         groups.dedup();
         assert_eq!(groups, ["Kim's", "Lee's"]);
+    }
+
+    /// Whatever is added to a file goes inside its `<svg>`, however the tag
+    /// is closed.
+    #[test]
+    fn a_file_can_be_added_to_however_it_closes() {
+        let art = r##"<svg xmlns="http://www.w3.org/2000/svg" width="10mm" height="10mm" viewBox="0 0 10 10"><rect width="9" height="9" fill="#00f"/></svg>"##;
+        let root = r##"xmlns="http://www.w3.org/2000/svg" width="60mm" height="40mm" viewBox="0 0 60 40""##;
+        let rect = r##"rect id="box" x="5" y="5" width="20" height="10" fill="#0a0"/>"##;
+        for svg in [
+            format!("<svg {root}><{rect}</svg>\n"),
+            format!("<svg {root}><{rect}</svg >"),
+            format!("<svg {root}><{rect}</svg\n>\n"),
+            format!("<svg {root}><{rect}</svg><!-- was </svg> -->"),
+            format!("<svg:svg {}><svg:{rect}</svg:svg>", root.replace("xmlns", "xmlns:svg")),
+            format!("<svg {root}/>"),
+        ] {
+            let mut d = Document::from_svg(&svg, "t", None).unwrap();
+            let mut n = d.shapes.len();
+            let mut more = |d: &Document, what: &str| {
+                n += 1;
+                assert_eq!(d.shapes.len(), n, "{what}: {svg}");
+            };
+            d.add_svg(art, Placement::default()).unwrap();
+            more(&d, "placed");
+            let copy = d.copy(&[0]).unwrap();
+            d.paste(&copy, P::new(10.0, 10.0)).unwrap();
+            more(&d, "pasted");
+            d.add_lettering(&TextSpec { text: "A".into(), ..TextSpec::default() }, (0.0, 0.0)).unwrap();
+            more(&d, "text");
+            d.add_drawing_path(&crate::bezier::from_svg_d("M0 0 L90 0 L0 90 Z"), [0, 0, 0], Kind::Fill).unwrap();
+            more(&d, "drawn");
+            let again = Document::from_svg(&d.to_svg().unwrap(), "t", None).unwrap();
+            assert_eq!(again.shapes.len(), d.shapes.len(), "{svg}");
+        }
     }
 
     /// A two-color machine file: a red zigzag 10 mm wide and a blue line.

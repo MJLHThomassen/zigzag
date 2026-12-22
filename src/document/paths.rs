@@ -744,11 +744,7 @@ impl Document {
             "<g id=\"tl-drawing-{n}\" transform=\"{}\"><path id=\"{id}\" d=\"{d}\" {paint}{extra}/></g>\n",
             super::edit::fmt_matrix(m),
         );
-        let close = self
-            .xml
-            .rfind("</svg>")
-            .ok_or_else(|| anyhow!("document has no closing </svg>"))?;
-        self.xml.insert_str(close, &group);
+        super::insert_before_root_close(&mut self.xml, &group)?;
         let map = self.uid_map(&HashMap::new());
         self.import(&map)?;
         self.shapes
@@ -1161,12 +1157,9 @@ impl Document {
                         .filter(|a| a.is_element())
                         .find(|a| a.parent_element().is_some_and(|p| p == doc.root_element()))
                         .unwrap_or(n);
-                    top.range().start
+                    Some(top.range().start)
                 }
-                None => self
-                    .xml
-                    .rfind("</svg>")
-                    .ok_or_else(|| anyhow!("document has no closing </svg>"))?,
+                None => None,
             };
             (id, at)
         };
@@ -1177,7 +1170,16 @@ impl Document {
             super::edit::fmt_matrix(m),
             xml_escape(&id)
         );
-        self.xml.insert_str(at, &el);
+        match at {
+            Some(at) => {
+                let el = {
+                    let doc = crate::svg::parse_xml(&self.xml)?;
+                    super::among_children(doc.root_element(), &el).into_owned()
+                };
+                self.xml.insert_str(at, &el);
+            }
+            None => super::insert_before_root_close(&mut self.xml, &el)?,
+        }
         Ok(id)
     }
 

@@ -1075,11 +1075,7 @@ impl Document {
             "<g id=\"tl-lettering-{n}\" transform=\"matrix({} {} {} {} {} {})\">{el}</g>\n",
             m[0], m[1], m[2], m[3], m[4], m[5]
         );
-        let close = self
-            .xml
-            .rfind("</svg>")
-            .ok_or_else(|| anyhow!("document has no closing </svg>"))?;
-        self.xml.insert_str(close, &group);
+        super::insert_before_root_close(&mut self.xml, &group)?;
         let map = self.uid_map(&HashMap::new());
         self.import(&map)?;
         let i = self

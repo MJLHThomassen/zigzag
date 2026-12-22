@@ -357,11 +357,7 @@ impl Document {
             "<g id=\"tl-drawing-{n}\" transform=\"{}\"><path id=\"{id}\" d=\"{d}\" fill=\"none\" stroke=\"{hex}\" stroke-width=\"0.2\" stroke-linejoin=\"round\"/></g>\n",
             super::edit::fmt_matrix(m),
         );
-        let close = self
-            .xml
-            .rfind("</svg>")
-            .ok_or_else(|| anyhow!("document has no closing </svg>"))?;
-        self.xml.insert_str(close, &group);
+        super::insert_before_root_close(&mut self.xml, &group)?;
         let map = self.uid_map(&HashMap::new());
         self.import(&map)?;
         self.shapes
