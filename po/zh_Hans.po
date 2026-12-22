@@ -43,7 +43,7 @@ msgstr "导入…"
 msgid "Import Reference Image…"
 msgstr "导入参考图像…"
 
-#: src/studio/chrome.rs src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
+#: src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
 msgid "Close"
 msgstr "关闭"
 
@@ -5003,18 +5003,6 @@ msgstr "已将限制导出到 {file}。"
 msgid "Couldn't write {file}: {error}."
 msgstr "无法写入 {file}：{error}。"
 
-#: src/studio/chrome.rs src/studio/native_menu.rs src/studio/sew.rs
-msgid "Minimize"
-msgstr "最小化"
-
-#: src/studio/chrome.rs src/studio/dock.rs
-msgid "Restore"
-msgstr "恢复"
-
-#: src/studio/chrome.rs
-msgid "Maximize"
-msgstr "最大化"
-
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "虚拟分区"
@@ -6049,6 +6037,10 @@ msgid "Show it on the canvas: what's wrong lit up, the rest faded back"
 msgstr "在画布上显示：突出问题所在，其余部分变暗"
 
 #: src/studio/dock.rs
+msgid "Restore"
+msgstr "恢复"
+
+#: src/studio/dock.rs
 msgid "List this issue again"
 msgstr "重新列出此问题"
 
@@ -6158,11 +6150,11 @@ msgstr "比图片本身的明暗更平或更强烈"
 msgid "Fabric"
 msgstr "面料"
 
-#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Light"
 msgstr "浅色"
 
-#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Dark"
 msgstr "深色"
 
@@ -8335,6 +8327,10 @@ msgstr "隐藏 ZigZag"
 msgid "Hide Others"
 msgstr "隐藏其他"
 
+#: src/studio/native_menu.rs src/studio/sew.rs
+msgid "Minimize"
+msgstr "最小化"
+
 #: src/studio/native_menu.rs
 msgid "Zoom"
 msgstr "缩放"
@@ -8860,7 +8856,7 @@ msgstr "选择其他"
 msgid "Find by name or number"
 msgstr "按名称或编号查找"
 
-#: src/studio/recolor_artwork.rs src/studio/settings.rs
+#: src/studio/recolor_artwork.rs
 msgid "Presets"
 msgstr "预设"
 
@@ -9298,6 +9294,10 @@ msgid "Picked up where you left off: {name}."
 msgstr "已从上次中断的地方继续：{name}。"
 
 #: src/studio/settings.rs
+msgid "Match System"
+msgstr "跟随系统"
+
+#: src/studio/settings.rs
 msgid "Machines"
 msgstr "机器"
 
@@ -9615,6 +9615,10 @@ msgid "More, at the bottom of a panel, has the rest. The Compact layout always k
 msgstr "其余设置在面板底部的“更多”中。在紧凑布局中，不常用的设置始终在那里。"
 
 #: src/studio/settings.rs
+msgid "Theme"
+msgstr "主题"
+
+#: src/studio/settings.rs
 msgid "Shortcuts"
 msgstr "快捷键"
 
@@ -9715,8 +9719,32 @@ msgid "Check Now"
 msgstr "立即检查"
 
 #: src/studio/settings.rs
-msgid "Theme"
-msgstr "主题"
+msgid "Interface size"
+msgstr "界面大小"
+
+#: src/studio/settings.rs
+msgid "This display doesn't have room for it."
+msgstr "此显示器没有足够空间。"
+
+#: src/studio/settings.rs
+msgid "How large everything in the window is drawn"
+msgstr "窗口中所有内容的绘制大小"
+
+#: src/studio/settings.rs
+msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
+msgstr "以 {size}% 显示，这是此显示器能容纳的最大值。包括面板、文字、按钮和画布上的手柄；你的图案保持原有大小。"
+
+#: src/studio/settings.rs
+msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
+msgstr "面板、文字、按钮和画布上的手柄。你的图案保持原有大小。"
+
+#: src/studio/settings.rs
+msgid "Standard"
+msgstr "标准"
+
+#: src/studio/settings.rs
+msgid "Compact"
+msgstr "紧凑"
 
 #: src/studio/settings.rs
 msgid "{n} theme"
@@ -9794,34 +9822,6 @@ msgstr "无法保存主题文件。"
 #: src/studio/settings.rs
 msgid "Interface"
 msgstr "界面"
-
-#: src/studio/settings.rs
-msgid "Interface size"
-msgstr "界面大小"
-
-#: src/studio/settings.rs
-msgid "This display doesn't have room for it."
-msgstr "此显示器没有足够空间。"
-
-#: src/studio/settings.rs
-msgid "How large everything in the window is drawn"
-msgstr "窗口中所有内容的绘制大小"
-
-#: src/studio/settings.rs
-msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
-msgstr "以 {size}% 显示，这是此显示器能容纳的最大值。包括面板、文字、按钮和画布上的手柄；你的图案保持原有大小。"
-
-#: src/studio/settings.rs
-msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
-msgstr "面板、文字、按钮和画布上的手柄。你的图案保持原有大小。"
-
-#: src/studio/settings.rs
-msgid "Standard"
-msgstr "标准"
-
-#: src/studio/settings.rs
-msgid "Compact"
-msgstr "紧凑"
 
 #: src/studio/settings.rs
 msgid "Agent Panel"
@@ -9974,34 +9974,6 @@ msgstr "移除主题"
 #: src/studio/settings.rs
 msgid "Right-click to export or remove"
 msgstr "右键点击可导出或移除"
-
-#: src/studio/settings.rs
-msgid "Design area"
-msgstr "设计区域"
-
-#: src/studio/settings.rs
-msgid "Color inside the hoop when Preview fabric is set to No fabric."
-msgstr "当预览布料设为“无布料”时绣框内的背景颜色。"
-
-#: src/studio/settings.rs
-msgid "Light mode"
-msgstr "浅色模式"
-
-#: src/studio/settings.rs
-msgid "Dark mode"
-msgstr "深色模式"
-
-#: src/studio/settings.rs
-msgid "Use theme color"
-msgstr "使用主题颜色"
-
-#: src/studio/settings.rs
-msgid "Theme default"
-msgstr "主题默认"
-
-#: src/studio/settings.rs
-msgid "Click to choose a color"
-msgstr "点击选择颜色"
 
 #: src/studio/sew.rs
 msgctxt "step"

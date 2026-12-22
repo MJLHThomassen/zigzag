@@ -1924,9 +1924,8 @@ impl Studio {
     ) {
         let p = painter.with_clip_rect(body.intersect(painter.clip_rect()));
         let (hw, hh) = self.hoop_dims();
-        let ground = self.preview_ground();
-        let cloth = ground.color;
-        canvas::draw_hoop(&p, body, view, hw, hh, "", false, ground);
+        let cloth = self.ed.doc.settings.cloth;
+        canvas::draw_hoop(&p, body, view, hw, hh, "", false, crate::cloth_view::Ground::of(&self.ed.doc.settings));
         let opts = DrawOptions {
             show_jumps: self.prefs.show_jumps,
             limit: usize::MAX,

@@ -230,8 +230,6 @@ pub struct Studio {
     pub(crate) themes: crate::themes::ThemeCatalog,
     /// Watches the Linux desktop's light/dark preference for live updates.
     pub(crate) theme_watcher: Option<crate::theme::SystemThemeWatcher>,
-    /// True when ZigZag draws its own integrated title bar (Linux/Windows).
-    pub(crate) custom_titlebar: bool,
 }
 
 impl Studio {
@@ -281,7 +279,6 @@ impl Studio {
         s.agent = crate::agent::AgentState::load();
         s.dock_saved = s.dock.clone();
         s.egui_ctx = Some(cc.egui_ctx.clone());
-        s.custom_titlebar = crate::chrome::use_custom_titlebar();
         s.themes = crate::themes::ThemeCatalog::load();
         s.theme_watcher = crate::theme::SystemThemeWatcher::start(cc.egui_ctx.clone());
         // (An open menu is what's at a point on it, for assistive tools.)
@@ -320,7 +317,13 @@ impl Studio {
                 Ok("shapes") => s.ws.view_tools.stitch_view = crate::canvas::StitchView::Shapes,
                 Ok("settings") => s.open_settings(Section::Machines),
                 Ok("settings-general") => s.open_settings(Section::General),
-                Ok("settings-appearance") => s.open_settings(Section::Appearance),
+                Ok("settings-appearance") => {
+                    if cfg!(target_os = "linux") {
+                        s.open_settings(Section::Appearance);
+                    } else {
+                        s.open_settings(Section::General);
+                    }
+                }
                 Ok("settings-agent") => s.open_settings(Section::Agent),
                 Ok("settings-connect") => s.open_settings(Section::Connect),
                 Ok(w @ ("send-machine" | "send-connect")) => {
@@ -914,7 +917,6 @@ impl Studio {
             sync: Default::default(),
             themes: crate::themes::ThemeCatalog::in_memory(),
             theme_watcher: None,
-            custom_titlebar: false,
             remote: None,
             agents: Default::default(),
         };
@@ -1385,33 +1387,6 @@ impl Studio {
     /// The hoop's name on the canvas, in the interface's language.
     pub(crate) fn hoop_label_shown(&self) -> String {
         self.ws.hoop_label(&self.ed, true)
-    }
-
-    /// The preview ground inside the hoop: when Preview fabric is set to "No
-    /// fabric", uses `prefs.no_fabric_color_light` or `no_fabric_color_dark`
-    /// (matching the active theme's tone) if set, otherwise the active theme's
-    /// `design_area` color. When a fabric texture is active, uses the
-    /// document's cloth.
-    pub(crate) fn preview_ground(&self) -> crate::cloth_view::Ground {
-        let mut ground = crate::cloth_view::Ground::of(&self.ed.doc.settings);
-        if ground.look.is_none() {
-            let pal = self
-                .egui_ctx
-                .as_ref()
-                .map_or(crate::theme::LIGHT, crate::theme::pal);
-            let custom = if pal.dark {
-                self.prefs.no_fabric_color_dark
-            } else {
-                self.prefs.no_fabric_color_light
-            };
-            if let Some(c) = custom {
-                ground.color = c;
-            } else {
-                let d = pal.design_area;
-                ground.color = [d.r(), d.g(), d.b()];
-            }
-        }
-        ground
     }
 
     pub(crate) fn design_over_hoop(&self) -> bool {
@@ -2102,10 +2077,7 @@ impl eframe::App for Studio {
         }
     }
 
-    fn raw_input_hook(&mut self, ctx: &egui::Context, raw_input: &mut egui::RawInput) {
-        if self.custom_titlebar {
-            crate::chrome::release_press_taken_by_os(ctx, raw_input);
-        }
+    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
         immediate_scrolling(&mut raw_input.events);
         self.file_dialog_holds_input(raw_input);
     }
@@ -2953,9 +2925,6 @@ impl Studio {
         // however it was asked.
         self.after_ws();
         self.apply_ws_cursor(&ctx);
-        if self.custom_titlebar {
-            crate::chrome::resize_zones(ui);
-        }
         crate::profile::mark("undo+session");
         crate::profile::end();
     }
@@ -3660,7 +3629,6 @@ impl Studio {
         crate::profile::mark("c:tools");
         // Draw.
         let over = self.design_over_hoop();
-        let ground = self.preview_ground();
         canvas::draw_hoop(
             &painter,
             rect,
@@ -3669,7 +3637,7 @@ impl Studio {
             hh,
             &self.hoop_label_shown(),
             over,
-            ground,
+            crate::cloth_view::Ground::of(&self.ed.doc.settings),
         );
         if self.ws.view_tools.grid {
             crate::view_tools::draw_grid(&painter, rect, &self.ws.view);
@@ -3680,7 +3648,7 @@ impl Studio {
             limit: self.player.unwrap_or(usize::MAX),
             thread_mm: self.prefs.preview_thread_mm as f32,
             view: self.ws.view_tools.stitch_view.of_stitches(),
-            background: ground.color,
+            background: self.ed.doc.settings.cloth,
             hidden: self.hidden_text(),
             // (Text being typed needs nothing special: its block's mesh is
             // keyed by its stitches, so a keystroke re-tessellates just
@@ -3712,7 +3680,7 @@ impl Studio {
                 self.ws.view.to_screen(rect, b.max),
             )
             .expand(6.0);
-            crate::sew::fade_rect(&painter, r, ground.color);
+            crate::sew::fade_rect(&painter, r, self.ed.doc.settings.cloth);
             let sewn_opts = DrawOptions {
                 limit: (*sewn).max(1),
                 moving: None,

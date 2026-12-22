@@ -43,7 +43,7 @@ msgstr "Nhập…"
 msgid "Import Reference Image…"
 msgstr "Nhập ảnh tham chiếu…"
 
-#: src/studio/chrome.rs src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
+#: src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
 msgid "Close"
 msgstr "Đóng"
 
@@ -5003,18 +5003,6 @@ msgstr "Đã xuất giới hạn ra {file}."
 msgid "Couldn't write {file}: {error}."
 msgstr "Không ghi được {file}: {error}."
 
-#: src/studio/chrome.rs src/studio/native_menu.rs src/studio/sew.rs
-msgid "Minimize"
-msgstr "Thu nhỏ"
-
-#: src/studio/chrome.rs src/studio/dock.rs
-msgid "Restore"
-msgstr "Khôi phục"
-
-#: src/studio/chrome.rs
-msgid "Maximize"
-msgstr "Phóng to"
-
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "Đường chia ảo"
@@ -6049,6 +6037,10 @@ msgid "Show it on the canvas: what's wrong lit up, the rest faded back"
 msgstr "Hiện trên vùng vẽ: chỗ lỗi sáng lên, phần còn lại mờ đi"
 
 #: src/studio/dock.rs
+msgid "Restore"
+msgstr "Khôi phục"
+
+#: src/studio/dock.rs
 msgid "List this issue again"
 msgstr "Liệt kê lại lỗi này"
 
@@ -6158,11 +6150,11 @@ msgstr "Phẳng hơn hoặc gắt hơn so với sáng tối của ảnh gốc"
 msgid "Fabric"
 msgstr "Vải"
 
-#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Light"
 msgstr "Sáng"
 
-#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Dark"
 msgstr "Tối"
 
@@ -8335,6 +8327,10 @@ msgstr "Ẩn ZigZag"
 msgid "Hide Others"
 msgstr "Ẩn ứng dụng khác"
 
+#: src/studio/native_menu.rs src/studio/sew.rs
+msgid "Minimize"
+msgstr "Thu nhỏ"
+
 #: src/studio/native_menu.rs
 msgid "Zoom"
 msgstr "Thu phóng"
@@ -8860,7 +8856,7 @@ msgstr "Chọn màu khác"
 msgid "Find by name or number"
 msgstr "Tìm theo tên hoặc mã số"
 
-#: src/studio/recolor_artwork.rs src/studio/settings.rs
+#: src/studio/recolor_artwork.rs
 msgid "Presets"
 msgstr "Bộ có sẵn"
 
@@ -9298,6 +9294,10 @@ msgid "Picked up where you left off: {name}."
 msgstr "Tiếp tục từ chỗ bạn dừng: {name}."
 
 #: src/studio/settings.rs
+msgid "Match System"
+msgstr "Theo hệ thống"
+
+#: src/studio/settings.rs
 msgid "Machines"
 msgstr "Máy"
 
@@ -9615,6 +9615,10 @@ msgid "More, at the bottom of a panel, has the rest. The Compact layout always k
 msgstr "Mục Thêm, ở cuối bảng, có các cài đặt còn lại. Bố cục gọn luôn để các cài đặt ít dùng ở đó."
 
 #: src/studio/settings.rs
+msgid "Theme"
+msgstr "Chủ đề"
+
+#: src/studio/settings.rs
 msgid "Shortcuts"
 msgstr "Phím tắt"
 
@@ -9715,8 +9719,32 @@ msgid "Check Now"
 msgstr "Kiểm tra ngay"
 
 #: src/studio/settings.rs
-msgid "Theme"
-msgstr "Chủ đề"
+msgid "Interface size"
+msgstr "Cỡ giao diện"
+
+#: src/studio/settings.rs
+msgid "This display doesn't have room for it."
+msgstr "Màn hình này không đủ chỗ."
+
+#: src/studio/settings.rs
+msgid "How large everything in the window is drawn"
+msgstr "Mọi thứ trong cửa sổ được vẽ lớn cỡ nào"
+
+#: src/studio/settings.rs
+msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
+msgstr "Đang hiện ở {size}%, mức lớn nhất màn hình này chứa được. Gồm bảng, chữ, nút và tay nắm trên vùng vẽ; mẫu của bạn giữ nguyên cỡ."
+
+#: src/studio/settings.rs
+msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
+msgstr "Gồm bảng, chữ, nút và tay nắm trên vùng vẽ. Mẫu của bạn giữ nguyên cỡ."
+
+#: src/studio/settings.rs
+msgid "Standard"
+msgstr "Tiêu chuẩn"
+
+#: src/studio/settings.rs
+msgid "Compact"
+msgstr "Gọn"
 
 #: src/studio/settings.rs
 msgid "{n} theme"
@@ -9794,34 +9822,6 @@ msgstr "Không thể lưu tệp giao diện."
 #: src/studio/settings.rs
 msgid "Interface"
 msgstr "Giao diện"
-
-#: src/studio/settings.rs
-msgid "Interface size"
-msgstr "Cỡ giao diện"
-
-#: src/studio/settings.rs
-msgid "This display doesn't have room for it."
-msgstr "Màn hình này không đủ chỗ."
-
-#: src/studio/settings.rs
-msgid "How large everything in the window is drawn"
-msgstr "Mọi thứ trong cửa sổ được vẽ lớn cỡ nào"
-
-#: src/studio/settings.rs
-msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
-msgstr "Đang hiện ở {size}%, mức lớn nhất màn hình này chứa được. Gồm bảng, chữ, nút và tay nắm trên vùng vẽ; mẫu của bạn giữ nguyên cỡ."
-
-#: src/studio/settings.rs
-msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
-msgstr "Gồm bảng, chữ, nút và tay nắm trên vùng vẽ. Mẫu của bạn giữ nguyên cỡ."
-
-#: src/studio/settings.rs
-msgid "Standard"
-msgstr "Tiêu chuẩn"
-
-#: src/studio/settings.rs
-msgid "Compact"
-msgstr "Gọn"
 
 #: src/studio/settings.rs
 msgid "Agent Panel"
@@ -9974,34 +9974,6 @@ msgstr "Xóa giao diện"
 #: src/studio/settings.rs
 msgid "Right-click to export or remove"
 msgstr "Nhấp chuột phải để xuất hoặc xóa"
-
-#: src/studio/settings.rs
-msgid "Design area"
-msgstr "Vùng thiết kế"
-
-#: src/studio/settings.rs
-msgid "Color inside the hoop when Preview fabric is set to No fabric."
-msgstr "Màu bên trong khung khi Vải xem trước đặt là Không có vải."
-
-#: src/studio/settings.rs
-msgid "Light mode"
-msgstr "Chế độ sáng"
-
-#: src/studio/settings.rs
-msgid "Dark mode"
-msgstr "Chế độ tối"
-
-#: src/studio/settings.rs
-msgid "Use theme color"
-msgstr "Dùng màu giao diện"
-
-#: src/studio/settings.rs
-msgid "Theme default"
-msgstr "Mặc định giao diện"
-
-#: src/studio/settings.rs
-msgid "Click to choose a color"
-msgstr "Nhấp để chọn màu"
 
 #: src/studio/sew.rs
 msgctxt "step"

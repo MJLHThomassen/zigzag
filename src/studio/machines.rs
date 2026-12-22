@@ -1174,20 +1174,31 @@ mod tests {
         h.get_by_label("Show advanced settings").click();
         h.run_steps(3);
         assert!(h.state().prefs.advanced);
-        h.state_mut()
-            .open_settings(crate::settings::Section::Appearance);
-        h.run_steps(4);
-        h.get_by_label("One theme").click();
-        h.run_steps(3);
-        h.get_by_label("Dark").scroll_to_me();
-        h.run_steps(20);
-        h.get_by_label("Dark").click();
-        h.run_steps(3);
-        assert_eq!(
-            h.state().prefs.appearance,
-            crate::settings::Appearance::Dark
-        );
-        assert_eq!(h.state().prefs.theme, "dark");
+        if cfg!(target_os = "linux") {
+            h.state_mut()
+                .open_settings(crate::settings::Section::Appearance);
+            h.run_steps(4);
+            h.get_by_label("One theme").click();
+            h.run_steps(3);
+            h.get_by_label("Dark").scroll_to_me();
+            h.run_steps(20);
+            h.get_by_label("Dark").click();
+            h.run_steps(3);
+            assert_eq!(
+                h.state().prefs.appearance,
+                crate::settings::Appearance::Dark
+            );
+            assert_eq!(h.state().prefs.theme, "dark");
+        } else {
+            h.get_by_label("Dark").scroll_to_me();
+            h.run_steps(20);
+            h.get_by_label("Dark").click();
+            h.run_steps(3);
+            assert_eq!(
+                h.state().prefs.appearance,
+                crate::settings::Appearance::Dark
+            );
+        }
         // (The Agent panel has the same name as the section: opened here
         // as the menu would.)
         h.state_mut().open_settings(crate::settings::Section::Agent);

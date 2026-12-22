@@ -43,7 +43,7 @@ msgstr "가져오기…"
 msgid "Import Reference Image…"
 msgstr "참조 이미지 가져오기…"
 
-#: src/studio/chrome.rs src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
+#: src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
 msgid "Close"
 msgstr "닫기"
 
@@ -5003,18 +5003,6 @@ msgstr "제한을 내보냄: {file}."
 msgid "Couldn't write {file}: {error}."
 msgstr "{file}을(를) 기록할 수 없습니다: {error}."
 
-#: src/studio/chrome.rs src/studio/native_menu.rs src/studio/sew.rs
-msgid "Minimize"
-msgstr "최소화"
-
-#: src/studio/chrome.rs src/studio/dock.rs
-msgid "Restore"
-msgstr "복원"
-
-#: src/studio/chrome.rs
-msgid "Maximize"
-msgstr "최대화"
-
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "가상 분할"
@@ -6049,6 +6037,10 @@ msgid "Show it on the canvas: what's wrong lit up, the rest faded back"
 msgstr "캔버스에 표시: 문제 부분은 강조하고 나머지는 흐리게"
 
 #: src/studio/dock.rs
+msgid "Restore"
+msgstr "복원"
+
+#: src/studio/dock.rs
 msgid "List this issue again"
 msgstr "이 문제를 다시 나열"
 
@@ -6158,11 +6150,11 @@ msgstr "이미지 자체의 명암보다 더 밋밋하게 또는 더 뚜렷하�
 msgid "Fabric"
 msgstr "원단"
 
-#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Light"
 msgstr "라이트"
 
-#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Dark"
 msgstr "다크"
 
@@ -8335,6 +8327,10 @@ msgstr "ZigZag 가리기"
 msgid "Hide Others"
 msgstr "기타 가리기"
 
+#: src/studio/native_menu.rs src/studio/sew.rs
+msgid "Minimize"
+msgstr "최소화"
+
 #: src/studio/native_menu.rs
 msgid "Zoom"
 msgstr "확대/축소"
@@ -8860,7 +8856,7 @@ msgstr "다른 실 선택"
 msgid "Find by name or number"
 msgstr "이름 또는 번호로 찾기"
 
-#: src/studio/recolor_artwork.rs src/studio/settings.rs
+#: src/studio/recolor_artwork.rs
 msgid "Presets"
 msgstr "사전 설정"
 
@@ -9298,6 +9294,10 @@ msgid "Picked up where you left off: {name}."
 msgstr "이전 작업을 이어서 엽니다: {name}."
 
 #: src/studio/settings.rs
+msgid "Match System"
+msgstr "시스템 설정에 맞춤"
+
+#: src/studio/settings.rs
 msgid "Machines"
 msgstr "자수기"
 
@@ -9615,6 +9615,10 @@ msgid "More, at the bottom of a panel, has the rest. The Compact layout always k
 msgstr "나머지 설정은 패널 아래의 ‘더 보기’에 있습니다. 간결한 배치에서는 자주 쓰지 않는 설정이 항상 그곳에 있습니다."
 
 #: src/studio/settings.rs
+msgid "Theme"
+msgstr "테마"
+
+#: src/studio/settings.rs
 msgid "Shortcuts"
 msgstr "단축키"
 
@@ -9715,8 +9719,32 @@ msgid "Check Now"
 msgstr "지금 확인"
 
 #: src/studio/settings.rs
-msgid "Theme"
-msgstr "테마"
+msgid "Interface size"
+msgstr "인터페이스 크기"
+
+#: src/studio/settings.rs
+msgid "This display doesn't have room for it."
+msgstr "이 디스플레이에는 공간이 부족합니다."
+
+#: src/studio/settings.rs
+msgid "How large everything in the window is drawn"
+msgstr "윈도우의 모든 것을 그리는 크기"
+
+#: src/studio/settings.rs
+msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
+msgstr "이 디스플레이가 허용하는 최대 크기인 {size}%로 표시합니다. 패널, 텍스트, 버튼, 캔버스의 핸들에 적용되며 디자인은 크기가 그대로입니다."
+
+#: src/studio/settings.rs
+msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
+msgstr "패널, 텍스트, 버튼, 캔버스의 핸들에 적용됩니다. 디자인은 크기가 그대로입니다."
+
+#: src/studio/settings.rs
+msgid "Standard"
+msgstr "표준"
+
+#: src/studio/settings.rs
+msgid "Compact"
+msgstr "간결하게"
 
 #: src/studio/settings.rs
 msgid "{n} theme"
@@ -9794,34 +9822,6 @@ msgstr "테마 파일을 저장할 수 없습니다."
 #: src/studio/settings.rs
 msgid "Interface"
 msgstr "인터페이스"
-
-#: src/studio/settings.rs
-msgid "Interface size"
-msgstr "인터페이스 크기"
-
-#: src/studio/settings.rs
-msgid "This display doesn't have room for it."
-msgstr "이 디스플레이에는 공간이 부족합니다."
-
-#: src/studio/settings.rs
-msgid "How large everything in the window is drawn"
-msgstr "윈도우의 모든 것을 그리는 크기"
-
-#: src/studio/settings.rs
-msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
-msgstr "이 디스플레이가 허용하는 최대 크기인 {size}%로 표시합니다. 패널, 텍스트, 버튼, 캔버스의 핸들에 적용되며 디자인은 크기가 그대로입니다."
-
-#: src/studio/settings.rs
-msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
-msgstr "패널, 텍스트, 버튼, 캔버스의 핸들에 적용됩니다. 디자인은 크기가 그대로입니다."
-
-#: src/studio/settings.rs
-msgid "Standard"
-msgstr "표준"
-
-#: src/studio/settings.rs
-msgid "Compact"
-msgstr "간결하게"
 
 #: src/studio/settings.rs
 msgid "Agent Panel"
@@ -9974,34 +9974,6 @@ msgstr "테마 제거"
 #: src/studio/settings.rs
 msgid "Right-click to export or remove"
 msgstr "오른쪽 클릭하여 내보내기 또는 제거"
-
-#: src/studio/settings.rs
-msgid "Design area"
-msgstr "디자인 영역"
-
-#: src/studio/settings.rs
-msgid "Color inside the hoop when Preview fabric is set to No fabric."
-msgstr "미리 보기 원단이 원단 없음으로 설정되었을 때 후프 내부 색상입니다."
-
-#: src/studio/settings.rs
-msgid "Light mode"
-msgstr "라이트 모드"
-
-#: src/studio/settings.rs
-msgid "Dark mode"
-msgstr "다크 모드"
-
-#: src/studio/settings.rs
-msgid "Use theme color"
-msgstr "테마 색상 사용"
-
-#: src/studio/settings.rs
-msgid "Theme default"
-msgstr "테마 기본값"
-
-#: src/studio/settings.rs
-msgid "Click to choose a color"
-msgstr "클릭하여 색상 선택"
 
 #: src/studio/sew.rs
 msgctxt "step"

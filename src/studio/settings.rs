@@ -30,6 +30,15 @@ pub enum Appearance {
 impl Appearance {
     pub const ALL: [Appearance; 3] = [Appearance::System, Appearance::Light, Appearance::Dark];
 
+    #[cfg_attr(target_os = "linux", allow(dead_code))]
+    pub fn label(self) -> &'static str {
+        match self {
+            Appearance::System => tr("Match System"),
+            Appearance::Light => tr("Light"),
+            Appearance::Dark => tr("Dark"),
+        }
+    }
+
     fn id(self) -> &'static str {
         match self {
             Appearance::System => "system",
@@ -135,12 +144,6 @@ pub struct Prefs {
     /// Dark/night theme id used when `appearance == Appearance::System` and the
     /// OS is in dark mode.
     pub night_theme: String,
-    /// Optional custom color for the design area inside the hoop in light
-    /// themes when Preview fabric is set to "No fabric".
-    pub no_fabric_color_light: Option<[u8; 3]>,
-    /// Optional custom color for the design area inside the hoop in dark
-    /// themes when Preview fabric is set to "No fabric".
-    pub no_fabric_color_dark: Option<[u8; 3]>,
     /// How large the interface is drawn, in percent (see `ui_scale`).
     pub ui_size: u32,
     /// The Compact layout (Appearance › Layout): slimmer bars, docks that
@@ -279,8 +282,6 @@ impl Default for Prefs {
             theme: crate::themes::DEFAULT_DARK.to_string(),
             day_theme: crate::themes::DEFAULT_LIGHT.to_string(),
             night_theme: crate::themes::DEFAULT_DARK.to_string(),
-            no_fabric_color_light: None,
-            no_fabric_color_dark: None,
             ui_size: crate::platform::FIRST_UI_SIZE,
             compact: crate::platform::COMPACT_FIRST,
             gpu: true,
@@ -549,24 +550,6 @@ impl Prefs {
         {
             p.night_theme = id.to_string();
         }
-        let parse_rgb = |val: &serde_json::Value| -> Option<[u8; 3]> {
-            let arr = val.as_array().filter(|a| a.len() == 3)?;
-            Some([
-                u8::try_from(arr[0].as_u64()?).ok()?,
-                u8::try_from(arr[1].as_u64()?).ok()?,
-                u8::try_from(arr[2].as_u64()?).ok()?,
-            ])
-        };
-        if let Some(rgb) = parse_rgb(&v["no_fabric_color"]) {
-            p.no_fabric_color_light = Some(rgb);
-            p.no_fabric_color_dark = Some(rgb);
-        }
-        if let Some(rgb) = parse_rgb(&v["no_fabric_color_light"]) {
-            p.no_fabric_color_light = Some(rgb);
-        }
-        if let Some(rgb) = parse_rgb(&v["no_fabric_color_dark"]) {
-            p.no_fabric_color_dark = Some(rgb);
-        }
         if let Some(size) = v["interface_size"]
             .as_u64()
             .and_then(|n| u32::try_from(n).ok())
@@ -724,14 +707,6 @@ impl Prefs {
         v["theme"] = self.theme.clone().into();
         v["day_theme"] = self.day_theme.clone().into();
         v["night_theme"] = self.night_theme.clone().into();
-        v["no_fabric_color_light"] = match self.no_fabric_color_light {
-            Some([r, g, b]) => serde_json::json!([r, g, b]),
-            None => serde_json::Value::Null,
-        };
-        v["no_fabric_color_dark"] = match self.no_fabric_color_dark {
-            Some([r, g, b]) => serde_json::json!([r, g, b]),
-            None => serde_json::Value::Null,
-        };
         v["font_preview_share"] = self.font_preview_share.into();
         v["view"] = self.view.to_json();
         if let Some(dir) = path.parent() {
@@ -800,10 +775,14 @@ impl Section {
         Section::Account,
     ];
 
-    /// Whether there's anything in it: Agent, only with the AI features
-    /// on (`ai`: see `Studio::ai`).
+    /// Whether there's anything in it: Appearance is currently Linux-only;
+    /// Agent, only with the AI features on (`ai`: see `Studio::ai`).
     fn offered(self, ai: bool) -> bool {
-        self != Section::Agent || ai
+        match self {
+            Section::Appearance => cfg!(target_os = "linux"),
+            Section::Agent => ai,
+            _ => true,
+        }
     }
 
     pub(crate) fn label(self) -> &'static str {
@@ -856,30 +835,30 @@ pub struct SettingsUi {
     /// Appearance: status or error notice from importing/exporting a theme
     /// `(message, is_error)`.
     pub theme_notice: Option<(String, bool)>,
-    /// Current inner size `(width, body_height)` of the Settings modal when
-    /// resized by the user.
-    pub size: Option<Vec2>,
 }
 
 /// The window, laid out as Illustrator's Preferences are: the sections
 /// listed down the left, the chosen one's settings to the right in named
 /// groups with a rule between them, and every row's label in one column.
 ///
-/// Default and minimum inner content width and body height under the heading.
-const DEFAULT_WIDTH: f32 = 920.0;
-const DEFAULT_BODY_H: f32 = 620.0;
-const MIN_WIDTH: f32 = 720.0;
-const MIN_BODY_H: f32 = 460.0;
+/// How wide its contents are, and how tall under the heading.
+const WIDTH: f32 = if cfg!(target_os = "linux") { 900.0 } else { 720.0 };
+const BODY_H: f32 = if cfg!(target_os = "linux") { 600.0 } else { 480.0 };
+/// The settings beside the list: as tall as it, less the bar at the foot
+/// (a rule and Done, whose bottom edge is level with the list's). They
+/// scroll when there's more.
+const PANE_H: f32 = BODY_H - dialog::BUTTON_H - 2.0 * space::M - 1.0;
 /// The list of sections (and the padding inside its well), and the gap
 /// between it and the settings.
-const SIDE_W: f32 = 180.0;
+const SIDE_W: f32 = if cfg!(target_os = "linux") { 180.0 } else { 168.0 };
 const WELL: f32 = 6.0;
 const GUTTER: f32 = 20.0;
+const PANE_W: f32 = WIDTH - SIDE_W - GUTTER;
 /// A row in your machines, and the + menu's list's height.
 const MACHINE_ROW_H: f32 = 42.0;
 const CATALOGUE_H: f32 = 360.0;
 /// The column of row labels; a text field or menu; a hoop in a list.
-const LABEL_W: f32 = 148.0;
+const LABEL_W: f32 = if cfg!(target_os = "linux") { 148.0 } else { 112.0 };
 const FIELD_W: f32 = 280.0;
 const HOOP_W: f32 = 260.0;
 
@@ -1441,20 +1420,24 @@ impl Studio {
         let forced = std::env::var_os("ZIGZAG_THEME").is_some()
             || std::env::var_os("THREADLINE_THEME").is_some();
         if let Some(ctx) = self.egui_ctx.as_ref().filter(|_| !forced) {
-            if self.prefs.appearance == Appearance::System {
-                let day = self.themes.resolve(&self.prefs.day_theme, false).pal;
-                let night = self.themes.resolve(&self.prefs.night_theme, true).pal;
-                crate::theme::apply_palettes(ctx, day, night);
-                ctx.set_theme(self.prefs.appearance.theme());
-            } else {
-                let fallback_dark = self.prefs.appearance == Appearance::Dark;
-                let chosen = self.themes.resolve(&self.prefs.theme, fallback_dark);
-                crate::theme::apply_palettes(ctx, chosen.pal, chosen.pal);
-                ctx.set_theme(if chosen.dark {
-                    egui::ThemePreference::Dark
+            if cfg!(target_os = "linux") {
+                if self.prefs.appearance == Appearance::System {
+                    let day = self.themes.resolve(&self.prefs.day_theme, false).pal;
+                    let night = self.themes.resolve(&self.prefs.night_theme, true).pal;
+                    crate::theme::apply_palettes(ctx, day, night);
+                    ctx.set_theme(self.prefs.appearance.theme());
                 } else {
-                    egui::ThemePreference::Light
-                });
+                    let fallback_dark = self.prefs.appearance == Appearance::Dark;
+                    let chosen = self.themes.resolve(&self.prefs.theme, fallback_dark);
+                    crate::theme::apply_palettes(ctx, chosen.pal, chosen.pal);
+                    ctx.set_theme(if chosen.dark {
+                        egui::ThemePreference::Dark
+                    } else {
+                        egui::ThemePreference::Light
+                    });
+                }
+            } else {
+                ctx.set_theme(self.prefs.appearance.theme());
             }
         }
         // (Not in tests: they run side by side, in English, whatever this
@@ -1522,26 +1505,12 @@ impl Studio {
         // (Escape while a machine's being renamed ends the renaming, not
         // Settings.)
         let renaming = self.settings_ui.renaming.is_some();
-        let screen = ctx.content_rect();
-        let max_w = (screen.width() - 72.0).max(MIN_WIDTH);
-        let max_body_h = (screen.height() - 128.0).max(MIN_BODY_H);
-        let cur = self
-            .settings_ui
-            .size
-            .unwrap_or(Vec2::new(DEFAULT_WIDTH, DEFAULT_BODY_H));
-        let width = cur.x.clamp(MIN_WIDTH, max_w);
-        let body_h = cur.y.clamp(MIN_BODY_H, max_body_h);
-        let pane_w = (width - SIDE_W - GUTTER).max(360.0);
-        let pane_h = (body_h - dialog::BUTTON_H - 2.0 * space::M - 1.0).max(240.0);
-        let modal_id = egui::Id::unique("settings");
-
-        let modal = dialog::show_with(
+        let modal = dialog::show(
             ctx,
-            modal_id,
+            egui::Id::unique("settings"),
             dialog::Place::Center,
-            22,
             |ui| {
-                ui.set_width(width);
+                ui.set_width(WIDTH);
                 // Keep the account outside the scrolling pane, in the same
                 // place whichever section is selected.
                 ui.horizontal(|ui| {
@@ -1582,7 +1551,7 @@ impl Studio {
                         .show(ui, |ui| {
                             ui.vertical(|ui| {
                                 ui.set_width(SIDE_W - 2.0 * WELL);
-                                ui.set_min_height(body_h - 2.0 * WELL);
+                                ui.set_min_height(BODY_H - 2.0 * WELL);
                                 ui.spacing_mut().item_spacing.y = 2.0;
                                 let ai = self.ai();
                                 for s in Section::ALL.into_iter().filter(|s| s.offered(ai)) {
@@ -1598,22 +1567,22 @@ impl Studio {
                     // its room; under it, a rule and Done, the bar's foot
                     // level with the list's.
                     ui.vertical(|ui| {
-                        ui.set_width(pane_w);
+                        ui.set_width(PANE_W);
                         ui.spacing_mut().item_spacing.y = 0.0;
                         egui::ScrollArea::vertical()
                             .id_salt(("settings-pane", self.settings_ui.section))
-                            .max_height(pane_h)
-                            .min_scrolled_height(pane_h)
+                            .max_height(PANE_H)
+                            .min_scrolled_height(PANE_H)
                             .auto_shrink([false, false])
                             .show(ui, |ui| {
                                 ui.vertical(|ui| {
-                                    ui.set_width(pane_w);
+                                    ui.set_width(PANE_W);
                                     ui.spacing_mut().item_spacing.y = space::S;
                                     match self.settings_ui.section {
-                                        Section::Machines => self.settings_machines(ui, pane_h),
+                                        Section::Machines => self.settings_machines(ui),
                                         Section::Connect => self.settings_connect(ui),
                                         Section::General => self.settings_general(ui),
-                                        Section::Appearance => self.settings_appearance(ui, pane_h),
+                                        Section::Appearance => self.settings_appearance(ui),
                                         Section::Checks => self.settings_checks(ui),
                                         Section::Agent => self.settings_agent(ui),
                                         Section::Account => self.settings_account(ui),
@@ -1625,15 +1594,15 @@ impl Studio {
                         hline(ui);
                         ui.add_space(space::M);
                         ui.allocate_ui_with_layout(
-                            Vec2::new(pane_w, dialog::BUTTON_H),
+                            Vec2::new(PANE_W, dialog::BUTTON_H),
                             egui::Layout::left_to_right(egui::Align::Center),
                             |ui| {
-                                if self.settings_ui.section == Section::Appearance {
+                                if cfg!(target_os = "linux")
+                                    && self.settings_ui.section == Section::Appearance
+                                {
                                     let is_default = self.prefs.appearance == Appearance::System
                                         && self.prefs.day_theme == crate::themes::DEFAULT_LIGHT
                                         && self.prefs.night_theme == crate::themes::DEFAULT_DARK
-                                        && self.prefs.no_fabric_color_light.is_none()
-                                        && self.prefs.no_fabric_color_dark.is_none()
                                         && self.prefs.ui_size == crate::platform::FIRST_UI_SIZE
                                         && self.prefs.compact == crate::platform::COMPACT_FIRST;
                                     ui.add_enabled_ui(!is_default, |ui| {
@@ -1645,8 +1614,6 @@ impl Studio {
                                                 crate::themes::DEFAULT_LIGHT.to_string();
                                             self.prefs.night_theme =
                                                 crate::themes::DEFAULT_DARK.to_string();
-                                            self.prefs.no_fabric_color_light = None;
-                                            self.prefs.no_fabric_color_dark = None;
                                             self.prefs.ui_size = crate::platform::FIRST_UI_SIZE;
                                             self.prefs.compact = crate::platform::COMPACT_FIRST;
                                             self.settings_ui.editing_night = false;
@@ -1666,19 +1633,6 @@ impl Studio {
                         );
                     });
                 });
-
-                // Interactive edge & corner resize handles on the modal frame,
-                // plus a subtle bottom-right resize grip indicator.
-                let outer = ui.min_rect().expand(22.0);
-                settings_modal_resize_handles(
-                    ui,
-                    modal_id,
-                    outer,
-                    Vec2::new(width, body_h),
-                    Vec2::new(MIN_WIDTH, MIN_BODY_H),
-                    Vec2::new(max_w, max_body_h),
-                    &mut self.settings_ui.size,
-                );
             },
         );
         if done || (modal.should_close() && !renaming) {
@@ -1689,7 +1643,7 @@ impl Studio {
     /// Machines: your machines, each with how it's reached; + adds one
     /// (from ZigZag's catalogue, or one of your own), − takes one off. The
     /// one chosen, under a rule, with everything about it.
-    fn settings_machines(&mut self, ui: &mut egui::Ui, pane_h: f32) {
+    fn settings_machines(&mut self, ui: &mut egui::Ui) {
         let top = ui.cursor().top();
         let p = pal_ui(ui);
         let yours: Vec<Profile> = self.ws.machines.yours().into_iter().cloned().collect();
@@ -1836,7 +1790,7 @@ impl Studio {
         hline(ui);
         let shown = selected.as_deref().and_then(|id| self.ws.machines.find(id)).cloned();
         if let Some(m) = shown {
-            let room = (pane_h - (ui.cursor().top() - top)).max(ROW_H);
+            let room = (PANE_H - (ui.cursor().top() - top)).max(ROW_H);
             egui::ScrollArea::vertical()
                 .id_salt("settings-machine")
                 .max_height(room)
@@ -2266,6 +2220,15 @@ impl Studio {
             tr("More, at the bottom of a panel, has the rest. The Compact layout always keeps its less used settings there."),
         );
 
+        if cfg!(not(target_os = "linux")) {
+            group(ui, tr("Appearance"), false);
+            row(ui, tr("Theme"), |ui, _| {
+                let options = Appearance::ALL.map(|a| (a, a.label()));
+                crate::theme::segmented(ui, "settings-appearance", &mut prefs.appearance, &options);
+            });
+            self.settings_interface_rows(ui, &mut prefs);
+        }
+
         group(ui, tr("Shortcuts"), false);
         if crate::dialog::secondary(ui, tr("Keyboard Shortcuts…")).clicked() {
             open_keys = true;
@@ -2401,7 +2364,58 @@ impl Studio {
         }
     }
 
-    fn settings_appearance(&mut self, ui: &mut egui::Ui, pane_h: f32) {
+    fn settings_interface_rows(&self, ui: &mut egui::Ui, prefs: &mut Prefs) {
+        let monitor = self.ui_scale.monitor;
+        row(ui, tr("Interface size"), |ui, lid| {
+            egui::ComboBox::from_id_salt("settings-interface-size")
+                .selected_text(format!("{}%", prefs.ui_size))
+                .width(160.0)
+                .show_ui(ui, |ui| {
+                    for size in crate::ui_scale::SIZES {
+                        // (One that's in use stays choosable, wherever the
+                        // window has since gone.)
+                        let room = size <= crate::ui_scale::USUAL
+                            || size == prefs.ui_size
+                            || monitor.is_none_or(|m| crate::ui_scale::fits(size, m));
+                        ui.add_enabled_ui(room, |ui| {
+                            ui.selectable_value(&mut prefs.ui_size, size, format!("{size}%"))
+                        })
+                        .response
+                        .on_disabled_hover_text(tr("This display doesn't have room for it."));
+                    }
+                })
+                .response
+                .labelled_by(lid)
+                .on_hover_text(tr("How large everything in the window is drawn"));
+        });
+        let in_use = self.ui_size_in_use();
+        note(
+            ui,
+            &if in_use < prefs.ui_size {
+                tr!(
+                    "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is.",
+                    size = in_use
+                )
+            } else {
+                tr("Panels, text, buttons and the handles on the canvas. Your design stays the size it is.").to_string()
+            },
+        );
+
+        row(ui, tr("Layout"), |ui, _| {
+            crate::theme::segmented(
+                ui,
+                "settings-layout",
+                &mut prefs.compact,
+                &[(false, tr("Standard")), (true, tr("Compact"))],
+            );
+        });
+        note(
+            ui,
+            tr("Compact has slimmer bars, and panels that fit a narrow dock, leaving more of the window to your design."),
+        );
+    }
+
+    fn settings_appearance(&mut self, ui: &mut egui::Ui) {
         let mut prefs = self.prefs.clone();
         let p = pal_ui(ui);
 
@@ -2648,7 +2662,7 @@ impl Studio {
                 .inner_margin(egui::Margin::same(space::S as i8))
                 .show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    let browser_h = (pane_h - 240.0).clamp(228.0, 520.0);
+                    let browser_h = (PANE_H - 250.0).clamp(240.0, 340.0);
                     egui::ScrollArea::vertical()
                         .id_salt(("settings-theme-browser", self.settings_ui.theme_list_view))
                         .max_height(browser_h)
@@ -2768,85 +2782,9 @@ impl Studio {
             }
         }
 
-        // Prominent Design-area background card right below the theme browser
-        // with separate Light and Dark mode color pickers.
-        ui.add_space(space::XS);
-        let to_rgb = |c: egui::Color32| [c.r(), c.g(), c.b()];
-        let (light_default, dark_default) = if prefs.appearance == Appearance::System {
-            let day = self.themes.resolve(&prefs.day_theme, false).pal.design_area;
-            let night = self.themes.resolve(&prefs.night_theme, true).pal.design_area;
-            (to_rgb(day), to_rgb(night))
-        } else {
-            let cur = self
-                .themes
-                .resolve(&prefs.theme, prefs.appearance == Appearance::Dark);
-            if cur.dark {
-                let day = self.themes.resolve(&prefs.day_theme, false).pal.design_area;
-                (to_rgb(day), to_rgb(cur.pal.design_area))
-            } else {
-                let night = self.themes.resolve(&prefs.night_theme, true).pal.design_area;
-                (to_rgb(cur.pal.design_area), to_rgb(night))
-            }
-        };
-        design_area_card(
-            ui,
-            &mut prefs.no_fabric_color_light,
-            light_default,
-            &mut prefs.no_fabric_color_dark,
-            dark_default,
-            p.dark,
-        );
-
-        // Interface size & Layout (moved from General).
+        // Interface size & Layout (moved from General on Linux).
         group(ui, tr("Interface"), false);
-        let monitor = self.ui_scale.monitor;
-        row(ui, tr("Interface size"), |ui, lid| {
-            egui::ComboBox::from_id_salt("settings-interface-size")
-                .selected_text(format!("{}%", prefs.ui_size))
-                .width(160.0)
-                .show_ui(ui, |ui| {
-                    for size in crate::ui_scale::SIZES {
-                        // (One that's in use stays choosable, wherever the
-                        // window has since gone.)
-                        let room = size <= crate::ui_scale::USUAL
-                            || size == prefs.ui_size
-                            || monitor.is_none_or(|m| crate::ui_scale::fits(size, m));
-                        ui.add_enabled_ui(room, |ui| {
-                            ui.selectable_value(&mut prefs.ui_size, size, format!("{size}%"))
-                        })
-                        .response
-                        .on_disabled_hover_text(tr("This display doesn't have room for it."));
-                    }
-                })
-                .response
-                .labelled_by(lid)
-                .on_hover_text(tr("How large everything in the window is drawn"));
-        });
-        let in_use = self.ui_size_in_use();
-        note(
-            ui,
-            &if in_use < prefs.ui_size {
-                tr!(
-                    "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is.",
-                    size = in_use
-                )
-            } else {
-                tr("Panels, text, buttons and the handles on the canvas. Your design stays the size it is.").to_string()
-            },
-        );
-
-        row(ui, tr("Layout"), |ui, _| {
-            crate::theme::segmented(
-                ui,
-                "settings-layout",
-                &mut prefs.compact,
-                &[(false, tr("Standard")), (true, tr("Compact"))],
-            );
-        });
-        note(
-            ui,
-            tr("Compact has slimmer bars, and panels that fit a narrow dock, leaving more of the window to your design."),
-        );
+        self.settings_interface_rows(ui, &mut prefs);
 
         if prefs != self.prefs {
             self.prefs = prefs;
@@ -3490,7 +3428,7 @@ fn paint_theme_preview(painter: &egui::Painter, rect: egui::Rect, pal: crate::th
     painter.rect(
         hoop,
         hoop_side * 0.22,
-        pal.design_area,
+        egui::Color32::from_rgb(248, 247, 244),
         egui::Stroke::new(1.5, pal.text.gamma_multiply(0.55)),
         egui::StrokeKind::Inside,
     );
@@ -3513,466 +3451,6 @@ fn paint_theme_preview(painter: &egui::Painter, rect: egui::Rect, pal: crate::th
         [egui::pos2(c.x, c.y + d), egui::pos2(c.x - d, c.y)],
         egui::Stroke::new(1.6, pal.accent),
     );
-}
-
-/// Prominent, self-explanatory card for the hoop's "No fabric" background
-/// color, placed directly beneath the theme browser with separate Light and
-/// Dark mode slots.
-fn design_area_card(
-    ui: &mut egui::Ui,
-    light_override: &mut Option<[u8; 3]>,
-    light_default: [u8; 3],
-    dark_override: &mut Option<[u8; 3]>,
-    dark_default: [u8; 3],
-    active_is_dark: bool,
-) {
-    let p = pal_ui(ui);
-
-    egui::Frame::new()
-        .fill(p.header)
-        .stroke(egui::Stroke::new(1.0, p.separator))
-        .corner_radius(8)
-        .inner_margin(egui::Margin::symmetric(10, 8))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.spacing_mut().item_spacing.y = 6.0;
-
-            ui.vertical(|ui| {
-                ui.spacing_mut().item_spacing.y = 2.0;
-                ui.label(
-                    egui::RichText::new(tr("Design area"))
-                        .font(semibold(12.5))
-                        .color(p.text),
-                );
-                caption(
-                    ui,
-                    tr("Color inside the hoop when Preview fabric is set to No fabric."),
-                );
-            });
-
-            let slot_w = ((ui.available_width() - space::S) * 0.5).floor().max(160.0);
-            ui.horizontal_top(|ui| {
-                ui.spacing_mut().item_spacing.x = space::S;
-                design_area_mode_slot(
-                    ui,
-                    false,
-                    slot_w,
-                    tr("Light mode"),
-                    light_override,
-                    light_default,
-                    !active_is_dark,
-                );
-                design_area_mode_slot(
-                    ui,
-                    true,
-                    slot_w,
-                    tr("Dark mode"),
-                    dark_override,
-                    dark_default,
-                    active_is_dark,
-                );
-            });
-        });
-}
-
-fn design_area_mode_slot(
-    ui: &mut egui::Ui,
-    dark_slot: bool,
-    width: f32,
-    mode_label: &str,
-    override_rgb: &mut Option<[u8; 3]>,
-    theme_default: [u8; 3],
-    is_active_mode: bool,
-) {
-    let p = pal_ui(ui);
-    let shown = override_rgb.unwrap_or(theme_default);
-    let is_custom = override_rgb.is_some();
-
-    let border_color = if is_active_mode {
-        p.accent.gamma_multiply(0.55)
-    } else {
-        p.control_border
-    };
-
-    // Allocate an exact fixed rect for both Light and Dark slots so their top,
-    // bottom, width, and height are pixel-identical in every state.
-    let slot_h = 48.0;
-    let (slot_rect, _) = ui.allocate_exact_size(Vec2::new(width, slot_h), egui::Sense::hover());
-    ui.painter().rect(
-        slot_rect,
-        7.0,
-        p.dock,
-        egui::Stroke::new(1.0, border_color),
-        egui::StrokeKind::Inside,
-    );
-
-    // Right: High-visibility color picker pill `[ ▣ #RRGGBB ▾ ]`, centered vertically.
-    let pill_size = Vec2::new(102.0, 26.0);
-    let pill_rect = egui::Rect::from_min_size(
-        egui::pos2(
-            slot_rect.right() - 8.0 - pill_size.x,
-            slot_rect.center().y - pill_size.y * 0.5,
-        ),
-        pill_size,
-    );
-    let hex_label = format!("#{:02X}{:02X}{:02X}", shown[0], shown[1], shown[2]);
-    let pill_resp = ui.interact(
-        pill_rect,
-        ui.make_persistent_id(("design-area-pill", dark_slot)),
-        egui::Sense::click(),
-    );
-    pill_resp.widget_info(|| {
-        egui::WidgetInfo::labeled(
-            egui::Role::Button,
-            true,
-            format!("{mode_label}: {hex_label}"),
-        )
-    });
-
-    // Left: Mode title + status / reset link, using exact Y coordinates.
-    let mut title_x = slot_rect.left() + 10.0;
-    let title_y = slot_rect.top() + 8.0;
-    if is_active_mode {
-        ui.painter()
-            .circle_filled(egui::pos2(title_x + 3.0, title_y + 7.0), 3.0, p.accent);
-        title_x += 10.0;
-    }
-    let title_g = ui
-        .painter()
-        .layout_no_wrap(mode_label.to_string(), semibold(11.5), p.text);
-    ui.painter()
-        .galley(egui::pos2(title_x, title_y), title_g, p.text);
-
-    let sub_x = slot_rect.left() + 10.0;
-    let sub_y = slot_rect.top() + 26.0;
-    if is_custom {
-        let reset_text = tr("Use theme color");
-        let reset_g = ui.painter().layout_no_wrap(
-            reset_text.to_string(),
-            egui::FontId::proportional(10.5),
-            p.accent,
-        );
-        let reset_rect = egui::Rect::from_min_size(
-            egui::pos2(sub_x, sub_y),
-            Vec2::new(
-                reset_g.size().x.min((pill_rect.left() - 6.0 - sub_x).max(20.0)),
-                reset_g.size().y + 2.0,
-            ),
-        );
-        let reset_resp = ui
-            .interact(
-                reset_rect,
-                ui.make_persistent_id(("design-area-reset", dark_slot)),
-                egui::Sense::click(),
-            )
-            .on_hover_cursor(egui::CursorIcon::PointingHand);
-        let ink = if reset_resp.hovered() {
-            p.text
-        } else {
-            p.accent
-        };
-        ui.painter()
-            .with_clip_rect(reset_rect)
-            .galley(egui::pos2(sub_x, sub_y), reset_g, ink);
-        if reset_resp.clicked() {
-            *override_rgb = None;
-        }
-    } else {
-        let def_g = ui.painter().layout_no_wrap(
-            tr("Theme default").to_string(),
-            egui::FontId::proportional(10.5),
-            p.secondary,
-        );
-        ui.painter()
-            .galley(egui::pos2(sub_x, sub_y), def_g, p.secondary);
-    }
-
-    // Paint the color picker pill on the right.
-    let pill_fill = if pill_resp.hovered() {
-        p.hover
-    } else {
-        p.control
-    };
-    let pill_border = if pill_resp.hovered() {
-        p.accent
-    } else {
-        p.control_border
-    };
-    ui.painter().rect(
-        pill_rect,
-        6.0,
-        pill_fill,
-        egui::Stroke::new(1.0, pill_border),
-        egui::StrokeKind::Inside,
-    );
-
-    let sw = egui::Rect::from_min_size(
-        egui::pos2(pill_rect.left() + 5.0, pill_rect.center().y - 7.5),
-        Vec2::splat(15.0),
-    );
-    let sw_color = egui::Color32::from_rgb(shown[0], shown[1], shown[2]);
-    let sw_luma =
-        0.2126 * shown[0] as f32 + 0.7152 * shown[1] as f32 + 0.0722 * shown[2] as f32;
-    let ring = if sw_luma < 128.0 {
-        egui::Color32::from_white_alpha(160)
-    } else {
-        egui::Color32::from_black_alpha(115)
-    };
-    ui.painter().rect(
-        sw,
-        3.5,
-        sw_color,
-        egui::Stroke::new(1.0, ring),
-        egui::StrokeKind::Inside,
-    );
-
-    let hex_g = ui
-        .painter()
-        .layout_no_wrap(hex_label, egui::FontId::monospace(11.0), p.text);
-    ui.painter().galley(
-        egui::pos2(sw.right() + 6.0, pill_rect.center().y - hex_g.size().y * 0.5),
-        hex_g,
-        p.text,
-    );
-    let cx = pill_rect.right() - 9.0;
-    let cy = pill_rect.center().y;
-    let chev = [
-        egui::pos2(cx - 3.0, cy - 1.5),
-        egui::pos2(cx, cy + 1.8),
-        egui::pos2(cx + 3.0, cy - 1.5),
-    ];
-    ui.painter()
-        .add(egui::Shape::line(chev.to_vec(), egui::Stroke::new(1.3, p.secondary)));
-
-    let pill_resp = pill_resp
-        .on_hover_cursor(egui::CursorIcon::PointingHand)
-        .on_hover_text(tr("Click to choose a color"));
-
-    egui::Popup::from_toggle_button_response(&pill_resp)
-        .id(ui.make_persistent_id(("design-area-popup", dark_slot)))
-        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-        .show(|ui| {
-            ui.set_width(220.0);
-            ui.spacing_mut().item_spacing.y = space::S;
-
-            caption(ui, tr("Presets"));
-            let presets: [([u8; 3], bool); 7] = [
-                (theme_default, true),
-                ([255, 255, 255], false),
-                ([246, 235, 198], false),
-                ([226, 228, 233], false),
-                ([140, 144, 152], false),
-                ([46, 52, 64], false),
-                ([18, 18, 20], false),
-            ];
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 6.0;
-                for (rgb, is_theme_preset) in presets {
-                    let (sr, sresp) =
-                        ui.allocate_exact_size(Vec2::splat(24.0), egui::Sense::click());
-                    let fill = egui::Color32::from_rgb(rgb[0], rgb[1], rgb[2]);
-                    let luma = 0.2126 * rgb[0] as f32
-                        + 0.7152 * rgb[1] as f32
-                        + 0.0722 * rgb[2] as f32;
-                    let selected = if is_theme_preset {
-                        override_rgb.is_none()
-                    } else {
-                        *override_rgb == Some(rgb)
-                    };
-                    let border = if selected {
-                        egui::Stroke::new(2.0, p.accent)
-                    } else if luma < 128.0 {
-                        egui::Stroke::new(1.0, egui::Color32::from_white_alpha(130))
-                    } else {
-                        egui::Stroke::new(1.0, egui::Color32::from_black_alpha(95))
-                    };
-                    ui.painter()
-                        .rect(sr, 5.0, fill, border, egui::StrokeKind::Inside);
-                    if selected {
-                        let ink = if luma > 155.0 {
-                            egui::Color32::from_rgb(20, 20, 22)
-                        } else {
-                            egui::Color32::WHITE
-                        };
-                        crate::icons::paint(ui.painter(), sr.shrink(5.5), Icon::Check, ink);
-                    }
-                    let tip = if is_theme_preset {
-                        tr("Theme default").to_string()
-                    } else {
-                        format!("#{:02X}{:02X}{:02X}", rgb[0], rgb[1], rgb[2])
-                    };
-                    if sresp
-                        .on_hover_cursor(egui::CursorIcon::PointingHand)
-                        .on_hover_text(tip)
-                        .clicked()
-                    {
-                        *override_rgb = if is_theme_preset { None } else { Some(rgb) };
-                    }
-                }
-            });
-
-            hline(ui);
-
-            let mut edit = shown;
-            ui.push_id(("design-area-hsv", dark_slot), |ui| {
-                if crate::widgets::compact_color_picker(ui, &mut edit) {
-                    *override_rgb = Some(edit);
-                }
-            });
-
-            if override_rgb.is_some()
-                && crate::dialog::secondary(ui, tr("Use theme color")).clicked()
-            {
-                *override_rgb = None;
-            }
-        });
-}
-
-/// Interactive edge & corner resize zones on the Settings modal, plus a subtle
-/// bottom-right diagonal resize grip.
-fn settings_modal_resize_handles(
-    ui: &mut egui::Ui,
-    modal_id: egui::Id,
-    outer: egui::Rect,
-    cur: Vec2,
-    min: Vec2,
-    max: Vec2,
-    out_size: &mut Option<Vec2>,
-) {
-    use egui::CursorIcon;
-    let p = pal_ui(ui);
-    let e = 7.0_f32;
-    let c = 16.0_f32;
-
-    // (dx_sign, dy_sign): -1 = left/top edge, +1 = right/bottom edge.
-    let zones: [(egui::Rect, i8, i8, CursorIcon); 8] = [
-        (
-            egui::Rect::from_min_max(
-                egui::pos2(outer.left() + c, outer.top() - 2.0),
-                egui::pos2(outer.right() - c, outer.top() + e),
-            ),
-            0,
-            -1,
-            CursorIcon::ResizeVertical,
-        ),
-        (
-            egui::Rect::from_min_max(
-                egui::pos2(outer.left() + c, outer.bottom() - e),
-                egui::pos2(outer.right() - c, outer.bottom() + 2.0),
-            ),
-            0,
-            1,
-            CursorIcon::ResizeVertical,
-        ),
-        (
-            egui::Rect::from_min_max(
-                egui::pos2(outer.left() - 2.0, outer.top() + c),
-                egui::pos2(outer.left() + e, outer.bottom() - c),
-            ),
-            -1,
-            0,
-            CursorIcon::ResizeHorizontal,
-        ),
-        (
-            egui::Rect::from_min_max(
-                egui::pos2(outer.right() - e, outer.top() + c),
-                egui::pos2(outer.right() + 2.0, outer.bottom() - c),
-            ),
-            1,
-            0,
-            CursorIcon::ResizeHorizontal,
-        ),
-        (
-            egui::Rect::from_min_size(outer.left_top() - Vec2::splat(2.0), Vec2::splat(c)),
-            -1,
-            -1,
-            CursorIcon::ResizeNwSe,
-        ),
-        (
-            egui::Rect::from_min_size(
-                egui::pos2(outer.right() - c + 2.0, outer.top() - 2.0),
-                Vec2::splat(c),
-            ),
-            1,
-            -1,
-            CursorIcon::ResizeNeSw,
-        ),
-        (
-            egui::Rect::from_min_size(
-                egui::pos2(outer.left() - 2.0, outer.bottom() - c + 2.0),
-                Vec2::splat(c),
-            ),
-            -1,
-            1,
-            CursorIcon::ResizeNeSw,
-        ),
-        (
-            egui::Rect::from_min_size(
-                outer.right_bottom() - Vec2::splat(c - 2.0),
-                Vec2::splat(c),
-            ),
-            1,
-            1,
-            CursorIcon::ResizeNwSe,
-        ),
-    ];
-
-    let mut next = cur;
-    let mut moved_shift = Vec2::ZERO;
-    let mut se_hovered = false;
-    let mut reset_double_click = false;
-
-    for (i, (r, sx, sy, cursor)) in zones.into_iter().enumerate() {
-        let sense = if i == 7 {
-            egui::Sense::click_and_drag()
-        } else {
-            egui::Sense::drag()
-        };
-        let resp = ui
-            .interact(r, modal_id.with(("resize-handle", i)), sense)
-            .on_hover_cursor(cursor);
-        if i == 7 {
-            se_hovered = resp.hovered() || resp.dragged();
-            if resp.double_clicked() {
-                reset_double_click = true;
-            }
-        }
-        if resp.dragged_by(egui::PointerButton::Primary) {
-            let d = resp.drag_delta();
-            if sx != 0 {
-                let target_w = (next.x + d.x * sx as f32).clamp(min.x, max.x);
-                let applied = target_w - next.x;
-                next.x = target_w;
-                moved_shift.x += applied * 0.5 * sx as f32;
-            }
-            if sy != 0 {
-                let target_h = (next.y + d.y * sy as f32).clamp(min.y, max.y);
-                let applied = target_h - next.y;
-                next.y = target_h;
-                moved_shift.y += applied * 0.5 * sy as f32;
-            }
-        }
-    }
-
-    if reset_double_click {
-        *out_size = None;
-    } else if next != cur {
-        *out_size = Some(next);
-        if moved_shift != Vec2::ZERO {
-            let moved_id = modal_id.with("dialog-moved");
-            let was: Vec2 = ui.ctx().data(|d| d.get_temp(moved_id)).unwrap_or_default();
-            ui.ctx().data_mut(|d| d.insert_temp(moved_id, was + moved_shift));
-        }
-    }
-
-    // Subtle 2-line resize grip in the bottom-right corner of the modal.
-    let grip_color = if se_hovered { p.accent } else { p.tertiary };
-    let stroke = egui::Stroke::new(1.2, grip_color);
-    let br = outer.right_bottom() - Vec2::new(5.0, 5.0);
-    ui.painter()
-        .line_segment([egui::pos2(br.x - 8.0, br.y), egui::pos2(br.x, br.y - 8.0)], stroke);
-    ui.painter()
-        .line_segment([egui::pos2(br.x - 4.0, br.y), egui::pos2(br.x, br.y - 4.0)], stroke);
 }
 
 #[cfg(test)]

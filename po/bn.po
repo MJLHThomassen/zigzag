@@ -43,7 +43,7 @@ msgstr "ইমপোর্ট…"
 msgid "Import Reference Image…"
 msgstr "রেফারেন্স ছবি ইমপোর্ট…"
 
-#: src/studio/chrome.rs src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
+#: src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
 msgid "Close"
 msgstr "বন্ধ করুন"
 
@@ -5069,18 +5069,6 @@ msgstr "সীমা {file}-এ এক্সপোর্ট হয়েছে�
 msgid "Couldn't write {file}: {error}."
 msgstr "{file} লেখা যায়নি: {error}।"
 
-#: src/studio/chrome.rs src/studio/native_menu.rs src/studio/sew.rs
-msgid "Minimize"
-msgstr "মিনিমাইজ"
-
-#: src/studio/chrome.rs src/studio/dock.rs
-msgid "Restore"
-msgstr "ফিরিয়ে আনুন"
-
-#: src/studio/chrome.rs
-msgid "Maximize"
-msgstr "বড় করুন"
-
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "ভার্চুয়াল ভাগ"
@@ -6126,6 +6114,10 @@ msgid "Show it on the canvas: what's wrong lit up, the rest faded back"
 msgstr "ক্যানভাসে দেখান: সমস্যার জায়গা উজ্জ্বল, বাকিটা ফিকে"
 
 #: src/studio/dock.rs
+msgid "Restore"
+msgstr "ফিরিয়ে আনুন"
+
+#: src/studio/dock.rs
 msgid "List this issue again"
 msgstr "এই সমস্যা আবার তালিকায় আনুন"
 
@@ -6237,11 +6229,11 @@ msgstr "ছবির নিজের আলো-ছায়ার চেয়�
 msgid "Fabric"
 msgstr "কাপড়"
 
-#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Light"
 msgstr "হালকা"
 
-#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Dark"
 msgstr "গাঢ়"
 
@@ -8435,6 +8427,10 @@ msgstr "ZigZag লুকান"
 msgid "Hide Others"
 msgstr "অন্যগুলো লুকান"
 
+#: src/studio/native_menu.rs src/studio/sew.rs
+msgid "Minimize"
+msgstr "মিনিমাইজ"
+
 #: src/studio/native_menu.rs
 msgid "Zoom"
 msgstr "জুম"
@@ -8971,7 +8967,7 @@ msgstr "অন্য একটি বাছুন"
 msgid "Find by name or number"
 msgstr "নাম বা নম্বর দিয়ে খুঁজুন"
 
-#: src/studio/recolor_artwork.rs src/studio/settings.rs
+#: src/studio/recolor_artwork.rs
 msgid "Presets"
 msgstr "প্রিসেট"
 
@@ -9418,6 +9414,10 @@ msgid "Picked up where you left off: {name}."
 msgstr "যেখানে ছেড়েছিলেন সেখান থেকে: {name}।"
 
 #: src/studio/settings.rs
+msgid "Match System"
+msgstr "সিস্টেম অনুযায়ী"
+
+#: src/studio/settings.rs
 msgid "Machines"
 msgstr "মেশিন"
 
@@ -9736,6 +9736,10 @@ msgid "More, at the bottom of a panel, has the rest. The Compact layout always k
 msgstr "বাকিগুলো প্যানেলের নিচে ‘আরও’-তে থাকে। কমপ্যাক্ট লেআউটে কম ব্যবহৃত সেটিংস সব সময় সেখানেই থাকে।"
 
 #: src/studio/settings.rs
+msgid "Theme"
+msgstr "থিম"
+
+#: src/studio/settings.rs
 msgid "Shortcuts"
 msgstr "শর্টকাট"
 
@@ -9836,8 +9840,32 @@ msgid "Check Now"
 msgstr "এখনই দেখুন"
 
 #: src/studio/settings.rs
-msgid "Theme"
-msgstr "থিম"
+msgid "Interface size"
+msgstr "ইন্টারফেসের মাপ"
+
+#: src/studio/settings.rs
+msgid "This display doesn't have room for it."
+msgstr "এই ডিসপ্লেতে এর জায়গা নেই।"
+
+#: src/studio/settings.rs
+msgid "How large everything in the window is drawn"
+msgstr "উইন্ডোর সবকিছু কত বড় দেখাবে"
+
+#: src/studio/settings.rs
+msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
+msgstr "{size}%-এ দেখানো হচ্ছে, এই ডিসপ্লেতে এর বেশি আঁটে না। প্যানেল, লেখা, বাটন ও ক্যানভাসের হ্যান্ডেল; আপনার ডিজাইনের মাপ একই থাকে।"
+
+#: src/studio/settings.rs
+msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
+msgstr "প্যানেল, লেখা, বাটন ও ক্যানভাসের হ্যান্ডেল। আপনার ডিজাইনের মাপ একই থাকে।"
+
+#: src/studio/settings.rs
+msgid "Standard"
+msgstr "সাধারণ"
+
+#: src/studio/settings.rs
+msgid "Compact"
+msgstr "কমপ্যাক্ট"
 
 #: src/studio/settings.rs
 msgid "{n} theme"
@@ -9916,34 +9944,6 @@ msgstr "থিম ফাইলটি সংরক্ষণ করা যায�
 #: src/studio/settings.rs
 msgid "Interface"
 msgstr "ইন্টারফেস"
-
-#: src/studio/settings.rs
-msgid "Interface size"
-msgstr "ইন্টারফেসের মাপ"
-
-#: src/studio/settings.rs
-msgid "This display doesn't have room for it."
-msgstr "এই ডিসপ্লেতে এর জায়গা নেই।"
-
-#: src/studio/settings.rs
-msgid "How large everything in the window is drawn"
-msgstr "উইন্ডোর সবকিছু কত বড় দেখাবে"
-
-#: src/studio/settings.rs
-msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
-msgstr "{size}%-এ দেখানো হচ্ছে, এই ডিসপ্লেতে এর বেশি আঁটে না। প্যানেল, লেখা, বাটন ও ক্যানভাসের হ্যান্ডেল; আপনার ডিজাইনের মাপ একই থাকে।"
-
-#: src/studio/settings.rs
-msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
-msgstr "প্যানেল, লেখা, বাটন ও ক্যানভাসের হ্যান্ডেল। আপনার ডিজাইনের মাপ একই থাকে।"
-
-#: src/studio/settings.rs
-msgid "Standard"
-msgstr "সাধারণ"
-
-#: src/studio/settings.rs
-msgid "Compact"
-msgstr "কমপ্যাক্ট"
 
 #: src/studio/settings.rs
 msgid "Agent Panel"
@@ -10096,34 +10096,6 @@ msgstr "থিম সরান"
 #: src/studio/settings.rs
 msgid "Right-click to export or remove"
 msgstr "রপ্তানি বা সরাতে ডান-ক্লিক করুন"
-
-#: src/studio/settings.rs
-msgid "Design area"
-msgstr "ডিজাইন এলাকা"
-
-#: src/studio/settings.rs
-msgid "Color inside the hoop when Preview fabric is set to No fabric."
-msgstr "প্রিভিউ কাপড় 'কোনো কাপড় নেই' সেট করা থাকলে হুপের ভেতরের রঙ।"
-
-#: src/studio/settings.rs
-msgid "Light mode"
-msgstr "লাইট মোড"
-
-#: src/studio/settings.rs
-msgid "Dark mode"
-msgstr "ডার্ক মোড"
-
-#: src/studio/settings.rs
-msgid "Use theme color"
-msgstr "থিমের রঙ ব্যবহার করুন"
-
-#: src/studio/settings.rs
-msgid "Theme default"
-msgstr "থিম ডিফল্ট"
-
-#: src/studio/settings.rs
-msgid "Click to choose a color"
-msgstr "রঙ বেছে নিতে ক্লিক করুন"
 
 #: src/studio/sew.rs
 msgctxt "step"

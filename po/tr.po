@@ -43,7 +43,7 @@ msgstr "İçe Aktar…"
 msgid "Import Reference Image…"
 msgstr "Referans görseli içe aktar…"
 
-#: src/studio/chrome.rs src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
+#: src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
 msgid "Close"
 msgstr "Kapat"
 
@@ -5069,18 +5069,6 @@ msgstr "Sınırlar dışa aktarıldı: {file}."
 msgid "Couldn't write {file}: {error}."
 msgstr "{file} yazılamadı: {error}."
 
-#: src/studio/chrome.rs src/studio/native_menu.rs src/studio/sew.rs
-msgid "Minimize"
-msgstr "Simge Durumuna Küçült"
-
-#: src/studio/chrome.rs src/studio/dock.rs
-msgid "Restore"
-msgstr "Geri getir"
-
-#: src/studio/chrome.rs
-msgid "Maximize"
-msgstr "Ekranı kapla"
-
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "Sanal bölmeler"
@@ -6126,6 +6114,10 @@ msgid "Show it on the canvas: what's wrong lit up, the rest faded back"
 msgstr "Tuvalde göster: sorun vurgulanır, gerisi soluklaşır"
 
 #: src/studio/dock.rs
+msgid "Restore"
+msgstr "Geri getir"
+
+#: src/studio/dock.rs
 msgid "List this issue again"
 msgstr "Bu sorunu yeniden listele"
 
@@ -6237,11 +6229,11 @@ msgstr "Resmin kendi açık ve koyusundan daha düz ya da daha keskin"
 msgid "Fabric"
 msgstr "Kumaş"
 
-#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Light"
 msgstr "Açık"
 
-#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Dark"
 msgstr "Koyu"
 
@@ -8435,6 +8427,10 @@ msgstr "ZigZag’ı Gizle"
 msgid "Hide Others"
 msgstr "Diğerlerini Gizle"
 
+#: src/studio/native_menu.rs src/studio/sew.rs
+msgid "Minimize"
+msgstr "Simge Durumuna Küçült"
+
 #: src/studio/native_menu.rs
 msgid "Zoom"
 msgstr "Büyüt"
@@ -8971,7 +8967,7 @@ msgstr "Başkasını seç"
 msgid "Find by name or number"
 msgstr "Ada veya numaraya göre bul"
 
-#: src/studio/recolor_artwork.rs src/studio/settings.rs
+#: src/studio/recolor_artwork.rs
 msgid "Presets"
 msgstr "Ön ayarlar"
 
@@ -9418,6 +9414,10 @@ msgid "Picked up where you left off: {name}."
 msgstr "Kaldığınız yerden devam edildi: {name}."
 
 #: src/studio/settings.rs
+msgid "Match System"
+msgstr "Sistemle Eşle"
+
+#: src/studio/settings.rs
 msgid "Machines"
 msgstr "Makineler"
 
@@ -9736,6 +9736,10 @@ msgid "More, at the bottom of a panel, has the rest. The Compact layout always k
 msgstr "Diğerleri, panelin altındaki “Daha fazla” düğmesindedir. Sıkışık yerleşimde az kullanılan ayarlar her zaman oradadır."
 
 #: src/studio/settings.rs
+msgid "Theme"
+msgstr "Tema"
+
+#: src/studio/settings.rs
 msgid "Shortcuts"
 msgstr "Kısayollar"
 
@@ -9836,8 +9840,32 @@ msgid "Check Now"
 msgstr "Şimdi Denetle"
 
 #: src/studio/settings.rs
-msgid "Theme"
-msgstr "Tema"
+msgid "Interface size"
+msgstr "Arayüz boyutu"
+
+#: src/studio/settings.rs
+msgid "This display doesn't have room for it."
+msgstr "Bu ekranda buna yer yok."
+
+#: src/studio/settings.rs
+msgid "How large everything in the window is drawn"
+msgstr "Penceredeki her şeyin ne kadar büyük çizildiği"
+
+#: src/studio/settings.rs
+msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
+msgstr "%{size} olarak gösteriliyor, bu ekranın sığdırabildiği en büyük boyut. Paneller, metin, düğmeler ve tuvaldeki tutamaçlar; tasarımınız olduğu boyutta kalır."
+
+#: src/studio/settings.rs
+msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
+msgstr "Paneller, metin, düğmeler ve tuvaldeki tutamaçlar. Tasarımınız olduğu boyutta kalır."
+
+#: src/studio/settings.rs
+msgid "Standard"
+msgstr "Standart"
+
+#: src/studio/settings.rs
+msgid "Compact"
+msgstr "Sıkışık"
 
 #: src/studio/settings.rs
 msgid "{n} theme"
@@ -9916,34 +9944,6 @@ msgstr "Tema dosyası kaydedilemedi."
 #: src/studio/settings.rs
 msgid "Interface"
 msgstr "Arayüz"
-
-#: src/studio/settings.rs
-msgid "Interface size"
-msgstr "Arayüz boyutu"
-
-#: src/studio/settings.rs
-msgid "This display doesn't have room for it."
-msgstr "Bu ekranda buna yer yok."
-
-#: src/studio/settings.rs
-msgid "How large everything in the window is drawn"
-msgstr "Penceredeki her şeyin ne kadar büyük çizildiği"
-
-#: src/studio/settings.rs
-msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
-msgstr "%{size} olarak gösteriliyor, bu ekranın sığdırabildiği en büyük boyut. Paneller, metin, düğmeler ve tuvaldeki tutamaçlar; tasarımınız olduğu boyutta kalır."
-
-#: src/studio/settings.rs
-msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
-msgstr "Paneller, metin, düğmeler ve tuvaldeki tutamaçlar. Tasarımınız olduğu boyutta kalır."
-
-#: src/studio/settings.rs
-msgid "Standard"
-msgstr "Standart"
-
-#: src/studio/settings.rs
-msgid "Compact"
-msgstr "Sıkışık"
 
 #: src/studio/settings.rs
 msgid "Agent Panel"
@@ -10096,34 +10096,6 @@ msgstr "Temayı kaldır"
 #: src/studio/settings.rs
 msgid "Right-click to export or remove"
 msgstr "Dışa aktarmak veya kaldırmak için sağ tıklayın"
-
-#: src/studio/settings.rs
-msgid "Design area"
-msgstr "Tasarım alanı"
-
-#: src/studio/settings.rs
-msgid "Color inside the hoop when Preview fabric is set to No fabric."
-msgstr "Önizleme kumaşı Kumaş yok olarak ayarlandığında kasnak içindeki renk."
-
-#: src/studio/settings.rs
-msgid "Light mode"
-msgstr "Açık mod"
-
-#: src/studio/settings.rs
-msgid "Dark mode"
-msgstr "Koyu mod"
-
-#: src/studio/settings.rs
-msgid "Use theme color"
-msgstr "Tema rengini kullan"
-
-#: src/studio/settings.rs
-msgid "Theme default"
-msgstr "Tema varsayılanı"
-
-#: src/studio/settings.rs
-msgid "Click to choose a color"
-msgstr "Renk seçmek için tıklayın"
 
 #: src/studio/sew.rs
 msgctxt "step"

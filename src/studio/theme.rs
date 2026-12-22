@@ -23,8 +23,6 @@ pub struct Pal {
     pub header: Color32,
     /// Around the hoop.
     pub desk: Color32,
-    /// Inside the hoop when Preview fabric is set to "No fabric".
-    pub design_area: Color32,
     pub separator: Color32,
     pub text: Color32,
     pub secondary: Color32,
@@ -48,7 +46,6 @@ pub const LIGHT: Pal = Pal {
     dock: Color32::from_rgb(242, 242, 242),
     header: Color32::from_rgb(234, 234, 234),
     desk: Color32::from_rgb(222, 222, 222),
-    design_area: Color32::from_rgb(245, 243, 238),
     separator: Color32::from_rgb(214, 214, 214),
     text: Color32::from_rgb(29, 29, 31),
     secondary: Color32::from_rgb(110, 110, 115),
@@ -69,7 +66,6 @@ pub const DARK: Pal = Pal {
     dock: Color32::from_rgb(36, 36, 38),
     header: Color32::from_rgb(44, 44, 46),
     desk: Color32::from_rgb(24, 24, 26),
-    design_area: Color32::from_rgb(48, 48, 52),
     separator: Color32::from_rgb(58, 58, 60),
     text: Color32::from_rgb(235, 235, 240),
     secondary: Color32::from_rgb(152, 152, 157),

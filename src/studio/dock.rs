@@ -8017,11 +8017,9 @@ impl Studio {
                 // (Connect and Blend, which trade cuts for thread that shows,
                 // are in Stitch › Simplify Design…, with what they save.)
                 fm.row(tr("Preview on"), |ui, lid| {
-                    if self.ed.doc.settings.cloth_look.is_some() {
-                        ui.color_edit_button_srgb(&mut self.ed.doc.settings.cloth)
-                            .labelled_by(lid)
-                            .on_hover_text(tr("Your hat's color, for the preview (saved with the design; doesn't change the stitches)"));
-                    }
+                    ui.color_edit_button_srgb(&mut self.ed.doc.settings.cloth)
+                        .labelled_by(lid)
+                        .on_hover_text(tr("Your hat's color, for the preview (saved with the design; doesn't change the stitches)"));
                     if crate::cloth_view::picker(ui, &mut self.ed.doc.settings, &mut self.prefs.fabric_list) {
                         self.prefs.save();
                     }

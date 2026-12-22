@@ -43,7 +43,7 @@ msgstr "Importeer…"
 msgid "Import Reference Image…"
 msgstr "Referentieafbeelding importeren…"
 
-#: src/studio/chrome.rs src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
+#: src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
 msgid "Close"
 msgstr "Sluit"
 
@@ -5069,18 +5069,6 @@ msgstr "Limieten geëxporteerd naar {file}."
 msgid "Couldn't write {file}: {error}."
 msgstr "Kan {file} niet schrijven: {error}."
 
-#: src/studio/chrome.rs src/studio/native_menu.rs src/studio/sew.rs
-msgid "Minimize"
-msgstr "Minimaliseer"
-
-#: src/studio/chrome.rs src/studio/dock.rs
-msgid "Restore"
-msgstr "Herstellen"
-
-#: src/studio/chrome.rs
-msgid "Maximize"
-msgstr "Maximaliseren"
-
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "Virtuele verdelingen"
@@ -6126,6 +6114,10 @@ msgid "Show it on the canvas: what's wrong lit up, the rest faded back"
 msgstr "Op het canvas tonen: wat er mis is licht op, de rest vervaagt"
 
 #: src/studio/dock.rs
+msgid "Restore"
+msgstr "Herstellen"
+
+#: src/studio/dock.rs
 msgid "List this issue again"
 msgstr "Dit probleem weer tonen"
 
@@ -6237,11 +6229,11 @@ msgstr "Vlakker of sterker dan het licht en donker van de afbeelding zelf"
 msgid "Fabric"
 msgstr "Stof"
 
-#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Light"
 msgstr "Licht"
 
-#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Dark"
 msgstr "Donker"
 
@@ -8435,6 +8427,10 @@ msgstr "Verberg ZigZag"
 msgid "Hide Others"
 msgstr "Verberg andere"
 
+#: src/studio/native_menu.rs src/studio/sew.rs
+msgid "Minimize"
+msgstr "Minimaliseer"
+
 #: src/studio/native_menu.rs
 msgid "Zoom"
 msgstr "Zoom"
@@ -8971,7 +8967,7 @@ msgstr "Andere kiezen"
 msgid "Find by name or number"
 msgstr "Zoeken op naam of nummer"
 
-#: src/studio/recolor_artwork.rs src/studio/settings.rs
+#: src/studio/recolor_artwork.rs
 msgid "Presets"
 msgstr "Voorinstellingen"
 
@@ -9418,6 +9414,10 @@ msgid "Picked up where you left off: {name}."
 msgstr "Verder waar je was gebleven: {name}."
 
 #: src/studio/settings.rs
+msgid "Match System"
+msgstr "Zoals systeem"
+
+#: src/studio/settings.rs
 msgid "Machines"
 msgstr "Machines"
 
@@ -9736,6 +9736,10 @@ msgid "More, at the bottom of a panel, has the rest. The Compact layout always k
 msgstr "‘Meer’, onder aan een paneel, bevat de rest. In de compacte indeling staan minder gebruikte instellingen daar altijd."
 
 #: src/studio/settings.rs
+msgid "Theme"
+msgstr "Thema"
+
+#: src/studio/settings.rs
 msgid "Shortcuts"
 msgstr "Sneltoetsen"
 
@@ -9836,8 +9840,32 @@ msgid "Check Now"
 msgstr "Controleer nu"
 
 #: src/studio/settings.rs
-msgid "Theme"
-msgstr "Thema"
+msgid "Interface size"
+msgstr "Interfacegrootte"
+
+#: src/studio/settings.rs
+msgid "This display doesn't have room for it."
+msgstr "Dit scherm heeft er geen ruimte voor."
+
+#: src/studio/settings.rs
+msgid "How large everything in the window is drawn"
+msgstr "Hoe groot alles in het venster wordt getekend"
+
+#: src/studio/settings.rs
+msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
+msgstr "Getoond op {size}%, het maximum waarvoor dit scherm ruimte heeft. Panelen, tekst, knoppen en de grepen op het canvas; je ontwerp blijft even groot."
+
+#: src/studio/settings.rs
+msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
+msgstr "Panelen, tekst, knoppen en de grepen op het canvas. Je ontwerp blijft even groot."
+
+#: src/studio/settings.rs
+msgid "Standard"
+msgstr "Standaard"
+
+#: src/studio/settings.rs
+msgid "Compact"
+msgstr "Compact"
 
 #: src/studio/settings.rs
 msgid "{n} theme"
@@ -9916,34 +9944,6 @@ msgstr "Kan het themabestand niet opslaan."
 #: src/studio/settings.rs
 msgid "Interface"
 msgstr "Interface"
-
-#: src/studio/settings.rs
-msgid "Interface size"
-msgstr "Interfacegrootte"
-
-#: src/studio/settings.rs
-msgid "This display doesn't have room for it."
-msgstr "Dit scherm heeft er geen ruimte voor."
-
-#: src/studio/settings.rs
-msgid "How large everything in the window is drawn"
-msgstr "Hoe groot alles in het venster wordt getekend"
-
-#: src/studio/settings.rs
-msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
-msgstr "Getoond op {size}%, het maximum waarvoor dit scherm ruimte heeft. Panelen, tekst, knoppen en de grepen op het canvas; je ontwerp blijft even groot."
-
-#: src/studio/settings.rs
-msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
-msgstr "Panelen, tekst, knoppen en de grepen op het canvas. Je ontwerp blijft even groot."
-
-#: src/studio/settings.rs
-msgid "Standard"
-msgstr "Standaard"
-
-#: src/studio/settings.rs
-msgid "Compact"
-msgstr "Compact"
 
 #: src/studio/settings.rs
 msgid "Agent Panel"
@@ -10096,34 +10096,6 @@ msgstr "Thema verwijderen"
 #: src/studio/settings.rs
 msgid "Right-click to export or remove"
 msgstr "Rechtsklik om te exporteren of te verwijderen"
-
-#: src/studio/settings.rs
-msgid "Design area"
-msgstr "Ontwerpgebied"
-
-#: src/studio/settings.rs
-msgid "Color inside the hoop when Preview fabric is set to No fabric."
-msgstr "Kleur binnen de ring wanneer voorbeeldstof op Geen stof staat."
-
-#: src/studio/settings.rs
-msgid "Light mode"
-msgstr "Lichte modus"
-
-#: src/studio/settings.rs
-msgid "Dark mode"
-msgstr "Donkere modus"
-
-#: src/studio/settings.rs
-msgid "Use theme color"
-msgstr "Themakleur gebruiken"
-
-#: src/studio/settings.rs
-msgid "Theme default"
-msgstr "Themastandaard"
-
-#: src/studio/settings.rs
-msgid "Click to choose a color"
-msgstr "Klik om een kleur te kiezen"
 
 #: src/studio/sew.rs
 msgctxt "step"

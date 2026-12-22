@@ -43,7 +43,7 @@ msgstr "読み込む…"
 msgid "Import Reference Image…"
 msgstr "参照画像を読み込む…"
 
-#: src/studio/chrome.rs src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
+#: src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
 msgid "Close"
 msgstr "閉じる"
 
@@ -5003,18 +5003,6 @@ msgstr "制限を {file} に書き出しました。"
 msgid "Couldn't write {file}: {error}."
 msgstr "{file} を書き込めませんでした：{error}。"
 
-#: src/studio/chrome.rs src/studio/native_menu.rs src/studio/sew.rs
-msgid "Minimize"
-msgstr "しまう"
-
-#: src/studio/chrome.rs src/studio/dock.rs
-msgid "Restore"
-msgstr "戻す"
-
-#: src/studio/chrome.rs
-msgid "Maximize"
-msgstr "最大化"
-
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "仮想分割"
@@ -6049,6 +6037,10 @@ msgid "Show it on the canvas: what's wrong lit up, the rest faded back"
 msgstr "キャンバスに表示：問題の箇所を強調し、ほかは薄く表示します"
 
 #: src/studio/dock.rs
+msgid "Restore"
+msgstr "戻す"
+
+#: src/studio/dock.rs
 msgid "List this issue again"
 msgstr "この問題を再び一覧に表示"
 
@@ -6158,11 +6150,11 @@ msgstr "画像本来の明暗より平坦に、またはくっきりと"
 msgid "Fabric"
 msgstr "生地"
 
-#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Light"
 msgstr "ライト"
 
-#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Dark"
 msgstr "ダーク"
 
@@ -8335,6 +8327,10 @@ msgstr "ZigZag を隠す"
 msgid "Hide Others"
 msgstr "ほかを隠す"
 
+#: src/studio/native_menu.rs src/studio/sew.rs
+msgid "Minimize"
+msgstr "しまう"
+
 #: src/studio/native_menu.rs
 msgid "Zoom"
 msgstr "拡大/縮小"
@@ -8860,7 +8856,7 @@ msgstr "別の糸を選ぶ"
 msgid "Find by name or number"
 msgstr "名前または番号で検索"
 
-#: src/studio/recolor_artwork.rs src/studio/settings.rs
+#: src/studio/recolor_artwork.rs
 msgid "Presets"
 msgstr "プリセット"
 
@@ -9298,6 +9294,10 @@ msgid "Picked up where you left off: {name}."
 msgstr "前回の続きから再開しました：{name}。"
 
 #: src/studio/settings.rs
+msgid "Match System"
+msgstr "システムに合わせる"
+
+#: src/studio/settings.rs
 msgid "Machines"
 msgstr "ミシン"
 
@@ -9615,6 +9615,10 @@ msgid "More, at the bottom of a panel, has the rest. The Compact layout always k
 msgstr "残りの設定は、パネル下部の「もっと見る」にあります。コンパクトレイアウトでは、あまり使わない設定は常にそこにあります。"
 
 #: src/studio/settings.rs
+msgid "Theme"
+msgstr "テーマ"
+
+#: src/studio/settings.rs
 msgid "Shortcuts"
 msgstr "ショートカット"
 
@@ -9715,8 +9719,32 @@ msgid "Check Now"
 msgstr "今すぐ確認"
 
 #: src/studio/settings.rs
-msgid "Theme"
-msgstr "テーマ"
+msgid "Interface size"
+msgstr "インターフェイスのサイズ"
+
+#: src/studio/settings.rs
+msgid "This display doesn't have room for it."
+msgstr "このディスプレイには入りきりません。"
+
+#: src/studio/settings.rs
+msgid "How large everything in the window is drawn"
+msgstr "ウインドウ内のすべてを描画する大きさ"
+
+#: src/studio/settings.rs
+msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
+msgstr "{size}% で表示中（このディスプレイで可能な最大）。パネル、文字、ボタン、カンバス上のハンドルが対象で、デザインのサイズは変わりません。"
+
+#: src/studio/settings.rs
+msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
+msgstr "パネル、文字、ボタン、カンバス上のハンドルが対象です。デザインのサイズは変わりません。"
+
+#: src/studio/settings.rs
+msgid "Standard"
+msgstr "標準"
+
+#: src/studio/settings.rs
+msgid "Compact"
+msgstr "コンパクト"
 
 #: src/studio/settings.rs
 msgid "{n} theme"
@@ -9794,34 +9822,6 @@ msgstr "テーマファイルを保存できませんでした。"
 #: src/studio/settings.rs
 msgid "Interface"
 msgstr "インターフェース"
-
-#: src/studio/settings.rs
-msgid "Interface size"
-msgstr "インターフェイスのサイズ"
-
-#: src/studio/settings.rs
-msgid "This display doesn't have room for it."
-msgstr "このディスプレイには入りきりません。"
-
-#: src/studio/settings.rs
-msgid "How large everything in the window is drawn"
-msgstr "ウインドウ内のすべてを描画する大きさ"
-
-#: src/studio/settings.rs
-msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
-msgstr "{size}% で表示中（このディスプレイで可能な最大）。パネル、文字、ボタン、カンバス上のハンドルが対象で、デザインのサイズは変わりません。"
-
-#: src/studio/settings.rs
-msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
-msgstr "パネル、文字、ボタン、カンバス上のハンドルが対象です。デザインのサイズは変わりません。"
-
-#: src/studio/settings.rs
-msgid "Standard"
-msgstr "標準"
-
-#: src/studio/settings.rs
-msgid "Compact"
-msgstr "コンパクト"
 
 #: src/studio/settings.rs
 msgid "Agent Panel"
@@ -9974,34 +9974,6 @@ msgstr "テーマを削除"
 #: src/studio/settings.rs
 msgid "Right-click to export or remove"
 msgstr "右クリックで書き出しまたは削除"
-
-#: src/studio/settings.rs
-msgid "Design area"
-msgstr "デザイン領域"
-
-#: src/studio/settings.rs
-msgid "Color inside the hoop when Preview fabric is set to No fabric."
-msgstr "プレビュー生地が「生地なし」のときの枠内の色です。"
-
-#: src/studio/settings.rs
-msgid "Light mode"
-msgstr "ライトモード"
-
-#: src/studio/settings.rs
-msgid "Dark mode"
-msgstr "ダークモード"
-
-#: src/studio/settings.rs
-msgid "Use theme color"
-msgstr "テーマの色を使う"
-
-#: src/studio/settings.rs
-msgid "Theme default"
-msgstr "テーマの既定"
-
-#: src/studio/settings.rs
-msgid "Click to choose a color"
-msgstr "クリックして色を選択"
 
 #: src/studio/sew.rs
 msgctxt "step"

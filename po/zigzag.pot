@@ -40,7 +40,7 @@ msgstr ""
 msgid "Import Reference Image…"
 msgstr ""
 
-#: src/studio/chrome.rs src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
+#: src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
 msgid "Close"
 msgstr ""
 
@@ -5066,18 +5066,6 @@ msgstr ""
 msgid "Couldn't write {file}: {error}."
 msgstr ""
 
-#: src/studio/chrome.rs src/studio/native_menu.rs src/studio/sew.rs
-msgid "Minimize"
-msgstr ""
-
-#: src/studio/chrome.rs src/studio/dock.rs
-msgid "Restore"
-msgstr ""
-
-#: src/studio/chrome.rs
-msgid "Maximize"
-msgstr ""
-
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr ""
@@ -6123,6 +6111,10 @@ msgid "Show it on the canvas: what's wrong lit up, the rest faded back"
 msgstr ""
 
 #: src/studio/dock.rs
+msgid "Restore"
+msgstr ""
+
+#: src/studio/dock.rs
 msgid "List this issue again"
 msgstr ""
 
@@ -6234,11 +6226,11 @@ msgstr ""
 msgid "Fabric"
 msgstr ""
 
-#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Light"
 msgstr ""
 
-#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Dark"
 msgstr ""
 
@@ -8432,6 +8424,10 @@ msgstr ""
 msgid "Hide Others"
 msgstr ""
 
+#: src/studio/native_menu.rs src/studio/sew.rs
+msgid "Minimize"
+msgstr ""
+
 #: src/studio/native_menu.rs
 msgid "Zoom"
 msgstr ""
@@ -8968,7 +8964,7 @@ msgstr ""
 msgid "Find by name or number"
 msgstr ""
 
-#: src/studio/recolor_artwork.rs src/studio/settings.rs
+#: src/studio/recolor_artwork.rs
 msgid "Presets"
 msgstr ""
 
@@ -9415,6 +9411,10 @@ msgid "Picked up where you left off: {name}."
 msgstr ""
 
 #: src/studio/settings.rs
+msgid "Match System"
+msgstr ""
+
+#: src/studio/settings.rs
 msgid "Machines"
 msgstr ""
 
@@ -9733,6 +9733,10 @@ msgid "More, at the bottom of a panel, has the rest. The Compact layout always k
 msgstr ""
 
 #: src/studio/settings.rs
+msgid "Theme"
+msgstr ""
+
+#: src/studio/settings.rs
 msgid "Shortcuts"
 msgstr ""
 
@@ -9833,7 +9837,31 @@ msgid "Check Now"
 msgstr ""
 
 #: src/studio/settings.rs
-msgid "Theme"
+msgid "Interface size"
+msgstr ""
+
+#: src/studio/settings.rs
+msgid "This display doesn't have room for it."
+msgstr ""
+
+#: src/studio/settings.rs
+msgid "How large everything in the window is drawn"
+msgstr ""
+
+#: src/studio/settings.rs
+msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
+msgstr ""
+
+#: src/studio/settings.rs
+msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
+msgstr ""
+
+#: src/studio/settings.rs
+msgid "Standard"
+msgstr ""
+
+#: src/studio/settings.rs
+msgid "Compact"
 msgstr ""
 
 #: src/studio/settings.rs
@@ -9912,34 +9940,6 @@ msgstr ""
 
 #: src/studio/settings.rs
 msgid "Interface"
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Interface size"
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "This display doesn't have room for it."
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "How large everything in the window is drawn"
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Standard"
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Compact"
 msgstr ""
 
 #: src/studio/settings.rs
@@ -10092,34 +10092,6 @@ msgstr ""
 
 #: src/studio/settings.rs
 msgid "Right-click to export or remove"
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Design area"
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Color inside the hoop when Preview fabric is set to No fabric."
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Light mode"
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Dark mode"
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Use theme color"
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Theme default"
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Click to choose a color"
 msgstr ""
 
 #: src/studio/sew.rs

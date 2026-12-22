@@ -49,7 +49,7 @@ msgstr "Імпортувати…"
 msgid "Import Reference Image…"
 msgstr "Імпортувати зображення-зразок…"
 
-#: src/studio/chrome.rs src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
+#: src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
 msgid "Close"
 msgstr "Закрити"
 
@@ -5341,18 +5341,6 @@ msgstr "Обмеження експортовано у {file}."
 msgid "Couldn't write {file}: {error}."
 msgstr "Не вдалося записати {file}: {error}."
 
-#: src/studio/chrome.rs src/studio/native_menu.rs src/studio/sew.rs
-msgid "Minimize"
-msgstr "Згорнути"
-
-#: src/studio/chrome.rs src/studio/dock.rs
-msgid "Restore"
-msgstr "Відновити"
-
-#: src/studio/chrome.rs
-msgid "Maximize"
-msgstr "Розгорнути"
-
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "Віртуальні поділи"
@@ -6443,6 +6431,10 @@ msgid "Show it on the canvas: what's wrong lit up, the rest faded back"
 msgstr "Показати на полотні: підсвітити проблемну ділянку, приглушивши решту дизайну"
 
 #: src/studio/dock.rs
+msgid "Restore"
+msgstr "Відновити"
+
+#: src/studio/dock.rs
 msgid "List this issue again"
 msgstr "Знову відображати проблемку"
 
@@ -6560,11 +6552,11 @@ msgstr "Зменшення або збільшення контрасту між
 msgid "Fabric"
 msgstr "Тканина"
 
-#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Light"
 msgstr "Світла"
 
-#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Dark"
 msgstr "Темна"
 
@@ -8881,6 +8873,10 @@ msgstr "Сховати ZigZag"
 msgid "Hide Others"
 msgstr "Сховати інші"
 
+#: src/studio/native_menu.rs src/studio/sew.rs
+msgid "Minimize"
+msgstr "Згорнути"
+
 #: src/studio/native_menu.rs
 msgid "Zoom"
 msgstr "Масштабувати"
@@ -9454,7 +9450,7 @@ msgstr "Вибрати іншу"
 msgid "Find by name or number"
 msgstr "Знайти за назвою або номером"
 
-#: src/studio/recolor_artwork.rs src/studio/settings.rs
+#: src/studio/recolor_artwork.rs
 msgid "Presets"
 msgstr "Готові набори"
 
@@ -9934,6 +9930,10 @@ msgid "Picked up where you left off: {name}."
 msgstr "Відновлено попередній сеанс: {name}."
 
 #: src/studio/settings.rs
+msgid "Match System"
+msgstr "Як у системі"
+
+#: src/studio/settings.rs
 msgid "Machines"
 msgstr "Машини"
 
@@ -10262,6 +10262,10 @@ msgid "More, at the bottom of a panel, has the rest. The Compact layout always k
 msgstr "Решта параметрів доступна в розділі «Більше» внизу панелі. У компактному режимі там завжди містяться параметри, які використовуються рідше."
 
 #: src/studio/settings.rs
+msgid "Theme"
+msgstr "Тема"
+
+#: src/studio/settings.rs
 msgid "Shortcuts"
 msgstr "Клавіатурні скорочення"
 
@@ -10366,8 +10370,33 @@ msgid "Check Now"
 msgstr "Перевірити зараз"
 
 #: src/studio/settings.rs
-msgid "Theme"
-msgstr "Тема"
+msgid "Interface size"
+msgstr "Масштаб інтерфейсу"
+
+#: src/studio/settings.rs
+msgid "This display doesn't have room for it."
+msgstr "Недостатньо місця на екрані."
+
+#: src/studio/settings.rs
+msgid "How large everything in the window is drawn"
+msgstr "Масштаб відображення елементів вікна"
+
+#, python-brace-format
+#: src/studio/settings.rs
+msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
+msgstr "Масштаб {size}% – максимально допустимий для цього екрана. Змінюється розмір панелей, тексту, кнопок і маркерів керування на полотні, але не самого дизайну."
+
+#: src/studio/settings.rs
+msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
+msgstr "Масштабуються панелі, текст, кнопки та маркери керування на полотні. Розмір самого дизайну залишається незмінним."
+
+#: src/studio/settings.rs
+msgid "Standard"
+msgstr "Стандартний"
+
+#: src/studio/settings.rs
+msgid "Compact"
+msgstr "Компактний"
 
 #: src/studio/settings.rs
 msgid "{n} theme"
@@ -10447,35 +10476,6 @@ msgstr "Не вдалося зберегти файл теми."
 #: src/studio/settings.rs
 msgid "Interface"
 msgstr "Інтерфейс"
-
-#: src/studio/settings.rs
-msgid "Interface size"
-msgstr "Масштаб інтерфейсу"
-
-#: src/studio/settings.rs
-msgid "This display doesn't have room for it."
-msgstr "Недостатньо місця на екрані."
-
-#: src/studio/settings.rs
-msgid "How large everything in the window is drawn"
-msgstr "Масштаб відображення елементів вікна"
-
-#, python-brace-format
-#: src/studio/settings.rs
-msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
-msgstr "Масштаб {size}% – максимально допустимий для цього екрана. Змінюється розмір панелей, тексту, кнопок і маркерів керування на полотні, але не самого дизайну."
-
-#: src/studio/settings.rs
-msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
-msgstr "Масштабуються панелі, текст, кнопки та маркери керування на полотні. Розмір самого дизайну залишається незмінним."
-
-#: src/studio/settings.rs
-msgid "Standard"
-msgstr "Стандартний"
-
-#: src/studio/settings.rs
-msgid "Compact"
-msgstr "Компактний"
 
 #: src/studio/settings.rs
 msgid "Agent Panel"
@@ -10630,34 +10630,6 @@ msgstr "Видалити тему"
 #: src/studio/settings.rs
 msgid "Right-click to export or remove"
 msgstr "Клацніть правою кнопкою, щоб експортувати або видалити"
-
-#: src/studio/settings.rs
-msgid "Design area"
-msgstr "Область дизайну"
-
-#: src/studio/settings.rs
-msgid "Color inside the hoop when Preview fabric is set to No fabric."
-msgstr "Колір усередині п'ялець, коли для тканини перегляду вибрано Без тканини."
-
-#: src/studio/settings.rs
-msgid "Light mode"
-msgstr "Світлий режим"
-
-#: src/studio/settings.rs
-msgid "Dark mode"
-msgstr "Темний режим"
-
-#: src/studio/settings.rs
-msgid "Use theme color"
-msgstr "Використати колір теми"
-
-#: src/studio/settings.rs
-msgid "Theme default"
-msgstr "Типовий для теми"
-
-#: src/studio/settings.rs
-msgid "Click to choose a color"
-msgstr "Натисніть, щоб вибрати колір"
 
 #: src/studio/sew.rs
 msgctxt "step"

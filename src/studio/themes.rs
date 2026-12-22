@@ -351,7 +351,6 @@ pub fn parse_theme_json(json: &str, fallback_id: &str) -> Result<ThemeDef, Strin
     pick("dock", &mut pal.dock);
     pick("header", &mut pal.header);
     pick("desk", &mut pal.desk);
-    pick("design_area", &mut pal.design_area);
     pick("separator", &mut pal.separator);
     pick("text", &mut pal.text);
     pick("secondary", &mut pal.secondary);
@@ -420,7 +419,6 @@ pub fn export_theme_json(theme: &ThemeDef) -> String {
             "dock": format_hex_color(p.dock),
             "header": format_hex_color(p.header),
             "desk": format_hex_color(p.desk),
-            "design_area": format_hex_color(p.design_area),
             "separator": format_hex_color(p.separator),
             "text": format_hex_color(p.text),
             "secondary": format_hex_color(p.secondary),
@@ -475,7 +473,6 @@ pub fn builtin_themes() -> Vec<ThemeDef> {
                 dock: rgb(230, 233, 239),
                 header: rgb(220, 224, 232),
                 desk: rgb(204, 208, 218),
-                design_area: rgb(247, 248, 252),
                 separator: rgb(188, 192, 204),
                 text: rgb(76, 79, 105),
                 secondary: rgb(108, 111, 133),
@@ -502,7 +499,6 @@ pub fn builtin_themes() -> Vec<ThemeDef> {
                 dock: rgb(30, 30, 46),
                 header: rgb(49, 50, 68),
                 desk: rgb(17, 17, 27),
-                design_area: rgb(36, 36, 54),
                 separator: rgb(69, 71, 90),
                 text: rgb(205, 214, 244),
                 secondary: rgb(166, 173, 200),
@@ -530,7 +526,6 @@ pub fn builtin_themes() -> Vec<ThemeDef> {
                 dock: rgb(246, 248, 250),
                 header: rgb(234, 238, 242),
                 desk: rgb(216, 222, 228),
-                design_area: rgb(255, 255, 255),
                 separator: rgb(208, 215, 222),
                 text: rgb(31, 35, 40),
                 secondary: rgb(89, 99, 110),
@@ -557,7 +552,6 @@ pub fn builtin_themes() -> Vec<ThemeDef> {
                 dock: rgb(13, 17, 23),
                 header: rgb(22, 27, 34),
                 desk: rgb(1, 4, 9),
-                design_area: rgb(22, 27, 34),
                 separator: rgb(48, 54, 61),
                 text: rgb(230, 237, 243),
                 secondary: rgb(145, 152, 161),
@@ -585,7 +579,6 @@ pub fn builtin_themes() -> Vec<ThemeDef> {
                 dock: rgb(242, 229, 188),
                 header: rgb(235, 219, 178),
                 desk: rgb(213, 196, 161),
-                design_area: rgb(246, 235, 198),
                 separator: rgb(189, 174, 147),
                 text: rgb(60, 56, 54),
                 secondary: rgb(102, 92, 84),
@@ -612,7 +605,6 @@ pub fn builtin_themes() -> Vec<ThemeDef> {
                 dock: rgb(40, 40, 40),
                 header: rgb(60, 56, 54),
                 desk: rgb(29, 32, 33),
-                design_area: rgb(46, 44, 43),
                 separator: rgb(80, 73, 69),
                 text: rgb(235, 219, 178),
                 secondary: rgb(189, 174, 147),
@@ -640,7 +632,6 @@ pub fn builtin_themes() -> Vec<ThemeDef> {
                 dock: rgb(238, 232, 213),
                 header: rgb(230, 223, 202),
                 desk: rgb(221, 214, 193),
-                design_area: rgb(250, 244, 226),
                 separator: rgb(206, 199, 177),
                 text: rgb(7, 54, 66),
                 secondary: rgb(88, 110, 117),
@@ -667,7 +658,6 @@ pub fn builtin_themes() -> Vec<ThemeDef> {
                 dock: rgb(0, 43, 54),
                 header: rgb(7, 54, 66),
                 desk: rgb(0, 33, 43),
-                design_area: rgb(5, 48, 60),
                 separator: rgb(24, 72, 86),
                 text: rgb(238, 232, 213),
                 secondary: rgb(147, 161, 161),
@@ -695,7 +685,6 @@ pub fn builtin_themes() -> Vec<ThemeDef> {
                 dock: rgb(213, 214, 219),
                 header: rgb(201, 203, 211),
                 desk: rgb(188, 191, 201),
-                design_area: rgb(238, 239, 244),
                 separator: rgb(176, 180, 194),
                 text: rgb(52, 59, 88),
                 secondary: rgb(86, 95, 137),
@@ -722,7 +711,6 @@ pub fn builtin_themes() -> Vec<ThemeDef> {
                 dock: rgb(26, 27, 38),
                 header: rgb(36, 40, 59),
                 desk: rgb(19, 20, 28),
-                design_area: rgb(31, 33, 47),
                 separator: rgb(59, 66, 97),
                 text: rgb(192, 202, 245),
                 secondary: rgb(169, 177, 214),
@@ -829,7 +817,6 @@ mod tests {
         assert_eq!(imported.pal.toolbar, mocha.pal.toolbar);
         assert_eq!(imported.pal.dock, mocha.pal.dock);
         assert_eq!(imported.pal.desk, mocha.pal.desk);
-        assert_eq!(imported.pal.design_area, mocha.pal.design_area);
         assert_eq!(imported.pal.text, mocha.pal.text);
         assert_eq!(imported.pal.accent, mocha.pal.accent);
         assert_eq!(imported.pal.control, mocha.pal.control);

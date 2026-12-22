@@ -43,7 +43,7 @@ msgstr "इम्पोर्ट करें…"
 msgid "Import Reference Image…"
 msgstr "रेफ़रेंस इमेज इम्पोर्ट करें…"
 
-#: src/studio/chrome.rs src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
+#: src/studio/commands.rs src/studio/library.rs src/studio/personalise.rs src/studio/share.rs src/studio/threads.rs src/studio/update.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/transfer.rs
 msgid "Close"
 msgstr "बंद करें"
 
@@ -5069,18 +5069,6 @@ msgstr "लिमिट {file} में एक्सपोर्ट की ग�
 msgid "Couldn't write {file}: {error}."
 msgstr "{file} लिखी नहीं जा सकी: {error}।"
 
-#: src/studio/chrome.rs src/studio/native_menu.rs src/studio/sew.rs
-msgid "Minimize"
-msgstr "मिनिमाइज़ करें"
-
-#: src/studio/chrome.rs src/studio/dock.rs
-msgid "Restore"
-msgstr "वापस लाएँ"
-
-#: src/studio/chrome.rs
-msgid "Maximize"
-msgstr "अधिकतम करें"
-
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "वर्चुअल विभाजन"
@@ -6126,6 +6114,10 @@ msgid "Show it on the canvas: what's wrong lit up, the rest faded back"
 msgstr "कैनवस पर दिखाएँ: गड़बड़ वाली जगह चमकती है, बाकी हल्का हो जाता है"
 
 #: src/studio/dock.rs
+msgid "Restore"
+msgstr "वापस लाएँ"
+
+#: src/studio/dock.rs
 msgid "List this issue again"
 msgstr "यह समस्या फिर से सूची में दिखाएँ"
 
@@ -6237,11 +6229,11 @@ msgstr "फ़ोटो के अपने उजाले-अँधेरे �
 msgid "Fabric"
 msgstr "कपड़ा"
 
-#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Light"
 msgstr "हल्का"
 
-#: src/studio/dock.rs src/studio/themes.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Dark"
 msgstr "गहरा"
 
@@ -8435,6 +8427,10 @@ msgstr "ZigZag छिपाएँ"
 msgid "Hide Others"
 msgstr "बाकी छिपाएँ"
 
+#: src/studio/native_menu.rs src/studio/sew.rs
+msgid "Minimize"
+msgstr "मिनिमाइज़ करें"
+
 #: src/studio/native_menu.rs
 msgid "Zoom"
 msgstr "ज़ूम"
@@ -8971,7 +8967,7 @@ msgstr "दूसरा चुनें"
 msgid "Find by name or number"
 msgstr "नाम या नंबर से खोजें"
 
-#: src/studio/recolor_artwork.rs src/studio/settings.rs
+#: src/studio/recolor_artwork.rs
 msgid "Presets"
 msgstr "प्रीसेट"
 
@@ -9418,6 +9414,10 @@ msgid "Picked up where you left off: {name}."
 msgstr "वहीं से शुरू जहाँ आपने छोड़ा था: {name}।"
 
 #: src/studio/settings.rs
+msgid "Match System"
+msgstr "सिस्टम के अनुसार"
+
+#: src/studio/settings.rs
 msgid "Machines"
 msgstr "मशीनें"
 
@@ -9736,6 +9736,10 @@ msgid "More, at the bottom of a panel, has the rest. The Compact layout always k
 msgstr "बाकी सब पैनल के नीचे “और” में है। कॉम्पैक्ट लेआउट कम इस्तेमाल होने वाली सेटिंग हमेशा वहीं रखता है।"
 
 #: src/studio/settings.rs
+msgid "Theme"
+msgstr "थीम"
+
+#: src/studio/settings.rs
 msgid "Shortcuts"
 msgstr "शॉर्टकट"
 
@@ -9836,8 +9840,32 @@ msgid "Check Now"
 msgstr "अभी देखें"
 
 #: src/studio/settings.rs
-msgid "Theme"
-msgstr "थीम"
+msgid "Interface size"
+msgstr "इंटरफ़ेस का साइज़"
+
+#: src/studio/settings.rs
+msgid "This display doesn't have room for it."
+msgstr "इस डिस्प्ले पर इसके लिए जगह नहीं है।"
+
+#: src/studio/settings.rs
+msgid "How large everything in the window is drawn"
+msgstr "विंडो में सब कुछ कितना बड़ा दिखे"
+
+#: src/studio/settings.rs
+msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
+msgstr "{size}% पर दिख रहा है, इस डिस्प्ले पर इससे ज़्यादा की जगह नहीं। पैनल, टेक्स्ट, बटन और कैनवस के हैंडल बदलते हैं; आपके डिज़ाइन का साइज़ वही रहता है।"
+
+#: src/studio/settings.rs
+msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
+msgstr "पैनल, टेक्स्ट, बटन और कैनवस के हैंडल। आपके डिज़ाइन का साइज़ वही रहता है।"
+
+#: src/studio/settings.rs
+msgid "Standard"
+msgstr "स्टैंडर्ड"
+
+#: src/studio/settings.rs
+msgid "Compact"
+msgstr "कॉम्पैक्ट"
 
 #: src/studio/settings.rs
 msgid "{n} theme"
@@ -9916,34 +9944,6 @@ msgstr "थीम फ़ाइल सहेजी नहीं जा सकी�
 #: src/studio/settings.rs
 msgid "Interface"
 msgstr "इंटरफ़ेस"
-
-#: src/studio/settings.rs
-msgid "Interface size"
-msgstr "इंटरफ़ेस का साइज़"
-
-#: src/studio/settings.rs
-msgid "This display doesn't have room for it."
-msgstr "इस डिस्प्ले पर इसके लिए जगह नहीं है।"
-
-#: src/studio/settings.rs
-msgid "How large everything in the window is drawn"
-msgstr "विंडो में सब कुछ कितना बड़ा दिखे"
-
-#: src/studio/settings.rs
-msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
-msgstr "{size}% पर दिख रहा है, इस डिस्प्ले पर इससे ज़्यादा की जगह नहीं। पैनल, टेक्स्ट, बटन और कैनवस के हैंडल बदलते हैं; आपके डिज़ाइन का साइज़ वही रहता है।"
-
-#: src/studio/settings.rs
-msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
-msgstr "पैनल, टेक्स्ट, बटन और कैनवस के हैंडल। आपके डिज़ाइन का साइज़ वही रहता है।"
-
-#: src/studio/settings.rs
-msgid "Standard"
-msgstr "स्टैंडर्ड"
-
-#: src/studio/settings.rs
-msgid "Compact"
-msgstr "कॉम्पैक्ट"
 
 #: src/studio/settings.rs
 msgid "Agent Panel"
@@ -10096,34 +10096,6 @@ msgstr "थीम हटाएँ"
 #: src/studio/settings.rs
 msgid "Right-click to export or remove"
 msgstr "निर्यात या हटाने के लिए दायाँ-क्लिक करें"
-
-#: src/studio/settings.rs
-msgid "Design area"
-msgstr "डिज़ाइन क्षेत्र"
-
-#: src/studio/settings.rs
-msgid "Color inside the hoop when Preview fabric is set to No fabric."
-msgstr "पूर्वावलोकन कपड़ा 'कोई कपड़ा नहीं' होने पर हूप के अंदर का रंग।"
-
-#: src/studio/settings.rs
-msgid "Light mode"
-msgstr "लाइट मोड"
-
-#: src/studio/settings.rs
-msgid "Dark mode"
-msgstr "डार्क मोड"
-
-#: src/studio/settings.rs
-msgid "Use theme color"
-msgstr "थीम का रंग उपयोग करें"
-
-#: src/studio/settings.rs
-msgid "Theme default"
-msgstr "थीम डिफ़ॉल्ट"
-
-#: src/studio/settings.rs
-msgid "Click to choose a color"
-msgstr "रंग चुनने के लिए क्लिक करें"
 
 #: src/studio/sew.rs
 msgctxt "step"
