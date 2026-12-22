@@ -131,6 +131,8 @@ pub fn paint(p: &egui::Painter, at: Pos2, g: Glyph) {
             p.add(Shape::closed_line(front, Stroke::new(1.0, INK)));
         }
         Glyph::Hollow(_) | Glyph::DirectAnchorSelected | Glyph::CornerRadius => {
+            // (About as tall as the system's own arrow, the Selection
+            // tool's: the pointer isn't to grow from one tool to the next.)
             let arrow: Vec<Pos2> = [
                 (0.0, 0.0),
                 (0.0, 16.0),
@@ -141,10 +143,10 @@ pub fn paint(p: &egui::Painter, at: Pos2, g: Glyph) {
                 (11.5, 11.5),
             ]
             .iter()
-            .map(|&(x, y)| at + Vec2::new(x, y))
+            .map(|&(x, y)| at + Vec2::new(x, y) * 0.72)
             .collect();
             // Not convex: outline only, filled white by a halo pass.
-            p.add(Shape::closed_line(arrow.clone(), Stroke::new(3.5, HALO)));
+            p.add(Shape::closed_line(arrow.clone(), Stroke::new(3.0, HALO)));
             p.add(Shape::convex_polygon(
                 [arrow[0], arrow[1], arrow[2], arrow[5], arrow[6]].to_vec(),
                 HALO,
@@ -156,7 +158,7 @@ pub fn paint(p: &egui::Painter, at: Pos2, g: Glyph) {
                 Stroke::NONE,
             ));
             p.add(Shape::closed_line(arrow, Stroke::new(1.0, INK)));
-            let badge = at + Vec2::new(12.0, 13.0);
+            let badge = at + Vec2::new(9.0, 10.0);
             if g == Glyph::CornerRadius {
                 let mut arc = vec![badge + Vec2::new(0.0, 7.0)];
                 for i in 0..=8 {

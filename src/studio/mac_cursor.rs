@@ -105,15 +105,19 @@ fn image(g: Glyph, side: f32) -> Option<resvg::tiny_skia::Pixmap> {
         ..Default::default()
     };
     input.viewports.entry(egui::ViewportId::ROOT).or_default().native_pixels_per_point = Some(SCALE);
-    let out = ctx.run_ui(input, |ui| {
+    let mut out = ctx.run_ui(input, |ui| {
         let p = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, egui::Id::unique("cursor")));
         cursors::paint(&p, Pos2::new(side / 2.0, side / 2.0), g);
     });
     // The letters, for what a click with the Pen does.
-    let font = out.textures_delta.set.get(&egui::TextureId::default())?.iter().find_map(|delta| match &delta.image {
+    let sent = out.textures_delta.set.get(&egui::TextureId::default());
+    let font = sent.into_iter().flatten().find_map(|delta| match &delta.image {
         egui::ImageData::Color(image) if delta.pos.is_none() => Some(image.clone()),
         _ => None,
-    })?;
+    });
+    // (Used up: egui stops a debug build that drops them unread.)
+    out.textures_delta.clear();
+    let font = font?;
     let px = (side * SCALE) as usize;
     let mut pixels = vec![[0.0f32; 4]; px * px];
     for job in ctx.tessellate(out.shapes, SCALE) {
@@ -200,7 +204,7 @@ mod tests {
             // No holes left between triangles, nor pixels drawn twice: a
             // white arrow is white all through.
             if matches!(g, Glyph::Hollow(_)) {
-                let c = image.pixel(px / 2 + 6, px / 2 + 16).unwrap().demultiply();
+                let c = image.pixel(px / 2 + 5, px / 2 + 12).unwrap().demultiply();
                 assert!(c.alpha() == 255 && c.red() > 250, "{g:?}: {c:?}");
             }
             if let Some(dir) = std::env::var_os("ZIGZAG_CURSORS") {
@@ -208,5 +212,15 @@ mod tests {
             }
         }
         assert_eq!(side(Glyph::Brush(200.0)), None);
+    }
+
+    #[test]
+    fn the_white_arrow_is_about_as_tall_as_the_systems_own() {
+        let image = image(Glyph::Hollow(false), SIDE).unwrap();
+        let px = image.width();
+        let rows: Vec<u32> = (0..px).filter(|&y| (0..px).any(|x| image.pixel(x, y).unwrap().alpha() > 230)).collect();
+        let tall = (rows[rows.len() - 1] - rows[0] + 1) as f32 / SCALE;
+        // The Mac's is 17 points, its white edge included.
+        assert!((16.0..=18.5).contains(&tall), "{tall}");
     }
 }
