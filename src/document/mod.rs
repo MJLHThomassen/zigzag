@@ -548,9 +548,10 @@ fn next_rev() -> u64 {
     NEXT_REV.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
 }
 
-// Where the design's origin is from the hoop's center, "x y" in units:
-// native designs with a live or converted trace reopen where they were.
-// (Early 0.1.23 files say "true", the hoop's center itself.)
+// Where the design's origin (the hoop's center) is from the drawing's own,
+// "x y" in units: a design that isn't in the middle reopens where it was.
+// (Early 0.1.23 files say "true": on ZigZag's own canvas, they're the same.
+// Files with none are centered.)
 const HOOP_ORIGIN: &str = "data-zigzag-hoop-origin";
 const EMPTY_SVG: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="-50 -50 100 100">
 </svg>
@@ -621,7 +622,8 @@ impl Document {
         Document::from_svg(&xml, &name, Some(path.to_path_buf()))
     }
 
-    /// Load SVG text, centering its artwork on the hoop.
+    /// Load SVG text, centering its artwork on the hoop: unless the file
+    /// says where on the hoop it goes ([`HOOP_ORIGIN`]).
     pub fn from_svg(xml: &str, name: &str, path: Option<PathBuf>) -> Result<Document> {
         let (xml, references) = references::extract(xml)?;
         // (Each object an element of its own, that says all it says: see
@@ -668,16 +670,18 @@ impl Document {
         {
             let xml = crate::svg::parse_xml(&d.xml)?;
             let root = xml.root_element();
-            if hoop_canvas(root).is_some()
-                && (b.is_empty() || !d.traces.is_empty() || root.has_attribute(HOOP_ORIGIN))
+            let from = root.attribute(HOOP_ORIGIN).and_then(|v| {
+                let mut v = v.split_whitespace().map(|n| n.parse::<f64>().ok().filter(|n| n.is_finite()));
+                Some(P::new(v.next()??, v.next()??))
+            });
+            // (Without a place of its own, a saved trace or reference still
+            // keeps its position on a native hoop.)
+            if from.is_some()
+                || (hoop_canvas(root).is_some()
+                    && (b.is_empty() || !d.traces.is_empty() || root.has_attribute(HOOP_ORIGIN)))
             {
-                // A saved trace or reference keeps its position on a native hoop.
                 on_hoop = true;
                 let ts = d.root_transform()?;
-                let from = root.attribute(HOOP_ORIGIN).and_then(|v| {
-                    let mut v = v.split_whitespace().map(|n| n.parse::<f64>().ok().filter(|n| n.is_finite()));
-                    Some(P::new(v.next()??, v.next()??))
-                });
                 d.offset = P::new((ts[4] * PX_TO_UNITS).round(), (ts[5] * PX_TO_UNITS).round())
                     + from.unwrap_or_default();
             } else if b.is_empty() {
@@ -1452,8 +1456,8 @@ impl Document {
         Ok(m)
     }
 
-    /// What [`HOOP_ORIGIN`] says. (From the hoop's center, so a change of
-    /// hoop doesn't change it.)
+    /// What [`HOOP_ORIGIN`] says. (From the drawing's origin, the center of
+    /// ZigZag's own canvas, so a change of hoop doesn't change it.)
     fn hoop_origin(&self) -> Result<String> {
         let ts = self.root_transform()?;
         let d = self.offset - P::new((ts[4] * PX_TO_UNITS).round(), (ts[5] * PX_TO_UNITS).round());
@@ -1716,12 +1720,19 @@ impl Document {
         }
         // Document settings on the root element.
         let root = doc.root_element();
-        // Guides must use the same origin as the reopened artwork.
-        let on_hoop = (root.has_attribute(HOOP_ORIGIN) || !self.traces.is_empty())
-            && hoop_canvas(root).is_some();
-        if on_hoop {
+        // Where the design is on the hoop, if it isn't where it would be put
+        // when it's opened: in the middle.
+        let b = svg::shapes_bounds(&self.shapes);
+        let c = b.center();
+        let centered = if b.is_empty() {
+            self.references.is_empty()
+        } else {
+            c.x.abs().max(c.y.abs()) < 0.499
+        };
+        let said = root.attributes().find(|a| a.name() == HOOP_ORIGIN);
+        if said.is_some() || !centered || !self.traces.is_empty() {
             let value = self.hoop_origin()?;
-            match root.attributes().find(|a| a.name() == HOOP_ORIGIN) {
+            match said {
                 Some(a) => edits.push((a.range_value(), value)),
                 None => {
                     let at = root.range().start
@@ -1732,20 +1743,7 @@ impl Document {
                 }
             }
         }
-        let settings = if on_hoop || self.settings.guides.is_empty() || self.shapes.is_empty() {
-            self.settings.format()
-        } else {
-            let mut settings = self.settings.clone();
-            let bounds = svg::shapes_bounds(&self.shapes);
-            if !bounds.is_empty() {
-                let c = bounds.center() + self.offset;
-                let delta = self.offset - P::new(c.x.round(), c.y.round());
-                for g in &mut settings.guides {
-                    g.origin = g.origin + delta;
-                }
-            }
-            settings.format()
-        };
+        let settings = self.settings.format();
         match root.attributes().find(|a| a.name() == SETTINGS_ATTR) {
             Some(a) => edits.push((a.range_value(), settings)),
             None => match root.attributes().find(|a| a.name() == OLD_SETTINGS_ATTR) {
@@ -3283,6 +3281,45 @@ mod tests {
         assert_eq!(new.len(), opened.shapes.len());
         let w = svg::shapes_bounds(&big.shapes).width();
         assert!((w - 1500.0).abs() < 5.0, "{w}");
+    }
+
+    /// A design moved off the middle of the hoop is there when it's opened
+    /// again, on ZigZag's canvas or a drawing's own; artwork from elsewhere
+    /// is centered, and so is what's placed.
+    #[test]
+    fn a_moved_design_reopens_where_it_was() {
+        let center = |d: &Document| svg::shapes_bounds(&d.shapes).center();
+        let art = r##"<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="50mm" viewBox="0 0 160 100"><rect id="box" x="100" y="10" width="40" height="20" fill="#0a0"/></svg>"##;
+        let foreign = Document::from_svg(art, "t", None).unwrap();
+        let mut native = Document::empty();
+        native.add_svg(art, Placement::default()).unwrap();
+        for mut d in [foreign, native] {
+            assert!(center(&d).len() < 0.5);
+            assert!(!d.to_svg().unwrap().contains(HOOP_ORIGIN), "in the middle: nothing to say");
+            d.settings.guides.push(Guide { origin: P::new(120.0, 40.0), angle: 90.0 });
+            for by in [P::new(200.0, -50.0), P::new(-30.0, 7.0), P::new(-170.0, 43.0)] {
+                d.transform(&[0], crate::geom::translation(by)).unwrap();
+                let at = center(&d);
+                let saved = d.to_svg().unwrap();
+                for _ in 0..2 {
+                    d = Document::from_svg(&d.to_svg().unwrap(), "t", None).unwrap();
+                    assert!(center(&d).dist(at) < 0.1, "{:?} was {at:?}", center(&d));
+                    assert_eq!(d.settings.guides[0].origin, P::new(120.0, 40.0));
+                }
+                let mut back = Document::from_svg(&d.to_recovery_svg().unwrap(), "t", None).unwrap();
+                back.resolve_recovery_sources(|_| bail!("no pictures")).unwrap();
+                assert!(center(&back).dist(at) < 0.1);
+                assert_eq!(back.settings.guides, d.settings.guides);
+                let mut host = Document::empty();
+                host.add_svg(&saved, Placement::default()).unwrap();
+                assert!(center(&host).len() < 1.0, "placed in the middle");
+            }
+        }
+        // Saved by a version that didn't say: in the middle, as before.
+        let mut d = Document::from_svg(art, "t", None).unwrap();
+        d.transform(&[0], crate::geom::translation(P::new(200.0, 0.0))).unwrap();
+        let old = d.to_svg().unwrap().replace(HOOP_ORIGIN, "data-other");
+        assert!(center(&Document::from_svg(&old, "t", None).unwrap()).len() < 0.5);
     }
 
     /// Text on a path from another program is placed as it's opened, the
