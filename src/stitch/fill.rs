@@ -8,7 +8,9 @@
 
 use crate::geom::{FillRule, P, Polyline};
 
+mod parallels;
 mod texture;
+use parallels::{Heights, Parallels, keep_to_rows};
 pub(super) use texture::noise;
 pub use texture::{FeatherPosition, FeatherSide, Texture};
 
@@ -857,6 +859,9 @@ fn sections_sewn(
 /// that far back across, and to as far along as the line has run by then
 /// (so a stitch as long on the straightened shape as on the bent one).
 /// Past its ends the line runs straight on.
+///
+/// One whose rows would come out too close together that way isn't moved
+/// across just as it is: see [`BEND_CLOSER`] and [`parallels`].
 #[derive(Clone)]
 struct Bend {
     from: P,
@@ -868,12 +873,27 @@ struct Bend {
     /// The line's offset at each sample, and how far it has run by there.
     g: Vec<f64>,
     s: Vec<f64>,
+    /// How close together its rows may come before they're spread out, of
+    /// how far apart they're set to be. None for a line that's moved across
+    /// as it is.
+    close: Option<f64>,
+    /// The rows of one that isn't, over the shape (see [`Bend::over`]).
+    rows: Option<Parallels>,
 }
 
 /// A drawn line is sampled this far apart along its way, units.
 const BEND_STEP: f64 = 10.0;
-/// And leans from its way no more than this (rise over run: 60°): its
-/// rows lie closer together the more it leans.
+/// A line moved across a shape has its rows closer together the more it
+/// leans: over this many times as close as they're set to be, for the
+/// stitches as a whole, they begin to be spread out where it's steep. (Each
+/// line the Stitch panel lays is less: an arc's are 1.25 at the most.)
+const BEND_CLOSER: f64 = 1.26;
+/// And from this many times on its rows are parallels of it, as far apart
+/// as they're set to be all along. Between the two they're something of
+/// both, so turning a line a little changes them a little.
+const BEND_PARALLEL: f64 = 1.4;
+/// However few of its rows do, none lean more than this and come closer
+/// still (rise over run: 60°, twice as close as they're set to be).
 pub const BEND_STEEPEST: f64 = 1.73;
 /// A shape's outline is cut into pieces no longer than this before it's
 /// bent, units: a straight side comes out curved.
@@ -914,28 +934,11 @@ impl Bend {
             let t = if x1 > x0 { ((x - x0) / (x1 - x0)).clamp(0.0, 1.0) } else { 0.0 };
             g.push(y0 + t * (y1 - y0));
         }
-        // Smoothed (a line drawn by hand, or of a few straight pieces),
-        // and no steeper than it may be: where it is, the rest of it is
-        // followed still. (Held to that from each end in turn, and midway
-        // between the two, so it's as far off either side of the steep
-        // part. One that's nowhere too steep is left just as it is.)
+        // Smoothed (a line drawn by hand, or of a few straight pieces).
         for _ in 0..2 {
             let was = g.clone();
             for k in 1..m {
                 g[k] = (was[k - 1] + 2.0 * was[k] + was[k + 1]) * 0.25;
-            }
-        }
-        let most = BEND_STEEPEST * dx;
-        let mut back = g.clone();
-        for k in 1..=m {
-            g[k] = g[k].clamp(g[k - 1] - most, g[k - 1] + most);
-        }
-        for k in (0..m).rev() {
-            back[k] = back[k].clamp(back[k + 1] - most, back[k + 1] + most);
-        }
-        for (a, b) in g.iter_mut().zip(&back) {
-            if a != b {
-                *a = (*a + b) * 0.5;
             }
         }
         let mut s = Vec::with_capacity(m + 1);
@@ -943,7 +946,42 @@ impl Bend {
         for k in 1..=m {
             s.push(s[k - 1] + dx.hypot(g[k] - g[k - 1]));
         }
-        Some(Bend { from, u, n, dx, g, s })
+        // How many times closer together its rows are, moved across, where
+        // it's steepest, and for the stitches as a whole (there are more of
+        // them where it's steep).
+        let (mut most, mut whole) = (1.0f64, 0.0);
+        for w in s.windows(2) {
+            let run = w[1] - w[0];
+            most = most.max(run / dx);
+            whole += run * run / dx;
+        }
+        let t = ((whole / s[m] - BEND_CLOSER) / (BEND_PARALLEL - BEND_CLOSER)).clamp(0.0, 1.0);
+        let least = (1.0 / most).max(1.0 / BEND_STEEPEST.hypot(1.0));
+        let close = least + (1.0 - least) * t;
+        let close = (close * most > 1.0 + 1e-9).then_some(close);
+        Some(Bend { from, u, n, dx, g, s, close, rows: None })
+    }
+
+    /// With the rows it takes to straighten `rings`, for a line too steep to
+    /// be moved across them as it is, laid out from `origin`.
+    fn over<'a>(&self, rings: impl IntoIterator<Item = &'a Polyline>, origin: P) -> Bend {
+        let Some(close) = self.close else {
+            return self.clone();
+        };
+        let flat = |q: &P| P::new((*q - self.from).dot(self.u), (*q - self.from).dot(self.n));
+        let mut b = crate::geom::Bounds::empty();
+        rings.into_iter().flatten().filter(|q| q.x.is_finite() && q.y.is_finite()).for_each(|q| b.add(flat(q)));
+        let line = Heights { g: &self.g, dx: self.dx, close };
+        let rows = (b.min.x <= b.max.x).then(|| Parallels::new(line, b.min, b.max, flat(&origin)));
+        Bend { rows, ..self.clone() }
+    }
+
+    /// Where the rows are laid out from, on the straightened shape.
+    fn origin(&self, origin: P) -> P {
+        match &self.rows {
+            Some(rows) => self.from + self.u * rows.origin.x + self.n * rows.origin.y,
+            None => self.straighten(origin),
+        }
     }
 
     /// The line's offset and how far it has run, `x` along its way.
@@ -960,6 +998,10 @@ impl Bend {
     /// A point of the shape, on the straightened one.
     fn straighten(&self, q: P) -> P {
         let (x, y) = ((q - self.from).dot(self.u), (q - self.from).dot(self.n));
+        if let Some(rows) = &self.rows {
+            let at = rows.straighten(P::new(x, y));
+            return self.from + self.u * at.x + self.n * at.y;
+        }
         let (g, s) = self.at(x);
         self.from + self.u * s + self.n * (y - g)
     }
@@ -967,6 +1009,8 @@ impl Bend {
     /// The outlines `rings` on the straightened shape, cut into short
     /// pieces first (a straight side comes out curved).
     fn taken(&self, rings: &[Polyline]) -> Vec<Polyline> {
+        // (Shorter where the rows can fold anywhere.)
+        let most = if self.rows.is_some() { 0.4 * BEND_PIECE } else { BEND_PIECE };
         rings
             .iter()
             .map(|ring| {
@@ -974,7 +1018,7 @@ impl Bend {
                 let mut out = Vec::with_capacity(n * 2);
                 for i in 0..n {
                     let (a, b) = (ring[i], ring[(i + 1) % n]);
-                    let pieces = (a.dist(b) / BEND_PIECE).ceil().max(1.0) as usize;
+                    let pieces = (a.dist(b) / most).ceil().max(1.0) as usize;
                     out.extend((0..pieces).map(|j| self.straighten(a.lerp(b, j as f64 / pieces as f64))));
                 }
                 out
@@ -985,6 +1029,10 @@ impl Bend {
     /// A point of the straightened shape, back on the shape itself.
     fn bend(&self, q: P) -> P {
         let (s, y) = ((q - self.from).dot(self.u), (q - self.from).dot(self.n));
+        if let Some(rows) = &self.rows {
+            let at = rows.bend(P::new(s, y));
+            return self.from + self.u * at.x + self.n * at.y;
+        }
         // How far along its way the line has run `s`.
         let m = self.s.len() - 1;
         let k = self.s.partition_point(|&c| c <= s).clamp(1, m) - 1;
@@ -996,7 +1044,7 @@ impl Bend {
 
 /// Whether `line` is one a [`Bend`] follows as it is: it keeps going on
 /// along the way from its start to its end, and nowhere leans from that
-/// way by more than a bend allows.
+/// way by more than [`BEND_STEEPEST`].
 fn leans_gently(line: &[P]) -> bool {
     let (Some(&from), Some(&to)) = (line.first(), line.last()) else {
         return false;
@@ -1028,10 +1076,9 @@ fn goes_on(line: &[P]) -> bool {
 ///
 /// - `along`, its parallels, eased by that many passes;
 /// - `bend`, the line moved across the shape: always can be, for a line that
-///   leans no more than [`BEND_STEEPEST`]. A steeper one is followed all the
-///   same, no steeper than that where it is (once a little easing hasn't
-///   made its parallels fit). One that doubles back is eased until it
-///   doesn't.
+///   goes on all the way from its start to its end (one that leans more than
+///   [`BEND_STEEPEST`], once a little easing hasn't made its parallels
+///   fit). One that doubles back is eased until it doesn't.
 ///
 /// So a line being turned a little at a time turns the rows a little at a
 /// time: at no angle is it given up for a line eased all but straight.
@@ -1255,9 +1302,12 @@ impl Along {
     /// The shape's outlines as the line gives them, cut into short
     /// pieces first (a straight side comes out curved). `None` for a
     /// shape that reaches too far into one of the line's bends, or whose
-    /// outline can't be followed along the line all the way round.
+    /// outline can't be followed along the line all the way round, or part
+    /// of which is nearer a stretch of the line that wasn't followed (see
+    /// [`Along::all_followed`]).
     fn straightened(&self, rings: &[Polyline]) -> Option<Vec<Polyline>> {
         let mut out = Vec::with_capacity(rings.len());
+        let mut at: Vec<P> = Vec::new();
         for ring in rings {
             let n = ring.len();
             let mut flat: Polyline = Vec::with_capacity(n * 2);
@@ -1282,7 +1332,8 @@ impl Along {
                 let (a, b) = (ring[i], ring[(i + 1) % n]);
                 let pieces = (a.dist(b) / BEND_PIECE).ceil().max(1.0) as usize;
                 for j in 0..pieces {
-                    let q = self.by(a.lerp(b, j as f64 / pieces as f64), near);
+                    at.push(a.lerp(b, j as f64 / pieces as f64));
+                    let q = self.by(at[at.len() - 1], near);
                     if !fits(flat.last().copied(), q) {
                         return None;
                     }
@@ -1298,7 +1349,46 @@ impl Along {
             }
             out.push(flat);
         }
-        Some(out)
+        self.all_followed(&at, &out).then_some(out)
+    }
+
+    /// Whether every part of a shape went to the stretch of the line it's
+    /// nearest, or to its own: `at` are the outline's points, and `flat` the
+    /// same ones by the line. An outline is followed from point to point, so
+    /// where the line turns back beside the shape, or crosses it a second
+    /// time, the whole of it could go to the stretch its first point was
+    /// nearest, and the rest of the line count for nothing. (A shape that
+    /// goes round beside itself has a part of its own at each stretch,
+    /// though one's side can be nearer the other's line.)
+    fn all_followed(&self, at: &[P], flat: &[Polyline]) -> bool {
+        use crate::stitch::near::{Boxes, within};
+        /// So much nearer (units) that it's no matter of rounding.
+        const NEARER: f64 = 1.0;
+        /// Pieces of the line looked at together.
+        const RUN: usize = 8;
+        let n = self.pts.len() - 1;
+        let runs = (0..n).step_by(RUN).map(|k| within(&self.pts[k..=(k + RUN).min(n)]));
+        let runs = Boxes::new(runs.collect());
+        let nearest = |q: P| {
+            runs.nearest(q, |run| {
+                (run * RUN..((run + 1) * RUN).min(n))
+                    .map(|k| {
+                        let (a, ab) = (self.pts[k], self.pts[k + 1] - self.pts[k]);
+                        let t = ((q - a).dot(ab) / ab.dot(ab).max(1e-12)).clamp(0.0, 1.0);
+                        (q.dist(a + ab * t), (k as f64 + t) * self.h)
+                    })
+                    .min_by(|a, b| a.0.total_cmp(&b.0))
+            })
+        };
+        let shape = std::cell::OnceCell::new();
+        at.iter().zip(flat.iter().flatten()).all(|(&q, by)| {
+            nearest(q).is_none_or(|(far, s)| {
+                far > by.y.abs() - NEARER
+                    || shape
+                        .get_or_init(|| crate::geom::Banded::new(flat, FillRule::EvenOdd))
+                        .inside(P::new(s, 0.0))
+            })
+        })
     }
 }
 
@@ -1504,11 +1594,12 @@ pub fn parallel_rows(rings: &[Polyline], line: &[P]) -> bool {
 ///   middle line does.
 /// - Each row the line itself, moved across the shape (see [`Bend`]): for
 ///   a line that waves across a shape wider than its bends are. Where
-///   the line leans from its own way the rows lie closer together.
+///   the line leans from its own way the rows lie closer together: a line
+///   that would bring them too close has rows nearer to parallels of it
+///   (see [`parallels`]).
 ///
-/// A shape too wide for the first, under a line that turns too far for
-/// the second, follows the line with only its steep part held back; one
-/// that doubles back is eased until it doesn't (see [`follow`]).
+/// A line that doubles back, over a shape too wide for the first, is eased
+/// until it doesn't (see [`follow`]).
 /// A line too short to follow is a plain fill the way it points.
 pub fn guided(rings: &[Polyline], rule: FillRule, p: &FillParams, line: &[P]) -> Vec<Polyline> {
     guided_rows(rings, rule, p, line, None, None)
@@ -1548,7 +1639,7 @@ pub fn straightened_by(rings: &[Polyline], line: &[P]) -> Option<(Vec<Polyline>,
         Some((straight, 0.0, Box::new(move |q| by.back(q))))
     };
     follow(line, along, |bend| {
-        let bend = bend.clone();
+        let bend = bend.over(rings, bend.from);
         let straight = bend.taken(rings);
         let angle = bend.u.y.atan2(bend.u.x);
         (straight, angle, Box::new(move |q| bend.bend(q)))
@@ -1713,10 +1804,16 @@ fn guided_rows(
             .then_some(rows)
     };
     let moved = |bend: &Bend| -> Vec<Polyline> {
+        // (Under rows that turn too far to lie across one another's way all
+        // along: straight across the way the line goes.)
+        if !follows && bend.close.is_some() {
+            return plain();
+        }
+        let bend = bend.over(rings.iter().chain(whole.unwrap_or_default()), p.origin);
         let straight = bend.taken(rings);
         let flat = FillParams {
             angle: bend.u.y.atan2(bend.u.x) + across,
-            origin: bend.straighten(p.origin),
+            origin: bend.origin(p.origin),
             ..p.clone()
         };
         let flat = blended_over(flat, whole.map(|w| bend.taken(w)));
@@ -1724,7 +1821,14 @@ fn guided_rows(
             .into_iter()
             .map(|section| match &area {
                 Some(area) => bend_underlay(&section, |q| bend.bend(q), area, p),
-                None => section.into_iter().map(|q| bend.bend(q)).collect(),
+                // (Off its row by three quarters of the way to the next, at
+                // the most: a gentle curve's stitches are nowhere near it.)
+                None => {
+                    let flat: Polyline =
+                        section.iter().map(|&q| P::new((q - bend.from).dot(bend.u), (q - bend.from).dot(bend.n))).collect();
+                    let back = |q: P| bend.bend(bend.from + bend.u * q.x + bend.n * q.y);
+                    keep_to_rows(&flat, back, 0.75 * p.spacing, p.min_stitch.max(1.0))
+                }
             })
             .collect()
     };
@@ -2711,6 +2815,115 @@ mod tests {
             }
         }
         assert!(all > 60 && out * 20 >= all * 19, "{out} of {all} stitches run out from the middle");
+    }
+
+    /// A 44 mm disc about the origin, its outline beginning at the angle `a`.
+    fn disc(a: f64) -> Polyline {
+        (0..180)
+            .map(|k| {
+                let a = a + k as f64 / 180.0 * std::f64::consts::TAU;
+                P::new(220.0 * a.cos(), 220.0 * a.sin())
+            })
+            .collect()
+    }
+
+    /// The most cloth left bare in the 41 mm of the disc in the middle: twice
+    /// how far any of it is from the thread.
+    fn barest(sections: &[Polyline]) -> f64 {
+        let ways: Vec<(P, P)> = sections.iter().flat_map(|s| s.windows(2)).map(|w| (w[0], w[1])).collect();
+        let boxes = crate::stitch::near::Boxes::new(
+            ways.iter().map(|(a, b)| crate::stitch::near::within([a, b])).collect(),
+        );
+        let far = |q: P| {
+            let to = |k: usize| {
+                let (a, b) = ways[k];
+                let t = ((q - a).dot(b - a) / (b - a).dot(b - a).max(1e-12)).clamp(0.0, 1.0);
+                Some((q.dist(a.lerp(b, t)), ()))
+            };
+            boxes.nearest(q, to).map_or(f64::MAX, |(d, ())| d)
+        };
+        let at = |k: i32| k as f64 * 0.7;
+        (-300..300)
+            .flat_map(|x| (-300..300).map(move |y| P::new(at(x), at(y))))
+            .filter(|q| q.len() < 205.0)
+            .map(far)
+            .fold(0.0, f64::max)
+            * 2.0
+    }
+
+    #[test]
+    fn rows_along_a_line_are_as_far_apart_as_set_however_steep_it_is() {
+        let p = params();
+        let sewn = |line: &[P]| -> (Vec<Polyline>, f64) {
+            let sections = guided(&[disc(0.3)], FillRule::NonZero, &p, line);
+            let thread = sections.iter().map(|s| crate::geom::polyline_length(s)).sum();
+            (sections, thread)
+        };
+        let (_, straight) = sewn(&[P::new(-250.0, 0.0), P::new(250.0, 0.0)]);
+        // A line down and up again, its halves leaning by so much; and one
+        // of a steep step between two level stretches.
+        let mut lines: Vec<(String, Polyline)> = [50.0f64, 61.0, 75.0]
+            .into_iter()
+            .map(|lean| {
+                let fall = 250.0 * lean.to_radians().tan();
+                let line = vec![P::new(-250.0, -0.5 * fall), P::new(0.0, 0.5 * fall), P::new(250.0, -0.5 * fall)];
+                (format!("leaning {lean}°"), line)
+            })
+            .collect();
+        let step = [(-250.0, -200.0), (-20.0, -200.0), (20.0, 200.0), (250.0, 200.0)];
+        lines.push(("a step".into(), step.map(|(x, y)| P::new(x, y)).to_vec()));
+        for (name, line) in &lines {
+            let (sections, thread) = sewn(line);
+            // As much thread as straight rows take...
+            assert!((0.9..1.2).contains(&(thread / straight)), "{name}: {:.2}", thread / straight);
+            // ...with none of the disc bare, at the folds either...
+            let bare = barest(&sections);
+            assert!(bare < 2.2 * p.spacing, "{name}: {bare:.1} bare");
+            // ...and by the line: where it leans one way, so do they.
+            let half = |of: &P| line.windows(2).find(|w| of.x < w[1].x).map(|w| (w[1] - w[0]).norm());
+            let (mut by, mut all) = (0, 0);
+            for w in sections.iter().flat_map(|s| s.windows(2)) {
+                let mid = w[0].lerp(w[1], 0.5);
+                if w[0].dist(w[1]) > 0.6 * p.len && name != "a step" {
+                    all += 1;
+                    by += usize::from(half(&mid).is_some_and(|u| u.dot((w[1] - w[0]).norm()).abs() > 0.99));
+                }
+            }
+            assert!(by * 10 >= all * 9, "{name}: {by} of {all} stitches go the way the line does");
+        }
+    }
+
+    #[test]
+    fn rows_keep_to_the_fold_of_a_line_moved_across() {
+        // (A stitch going straight from one half to the other cuts the
+        // corner off, each row by a different piece.)
+        let line = [P::new(-250.0, -60.0), P::new(0.0, 60.0), P::new(250.0, -60.0)];
+        let p = params();
+        let bare = barest(&guided(&[disc(0.3)], FillRule::NonZero, &p, &line));
+        assert!(bare < 1.6 * p.spacing, "{bare:.1} bare");
+    }
+
+    #[test]
+    fn a_line_is_followed_all_along_wherever_it_and_the_outline_begin() {
+        // A steep V moved off the disc a little at a time: what's past its
+        // fold goes the way of its other half, until there's none. Whichever
+        // half the outline's first point is nearer.
+        let p = params();
+        for off in (100..200).step_by(10) {
+            let fold = off as f64;
+            let line = [P::new(fold - 250.0, -250.0), P::new(fold, 200.0), P::new(fold + 250.0, -250.0)];
+            for a in [0.0, 1.6, 3.2, 4.8] {
+                let sections = guided(&[disc(a)], FillRule::NonZero, &p, &line);
+                let (mut by, mut all) = (0, 0);
+                for w in sections.iter().flat_map(|s| s.windows(2)) {
+                    if w[0].x.min(w[1].x) > fold + 2.0 && w[0].dist(w[1]) > 0.5 * p.len {
+                        all += 1;
+                        by += usize::from((w[1] - w[0]).norm().dot((line[2] - line[1]).norm()).abs() > 0.98);
+                    }
+                }
+                assert!(all > 5 && by * 10 >= all * 9, "fold at {fold}, from {a}: {by} of {all}");
+            }
+        }
     }
 
     #[test]
