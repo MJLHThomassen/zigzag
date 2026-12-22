@@ -8811,6 +8811,11 @@ msgid "{done} (stopped)"
 msgstr "{done}（已停止）"
 
 #: src/studio/personalise.rs
+msgid "{n} replaced"
+msgid_plural "{n} replaced"
+msgstr[0] "已替换 {n} 个"
+
+#: src/studio/personalise.rs
 msgid "{n} couldn't be written"
 msgid_plural "{n} couldn't be written"
 msgstr[0] "{n} 个无法写入"
@@ -8887,6 +8892,11 @@ msgid "Exported {n} of {total}"
 msgstr "已导出 {n}/{total}"
 
 #: src/studio/personalise.rs
+msgid "{n} file in the folder will be replaced"
+msgid_plural "{n} files in the folder will be replaced"
+msgstr[0] "将替换文件夹中的 {n} 个文件"
+
+#: src/studio/personalise.rs
 msgid "Names (CSV or text)"
 msgstr "姓名（CSV 或文本）"
 
@@ -8909,6 +8919,10 @@ msgstr "最宽：{name}"
 #: src/studio/personalise.rs
 msgid "Not written: {error}"
 msgstr "未写入：{error}"
+
+#: src/studio/personalise.rs
+msgid "replaces a file"
+msgstr "会替换一个文件"
 
 #: src/studio/personalise.rs
 msgid "Exported {n} name to {folder}"

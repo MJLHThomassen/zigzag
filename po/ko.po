@@ -8811,6 +8811,11 @@ msgid "{done} (stopped)"
 msgstr "{done} (멈춤)"
 
 #: src/studio/personalise.rs
+msgid "{n} replaced"
+msgid_plural "{n} replaced"
+msgstr[0] "{n}개 바꿈"
+
+#: src/studio/personalise.rs
 msgid "{n} couldn't be written"
 msgid_plural "{n} couldn't be written"
 msgstr[0] "{n}개 쓰지 못함"
@@ -8887,6 +8892,11 @@ msgid "Exported {n} of {total}"
 msgstr "{total}개 중 {n}개 내보냄"
 
 #: src/studio/personalise.rs
+msgid "{n} file in the folder will be replaced"
+msgid_plural "{n} files in the folder will be replaced"
+msgstr[0] "폴더에 있는 파일 {n}개를 바꿉니다"
+
+#: src/studio/personalise.rs
 msgid "Names (CSV or text)"
 msgstr "이름(CSV 또는 텍스트)"
 
@@ -8909,6 +8919,10 @@ msgstr "가장 넓음: {name}"
 #: src/studio/personalise.rs
 msgid "Not written: {error}"
 msgstr "쓰지 못함: {error}"
+
+#: src/studio/personalise.rs
+msgid "replaces a file"
+msgstr "기존 파일을 바꿈"
 
 #: src/studio/personalise.rs
 msgid "Exported {n} name to {folder}"

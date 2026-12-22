@@ -8918,6 +8918,12 @@ msgid "{done} (stopped)"
 msgstr "{done} (থামানো হয়েছে)"
 
 #: src/studio/personalise.rs
+msgid "{n} replaced"
+msgid_plural "{n} replaced"
+msgstr[0] "{n}টি বদলে দেওয়া হয়েছে"
+msgstr[1] "{n}টি বদলে দেওয়া হয়েছে"
+
+#: src/studio/personalise.rs
 msgid "{n} couldn't be written"
 msgid_plural "{n} couldn't be written"
 msgstr[0] "{n}টি লেখা যায়নি"
@@ -8998,6 +9004,12 @@ msgid "Exported {n} of {total}"
 msgstr "{total}টির মধ্যে {n}টি এক্সপোর্ট হয়েছে"
 
 #: src/studio/personalise.rs
+msgid "{n} file in the folder will be replaced"
+msgid_plural "{n} files in the folder will be replaced"
+msgstr[0] "ফোল্ডারের {n}টি ফাইল বদলে যাবে"
+msgstr[1] "ফোল্ডারের {n}টি ফাইল বদলে যাবে"
+
+#: src/studio/personalise.rs
 msgid "Names (CSV or text)"
 msgstr "নাম (CSV বা টেক্সট)"
 
@@ -9020,6 +9032,10 @@ msgstr "সবচেয়ে চওড়া: {name}"
 #: src/studio/personalise.rs
 msgid "Not written: {error}"
 msgstr "লেখা হয়নি: {error}"
+
+#: src/studio/personalise.rs
+msgid "replaces a file"
+msgstr "একটি ফাইল বদলে দেবে"
 
 #: src/studio/personalise.rs
 msgid "Exported {n} name to {folder}"

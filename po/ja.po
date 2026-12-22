@@ -8811,6 +8811,11 @@ msgid "{done} (stopped)"
 msgstr "{done}（中止）"
 
 #: src/studio/personalise.rs
+msgid "{n} replaced"
+msgid_plural "{n} replaced"
+msgstr[0] "{n} 個を置き換え"
+
+#: src/studio/personalise.rs
 msgid "{n} couldn't be written"
 msgid_plural "{n} couldn't be written"
 msgstr[0] "{n} 件は書き出せませんでした"
@@ -8887,6 +8892,11 @@ msgid "Exported {n} of {total}"
 msgstr "{total} 件中 {n} 件を書き出しました"
 
 #: src/studio/personalise.rs
+msgid "{n} file in the folder will be replaced"
+msgid_plural "{n} files in the folder will be replaced"
+msgstr[0] "フォルダ内の {n} 個のファイルが置き換えられます"
+
+#: src/studio/personalise.rs
 msgid "Names (CSV or text)"
 msgstr "名前（CSV またはテキスト）"
 
@@ -8909,6 +8919,10 @@ msgstr "最も広い：{name}"
 #: src/studio/personalise.rs
 msgid "Not written: {error}"
 msgstr "書き出せませんでした：{error}"
+
+#: src/studio/personalise.rs
+msgid "replaces a file"
+msgstr "既存のファイルを置き換え"
 
 #: src/studio/personalise.rs
 msgid "Exported {n} name to {folder}"

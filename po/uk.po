@@ -9383,6 +9383,13 @@ msgstr[2] "Записано файлів: {n}"
 msgid "{done} (stopped)"
 msgstr "{done} (зупинено)"
 
+#: src/studio/personalise.rs
+msgid "{n} replaced"
+msgid_plural "{n} replaced"
+msgstr[0] "замінено: {n}"
+msgstr[1] "замінено: {n}"
+msgstr[2] "замінено: {n}"
+
 #, python-brace-format
 #: src/studio/personalise.rs
 msgid "{n} couldn't be written"
@@ -9477,6 +9484,13 @@ msgid "Exported {n} of {total}"
 msgstr "Експортовано {n} із {total}"
 
 #: src/studio/personalise.rs
+msgid "{n} file in the folder will be replaced"
+msgid_plural "{n} files in the folder will be replaced"
+msgstr[0] "Буде замінено файлів у папці: {n}"
+msgstr[1] "Буде замінено файлів у папці: {n}"
+msgstr[2] "Буде замінено файлів у папці: {n}"
+
+#: src/studio/personalise.rs
 msgid "Names (CSV or text)"
 msgstr "Імена (CSV або текст)"
 
@@ -9502,6 +9516,10 @@ msgstr "Найширше ім’я: {name}"
 #: src/studio/personalise.rs
 msgid "Not written: {error}"
 msgstr "Не записано: {error}"
+
+#: src/studio/personalise.rs
+msgid "replaces a file"
+msgstr "замінить файл"
 
 #, python-brace-format
 #: src/studio/personalise.rs

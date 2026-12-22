@@ -8918,6 +8918,12 @@ msgid "{done} (stopped)"
 msgstr "{done} (gestopt)"
 
 #: src/studio/personalise.rs
+msgid "{n} replaced"
+msgid_plural "{n} replaced"
+msgstr[0] "{n} vervangen"
+msgstr[1] "{n} vervangen"
+
+#: src/studio/personalise.rs
 msgid "{n} couldn't be written"
 msgid_plural "{n} couldn't be written"
 msgstr[0] "{n} niet geschreven"
@@ -8998,6 +9004,12 @@ msgid "Exported {n} of {total}"
 msgstr "{n} van {total} geëxporteerd"
 
 #: src/studio/personalise.rs
+msgid "{n} file in the folder will be replaced"
+msgid_plural "{n} files in the folder will be replaced"
+msgstr[0] "{n} bestand in de map wordt vervangen"
+msgstr[1] "{n} bestanden in de map worden vervangen"
+
+#: src/studio/personalise.rs
 msgid "Names (CSV or text)"
 msgstr "Namen (CSV of tekst)"
 
@@ -9020,6 +9032,10 @@ msgstr "Breedste: {name}"
 #: src/studio/personalise.rs
 msgid "Not written: {error}"
 msgstr "Niet geschreven: {error}"
+
+#: src/studio/personalise.rs
+msgid "replaces a file"
+msgstr "vervangt een bestand"
 
 #: src/studio/personalise.rs
 msgid "Exported {n} name to {folder}"

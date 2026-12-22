@@ -8918,6 +8918,12 @@ msgid "{done} (stopped)"
 msgstr "{done} (durduruldu)"
 
 #: src/studio/personalise.rs
+msgid "{n} replaced"
+msgid_plural "{n} replaced"
+msgstr[0] "{n} dosya değiştirildi"
+msgstr[1] "{n} dosya değiştirildi"
+
+#: src/studio/personalise.rs
 msgid "{n} couldn't be written"
 msgid_plural "{n} couldn't be written"
 msgstr[0] "{n} yazılamadı"
@@ -8998,6 +9004,12 @@ msgid "Exported {n} of {total}"
 msgstr "{total} içinden {n} dışa aktarıldı"
 
 #: src/studio/personalise.rs
+msgid "{n} file in the folder will be replaced"
+msgid_plural "{n} files in the folder will be replaced"
+msgstr[0] "Klasördeki {n} dosyanın yerine yenisi yazılacak"
+msgstr[1] "Klasördeki {n} dosyanın yerine yenisi yazılacak"
+
+#: src/studio/personalise.rs
 msgid "Names (CSV or text)"
 msgstr "Adlar (CSV veya metin)"
 
@@ -9020,6 +9032,10 @@ msgstr "En geniş: {name}"
 #: src/studio/personalise.rs
 msgid "Not written: {error}"
 msgstr "Yazılmadı: {error}"
+
+#: src/studio/personalise.rs
+msgid "replaces a file"
+msgstr "var olan dosyanın yerine yazılır"
 
 #: src/studio/personalise.rs
 msgid "Exported {n} name to {folder}"

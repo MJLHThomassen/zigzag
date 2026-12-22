@@ -8811,6 +8811,11 @@ msgid "{done} (stopped)"
 msgstr "{done} (đã dừng)"
 
 #: src/studio/personalise.rs
+msgid "{n} replaced"
+msgid_plural "{n} replaced"
+msgstr[0] "đã thay {n} file"
+
+#: src/studio/personalise.rs
 msgid "{n} couldn't be written"
 msgid_plural "{n} couldn't be written"
 msgstr[0] "{n} không ghi được"
@@ -8887,6 +8892,11 @@ msgid "Exported {n} of {total}"
 msgstr "Đã xuất {n} trong {total}"
 
 #: src/studio/personalise.rs
+msgid "{n} file in the folder will be replaced"
+msgid_plural "{n} files in the folder will be replaced"
+msgstr[0] "{n} file trong thư mục sẽ bị thay thế"
+
+#: src/studio/personalise.rs
 msgid "Names (CSV or text)"
 msgstr "Tên (CSV hoặc văn bản)"
 
@@ -8909,6 +8919,10 @@ msgstr "Dài nhất: {name}"
 #: src/studio/personalise.rs
 msgid "Not written: {error}"
 msgstr "Chưa ghi: {error}"
+
+#: src/studio/personalise.rs
+msgid "replaces a file"
+msgstr "thay một file"
 
 #: src/studio/personalise.rs
 msgid "Exported {n} name to {folder}"

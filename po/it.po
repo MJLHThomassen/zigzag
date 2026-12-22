@@ -8918,6 +8918,12 @@ msgid "{done} (stopped)"
 msgstr "{done} (interrotto)"
 
 #: src/studio/personalise.rs
+msgid "{n} replaced"
+msgid_plural "{n} replaced"
+msgstr[0] "{n} sostituito"
+msgstr[1] "{n} sostituiti"
+
+#: src/studio/personalise.rs
 msgid "{n} couldn't be written"
 msgid_plural "{n} couldn't be written"
 msgstr[0] "{n} non scritto"
@@ -8998,6 +9004,12 @@ msgid "Exported {n} of {total}"
 msgstr "Esportati {n} di {total}"
 
 #: src/studio/personalise.rs
+msgid "{n} file in the folder will be replaced"
+msgid_plural "{n} files in the folder will be replaced"
+msgstr[0] "{n} file nella cartella verrà sostituito"
+msgstr[1] "{n} file nella cartella verranno sostituiti"
+
+#: src/studio/personalise.rs
 msgid "Names (CSV or text)"
 msgstr "Nomi (CSV o testo)"
 
@@ -9020,6 +9032,10 @@ msgstr "Più largo: {name}"
 #: src/studio/personalise.rs
 msgid "Not written: {error}"
 msgstr "Non scritto: {error}"
+
+#: src/studio/personalise.rs
+msgid "replaces a file"
+msgstr "sostituisce un file"
 
 #: src/studio/personalise.rs
 msgid "Exported {n} name to {folder}"
