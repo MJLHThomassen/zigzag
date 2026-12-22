@@ -2009,47 +2009,29 @@ impl Studio {
         };
         let fonts = self.fonts();
         let mut filter = std::mem::take(&mut self.lettering.font_filter);
-        let mut open = true;
         let mut add = false;
         let mut cancel = false;
         let mut picked = false;
         let mut add_font = false;
-        let window = egui::Window::new(tr("Add Text"))
-            .id(egui::Id::unique("add-text"))
-            .title_frame(crate::theme::title_frame(ctx))
-            .open(&mut open)
-            .resizable(false)
-            .collapsible(false);
-        crate::dialog::opens(window, ctx, egui::Align2::CENTER_TOP, egui::Vec2::new(0.0, 90.0))
-            .default_width(360.0)
-            .show(ctx, |ui| {
-                picked |= Self::text_fields(ui, &mut spec, &fonts, &mut filter, "new-text", None, &[], false).0;
-                add_font |= add_font_asked(ui.ctx());
-                ui.add_space(crate::theme::space::XS);
-                ui.add_space(crate::theme::space::S);
-                // A button row (right-aligned), only as tall as its buttons.
-                ui.allocate_ui_with_layout(
-                    egui::vec2(ui.available_width(), 24.0),
-                    egui::Layout::right_to_left(egui::Align::Center),
-                    |ui| {
-                        let ok = !spec.text.trim().is_empty();
-                        let add_btn = egui::Button::new(
-                            egui::RichText::new(tr("Add to Design")).color(egui::Color32::WHITE),
-                        )
-                        .fill(crate::theme::pal_ui(ui).accent);
-                        // (Enter in the text itself is a new line: there,
-                        // Cmd/Ctrl+Enter adds it.)
-                        let in_text = ui.memory(|m| m.has_focus(text_field_id("new-text")));
-                        add = ui.add_enabled(ok, add_btn).clicked()
-                            || (ok && ui.input(|i| i.key_pressed(egui::Key::Enter) && (i.modifiers.command || !in_text)));
-                        cancel = ui.button(tr("Cancel")).clicked()
-                            || ui.input(|i| i.key_pressed(egui::Key::Escape));
-                    },
-                );
+        use crate::dialog;
+        let id = egui::Id::unique("add-text");
+        dialog::show(ctx, id, dialog::Place::Top, |ui| {
+            ui.set_width(360.0);
+            dialog::heading(ui, tr("Add Text"));
+            picked |= Self::text_fields(ui, &mut spec, &fonts, &mut filter, "new-text", None, &[], false).0;
+            add_font |= add_font_asked(ui.ctx());
+            dialog::buttons(ui, |ui| {
+                let ok = !spec.text.trim().is_empty();
+                // (Enter in the text itself is a new line: there,
+                // Cmd/Ctrl+Enter adds it.)
+                let in_text = ui.memory(|m| m.has_focus(text_field_id("new-text")));
+                let command = ui.input(|i| i.key_pressed(egui::Key::Enter) && i.modifiers.command);
+                add = dialog::primary(ui, tr("Add to Design"), ok).clicked()
+                    || (ok && if in_text { command } else { dialog::enter(ui) });
+                cancel = dialog::secondary(ui, tr("Cancel")).clicked()
+                    || ui.input(|i| i.key_pressed(egui::Key::Escape));
             });
-        if cancel {
-            open = false;
-        }
+        });
         if add_font {
             self.ask_add_font();
         }
@@ -2069,7 +2051,7 @@ impl Studio {
                 Err(e) => self.ws.status = tr!("Couldn't add text: {error}", error = format!("{e:#}")),
             }
         }
-        if open {
+        if !cancel {
             self.lettering.new = Some(spec);
         }
     }

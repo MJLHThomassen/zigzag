@@ -743,8 +743,9 @@ impl Studio {
     /// Apply what the strip asked for last frame. Called at the start of a
     /// frame, with the keyboard's tab shortcuts.
     pub fn apply_tab_op(&mut self, ctx: &egui::Context) {
-        // ⌃Tab / ⌃⇧Tab: the next and previous tab (as in Illustrator).
-        let (next, prev) = if self.keys_dialog.is_some() {
+        // ⌃Tab / ⌃⇧Tab: the next and previous tab (as in Illustrator). (Not
+        // behind a dialog: a question is about the tab in front.)
+        let (next, prev) = if self.keys_dialog.is_some() || self.keys_held(ctx) {
             (false, false)
         } else {
             ctx.input_mut(|i| {
@@ -794,6 +795,13 @@ impl Studio {
             TabOp::Move { from, to } => self.move_tab(from, to),
         }
         ctx.request_repaint();
+    }
+
+    /// A question about the document in front, or about them all, waits for
+    /// its answer: whether to save before closing or quitting, or over a
+    /// file changed meanwhile.
+    pub(crate) fn asking(&self) -> bool {
+        self.tabs.asking || self.tabs.outside.is_some() || self.tabs.quit == Quit::Asking
     }
 
     fn pending_tab_op_none(&self) -> bool {
@@ -1099,6 +1107,7 @@ impl Studio {
             self.quit_now();
         } else {
             self.tabs.asking = false;
+            self.tabs.outside = None;
             self.tabs.unkept = false;
             self.tabs.quit = Quit::Asking;
         }
@@ -1125,6 +1134,7 @@ impl Studio {
             return true;
         }
         self.tabs.asking = false;
+        self.tabs.outside = None;
         self.tabs.unkept = false;
         self.tabs.quit = Quit::Asking;
         false
@@ -1239,7 +1249,7 @@ impl Studio {
                     },
                 );
                 dialog::buttons(ui, |ui| {
-                    if dialog::primary(ui, save, true).clicked() {
+                    if dialog::primary(ui, save, true).clicked() || dialog::enter(ui) {
                         choice = Some(Close::Save);
                     }
                     if dialog::secondary(ui, tr("Cancel")).clicked() {
@@ -1255,9 +1265,6 @@ impl Studio {
         );
         if modal.should_close() {
             choice = choice.or(Some(Close::Cancel));
-        }
-        if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter)) {
-            choice = Some(Close::Save);
         }
         match choice {
             Some(Close::Cancel) => self.tabs.quit = Quit::No,
@@ -1290,7 +1297,7 @@ impl Studio {
                 );
                 dialog::body(ui, tr("Replacing it loses those changes. Save As keeps both."));
                 dialog::buttons(ui, |ui| {
-                    if dialog::primary(ui, tr("Save As…"), true).clicked() {
+                    if dialog::primary(ui, tr("Save As…"), true).clicked() || dialog::enter(ui) {
                         choice = Some(Close::Save);
                     }
                     if dialog::secondary(ui, tr("Cancel")).clicked() {
@@ -1306,9 +1313,6 @@ impl Studio {
         );
         if modal.should_close() {
             choice = choice.or(Some(Close::Cancel));
-        }
-        if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter)) {
-            choice = Some(Close::Save);
         }
         match choice {
             Some(Close::Cancel) => self.tabs.outside = None,
@@ -1352,7 +1356,7 @@ impl Studio {
                 );
                 dialog::body(ui, tr("Your changes will be lost if you don't save them."));
                 dialog::buttons(ui, |ui| {
-                    if dialog::primary(ui, tr("Save"), true).clicked() {
+                    if dialog::primary(ui, tr("Save"), true).clicked() || dialog::enter(ui) {
                         choice = Some(Close::Save);
                     }
                     if dialog::secondary(ui, tr("Cancel")).clicked() {
@@ -1368,9 +1372,6 @@ impl Studio {
         );
         if modal.should_close() {
             choice = choice.or(Some(Close::Cancel));
-        }
-        if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter)) {
-            choice = Some(Close::Save);
         }
         match choice {
             Some(Close::Cancel) => self.tabs.asking = false,

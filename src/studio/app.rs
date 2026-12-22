@@ -2169,11 +2169,7 @@ impl eframe::App for Studio {
                 // (Quit goes through whatever is open: it asks about unsaved
                 // changes itself, as closing the window does.)
                 if a == crate::commands::Action::Quit
-                    || !self.previewing()
-                        && self.test_region.is_none()
-                        && self.names_window.is_none()
-                        && self.lettering.explorer.is_none()
-                        && !self.teach.busy()
+                    || !self.modal_open() && !self.teach.busy()
                 {
                     self.run_action(a);
                 }
@@ -2237,12 +2233,12 @@ impl eframe::App for Studio {
         crate::lights::sync(crate::chrome::bars(ui.ctx()).titlebar);
         crate::profile::whole_frame(frame.info().cpu_usage);
         if let Some(mut b) = self.render_bench.take() {
-        #[cfg(target_os = "macos")]
-        crate::mac_cursor::settle();
             b.tick(self, ui.ctx(), frame.info().cpu_usage);
             self.render_bench = Some(b);
         }
         self.frame(ui);
+        #[cfg(target_os = "macos")]
+        crate::mac_cursor::settle();
         // A copy from a panel button, this frame.
         self.flush_system_clipboard(ui.ctx());
         if crate::profile::enabled() {
@@ -2579,8 +2575,7 @@ impl Studio {
             || self.ws.path_edit.drag.is_some()
             || self.ws.view_tools.curve.held.is_some()
             || self.ws.bracket.is_some()
-            || self.tabs.asking
-            || self.tabs.outside.is_some()
+            || self.asking()
     }
 
     /// Open what later launches of ZigZag handed over, and the files the
@@ -3055,22 +3050,44 @@ impl Studio {
     }
 
     /// A modal window that takes no other commands while it's up: a
-    /// dialog with a live preview, or Export Names. (Like the native menu,
+    /// question, a dialog, or Export Names. (Like the native menu,
     /// which is shut behind them too. Print Template isn't one: it's a
     /// window beside the design, and follows what's done to it.)
     fn modal_open(&self) -> bool {
-        self.pattern_editor.is_some()
+        self.asking()
+            || self.pattern_editor.is_some()
             || self.previewing()
+            || self.asks_values()
             || self.test_region.is_some()
             || self.names_window.is_some()
             || self.lettering.explorer.is_some()
             || self.guide_window_open()
     }
 
+    /// A dialog that asks for values and then does something with them.
+    pub(crate) fn asks_values(&self) -> bool {
+        self.layout.offset_dialog.is_some()
+            || self.layout.cleanup_dialog.is_some()
+            || self.layout.swatch_dialog.is_some()
+            || self.ws.shapes.dialog.is_some()
+            || self.lettering.new.is_some()
+    }
+
+    /// Whether the app's keys are held back: a modal window is up, one of
+    /// those above or any other (egui knows of it once it's been drawn).
+    pub(crate) fn keys_held(&self, ctx: &egui::Context) -> bool {
+        self.modal_open() || ctx.memory(|m| m.top_modal_layer().is_some())
+    }
+
     fn shortcuts(&mut self, ctx: &egui::Context) {
         // (Set again below only if the keys get as far as the canvas's.)
         self.step_key = None;
         if self.keys_dialog_takes_keys(ctx) {
+            return;
+        }
+        // A question takes no keys but its own, and Quit's.
+        if self.asking() {
+            self.quit_shortcut(ctx);
             return;
         }
         // (While the picker searches, Escape is its search field's: it
@@ -3102,7 +3119,7 @@ impl Studio {
             return;
         }
         // A modal dialog takes no other commands, but for Quit.
-        if self.modal_open() || self.library.open {
+        if self.keys_held(ctx) || self.library.open {
             self.quit_shortcut(ctx);
             return;
         }

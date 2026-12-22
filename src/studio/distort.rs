@@ -582,7 +582,7 @@ impl Studio {
             .unwrap_or_else(Bounds::empty);
         // Modal, like the other windows that preview into the document:
         // nothing else may edit it until OK or Cancel. The tall ones sit
-        // beside the design rather than over it.
+        // beside what they distort rather than over it.
         let place = match kind {
             Kind::FreeDistort | Kind::Transform | Kind::Tweak => *d.place.get_or_insert_with(|| {
                 let mut b = Bounds::empty();
@@ -618,8 +618,7 @@ impl Studio {
             }
             crate::theme::caption(ui, note);
             dialog::buttons(ui, |ui| {
-                ok = dialog::primary(ui, tr("OK"), true).clicked()
-                    || ui.input(|i| i.key_pressed(Key::Enter));
+                ok = dialog::primary(ui, tr("OK"), true).clicked() || dialog::enter(ui);
                 cancel = dialog::secondary(ui, tr("Cancel")).clicked()
                     || ui.input(|i| i.key_pressed(Key::Escape));
                 if d.had > 0 {

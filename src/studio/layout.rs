@@ -1091,8 +1091,7 @@ impl Studio {
                 },
             );
             dialog::buttons(ui, |ui| {
-                ok = dialog::primary(ui, tr("OK"), true).clicked()
-                    || ui.input(|i| i.key_pressed(Key::Enter));
+                ok = dialog::primary(ui, tr("OK"), true).clicked() || dialog::enter(ui);
                 cancel = dialog::secondary(ui, tr("Cancel")).clicked()
                     || ui.input(|i| i.key_pressed(Key::Escape));
             });
@@ -1145,50 +1144,36 @@ impl Studio {
         let Some(mut mm) = self.layout.offset_dialog else {
             return;
         };
-        let mut open = true;
         let (mut ok, mut cancel) = (false, false);
-        let window = egui::Window::new(tr("Offset Path"))
-            .id(egui::Id::unique("offset-path"))
-            .title_frame(crate::theme::title_frame(ctx))
-            .open(&mut open)
-            .resizable(false)
-            .collapsible(false);
-        crate::dialog::opens(window, ctx, egui::Align2::CENTER_TOP, Vec2::new(0.0, 90.0))
-            .show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    ui.label(tr("Offset"));
-                    let r = ui.add(
-                        crate::units::drag_mm(&mut mm, -20.0..=20.0, 0.1),
-                    );
+        use crate::dialog;
+        let id = egui::Id::unique("offset-path");
+        dialog::show(ctx, id, dialog::Place::Top, |ui| {
+            dialog::heading(ui, tr("Offset Path"));
+            crate::theme::form(ui, "offset-form", |f| {
+                f.row(tr("Offset"), |ui, _| {
+                    let r = ui.add(crate::units::drag_mm(&mut mm, -20.0..=20.0, 0.1));
                     r.widget_info(|| {
                         egui::WidgetInfo::labeled(egui::Role::SpinButton, true, tr("Offset distance"))
                     });
                 });
-                crate::theme::caption(
-                    ui,
-                    tr("A new shape around each selected object (inside, if negative), sewn just before it."),
-                );
-                ui.add_space(crate::theme::space::S);
-                // A button row (right-aligned), only as tall as its buttons.
-                ui.allocate_ui_with_layout(
-                    egui::vec2(ui.available_width(), 24.0),
-                    egui::Layout::right_to_left(egui::Align::Center),
-                    |ui| {
-                    let accent = crate::theme::pal_ui(ui).accent;
-                    ok = ui
-                        .add(egui::Button::new(egui::RichText::new(tr("OK")).color(egui::Color32::WHITE)).fill(accent))
-                        .clicked()
-                        || ui.input(|i| i.key_pressed(Key::Enter));
-                    cancel = ui.button(tr("Cancel")).clicked() || ui.input(|i| i.key_pressed(Key::Escape));
-                });
             });
+            crate::theme::caption(
+                ui,
+                tr("A new shape around each selected object (inside, if negative), sewn just before it."),
+            );
+            dialog::buttons(ui, |ui| {
+                ok = dialog::primary(ui, tr("OK"), true).clicked() || dialog::enter(ui);
+                cancel = dialog::secondary(ui, tr("Cancel")).clicked()
+                    || ui.input(|i| i.key_pressed(Key::Escape));
+            });
+        });
         self.layout.offset_dialog = Some(mm);
         if ok {
             self.layout.offset_dialog = None;
             if mm.abs() >= 0.05 {
                 self.offset_selected(mm);
             }
-        } else if cancel || !open {
+        } else if cancel {
             self.layout.offset_dialog = None;
         }
     }

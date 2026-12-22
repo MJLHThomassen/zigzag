@@ -246,6 +246,7 @@ pub fn primary(ui: &mut egui::Ui, label: &str, enabled: bool) -> Response {
         .rect_filled(rect, CornerRadius::same(BUTTON_RADIUS), bg);
     ui.painter()
         .galley(rect.center() - galley.size() / 2.0, galley, fg);
+    focus_ring(ui, &resp);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
     resp
 }
@@ -263,8 +264,36 @@ pub fn secondary(ui: &mut egui::Ui, label: &str) -> Response {
     }
     ui.painter()
         .galley(rect.center() - galley.size() / 2.0, galley, p.text);
+    focus_ring(ui, &resp);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     resp
+}
+
+/// The button Tab has come to: the one Space, or Enter, presses.
+fn focus_ring(ui: &egui::Ui, resp: &Response) {
+    if resp.has_focus() {
+        ui.painter().rect_stroke(
+            resp.rect,
+            CornerRadius::same(BUTTON_RADIUS + 2),
+            egui::Stroke::new(2.0, pal_ui(ui).accent.gamma_multiply(0.6)),
+            egui::StrokeKind::Outside,
+        );
+    }
+}
+
+/// Enter was pressed and it's the default button's: not when Tab has gone
+/// to something else that Enter presses (Cancel, a checkbox, a menu), nor
+/// while a text of several lines is typed in.
+pub fn enter(ui: &egui::Ui) -> bool {
+    ui.input(|i| i.key_pressed(egui::Key::Enter)) && !enter_is_taken(ui.ctx())
+}
+
+/// Something with the keyboard takes Enter itself. (A field of one line has
+/// let go of the keyboard by the time it's asked: Enter there is OK.)
+pub(crate) fn enter_is_taken(ctx: &egui::Context) -> bool {
+    ctx.memory(|m| m.focused())
+        .and_then(|id| ctx.read_response(id))
+        .is_some_and(|r| r.sense.senses_click())
 }
 
 fn allocate(

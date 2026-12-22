@@ -86,6 +86,8 @@ mod planner;
 mod platform;
 mod popup_order;
 mod profile;
+#[cfg(test)]
+mod questions;
 mod preview_zoom;
 mod recent;
 mod remote;
