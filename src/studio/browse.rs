@@ -2138,6 +2138,9 @@ impl Studio {
     }
 
     fn poll_open(&mut self, ctx: &egui::Context) {
+        if self.browse.opening.is_none() || self.opens_later(ctx) {
+            return;
+        }
         let Some(mut batch) = self.browse.opening.take() else { return };
         let start = std::time::Instant::now();
         for _ in 0..8 {

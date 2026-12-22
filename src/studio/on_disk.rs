@@ -5,6 +5,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use zigzag::document::FileContents;
 
 /// A file as it was.
 #[derive(Clone, Debug, PartialEq)]
@@ -22,9 +23,8 @@ fn len_and_time(path: &Path) -> Option<(u64, u64)> {
 }
 
 fn stamp(path: &Path) -> Option<Stamp> {
-    // (Before it's read: written meanwhile, it's looked at again.)
-    let (len, written) = len_and_time(path)?;
-    let sha256 = zigzag::cloud::fonts::sha256_hex(&std::fs::read(path).ok()?);
+    let (_, written) = len_and_time(path)?;
+    let FileContents { len, sha256 } = FileContents::of(&std::fs::read(path).ok()?);
     Some(Stamp { len, written, sha256 })
 }
 
@@ -38,7 +38,16 @@ impl OnDisk {
         self.0.get(&tab).filter(|(p, _)| p == path).map(|(_, s)| s)
     }
 
-    /// The document in `tab` was just opened from `path`, or saved to it.
+    /// The document in `tab` was just read from `path`, or written to it,
+    /// when that held `file`. (Which may not be what's there by now: a
+    /// large file is read off the window's thread, and opens later.)
+    pub(crate) fn note_contents(&mut self, tab: u32, path: &Path, file: FileContents) {
+        let written = len_and_time(path).map_or(0, |(_, written)| written);
+        let FileContents { len, sha256 } = file;
+        self.0.insert(tab, (path.to_owned(), Stamp { len, written, sha256 }));
+    }
+
+    /// The document in `tab` is of `path` as it is now.
     pub(crate) fn note(&mut self, tab: u32, path: &Path) {
         // (One in the cloud and not on this disk isn't fetched for this.)
         let now = if crate::app::not_downloaded(path) { None } else { stamp(path) };
@@ -51,19 +60,19 @@ impl OnDisk {
     /// Whether what's in `path` isn't what `tab` last read from it or wrote
     /// to it. (Not if it's gone, or was never noted. A file only
     /// touched, or synced as it was, hasn't changed.)
-    pub(crate) fn changed(&mut self, tab: u32, path: &Path) -> bool {
+    pub(crate) fn changed(&self, tab: u32, path: &Path) -> bool {
         let Some(was) = self.of(tab, path) else { return false };
-        if len_and_time(path).is_none_or(|now| now == (was.len, was.written)) {
+        let Some((len, written)) = len_and_time(path) else { return false };
+        if len != was.len {
+            return true;
+        }
+        // (What's in it is what counts, not its date, which another app or
+        // a synced folder can leave as it was. But one that's in the cloud
+        // and not on this disk isn't fetched if nothing says it's changed.)
+        if written == was.written && crate::app::not_downloaded(path) {
             return false;
         }
-        match stamp(path) {
-            Some(now) if now.sha256 != was.sha256 => true,
-            Some(now) => {
-                self.0.insert(tab, (path.to_owned(), now));
-                false
-            }
-            None => false,
-        }
+        stamp(path).is_some_and(|now| now.sha256 != was.sha256)
     }
 
     /// For `session.json`: a document that comes back with unsaved changes
@@ -106,6 +115,17 @@ mod tests {
         assert!(!disk.changed(1, &file));
         std::fs::write(&file, "two").unwrap();
         assert!(disk.changed(1, &file));
+        // The same when it's as long and dated as it was.
+        let date = std::fs::metadata(&file).unwrap().modified().unwrap();
+        disk.note(3, &file);
+        std::fs::write(&file, "six").unwrap();
+        std::fs::File::options().append(true).open(&file).unwrap().set_modified(date).unwrap();
+        assert!(disk.changed(3, &file));
+        // Written since it was read, though noted only now.
+        disk.note_contents(3, &file, FileContents::of(b"two"));
+        assert!(disk.changed(3, &file));
+        disk.note_contents(3, &file, FileContents::of(b"six"));
+        assert!(!disk.changed(3, &file));
         // Another tab's document, opened now, is of the file as it is.
         disk.note(2, &file);
         assert!(!disk.changed(2, &file));

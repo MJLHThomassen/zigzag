@@ -701,6 +701,7 @@ mod tests {
             joined: Vec::new(),
             photo: None,
             satin_guides: None,
+            layered: Vec::new(),
             stitches: None,
         }
     }

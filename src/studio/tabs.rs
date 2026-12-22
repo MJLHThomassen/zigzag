@@ -182,6 +182,8 @@ pub struct Tabs {
     /// The file of the document in front was changed outside ZigZag:
     /// asking before saving over it, and what follows the save.
     pub(crate) outside: Option<AfterSave>,
+    /// The document those two ask about (its recovery number).
+    pub(crate) about: u32,
     /// A tab being dragged to another place: (its index, the pointer's x
     /// offset from the tab's left edge).
     drag: Option<(usize, f32)>,
@@ -207,6 +209,7 @@ impl Default for Tabs {
             quit: Quit::No,
             unkept: false,
             outside: None,
+            about: 0,
             drag: None,
             opened_from: None,
             scroll: 0.0,
@@ -658,6 +661,7 @@ impl Studio {
             // Ask with it in front, so it's clear what's being closed.
             self.switch_tab(i);
             self.tabs.asking = true;
+            self.tabs.about = self.session.rec;
         } else {
             self.discard_tab(i);
         }
@@ -804,6 +808,29 @@ impl Studio {
     /// file changed meanwhile.
     pub(crate) fn asking(&self) -> bool {
         self.tabs.asking || self.tabs.outside.is_some() || self.tabs.quit == Quit::Asking
+    }
+
+    /// Whether files wait to be opened: they would come in front of the
+    /// document a question is about. (They're looked for again shortly.)
+    pub(crate) fn opens_later(&self, ctx: &egui::Context) -> bool {
+        if self.asking() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(200));
+        }
+        self.asking()
+    }
+
+    /// The document that whether to save is asked about, back in front if
+    /// anything else has come there since: the answer is about that one,
+    /// and what's in front is what's saved and closed. False if it's gone,
+    /// and the question with it.
+    fn asked_about_in_front(&mut self) -> bool {
+        let Some(i) = self.tab_of(self.tabs.about) else {
+            self.tabs.asking = false;
+            self.tabs.outside = None;
+            return false;
+        };
+        self.switch_tab(i);
+        true
     }
 
     fn pending_tab_op_none(&self) -> bool {
@@ -1304,6 +1331,9 @@ impl Studio {
         let Some(after) = self.tabs.outside else {
             return;
         };
+        if !self.asked_about_in_front() {
+            return;
+        }
         let name = shown_name(display_name(&self.ed.doc));
         let mut choice = None;
         use crate::dialog;
@@ -1349,6 +1379,9 @@ impl Studio {
 
     /// Save over the file that was changed outside ZigZag.
     pub(crate) fn replace_outside(&mut self, after: AfterSave) {
+        if !self.asked_about_in_front() {
+            return;
+        }
         self.tabs.outside = None;
         if let Some(p) = self.ed.doc.path.clone() {
             self.on_disk.note(self.session.rec, &p);
@@ -1360,7 +1393,7 @@ impl Studio {
 
     /// "Save changes to … before closing?" for the tab in front.
     pub fn close_prompt(&mut self, ctx: &egui::Context) {
-        if !self.tabs.asking {
+        if !self.tabs.asking || !self.asked_about_in_front() {
             return;
         }
         let name = shown_name(display_name(&self.ed.doc));
@@ -1809,6 +1842,20 @@ mod tests {
         s.replace_outside(AfterSave::Quit);
         assert_eq!((s.tabs.outside, s.tabs.quit), (None, Quit::Go));
         assert_eq!(Document::open(&path).unwrap().shapes.len(), count - 1);
+    }
+
+    #[test]
+    fn a_file_changed_while_it_was_being_opened_is_asked_about() {
+        let path = svg_file("while-opening", "a.svg");
+        let read = Document::open(&path);
+        let theirs = std::fs::read_to_string(&path).unwrap().replace("c0392b", "ffeedd");
+        std::fs::write(&path, &theirs).unwrap();
+        let mut s = Studio::with_file(None, None);
+        s.finish_open(&path, read, None);
+        s.structural(|d| d.delete(0)).unwrap();
+        assert!(!s.save(None));
+        assert_eq!(s.tabs.outside, Some(AfterSave::Stay));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), theirs);
     }
 
     #[test]

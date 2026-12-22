@@ -2760,6 +2760,7 @@ mod tests {
             stitches: None,
             photo: None,
             satin_guides: None,
+            layered: Vec::new(),
         }
     }
 

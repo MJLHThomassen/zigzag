@@ -56,6 +56,9 @@ pub struct Studio {
     /// A picture being read for the Trace Image window, off the window's
     /// thread (a file in iCloud not yet downloaded can take minutes).
     pub(crate) reading_image: Option<crate::trace_ui::Reading>,
+    /// Designs dropped on the window, to be opened: a question about the
+    /// document in front is answered first.
+    dropped: Vec<PathBuf>,
     /// Designs whose files aren't on this disk yet (kept in iCloud or the
     /// like, to be downloaded as they're read), being read off the
     /// window's thread: each opened once it's here. (Read on the window's
@@ -906,6 +909,7 @@ impl Studio {
             trace: None,
             template: None,
             reading_image: None,
+            dropped: Vec::new(),
             fetching: Vec::new(),
             flyouts: Default::default(),
             palettes: Default::default(),
@@ -1018,7 +1022,7 @@ impl Studio {
 
     /// The files being fetched that have come: opened (each frame).
     pub(crate) fn open_fetched(&mut self, ctx: &egui::Context) {
-        if self.fetching.is_empty() {
+        if self.fetching.is_empty() || self.opens_later(ctx) {
             return;
         }
         let mut here = Vec::new();
@@ -1126,7 +1130,7 @@ impl Studio {
     }
 
     /// Replace the whole document (open, new). Clears history.
-    pub fn set_document(&mut self, doc: Document) {
+    pub fn set_document(&mut self, mut doc: Document) {
         self.rulers = Default::default();
         self.pattern_editor = None;
         self.detach_pattern_tabs(self.session.rec);
@@ -1153,8 +1157,12 @@ impl Studio {
         self.dock_ui.fix_tried.retain(|t| t.tab != here);
         self.dock_ui.satin_amounts.retain(|&(tab, _), _| tab != here);
         self.dock_ui.auto_fixing = None;
+        let file = doc.file.take();
         if let Some(p) = &doc.path {
-            self.on_disk.note(here, p);
+            match file {
+                Some(file) => self.on_disk.note_contents(here, p, file),
+                None => self.on_disk.note(here, p),
+            }
         }
         self.ed.replace(doc);
         self.hoop_to_fit();
@@ -1520,6 +1528,7 @@ impl Studio {
                 name = crate::tabs::shown_name(crate::tabs::display_name(&self.ed.doc))
             );
             self.tabs.outside = Some(crate::tabs::AfterSave::Stay);
+            self.tabs.about = self.session.rec;
             return false;
         }
         let before = self.ed.doc.clone();
@@ -1528,7 +1537,9 @@ impl Studio {
                 // Save As gives a pattern canvas its own independent file.
                 self.pattern_tabs.remove(&self.session.rec);
                 self.recent.note(&p);
-                self.on_disk.note(self.session.rec, &p);
+                if let Some(file) = self.ed.doc.file.take() {
+                    self.on_disk.note_contents(self.session.rec, &p, file);
+                }
                 self.ed.stable = self.ed.doc.clone();
                 self.ed.modified = false;
                 self.ws.status = tr!(
@@ -2779,7 +2790,12 @@ impl Studio {
             .into_iter()
             .find(|p| p.extension().is_some_and(openable))
         {
-            self.load(&p);
+            self.dropped.push(p);
+        }
+        if !self.dropped.is_empty() && !self.opens_later(&ctx) {
+            for p in std::mem::take(&mut self.dropped) {
+                self.load(&p);
+            }
         }
         for p in fonts_dropped {
             self.add_font_file(&p);

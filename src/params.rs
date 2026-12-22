@@ -1380,7 +1380,7 @@ impl Params {
         let several: Vec<[u8; 3]> = match self.kind {
             Some(Kind::Satin) => self.colors.clone().filter(|c| c.len() >= 2).unwrap_or_default(),
             // (With no sett of its own, its stripes are made from `own`.)
-            Some(Kind::Tartan) => self.sett.iter().flatten().map(|s| s.0).collect(),
+            Some(Kind::Tartan) => self.tartan_sett(own).into_iter().map(|s| s.0).collect(),
             _ => self.blend_threads(own).map(|b| b.0).unwrap_or_default(),
         };
         let mut out: Vec<[u8; 3]> = Vec::new();
@@ -2510,6 +2510,8 @@ mod tests {
         assert_eq!(of("satin stops=own:0+ff0000:100").threads(own), [own]);
         assert_eq!(of("satin colors=ff0000+0000ff").threads(own), [red, blue]);
         assert_eq!(of("tartan sett=ff0000:4+0000ff:2+ff0000:1").threads(own), [red, blue]);
+        // (With no sett of its own, its thread and the lighter one made from it.)
+        assert_eq!(of("tartan").threads(own), [own, [128, 129, 129]]);
         // Changed all at once, so two can change places.
         let mut p = of("fill stops=own:0+ff0000:40+0000ff:100");
         p.map_threads(|c| if c == red { blue } else { red });

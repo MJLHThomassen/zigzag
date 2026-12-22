@@ -1696,11 +1696,14 @@ impl Document {
                 path: self.usvg_path(&tree, i)?.0, color: s.color,
                 params, keep: None, line: Some(*width / 10.),
             });
-            edits.push(s.stitches.clone());
+            edits.push((s.stitches.clone(), s.origin));
         }
         let detached = self.insert_made(made, &strokes)?;
-        for (&i, stitches) in detached.iter().zip(edits) {
-            self.set_stitches(i, stitches);
+        // (An edited one's needle points stay where they are: its element
+        // is a new one, with an origin of its own.)
+        for (&i, (stitches, origin)) in detached.iter().zip(edits) {
+            let to = self.shapes[i].origin;
+            self.set_stitches(i, stitches.and_then(|s| s.rebased(origin, to)));
         }
         Ok(detached)
     }
@@ -2431,6 +2434,39 @@ mod tests {
         assert_eq!(bounds(&doc, fill).min, before.min);
         assert_eq!(bounds(&doc, fill).max, before.max);
         assert!(doc.shapes.iter().all(|s| !s.outline));
+    }
+
+    #[test]
+    fn a_detached_outlines_edited_stitches_stay_where_they_were() {
+        use crate::edited::{Layer, Stitches};
+        for tr in ["", "translate(25,10)", "rotate(35 25 25)", "translate(20,20) scale(1.2)"] {
+            let svg = format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="80mm" viewBox="0 0 80 80"><g transform="{tr}"><rect id="flower" x="4" y="2" width="20" height="15" fill="#0000c8" stroke="#000000" stroke-width="0.3"/></g></svg>"##
+            );
+            let mut doc = Document::from_svg(&svg, "t", None).unwrap();
+            let mut runs = doc.plan().shape_stitches(1);
+            runs[0][2].x += 1.0;
+            let second = runs[0].split_off(4);
+            runs.push(second);
+            let layers = [vec![Layer::Underlay; runs[0].len()]];
+            let origin = doc.shapes[1].origin;
+            doc.set_stitches(1, Stitches::stepped_at_origin(&runs, &layers, &[false, true], origin));
+            let check = |doc: &Document, i: usize| {
+                let s = doc.shapes[i].stitches.as_ref().expect("still edited");
+                assert_eq!(s.stops(), [false, true]);
+                assert!(s.layers()[0].iter().all(|l| *l == Layer::Underlay));
+                let now = s.placed(doc.shapes[i].origin);
+                assert_eq!(now.iter().map(Vec::len).collect::<Vec<_>>(), runs.iter().map(Vec::len).collect::<Vec<_>>());
+                for (a, b) in now.iter().flatten().zip(runs.iter().flatten()) {
+                    assert!(a.dist(*b) < 0.15, "{tr:?}: {b:?} went to {a:?}");
+                }
+            };
+            let before = doc.clone();
+            let i = doc.detach_outlines(&[0]).unwrap()[0];
+            assert!(doc.drop_stale_stitches(&before).is_empty());
+            check(&doc, i);
+            check(&Document::from_svg(&doc.to_svg().unwrap(), "t", None).unwrap(), i);
+        }
     }
 
     #[test]

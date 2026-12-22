@@ -212,3 +212,59 @@ fn a_distort_dialog_opens_clear_of_what_it_distorts() {
         assert!(!dialog.x_range().intersects(object.x_range()), "{kind:?}: {dialog:?} {object:?}");
     }
 }
+
+/// A file dropped on the window, as the system hands it over.
+#[derive(Debug)]
+struct Dropped(PathBuf);
+impl eframe::egui::DroppedFile for Dropped {
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        std::fs::read(&self.0).map_err(|e| e.to_string())
+    }
+}
+
+#[test]
+fn a_file_dropped_behind_save_changes_opens_once_its_answered() {
+    let (mut h, a) = two_files("dropped");
+    // Both have changes that aren't saved.
+    let b = a.with_file_name("b.svg");
+    let s = h.state_mut();
+    s.switch_tab(1);
+    s.structural(|d| d.delete(0)).unwrap();
+    s.switch_tab(0);
+    h.run_steps(2);
+    ask_to_close(&mut h);
+    let c = file("dropped", "c.svg");
+    for f in [&b, &c] {
+        h.input_mut().dropped_files.push(std::sync::Arc::new(Dropped(f.clone())));
+        h.run_steps(3);
+        assert_eq!(h.state().ed.doc.path.as_ref(), Some(&a), "still what's asked about");
+    }
+    h.get_by_label("Don't Save").click();
+    h.run_steps(5);
+    let s = h.state();
+    assert!(s.tab_with_path(&a).is_none());
+    assert!(s.tab_with_path(&c).is_some(), "opened now");
+    let b = s.tab_with_path(&b).expect("not the one closed");
+    assert!(s.unsaved_tabs().contains(&b), "with its changes");
+}
+
+#[test]
+fn a_question_is_answered_about_the_document_it_asks_about() {
+    // (However another came in front of it.)
+    let (mut h, a) = two_files("answered");
+    std::fs::write(&a, "changed outside").unwrap();
+    assert!(!h.state_mut().save(None));
+    h.state_mut().tabs.outside = Some(crate::tabs::AfterSave::Close);
+    h.state_mut().switch_tab(1);
+    h.run_steps(3);
+    assert_eq!(h.state().ed.doc.path.as_ref(), Some(&a));
+    h.state_mut().switch_tab(1);
+    h.state_mut().replace_outside(crate::tabs::AfterSave::Close);
+    let b = a.with_file_name("b.svg");
+    assert!(h.state().tab_with_path(&a).is_none() && h.state().tab_with_path(&b).is_some());
+    assert_eq!(std::fs::read_to_string(&b).unwrap(), TWO, "not written");
+    assert!(std::fs::read_to_string(&a).unwrap().contains("<svg"));
+}

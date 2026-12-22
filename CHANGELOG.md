@@ -172,6 +172,7 @@
   again. It was centered. Artwork from other programs is still centered.
 - Keys do nothing behind a question such as **Save changes?**. Ctrl+Tab
   there could switch tabs, and **Don't Save** then closed the wrong design.
+  A file dropped on the window opens once you've answered.
 - **Enter** presses the button that's highlighted, so on **Cancel** it
   cancels. **Tab** now shows which button that is.
 - Two tabs with the same file open no longer save over each other without
@@ -198,8 +199,8 @@
 - Angles, percentages and other plain numbers take a decimal comma.
 - **Export Names** says which files in the folder will be replaced. Names
   in other scripts, such as Анна and 李, each have a file of their own.
-- A setting that comes from a group, such as **Trim After**, stays off on
-  an object you turned it off for.
+- A setting that comes from a group or a layer, such as **Trim After**,
+  stays off on an object you turned it off for.
 - Undo takes back everything an agent did in one call, and a call that
   fails changes nothing. Agents are told when a value is of the wrong kind,
   and "a" and "A" are different objects to them.

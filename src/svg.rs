@@ -53,6 +53,10 @@ pub struct Shape {
     /// Ids of the groups this element sits in, outermost first (ZigZag's
     /// own wrapper groups left out).
     pub groups: Vec<String>,
+    /// Where it's in a layer (which isn't one of its `groups`) that says
+    /// how what's in it is sewn: every group it's in, the layers too.
+    /// Otherwise empty.
+    pub layered: Vec<String>,
     /// The stroke of an element that's also filled: the outline of that
     /// shape. Each of its subpaths is an edge to sew along (two of them
     /// are never the two rails of one satin column, as a stroked path's
@@ -99,8 +103,19 @@ impl Shape {
             changed |= now != c;
             now
         };
+        // (A tartan with no sett of its own makes one from its thread: its
+        // stripes are threads too, and it gets one of its own where the
+        // new thread wouldn't make the same.)
+        let made = (self.params.kind == Some(Kind::Tartan) && self.params.sett.is_none())
+            .then(|| self.params.tartan_sett(self.color));
         self.color = to(self.color);
         self.params.map_threads(&mut to);
+        if let Some(mut sett) = made {
+            sett.iter_mut().for_each(|s| s.0 = to(s.0));
+            if sett != self.params.tartan_sett(self.color) {
+                self.params.sett = Some(sett);
+            }
+        }
         changed
     }
 
@@ -141,13 +156,19 @@ impl Shape {
             && (self.params.centerlines != Some(true) || self.params.satin_rails().is_some())
     }
 
+    /// The groups that give it settings, outermost first: those it's in,
+    /// and a layer that says how what's in it is sewn.
+    pub(crate) fn given_by(&self) -> &[String] {
+        if self.layered.is_empty() { &self.groups } else { &self.layered }
+    }
+
     /// Only keep an explicit off setting when a group would turn it on.
     pub fn trim_before_setting(&self, on: bool) -> Option<bool> {
         if on {
             return Some(true);
         }
         let base = || {
-            self.groups
+            self.given_by()
                 .iter()
                 .rev()
                 .find_map(|id| Params::parse(id).trim_before)
@@ -162,7 +183,7 @@ impl Shape {
 
     /// A stroke-specific group setting takes precedence over plain tokens.
     pub(crate) fn inherited_stroke_trim_before(&self) -> Option<bool> {
-        self.groups
+        self.given_by()
             .iter()
             .rev()
             .find_map(|id| stroke_only(id).trim_before)
@@ -1101,7 +1122,13 @@ pub fn load_with_tree_and<T>(
             FURTHEST / 10_000.0
         );
     }
+    // (Which of the layers give settings, each looked at once.)
+    let giving: std::collections::HashSet<&String> =
+        layers.iter().filter(|l| Given::by(std::slice::from_ref(*l)).is_some()).collect();
     for (i, s) in shapes.iter_mut().enumerate() {
+        if s.groups.iter().any(|g| giving.contains(g)) {
+            s.layered.clone_from(&s.groups);
+        }
         s.groups.retain(|g| !layers.contains(g));
         s.uid = i;
     }
@@ -1605,6 +1632,7 @@ fn push<'a>(
         params,
         uid: 0,
         groups: ctx.groups.clone(),
+        layered: Vec::new(),
         outline: false,
         origin: P::default(),
         joined: Vec::new(),
@@ -1802,6 +1830,30 @@ pub fn display_names(shapes: &[Shape]) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A layer isn't a group, but what its name says still reaches what's in
+    /// it, and turned off on one of those it stays off.
+    #[test]
+    fn what_a_layer_gives_can_be_turned_off() {
+        use crate::document::Document;
+        for layer in ["", "data-name=\"Layer 1\"", "inkscape:groupmode=\"layer\""] {
+            let svg = format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="80mm" height="80mm" viewBox="0 0 80 80"><g id="flowers_trim_trimbefore" {layer}><g id="leaves"><rect id="leaf" x="4" y="2" width="20" height="15" fill="#0000c8"/><path id="stem" d="M5 40H60" fill="none" stroke="#080" stroke-width="0.4"/></g></g></svg>"##
+            );
+            let mut doc = Document::from_svg(&svg, "t", None).unwrap();
+            assert_eq!(doc.shapes[0].groups.contains(&"flowers_trim_trimbefore".to_owned()), layer.is_empty());
+            for s in &mut doc.shapes {
+                assert_eq!((s.params.trim, s.params.trim_before), (Some(true), Some(true)), "{layer}");
+                s.params.trim = None;
+                s.params.trim_before = s.trim_before_setting(false);
+            }
+            let back = Document::from_svg(&doc.to_svg().unwrap(), "t", None).unwrap();
+            for s in &back.shapes {
+                assert_eq!(s.params.trim, None, "{layer} {}", s.id);
+                assert_ne!(s.params.trim_before, Some(true), "{layer} {}", s.id);
+            }
+        }
+    }
 
     /// With no system fonts at all, the ones that come with ZigZag stand in
     /// for a font that isn't here.

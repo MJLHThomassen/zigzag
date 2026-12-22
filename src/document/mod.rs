@@ -473,6 +473,21 @@ impl Placement {
 /// [`Document::incomplete`] (the window says it in the person's language).
 pub const INCOMPLETE_FILE: &str = "The file may be damaged or cut short: some stitches could be missing.";
 
+/// What a file held when a document was read from it or written to it:
+/// taken from those very bytes, so nothing written to it meanwhile is
+/// mistaken for them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FileContents {
+    pub len: u64,
+    pub sha256: String,
+}
+
+impl FileContents {
+    pub fn of(bytes: &[u8]) -> FileContents {
+        FileContents { len: bytes.len() as u64, sha256: crate::cloud::fonts::sha256_hex(bytes) }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Document {
     /// SVG source with a stable id on every drawable element.
@@ -493,6 +508,9 @@ pub struct Document {
     /// ([`crate::formats::read::StitchFile::incomplete`]), so stitches may
     /// be missing: whoever opened it says so.
     pub incomplete: bool,
+    /// What `path` held when this was just opened from it or saved to it,
+    /// for whoever did that to take note of ([`Option::take`]).
+    pub file: Option<FileContents>,
     /// Parts removed from elements that still have another part.
     removed_parts: HashSet<(String, Part)>,
     next_uid: usize,
@@ -610,6 +628,7 @@ impl Document {
         // Anything else is taken for an SVG; what isn't even text is a
         // kind of file ZigZag doesn't open (a PEN, say: written, not read).
         let bytes = std::fs::read(path).with_context(|| format!("reading {}", path.display()))?;
+        let file = FileContents::of(&bytes);
         let Ok(xml) = String::from_utf8(bytes) else {
             bail!(
                 "{} isn't a file ZigZag can open: it opens SVG, images to trace, and {} machine files",
@@ -619,7 +638,9 @@ impl Document {
                 crate::formats::READABLE_FORMATS.join(", ")
             );
         };
-        Document::from_svg(&xml, &name, Some(path.to_path_buf()))
+        let mut d = Document::from_svg(&xml, &name, Some(path.to_path_buf()))?;
+        d.file = Some(file);
+        Ok(d)
     }
 
     /// Load SVG text, centering its artwork on the hoop: unless the file
@@ -660,6 +681,7 @@ impl Document {
             plan_rev: next_rev(),
             hoop_to_fit: false,
             incomplete: false,
+            file: None,
         };
         d.import(&HashMap::new())?;
         let mut b = svg::shapes_bounds(&d.shapes);
@@ -1023,6 +1045,7 @@ impl Document {
         };
         crate::safe_write::write(&path, xml.as_bytes())
             .with_context(|| format!("writing {}", path.display()))?;
+        self.file = Some(FileContents::of(xml.as_bytes()));
         if self.path.as_deref() != Some(path.as_path()) {
             self.name = path
                 .file_stem()
@@ -1534,13 +1557,13 @@ impl Document {
         // What each object's groups give it.
         let mut given: HashMap<&[String], Option<svg::Given>> = HashMap::new();
         for s in &self.shapes {
-            given.entry(&s.groups).or_insert_with_key(|groups| svg::Given::by(groups));
+            given.entry(s.given_by()).or_insert_with_key(|groups| svg::Given::by(groups));
         }
         // (Nor from the order they're read in: a group can say when what's
         // in it is sewn.)
         let write_order = doc_order != current
             || !self.shapes.is_sorted_by_key(|s| {
-                given[&s.groups[..]].as_ref().and_then(|g| g.order(s.part)).unwrap_or(u32::MAX)
+                given[s.given_by()].as_ref().and_then(|g| g.order(s.part)).unwrap_or(u32::MAX)
             });
 
         let mut ids = CopyIds::default();
@@ -1677,7 +1700,7 @@ impl Document {
             }
             // (What a group in the file gives, turned off on this one.)
             if let Some(i) = fill.or(stroke)
-                && let Some(from) = &given[&self.shapes[i].groups[..]]
+                && let Some(from) = &given[self.shapes[i].given_by()]
             {
                 let words = tokens.join(" ");
                 if fill.is_some() && from.add_to(&words, Part::Fill, true) {

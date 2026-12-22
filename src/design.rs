@@ -10937,6 +10937,7 @@ mod tests {
             stitches: None,
             photo: None,
             satin_guides: None,
+            layered: Vec::new(),
         }
     }
 
@@ -11129,6 +11130,7 @@ mod tests {
             stitches: None,
             photo: None,
             satin_guides: None,
+            layered: Vec::new(),
         };
         let shapes = [sq(0.0), sq(105.0), sq(210.0)];
         let whole = plan("t", &shapes, &PlanOptions::default());
@@ -16250,6 +16252,7 @@ mod concave_fill_tests {
                 stitches: None,
                 photo: None,
                 satin_guides: None,
+                layered: Vec::new(),
             };
             let d = plan("t", &[s], &PlanOptions::default());
             // (Rows widened for pull reach that far past the outline, a
@@ -16327,6 +16330,7 @@ mod concave_fill_tests {
             stitches: None,
             photo: None,
             satin_guides: None,
+            layered: Vec::new(),
         };
         let shapes = vec![sq(0.0, 0), sq(80.0, 1)];
         let mut cache = PlanCache::default();
@@ -16417,6 +16421,7 @@ mod concave_fill_tests {
                     stitches: None,
                     photo: None,
                     satin_guides: None,
+                    layered: Vec::new(),
                 }
             })
             .collect();
@@ -16477,6 +16482,7 @@ mod concave_fill_tests {
             stitches: None,
             photo: None,
             satin_guides: None,
+            layered: Vec::new(),
         };
         let box_shape = |uid: usize, x: f64| Shape {
             id: format!("box_{uid}"),
@@ -16502,6 +16508,7 @@ mod concave_fill_tests {
             stitches: None,
             photo: None,
             satin_guides: None,
+            layered: Vec::new(),
         };
         let d = plan("t", &[empty, box_shape(2, 0.0), box_shape(3, 120.0)], &PlanOptions::default());
         assert_eq!(d.blocks.len(), 1, "empty block dropped");

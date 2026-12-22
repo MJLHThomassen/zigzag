@@ -15,7 +15,7 @@ use crate::app::Studio;
 use crate::theme::{caption, pal_ui};
 use eframe::egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
 use std::collections::HashSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::Arc;
@@ -93,9 +93,10 @@ pub struct NamesWindow {
     pub folder: Option<PathBuf>,
     /// The files that are in the folder already, by their names in
     /// lowercase (case doesn't tell files apart on most disks), and which
-    /// folder that is; and the look being taken at one.
-    there: Option<(PathBuf, HashSet<String>)>,
-    looking: Option<(PathBuf, Job<HashSet<String>>)>,
+    /// folder that is; and the look being taken at one. (Or why it
+    /// couldn't be read. One that isn't made yet has nothing in it.)
+    there: Option<(PathBuf, Listing)>,
+    looking: Option<(PathBuf, Job<Listing>)>,
     /// The design as it was when the window opened (it's modal: nothing
     /// changes it meanwhile), shared with the workers.
     doc: Arc<Document>,
@@ -114,6 +115,17 @@ pub struct NamesWindow {
     exporting: Option<Job<(usize, Outcome)>>,
     /// What the export came to (shown under the list once it's over).
     pub summary: Option<String>,
+}
+
+/// The names of the files in a folder, lowercase, or why they can't be read.
+type Listing = Result<HashSet<String>, String>;
+
+fn list_folder(dir: &Path) -> Listing {
+    let files = match std::fs::read_dir(dir) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(HashSet::new()),
+        files => files.map_err(|e| e.to_string())?,
+    };
+    files.map(|f| f.map(|f| f.file_name().to_string_lossy().to_lowercase()).map_err(|e| e.to_string())).collect()
 }
 
 impl NamesWindow {
@@ -164,9 +176,21 @@ impl NamesWindow {
         if self.names.is_empty() {
             self.preview = None;
         }
+        self.forget_export();
+        self.changed = Some(now);
+    }
+
+    /// What the last export came to isn't what the next will: the rows and
+    /// the line under them say what that would do (what it replaces, say).
+    fn forget_export(&mut self) {
         self.done.clear();
         self.summary = None;
-        self.changed = Some(now);
+    }
+
+    /// The folder's been looked in: what exporting would replace is known,
+    /// or that it can't be.
+    fn looked(&self) -> bool {
+        self.folder.is_some() && self.folder.as_ref() == self.there.as_ref().map(|t| &t.0)
     }
 
     /// Each frame: take in what the workers have done, start what's due.
@@ -245,8 +269,7 @@ impl NamesWindow {
         {
             let dir = folder.clone();
             let job = spawn(ctx, move |send, _| {
-                let files = std::fs::read_dir(&dir).into_iter().flatten().flatten();
-                send(files.map(|f| f.file_name().to_string_lossy().to_lowercase()).collect());
+                send(list_folder(&dir));
             });
             self.looking = Some((folder.clone(), job));
         }
@@ -290,7 +313,7 @@ impl NamesWindow {
     /// Whether exporting now would replace a file that's in the folder with
     /// name `i`'s: from an earlier list, or this one exported before.
     fn replaces(&self, i: usize) -> bool {
-        let Some((folder, files)) = &self.there else { return false };
+        let Some((folder, Ok(files))) = &self.there else { return false };
         if files.is_empty() || self.folder.as_ref() != Some(folder) {
             return false;
         }
@@ -508,6 +531,7 @@ impl Studio {
                         });
                     }
                     fm.row(tr("Format"), |ui, lid| {
+                        let was = (w.format, w.worksheet);
                         egui::ComboBox::from_id_salt("export-names-format")
                             .selected_text(w.format.to_uppercase())
                             .show_ui(ui, |ui| {
@@ -519,6 +543,9 @@ impl Studio {
                             .labelled_by(lid);
                         ui.checkbox(&mut w.worksheet, tr("Worksheet for each"))
                             .on_hover_text(tr("A production worksheet (HTML) beside each file, with the name as its title"));
+                        if (w.format, w.worksheet) != was {
+                            w.forget_export();
+                        }
                     });
                     fm.row(tr("Folder"), |ui, _| {
                         if ui.button(tr("Choose…")).clicked() {
@@ -547,6 +574,9 @@ impl Studio {
                     ui.add(egui::Spinner::new().size(12.0));
                     caption(ui, tr!("Exported {n} of {total}", n = n, total = w.names.len()));
                 });
+            } else if let Some((folder, Err(e))) = w.there.as_ref().filter(|_| w.looked()) {
+                ui.add_space(4.0);
+                caption(ui, tr!("Couldn't read {file}: {error}", file = folder.display(), error = e));
             } else {
                 let n = (0..w.names.len()).filter(|&i| w.replaces(i)).count();
                 if n > 0 {
@@ -555,7 +585,7 @@ impl Studio {
                 }
             }
             dialog::buttons(ui, |ui| {
-                let can = !busy && !w.names.is_empty() && w.folder.is_some();
+                let can = !busy && !w.names.is_empty() && w.looked();
                 if busy {
                     if dialog::secondary(ui, tr("Stop")).clicked() {
                         stop = true;
@@ -603,6 +633,9 @@ impl Studio {
     /// The folder chosen for Export Names.
     pub(crate) fn names_folder_chosen(&mut self, path: PathBuf) {
         if let Some(w) = &mut self.names_window {
+            if w.folder.as_ref() != Some(&path) {
+                w.forget_export();
+            }
             w.folder = Some(path);
         }
     }
@@ -1070,5 +1103,55 @@ mod tests {
         assert!(h.state().names_window.is_none());
         assert!(h.state().ws.status.contains("Wrote 2 files"));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn another_folder_says_what_it_would_replace_after_an_export() {
+        let mut h = Harness::builder()
+            .with_size(egui::Vec2::new(1400.0, 900.0))
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
+        h.run_steps(2);
+        badge(h.state_mut());
+        h.run_steps(2);
+        h.state_mut().run_action(Action::ExportNames);
+        h.run_steps(1);
+        fn until(h: &mut Harness<'_, Studio>, what: &str, done: impl Fn(&NamesWindow) -> bool) {
+            for _ in 0..600 {
+                if done(h.state().names_window.as_ref().unwrap()) {
+                    h.run_steps(2);
+                    return;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+                h.run_steps(1);
+            }
+            panic!("never {what}");
+        }
+        let (first, second) = (scratch("folder-one"), scratch("folder-two"));
+        std::fs::create_dir_all(&second).unwrap();
+        std::fs::write(second.join("Ava.pes"), "theirs").unwrap();
+        let w = h.state_mut().names_window.as_mut().unwrap();
+        w.folder = Some(first.clone());
+        w.set_list("Ava".into(), 0.0);
+        // (Not before the folder's been looked in.)
+        assert!(!w.looked());
+        until(&mut h, "measured", |w| w.looked() && w.fits.iter().all(Option::is_some));
+        h.get_by_label("Export").click();
+        h.run_steps(1);
+        until(&mut h, "exported", |w| w.summary.is_some());
+        assert!(first.join("Ava.pes").is_file());
+        h.state_mut().names_folder_chosen(second.clone());
+        until(&mut h, "looked", |w| w.looked());
+        let w = h.state().names_window.as_ref().unwrap();
+        assert!(w.summary.is_none() && row_status(w, 0).0.contains("replaces a file"), "{}", row_status(w, 0).0);
+        h.get_by_label("1 file in the folder will be replaced");
+        // One that can't be looked in says so.
+        let not_a_folder = second.join("Ava.pes");
+        h.state_mut().names_folder_chosen(not_a_folder);
+        until(&mut h, "looked", |w| w.looked());
+        assert!(h.query_all_by_label_contains("Couldn't read").next().is_some());
+        assert_eq!(std::fs::read_to_string(second.join("Ava.pes")).unwrap(), "theirs");
+        for dir in [first, second] {
+            let _ = std::fs::remove_dir_all(&dir);
+        }
     }
 }

@@ -120,7 +120,10 @@ impl Document {
         // (Each shape's outline, by their uids: the columns go in the file
         // before it, so it's drawn over them as it was over the shape.)
         let mut under: HashMap<usize, usize> = HashMap::new();
-        let mut locks: Vec<(usize, Option<bool>)> = Vec::new();
+        // (What the file, read again below, doesn't say of them yet: their
+        // locks, and their stitches as edited by hand, from where.)
+        type Kept = (usize, Option<bool>, Option<std::sync::Arc<crate::edited::Stitches>>, crate::geom::P);
+        let mut kept: Vec<Kept> = Vec::new();
         if !outlines.is_empty() {
             let of: HashMap<String, usize> =
                 broken.iter().map(|&i| (self.shapes[i].id.clone(), self.shapes[i].uid)).collect();
@@ -135,7 +138,8 @@ impl Document {
                 .collect();
             for (i, (shape, lock)) in self.detach_outlines(&outlines)?.into_iter().zip(was) {
                 under.insert(shape, self.shapes[i].uid);
-                locks.push((self.shapes[i].uid, lock));
+                let s = &self.shapes[i];
+                kept.push((s.uid, lock, s.stitches.clone(), s.origin));
             }
         }
         let place: HashMap<usize, usize> =
@@ -240,9 +244,11 @@ impl Document {
         // its own (they're read as coming after everything that's in it).
         let from: HashMap<&str, usize> = made_ids.iter().map(|(id, _, i)| (id.as_str(), *i)).collect();
         self.shapes.sort_by_key(|s| from.get(s.id.as_str()).or(place.get(&s.uid)).copied().unwrap_or(usize::MAX));
-        for (uid, lock) in locks {
-            if let Some(s) = self.shapes.iter_mut().find(|s| s.uid == uid) {
-                s.params.lock = lock;
+        for (uid, lock, stitches, origin) in kept {
+            if let Some(i) = self.shapes.iter().position(|s| s.uid == uid) {
+                self.shapes[i].params.lock = lock;
+                let to = self.shapes[i].origin;
+                self.set_stitches(i, stitches.and_then(|s| s.rebased(origin, to)));
             }
         }
         let mut id_to_idx: HashMap<&str, usize> = HashMap::with_capacity(self.shapes.len());
@@ -567,6 +573,31 @@ mod tests {
             d.break_into_columns(&[0]).unwrap();
             let after = d.plan().stitch_count() as f64;
             assert!((after / before - 1.0).abs() < 0.05, "{before} stitches, then {after}");
+        }
+    }
+
+    #[test]
+    fn the_outline_left_keeps_its_edited_stitches() {
+        for lock in [None, Some(true)] {
+            let mut d = Document::from_svg(H, "t", None).unwrap();
+            d.add_outline(&[0], Kind::Run, 0.4, Some([1, 2, 3])).unwrap();
+            let mut runs = d.plan().shape_stitches(1);
+            runs[0][2].x += 1.0;
+            let origin = d.shapes[1].origin;
+            d.set_stitches(1, crate::edited::Stitches::at_origin(&runs, origin));
+            d.shapes[1].params.lock = lock;
+            let before = d.clone();
+            d.break_into_columns(&[0]).unwrap();
+            assert!(d.drop_stale_stitches(&before).is_empty());
+            for d in [&d, &Document::from_svg(&d.to_svg().unwrap(), "t", None).unwrap()] {
+                let s = d.shapes.iter().find(|s| s.color == [1, 2, 3]).unwrap();
+                assert_eq!(s.params.lock, lock);
+                let now = s.stitches.as_ref().expect("still edited").placed(s.origin);
+                assert_eq!(now[0].len(), runs[0].len());
+                for (a, b) in now[0].iter().zip(&runs[0]) {
+                    assert!(a.dist(*b) < 0.15, "{b:?} went to {a:?}");
+                }
+            }
         }
     }
 
