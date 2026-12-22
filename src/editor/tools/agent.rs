@@ -822,6 +822,10 @@ pub fn with_more_props(mut tool: Value) -> Value {
         "stagger": { "type": ["integer", "null"], "minimum": 1, "maximum": 8, "description": "Fill rows before the needle pattern repeats, usually 4. Use 1 to align." },
         "satin_edge_a_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 40, "description": "Vary the first edge by this percentage of the satin width, capped at 2 mm. Repeatable, independent of auto-split." },
         "satin_edge_b_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 40, "description": "Variation on the second satin edge, in percent." },
+        "contour_follow": { "type": ["string", "null"], "enum": ["shape", "circle", null], "description": "Contour: what its rows go round. Shape: the outline, inward. Circle: round the middle (or the start point) in circles, cut off at the outline. Each as rings or, with spiral, wound as a spiral. Null: circle for a spiral, shape for rings." },
+        "contour_rows": { "type": ["string", "null"], "enum": ["even", "flexible", null], "description": "Contour that follows the shape: even rows (the default) are spacing_mm apart everywhere. Flexible ones are each a smaller copy of the outline, closer where it's narrow; a shape with no point that sees all of its outline (an H, one with a hole) gets even ones." },
+        "contour_rings": { "type": ["string", "null"], "enum": ["sewn", "cut", null], "description": "Contour as rings: sewn, a short stitch leads from each to the next; cut, each is tied off and the thread cut, so nothing shows between them. Null: sewn where they're near enough, about 4 mm apart at most." },
+        "contour_start": { "type": ["string", "null"], "enum": ["center", "edge", null], "description": "Contour as a spiral: begins in the middle and winds outward (center, the default) or at the outline and winds inward." },
         "ripple_rows": { "type": ["integer", "null"], "minimum": 2, "maximum": 100, "description": "On a two-rail ripple, total running stitch rows including both edges." },
         "ripple_reverse": { "type": ["boolean", "null"], "description": "Sew the two-rail ripple in reverse order." },
         "split_randomness": { "type": ["number", "null"], "minimum": 0, "maximum": 100, "description": "Satin: how much where long stitches are split varies from stitch to stitch, percent (default 0: a regular stagger). About 25 or more breaks up a moire or lines down a wide satin; no stitch gets longer than split_mm, and there can be a few more of them. Needs auto-split on." },
@@ -1183,6 +1187,15 @@ impl Workspace {
                 settings.insert("spacing_mm".into(), json!(p.contour_spacing()));
                 settings.insert("length_mm".into(), json!(p.run_len(&f)));
                 settings.insert("spiral".into(), json!(p.spiral == Some(true)));
+                settings.insert("contour_follow".into(), json!(p.contour_follow().name()));
+                if p.contour_follow() == crate::stitch::contour::Follow::Shape {
+                    settings.insert("contour_rows".into(), json!(if p.contour_flexible() { "flexible" } else { "even" }));
+                }
+                if p.spiral == Some(true) {
+                    settings.insert("contour_start".into(), json!(if p.contour_from_center() { "center" } else { "edge" }));
+                } else {
+                    settings.insert("contour_rings".into(), json!(p.contour_rings().name()));
+                }
             }
             Kind::Blanket => {
                 settings.insert(
@@ -1240,13 +1253,9 @@ impl Workspace {
             Kind::Meander => {
                 settings.insert("spacing_mm".into(), json!(p.meander_spacing()));
             }
-            Kind::Ripple if matches!(s.geometry, Geometry::Stroke { .. }) => {
+            Kind::Ripple => {
                 settings.insert("ripple_rows".into(), json!(p.ripple_count()));
                 settings.insert("ripple_reverse".into(), json!(p.ripple_reverse.unwrap_or(false)));
-            }
-            Kind::Ripple => {
-                settings.insert("spacing_mm".into(), json!(p.ripple_spacing()));
-                settings.insert("spiral".into(), json!(p.spiral == Some(true)));
             }
             Kind::Cross => {
                 settings.insert("cell_mm".into(), json!(p.cross_cell()));
@@ -3505,6 +3514,7 @@ impl Workspace {
             let (least, most) = match p.kind {
                 Some(Kind::Meander) => (0.1, 8.0),
                 Some(Kind::Blanket | Kind::Ripple) => (0.1, 6.0),
+                Some(Kind::Contour) => (0.1, *crate::params::defaults::CONTOUR_SPACING_MM.end()),
                 Some(Kind::Couching) => (
                     *crate::params::defaults::COUCHING_SPACING_MM.start(),
                     *crate::params::defaults::COUCHING_SPACING_MM.end(),
@@ -3521,6 +3531,7 @@ impl Workspace {
             let (least, most) = match p.kind {
                 Some(Kind::Meander) => (0.1, 8.0),
                 Some(Kind::Blanket | Kind::Ripple) => (0.1, 6.0),
+                Some(Kind::Contour) => (0.1, *crate::params::defaults::CONTOUR_SPACING_MM.end()),
                 Some(Kind::Couching) => (
                     *crate::params::defaults::COUCHING_SPACING_MM.start(),
                     *crate::params::defaults::COUCHING_SPACING_MM.end(),
@@ -3982,7 +3993,32 @@ impl Workspace {
             p.only_pattern = v;
         }
         if let Some(v) = flag("spiral")? {
-            p.spiral = v.filter(|&x| x);
+            p.set_spiral(v == Some(true));
+        }
+        {
+            use crate::stitch::{contour::{Follow, RingJoin, Rows}, couching::Start};
+            let word = |k: &str| match args.get(k) {
+                None => Ok(None),
+                Some(Value::Null) => Ok(Some(None)),
+                Some(v) => v.as_str().map(|s| Some(Some(s))).ok_or(format!("`{k}` must be a word or null")),
+            };
+            if let Some(v) = word("contour_follow")? {
+                p.follow = v.map(|s| Follow::parse(s).ok_or("`contour_follow` must be shape, circle or null")).transpose()?;
+            }
+            if let Some(v) = word("contour_rows")? {
+                p.rows = v.map(|s| Rows::parse(s).ok_or("`contour_rows` must be even, flexible or null")).transpose()?;
+            }
+            if let Some(v) = word("contour_rings")? {
+                p.rings = v.map(|s| RingJoin::parse(s).ok_or("`contour_rings` must be sewn, cut or null")).transpose()?;
+            }
+            if let Some(v) = word("contour_start")? {
+                p.from = match v {
+                    None => None,
+                    Some("center") => Some(Start::Center),
+                    Some("edge") => Some(Start::Edge),
+                    Some(_) => return Err("`contour_start` must be center, edge or null".into()),
+                };
+            }
         }
         if let Some(v) = flag("stop")? {
             p.stop = v.filter(|&x| x);

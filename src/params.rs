@@ -28,7 +28,14 @@
 //!   corner=C   how a satin line turns sharp corners: auto, hand, mitre or cap
 //!   border     satin on a filled shape follows its outline instead of filling it
 //!              (couching: border=0 fills the shape with rows of yarn)
-//!   spiral     contour fill as one spiral from the center (Ink/Stitch's circular fill)
+//!   follow=F   contour fill's rows go round the outline (shape) or in circles (circle).
+//!              Unset: circles for a spiral, the outline for rings
+//!   spiral     contour fill wound as a spiral rather than rings
+//!   rows=R     contour rows that follow the shape: even, or flexible (each a
+//!              smaller copy of the outline)
+//!   rings=J    contour fill's rings: joined by a stitch (sewn) or each tied off
+//!              (cut). Unset: whichever the way between them allows
+//!   from=F     contour spiral: starts at the edge or the center
 //!   seq=S      couching fill: spiral (round and round) or zigzag (back and forth rows)
 //!   from=F     couching fill starts: edge or center (spiral), auto, tl, tr, bl or br (zigzag)
 //!   ends=E     couching fill ends at the start or opposite it (start, opposite)
@@ -101,7 +108,8 @@ pub enum Kind {
     Manual,
     /// One wandering line through the shape (quilting-style meander).
     Meander,
-    /// Open running-stitch rows following the outline (or one spiral).
+    /// Running-stitch rows between two open lines. (On a filled shape, in
+    /// files made before Contour had them: see [`Params::ripple_as_contour`].)
     Ripple,
     /// A grid of X's.
     Cross,
@@ -370,6 +378,7 @@ pub const MAX_UNDERLAY_LEN_MM: f64 = 7.0;
 pub const MIN_UNDERLAY_ANGLE_DEG: f64 = -90.0;
 pub const MAX_UNDERLAY_ANGLE_DEG: f64 = 90.0;
 
+use crate::stitch::contour::{Follow, RingJoin, Rows};
 use crate::stitch::fill::{FeatherPosition, FeatherSide, Texture};
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -458,12 +467,18 @@ pub struct Params {
     /// commands.
     pub start: Option<f64>,
     pub end: Option<f64>,
-    /// Contour (and ripple) fill as a spiral out from the center, not rings.
+    /// Contour fill as a spiral, not rings.
     pub spiral: Option<bool>,
+    /// Contour fill: what its rows go round (see [`Params::contour_follow`]).
+    pub follow: Option<Follow>,
+    /// Contour fill that follows the shape: how its rows are spaced.
+    pub rows: Option<Rows>,
+    /// Contour fill: what the thread does between its rings.
+    pub rings: Option<RingJoin>,
     /// Couching fill: the way the yarn goes (see
     /// [`crate::stitch::couching::Sequence`]).
     pub sequence: Option<crate::stitch::couching::Sequence>,
-    /// Couching fill: where it starts.
+    /// Couching fill, or a contour's spiral: where it starts.
     pub from: Option<crate::stitch::couching::Start>,
     /// Couching fill: it ends where it started.
     pub back: Option<bool>,
@@ -752,6 +767,12 @@ pub mod defaults {
     /// Satin stitches longer than this are split (mm).
     pub const SATIN_SPLIT: f64 = 7.0;
     pub const CONTOUR_SPACING: f64 = 0.45;
+    /// How far apart a contour's rows can be set.
+    pub const CONTOUR_SPACING_MM: std::ops::RangeInclusive<f64> = 0.25..=20.0;
+    /// The furthest apart they are and still cover the cloth.
+    pub const CONTOUR_COVERS: f64 = 1.5;
+    /// About the furthest apart rings are that the planner joins unasked.
+    pub const CONTOUR_JOINED: f64 = 4.0;
     pub const BLANKET_SPACING: f64 = 2.5;
     pub const BLANKET_WIDTH: f64 = 2.5;
     /// Couching: a triangle every 3 mm, 1.8 mm across, as Brother's
@@ -848,6 +869,9 @@ impl Params {
             start,
             end,
             spiral,
+            follow,
+            rows,
+            rings,
             sequence,
             from,
             back,
@@ -923,6 +947,9 @@ impl Params {
         hopt_f64(*start, h);
         hopt_f64(*end, h);
         spiral.hash(h);
+        follow.hash(h);
+        rows.hash(h);
+        rings.hash(h);
         sequence.hash(h);
         from.hash(h);
         back.hash(h);
@@ -1079,6 +1106,66 @@ impl Params {
     }
     pub fn contour_spacing(&self) -> f64 {
         self.spacing_set().unwrap_or(defaults::CONTOUR_SPACING)
+    }
+    /// What a contour's rows go round. (Unsaid, a spiral is a round one:
+    /// it was the only kind there was.)
+    pub fn contour_follow(&self) -> Follow {
+        self.follow.unwrap_or(if self.spiral == Some(true) { Follow::Circle } else { Follow::Shape })
+    }
+    pub fn contour_flexible(&self) -> bool {
+        self.contour_follow() == Follow::Shape && self.rows == Some(Rows::Flexible)
+    }
+    /// Contour as a spiral or as rings. What its rows go round stays as it
+    /// is, unsaid or not, and a new spiral winds outward.
+    pub fn set_spiral(&mut self, on: bool) {
+        self.follow = Some(self.contour_follow());
+        if on && self.spiral != Some(true) {
+            self.from.get_or_insert(crate::stitch::couching::Start::Center);
+        }
+        self.spiral = on.then_some(true);
+    }
+    /// Whether a contour's spiral begins in the middle and winds outward.
+    pub fn contour_from_center(&self) -> bool {
+        self.from.is_none_or(|f| f.spiral_from_center())
+    }
+    /// How a contour's rings are joined: as it's set, or as the planner
+    /// comes to on its own, which sews a stitch between two that are near
+    /// enough and cuts the thread for two that aren't.
+    pub fn contour_rings(&self) -> RingJoin {
+        self.rings.unwrap_or(if self.contour_spacing() <= defaults::CONTOUR_JOINED {
+            RingJoin::Sewn
+        } else {
+            RingJoin::Cut
+        })
+    }
+    /// A contour whose rows are too far apart to cover the cloth: what's
+    /// beneath it shows, and is left whole.
+    pub fn contour_opens(&self) -> bool {
+        self.contour_spacing() > defaults::CONTOUR_COVERS
+    }
+    /// A filled shape's ripple as the contour it is: rows round the outline
+    /// or a spiral of them from the edge, at a ripple's own spacing. (Only
+    /// lines are rippled now: see [`Kind::Ripple`].)
+    pub fn ripple_as_contour(mut self) -> Params {
+        // (Or was one, before its stitching was turned off.)
+        let was = self.resume_fill == Some(Kind::Ripple);
+        if was {
+            self.resume_fill = Some(Kind::Contour);
+        }
+        if was || self.kind == Some(Kind::Ripple) {
+            if !was {
+                self.kind = Some(Kind::Contour);
+            }
+            self.spacing = Some(self.ripple_spacing());
+            if self.spiral == Some(true) {
+                self.follow = self.follow.or(Some(Follow::Shape));
+                self.from = self.from.or(Some(crate::stitch::couching::Start::Edge));
+            } else if self.rings.is_none() && self.contour_rings() == RingJoin::Sewn {
+                // (Its rings were joined wherever they were near enough.)
+                self.rings = Some(RingJoin::Sewn);
+            }
+        }
+        self
     }
     pub fn satin_pull(&self, f: &Fabric) -> f64 {
         self.pull.unwrap_or(f.satin_pull)
@@ -1491,6 +1578,9 @@ impl Params {
             start: child.start.or(self.start),
             end: child.end.or(self.end),
             spiral: child.spiral.or(self.spiral),
+            follow: child.follow.or(self.follow),
+            rows: child.rows.or(self.rows),
+            rings: child.rings.or(self.rings),
             sequence: child.sequence.or(self.sequence),
             from: child.from.or(self.from),
             back: child.back.or(self.back),
@@ -1667,6 +1757,9 @@ impl Params {
             "lock" => self.lock = flag.filter(|&on| on),
             "keep" => self.keep = flag.filter(|&on| on),
             "spiral" => self.spiral = flag,
+            "follow" => self.follow = Follow::parse(v),
+            "rows" => self.rows = Rows::parse(v),
+            "rings" => self.rings = RingJoin::parse(v),
             "nib" => self.satin_brush = crate::stitch::satin::SatinBrush::parse(v),
             "corner" => self.satin_corner = crate::stitch::satin::SatinCorner::parse(v),
             "nibturn" => self.satin_brush_turn = num.filter(|v| v.is_finite()).map(|v| v % 180.0),
@@ -1778,6 +1871,15 @@ impl Params {
         }
         if self.spiral == Some(true) {
             t.push("spiral".into());
+        }
+        if let Some(f) = self.follow {
+            t.push(format!("follow={}", f.name()));
+        }
+        if let Some(r) = self.rows {
+            t.push(format!("rows={}", r.name()));
+        }
+        if let Some(r) = self.rings {
+            t.push(format!("rings={}", r.name()));
         }
         if let Some(q) = self.sequence {
             t.push(format!("seq={}", q.name()));
@@ -2329,6 +2431,10 @@ mod tests {
             trim_before: Some(true),
             stop: Some(true),
             spiral: Some(true),
+            follow: Some(Follow::Circle),
+            rows: Some(Rows::Flexible),
+            rings: Some(RingJoin::Cut),
+            from: Some(crate::stitch::couching::Start::Center),
             style: Some(crate::stitch::satin::SatinStyle::SStitch),
             colors: Some(vec![[255, 0, 0], [0, 0, 255]]),
             sett: Some(vec![([10, 20, 30], 4.0), ([200, 200, 0], 1.5)]),
@@ -2354,6 +2460,26 @@ mod tests {
         };
         assert_eq!(Params::parse(&p.tokens().join(" ")), p);
         assert_eq!(Params::parse(&p.tokens().join("_")), p);
+    }
+
+    #[test]
+    fn a_filled_ripple_is_read_as_the_contour_it_was() {
+        let read = |id: &str| Params::parse(id).ripple_as_contour();
+        let p = read("ripple");
+        assert_eq!((p.kind, p.spacing, p.rings), (Some(Kind::Contour), Some(2.5), Some(RingJoin::Sewn)));
+        assert_eq!(p.contour_follow(), Follow::Shape);
+        // Too far apart to have been joined: as the planner finds.
+        assert_eq!(read("ripple s=6").rings, None);
+        // Its spiral followed the outline, inward.
+        let p = read("ripple spiral s=3");
+        assert_eq!((p.contour_follow(), p.contour_from_center()), (Follow::Shape, false));
+        // Written and read again, it's the same.
+        assert_eq!(Params::parse(&p.tokens().join("_")), p);
+        // A contour's own spiral goes round in circles, from the center.
+        let p = read("contour spiral");
+        assert_eq!((p.contour_follow(), p.contour_from_center()), (Follow::Circle, true));
+        // Turned off, it's still what it was to be turned on again.
+        assert_eq!(read("skip resumefill=ripple s=3").resume_fill, Some(Kind::Contour));
     }
 
     #[test]

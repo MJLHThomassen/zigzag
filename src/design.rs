@@ -11,6 +11,7 @@ use crate::boolean;
 use crate::geom::{Banded, Bounds, FillRule, P, Polyline, dedupe};
 use crate::params::{Fabric, Kind, Params, defaults, fill_underlay, underlay};
 use crate::route::Zone;
+use crate::stitch::contour::{self, Follow, RingJoin};
 use crate::stitch::fill::{FeatherPosition, FillParams, Texture, tatami};
 use crate::stitch::near::{self, Boxes, Edges};
 use crate::stitch::satin::{self, Rails, SatinParams};
@@ -752,6 +753,8 @@ struct Piece {
     /// Which glyph of `letter_marks` this piece belongs to, pinned before
     /// [`link_pieces`] splits a column so split halves stay with their letter.
     glyph: Option<usize>,
+    /// Which part of a contour's rows it's of (see [`contour::Part`]).
+    part: usize,
 }
 
 impl Piece {
@@ -767,6 +770,7 @@ impl Piece {
             column: None,
             under: (0, 0),
             glyph: None,
+            part: 0,
         }
     }
     fn fixed(pts: Polyline) -> Piece {
@@ -779,6 +783,7 @@ impl Piece {
             column: None,
             under: (0, 0),
             glyph: None,
+            part: 0,
         }
     }
     /// A closed loop (first point repeated at the end).
@@ -796,6 +801,7 @@ impl Piece {
             column: None,
             under: (0, 0),
             glyph: None,
+            part: 0,
         }
     }
     /// Distance from `here` to where this piece would start, and that start.
@@ -878,6 +884,35 @@ struct ShapeRuns {
     /// columns and is filled instead (its columns are the last group).
     /// Travel across them shows as it would across the last group's.
     tops: Vec<usize>,
+    /// How the thread goes from one of a contour's rows to the next, where
+    /// that isn't left to the planner.
+    links: Option<RowLinks>,
+}
+
+/// See [`ShapeRuns::links`].
+#[derive(Clone, Copy)]
+struct RowLinks {
+    /// From one ring to the next in the same part.
+    rings: RingJoin,
+    /// From one part to another: cut, whatever's near.
+    apart: bool,
+    /// The pieces are to be sewn part by part, each part's in order;
+    /// otherwise the nearest next.
+    in_order: bool,
+    /// Where to begin, whatever's nearer to where the thread is.
+    begin: Option<P>,
+}
+
+impl RowLinks {
+    /// What to do from one piece to the next, each given as its part and
+    /// whether it's a ring: None is what the planner makes of it.
+    fn between(&self, (from, a): (usize, bool), (to, b): (usize, bool)) -> Option<RingJoin> {
+        if from != to {
+            self.apart.then_some(RingJoin::Cut)
+        } else {
+            (a && b).then_some(self.rings)
+        }
+    }
 }
 
 impl ShapeRuns {
@@ -889,6 +924,7 @@ impl ShapeRuns {
             colors: Vec::new(),
             islands: Vec::new(),
             tops: Vec::new(),
+            links: None,
         }
     }
 
@@ -3088,6 +3124,7 @@ fn satin_pieces_strip(
                     column: Some((pieces.len(), false)),
                     under: (under, alt_under),
                     glyph: None,
+                    part: 0,
                 });
             }
             Err((comp, why)) => {
@@ -3140,7 +3177,7 @@ fn contour_runs(
 /// can take longer than all the rest (an outline moved in by many times its
 /// width crosses itself everywhere). So no more are begun at once than have
 /// been found, and none once an earlier one is known to be empty.
-fn levels<R: Send>(most: usize, f: impl Fn(usize) -> Option<R> + Sync) -> Vec<R> {
+pub(crate) fn levels<R: Send>(most: usize, f: impl Fn(usize) -> Option<R> + Sync) -> Vec<R> {
     use std::sync::atomic::{AtomicUsize, Ordering};
     let mut found = Vec::new();
     let end = AtomicUsize::new(most);
@@ -3162,22 +3199,12 @@ fn levels<R: Send>(most: usize, f: impl Fn(usize) -> Option<R> + Sync) -> Vec<R>
     found
 }
 
-/// One spiral out from the shape's center (its start point, if set), the
-/// turns `spacing` apart, clipped to the shape: Ink/Stitch's circular
-/// fill. Each turn is cut where it meets the outline, so a part narrower
-/// than a stitch is long is sewn across from edge to edge; the planner
-/// joins the pieces.
-fn spiral_runs(
-    rings: &[Polyline],
-    rule: FillRule,
-    shape: &Shape,
-    opt: &PlanOptions,
-) -> Vec<Vec<Piece>> {
-    let p = &shape.params;
-    let sp = mm(p.contour_spacing()).max(2.0);
-    let len = mm(p.run_len(&opt.fabric)).max(5.0);
+/// What a contour's circles go round (the shape's start point if it's set,
+/// or its center), and how far from there the shape goes.
+fn circled(rings: &[Polyline], shape: &Shape) -> (P, f64) {
     let b = geometry_bounds(shape);
-    let center = p
+    let center = shape
+        .params
         .start
         .and_then(|t| outline_at(&shape.geometry, t))
         .unwrap_or_else(|| {
@@ -3199,8 +3226,157 @@ fn spiral_runs(
     ]
     .iter()
     .map(|c| c.dist(center))
-    .fold(0.0, f64::max)
-        + sp;
+    .fold(0.0, f64::max);
+    (center, reach)
+}
+
+/// A contour fill's rows, whichever way they go, and how they're joined.
+fn contour_fill(rings: &[Polyline], rule: FillRule, shape: &Shape, opt: &PlanOptions) -> ShapeRuns {
+    let p = &shape.params;
+    let sp = mm(p.contour_spacing()).max(2.0);
+    let len = mm(p.run_len(&opt.fabric));
+    let area = Some((rings.to_vec(), rule));
+    let spiral = p.spiral == Some(true);
+    // Rows no further apart than a hop the planner makes anywhere hide
+    // the way from one part to another; between open ones it'd show.
+    let open = sp > opt.max_jump_no_trim;
+    let mut links = RowLinks {
+        rings: p.rings.unwrap_or(RingJoin::Sewn),
+        apart: open || (!spiral && p.rings == Some(RingJoin::Cut)),
+        in_order: false,
+        begin: None,
+    };
+    if p.contour_follow() == Follow::Circle {
+        if spiral {
+            let groups = spiral_runs(rings, rule, shape, opt);
+            // (Said outright, it begins at that end of it. An older
+            // design's begins at whichever is nearer.)
+            let from = p.from.and(groups.first()).and_then(|pieces| {
+                if p.contour_from_center() {
+                    pieces.first()?.pts.first().copied()
+                } else {
+                    pieces.last()?.pts.last().copied()
+                }
+            });
+            let mut sr = ShapeRuns::new(groups, area);
+            sr.links = from.map(|at| RowLinks { begin: Some(at), apart: false, ..links });
+            return sr;
+        }
+        let (center, reach) = circled(rings, shape);
+        let pieces: Vec<Piece> = contour::circles(rings, rule, center, sp, reach)
+            .iter()
+            .filter(|(line, _)| crate::geom::polyline_length(line) >= opt.min_stitch.max(1.0) * 2.0)
+            .map(|(line, whole)| {
+                let sewn = running(line, *whole, len, 1);
+                if *whole { Piece::ring(sewn) } else { Piece::reversible(sewn) }
+            })
+            .collect();
+        let mut sr = ShapeRuns::new(vec![pieces], area);
+        // (Arcs that end at the outline go from one to the next along it,
+        // as a fill's rows do.)
+        links.apart = false;
+        sr.links = Some(links);
+        return sr;
+    }
+    if !spiral && !p.contour_flexible() && p.rings.is_none() {
+        let rows = contour_runs(rings, rule, shape, opt);
+        if !rows.is_empty() || !p.contour_opens() {
+            return ShapeRuns::new(rows, area);
+        }
+    }
+    let parts = contour::parts(rings, rule, sp, p.contour_flexible(), spiral);
+    links.in_order = true;
+    let outward = p.contour_from_center();
+    // (The outer end of a spiral is what a point on the outline can say.)
+    let outer = if outward { p.end } else { p.start }.and_then(|t| outline_at(&shape.geometry, t));
+    let sewn: Vec<Vec<Piece>> = in_parallel(parts, |part| {
+        if !spiral {
+            return part.iter().map(|r| Piece::ring(running(r, true, len, 1))).collect();
+        }
+        if let [ring] = &part[..] {
+            return vec![Piece::ring(running(ring, true, len, 1))];
+        }
+        let mut line = contour::spiral(&part, sp, outer);
+        if outward {
+            line.reverse();
+        }
+        vec![Piece::fixed(running(&line, false, len, 1))]
+    });
+    let pieces = sewn
+        .into_iter()
+        .enumerate()
+        .flat_map(|(k, part)| part.into_iter().map(move |piece| Piece { part: k, ..piece }))
+        .collect();
+    let mut sr = ShapeRuns::new(vec![pieces], area);
+    sr.links = Some(links);
+    sr
+}
+
+/// A contour's pieces in the order they're sewn, from `here`: a part at a
+/// time, the nearest next, its rings outside in and each begun beside where
+/// the one before ends. With an `end` to finish at, the part nearest it is
+/// last, its rings inside out (but one that has to begin at `start`).
+fn in_part_order(pieces: Vec<Piece>, here: Option<P>, starts: bool, end: Option<P>) -> Vec<Piece> {
+    let mut parts: Vec<Vec<Piece>> = Vec::new();
+    for piece in pieces {
+        match parts.last_mut() {
+            Some(part) if part[0].part == piece.part => part.push(piece),
+            _ => parts.push(vec![piece]),
+        }
+    }
+    // Its rings begun one beside the other, from the point nearest `at`.
+    let line_up = |part: &mut Vec<Piece>, mut at: P| {
+        for piece in part.iter_mut().filter(|p| p.ring) {
+            let (_, i) = piece.nearest_start(at);
+            piece.pts = rotate_ring(&piece.pts, i);
+            at = piece.pts[0];
+        }
+    };
+    let finish = |part: &Vec<Piece>, e: P| {
+        let q = &part[0];
+        if q.ring { q.nearest_start(e).0 } else { part.last().unwrap().pts.last().unwrap().dist(e) }
+    };
+    let last = end.filter(|_| parts.len() > 1 || !starts).and_then(|e| {
+        let k = (0..parts.len()).min_by(|&a, &b| finish(&parts[a], e).total_cmp(&finish(&parts[b], e)))?;
+        let mut part = parts.remove(k);
+        line_up(&mut part, e);
+        part.reverse();
+        Some(part)
+    });
+    let mut out: Vec<Piece> = Vec::new();
+    let mut at = here;
+    while !parts.is_empty() {
+        let k = at.map_or(0, |at| {
+            (0..parts.len())
+                .min_by(|&a, &b| parts[a][0].nearest_start(at).0.total_cmp(&parts[b][0].nearest_start(at).0))
+                .unwrap()
+        });
+        let mut part = parts.remove(k);
+        let from = at.unwrap_or(part[0].pts[0]);
+        line_up(&mut part, from);
+        at = part.last().and_then(|p| p.pts.last().copied()).or(at);
+        out.extend(part);
+    }
+    out.extend(last.into_iter().flatten());
+    out
+}
+
+/// One spiral out from the shape's center (its start point, if set), the
+/// turns `spacing` apart, clipped to the shape: Ink/Stitch's circular
+/// fill. Each turn is cut where it meets the outline, so a part narrower
+/// than a stitch is long is sewn across from edge to edge; the planner
+/// joins the pieces.
+fn spiral_runs(
+    rings: &[Polyline],
+    rule: FillRule,
+    shape: &Shape,
+    opt: &PlanOptions,
+) -> Vec<Vec<Piece>> {
+    let p = &shape.params;
+    let sp = mm(p.contour_spacing()).max(2.0);
+    let len = mm(p.run_len(&opt.fabric)).max(5.0);
+    let (center, reach) = circled(rings, shape);
+    let reach = reach + sp;
     // Archimedean spiral, its points as close as keeps it round (0.05 mm
     // off a true curve): the needle's own are placed along what's left of
     // it inside the shape.
@@ -3523,6 +3699,7 @@ fn applique_runs(rings: &[Polyline], shape: &Shape, opt: &PlanOptions) -> ShapeR
         colors: Vec::new(),
         islands: Vec::new(),
         tops: Vec::new(),
+        links: None,
     }
 }
 
@@ -3549,26 +3726,6 @@ fn pattern_runs(
                 vec![lines.into_iter().map(Piece::reversible).collect()],
                 area,
             )
-        }
-        Kind::Ripple => {
-            let rows = patterns::ripple(
-                rings,
-                rule,
-                mm(p.ripple_spacing()).max(5.0),
-                len,
-                p.spiral == Some(true),
-            );
-            let pieces = rows
-                .into_iter()
-                .map(|r| {
-                    if p.spiral == Some(true) {
-                        Piece::reversible(r)
-                    } else {
-                        Piece::ring(r)
-                    }
-                })
-                .collect();
-            ShapeRuns::new(vec![pieces], area)
         }
         Kind::Cross => {
             let rows = patterns::cross_stitch(rings, rule, mm(p.cross_cell()).max(10.0));
@@ -3800,14 +3957,12 @@ fn shape_runs(
                 }
             }
         }
-        (Geometry::Fill { rings, rule }, Kind::Contour) => ShapeRuns::new(
-            if p.spiral == Some(true) {
-                spiral_runs(rings, *rule, shape, opt)
-            } else {
-                contour_runs(rings, *rule, shape, opt)
-            },
-            Some((rings.clone(), *rule)),
-        ),
+        (Geometry::Fill { rings, rule }, Kind::Contour) => contour_fill(rings, *rule, shape, opt),
+        (Geometry::Fill { rings, rule }, Kind::Ripple) => {
+            let mut contour = shape.clone();
+            contour.params = contour.params.ripple_as_contour();
+            contour_fill(rings, *rule, &contour, opt)
+        }
         (Geometry::Stroke { lines, .. }, Kind::Ripple) => {
             let len = mm(p.run_len(f));
             let pieces = match crate::stitch::patterns::between_rails(
@@ -3821,7 +3976,7 @@ fn shape_runs(
         (Geometry::Fill { rings, .. }, Kind::Applique) => applique_runs(rings, shape, opt),
         (
             Geometry::Fill { rings, rule },
-            Kind::Meander | Kind::Ripple | Kind::Cross | Kind::Tartan,
+            Kind::Meander | Kind::Cross | Kind::Tartan,
         ) => pattern_runs(rings, *rule, shape, kind, opt),
         (_, Kind::Satin) => {
             let local;
@@ -3937,6 +4092,8 @@ pub fn coverage(shape: &Shape) -> Option<(Vec<Polyline>, FillRule)> {
         return None;
     }
     match (shape.params.kind.unwrap_or(Kind::Fill), &shape.geometry) {
+        // (Open rows let what's under them show, too.)
+        (Kind::Contour, _) if shape.params.contour_opens() => None,
         (Kind::Fill, Geometry::Fill { rings, rule }) => {
             // Keep the thread underneath just where the gaps can show.
             let p = &shape.params;
@@ -5256,11 +5413,12 @@ impl Design {
             }
             let kind = s.params.kind.unwrap_or(Kind::Fill);
             let fill = matches!(s.geometry, Geometry::Fill { .. });
-            let cuttable = fill && matches!(kind, Kind::Fill | Kind::Contour);
+            let open = kind == Kind::Contour && s.params.contour_opens();
+            let cuttable = fill && !open && matches!(kind, Kind::Fill | Kind::Contour);
             let covers_others = match kind {
                 Kind::Satin => true,
                 Kind::Fill => fill && !s.params.fill_opens(),
-                Kind::Contour | Kind::Applique => fill,
+                Kind::Contour | Kind::Applique => fill && !open,
                 _ => false,
             };
             if !cuttable && !covers_others {
@@ -5399,10 +5557,12 @@ fn effective_geometry_for(
         let Geometry::Fill { rule, .. } = &s.geometry else {
             continue;
         };
-        if !matches!(
-            s.params.kind.unwrap_or(Kind::Fill),
-            Kind::Fill | Kind::Contour
-        ) {
+        // (Open rows are sewn whole, whatever's over them.)
+        if match s.params.kind.unwrap_or(Kind::Fill) {
+            Kind::Fill => false,
+            Kind::Contour => s.params.contour_opens(),
+            _ => true,
+        } {
             continue;
         }
         let on_top: Vec<usize> = order[pos + 1..]
@@ -5907,7 +6067,8 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
         // the outline crosses it, and the thread between them shows on
         // those already sewn just as it does on a fill's rows.)
         let rows_show = is_tatami
-            || (shape.params.kind == Some(Kind::Contour) && shape.params.spiral == Some(true));
+            || (shape.params.kind == Some(Kind::Contour)
+                && (shape.params.spiral == Some(true) || shape.params.contour_follow() == Follow::Circle));
         let fill_sewn: std::cell::RefCell<Rows> = std::cell::RefCell::default();
         let mut fill_sewing: Option<Vec<(P, P)>> = None;
         // Likewise where travel is out of sight (and, for a satin, how
@@ -6012,6 +6173,10 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
         // (The letter the piece sewn before this one was of.)
         let mut letter_was: Option<usize> = None;
         let tops = sr.tops.clone();
+        let links = sr.links;
+        // (The contour row sewn before this one: its part, and whether
+        // it's a ring.)
+        let mut row_was: Option<(usize, bool)> = None;
         // The object sewn next in the same thread, if nothing says to cut
         // before it: what it will cover (travel can run under that), and
         // where a line of it can begin.
@@ -7275,6 +7440,11 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                     group.push(piece);
                 }
                 planned = true;
+            } else if links.is_some_and(|l| l.in_order) {
+                let at = start_at.or(cursor);
+                group = in_part_order(std::mem::take(&mut group), at, start_at.is_some(), end_at);
+                planned = true;
+                ender = None;
             } else if joined.is_some() {
                 // Columns sewn as one satin, too many to search: as
                 // they're drawn.
@@ -7351,8 +7521,9 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                 }
                 // The object's start point stands in for where the needle is
                 // when choosing its first piece.
-                let here_is_start = first && start_at.is_some();
-                let here = match (first, start_at, cursor) {
+                let begin = links.and_then(|l| l.begin).filter(|_| first);
+                let here_is_start = first && (start_at.is_some() || begin.is_some());
+                let here = match (first, begin.or(start_at), cursor) {
                     (true, Some(s), _) => s,
                     (_, _, Some(c)) => c,
                     _ => group[0].pts[0],
@@ -7535,6 +7706,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                 } else {
                     piece.pts
                 };
+                let row = (piece.part, piece.ring);
                 let left;
                 // Rows matter only for travel to another piece or a chosen exit.
                 let more = end_at.is_some() || !group.is_empty() || !queue.is_empty() || !parts.is_empty();
@@ -7585,6 +7757,8 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                 // end).
                 if from_start
                     && let Some(st) = start_at
+                    // (Circles go round it.)
+                    && !(shape.params.kind == Some(Kind::Contour) && shape.params.contour_follow() == Follow::Circle)
                     && solid_ends(st, pts[0])
                     && let Some(g) = travel_area()
                     && st.dist(pts[0]) > opt.min_stitch
@@ -7665,8 +7839,18 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                             (prev.dist(start) <= reach).then_some(how)
                         })
                     });
-                    let cut_here = force_trim || letter == Some(crate::params::Link::Trim);
-                    let (mut across, mut bridged) = connect(prev, start, cut_here, same_shape);
+                    let link = links.zip(row_was).and_then(|(l, was)| l.between(was, row));
+                    let cut_here = force_trim
+                        || letter == Some(crate::params::Link::Trim)
+                        || link == Some(RingJoin::Cut);
+                    let (mut across, mut bridged) = if link == Some(RingJoin::Sewn) && !cut_here {
+                        // From ring to ring: straight there, as it's set to.
+                        let n = (prev.dist(start) / 30.0).ceil() as usize;
+                        how.set(TravelHow::Across);
+                        (Some((1..n).map(|i| prev.lerp(start, i as f64 / n as f64)).collect()), false)
+                    } else {
+                        connect(prev, start, cut_here, same_shape)
+                    };
                     // The way drawn for it by hand, from the object before:
                     // sewn as drawn, whatever the planner would have done
                     // (but a cut that's asked for is made).
@@ -7857,6 +8041,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                         force_trim = false;
                         join_next = None;
                         same_shape = true;
+                        row_was = Some(row);
                         letter_was = letter_now;
                         continue;
                     }
@@ -7879,6 +8064,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                 force_trim = false;
                 join_next = None;
                 same_shape = true;
+                row_was = Some(row);
                 letter_was = letter_now;
                 cursor = pts.last().copied();
                 design.per_shape[si] += pts.len();
@@ -11548,6 +11734,78 @@ mod tests {
         assert!(near_center > 0, "rows reach the middle");
         assert_eq!(d.trim_count(), 0, "rings connect without trims");
         assert!(d.stitch_count() > 300, "{}", d.stitch_count());
+    }
+
+    #[test]
+    fn a_contours_rings_are_joined_or_cut_as_theyre_set() {
+        // Rings 8 mm apart in a 60 mm square: further than the planner
+        // joins them unasked.
+        let with = |rings: Option<RingJoin>, follow: Option<Follow>| {
+            let mut s = shape(fill(sq(0.0, 0.0, 600.0)), Kind::Contour, [0, 0, 0]);
+            s.params.spacing = Some(8.0);
+            s.params.rings = rings;
+            s.params.follow = follow;
+            plan("t", &[s], &PlanOptions::default())
+        };
+        assert_eq!(with(Some(RingJoin::Sewn), None).trim_count(), 0);
+        let cut = with(Some(RingJoin::Cut), None);
+        let runs: Vec<&Run> = cut.blocks.iter().flat_map(|b| &b.runs).collect();
+        assert_eq!((runs.len(), cut.trim_count()), (3, 2));
+        for r in &runs {
+            assert!(r.pts[0].dist(*r.pts.last().unwrap()) < 1.0, "a ring, and nothing more");
+        }
+        // Dense rows are as set too.
+        let mut s = shape(fill(sq(0.0, 0.0, 100.0)), Kind::Contour, [0, 0, 0]);
+        s.params.rings = Some(RingJoin::Cut);
+        let d = plan("t", &[s], &PlanOptions::default());
+        assert!(d.trim_count() >= 9, "{}", d.trim_count());
+        // And whole circles.
+        let whole = |d: &Design| {
+            d.blocks.iter().flat_map(|b| &b.runs).filter(|r| r.pts[0].dist(*r.pts.last().unwrap()) < 1.0).count()
+        };
+        assert_eq!(whole(&with(Some(RingJoin::Cut), Some(Follow::Circle))), 4);
+        assert_eq!(whole(&with(Some(RingJoin::Sewn), Some(Follow::Circle))), 0);
+    }
+
+    #[test]
+    fn a_contours_spiral_follows_the_shape_with_nothing_sewn_between_its_parts() {
+        let h: Polyline = [
+            (0.0, 0.0), (200.0, 0.0), (200.0, 200.0), (300.0, 200.0), (300.0, 0.0), (500.0, 0.0),
+            (500.0, 500.0), (300.0, 500.0), (300.0, 310.0), (200.0, 310.0), (200.0, 500.0), (0.0, 500.0),
+        ]
+        .map(|(x, y)| P::new(x, y))
+        .to_vec();
+        for center in [true, false] {
+            let mut s = shape(fill(h.clone()), Kind::Contour, [0, 0, 0]);
+            s.params.spacing = Some(3.0);
+            s.params.spiral = Some(true);
+            s.params.follow = Some(Follow::Shape);
+            s.params.from = Some(if center {
+                crate::stitch::couching::Start::Center
+            } else {
+                crate::stitch::couching::Start::Edge
+            });
+            let d = plan("t", &[s], &PlanOptions::default());
+            // One round the whole H and one down each leg, cut apart.
+            assert_eq!(d.blocks.iter().map(|b| b.runs.len()).sum::<usize>(), 3);
+            assert_eq!((d.trim_count(), d.bridges.len(), d.travels.len()), (2, 0, 0));
+            // The longest begins at the end it's set to.
+            let round = d.blocks[0].runs.iter().max_by_key(|r| r.pts.len()).unwrap();
+            let deep = |p: &P| dist_to_ring(&h, *p);
+            let (first, last) = (deep(&round.pts[0]), deep(round.pts.last().unwrap()));
+            assert_eq!(first > last, center, "{first} in at first, {last} at last");
+        }
+    }
+
+    #[test]
+    fn open_contour_rows_dont_hide_whats_under_them() {
+        let mut s = shape(fill(sq(0.0, 0.0, 200.0)), Kind::Contour, [0, 0, 0]);
+        assert!(coverage(&s).is_some());
+        s.params.spacing = Some(3.0);
+        assert!(coverage(&s).is_none());
+        // And spaced wider than the shape is, there's still a ring of it.
+        s.params.spacing = Some(20.0);
+        assert!(plan("t", &[s], &PlanOptions::default()).stitch_count() > 8);
     }
 
     #[test]

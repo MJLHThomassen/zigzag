@@ -621,7 +621,6 @@ mod tests {
         for (label, kind) in [
             ("Meander", Kind::Meander),
             ("Contour", Kind::Contour),
-            ("Open", Kind::Ripple),
             ("Cross-stitch", Kind::Cross),
             ("Tartan", Kind::Tartan),
         ] {

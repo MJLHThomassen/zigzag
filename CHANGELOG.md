@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- **Contour Fill** has clearer choices. **Follow** the **Shape** or a
+  **Circle**, each as **Rings** or a **Spiral**, so a spiral can follow the
+  outline and rings can be round. **Coverage** is gone: one **Spacing** goes
+  from 0.25 to 20 mm.
+- Contour rows can be **Even** or **Flexible**, each a smaller copy of the
+  outline. **Join** says whether a stitch leads from ring to ring or each is
+  tied off and cut, and **Start** whether a spiral begins at the center or
+  the edge.
+- A contour spiral that follows the shape no longer comes out messy in the
+  middle of a star. Where a shape's rows part, as in an H, each part gets
+  its own spiral with nothing sewn between them.
+- Contours in designs you already have sew as before, but for spirals set to
+  Open, which get these fixes. Agents can set `contour_follow`,
+  `contour_rows`, `contour_rings` and `contour_start`.
+
 ## 0.1.27 — 2026-12-21
 
 ### Gradients
