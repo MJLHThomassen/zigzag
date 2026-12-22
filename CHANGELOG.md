@@ -103,6 +103,9 @@
   it directly, with or without an account. A new pairing links to your
   account once. Switching accounts keeps the existing link until you
   choose **Link** in **Settings › ZigZag Connect**.
+- On Windows and in the Mac App Store edition, the same eight digits add
+  a stick to your account. This needs stick firmware 0.2.23 or later. The
+  six characters an older stick shows still work.
 - You can queue several designs for an offline stick. The relay keeps
   them for up to a week. EXP designs need the stick online so ZigZag can
   send the thread colors with the design.
@@ -240,10 +243,10 @@
 
 ### Mac App Store, Microsoft Store and Linux
 
-- This is the first version prepared for the Mac App Store and the
-  Microsoft Store. It appears in each once it's approved there. The Mac
-  App Store edition updates through the App Store and has no outside
-  agents. You can delete your account from its **Settings**.
+- ZigZag is on its way to the Mac App Store and the Microsoft Store. New
+  versions appear in each once they're approved there. The Mac App Store
+  edition updates through the App Store and has no outside agents. You
+  can delete your account from its **Settings**.
 - The Mac App Store edition remembers files on a drive that isn't
   plugged in.
 - On Linux, **Match System** follows the desktop's light or dark setting,
