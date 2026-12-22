@@ -4063,7 +4063,11 @@ impl Studio {
         self.draw_snap(&painter, rect);
         self.isolation_bar(&ctx, ui.make_persistent_id("isolation-bar"), rect);
         self.task_bar(&ctx, ui.make_persistent_id("task-bar"), rect);
-        if !space && !on_line {
+        // (Over a connection lit to be clicked it's the hand, set below.)
+        let lit = self.ws.route_hover.is_some() && self.ws.drag.is_none();
+        if space || on_line || lit {
+            self.ws.take_cursor();
+        } else {
             self.paint_cursor(&ctx, &input);
         }
         // The stitch just sewn, while the stitch-out is stepped or played:
@@ -4120,7 +4124,7 @@ impl Studio {
         }
         // (What was under the pointer when the frame began may be gone by
         // now: a tool has cut it up, or joined it to another.)
-        if self.ws.route_hover.is_some() && self.ws.drag.is_none() {
+        if lit {
             ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
             resp.on_hover_text_at_pointer(tr("Click to reshape how the thread gets here"));
         } else if self.ws.drag.is_none()
@@ -5565,6 +5569,23 @@ pub(crate) mod tests {
         h.hover_at(screen(&h, sewn[k]));
         h.run_steps(3);
         assert_eq!(h.state().ws.route_hover, Some(uid), "lit where it's sewn");
+        // One pointer there, the hand, with Direct Selection too: not its
+        // own arrow painted under it.
+        let arrow = |h: &Harness<'_, Studio>, at: Pos2| {
+            h.output().shapes.iter().any(
+                |s| matches!(&s.shape, egui::Shape::Path(p) if p.closed && p.points.len() == 7 && p.points[0].distance(at) < 0.5),
+            )
+        };
+        h.state_mut().ws.tool = Tool::Direct;
+        h.run_steps(3);
+        assert_eq!(h.state().ws.route_hover, Some(uid));
+        assert_eq!(h.output().platform_output.cursor_icon, egui::CursorIcon::PointingHand);
+        assert!(!arrow(&h, screen(&h, sewn[k])));
+        h.hover_at(screen(&h, chord));
+        h.run_steps(3);
+        assert_eq!(h.output().platform_output.cursor_icon, egui::CursorIcon::None);
+        assert!(arrow(&h, screen(&h, chord)), "its own arrow, off the connection");
+        h.state_mut().ws.tool = Tool::Select;
         h.hover_at(screen(&h, chord));
         h.run_steps(3);
         assert_eq!(h.state().ws.route_hover, None, "not where it isn't");
