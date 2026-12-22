@@ -4709,8 +4709,8 @@ msgid "Showing lengths in {unit}."
 msgstr "Długości w jednostkach: {unit}."
 
 #: src/studio/app.rs src/studio/tabs.rs
-msgid "“{name}” has been changed by another app since you opened it."
-msgstr "Plik „{name}” został zmieniony przez inną aplikację, odkąd go otwarto."
+msgid "“{name}” has been changed since you opened it."
+msgstr "Plik „{name}” został zmieniony, odkąd go otwarto."
 
 #: src/studio/app.rs
 msgid "Saved {file} (settings are stored in the object names)"

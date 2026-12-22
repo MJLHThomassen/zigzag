@@ -4653,7 +4653,7 @@ msgid "Showing lengths in {unit}."
 msgstr ""
 
 #: src/studio/app.rs src/studio/tabs.rs
-msgid "“{name}” has been changed by another app since you opened it."
+msgid "“{name}” has been changed since you opened it."
 msgstr ""
 
 #: src/studio/app.rs

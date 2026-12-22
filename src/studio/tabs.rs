@@ -1286,7 +1286,7 @@ impl Studio {
             |ui| {
                 dialog::heading(
                     ui,
-                    &tr!("“{name}” has been changed by another app since you opened it.", name = name),
+                    &tr!("“{name}” has been changed since you opened it.", name = name),
                 );
                 dialog::body(ui, tr("Replacing it loses those changes. Save As keeps both."));
                 dialog::buttons(ui, |ui| {
@@ -1326,7 +1326,7 @@ impl Studio {
     pub(crate) fn replace_outside(&mut self, after: AfterSave) {
         self.tabs.outside = None;
         if let Some(p) = self.ed.doc.path.clone() {
-            self.on_disk.note(&p);
+            self.on_disk.note(self.session.rec, &p);
         }
         if self.save(None) {
             self.after_save(after);

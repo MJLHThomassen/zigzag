@@ -1140,7 +1140,7 @@ impl Studio {
         self.dock_ui.satin_amounts.retain(|&(tab, _), _| tab != here);
         self.dock_ui.auto_fixing = None;
         if let Some(p) = &doc.path {
-            self.on_disk.note(p);
+            self.on_disk.note(here, p);
         }
         self.ed.replace(doc);
         self.hoop_to_fit();
@@ -1499,10 +1499,10 @@ impl Studio {
         // (Save As has asked about a file that's there already.)
         if path.is_none()
             && let Some(p) = self.ed.doc.path.clone()
-            && self.on_disk.changed(&p)
+            && self.on_disk.changed(self.session.rec, &p)
         {
             self.ws.status = tr!(
-                "“{name}” has been changed by another app since you opened it.",
+                "“{name}” has been changed since you opened it.",
                 name = crate::tabs::shown_name(crate::tabs::display_name(&self.ed.doc))
             );
             self.tabs.outside = Some(crate::tabs::AfterSave::Stay);
@@ -1514,7 +1514,7 @@ impl Studio {
                 // Save As gives a pattern canvas its own independent file.
                 self.pattern_tabs.remove(&self.session.rec);
                 self.recent.note(&p);
-                self.on_disk.note(&p);
+                self.on_disk.note(self.session.rec, &p);
                 self.ed.stable = self.ed.doc.clone();
                 self.ed.modified = false;
                 self.ws.status = tr!(

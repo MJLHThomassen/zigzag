@@ -722,7 +722,7 @@ impl Studio {
                     (tab_meta(&t.doc, t.modified, t.rec, &t.view, t.sel_index()), t.rec)
                 };
                 let file = if i == self.tabs.active { &self.ed.doc.path } else { &self.tabs.list[i].doc.path };
-                entry["file"] = self.on_disk.to_json(file.as_deref());
+                entry["file"] = self.on_disk.to_json(rec, file.as_deref());
                 if let Some(link) = self.pattern_tabs.get(&rec).and_then(|p| p.recovery(self)) {
                     entry["pattern"] = link;
                 }
@@ -1483,7 +1483,7 @@ impl Studio {
             let file = doc.path.clone();
             self.set_document(doc);
             if let Some(p) = &file {
-                self.on_disk.restore(p, &e["file"]);
+                self.on_disk.restore(self.session.rec, p, &e["file"]);
             }
             self.ed.modified = true;
             self.session.plan = KeptPlan {

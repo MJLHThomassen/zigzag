@@ -4872,8 +4872,8 @@ msgid "Showing lengths in {unit}."
 msgstr "Довжини відображаються в {unit}."
 
 #: src/studio/app.rs src/studio/tabs.rs
-msgid "“{name}” has been changed by another app since you opened it."
-msgstr "Інша програма змінила «{name}», відколи ви його відкрили."
+msgid "“{name}” has been changed since you opened it."
+msgstr "Файл «{name}» змінено, відколи ви його відкрили."
 
 #, python-brace-format
 #: src/studio/app.rs

@@ -2190,7 +2190,7 @@ impl Studio {
                 if self.save(path.as_deref()) {
                     Ok(ToolResult::text(self.ws.status.clone()))
                 } else if self.tabs.outside.take().is_some() {
-                    Err("the file has been changed by another app since it was opened here, so it wasn't saved over; \
+                    Err("the file has been changed since it was opened here, so it wasn't saved over; \
                          save to another path, or ask the person to save it in ZigZag, which asks them what to keep"
                         .into())
                 } else {

@@ -4603,8 +4603,8 @@ msgid "Showing lengths in {unit}."
 msgstr "長さを {unit} で表示しています。"
 
 #: src/studio/app.rs src/studio/tabs.rs
-msgid "“{name}” has been changed by another app since you opened it."
-msgstr "“{name}”は、開いたあとに別のアプリで変更されました。"
+msgid "“{name}” has been changed since you opened it."
+msgstr "“{name}”は、開いたあとに変更されました。"
 
 #: src/studio/app.rs
 msgid "Saved {file} (settings are stored in the object names)"
