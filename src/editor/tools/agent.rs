@@ -804,6 +804,21 @@ pub fn must_keep_redo_live(name: &str) -> bool {
 /// honest work.)
 pub const BATCH_STEPS: usize = 256;
 
+/// Which of `names` someone means by `asked`: the ones called exactly that,
+/// or, where none is, those that are but for capitals ("A" and "a" can be two
+/// objects). More than one is for whoever asked to choose between.
+fn called<'a>(names: impl Iterator<Item = &'a str> + Clone, asked: &str) -> Vec<usize> {
+    let which = |is: &dyn Fn(&str) -> bool| -> Vec<usize> {
+        names.clone().enumerate().filter(|(_, x)| is(x)).map(|(i, _)| i).collect()
+    };
+    let exact = which(&|x| x == asked);
+    if !exact.is_empty() {
+        return exact;
+    }
+    let lower = asked.to_lowercase();
+    which(&|x| x.to_lowercase() == lower)
+}
+
 impl Workspace {
     /// Resolve an object reference: index, exact name, or a unique partial name.
     pub fn resolve(&self, ed: &Editor, v: Option<&Value>) -> Result<usize, String> {
@@ -824,21 +839,41 @@ impl Workspace {
                 }
             }
             Some(Value::String(s)) => {
-                let lower = s.to_lowercase();
-                if let Some(i) = ed.names.iter().position(|x| x.to_lowercase() == lower) {
+                let several = |hits: &[usize]| {
+                    format!(
+                        "'{s}' matches several objects: {}",
+                        hits.iter()
+                            .map(|&i| ed.names[i].clone())
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    )
+                };
+                let names = || ed.names.iter().map(String::as_str);
+                let by_name = called(names(), s);
+                if let [i] = by_name[..]
+                    && ed.names[i] == *s
+                {
                     return Ok(i);
                 }
                 if let Some(i) = ed.doc.shapes.iter().position(|x| x.id == *s) {
                     return Ok(i);
                 }
+                match by_name[..] {
+                    [i] => return Ok(i),
+                    [] => {}
+                    _ => return Err(several(&by_name)),
+                }
                 // The name as it's written in an id: `Face_mask`, or the whole
                 // id with its settings (`Face_mask_fill_a=45`), for "Face mask".
                 // An agent that wrote the SVG knows its objects by those.
-                let words = crate::svg::name_words(s).join(" ").to_lowercase();
-                let lower = if words.is_empty() { lower } else { words };
-                if let Some(i) = ed.names.iter().position(|x| x.to_lowercase() == lower) {
-                    return Ok(i);
+                let words = crate::svg::name_words(s).join(" ");
+                let words = if words.is_empty() { s.clone() } else { words };
+                match called(names(), &words)[..] {
+                    [i] => return Ok(i),
+                    [] => {}
+                    ref hits => return Err(several(hits)),
                 }
+                let lower = words.to_lowercase();
                 let hits: Vec<usize> = ed.names
                     .iter()
                     .enumerate()
@@ -848,13 +883,7 @@ impl Workspace {
                 match hits.as_slice() {
                     [i] => Ok(*i),
                     [] => Err(no_object_named(s, &ed.names)),
-                    _ => Err(format!(
-                        "'{s}' matches several objects: {}",
-                        hits.iter()
-                            .map(|&i| ed.names[i].clone())
-                            .collect::<Vec<_>>()
-                            .join(", ")
-                    )),
+                    _ => Err(several(&hits)),
                 }
             }
             _ => Err("`object` must be an index or a name".into()),
@@ -4176,10 +4205,14 @@ impl Workspace {
                 ids.push(g);
             }
         }
-        let is = |g: &&String| {
-            *g == name || ed.group_label(g).eq_ignore_ascii_case(name.trim())
+        let labels: Vec<String> = ids.iter().map(|g| ed.group_label(g)).collect();
+        let found: Vec<&String> = match ids.iter().find(|g| *g == name) {
+            Some(g) => vec![g],
+            None => called(labels.iter().map(String::as_str), name.trim())
+                .into_iter()
+                .map(|i| &ids[i])
+                .collect(),
         };
-        let found: Vec<&String> = ids.iter().filter(is).collect();
         match found.as_slice() {
             [g] => Ok((*g).clone()),
             [] => Err(format!(
@@ -4187,10 +4220,7 @@ impl Workspace {
                 if ids.is_empty() {
                     "none".to_string()
                 } else {
-                    ids.iter()
-                        .map(|g| ed.group_label(g))
-                        .collect::<Vec<_>>()
-                        .join(", ")
+                    labels.join(", ")
                 }
             )),
             many => Err(format!(
@@ -6757,6 +6787,44 @@ mod tests {
         assert!(ed.design.per_shape[line] > 0, "and sewn");
         assert!(ws.apply_history(&mut ed, History::Undo), "one undo step");
         assert!(matches!(ed.doc.shapes[line].geometry, Geometry::Stroke { .. }), "the line again");
+    }
+
+    #[test]
+    fn names_that_differ_only_in_capitals_are_different_objects() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="30mm" viewBox="0 0 60 30">
+            <rect id="A" x="2" y="2" width="5" height="5" fill="#c03030"/>
+            <rect id="a" x="10" y="2" width="5" height="5" fill="#c03030"/>
+            <rect id="Leaf_vein" x="18" y="2" width="5" height="5" fill="#c03030"/>
+            <g id="Pair"><rect id="p1" x="2" y="12" width="5" height="5"/><rect id="p2" x="10" y="12" width="5" height="5"/></g>
+            <g id="pair"><rect id="p3" x="18" y="12" width="5" height="5"/><rect id="p4" x="26" y="12" width="5" height="5"/></g>
+        </svg>"##;
+        let mut ed = Editor::new(Document::from_svg(svg, "t", None).unwrap());
+        ed.planner.timed = false;
+        let mut ws = Workspace::default();
+        ws.replan(&mut ed);
+        let find = |ws: &Workspace, ed: &Editor, name: &str| ws.resolve(ed, Some(&json!(name)));
+        assert_eq!(find(&ws, &ed, "A"), Ok(0));
+        assert_eq!(find(&ws, &ed, "a"), Ok(1));
+        // (As it's written in an id, with its settings.)
+        assert_eq!(find(&ws, &ed, "a_fill"), Ok(1));
+        // Capitals only matter where there's a choice.
+        assert_eq!(find(&ws, &ed, "leaf VEIN"), Ok(2));
+        assert_eq!(find(&ws, &ed, "LEAF_VEIN"), Ok(2));
+        assert_eq!(ws.group_called(&ed, "pair").as_deref(), Ok("pair"));
+        assert_eq!(ws.group_called(&ed, "Pair").as_deref(), Ok("Pair"));
+        assert!(ws.group_called(&ed, "PAIR").is_err());
+        let run = |ws: &mut Workspace, ed: &mut Editor, tool: &str, args: Value| {
+            let r = run_tool_caught(&mut Core { ws, ed }, tool, &args);
+            assert!(!r.is_error, "{}", text_of(&r));
+        };
+        run(&mut ws, &mut ed, "delete_object", json!({ "object": "a" }));
+        assert_eq!(ed.names[..2], ["A", "Leaf vein"]);
+        // With neither asked for exactly, it isn't guessed.
+        ws.apply_history(&mut ed, History::Undo);
+        run(&mut ws, &mut ed, "rename_object", json!({ "object": 0, "name": "Oak" }));
+        run(&mut ws, &mut ed, "rename_object", json!({ "object": 1, "name": "oak" }));
+        let no = find(&ws, &ed, "OAK").unwrap_err();
+        assert!(no.contains("Oak, oak"), "{no}");
     }
 
     #[test]
