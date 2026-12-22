@@ -25,11 +25,11 @@ Sewn takes a stitch from each ring to the next. Cut ties off and cuts after ever
 
 | Sewn | Cut |
 |---|---|
-| ![Rings on an H, Join set to Sewn](https://raw.githubusercontent.com/MJLHThomassen/zigzag/2c2aeade97b7980e534caec3a991af14e992979a/contour/app/h-sewn.png) | ![Rings on an H, Join set to Cut](https://raw.githubusercontent.com/MJLHThomassen/zigzag/2c2aeade97b7980e534caec3a991af14e992979a/contour/app/h-cut.png) |
+| ![Rings on an H, Join set to Sewn](https://raw.githubusercontent.com/MJLHThomassen/zigzag/07ac78f8cf9f62439e763e4b6b666c3e959f44f5/contour/app/h-sewn.png) | ![Rings on an H, Join set to Cut](https://raw.githubusercontent.com/MJLHThomassen/zigzag/07ac78f8cf9f62439e763e4b6b666c3e959f44f5/contour/app/h-cut.png) |
 
 With **Join at** set to Custom, the joins start at the marker on the outline and run inward:
 
-![Heart with its joins starting at a marker at the top left](https://raw.githubusercontent.com/MJLHThomassen/zigzag/2c2aeade97b7980e534caec3a991af14e992979a/contour/app/join-at.png)
+![Heart with its joins starting at a marker at the top left](https://raw.githubusercontent.com/MJLHThomassen/zigzag/07ac78f8cf9f62439e763e4b6b666c3e959f44f5/contour/app/join-at.png)
 
 ### Spirals
 
@@ -37,13 +37,13 @@ A spiral has no connecting stitches. Where a shape's rows part, as in an H, each
 
 | Star, one spiral | H, one spiral per part |
 |---|---|
-| ![Spiral that follows a star](https://raw.githubusercontent.com/MJLHThomassen/zigzag/2c2aeade97b7980e534caec3a991af14e992979a/contour/app/star-spiral.png) | ![Separate spirals in an H](https://raw.githubusercontent.com/MJLHThomassen/zigzag/2c2aeade97b7980e534caec3a991af14e992979a/contour/app/h-spiral.png) |
+| ![Spiral that follows a star](https://raw.githubusercontent.com/MJLHThomassen/zigzag/07ac78f8cf9f62439e763e4b6b666c3e959f44f5/contour/app/star-spiral.png) | ![Separate spirals in an H](https://raw.githubusercontent.com/MJLHThomassen/zigzag/07ac78f8cf9f62439e763e4b6b666c3e959f44f5/contour/app/h-spiral.png) |
 
 ### Circles
 
 | Rings | Spiral, with Center moved |
 |---|---|
-| ![Round rings in a star](https://raw.githubusercontent.com/MJLHThomassen/zigzag/2c2aeade97b7980e534caec3a991af14e992979a/contour/app/star-circles.png) | ![Round spiral in a heart, its center moved to the left](https://raw.githubusercontent.com/MJLHThomassen/zigzag/2c2aeade97b7980e534caec3a991af14e992979a/contour/app/circle-center.png) |
+| ![Round rings in a star](https://raw.githubusercontent.com/MJLHThomassen/zigzag/07ac78f8cf9f62439e763e4b6b666c3e959f44f5/contour/app/star-circles.png) | ![Round spiral in a heart, its center moved to the left](https://raw.githubusercontent.com/MJLHThomassen/zigzag/07ac78f8cf9f62439e763e4b6b666c3e959f44f5/contour/app/circle-center.png) |
 
 ### Corners: Round or Sharp
 
@@ -51,7 +51,7 @@ This sets how even rows go past an inner corner, like the top of a heart. New co
 
 | Round | Sharp |
 |---|---|
-| ![Heart with round inner corners](https://raw.githubusercontent.com/MJLHThomassen/zigzag/2c2aeade97b7980e534caec3a991af14e992979a/contour/app/round.png) | ![Heart with sharp inner corners](https://raw.githubusercontent.com/MJLHThomassen/zigzag/2c2aeade97b7980e534caec3a991af14e992979a/contour/app/sharp.png) |
+| ![Heart with round inner corners](https://raw.githubusercontent.com/MJLHThomassen/zigzag/07ac78f8cf9f62439e763e4b6b666c3e959f44f5/contour/app/round.png) | ![Heart with sharp inner corners](https://raw.githubusercontent.com/MJLHThomassen/zigzag/07ac78f8cf9f62439e763e4b6b666c3e959f44f5/contour/app/sharp.png) |
 
 ### Existing designs
 
