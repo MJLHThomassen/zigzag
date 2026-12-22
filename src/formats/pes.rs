@@ -63,7 +63,7 @@ pub enum Thread {
 
 /// 62, 63 and 64: no
 /// ordinary thread is written as one, however near its color.
-const APPLIQUE_CODES: std::ops::RangeInclusive<usize> = 62..=64;
+pub(super) const APPLIQUE_CODES: std::ops::RangeInclusive<usize> = 62..=64;
 
 impl Thread {
     fn code(self, chart: &[Option<[u8; 3]>]) -> Option<usize> {

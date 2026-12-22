@@ -5,7 +5,7 @@
 pub use crate::formats::charts::brother_number;
 use crate::formats::charts::BROTHER_NUMBERS;
 use crate::formats::jef_data::JEF_PALETTE;
-use crate::formats::pec_data::PEC_PALETTE;
+use crate::formats::pec_data;
 use crate::formats::thread_library;
 #[allow(unused_imports)]
 use crate::{i18n::tr, tr};
@@ -144,9 +144,7 @@ pub fn charts_from_json(v: &serde_json::Value) -> Vec<Brand> {
 /// A chart's threads: (color, name, catalog number if known).
 pub fn chart(b: Brand) -> Vec<([u8; 3], &'static str, Option<&'static str>)> {
     match b {
-        Brand::Brother => PEC_PALETTE
-            .iter()
-            .skip(1)
+        Brand::Brother => pec_data::threads()
             .map(|&(r, g, bl, n)| ([r, g, bl], n, brother_number([r, g, bl])))
             .collect(),
         Brand::Janome => JEF_PALETTE

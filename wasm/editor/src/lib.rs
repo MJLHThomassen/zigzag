@@ -67,10 +67,10 @@ pub fn fabrics() -> String {
 /// the formats carry (Madeira Polyneon, Brother, Janome), then the library's.
 #[wasm_bindgen]
 pub fn thread_charts() -> String {
-    use zigzag::formats::{jef_data::JEF_PALETTE, madeira_data::MADEIRA_POLYNEON, pec_data::PEC_PALETTE, thread_library};
+    use zigzag::formats::{jef_data::JEF_PALETTE, madeira_data::MADEIRA_POLYNEON, pec_data, thread_library};
     let mut v = vec![
         json!({"id": "madeira-polyneon", "title": "Madeira Polyneon", "count": MADEIRA_POLYNEON.len()}),
-        json!({"id": "brother", "title": "Brother", "count": PEC_PALETTE.len() - 1}),
+        json!({"id": "brother", "title": "Brother", "count": pec_data::threads().count()}),
         json!({"id": "janome", "title": "Janome", "count": JEF_PALETTE.len() - 1}),
     ];
     v.extend(thread_library::lines().iter().map(|l| json!({"id": l.id, "title": l.title, "count": l.threads.len()})));
@@ -79,15 +79,13 @@ pub fn thread_charts() -> String {
 
 /// One chart's threads: number, name, color.
 fn chart_threads(id: &str) -> Vec<(String, String, [u8; 3])> {
-    use zigzag::formats::{charts, jef_data::JEF_PALETTE, madeira_data::MADEIRA_POLYNEON, pec_data::PEC_PALETTE, thread_library};
+    use zigzag::formats::{charts, jef_data::JEF_PALETTE, madeira_data::MADEIRA_POLYNEON, pec_data, thread_library};
     match id {
         "madeira-polyneon" => MADEIRA_POLYNEON
             .iter()
             .map(|&(r, g, b, n)| (n.to_string(), thread_library::madeira_polyneon_name(n).unwrap_or("").to_string(), [r, g, b]))
             .collect(),
-        "brother" => PEC_PALETTE
-            .iter()
-            .skip(1)
+        "brother" => pec_data::threads()
             .map(|&(r, g, b, name)| (charts::brother_number([r, g, b]).unwrap_or("").to_string(), name.to_string(), [r, g, b]))
             .collect(),
         "janome" => JEF_PALETTE.iter().skip(1).map(|&(r, g, b, name, n)| (n.to_string(), name.to_string(), [r, g, b])).collect(),

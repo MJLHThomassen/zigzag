@@ -75,9 +75,7 @@ pub fn thread(chart: Chart, c: [u8; 3]) -> (&'static str, &'static str, Option<&
     // chart is in use (a Brother color stays Brother's); else the nearest
     // in the chart in use.
     let brother = || {
-        crate::formats::pec_data::PEC_PALETTE
-            .iter()
-            .skip(1)
+        crate::formats::pec_data::threads()
             .find(|t| [t.0, t.1, t.2] == c)
             .map(|t| ("Brother", t.3, crate::formats::charts::brother_number(c)))
     };
