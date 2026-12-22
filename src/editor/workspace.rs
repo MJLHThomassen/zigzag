@@ -548,6 +548,18 @@ impl Workspace {
         self.planned = Some(planned);
     }
 
+    /// [`Workspace::replan`], but a plan that turns out to be slow is left
+    /// to the worker: whether it's in.
+    pub fn replan_if_quick(&mut self, ed: &mut Editor) -> bool {
+        ed.set_limits(self.machines.check_limits(&ed.doc.settings, ed.limits));
+        let planned = ed.plan_if_quick();
+        let made = planned.is_some();
+        if made {
+            self.planned = planned;
+        }
+        made
+    }
+
     /// The cursor to show over the canvas this frame.
     pub fn want_cursor(&self, g: Glyph) {
         self.cursor.set(Some(g));

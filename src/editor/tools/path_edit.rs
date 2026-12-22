@@ -1665,7 +1665,7 @@ impl Workspace {
         ed.doc.preview_path(d.index, &d.path);
         if !ed.planner.slow && !self.stitches_can_wait() {
             ed.dirty = true;
-            self.replan(ed);
+            self.replan_if_quick(ed);
         }
     }
 

@@ -460,11 +460,13 @@ impl Editor {
         Ok(was)
     }
 
-    /// Ask for the plan: made here if plans are quick, else sent to the
-    /// worker (woken by `wake`), the current plan staying until it's back.
+    /// Ask the worker (woken by `wake`) for the plan. A quick one is waited
+    /// for and taken in here; past that the current plan stays until it's
+    /// back.
     pub fn ask_for_plan(&mut self, wake: impl FnOnce() -> super::planner::Wake) -> Asked {
         self.planner.unhold();
-        if !self.planner.slow {
+        // (In a test that reads the plan straight away: see `timed`.)
+        if !self.planner.slow && !self.planner.timed {
             return Asked::Here(self.plan());
         }
         let job = super::planner::Job {
@@ -481,7 +483,27 @@ impl Editor {
         // Names are cheap, and the lists show them straight away.
         self.names = self.doc.object_names();
         self.dirty = false;
+        if !self.planner.slow {
+            if self.planner.wait(super::planner::SLOW_MS)
+                && let Some(planned) = self.take_plan()
+            {
+                return Asked::Here(planned);
+            }
+            self.planner.expect_slow();
+        }
         Asked::Sent
+    }
+
+    /// [`Editor::ask_for_plan`] in the middle of a frame, of the worker
+    /// that's there: the plan if it was quick, none if it's still to come.
+    pub fn plan_if_quick(&mut self) -> Option<Planned> {
+        if !self.planner.timed || !self.planner.started() {
+            return Some(self.plan());
+        }
+        match self.ask_for_plan(|| std::sync::Arc::new(|| {})) {
+            Asked::Here(planned) => Some(planned),
+            Asked::Sent => None,
+        }
     }
 
     /// Take in a plan the worker finished, if it's still the newest and
@@ -537,6 +559,40 @@ mod tests {
         let mut e = Editor::new(Document::from_svg(svg, "t", None).unwrap());
         e.planner.timed = false;
         e
+    }
+
+    /// However quick the last plan was, a slow one is never waited for here.
+    #[test]
+    fn a_plan_that_turns_out_slow_is_left_to_the_worker() {
+        let mut e = editor();
+        e.planner.timed = true;
+        let wake = || -> crate::editor::planner::Wake { std::sync::Arc::new(|| {}) };
+        // Rows of rings, each worked out alone: far over a frame's time.
+        let rings: String = (0..900)
+            .map(|k| {
+                let (x, y) = (k % 30 * 4, k / 30 * 4);
+                format!("M{x} {y}h3v3h-3z M{} {}h1v1h-1z ", x + 1, y + 1)
+            })
+            .collect();
+        let svg = format!(
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="130mm" height="130mm" viewBox="0 0 130 130"><path id="rings" fill-rule="evenodd" d="{rings}" fill="#c03030"/></svg>"##
+        );
+        e.doc = Document::from_svg(&svg, "t", None).unwrap();
+        let t = std::time::Instant::now();
+        assert!(matches!(e.ask_for_plan(wake), Asked::Sent));
+        let waited = t.elapsed().as_secs_f64() * 1000.0;
+        assert!(e.planner.pending && e.planner.slow);
+        let t = std::time::Instant::now();
+        let planned = loop {
+            if let Some(p) = e.take_plan() {
+                break p;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        };
+        planned.unwrap();
+        let took = t.elapsed().as_secs_f64() * 1000.0;
+        assert!(waited < 12.0 + took, "waited {waited:.0} ms of {took:.0}");
+        assert!(e.design.stitch_count() > 0 && e.plan_is_current());
     }
 
     #[test]
