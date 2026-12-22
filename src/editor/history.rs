@@ -118,9 +118,10 @@ impl Editor {
         lost
     }
 
-    /// Batches need stable indices until they have combined their steps.
+    /// Batches and an agent's calls need stable indices until they have
+    /// combined their steps.
     pub fn trim_history(&mut self) {
-        if !self.batching && self.undo.len() > UNDO_STEPS {
+        if !self.batching && !self.hold_history && self.undo.len() > UNDO_STEPS {
             let extra = self.undo.len() - UNDO_STEPS;
             self.undo.drain(..extra);
         }

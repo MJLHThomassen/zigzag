@@ -6072,111 +6072,138 @@ pub fn run_tool(a: &mut (impl Agent + ?Sized), name: &str, args: &Value) -> Tool
     }
 }
 
-/// [`run_tool`], with a panic inside it answered as a tool error rather
-/// than taking the app (or the headless server) down with it — the
-/// same guard the stitch planner has. What the tool changed before
-/// it panicked is put back, like an atomic batch's rollback, and
-/// `batching` goes back to what it was so a panicking batch can't
-/// leave it set.
+/// An open design as it was before a call: its document, how long its
+/// history was, and what was selected. A call that fails goes back to it.
+struct Before {
+    doc: Document,
+    undo: usize,
+    redo_cleared: u64,
+    selected: Option<usize>,
+    multi: Vec<usize>,
+    images: Vec<String>,
+    isolated: Vec<String>,
+    deleted_names: Vec<String>,
+    agent_set: std::collections::HashMap<u32, std::collections::HashSet<&'static str>>,
+    modified: bool,
+    pins: (Vec<usize>, Option<(Vec<usize>, Vec<usize>)>),
+}
+
+impl Before {
+    fn of(ws: &Workspace, ed: &Editor) -> Self {
+        Before {
+            doc: ed.doc.clone(),
+            undo: ed.undo.len(),
+            redo_cleared: ed.redo_cleared,
+            selected: ed.selected,
+            multi: ed.multi.clone(),
+            images: ed.images.clone(),
+            isolated: ed.isolated.clone(),
+            deleted_names: ed.deleted_names.clone(),
+            agent_set: ed.agent_set.clone(),
+            modified: ed.modified,
+            pins: (ws.agent_pins.clone(), ws.agent_pin_listed.clone()),
+        }
+    }
+
+    /// Whether the design has been changed since: an undo step made (or
+    /// made and dropped again), or something edited where it is.
+    fn changed(&self, ed: &Editor) -> bool {
+        ed.redo_cleared != self.redo_cleared
+            || ed.undo.len() != self.undo
+            || ed.doc.rev() != self.doc.rev()
+            || crate::editor::history::plan_changed(&ed.doc, &self.doc)
+            || !crate::editor::history::docs_snap_eq(&ed.doc, &self.doc)
+    }
+
+    /// Put it all back, with `redo` (which was taken out for the call).
+    fn put_back(self, ws: &mut Workspace, ed: &mut Editor, redo: Vec<Document>) {
+        ed.doc = self.doc;
+        ed.undo.truncate(self.undo);
+        ed.redo = redo;
+        ed.redo_cleared = self.redo_cleared;
+        ed.stable = ed.doc.clone();
+        ed.selected = self.selected;
+        ed.multi = self.multi;
+        ed.images = self.images;
+        ed.isolated = self.isolated;
+        ed.deleted_names = self.deleted_names;
+        ed.agent_set = self.agent_set;
+        ed.modified = self.modified;
+        (ws.agent_pins, ws.agent_pin_listed) = self.pins;
+        ed.dirty = true;
+        ws.replan_soon(ed);
+    }
+}
+
+/// [`run_tool`], all or nothing: a call that answers with an error leaves
+/// the design as it was, whatever it had done by then, and one that works
+/// is one undo step, however many edits it took. (A batch that isn't atomic
+/// is its steps, each run by this.) A panic inside a tool is answered as an
+/// error too, rather than taking the app (or the headless server) down with
+/// it, the same guard the stitch planner has; `batching` goes back to what
+/// it was so a panicking batch can't leave it set.
 pub fn run_tool_caught(a: &mut (impl Agent + ?Sized), name: &str, args: &Value) -> ToolResult {
     let (was_batching, was_defer_plan) = {
         let ed = a.parts().1;
         (ed.batching, ed.defer_plan)
+    };
+    let panicked = |e: &Box<dyn std::any::Any + Send>| {
+        ToolResult::error(format!("`{name}` panicked: {}", crate::editor::planner::panic_text(e)))
     };
     if is_read_only_tool(name) {
         return crate::design::caught(|| run_tool(a, name, args)).unwrap_or_else(|e| {
             let ed = a.parts().1;
             ed.batching = was_batching;
             ed.defer_plan = was_defer_plan;
-            ToolResult::error(format!(
-                "`{name}` panicked: {}",
-                crate::editor::planner::panic_text(&e)
-            ))
+            panicked(&e)
         });
     }
     let atomic_batch =
         name == "batch" && args.get("atomic").and_then(Value::as_bool) != Some(false);
-    let took_redo = !must_keep_redo_live(name) || atomic_batch;
-    let (
-        undo0,
-        cleared0,
-        doc0,
-        redo0,
-        sel0,
-        multi0,
-        images0,
-        isolated0,
-        deleted0,
-        agent_set0,
-        modified0,
-    ) = {
-        let ed = a.parts().1;
-        let redo0 = if took_redo {
+    // Undo, redo, opening a file and the like say for themselves what
+    // becomes of the history.
+    let one_step = !must_keep_redo_live(name) || atomic_batch;
+    let (before, redo0, was_held) = {
+        let (ws, ed) = a.parts();
+        let before = Before::of(ws, ed);
+        // (Taken, not copied: it's whole documents.)
+        let redo0 = if one_step {
             std::mem::take(&mut ed.redo)
         } else {
             ed.redo.clone()
         };
-        (
-            ed.undo.len(),
-            ed.redo_cleared,
-            ed.doc.clone(),
-            redo0,
-            ed.selected,
-            ed.multi.clone(),
-            ed.images.clone(),
-            ed.isolated.clone(),
-            ed.deleted_names.clone(),
-            ed.agent_set.clone(),
-            ed.modified,
-        )
+        (before, redo0, std::mem::replace(&mut ed.hold_history, one_step))
     };
     // A tool that switched tabs swapped the live document out from
     // under the snapshot: putting it back would give two tabs the
     // same file, so only `batching` is restored then.
     let tabs0 = a.documents();
-    match crate::design::caught(|| run_tool(a, name, args)) {
-        Ok(result) => {
-            // If we took `redo` out to avoid cloning it and the tool did
-            // not clear redo (e.g. `save` syncing settings, or a no-op /
-            // failing tool), put it back.
-            let same = a.documents() == tabs0;
-            let ed = a.parts().1;
-            if took_redo && same && ed.redo_cleared == cleared0 {
-                ed.redo = redo0;
-            }
-            result
-        }
-        Err(e) => {
-            let same = a.documents() == tabs0;
-            let (ws, ed) = a.parts();
-            if same {
-                ed.doc = doc0;
-                ed.undo.truncate(undo0);
-                ed.redo = redo0;
-                ed.redo_cleared = cleared0;
-                ed.stable = ed.doc.clone();
-                ed.selected = sel0;
-                ed.multi = multi0;
-                ed.images = images0;
-                ed.isolated = isolated0;
-                ed.deleted_names = deleted0;
-                ed.agent_set = agent_set0;
-                ed.modified = modified0;
-                if !was_batching {
-                    ws.agent_pins.clear();
-                    ws.agent_pin_listed = None;
-                }
-                ed.dirty = true;
-                ws.replan(ed);
-            }
-            ed.batching = was_batching;
-            ed.defer_plan = was_defer_plan;
-            ToolResult::error(format!(
-                "`{name}` panicked: {}",
-                crate::editor::planner::panic_text(&e)
-            ))
-        }
+    let result = crate::design::caught(|| run_tool(a, name, args));
+    let same = a.documents() == tabs0;
+    let (ws, ed) = a.parts();
+    ed.hold_history = was_held;
+    if result.is_err() {
+        ed.batching = was_batching;
+        ed.defer_plan = was_defer_plan;
     }
+    let failed = result.as_ref().map_or(true, |r| r.is_error);
+    if !same || (!one_step && result.is_ok()) {
+        // (Nothing here to put back.)
+    } else if failed && (result.is_err() || before.changed(ed)) {
+        before.put_back(ws, ed, redo0);
+    } else {
+        // (Nothing cleared what could be redone, as when `save` only
+        // writes the settings in, or a tool finds nothing to do.)
+        if ed.redo_cleared == before.redo_cleared {
+            ed.redo = redo0;
+        }
+        if failed {
+            (ed.selected, ed.multi, ed.images) = (before.selected, before.multi, before.images);
+        }
+        ed.undo.truncate(before.undo + 1);
+    }
+    ed.trim_history();
+    result.unwrap_or_else(|e| panicked(&e))
 }
 
 /// `batch`: several tools in one call, all or nothing and one undo step.
@@ -6246,21 +6273,11 @@ pub fn tool_batch_steps(a: &mut (impl Agent + ?Sized), args: &Value) -> ToolResu
         ));
     }
     let atomic = args.get("atomic").and_then(Value::as_bool).unwrap_or(true);
-    let (undo0, cleared0, doc0, sel0, multi0, images0, isolated0, deleted0, agent_set0, modified0) = {
-        let ed = a.parts().1;
-        (
-            ed.undo.len(),
-            ed.redo_cleared,
-            ed.doc.clone(),
-            ed.selected,
-            ed.multi.clone(),
-            ed.images.clone(),
-            ed.isolated.clone(),
-            ed.deleted_names.clone(),
-            ed.agent_set.clone(),
-            ed.modified,
-        )
+    let before = {
+        let (ws, ed) = a.parts();
+        Before::of(ws, ed)
     };
+    let (undo0, cleared0) = (before.undo, before.redo_cleared);
     // For atomic batches, hold the redo steps so a rollback or read-only
     // batch restores them; non-atomic batches have no rollback, so `undo`,
     // `redo` and tab-switching steps operate on each document's live redo.
@@ -6316,7 +6333,7 @@ pub fn tool_batch_steps(a: &mut (impl Agent + ?Sized), args: &Value) -> ToolResu
             Err(format!("`{tool}` can't run inside an atomic batch."))
         } else {
             resolve_refs(step.get("arguments").unwrap_or(&json!({})), &results).map(|args| {
-                // Atomic batches already hold a full rollback snapshot (`doc0`),
+                // Atomic batches already hold a full rollback snapshot (`before`),
                 // so per-step document cloning would be redundant O(N) work.
                 if atomic {
                     let was_defer = a.parts().1.defer_plan;
@@ -6349,30 +6366,16 @@ pub fn tool_batch_steps(a: &mut (impl Agent + ?Sized), args: &Value) -> ToolResu
             }
             if atomic {
                 let (ws, ed) = a.parts();
-                ed.doc = doc0;
-                ed.undo.truncate(undo0);
-                ed.redo = redo0.take().unwrap_or_default();
-                ed.redo_cleared = cleared0;
-                ed.stable = ed.doc.clone();
-                ed.selected = sel0;
-                ed.multi = multi0;
-                ed.images = images0;
-                ed.isolated = isolated0;
-                ed.deleted_names = deleted0;
-                ed.agent_set = agent_set0;
+                before.put_back(ws, ed, redo0.take().unwrap_or_default());
                 // (A save that went through wrote the design the
                 // rollback has just taken back: the file isn't this.)
-                ed.modified = modified0 || outside.contains(&"save");
-                ws.agent_pins.clear();
-                ws.agent_pin_listed = None;
+                ed.modified |= outside.contains(&"save");
                 if !outside.is_empty() {
                     msg.push_str(&format!(
                         " (The design is as it was, but these steps had already run and aren't undone: {}.)",
                         outside.join(", ")
                     ));
                 }
-                ed.dirty = true;
-                ws.replan(ed);
             } else {
                 let (ws, ed) = a.parts();
                 ws.apply_agent_pins(ed);
@@ -6787,6 +6790,78 @@ mod tests {
         assert!(ed.design.per_shape[line] > 0, "and sewn");
         assert!(ws.apply_history(&mut ed, History::Undo), "one undo step");
         assert!(matches!(ed.doc.shapes[line].geometry, Geometry::Stroke { .. }), "the line again");
+    }
+
+    #[test]
+    fn a_call_that_fails_changes_nothing_and_one_that_works_is_one_undo_step() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="30mm" viewBox="0 0 60 30">
+            <path id="line" d="M20 5 C30 0 40 10 45 25" fill="none" stroke="#3030c0" stroke-width="1"/>
+            <rect id="petal" x="2" y="2" width="12" height="12" fill="#c03030"/>
+            <path id="sq" d="M48 2 h9 v9 h-9 Z" fill="#30c030"/>
+        </svg>"##;
+        let mut ed = Editor::new(Document::from_svg(svg, "t", None).unwrap());
+        ed.planner.timed = false;
+        let mut ws = Workspace::default();
+        ws.replan(&mut ed);
+        let run = |ws: &mut Workspace, ed: &mut Editor, tool: &str, args: &Value| {
+            let r = run_tool_caught(&mut Core { ws, ed }, tool, args);
+            (!r.is_error, text_of(&r))
+        };
+        // Something to undo and something to redo.
+        for angle in [10.0, 20.0] {
+            assert!(run(&mut ws, &mut ed, "set_object", &json!({ "object": "petal", "angle": angle })).0);
+        }
+        assert!(ws.apply_history(&mut ed, History::Undo));
+        ws.plan_now(&mut ed);
+        ed.set_selection(&[1]);
+        let was = |ed: &Editor| {
+            (ed.doc.to_svg().unwrap(), ed.undo.len(), ed.redo.len(), ed.sel_indices(), ed.design.stitch_count())
+        };
+        let before = was(&ed);
+        // Each fails after it has changed something: the line is filled
+        // before its angle is read, the petal is done before the line,
+        // the square's outline is gone before it's found to be missing.
+        let fails = [
+            ("set_object", json!({ "object": "line", "kind": "fill", "angle": "steep" })),
+            ("set_object", json!({ "object": "line", "kind": "ripple", "hidden": false })),
+            ("batch", json!({ "atomic": false, "steps": [
+                { "tool": "set_object", "arguments": { "objects": ["petal", "line"], "direction_mm": "arc" } },
+            ] })),
+            ("edit_path", json!({ "object": "sq", "edits": [
+                { "op": "add_subpath", "points_mm": [[9, -9], [-7, 4]], "closed": false },
+                { "op": "delete_subpath", "subpath": 1 },
+            ] })),
+        ];
+        for (tool, args) in &fails {
+            let (ok, said) = run(&mut ws, &mut ed, tool, args);
+            assert!(!ok, "{args} was taken: {said}");
+            assert_eq!(was(&ed), before, "{args} left a change behind ({said})");
+        }
+        // Steps before the one that failed stay, in a batch that says so.
+        let steps = json!({ "atomic": false, "steps": [
+            { "tool": "set_object", "arguments": { "object": "petal", "angle": 33 } },
+            { "tool": "set_object", "arguments": { "object": "line", "kind": "fill", "angle": "steep" } },
+        ] });
+        assert!(!run(&mut ws, &mut ed, "batch", &steps).0);
+        assert_eq!(ed.doc.shapes[1].params.angle, Some(33.0));
+        assert!(matches!(ed.doc.shapes[0].geometry, Geometry::Stroke { .. }));
+        assert!(ws.apply_history(&mut ed, History::Undo));
+        // The line filled and its angle set: one step, with a full history
+        // too, where the oldest step goes for the new one.
+        ed.undo.resize_with(crate::editor::history::UNDO_STEPS, Document::empty);
+        let doc = ed.doc.clone();
+        ed.undo[0] = doc.clone();
+        for (tool, args) in &fails {
+            assert!(!run(&mut ws, &mut ed, tool, args).0);
+            assert_eq!(ed.undo.len(), crate::editor::history::UNDO_STEPS);
+            assert_eq!(ed.undo[0].shapes.len(), 3, "the oldest step is still there");
+        }
+        let (ok, said) = run(&mut ws, &mut ed, "set_object", &json!({ "object": "line", "kind": "fill", "angle": 45 }));
+        assert!(ok, "{said}");
+        assert_eq!(ed.doc.shapes[0].params.angle, Some(45.0));
+        assert_eq!(ed.undo.len(), crate::editor::history::UNDO_STEPS);
+        assert!(ws.apply_history(&mut ed, History::Undo));
+        assert_eq!(ed.doc.to_svg().unwrap(), doc.to_svg().unwrap());
     }
 
     #[test]
