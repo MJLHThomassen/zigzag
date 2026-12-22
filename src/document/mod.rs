@@ -1242,9 +1242,17 @@ impl Document {
 
         self.next_group += 1;
         let gid = format!("tl-added-{}", self.next_group);
+        // (usvg writes a text's path as `xlink:href`, a prefix this file
+        // may not have.)
+        let names: Vec<_> = root
+            .namespaces()
+            .filter_map(|n| Some((n.name()?.to_string(), n.uri().to_string())))
+            .filter(|(p, _)| p != "xml")
+            .collect();
         let group = format!(
-            "<g id=\"{gid}\" transform=\"matrix({} {} {} {} {} {})\">{inner}</g>\n",
-            w[0], w[1], w[2], w[3], w[4], w[5]
+            "<g id=\"{gid}\" transform=\"matrix({} {} {} {} {} {})\"{}>{inner}</g>\n",
+            w[0], w[1], w[2], w[3], w[4], w[5],
+            edit::xmlns(&names),
         );
         insert_before_root_close(&mut self.xml, &group)?;
         let before: HashSet<(String, Part)> =
@@ -3137,6 +3145,35 @@ mod tests {
             .unwrap();
         let b2 = svg::shapes_bounds(std::slice::from_ref(s2));
         assert!((b2.center().x - b.center().x).abs() < 0.5);
+    }
+
+    /// Text on a path from another program is placed as it's opened, the
+    /// path linked with `href` or `xlink:href`, each on its own path.
+    #[test]
+    fn text_on_a_path_is_placed_as_its_opened() {
+        let svg = |link: &str, path: &str| {
+            format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100mm" height="60mm" viewBox="0 0 100 60">
+                <defs><path id="curve" d="{path}"/></defs>
+                <text font-family="{}" font-size="8" fill="#123456"><textPath {link}="#curve">Around</textPath></text></svg>"##,
+                TextSpec::default().font
+            )
+        };
+        let mut d = Document::empty();
+        for (link, path) in [("href", "M10 50 A40 40 0 0 1 90 50"), ("xlink:href", "M10 10 L10 55")] {
+            let art = svg(link, path);
+            let opened = svg::shapes_bounds(&Document::from_svg(&art, "t", None).unwrap().shapes);
+            assert!(opened.width() > 10.0, "{opened:?}");
+            let new = d.add_svg(&art, Placement::default()).unwrap();
+            assert_eq!(new.len(), 1, "{link}");
+            let placed = svg::shapes_bounds(&d.shapes[new[0]..=new[0]]);
+            assert!(
+                (placed.width() - opened.width()).abs() < 1.0 && (placed.height() - opened.height()).abs() < 1.0,
+                "{link}: {placed:?} {opened:?}"
+            );
+        }
+        let again = Document::from_svg(&d.to_svg().unwrap(), "t", None).unwrap();
+        assert_eq!(again.shapes.len(), 2);
     }
 
     /// A file with its attributes in single quotes, and an apostrophe in a

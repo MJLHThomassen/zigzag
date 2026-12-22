@@ -124,7 +124,7 @@ pub struct Fragment {
 }
 
 /// ` xmlns:prefix="uri"` for each of `names`.
-fn xmlns<'a>(names: impl IntoIterator<Item = &'a (String, String)>) -> String {
+pub(super) fn xmlns<'a>(names: impl IntoIterator<Item = &'a (String, String)>) -> String {
     names
         .into_iter()
         .map(|(p, u)| format!(" xmlns:{p}=\"{}\"", xml_escape(u)))
