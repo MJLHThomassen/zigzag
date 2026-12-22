@@ -35,6 +35,8 @@
 - A fill keeps following its stitch direction line however steeply the line
   bends. Moving a point a little could make the stitches snap back to
   straight rows.
+- **Font Explorer** picks the font you click while its list is still
+  filling in. It could pick the one above.
 - Press **Esc** during a stitch-out or while paused to see the whole
   design again. Stitches still to come appear faded, and a hint on the
   canvas shows how to leave the preview. Thanks to Maarten Thomassen.
