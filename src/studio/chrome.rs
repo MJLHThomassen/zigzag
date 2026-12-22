@@ -199,7 +199,7 @@ impl Studio {
                             use crate::tools::{PREVIEW_THREAD_DEFAULT_MM, PREVIEW_THREAD_MIN_MM, PREVIEW_THREAD_MAX_MM};
                             ui.label(tr("Thread width"));
                             let w = &mut self.prefs.preview_thread_mm;
-                            let value = ui.add(egui::DragValue::new(w)
+                            let value = ui.add(crate::units::drag(w)
                                 .range(PREVIEW_THREAD_MIN_MM..=PREVIEW_THREAD_MAX_MM)
                                 .speed(0.01).fixed_decimals(2).suffix(" mm"))
                                 .on_hover_text(tr("Preview only. Stitch spacing and machine files stay the same."));

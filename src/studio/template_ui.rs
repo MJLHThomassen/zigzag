@@ -301,7 +301,7 @@ impl Studio {
                             });
                             f.row(tr("Margin"), |ui, l| {
                                 ui.add(
-                                    egui::DragValue::new(&mut t.margin_mm)
+                                    crate::units::drag(&mut t.margin_mm)
                                         .range(0.0..=MARGIN_MAX_MM)
                                         .speed(0.05)
                                         .max_decimals(1)

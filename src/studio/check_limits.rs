@@ -90,7 +90,7 @@ impl Studio {
                     let field = match f.unit {
                         // (A length, in the person's units.)
                         None => crate::units::drag_mm(&mut v, f.range.clone(), 0.05),
-                        Some(unit) => egui::DragValue::new(&mut v)
+                        Some(unit) => crate::units::drag(&mut v)
                             .range(f.range.clone())
                             .speed(0.5)
                             .fixed_decimals(0)

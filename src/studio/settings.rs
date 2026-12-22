@@ -1811,7 +1811,7 @@ impl Studio {
             let mut v = p.spm.unwrap_or(DEFAULT_SPM);
             if e_stitches {
                 ui.add(
-                    egui::DragValue::new(&mut v)
+                    crate::units::drag(&mut v)
                         .range(SPM)
                         .speed(5.0)
                         .fixed_decimals(0)
@@ -1861,7 +1861,7 @@ impl Studio {
                         });
                     ui.label("×");
                     ui.add(
-                        egui::DragValue::new(&mut lock.count)
+                        crate::units::drag(&mut lock.count)
                             .range(2..=Lock::MAX_COUNT)
                             .speed(0.05),
                     )
@@ -2167,7 +2167,7 @@ impl Studio {
         for n in 0..2 {
             row(ui, &tr!("Key {key}", key = n + 2), |ui, lid| {
                 ui.add(
-                    egui::DragValue::new(&mut prefs.zoom_keys[n])
+                    crate::units::drag(&mut prefs.zoom_keys[n])
                         .range(crate::zoom::KEY_RANGE)
                         .suffix("%")
                         .speed(5.0),
@@ -2428,7 +2428,7 @@ impl Studio {
         row(ui, tr("Port"), |ui, lid| {
             ui.add_enabled(
                 prefs.agent_server,
-                egui::DragValue::new(&mut prefs.agent_port)
+                crate::units::drag(&mut prefs.agent_port)
                     .range(1024..=u16::MAX)
                     .speed(1.0),
             )

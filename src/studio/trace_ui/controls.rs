@@ -39,7 +39,7 @@ pub(super) fn slider(
         ui.spacing_mut().item_spacing.x = space::XS;
         let (r, _) = theme::slider_home(ui, value, false, range.clone(), 1., default);
         let r = r.labelled_by(l);
-        let number = egui::DragValue::new(value).speed(1.).range(range).fixed_decimals(0).suffix(suffix);
+        let number = crate::units::drag(value).speed(1.).range(range).fixed_decimals(0).suffix(suffix);
         r | ui.add(number).labelled_by(l)
     })
 }
@@ -179,7 +179,7 @@ impl TraceUi {
                 // (Short: a longer label would move every control over.)
                 f.row(tr("Smallest"), |ui, l| {
                     ui.add(
-                        egui::DragValue::new(&mut a.min_area)
+                        crate::units::drag(&mut a.min_area)
                             .range(0.0..=10_000_000.0)
                             .speed(10.)
                             .fixed_decimals(0)

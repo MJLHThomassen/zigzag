@@ -107,7 +107,7 @@ fn length(
 
 fn percent(ui: &mut egui::Ui, v: &mut f64, range: std::ops::RangeInclusive<f64>) -> egui::Response {
     ui.add(
-        egui::DragValue::new(v)
+        crate::units::drag(v)
             .speed(0.5)
             .range(range)
             .max_decimals(1)
@@ -117,7 +117,7 @@ fn percent(ui: &mut egui::Ui, v: &mut f64, range: std::ops::RangeInclusive<f64>)
 
 fn degrees(ui: &mut egui::Ui, v: &mut f64, range: std::ops::RangeInclusive<f64>) -> egui::Response {
     ui.add(
-        egui::DragValue::new(v)
+        crate::units::drag(v)
             .speed(1.0)
             .range(range)
             .max_decimals(1)
@@ -311,7 +311,7 @@ impl DistortDialog {
                         let mut shown = *detail * per;
                         let r = ui
                             .add(
-                                egui::DragValue::new(&mut shown)
+                                crate::units::drag(&mut shown)
                                     .speed(0.1 * per)
                                     .range(0.0..=distort::MAX_DETAIL * per)
                                     .max_decimals(3)
@@ -356,7 +356,7 @@ impl DistortDialog {
                     });
                     f.row(tr("Copies"), |ui, l| {
                         ui.add(
-                            egui::DragValue::new(&mut t.copies)
+                            crate::units::drag(&mut t.copies)
                                 .speed(0.1)
                                 .range(0..=360),
                         )
@@ -454,7 +454,7 @@ impl DistortDialog {
                     });
                     f.row(tr("Ridges"), |ui, l| {
                         ui.add(
-                            egui::DragValue::new(ridges)
+                            crate::units::drag(ridges)
                                 .speed(0.1)
                                 .range(0..=distort::MAX_RIDGES),
                         )

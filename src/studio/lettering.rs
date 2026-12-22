@@ -304,7 +304,7 @@ impl Typing {
 
 /// A field for a scale, in percent.
 fn pct_field(v: &mut f64) -> egui::DragValue<'_> {
-    egui::DragValue::new(v).range(20.0..=400.0).speed(1.0).fixed_decimals(0).suffix("%")
+    crate::units::drag(v).range(20.0..=400.0).speed(1.0).fixed_decimals(0).suffix("%")
 }
 
 /// What a font menu lists: a search field (the keyboard's when the menu
@@ -935,7 +935,7 @@ impl Studio {
                 fm.row(tr("Leading"), |ui, lid| {
                     let d = crate::theme::number(
                             ui,
-                            egui::DragValue::new(&mut spec.leading)
+                            crate::units::drag(&mut spec.leading)
                                 .range(0.5..=5.0)
                                 .speed(0.02)
                                 .fixed_decimals(2)
@@ -1021,7 +1021,7 @@ impl Studio {
                     }
                 });
                 let pct = |v: &mut f64, ui: &mut egui::Ui, tip: &str| {
-                    let field = egui::DragValue::new(v)
+                    let field = crate::units::drag(v)
                         .range(0.0..=100.0)
                         .speed(1.0)
                         .fixed_decimals(0)

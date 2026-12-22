@@ -1576,7 +1576,7 @@ impl Studio {
                     if narrow {
                         ui.spacing_mut().item_spacing.x = 0.0;
                     }
-                    let angle = egui::DragValue::new(&mut self.layout.rotate_by)
+                    let angle = crate::units::drag(&mut self.layout.rotate_by)
                         .speed(1.0)
                         .range(-180.0..=180.0)
                         .suffix("°");

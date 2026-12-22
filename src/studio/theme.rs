@@ -610,7 +610,8 @@ pub fn number_of(
                 set.set(true);
             }
             *v
-        }))
+        })
+        .custom_parser(crate::units::number))
         .clamp_existing_to_range(false);
         let field = if mixed {
             field.custom_formatter(|_, _| MIXED.to_string())

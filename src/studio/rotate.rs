@@ -103,7 +103,7 @@ impl Studio {
                 let r = ui
                     .add_sized(
                         [FIELD_W, 22.0],
-                        egui::DragValue::new(&mut d.angle)
+                        crate::units::drag(&mut d.angle)
                             .speed(1.0)
                             .range(-360.0..=360.0)
                             .max_decimals(3)
