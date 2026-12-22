@@ -206,8 +206,11 @@ fn even_parts(rings: &[Polyline], rule: FillRule, spacing: f64, wound: bool, ben
     out
 }
 
-/// Whether `ring`, the next in from `before`, is nowhere near some length of
-/// it, as when one leg of an H has room for another ring and the rest hasn't.
+/// Whether a turn from `before` can't wind in to `ring`, the next one in:
+/// it's of only a piece of it, the rest having no room for another. One leg
+/// of an H has: the turn would cross to it over the gap between them. (The
+/// horns of a heart's middle rows are left too, but only drawn in: a turn
+/// comes in from them inside the shape, and a heart is one spiral.)
 fn leaves(before: &Ring, ring: &Ring, spacing: f64) -> bool {
     if ring.hole {
         return false;
@@ -221,10 +224,19 @@ fn leaves(before: &Ring, ring: &Ring, spacing: f64) -> bool {
         walk(&line, step).iter().map(|&p| !point_inside(&grown, FillRule::NonZero, p)).collect();
     let most = (spacing * 4.0 / step).ceil().max(3.0) as usize;
     // (Twice round, for a stretch across where it begins.)
-    let mut run = 0;
-    alone.iter().chain(&alone).any(|&a| {
+    let (mut run, mut longest) = (0, 0);
+    for &a in alone.iter().chain(&alone) {
         run = if a { run + 1 } else { 0 };
-        run > most
+        longest = longest.max(run);
+    }
+    if longest <= most || longest as f64 * step > spacing * 40.0 {
+        return longest > most;
+    }
+    let from = walk(&begun_near(&before.pts, centroid(&ring.pts)), step);
+    let to = walk(&begun_near(&ring.pts, from[0]), step);
+    blend(&from, &to, spacing, step).iter().any(|&p| {
+        !point_inside(std::slice::from_ref(&before.pts), FillRule::NonZero, p)
+            && begun_near(&before.pts, p)[0].dist(p) > spacing * 0.3
     })
 }
 
