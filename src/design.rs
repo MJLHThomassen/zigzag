@@ -12,6 +12,7 @@ use crate::geom::{Banded, Bounds, FillRule, P, Polyline, dedupe};
 use crate::params::{Fabric, Kind, Params, defaults, fill_underlay, underlay};
 use crate::route::Zone;
 use crate::stitch::fill::{FeatherPosition, FillParams, Texture, tatami};
+use crate::stitch::near::{self, Boxes, Edges};
 use crate::stitch::satin::{self, Rails, SatinParams};
 use crate::stitch::satin_guides::GuideError;
 use crate::stitch::stroke::running;
@@ -812,6 +813,42 @@ impl Piece {
     }
 }
 
+/// The box of every point `pieces` can begin at (see
+/// [`Piece::nearest_start`]).
+fn begins_within(pieces: &[Piece]) -> Bounds {
+    let mut b = Bounds::empty();
+    for piece in pieces {
+        let starts = piece.pts.iter().take(if piece.ring { usize::MAX } else { 1 });
+        starts.chain(piece.alt.iter().filter_map(|alt| alt.first())).for_each(|&p| b.add(p));
+    }
+    b
+}
+
+/// The `most` nearest to `here` of the places `reach` gives for the parts
+/// within `boxes`, the nearest first (and of two as near, the first): how
+/// far each is, which part's it is and where. It's asked only of the parts
+/// whose box comes nearer than the ones found so far.
+fn nearest_few<R: IntoIterator<Item = (f64, P)>>(
+    most: usize,
+    boxes: &[Bounds],
+    here: P,
+    reach: impl Fn(usize) -> R,
+) -> Vec<(f64, usize, P)> {
+    let mut near: Vec<(f64, usize, P)> = Vec::with_capacity(most + 1);
+    for (i, b) in boxes.iter().enumerate() {
+        // (A hair less: the two are rounded their own ways.)
+        if near.len() == most && near::off(b, here) * (1.0 - 1e-9) >= near[most - 1].0 {
+            continue;
+        }
+        for (d, at) in reach(i) {
+            let place = near.partition_point(|n| n.0.total_cmp(&d).is_le());
+            near.insert(place, (d, i, at));
+            near.truncate(most);
+        }
+    }
+    near
+}
+
 /// Rotate a closed loop to start (and end) at vertex `i`.
 fn rotate_ring(pts: &[P], i: usize) -> Polyline {
     let n = pts.len() - 1;
@@ -985,42 +1022,56 @@ impl TravelRing {
         }
     }
 
-    fn inset(rings: &[Polyline], rule: FillRule) -> Vec<Self> {
-        travel_ring(rings, rule)
-            .into_iter()
-            .filter(|r| r.len() >= 3)
-            .map(Self::new)
-            .collect()
-    }
-
-    fn pick(rings: &[Self], p: P) -> Option<(usize, f64)> {
-        let mut best = None;
-        let mut distance = f64::INFINITY;
-        for (i, ring) in rings.iter().enumerate() {
-            for (block, &(bounds, mut along)) in ring.blocks.iter().enumerate() {
-                // Allow for rounding in the projection at the end of an edge.
-                let reach = distance + 1e-8;
-                if p.x < bounds.min.x - reach
-                    || p.x > bounds.max.x + reach
-                    || p.y < bounds.min.y - reach
-                    || p.y > bounds.max.y + reach
-                {
-                    continue;
-                }
-                let start = block * Self::BLOCK;
-                let end = (start + Self::BLOCK).min(ring.lengths.len());
-                for j in start..end {
-                    let d = ring.lengths[j];
-                    let (dist, t) = project_edge(&ring.points[j..=j + 1], d, p);
-                    if dist < distance {
-                        distance = dist;
-                        best = Some((i, along + t * d));
-                    }
-                    along += d;
-                }
+    /// The nearest place to `p` on the edges of block `k`: how far off it
+    /// is, and how far along the ring.
+    fn nearest_of_block(&self, k: usize, p: P) -> Option<(f64, f64)> {
+        let mut along = self.blocks[k].1;
+        let mut best: Option<(f64, f64)> = None;
+        let start = k * Self::BLOCK;
+        for j in start..(start + Self::BLOCK).min(self.lengths.len()) {
+            let d = self.lengths[j];
+            let (dist, t) = project_edge(&self.points[j..=j + 1], d, p);
+            if best.is_none_or(|b| dist < b.0) {
+                best = Some((dist, along + t * d));
             }
+            along += d;
         }
         best
+    }
+}
+
+/// A shape's [`TravelRing`]s, one a part (a halftone's dots are thousands).
+struct TravelRings {
+    rings: Vec<TravelRing>,
+    /// Every ring's blocks of edges in turn, and the boxes they're within.
+    blocks: Vec<(usize, usize)>,
+    boxes: Boxes,
+}
+
+impl TravelRings {
+    fn new(rings: Vec<TravelRing>) -> Self {
+        let blocks: Vec<(usize, usize)> = rings
+            .iter()
+            .enumerate()
+            .flat_map(|(i, r)| (0..r.blocks.len()).map(move |k| (i, k)))
+            .collect();
+        let boxes = Boxes::new(blocks.iter().map(|&(i, k)| rings[i].blocks[k].0).collect());
+        Self { rings, blocks, boxes }
+    }
+
+    fn inset(rings: &[Polyline], rule: FillRule) -> Self {
+        let rings = travel_ring(rings, rule);
+        Self::new(rings.into_iter().filter(|r| r.len() >= 3).map(TravelRing::new).collect())
+    }
+
+    /// The ring nearest `p`, and how far along it that is.
+    fn pick(&self, p: P) -> Option<(usize, f64)> {
+        let near = self.boxes.nearest(p, |n| {
+            let (i, k) = self.blocks[n];
+            let (dist, along) = self.rings[i].nearest_of_block(k, p)?;
+            Some((dist, (i, along)))
+        });
+        near.map(|n| n.1)
     }
 }
 
@@ -1094,7 +1145,7 @@ pub fn route_inside(
     to: P,
     max_len: f64,
 ) -> Option<Polyline> {
-    route_along(&TravelRing::inset(rings, rule), from, to, max_len)
+    route_along(&TravelRings::inset(rings, rule), from, to, max_len)
 }
 
 /// The rings travel stitches follow: the fill's outline, 0.5 mm in.
@@ -1113,14 +1164,14 @@ pub fn travel_ring(rings: &[Polyline], rule: FillRule) -> Vec<Polyline> {
 const RING_HOP: f64 = 15.0;
 
 /// [`route_inside`] along rings already worked out by [`travel_ring`].
-fn route_along(inset: &[TravelRing], from: P, to: P, max_len: f64) -> Option<Polyline> {
+fn route_along(inset: &TravelRings, from: P, to: P, max_len: f64) -> Option<Polyline> {
     // Both ends must be nearest the same inset ring.
-    let (ia, a) = TravelRing::pick(inset, from)?;
-    let (ib, b) = TravelRing::pick(inset, to)?;
+    let (ia, a) = inset.pick(from)?;
+    let (ib, b) = inset.pick(to)?;
     if ia != ib {
         return None;
     }
-    let ring = &inset[ia];
+    let ring = &inset.rings[ia];
     let total = ring.total;
     let fwd = (b - a).rem_euclid(total);
     let forward = fwd <= total - fwd;
@@ -4056,9 +4107,9 @@ struct Kept {
     /// By what the zone is made of and the box it's in.
     zones: RefCell<HashMap<u64, Option<Arc<Zone>>>>,
     /// By the area the ring is inset from (see [`travel_ring`]).
-    travels: RefCell<HashMap<u64, Arc<Vec<TravelRing>>>>,
+    travels: RefCell<HashMap<u64, Arc<TravelRings>>>,
     /// By the area and how far it's grown.
-    grown: RefCell<HashMap<u64, Arc<Banded>>>,
+    grown: RefCell<HashMap<u64, Arc<Grown>>>,
     /// By all the search of a letter's columns was given (see
     /// [`LetterGraph::search`]).
     letters: RefCell<HashMap<u64, Arc<KeptLetter>>>,
@@ -4119,12 +4170,33 @@ fn grown_key(rings: &[Polyline], rule: FillRule, by: f64) -> u64 {
     h.finish()
 }
 
-/// See [`Kept::grown`].
-fn grow(rings: &[Polyline], rule: FillRule, by: f64) -> Banded {
-    if by > 0.0 {
-        Banded::new(&boolean::offset(rings, rule, by), FillRule::NonZero)
-    } else {
-        Banded::new(rings, rule)
+/// An area with its outline moved out by `by` units, as
+/// [`boolean::offset`] moves it: see [`Kept::grown`]. (Asked of each point
+/// as it comes. The outline itself took seconds to find for a roughened
+/// edge, whose every notch crosses the next once it's moved.)
+struct Grown {
+    area: Banded,
+    rings: Vec<Polyline>,
+    edges: Edges,
+    by: f64,
+}
+
+impl Grown {
+    fn new(rings: &[Polyline], rule: FillRule, by: f64) -> Self {
+        let area = Banded::new(rings, rule);
+        let rings = if by > 0.0 { boolean::normalize(rings, rule) } else { Vec::new() };
+        Self { area, edges: Edges::new(&rings), rings, by }
+    }
+
+    fn inside(&self, p: P) -> bool {
+        self.area.inside(p) || self.edges.within(&self.rings, p, self.by)
+    }
+
+    /// Whether the straight stitch from `a` to `b` stays inside, looked at
+    /// every `step` (see [`crate::geom::segment_inside`]).
+    fn segment_inside(&self, a: P, b: P, step: f64) -> bool {
+        let n = (a.dist(b) / step).ceil().max(1.0) as usize;
+        (1..n).all(|i| self.inside(a.lerp(b, i as f64 / n as f64)))
     }
 }
 
@@ -4154,8 +4226,8 @@ fn hides_past(shape: &Shape, opt: &PlanOptions) -> f64 {
 /// stitches: each is an outline of its own to work out.
 /// (None of what's kept already: most edits leave the outline as it is.)
 enum Underway {
-    Ring(u64, Vec<TravelRing>),
-    Grown(u64, Banded),
+    Ring(u64, TravelRings),
+    Grown(u64, Grown),
 }
 
 /// What a satin's columns depend on: its outline, its settings, its part,
@@ -4255,13 +4327,13 @@ impl Kept {
     }
 
     /// [`travel_ring`], from last time when the area is as it was.
-    fn travel_ring(&self, rings: &[Polyline], rule: FillRule) -> Arc<Vec<TravelRing>> {
+    fn travel_ring(&self, rings: &[Polyline], rule: FillRule) -> Arc<TravelRings> {
         let key = area_key(rings, rule);
         self.used.borrow_mut().insert(key);
         if let Some(t) = self.travels.borrow().get(&key) {
             return t.clone();
         }
-        let t = Arc::new(TravelRing::inset(rings, rule));
+        let t = Arc::new(TravelRings::inset(rings, rule));
         self.travels.borrow_mut().insert(key, t.clone());
         t
     }
@@ -4286,13 +4358,13 @@ impl Kept {
 
     /// An area grown by `by` units (as it is, for none), to ask of a point
     /// whether it's inside: from last time when the area is as it was.
-    fn grown(&self, rings: &[Polyline], rule: FillRule, by: f64) -> Arc<Banded> {
+    fn grown(&self, rings: &[Polyline], rule: FillRule, by: f64) -> Arc<Grown> {
         let key = grown_key(rings, rule, by);
         self.used.borrow_mut().insert(key);
         if let Some(g) = self.grown.borrow().get(&key) {
             return g.clone();
         }
-        let g = Arc::new(grow(rings, rule, by));
+        let g = Arc::new(Grown::new(rings, rule, by));
         self.grown.borrow_mut().insert(key, g.clone());
         g
     }
@@ -5775,9 +5847,9 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                 wanted.retain(|(key, _)| !known.contains(key));
                 underway = in_parallel(wanted, |(key, is_ring)| {
                     if is_ring {
-                        Underway::Ring(key, TravelRing::inset(rings, *rule))
+                        Underway::Ring(key, TravelRings::inset(rings, *rule))
                     } else {
-                        Underway::Grown(key, grow(rings, *rule, past))
+                        Underway::Grown(key, Grown::new(rings, *rule, past))
                     }
                 });
             }
@@ -5816,7 +5888,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
         });
         let shape = as_edited.as_ref().or(joined.as_ref()).unwrap_or(&shapes[si]);
         // The fill's travel ring, worked out when a gap first needs it.
-        let travel: std::cell::OnceCell<Arc<Vec<TravelRing>>> = std::cell::OnceCell::new();
+        let travel: std::cell::OnceCell<Arc<TravelRings>> = std::cell::OnceCell::new();
         // A tatami fill's rows sewn so far (when it's in several
         // sections): the way to the next section goes straight across the
         // fill only where that isn't over them.
@@ -5831,7 +5903,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
         // those already sewn just as it does on a fill's rows.)
         let rows_show = is_tatami
             || (shape.params.kind == Some(Kind::Contour) && shape.params.spiral == Some(true));
-        let fill_sewn: std::cell::RefCell<Vec<(P, P)>> = std::cell::RefCell::new(Vec::new());
+        let fill_sewn: std::cell::RefCell<Rows> = std::cell::RefCell::default();
         let mut fill_sewing: Option<Vec<(P, P)>> = None;
         // Likewise where travel is out of sight (and, for a satin, how
         // many of its columns had been sewn when that was worked out).
@@ -5884,7 +5956,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
         // hidden under: the outline, grown (see [`hides_past`]).
         let feathered = shape.params.fill_texture().feather_mm > 0.0;
         let grown = |(rings, rule): &(Vec<Polyline>, FillRule)| kept.grown(rings, *rule, hides_past(shape, opt));
-        let covered: std::cell::OnceCell<Option<Arc<Banded>>> = std::cell::OnceCell::new();
+        let covered: std::cell::OnceCell<Option<Arc<Grown>>> = std::cell::OnceCell::new();
         let (sr, notes) = cache.runs[&key].clone();
         let travel_area = || covered.get_or_init(|| sr.area.as_ref().map(grown)).as_deref();
         // A hop to the inset ring can itself draw a hook across the
@@ -6107,7 +6179,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                 let inside = solid
                     && gap <= opt.travel_inside
                     && travel_area().is_some_and(|g| g.segment_inside(prev, start, 2.0))
-                    && (opt.over_sewn || crossings(&[prev, start], &fill_sewn.borrow()) <= FEW_ROWS);
+                    && (opt.over_sewn || fill_sewn.borrow().crossed_by(&[prev, start]) <= FEW_ROWS);
                 let straight = || -> Vec<P> {
                     let n = (gap / 30.0).ceil() as usize;
                     (1..n)
@@ -6142,7 +6214,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                     // edge it shows less, but it shows.)
                     if rows_show
                         && !opt.over_sewn
-                        && !fill_sewn.borrow().is_empty()
+                        && !fill_sewn.borrow().rows.is_empty()
                         && let Some(path) = &across
                         && over_sewn(
                             prev,
@@ -6190,7 +6262,13 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                         // the zone is found again by it.)
                         let still = |parts: bool| -> Option<((Vec<Polyline>, FillRule), u64)> {
                             use std::hash::{Hash, Hasher};
-                            let (ks, done) = (ks?, satin_sewn.borrow());
+                            let ks = ks?;
+                            let mut done = vec![false; ks.columns.len()];
+                            for &c in satin_sewn.borrow().iter() {
+                                if let Some(d) = done.get_mut(c) {
+                                    *d = true;
+                                }
+                            }
                             let mut h = hasher();
                             let rings = ks
                                 .columns
@@ -6200,7 +6278,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                                     if ks.filled.get(*k).copied().unwrap_or(false) {
                                         parts && fill_hides
                                     } else {
-                                        !done.contains(k)
+                                        !done[*k]
                                     }
                                 })
                                 .flat_map(|(k, c)| {
@@ -6281,7 +6359,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                     let mut own_zone = is_satin.then(|| zone.cover.clone());
                     if rows_show
                         && !opt.over_sewn
-                        && !fill_sewn.borrow().is_empty()
+                        && !fill_sewn.borrow().rows.is_empty()
                         && let Some(path) = &across
                         && over_sewn(
                             prev,
@@ -6425,10 +6503,10 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                 && (reached..=steps).all(on_it)
                 // (The hop onto it over no more finished stitching than
                 // the checks would say shows.)
-                && crossings(
-                    &[prev, prev.lerp(start, reached as f64 / steps as f64)],
-                    &fill_sewn.borrow(),
-                ) < crate::checks::EXPOSED_ROWS)
+                && fill_sewn
+                    .borrow()
+                    .crossed_by(&[prev, prev.lerp(start, reached as f64 / steps as f64)])
+                    < crate::checks::EXPOSED_ROWS)
                 .then(|| {
                     let n = (gap / 30.0).ceil() as usize;
                     (1..n)
@@ -6479,6 +6557,8 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
         let mut queue: std::collections::VecDeque<(usize, Vec<Piece>)> =
             std::collections::VecDeque::new();
         let mut parts: Vec<Vec<(usize, Vec<Piece>)>> = Vec::new();
+        // (And what each of them can begin within.)
+        let mut boxes: Vec<Bounds> = Vec::new();
         // The lines of a text still to sew, each in its parts.
         let mut lines: std::collections::VecDeque<Vec<Vec<(usize, Vec<Piece>)>>> =
             std::collections::VecDeque::new();
@@ -6550,6 +6630,9 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
             let start_at = start_at.filter(|_| lines_begun <= 1);
             let end_at = end_at.filter(|_| lines.is_empty());
             if queue.is_empty() && !parts.is_empty() {
+                if boxes.len() != parts.len() {
+                    boxes = parts.iter().map(|part| begins_within(&part[0].1)).collect();
+                }
                 let next = cursor.map_or(0, |here| {
                     // How near a part comes, and where.
                     let reach = |part: &Vec<(usize, Vec<Piece>)>| -> (f64, P) {
@@ -6564,14 +6647,12 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                             .min_by(|a, b| a.0.total_cmp(&b.0))
                             .unwrap_or((f64::INFINITY, here))
                     };
-                    let mut near: Vec<(f64, usize, P)> =
-                        (0..parts.len()).map(|i| { let (d, p) = reach(&parts[i]); (d, i, p) }).collect();
-                    near.sort_by(|a, b| a.0.total_cmp(&b.0));
+                    let near = nearest_few(NEXT_TRIED, &boxes, here, |i| [reach(&parts[i])]);
                     // The nearest the thread gets to out of sight, of the
                     // nearest few (as for the pieces of one, below).
                     if near.len() > 1 && !force_trim && design.blocks.last().is_some_and(|b| !b.runs.is_empty()) {
                         let taken = blend_taken.borrow().clone();
-                        let uncut = near.iter().take(NEXT_TRIED).find(|n| {
+                        let uncut = near.iter().find(|n| {
                             let (way, shows) = connect(here, n.2, false, true);
                             way.is_some() && !shows
                         });
@@ -6582,6 +6663,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                     }
                     near.first().map_or(0, |n| n.1)
                 });
+                boxes.swap_remove(next);
                 queue.extend(parts.swap_remove(next));
             }
             let Some((gi, mut group)) = queue.pop_front() else {
@@ -6842,7 +6924,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                 // it in; all put back as it was after.
                 let mut try_out = |order: &PieceOrder| -> (usize, Vec<usize>) {
                     let done = satin_sewn.borrow().clone();
-                    let rows = fill_sewn.borrow().len();
+                    let rows = fill_sewn.borrow().rows.len();
                     let left = left_fill.get();
                     let mut prev = from;
                     let mut prev_piece: Option<(usize, bool)> = None;
@@ -7392,17 +7474,17 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                         let out = if parts.is_empty() {
                             reaches_next(to)
                         } else {
-                            let mut near: Vec<(f64, P)> = parts
-                                .iter()
-                                .flat_map(|part| part[0].1.iter())
-                                .flat_map(|pc| {
+                            if boxes.len() != parts.len() {
+                                boxes = parts.iter().map(|part| begins_within(&part[0].1)).collect();
+                            }
+                            let near = nearest_few(NEXT_TRIED / 2, &boxes, to, |i| {
+                                parts[i][0].1.iter().flat_map(|pc| {
                                     let (d, at) = pc.nearest_start(to);
                                     std::iter::once((d, pc.pts[at]))
                                         .chain(pc.alt.as_ref().map(|a| (to.dist(a[0]), a[0])))
                                 })
-                                .collect();
-                            near.sort_by(|x, y| x.0.total_cmp(&y.0));
-                            near.into_iter().take(NEXT_TRIED / 2).any(|(_, p)| {
+                            });
+                            near.into_iter().any(|(_, _, p)| {
                                 let (way, shows) = connect(to, p, false, true);
                                 way.is_some() && !shows
                             })
@@ -7530,8 +7612,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                     && q.dist(e) > opt.min_stitch
                 {
                     let over = |way: &[P]| {
-                        let sewn = fill_sewn.borrow();
-                        crossings(way, &sewn)
+                        fill_sewn.borrow().crossed_by(way)
                             + fill_sewing.as_ref().map_or(0, |rows| crossings(way, rows))
                     };
                     let leaves_core = feathered && !travel_area().is_some_and(|g| g.segment_inside(q, e, 2.0));
@@ -7954,6 +8035,12 @@ fn straight_runs(pts: &[P]) -> Vec<(P, P)> {
 /// together, round the inside of a bend or fanned into a corner, are no
 /// more to travel across than the same distance of plain rows).
 fn crossings(path: &[P], rows: &[(P, P)]) -> usize {
+    crossings_among(path, |_, _, look| look(rows))
+}
+
+/// [`crossings`], of the rows `near` finds: given two opposite corners of
+/// the box one stretch of the path is in, all that meet that box.
+fn crossings_among(path: &[P], near: impl Fn(P, P, &mut dyn FnMut(&[(P, P)]))) -> usize {
     let side = |a: P, b: P, c: P| (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
     // How far along the path each crossing is.
     let mut at: Vec<f64> = Vec::new();
@@ -7965,22 +8052,66 @@ fn crossings(path: &[P], rows: &[(P, P)]) -> usize {
             P::new(a.x.max(b.x), a.y.max(b.y)),
         );
         let len = a.dist(b);
-        for &(c, d) in rows {
-            if c.x.max(d.x) < lo.x
-                || c.x.min(d.x) > hi.x
-                || c.y.max(d.y) < lo.y
-                || c.y.min(d.y) > hi.y
-            {
-                continue;
+        near(lo, hi, &mut |rows| {
+            for &(c, d) in rows {
+                if c.x.max(d.x) < lo.x
+                    || c.x.min(d.x) > hi.x
+                    || c.y.max(d.y) < lo.y
+                    || c.y.min(d.y) > hi.y
+                {
+                    continue;
+                }
+                let (sa, sb) = (side(c, d, a), side(c, d, b));
+                if side(a, b, c) * side(a, b, d) < 0.0 && sa * sb < 0.0 {
+                    at.push(gone + len * sa / (sa - sb));
+                }
             }
-            let (sa, sb) = (side(c, d, a), side(c, d, b));
-            if side(a, b, c) * side(a, b, d) < 0.0 && sa * sb < 0.0 {
-                at.push(gone + len * sa / (sa - sb));
-            }
-        }
+        });
         gone += len;
     }
     crate::checks::rows_worth(at)
+}
+
+/// The rows of a fill sewn so far, and the box every few of them are in:
+/// the way to each of its sections is held against all of them.
+#[derive(Default)]
+struct Rows {
+    rows: Vec<(P, P)>,
+    boxes: Vec<Bounds>,
+}
+
+impl Rows {
+    /// How many rows there are to a box.
+    const RUN: usize = 32;
+
+    fn extend(&mut self, rows: impl IntoIterator<Item = (P, P)>) {
+        for row in rows {
+            if self.rows.len().is_multiple_of(Self::RUN) {
+                self.boxes.push(Bounds::empty());
+            }
+            let b = self.boxes.last_mut().unwrap();
+            b.add(row.0);
+            b.add(row.1);
+            self.rows.push(row);
+        }
+    }
+
+    /// The first `n` of them only.
+    fn truncate(&mut self, n: usize) {
+        self.rows.truncate(n);
+        self.boxes.truncate(n.div_ceil(Self::RUN));
+    }
+
+    /// How many of them `path` crosses (see [`crossings`]).
+    fn crossed_by(&self, path: &[P]) -> usize {
+        crossings_among(path, |lo, hi, look| {
+            for (b, rows) in self.boxes.iter().zip(self.rows.chunks(Self::RUN)) {
+                if b.max.x >= lo.x && b.min.x <= hi.x && b.max.y >= lo.y && b.min.y <= hi.y {
+                    look(rows);
+                }
+            }
+        })
+    }
 }
 
 /// The way out of a satin's part that's filled instead may cross fewer
@@ -8010,7 +8141,7 @@ fn over_sewn(
     prev: P,
     path: &[P],
     start: P,
-    rows: &[(P, P)],
+    rows: &Rows,
     later: &mut Option<Option<Arc<Zone>>>,
     zone: impl FnOnce() -> Option<Arc<Zone>>,
     free: f64,
@@ -8032,7 +8163,7 @@ fn over_sewn(
     let mut zone = Some(zone);
     let mut over = 0;
     for w in whole.windows(2) {
-        let n = crossings(w, rows);
+        let n = rows.crossed_by(w);
         if n == 0 {
             continue;
         }
@@ -8761,28 +8892,35 @@ fn fewest_cuts(
         order: Vec::with_capacity(n),
         first: Vec::with_capacity(n),
     };
+    // Each letter's ways, and the box of where they start. (There may be
+    // thousands of letters: a halftone's dots.)
+    let mut letter_of = vec![0; n];
+    for (l, letter) in letters.iter().enumerate() {
+        letter.iter().for_each(|&i| letter_of[i] = l);
+    }
+    let mut ways_of: Vec<Vec<usize>> = vec![Vec::new(); letters.len()];
+    let mut starts = vec![Bounds::empty(); letters.len()];
+    for (w, way) in ends.iter().enumerate() {
+        ways_of[letter_of[way.piece]].push(w);
+        starts[letter_of[way.piece]].add(way.start);
+    }
     while !letters.is_empty() {
-        let reach = |letter: &Vec<usize>| {
-            here.map_or(0.0, |p| {
-                ends.iter()
-                    .filter(|w| letter.contains(&w.piece))
-                    .map(|w| p.dist(w.start))
-                    .fold(f64::INFINITY, f64::min)
-            })
-        };
-        let k = (0..letters.len())
-            .filter(|_| !drawn)
-            .min_by(|&a, &b| reach(&letters[a]).total_cmp(&reach(&letters[b])))
-            .unwrap_or(0);
+        // The nearest letter next.
+        let k = here.filter(|_| !drawn).map_or(0, |p| {
+            let reach = |l: usize| {
+                let from = ways_of[l].iter().map(|&w| p.dist(ends[w].start));
+                [(from.fold(f64::INFINITY, f64::min), p)]
+            };
+            nearest_few(1, &starts, p, reach)[0].1
+        });
         let letter = letters.remove(k);
+        let which = ways_of.remove(k);
+        starts.remove(k);
         if letter.len() > SEARCH_COLUMNS {
             return None;
         }
         // The letter's columns and ways, by their places among its own.
         let its: Vec<&Vec<Polyline>> = letter.iter().map(|&i| outlines[i]).collect();
-        let which: Vec<usize> = (0..ends.len())
-            .filter(|&w| letter.contains(&ends[w].piece))
-            .collect();
         let ways: Vec<ColumnWay> = which
             .iter()
             .map(|&w| ColumnWay {
@@ -9920,9 +10058,9 @@ fn section_order(
     from: Option<P>,
     from_start: bool,
     exit: Option<P>,
-    area: &Banded,
+    area: &Grown,
     solid_ends: &dyn Fn(P, P) -> bool,
-    ring: &[TravelRing],
+    ring: &TravelRings,
     zone: &dyn Fn() -> Option<Arc<crate::route::Zone>>,
     opt: &PlanOptions,
 ) -> Option<Vec<(usize, bool)>> {
@@ -11446,6 +11584,61 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn rows_crossed_are_counted_the_same_a_box_at_a_time() {
+        // Rows 0.4 mm apart in three blocks, one of them slanted.
+        let row = |i: i32| {
+            let (block, k) = (f64::from(i / 200), f64::from(i % 200) * 4.0);
+            (P::new(block * 300.0, k), P::new(block * 300.0 + 250.0, k + block * 60.0))
+        };
+        let plain: Vec<(P, P)> = (0..600).map(row).collect();
+        let mut rows = Rows::default();
+        rows.extend(plain[..450].iter().copied());
+        // (Some taken back, as when an order is only tried out.)
+        rows.truncate(333);
+        rows.extend(plain[333..].iter().copied());
+        assert_eq!(rows.rows, plain);
+        let mut most = 0;
+        for k in 0..200 {
+            let at = |n: i32| P::new(f64::from(k * n % 900) - 20.0, f64::from(k * n * 7 % 880) - 30.0);
+            let path = [at(13), at(29), at(31), at(53)];
+            let n = rows.crossed_by(&path);
+            assert_eq!(n, crossings(&path, &plain), "{path:?}");
+            most = most.max(n);
+        }
+        assert!(most > 200, "{most}");
+    }
+
+    #[test]
+    fn the_nearest_parts_are_found_without_measuring_them_all() {
+        // Parts scattered about, some of them in the same place.
+        let at: Vec<P> = (0..2000)
+            .map(|i| P::new(f64::from(i * 7919 % 211), f64::from(i * 104_729 % 197)))
+            .collect();
+        let boxes: Vec<Bounds> = at
+            .iter()
+            .map(|&p| {
+                let mut b = Bounds::empty();
+                b.add(p - P::new(1.0, 2.0));
+                b.add(p);
+                b
+            })
+            .collect();
+        for here in [P::new(100.0, 100.0), P::new(-40.0, 12.5), P::new(3.0, 190.0)] {
+            let mut all: Vec<(f64, usize, P)> = at.iter().enumerate().map(|(i, &p)| (here.dist(p), i, p)).collect();
+            all.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let asked = std::cell::Cell::new(0);
+            let near = nearest_few(12, &boxes, here, |i| {
+                asked.set(asked.get() + 1);
+                [(here.dist(at[i]), at[i])]
+            });
+            assert_eq!(near, all[..12]);
+            assert!(asked.get() < 400, "{} of {} measured", asked.get(), at.len());
+        }
+        let few = nearest_few(12, &boxes[..3], P::default(), |i| [(at[i].len(), at[i])]);
+        assert_eq!(few.len(), 3);
     }
 
     #[test]
@@ -13606,18 +13799,19 @@ mod tests {
         ring.push(ring[0]);
         let mut square = sq(100.0, 0.0, 50.0);
         square.push(square[0]);
-        let rings = [ring.clone(), square, ring].map(TravelRing::new);
-        assert_eq!(TravelRing::pick(&[], P::default()), None);
+        let rings = TravelRings::new([ring.clone(), square, ring].map(TravelRing::new).into());
+        assert_eq!(TravelRings::new(Vec::new()).pick(P::default()), None);
         let check = |p| {
             let expected = rings
+                .rings
                 .iter()
                 .enumerate()
                 .map(|(i, r)| (i, nearest_along(&r.points, p)))
                 .min_by(|a, b| (a.1).0.total_cmp(&(b.1).0))
                 .map(|(i, (_, along))| (i, along));
-            assert_eq!(TravelRing::pick(&rings, p), expected, "{p:?}");
+            assert_eq!(rings.pick(p), expected, "{p:?}");
         };
-        for ring in &rings {
+        for ring in &rings.rings {
             for &p in &ring.points {
                 check(p);
             }
@@ -13633,7 +13827,7 @@ mod tests {
     fn travel_round_an_outline_begins_and_ends_beside_it() {
         // A 10 mm square: its travel ring is half a millimetre inside it.
         let rings = vec![sq(0.0, 0.0, 100.0)];
-        let ring = TravelRing::inset(&rings, FillRule::NonZero);
+        let ring = TravelRings::inset(&rings, FillRule::NonZero);
         // From one edge round to another: along the ring.
         let way = route_along(&ring, P::new(0.0, 50.0), P::new(100.0, 50.0), 500.0).unwrap();
         assert!(

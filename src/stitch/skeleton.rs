@@ -34,6 +34,7 @@ mod overlap;
 pub(super) use overlap::overlapping;
 
 use super::columns::{area, sewable, valid};
+use super::near::Edges;
 use super::satin::{AUTO_MAX_WIDTH, Rails, auto_rails, lean, pairs};
 use crate::geom::{FillRule, P, Polyline, cross, point_inside, polyline_length};
 
@@ -117,6 +118,7 @@ const RUNG: f64 = 5.0;
 /// every ring.
 struct Outline {
     rings: Vec<Polyline>,
+    near: Edges,
 }
 
 /// A place on the outline: `t` of the way along the edge from point `edge`
@@ -194,7 +196,8 @@ impl Outline {
             }
             rings.push(p);
         }
-        Some(Outline { rings })
+        let near = Edges::new(&rings);
+        Some(Outline { rings, near })
     }
 
     fn edges(&self) -> impl Iterator<Item = (usize, usize, P, P)> + '_ {
@@ -207,16 +210,16 @@ impl Outline {
     /// How far `p` is from the outline: half the stroke's width, for a
     /// point on its centreline.
     fn distance(&self, p: P) -> f64 {
-        self.edges()
-            .map(|(_, _, a, b)| nearest_on(a, b, p).1.dist(p))
-            .fold(f64::INFINITY, f64::min)
+        self.near
+            .nearest(&self.rings, p, |_, _, a, b| Some((nearest_on(a, b, p).1.dist(p), ())))
+            .map_or(f64::INFINITY, |n| n.0)
     }
 
     /// The nearest place on the outline to `from` among those lying in
     /// the wedge from direction `lo` round to `hi`.
     fn nearest_between(&self, from: P, lo: P, hi: P) -> Option<Spot> {
-        let mut best: Option<(f64, Spot)> = None;
-        for (ring, edge, a, b) in self.edges() {
+        let of_edge = |ring: usize, edge: usize, a: P, b: P| {
+            let mut best: Option<(f64, Spot)> = None;
             let e = b - a;
             // The nearest point of the part of the edge inside the wedge
             // is the nearest of the whole edge, an end of it, or where a
@@ -243,8 +246,9 @@ impl Outline {
                     best = Some((d, Spot { ring, edge, t, p }));
                 }
             }
-        }
-        best.map(|(_, s)| s)
+            best
+        };
+        self.near.nearest(&self.rings, from, of_edge).map(|(_, s)| s)
     }
 
     /// The first place a ray from `from` along `dir` meets the outline
@@ -291,25 +295,8 @@ impl Outline {
     }
 
     fn hit(&self, from: P, dir: P, reach: f64) -> Option<Spot> {
-        let mut best: Option<(f64, Spot)> = None;
-        for (ring, edge, a, b) in self.edges() {
-            let e = b - a;
-            let den = cross(dir, e);
-            if den.abs() < 1e-12 {
-                continue;
-            }
-            let w = a - from;
-            let s = cross(w, e) / den;
-            let t = cross(w, dir) / den;
-            if s > 1e-3 && s <= reach && (-1e-9..=1.0 + 1e-9).contains(&t) {
-                let t = t.clamp(0.0, 1.0);
-                if best.is_none_or(|(bs, _)| s < bs) {
-                    let p = a.lerp(b, t);
-                    best = Some((s, Spot { ring, edge, t, p }));
-                }
-            }
-        }
-        best.map(|(_, s)| s)
+        let hit = self.near.hit(&self.rings, from, dir, reach);
+        hit.map(|(ring, edge, t, p)| Spot { ring, edge, t, p })
     }
 
     /// Whether the straight line from `a` to `b` stays in the material,

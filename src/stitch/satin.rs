@@ -15,6 +15,7 @@
 use crate::geom::{FillRule, P, Polyline, cross, point_inside, polyline_length};
 use crate::params::underlay;
 use super::fill::{Texture, noise};
+use super::near::{self, Boxes};
 
 #[derive(Clone, Debug)]
 pub struct Rails {
@@ -142,7 +143,13 @@ pub const ZIGZAG_UNDERLAY_SPACING: f64 = crate::params::defaults::ZIGZAG_SPACING
 pub(crate) struct Arc<'a> {
     pts: &'a [P],
     cum: Vec<f64>,
+    /// The boxes its edges are within, [`RAY_RUN`] to each: made when a
+    /// first ray is cast at it.
+    boxes: std::cell::OnceCell<Boxes>,
 }
+
+/// How many of a rail's edges a ray passes over together.
+const RAY_RUN: usize = 8;
 
 impl<'a> Arc<'a> {
     pub(crate) fn new(pts: &'a [P]) -> Self {
@@ -154,7 +161,7 @@ impl<'a> Arc<'a> {
             }
             cum.push(s);
         }
-        Arc { pts, cum }
+        Arc { pts, cum, boxes: std::cell::OnceCell::new() }
     }
     fn len(&self) -> f64 {
         *self.cum.last().unwrap_or(&0.0)
@@ -162,19 +169,34 @@ impl<'a> Arc<'a> {
     /// Distance along a ray and along this rail to the nearest hit.
     /// Reuse the cumulative lengths across all the rays for a column.
     pub(super) fn ray(&self, from: P, dir: P) -> Option<(f64, f64)> {
+        let edges = self.pts.len().saturating_sub(1);
+        let boxes = self.boxes.get_or_init(|| {
+            let runs = (0..edges).step_by(RAY_RUN).map(|i| i..=(i + RAY_RUN).min(edges));
+            Boxes::new(runs.map(|run| near::within(&self.pts[run])).collect())
+        });
         let mut best: Option<(f64, f64)> = None;
-        for (i, w) in self.pts.windows(2).enumerate() {
-            let e = w[1] - w[0];
-            let den = cross(dir, e);
-            if den.abs() > 1e-12 {
-                let d = w[0] - from;
-                let s = cross(d, e) / den;
-                let t = cross(d, dir) / den;
-                if s > 1e-6 && (0.0..=1.0).contains(&t) && best.is_none_or(|(bs, _)| s < bs) {
-                    best = Some((s, self.cum[i] + t * e.len()));
+        // (Only as far as it's met so far: further than any design is
+        // across, to begin with.)
+        let far = std::cell::Cell::new(1e7);
+        boxes.each(
+            |b| near::passes(b, from, from + dir * far.get()),
+            |run| {
+                let i = run * RAY_RUN;
+                for (i, w) in self.pts[i..=(i + RAY_RUN).min(edges)].windows(2).enumerate().map(|(k, w)| (i + k, w)) {
+                    let e = w[1] - w[0];
+                    let den = cross(dir, e);
+                    if den.abs() > 1e-12 {
+                        let d = w[0] - from;
+                        let s = cross(d, e) / den;
+                        let t = cross(d, dir) / den;
+                        if s > 1e-6 && (0.0..=1.0).contains(&t) && best.is_none_or(|(bs, _)| s < bs) {
+                            best = Some((s, self.cum[i] + t * e.len()));
+                            far.set(s);
+                        }
+                    }
                 }
-            }
-        }
+            },
+        );
         best
     }
 

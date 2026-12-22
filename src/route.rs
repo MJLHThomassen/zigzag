@@ -8,7 +8,7 @@
 //! there's room, so a stitch doesn't peek out from under the cover.
 
 use crate::geom::{Bounds, FillRule, P, Polyline};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
@@ -41,6 +41,9 @@ pub struct Zone {
     /// Which connected piece of the zone each cell is in (0: none), so two
     /// ends with no way between them are known without searching for one.
     piece: Vec<u32>,
+    /// The box of cells each of those pieces is within (the first of the
+    /// list: piece 1), worked out when a gap between two is first asked for.
+    boxes: OnceLock<Vec<CellBox>>,
     /// Where two pieces of the zone come nearest each other, as asked.
     gaps: Mutex<Gaps>,
     /// The ways across it already looked for. A zone is kept from plan to
@@ -65,6 +68,14 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 
 /// By the two pieces and hop limit: a cell of each, if they come within a hop.
 type Gaps = std::collections::HashMap<(u32, u32, u64), Option<(usize, usize)>>;
+
+/// Some of a zone's cells: their rows and columns, the first and last of
+/// each.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct CellBox {
+    rows: (usize, usize),
+    cols: (usize, usize),
+}
 
 /// What a search knows of a cell it has reached: valid where `seen` holds
 /// this search's number (so a new search needn't wipe them).
@@ -333,6 +344,7 @@ impl Zone {
             h,
             clear,
             piece,
+            boxes: OnceLock::new(),
             gaps: Mutex::default(),
             ways: Mutex::default(),
         })
@@ -435,6 +447,7 @@ impl Zone {
             h,
             piece: Vec::new(),
             clear,
+            boxes: OnceLock::new(),
             gaps: Mutex::default(),
             ways: Mutex::default(),
         };
@@ -671,28 +684,54 @@ impl Zone {
         // (Between cells' centers: a cell further than between their
         // edges.)
         let limit = hop + self.cell;
-        let reach = (limit / self.cell).ceil() as i32;
+        let reach = (limit / self.cell).ceil() as usize;
+        let near = self.facing(here, there, reach)?;
         let mut best: Option<(f64, usize, usize)> = None;
-        for k in 0..self.clear.len() {
-            // (An edge cell of the one piece.)
-            if self.piece[k] != here || self.clear[k] != 1 {
-                continue;
-            }
-            let (r, c) = ((k / self.w) as i32, (k % self.w) as i32);
-            for rr in (r - reach).max(0)..=(r + reach).min(self.h as i32 - 1) {
-                for cc in (c - reach).max(0)..=(c + reach).min(self.w as i32 - 1) {
-                    let n = rr as usize * self.w + cc as usize;
-                    if self.piece[n] != there {
-                        continue;
-                    }
-                    let d = self.center(k).dist(self.center(n));
-                    if d <= limit && best.is_none_or(|(bd, _, _)| d < bd) {
-                        best = Some((d, k, n));
+        for r in near.rows.0..=near.rows.1 {
+            for c in near.cols.0..=near.cols.1 {
+                let k = r * self.w + c;
+                // (An edge cell of the one piece.)
+                if self.piece[k] != here || self.clear[k] != 1 {
+                    continue;
+                }
+                for rr in r.saturating_sub(reach)..=(r + reach).min(self.h - 1) {
+                    for cc in c.saturating_sub(reach)..=(c + reach).min(self.w - 1) {
+                        let n = rr * self.w + cc;
+                        if self.piece[n] != there {
+                            continue;
+                        }
+                        let d = self.center(k).dist(self.center(n));
+                        if d <= limit && best.is_none_or(|(bd, _, _)| d < bd) {
+                            best = Some((d, k, n));
+                        }
                     }
                 }
             }
         }
         best.map(|(_, a, b)| (a, b))
+    }
+
+    /// Where the cells of one piece of the zone within `reach` cells of
+    /// another can be, if anywhere. (A halftone's dots are thousands of
+    /// pieces: all of the zone can't be looked through for every two.)
+    fn facing(&self, here: u32, there: u32, reach: usize) -> Option<CellBox> {
+        let boxes = self.boxes.get_or_init(|| {
+            let none = CellBox { rows: (usize::MAX, 0), cols: (usize::MAX, 0) };
+            let mut boxes = vec![none; self.piece.iter().copied().max().unwrap_or(0) as usize];
+            for (k, &p) in self.piece.iter().enumerate().filter(|(_, p)| **p != 0) {
+                let (r, c) = (k / self.w, k % self.w);
+                let b = &mut boxes[p as usize - 1];
+                b.rows = (b.rows.0.min(r), b.rows.1.max(r));
+                b.cols = (b.cols.0.min(c), b.cols.1.max(c));
+            }
+            boxes
+        });
+        let (a, b) = (boxes[here as usize - 1], boxes[there as usize - 1]);
+        let both = |a: (usize, usize), b: (usize, usize)| {
+            let (from, to) = (a.0.max(b.0.saturating_sub(reach)), a.1.min(b.1 + reach));
+            (from <= to).then_some((from, to))
+        };
+        Some(CellBox { rows: both(a.rows, b.rows)?, cols: both(a.cols, b.cols)? })
     }
 
     /// [`Zone::search`] as it was first written: what the quicker one is
@@ -1118,6 +1157,30 @@ mod tests {
             z.route(P::new(-30.0, 100.0), P::new(100.0, 60.0), 500.0)
                 .is_none()
         );
+    }
+
+    #[test]
+    fn a_gap_is_looked_for_only_where_two_pieces_face_each_other() {
+        // Dots in rows, as a halftone's: 1 mm across, 2 mm apart.
+        let dots: Vec<Polyline> = (0..30 * 30)
+            .map(|i| ((i % 30) as f64 * 20.0, (i / 30) as f64 * 20.0))
+            .map(|(x, y)| rect(x, y, x + 10.0, y + 10.0))
+            .collect();
+        let z = zone(&[(&dots, FillRule::NonZero)]);
+        let piece = |i: usize| {
+            let (x, y) = ((i % 30) as f64 * 20.0 + 5.0, (i / 30) as f64 * 20.0 + 5.0);
+            z.piece[z.cell_of(P::new(x, y)).unwrap()]
+        };
+        // From one to the next: along the side they share, not the zone.
+        let near = z.facing(piece(31), piece(32), 5).unwrap();
+        let cells = (near.rows.1 - near.rows.0 + 1) * (near.cols.1 - near.cols.0 + 1);
+        assert!(cells <= 25, "{near:?} of {} cells", z.clear.len());
+        let (a, b) = z.gap(piece(31), piece(32), 12.0).unwrap();
+        assert_eq!((z.piece[a], z.piece[b]), (piece(31), piece(32)));
+        assert!((z.center(a).dist(z.center(b)) - 12.5).abs() < 2.6);
+        // And nowhere, to one too far off.
+        assert_eq!(z.facing(piece(31), piece(34), 5), None);
+        assert_eq!(z.gap(piece(31), piece(34), 12.0), None);
     }
 
     #[test]

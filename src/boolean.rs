@@ -247,10 +247,14 @@ impl Outline {
         if d.abs() < 1e-9 {
             return from_shapes(self.0.clone());
         }
-        let style = OutlineStyle::new(d).line_join(LineJoin::Miter(0.5));
+        let style = OutlineStyle::new(d).line_join(LineJoin::Miter(SHARPEST));
         from_shapes(self.0.outline(&style))
     }
 }
+
+/// The sharpest corner (radians between its sides) [`offset`] moves out
+/// whole: a sharper one's point is cut off square.
+pub(crate) const SHARPEST: f64 = 0.5;
 
 /// Arcs in steps of a fifth of the radius: 0.1 mm on a 1 mm brush.
 const ARC: f64 = 0.2;

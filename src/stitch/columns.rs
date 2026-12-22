@@ -36,9 +36,10 @@
 //! them: more stitches off the shape, pointed ends, bare cloth or heaped
 //! needle points.
 
+use super::near::{self, Boxes, Edges};
 use super::satin::{self, AUTO_MAX_WIDTH, RING_LEAN, Rails, lean, pairs, split_at_tips};
 use crate::design::{POINTED, measure::crowded_among};
-use crate::geom::{FillRule, P, Polyline, cross, point_inside, polyline_length};
+use crate::geom::{Banded, FillRule, P, Polyline, cross, point_inside, polyline_length};
 
 /// A corner turns at least this sharply (radians), measured a little way
 /// either side of it: the flattened curves of a letter turn less.
@@ -296,6 +297,28 @@ struct At {
     p: P,
 }
 
+/// A piece's outlines, for asking many times where a line meets them and
+/// whether a place is inside.
+struct Lines {
+    rings: Vec<Polyline>,
+    edges: Edges,
+    area: Banded,
+}
+
+impl Lines {
+    fn new(rings: Vec<Polyline>) -> Lines {
+        let edges = Edges::new(&rings);
+        let area = Banded::new(&rings, FillRule::EvenOdd);
+        Lines { rings, edges, area }
+    }
+
+    /// See [`Edges::hit`].
+    fn hit(&self, from: P, dir: P, reach: f64) -> Option<At> {
+        let hit = self.edges.hit(&self.rings, from, dir, reach);
+        hit.map(|(ring, edge, t, p)| At { ring, edge, t, p })
+    }
+}
+
 impl Piece {
     fn ring(&self, k: usize) -> &Ring {
         if k == 0 {
@@ -327,48 +350,9 @@ impl Piece {
         out
     }
 
-    fn inside(&self, outlines: &[Polyline], p: P) -> bool {
-        point_inside(outlines, FillRule::EvenOdd, p)
-    }
-
-    /// The first place a ray from `from` along `dir` meets the outline (not
-    /// at `from` itself), within `reach`.
-    fn hit(&self, from: P, dir: P, reach: f64) -> Option<At> {
-        let mut best: Option<(f64, At)> = None;
-        for (k, r) in self.rings().enumerate() {
-            let n = r.len();
-            for i in 0..n {
-                let (a, b) = (r.pts[i], r.pts[(i + 1) % n]);
-                let e = b - a;
-                let den = cross(dir, e);
-                if den.abs() < 1e-12 {
-                    continue;
-                }
-                let w = a - from;
-                let s = cross(w, e) / den; // along the ray
-                let t = cross(w, dir) / den; // along the edge
-                if s > 1e-3 && s <= reach && (-1e-9..=1.0 + 1e-9).contains(&t) {
-                    let t = t.clamp(0.0, 1.0);
-                    if best.is_none_or(|(bs, _)| s < bs) {
-                        best = Some((
-                            s,
-                            At {
-                                ring: k,
-                                edge: i,
-                                t,
-                                p: a.lerp(b, t),
-                            },
-                        ));
-                    }
-                }
-            }
-        }
-        best.map(|(_, at)| at)
-    }
-
     /// Whether the straight line from `a` to `b` stays in the material,
     /// touching the outline only at its ends.
-    fn clear(&self, outlines: &[Polyline], a: P, b: P) -> bool {
+    fn clear(&self, lines: &Lines, a: P, b: P) -> bool {
         let d = b - a;
         let len = d.len();
         if len < 1.0 {
@@ -376,7 +360,7 @@ impl Piece {
         }
         let dir = d.norm();
         // Nothing of the outline in the way…
-        if self
+        if lines
             .hit(a, dir, len - 1e-3)
             .is_some_and(|h| h.p.dist(b) > 1e-3 && h.p.dist(a) > 1e-3)
         {
@@ -385,14 +369,14 @@ impl Piece {
         // …and it's material, not a hole or outside, that it crosses.
         [0.25, 0.5, 0.75]
             .iter()
-            .all(|&t| self.inside(outlines, a.lerp(b, t)))
+            .all(|&t| lines.area.inside(a.lerp(b, t)))
     }
 
     /// The cuts worth trying, best first: each from a sharp inside corner,
     /// across to another, or on along one of the corner's edges (or
     /// between them) to the outline opposite.
     fn cuts(&self, chords: bool) -> Vec<(At, At)> {
-        let outlines = self.outlines();
+        let lines = Lines::new(self.outlines());
         let mut corners: Vec<At> = Vec::new();
         for (k, r) in self.rings().enumerate() {
             for i in r.inside_corners() {
@@ -409,7 +393,7 @@ impl Piece {
         for (x, a) in corners.iter().enumerate() {
             for b in &corners[x + 1..] {
                 let len = a.p.dist(b.p);
-                if len <= AUTO_MAX_WIDTH && self.clear(&outlines, a.p, b.p) {
+                if len <= AUTO_MAX_WIDTH && self.clear(&lines, a.p, b.p) {
                     found.push((0, len, *a, *b));
                 }
             }
@@ -419,7 +403,7 @@ impl Piece {
                 if dir.len() < 0.5 {
                     continue;
                 }
-                let Some(h) = self.hit(a.p, dir, AUTO_MAX_WIDTH) else {
+                let Some(h) = lines.hit(a.p, dir, AUTO_MAX_WIDTH) else {
                     continue;
                 };
                 // (One that lands on a corner is that corner's own cut.)
@@ -427,7 +411,7 @@ impl Piece {
                     continue;
                 }
                 let len = a.p.dist(h.p);
-                if self.clear(&outlines, a.p, h.p) {
+                if self.clear(&lines, a.p, h.p) {
                     found.push((rank, len, *a, h));
                 }
             }
@@ -436,7 +420,7 @@ impl Piece {
             // straight and its other stroke ending against it.)
             if chords {
                 for dir in [into, -out] {
-                    if let Some(v) = self.alongside(&outlines, a.p, dir) {
+                    if let Some(v) = self.alongside(&lines, a.p, dir) {
                         found.push((1, a.p.dist(v.p), *a, v));
                     }
                 }
@@ -462,7 +446,7 @@ impl Piece {
     /// the end of a cut that runs the way a stem's side does, past the
     /// notch where another stroke leaves it, to where its other side
     /// straightens again.
-    fn alongside(&self, outlines: &[Polyline], from: P, dir: P) -> Option<At> {
+    fn alongside(&self, lines: &Lines, from: P, dir: P) -> Option<At> {
         if dir.len() < 0.5 {
             return None;
         }
@@ -473,7 +457,7 @@ impl Piece {
                 if (APART..=AUTO_MAX_WIDTH).contains(&s)
                     && off <= ALONGSIDE
                     && best.is_none_or(|(bs, _)| s < bs)
-                    && self.clear(outlines, from, p)
+                    && self.clear(lines, from, p)
                 {
                     let at = At {
                         ring: k,
@@ -1182,45 +1166,9 @@ pub(super) fn sewable(
     if ps.len() < 2 {
         return false;
     }
-    let mut bad = 0;
-    // How far each stitch's middle is from the shape's outline (for the
-    // stitches long enough for it to matter): see below.
-    let mut nears: Vec<Option<f64>> = Vec::with_capacity(ps.len());
-    let mut widths: Vec<f64> = Vec::with_capacity(ps.len());
-    let last = ps.len() - 1;
-    for (k, &(a, b)) in ps.iter().enumerate() {
-        let w = a.dist(b);
-        if w > AUTO_MAX_WIDTH {
-            return false;
-        }
-        widths.push(w);
-        // (The first and last stitch lie along the column's ends: on the
-        // outline, neither in nor out.)
-        if k > 0
-            && k < last
-            && w > 1.0
-            && [0.25, 0.5, 0.75]
-                .iter()
-                .any(|&t| !point_inside(outlines, FillRule::EvenOdd, a.lerp(b, t)))
-        {
-            bad += 1;
-        }
-        nears.push((w > 6.0).then(|| {
-            let mid = a.lerp(b, 0.5);
-            walls
-                .iter()
-                .map(|&(p, q)| {
-                    let e = q - p;
-                    let len2 = e.x * e.x + e.y * e.y;
-                    let t = if len2 > 0.0 {
-                        (((mid.x - p.x) * e.x + (mid.y - p.y) * e.y) / len2).clamp(0.0, 1.0)
-                    } else {
-                        0.0
-                    };
-                    p.lerp(q, t).dist(mid)
-                })
-                .fold(f64::INFINITY, f64::min)
-        }));
+    let widths: Vec<f64> = ps.iter().map(|&(a, b)| a.dist(b)).collect();
+    if widths.iter().any(|&w| w > AUTO_MAX_WIDTH) {
+        return false;
     }
     // A column is about as wide all along: a stitch several times the
     // usual length is one side doubling back on itself (round a branch
@@ -1236,16 +1184,52 @@ pub(super) fn sewable(
     // nearer the outline than that spans two strokes and the notch between
     // them (a tail and the stem it leaves): not a column. (Not counting
     // the stitches within half a width of the column's own ends, which
-    // are that near the outline there.)
+    // are that near the outline there. Nor those too short for it to
+    // matter.)
+    let near_walls = Boxes::new(
+        walls
+            .chunks(WALL_RUN)
+            .map(|run| near::within(run.iter().flat_map(|(p, q)| [p, q])))
+            .collect(),
+    );
+    let spans_notch = |k: usize| {
+        let (w, mid) = (widths[k], ps[k].0.lerp(ps[k].1, 0.5));
+        let mut spans = false;
+        near_walls.each(
+            |b| near::off(b, mid) <= w / 3.6 + 1e-6,
+            |run| {
+                let from = run * WALL_RUN;
+                let run = &walls[from..(from + WALL_RUN).min(walls.len())];
+                spans = spans
+                    || run.iter().any(|&(p, q)| {
+                        w > super::skeleton::nearest_on(p, q, mid).1.dist(mid) * 3.6
+                    });
+            },
+        );
+        spans
+    };
     let margin = (median * 0.5 / 8.0).ceil() as usize + 1;
     let spans = (margin..ps.len().saturating_sub(margin))
-        .filter(|&k| nears[k].is_some_and(|near| widths[k] > near * 3.6))
+        .filter(|&k| widths[k] > 6.0 && spans_notch(k))
         .count();
     if spans.saturating_sub(spare) as f64 > ps.len() as f64 * 0.1 {
         return false;
     }
+    // (The first and last stitch lie along the column's ends: on the
+    // outline, neither in nor out.)
+    let area = Banded::new(outlines, FillRule::EvenOdd);
+    let bad = (1..ps.len() - 1)
+        .filter(|&k| {
+            let (a, b) = ps[k];
+            widths[k] > 1.0 && [0.25, 0.5, 0.75].iter().any(|&t| !area.inside(a.lerp(b, t)))
+        })
+        .count();
     (bad as f64) <= ps.len() as f64 * 0.06
 }
+
+/// How many of a shape's own edges [`sewable`] passes over together, where
+/// they're all too far from a stitch.
+const WALL_RUN: usize = 8;
 
 /// The narrowest of `tries` that's a column. The first `flat` of them end
 /// square (not at a point): preferred unless a pointed one is clearly
