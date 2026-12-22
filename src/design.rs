@@ -11915,7 +11915,7 @@ mod tests {
         let heart: Polyline = [(0.0, 0.0), (230.0, 270.0), (460.0, 0.0), (600.0, 150.0), (230.0, 700.0), (-140.0, 150.0)]
             .map(|(x, y)| P::new(x, y))
             .to_vec();
-        // How far down the row a few in from the notch comes to it.
+        // The rows; and how far under the notch the first of them passes.
         let runs = |spiral: bool, bends: Option<contour::Bends>| {
             let mut s = shape(fill(heart.clone()), Kind::Contour, [0, 0, 0]);
             (s.params.rings, s.params.bends, s.params.spacing) = (Some(RingJoin::Cut), bends, Some(3.0));
@@ -11933,11 +11933,11 @@ mod tests {
                 .map(|w| w[0].lerp(w[1], ((230.0 - w[0].x) / (w[1].x - w[0].x)).clamp(0.0, 1.0)).y - 270.0)
                 .collect();
             at.sort_by(f64::total_cmp);
-            at[3]
+            at[0]
         };
         let (round, sharp) = (runs(false, None), runs(false, Some(contour::Bends::Sharp)));
-        assert!((below(&round) - 105.0).abs() < 4.0, "{}", below(&round));
-        assert!(below(&sharp) > 130.0, "{}", below(&sharp));
+        assert!((below(&round) - 15.0).abs() < 2.0, "{}", below(&round));
+        assert!(below(&sharp) > 20.0, "{}", below(&sharp));
         assert_eq!(round, runs(false, Some(contour::Bends::Round)));
         assert_eq!(runs(true, None).len(), 1, "one spiral");
     }
