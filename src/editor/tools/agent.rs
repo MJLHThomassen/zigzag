@@ -517,18 +517,20 @@ pub fn text_of(r: &ToolResult) -> String {
         .join("\n")
 }
 
-/// Refuse arguments a tool doesn't take (a misspelt `widht_mm` would
-/// otherwise be ignored without a word).
-pub fn check_args(specs: &Value, name: &str, args: &Value) -> Result<(), String> {
+/// The arguments of a call to `name`, as the tool reads them. One it doesn't
+/// take is refused (a misspelt `widht_mm` would otherwise be ignored without
+/// a word), and so is one that isn't what the tool's schema says it is: read
+/// as if it weren't there, `"dry_run": "true"` would be a real run.
+pub fn check_args(specs: &Value, name: &str, args: &Value) -> Result<Value, String> {
     let Some(spec) = specs
         .as_array()
         .and_then(|a| a.iter().find(|t| t["name"] == name))
     else {
-        return Ok(()); // unknown tools are reported by run_tool
+        return Ok(args.clone()); // unknown tools are reported by run_tool
     };
     let Some(obj) = args.as_object() else {
         return if args.is_null() {
-            Ok(())
+            Ok(json!({}))
         } else {
             Err(format!("{name}: arguments must be an object"))
         };
@@ -537,7 +539,14 @@ pub fn check_args(specs: &Value, name: &str, args: &Value) -> Result<(), String>
     let known = |k: &str| props.is_some_and(|p| p.contains_key(k));
     let unknown: Vec<&String> = obj.keys().filter(|k| !known(k)).collect();
     if unknown.is_empty() {
-        return Ok(());
+        for (k, v) in obj {
+            if let Some(why) = misfit(&spec["inputSchema"]["properties"][k], v, k) {
+                return Err(format!("{name}: {why}"));
+            }
+        }
+        let mut args = args.clone();
+        whole_numbers(&spec["inputSchema"], &mut args);
+        return Ok(args);
     }
     let mut expected: Vec<&String> = props.map(|p| p.keys().collect()).unwrap_or_default();
     expected.sort();
@@ -558,6 +567,133 @@ pub fn check_args(specs: &Value, name: &str, args: &Value) -> Result<(), String>
                 .join(", ")
         }
     ))
+}
+
+/// `v` with what an earlier step is to fill in ("$0.name") left out, to check
+/// the rest of a step's arguments before any has run.
+pub fn without_refs(v: &Value) -> Value {
+    match v {
+        v if is_ref(v) => Value::Null,
+        Value::Array(items) => items.iter().map(without_refs).collect(),
+        Value::Object(fields) => fields.iter().map(|(k, x)| (k.clone(), without_refs(x))).collect(),
+        v => v.clone(),
+    }
+}
+
+/// The JSON types a schema allows, its alternatives' included.
+fn schema_types(schema: &Value) -> Vec<&str> {
+    let own = match &schema["type"] {
+        Value::String(t) => vec![t.as_str()],
+        Value::Array(ts) => ts.iter().filter_map(Value::as_str).collect(),
+        _ => Vec::new(),
+    };
+    let ways = schema["oneOf"].as_array().into_iter().flatten().flat_map(schema_types);
+    own.into_iter().chain(ways).collect()
+}
+
+fn is_whole(v: &Value) -> bool {
+    v.is_i64() || v.is_u64() || v.as_f64().is_some_and(|x| x.fract() == 0.0 && x.abs() < 1e15)
+}
+
+fn is_a(v: &Value, t: &str) -> bool {
+    match t {
+        "boolean" => v.is_boolean(),
+        "number" => v.is_number(),
+        "integer" => is_whole(v),
+        "string" => v.is_string(),
+        "array" => v.is_array(),
+        "object" => v.is_object(),
+        _ => v.is_null(),
+    }
+}
+
+/// What's wrong with `v`, the argument called `at`, by its schema: that it's
+/// the wrong kind of thing, or something in it is. (Which words and how large
+/// a number a tool takes is for the tool to say, as many take more than their
+/// schema lists. Null is an argument left out, as many clients send one.)
+fn misfit(schema: &Value, v: &Value, at: &str) -> Option<String> {
+    let types = schema_types(schema);
+    if v.is_null() || types.is_empty() {
+        return None;
+    }
+    if !types.iter().any(|t| is_a(v, t)) {
+        let mut wanted: Vec<&str> = Vec::new();
+        for t in types {
+            let t = match t {
+                "boolean" => "true or false",
+                "number" => "a number",
+                "integer" => "a whole number",
+                "string" => "text",
+                "array" => "a list",
+                "object" => "an object",
+                _ => continue,
+            };
+            if !wanted.contains(&t) {
+                wanted.push(t);
+            }
+        }
+        let wanted = match wanted.split_last() {
+            Some((last, rest)) if !rest.is_empty() => format!("{} or {last}", rest.join(", ")),
+            _ => wanted.concat(),
+        };
+        let given = match v {
+            Value::Array(_) => "a list".to_string(),
+            Value::Object(_) => "an object".to_string(),
+            v => {
+                let said = v.to_string();
+                match said.char_indices().nth(40) {
+                    Some((cut, _)) => format!("{}…", &said[..cut]),
+                    None => said,
+                }
+            }
+        };
+        return Some(format!("`{at}` must be {wanted}, not {given}"));
+    }
+    if let Some(ways) = schema["oneOf"].as_array() {
+        // (Wrong in every way it could be: what's wrong in the one it is.)
+        let wrong: Vec<Option<String>> = ways
+            .iter()
+            .filter(|w| schema_types(w).iter().any(|t| is_a(v, t)))
+            .map(|w| misfit(w, v, at))
+            .collect();
+        return wrong.into_iter().collect::<Option<Vec<_>>>()?.into_iter().next();
+    }
+    match v {
+        Value::Array(items) => items
+            .iter()
+            .enumerate()
+            .find_map(|(i, x)| misfit(&schema["items"], x, &format!("{at}[{i}]"))),
+        Value::Object(fields) => fields
+            .iter()
+            .find_map(|(k, x)| misfit(&schema["properties"][k], x, &format!("{at}.{k}"))),
+        _ => None,
+    }
+}
+
+/// Write the whole numbers in `v` as such where its schema asks for one:
+/// some clients send 3 as 3.0, which a tool counting in whole numbers
+/// wouldn't read.
+fn whole_numbers(schema: &Value, v: &mut Value) {
+    let types = schema_types(schema);
+    match v {
+        Value::Number(n) if n.is_f64() && types.contains(&"integer") && !types.contains(&"number") => {
+            if is_whole(v) {
+                *v = json!(v.as_f64().unwrap_or(0.0) as i64);
+            }
+        }
+        Value::Array(items) => {
+            let ways = schema["oneOf"].as_array().into_iter().flatten().chain([schema]);
+            for items_schema in ways.map(|w| &w["items"]).filter(|s| !s.is_null()) {
+                items.iter_mut().for_each(|x| whole_numbers(items_schema, x));
+            }
+        }
+        Value::Object(fields) => {
+            for (k, x) in fields {
+                whole_numbers(&schema["properties"][k], x);
+            }
+        }
+        _ => {}
+    }
 }
 
 /// Field `key` of `v`: an element, by number, of an array.
@@ -6015,9 +6151,10 @@ pub fn run_tool(a: &mut (impl Agent + ?Sized), name: &str, args: &Value) -> Tool
     if let Some(no) = a.refuses(name) {
         return ToolResult::error(no);
     }
-    if let Err(e) = check_args(a.tool_specs(), name, args) {
-        return ToolResult::error(e);
-    }
+    let args = &match check_args(a.tool_specs(), name, args) {
+        Ok(args) => args,
+        Err(e) => return ToolResult::error(e),
+    };
     // Inside a batch, only a step that reads the stitches waits for them.
     let reads = reads_stitches(name);
     {
@@ -6862,6 +6999,52 @@ mod tests {
         assert_eq!(ed.undo.len(), crate::editor::history::UNDO_STEPS);
         assert!(ws.apply_history(&mut ed, History::Undo));
         assert_eq!(ed.doc.to_svg().unwrap(), doc.to_svg().unwrap());
+    }
+
+    #[test]
+    fn an_argument_of_the_wrong_kind_is_refused_and_a_harmless_variation_isnt() {
+        let object = json!({ "oneOf": [{ "type": "integer" }, { "type": "string" }] });
+        let specs = json!([{ "name": "trim", "inputSchema": { "type": "object", "properties": {
+            "dry_run": { "type": "boolean" },
+            "angle": { "type": ["number", "null"] },
+            "rows": { "type": "integer" },
+            "name": { "type": "string" },
+            "objects": { "oneOf": [{ "type": "integer" }, { "type": "string" }, { "type": "array", "items": object }] },
+            "edits": { "type": "array", "items": { "type": "object", "properties": {
+                "point": { "type": "integer" },
+                "to_mm": { "type": "array", "items": { "type": "number" } },
+            } } },
+        } } }]);
+        let check = |args: Value| check_args(&specs, "trim", &args);
+        for (args, why) in [
+            (json!({ "dry_run": "true" }), "`dry_run` must be true or false, not \"true\""),
+            (json!({ "dry_run": 1 }), "`dry_run` must be true or false, not 1"),
+            (json!({ "angle": "45" }), "`angle` must be a number, not \"45\""),
+            (json!({ "rows": 2.5 }), "`rows` must be a whole number, not 2.5"),
+            (json!({ "name": ["a"] }), "`name` must be text, not a list"),
+            (json!({ "objects": true }), "`objects` must be a whole number, text or a list, not true"),
+            (json!({ "objects": ["a", 1.5] }), "`objects[1]` must be a whole number or text, not 1.5"),
+            (json!({ "edits": { "point": 1 } }), "`edits` must be a list, not an object"),
+            (json!({ "edits": [{ "point": 1 }, { "point": "2" }] }), "`edits[1].point` must be a whole number, not \"2\""),
+            (json!({ "edits": [{ "to_mm": [1, "2"] }] }), "`edits[0].to_mm[1]` must be a number, not \"2\""),
+        ] {
+            assert_eq!(check(args), Err(format!("trim: {why}")));
+        }
+        // Left out by saying null, and whole numbers written as 3.0 (what
+        // counts in whole numbers doesn't read those).
+        let sent = json!({ "dry_run": null, "angle": 45.0, "rows": 3.0, "name": null, "objects": [0.0, "a"],
+            "edits": [{ "point": 2.0, "to_mm": [1.0, -2] }] });
+        let read = check(sent).unwrap();
+        assert_eq!(read["rows"].as_u64(), Some(3));
+        assert_eq!(read["objects"][0].as_u64(), Some(0));
+        assert_eq!(read["edits"][0]["point"].as_u64(), Some(2));
+        assert_eq!((read["angle"].as_f64(), read["dry_run"].is_null()), (Some(45.0), true));
+        assert!(check(json!({ "objects": "all" })).is_ok());
+        assert_eq!(check(Value::Null), Ok(json!({})));
+        // What an earlier step of a batch is to fill in isn't known yet.
+        let step = json!({ "rows": "$0.rows", "objects": ["$0.name"], "name": "$$5" });
+        assert!(check(step.clone()).is_err());
+        assert!(check(without_refs(&step)).is_ok());
     }
 
     #[test]

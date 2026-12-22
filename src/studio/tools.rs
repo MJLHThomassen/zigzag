@@ -432,7 +432,7 @@ pub fn tool_specs() -> Value {
             "description": "Delete an object, or several (objects). A filled shape's outline (the object named \"<shape> (outline)\") goes with it; deleting the outline alone leaves the shape. Naming an outline that already went with its shape is fine: it's said so.",
             "inputSchema": { "type": "object", "properties": {
                 "object": obj_schema(),
-                "objects": { "type": "array", "items": { "oneOf": [{ "type": "integer" }, { "type": "string" }] }, "description": "Several objects to delete at once, instead of object." }
+                "objects": { "description": "Several objects to delete at once, instead of object.", "oneOf": [{ "type": "integer" }, { "type": "string" }, { "type": "array", "items": { "oneOf": [{ "type": "integer" }, { "type": "string" }] } }] }
             } },
             "annotations": { "destructiveHint": true }
         }),
@@ -445,7 +445,7 @@ pub fn tool_specs() -> Value {
             "name": "group_objects",
             "description": "Make one group of objects that are parts of one thing (the person then selects and moves them with one click, and Layers lists them together), or with `into` put objects into a group there already. They stay where they are and as they look, and are sewn together: a new group's objects where the last of them was, objects put `into` a group after the last of it (check the order with get_design where one must sew over another). A group needs a `name` that says what it is.",
             "inputSchema": { "type": "object", "properties": {
-                "objects": { "description": "The objects: a list of names or indices.", "type": "array", "items": { "oneOf": [{ "type": "integer" }, { "type": "string" }] } },
+                "objects": { "description": "The objects: a list of names or indices, or \"all\".", "oneOf": [{ "type": "integer" }, { "type": "string" }, { "type": "array", "items": { "oneOf": [{ "type": "integer" }, { "type": "string" }] } }] },
                 "name": { "type": "string", "description": "What the new group is (\"bridge\", \"left wing\"): letters, digits and spaces." },
                 "into": { "type": "string", "description": "An existing group (its name, as get_design's `group` gives it) to put the objects into, instead of making one." }
             }, "required": ["objects"] }
@@ -477,7 +477,7 @@ pub fn tool_specs() -> Value {
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "objects": { "description": "The shapes (indexes or names).", "type": "array", "items": { "oneOf": [{ "type": "integer" }, { "type": "string" }] } },
+                    "objects": { "description": "The shapes: a list of indexes or names, or \"all\".", "oneOf": [{ "type": "integer" }, { "type": "string" }, { "type": "array", "items": { "oneOf": [{ "type": "integer" }, { "type": "string" }] } }] },
                     "op": { "type": "string", "enum": ["unite", "minus_front", "intersect", "exclude", "minus_back", "divide", "trim", "merge", "crop", "outline"], "description": "Default unite." }
                 },
                 "required": ["objects"]
@@ -581,7 +581,7 @@ pub fn tool_specs() -> Value {
                     "fabric": { "type": "string", "enum": fabrics, "description": "Fabric preset; sets default densities and compensation." },
                     "machine": { "type": "string", "description": "The machine the design is for: an id or name from list_machines, or \"none\". The machine is the app's, not each document's: every open document and new one is set up for it, as when the user chooses one. Sets the hoop to the machine's default (a design already in one of its hoops stays there) unless hoop is given too, sets min_stitch_mm and lock to the machine's (the usual ones if it has none) unless given too, and makes the machine's file format the default for export." },
                     "min_stitch_mm": { "type": "number", "description": "No stitch shorter than this (0.1 to 1 mm; 0.3 is the usual), for machines that drop short stitches. Fill rows closer together than this are sewn in alternating passes and other short stitches merged, in the plan and in exported files. Choosing a machine sets it." },
-                    "lock": { "type": "object", "description": "The lock (tie-in and tie-off) stitches in exported files: style back (back and forth), triangle or none; each stitch's length (0.2 to 2 mm, never shorter than min_stitch_mm); how many (twos for back, threes for triangle). The usual is back, 0.4 mm, 4. Choosing a machine sets it.", "properties": { "style": { "type": "string", "enum": ["back", "triangle", "none"] }, "length_mm": { "type": "number" }, "count": { "type": "integer" } } },
+                    "lock": { "type": ["object", "string"], "description": "The lock (tie-in and tie-off) stitches in exported files: style back (back and forth), triangle or none; each stitch's length (0.2 to 2 mm, never shorter than min_stitch_mm); how many (twos for back, threes for triangle). The usual is back, 0.4 mm, 4. A style alone may be given as text. Choosing a machine sets it.", "properties": { "style": { "type": "string", "enum": ["back", "triangle", "none"] }, "length_mm": { "type": "number" }, "count": { "type": "integer" } } },
                     "hoop": { "type": "string", "description": format!("The hoop's sewing field, width by height in mm. Standard hoops: {}. Any other size is a custom hoop, e.g. 150x220 (each side 10 to 1000 mm).", hoops.join(", ")) },
                     "remove_overlaps": { "type": "boolean", "description": "Skip fill hidden under later objects." },
                     "hat_order": { "type": "boolean", "description": "Sew center-out and bottom-up (for caps)." },
@@ -816,7 +816,7 @@ pub fn tool_specs() -> Value {
                 "csv_path": { "type": "string", "description": "Absolute path of a CSV or text file of names (an Etsy orders export works)." },
                 "folder": { "type": "string", "description": "Absolute path of the folder the files go in (made if it isn't there), or a folder name alone, made in the person's exports folder (see export). Required unless dry_run." },
                 "format": { "type": "string", "enum": ["pes", "dst", "exp", "jef", "vp3", "pec"], "description": "Default: the one the document's machine reads, else pes." },
-                "object": { "description": "The text object the names go in (name or index), when the design has more than one. Default: the selected one, else the first." },
+                "object": { "oneOf": [{ "type": "integer" }, { "type": "string" }], "description": "The text object the names go in (name or index), when the design has more than one. Default: the selected one, else the first." },
                 "worksheet": { "type": "boolean", "description": "Also write a production worksheet (NAME.html) beside each file. Default false." },
                 "dry_run": { "type": "boolean", "description": "Only set and check each name: sizes and warnings, nothing written. Default false." }
             } }
@@ -1492,7 +1492,7 @@ impl Studio {
                 // (Found out now, while there's someone to put it right:
                 // not when the person clicks.)
                 let a = st.get("arguments").cloned().unwrap_or_else(|| json!({}));
-                check_args(zigzag::editor::tools::agent::Agent::tool_specs(self), tool, &a).map_err(|e| said(&e))?;
+                check_args(zigzag::editor::tools::agent::Agent::tool_specs(self), tool, &without_refs(&a)).map_err(|e| said(&e))?;
                 for key in ["object", "objects"] {
                     let named = match a.get(key) {
                         Some(Value::Array(list)) => list.clone(),
@@ -5390,7 +5390,7 @@ mod tests {
         assert!(!s.ed.doc.to_svg().unwrap().contains("oversewn"));
         no(
             s.run_tool("set_document", &json!({ "over_sewn": "yes" })),
-            "over_sewn must be true or false",
+            "`over_sewn` must be true or false",
         );
 
         // Files: save writes SVG and nothing else; export without a format
@@ -5897,6 +5897,50 @@ mod tests {
         assert!(r.is_error);
         let t = text(&r);
         assert!(t.contains("`widht_mm`") && t.contains("`width_mm`"), "{t}");
+    }
+
+    #[test]
+    fn every_tool_refuses_an_argument_of_the_wrong_kind() {
+        let mut s = Studio::with_file(None, None);
+        ok(s.run_tool("add_svg", &json!({ "svg": BADGE })));
+        let was = s.ed.doc.to_svg().unwrap();
+        // Asked for a dry run in the wrong words, nothing is done for real.
+        let folder = std::env::temp_dir().join(format!("zigzag-dry-{}", std::process::id()));
+        for (tool, args) in [
+            ("clean_up", json!({ "dry_run": "true", "tiny_mm": 90 })),
+            ("simplify_design", json!({ "dry_run": "true", "threads": 1 })),
+            ("export_names", json!({ "dry_run": "true", "names": ["Al"], "folder": folder })),
+        ] {
+            let r = s.run_tool(tool, &args);
+            assert!(r.is_error && text(&r).contains("`dry_run` must be true or false"), "{tool}: {}", text(&r));
+        }
+        assert!(!folder.exists());
+        // And every argument of every tool, given each kind it isn't.
+        let (mut tried, specs) = (0, cached_tool_specs());
+        for t in specs.as_array().unwrap() {
+            let name = t["name"].as_str().unwrap();
+            for (key, schema) in t["inputSchema"]["properties"].as_object().unwrap() {
+                let says = schema.to_string();
+                assert!(schema.get("type").or(schema.get("oneOf")).is_some(), "{name} doesn't say what `{key}` is");
+                for (kind, wrong) in [
+                    ("boolean", json!(true)),
+                    ("number", json!(1.5)),
+                    ("string", json!("true")),
+                    ("array", json!([[true]])),
+                    ("object", json!({ "x": 1 })),
+                ] {
+                    // (Not one of its kinds, nor of what a list of its holds.)
+                    if says.contains(&format!("\"{kind}\"")) {
+                        continue;
+                    }
+                    let r = s.run_tool(name, &json!({ key: wrong }));
+                    assert!(r.is_error && text(&r).contains(&format!("`{key}")), "{name} {key} {kind}: {}", text(&r));
+                    tried += 1;
+                }
+            }
+        }
+        assert!(tried > 500, "{tried}");
+        assert_eq!(s.ed.doc.to_svg().unwrap(), was);
     }
 
     #[test]
