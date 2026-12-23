@@ -221,7 +221,7 @@ pub fn text_props(new: bool) -> Value {
 /// Apply text tool arguments onto a spec.
 pub fn apply_text_args(spec: &mut crate::document::TextSpec, args: &Value) -> Result<(), String> {
     if let Some(v) = args.get("text") {
-        spec.text = v.as_str().ok_or("text must be a string")?.to_string();
+        spec.retype(v.as_str().ok_or("text must be a string")?);
     }
     let font_changed = args.get("font").is_some();
     if let Some(v) = args.get("font") {
@@ -517,18 +517,20 @@ pub fn text_of(r: &ToolResult) -> String {
         .join("\n")
 }
 
-/// Refuse arguments a tool doesn't take (a misspelt `widht_mm` would
-/// otherwise be ignored without a word).
-pub fn check_args(specs: &Value, name: &str, args: &Value) -> Result<(), String> {
+/// The arguments of a call to `name`, as the tool reads them. One it doesn't
+/// take is refused (a misspelt `widht_mm` would otherwise be ignored without
+/// a word), and so is one that isn't what the tool's schema says it is: read
+/// as if it weren't there, `"dry_run": "true"` would be a real run.
+pub fn check_args(specs: &Value, name: &str, args: &Value) -> Result<Value, String> {
     let Some(spec) = specs
         .as_array()
         .and_then(|a| a.iter().find(|t| t["name"] == name))
     else {
-        return Ok(()); // unknown tools are reported by run_tool
+        return Ok(args.clone()); // unknown tools are reported by run_tool
     };
     let Some(obj) = args.as_object() else {
         return if args.is_null() {
-            Ok(())
+            Ok(json!({}))
         } else {
             Err(format!("{name}: arguments must be an object"))
         };
@@ -537,7 +539,14 @@ pub fn check_args(specs: &Value, name: &str, args: &Value) -> Result<(), String>
     let known = |k: &str| props.is_some_and(|p| p.contains_key(k));
     let unknown: Vec<&String> = obj.keys().filter(|k| !known(k)).collect();
     if unknown.is_empty() {
-        return Ok(());
+        for (k, v) in obj {
+            if let Some(why) = misfit(&spec["inputSchema"]["properties"][k], v, k) {
+                return Err(format!("{name}: {why}"));
+            }
+        }
+        let mut args = args.clone();
+        whole_numbers(&spec["inputSchema"], &mut args);
+        return Ok(args);
     }
     let mut expected: Vec<&String> = props.map(|p| p.keys().collect()).unwrap_or_default();
     expected.sort();
@@ -558,6 +567,133 @@ pub fn check_args(specs: &Value, name: &str, args: &Value) -> Result<(), String>
                 .join(", ")
         }
     ))
+}
+
+/// `v` with what an earlier step is to fill in ("$0.name") left out, to check
+/// the rest of a step's arguments before any has run.
+pub fn without_refs(v: &Value) -> Value {
+    match v {
+        v if is_ref(v) => Value::Null,
+        Value::Array(items) => items.iter().map(without_refs).collect(),
+        Value::Object(fields) => fields.iter().map(|(k, x)| (k.clone(), without_refs(x))).collect(),
+        v => v.clone(),
+    }
+}
+
+/// The JSON types a schema allows, its alternatives' included.
+fn schema_types(schema: &Value) -> Vec<&str> {
+    let own = match &schema["type"] {
+        Value::String(t) => vec![t.as_str()],
+        Value::Array(ts) => ts.iter().filter_map(Value::as_str).collect(),
+        _ => Vec::new(),
+    };
+    let ways = schema["oneOf"].as_array().into_iter().flatten().flat_map(schema_types);
+    own.into_iter().chain(ways).collect()
+}
+
+fn is_whole(v: &Value) -> bool {
+    v.is_i64() || v.is_u64() || v.as_f64().is_some_and(|x| x.fract() == 0.0 && x.abs() < 1e15)
+}
+
+fn is_a(v: &Value, t: &str) -> bool {
+    match t {
+        "boolean" => v.is_boolean(),
+        "number" => v.is_number(),
+        "integer" => is_whole(v),
+        "string" => v.is_string(),
+        "array" => v.is_array(),
+        "object" => v.is_object(),
+        _ => v.is_null(),
+    }
+}
+
+/// What's wrong with `v`, the argument called `at`, by its schema: that it's
+/// the wrong kind of thing, or something in it is. (Which words and how large
+/// a number a tool takes is for the tool to say, as many take more than their
+/// schema lists. Null is an argument left out, as many clients send one.)
+fn misfit(schema: &Value, v: &Value, at: &str) -> Option<String> {
+    let types = schema_types(schema);
+    if v.is_null() || types.is_empty() {
+        return None;
+    }
+    if !types.iter().any(|t| is_a(v, t)) {
+        let mut wanted: Vec<&str> = Vec::new();
+        for t in types {
+            let t = match t {
+                "boolean" => "true or false",
+                "number" => "a number",
+                "integer" => "a whole number",
+                "string" => "text",
+                "array" => "a list",
+                "object" => "an object",
+                _ => continue,
+            };
+            if !wanted.contains(&t) {
+                wanted.push(t);
+            }
+        }
+        let wanted = match wanted.split_last() {
+            Some((last, rest)) if !rest.is_empty() => format!("{} or {last}", rest.join(", ")),
+            _ => wanted.concat(),
+        };
+        let given = match v {
+            Value::Array(_) => "a list".to_string(),
+            Value::Object(_) => "an object".to_string(),
+            v => {
+                let said = v.to_string();
+                match said.char_indices().nth(40) {
+                    Some((cut, _)) => format!("{}…", &said[..cut]),
+                    None => said,
+                }
+            }
+        };
+        return Some(format!("`{at}` must be {wanted}, not {given}"));
+    }
+    if let Some(ways) = schema["oneOf"].as_array() {
+        // (Wrong in every way it could be: what's wrong in the one it is.)
+        let wrong: Vec<Option<String>> = ways
+            .iter()
+            .filter(|w| schema_types(w).iter().any(|t| is_a(v, t)))
+            .map(|w| misfit(w, v, at))
+            .collect();
+        return wrong.into_iter().collect::<Option<Vec<_>>>()?.into_iter().next();
+    }
+    match v {
+        Value::Array(items) => items
+            .iter()
+            .enumerate()
+            .find_map(|(i, x)| misfit(&schema["items"], x, &format!("{at}[{i}]"))),
+        Value::Object(fields) => fields
+            .iter()
+            .find_map(|(k, x)| misfit(&schema["properties"][k], x, &format!("{at}.{k}"))),
+        _ => None,
+    }
+}
+
+/// Write the whole numbers in `v` as such where its schema asks for one:
+/// some clients send 3 as 3.0, which a tool counting in whole numbers
+/// wouldn't read.
+fn whole_numbers(schema: &Value, v: &mut Value) {
+    let types = schema_types(schema);
+    match v {
+        Value::Number(n) if n.is_f64() && types.contains(&"integer") && !types.contains(&"number") => {
+            if is_whole(v) {
+                *v = json!(v.as_f64().unwrap_or(0.0) as i64);
+            }
+        }
+        Value::Array(items) => {
+            let ways = schema["oneOf"].as_array().into_iter().flatten().chain([schema]);
+            for items_schema in ways.map(|w| &w["items"]).filter(|s| !s.is_null()) {
+                items.iter_mut().for_each(|x| whole_numbers(items_schema, x));
+            }
+        }
+        Value::Object(fields) => {
+            for (k, x) in fields {
+                whole_numbers(&schema["properties"][k], x);
+            }
+        }
+        _ => {}
+    }
 }
 
 /// Field `key` of `v`: an element, by number, of an array.
@@ -653,13 +789,45 @@ pub fn rails_count(s: &crate::svg::Shape) -> usize {
     }
 }
 
+/// `color_stops` as an agent gives them, in order of place.
+fn color_stops(v: &Value) -> Option<Vec<crate::params::FadeStop>> {
+    let mut stops = v
+        .as_array()?
+        .iter()
+        .map(|s| {
+            let at = s.get("at")?.as_f64().filter(|a| (0.0..=100.0).contains(a))?;
+            let color = match s.get("color") {
+                None | Some(Value::Null) => None,
+                Some(c) => Some(c.as_str().and_then(parse_hex)?),
+            };
+            let opacity = match s.get("opacity") {
+                None | Some(Value::Null) => 100.0,
+                Some(o) => o.as_f64().filter(|o| (0.0..=100.0).contains(o))?,
+            };
+            Some(crate::params::FadeStop { color, at, opacity })
+        })
+        .collect::<Option<Vec<_>>>()?;
+    stops.sort_by(|a, b| a.at.total_cmp(&b.at));
+    ((2..=crate::params::MAX_FADE_STOPS).contains(&stops.len()) && stops.iter().any(|s| s.color.is_none()))
+        .then_some(stops)
+}
+
 /// More of `set_object`'s settings, its motif's among them (and start_mm and
 /// end_mm), added to its schema (a `json!` that big runs out of macro
 /// recursion).
 pub fn with_more_props(mut tool: Value) -> Value {
     let extra = json!({
+        "color_stops": { "type": ["array", "null"], "minItems": 2, "maxItems": 8, "items": { "type": "object", "properties": { "at": { "type": "number", "minimum": 0, "maximum": 100 }, "color": { "type": "string" }, "opacity": { "type": "number", "minimum": 0, "maximum": 100 } }, "required": ["at"] }, "description": "Fill: a gradient across the shape, at right angles to its rows, from thread to thread, to bare cloth, or both. Each stop has at (percent of the way across), color (#rrggbb; left out for the object's own color, which one stop must be) and opacity (percent of the rows sewn there: 100 unless given, 0 bare cloth). A sunset on color #702090: [{\"at\": 0}, {\"at\": 40, \"color\": \"#e05020\"}, {\"at\": 100, \"color\": \"#f0d040\"}]. One that also thins out to nothing: add \"opacity\": 0 to the last. Stops nearer together change faster. All opaque, the threads share one fill's rows, so it's as solid as a plain fill (underlay and patterns included) and needs no base under it. With any less than 100, what's under it shows and it has no underlay, as with fade, whose place it takes. Each color is one more thread change. Null: none." },
         "texture": { "type": ["string", "null"], "enum": ["standard", "natural", "fur", "thread_painting", null], "description": "Fill preset. Sets stagger, randomness, feather_mm, feather_side and feather_position before individual overrides. Fur feathers both ends, thread_painting just the end. Both feather inside by default." },
         "stagger": { "type": ["integer", "null"], "minimum": 1, "maximum": 8, "description": "Fill rows before the needle pattern repeats, usually 4. Use 1 to align." },
+        "satin_edge_a_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 40, "description": "Vary the first edge by this percentage of the satin width, capped at 2 mm. Repeatable, independent of auto-split." },
+        "satin_edge_b_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 40, "description": "Variation on the second satin edge, in percent." },
+        "contour_follow": { "type": ["string", "null"], "enum": ["shape", "circle", null], "description": "Contour: what its rows go round. Shape: the outline, inward. Circle: round the middle (or the start point) in circles, cut off at the outline. Each as rings or, with spiral, wound as a spiral. Null: circle for a spiral, shape for rings." },
+        "contour_rows": { "type": ["string", "null"], "enum": ["even", "flexible", null], "description": "Contour that follows the shape: even rows (the default) are spacing_mm apart everywhere. Flexible ones are each a smaller copy of the outline, closer where it's narrow; a shape with no point that sees all of its outline (an H, one with a hole) gets even ones." },
+        "contour_rings": { "type": ["string", "null"], "enum": ["sewn", "cut", null], "description": "Contour as rings: sewn, a short stitch leads from each to the next; cut, each is tied off and the thread cut, so nothing shows between them. Null: sewn where they're near enough, about 4 mm apart at most." },
+        "contour_start": { "type": ["string", "null"], "enum": ["center", "edge", null], "description": "Contour as a spiral: begins in the middle and winds outward (center, the default) or at the outline and winds inward." },
+        "ripple_rows": { "type": ["integer", "null"], "minimum": 2, "maximum": 100, "description": "On a two-rail ripple, total running stitch rows including both edges." },
+        "ripple_reverse": { "type": ["boolean", "null"], "description": "Sew the two-rail ripple in reverse order." },
         "split_randomness": { "type": ["number", "null"], "minimum": 0, "maximum": 100, "description": "Satin: how much where long stitches are split varies from stitch to stitch, percent (default 0: a regular stagger). About 25 or more breaks up a moire or lines down a wide satin; no stitch gets longer than split_mm, and there can be a few more of them. Needs auto-split on." },
         "randomness": { "type": ["number", "null"], "minimum": 0, "maximum": 100, "description": "Fill stitch length and position variation in percent. Repeatable." },
         "feather_mm": { "type": ["number", "null"], "minimum": 0, "maximum": 5, "description": "Maximum variation of fill row ends in mm. Zero for crisp edges." },
@@ -669,7 +837,7 @@ pub fn with_more_props(mut tool: Value) -> Value {
         "motif": { "description": "A motif, drawn by you: a few open lines, repeated over the shape on a tile grid. On a fill it's a patterned fill (Program Split): the rows stay a solid fill and the needle also goes down wherever a row crosses a motif line, so the motif shows as a texture; lines running along the rows (the fill's angle) don't show. On kind motif, copies are sewn as rows of open running stitch, each copy's last point joined straight to the next copy's first, one tile to the right: draw it from its left edge to its right at the same height to chain cleanly (a wave, a zigzag, a loop). Give the lines in mm, [[[x, y], …], …], y down, laid out from their top-left corner; or SVG path data in mm (\"M0 2 C1 0 2 0 3 2\"); or the name of an object whose path becomes the motif (draw it first with add_svg, then delete it); null removes it. The result's motif_problems says what won't sew as drawn. Look at it with render_preview.", "oneOf": [{ "type": "array", "items": { "type": "array", "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }, "minItems": 2 }, "maxItems": 40 }, { "type": "string" }, { "type": "integer" }, { "type": "null" }] },
         "underlay_spacing_mm": { "type": ["number", "null"], "description": "Distance in mm between fill underlay rows or satin zigzag peaks (0.5 to 5). Smaller means denser. Null restores the automatic spacing." },
         "underlay_inset_mm": { "type": ["number", "null"], "description": "How far inside the shape's edge the underlay runs, 0 to 3 mm (0: on the edge; null: the stock 0.4). Satin: the contour and zigzag underlay (the center walk is on the middle), held to a quarter of the column's width so the two sides never cross. Fill: the underlay rows and edge walk. A tighter inset keeps the underlay from showing through at the edge; a looser one, from pushing the edge out." },
-        "underlay_length_mm": { "type": ["number", "null"], "description": "Stitch length of underlay passes in mm (1 to 7; null restores the default: 3 mm for fill rows, 2 mm for fill edge walk, 2.5 mm for satin center/contour)." },
+        "underlay_length_mm": { "type": ["number", "null"], "description": "One length in mm (1 to 7) for all active fill passes or satin center and contour. Null restores each default (2 mm edge walk, 3 mm rows, 2.5 mm satin). When the two fill lengths differ, settings reports null and lists both in underlay_lengths_mm." },
         "underlay_angle_deg": { "type": ["number", "null"], "description": "Fill underlay row angle relative to the top fill direction in degrees (-90 to 90; null restores 90, perpendicular to the top fill)." },
         "satin_brush": { "type": ["string", "null"], "enum": ["round", "flat", "oval", "tapered", null], "description": "The brush a satin stroke or border is drawn with; width_mm is its widest. Round (the default; null puts it back): one width all along. Flat: a nib held at 45 degrees, as in calligraphy, wide one way and half as wide the other. Oval: the same, softer, widest on upright lines. Tapered: thin at both ends. The nib turns with the object. A satin between two rails, and the columns of a filled shape, aren't changed by it." },
         "applique_cover": { "type": ["string", "null"], "enum": ["satin", "e", "v", null], "description": "An appliqué's cover stitch, over the fabric's raw edge (PE-Design's covering stitch). Satin (the default; null puts it back): a satin column, width_mm wide. E: E stitch (blanket stitch), a running line on the edge with straight prongs into the piece. V: V stitch, the same line with a V into the piece every so often. For E and V, width_mm is how far the prongs reach in (1 to 6) and spacing_mm how far apart they are (1.5 to 10). E and V hold the piece down themselves, so no tack-down is sewn with them. Choosing another cover puts width_mm and spacing_mm back to that cover's own." },
@@ -681,6 +849,9 @@ pub fn with_more_props(mut tool: Value) -> Value {
         "layout": { "type": ["string", "null"], "enum": ["grid", "brick", "brickcol", "hex", "hexcol", null], "description": "How the motif's tiles are laid out: grid, brick (every other row shifted half a tile; the default), brickcol (columns shifted), hex or hexcol." },
         "pattern_only": { "type": ["boolean", "null"], "description": "On a fill with a motif: needle points only where the motif is, and where a stitch would be longer than length_mm without one (12 unless it's set, the longest machines take). The motif shows clearly, in long loose stitches that can snag: lower length_mm to shorten them. Off (the default): the fill's own needle points too." },
         "direction_mm": { "description": "Fill: a direction line its rows follow instead of one angle (along a leaf, round a bend, in waves): the points [[x, y], …] (mm from the hoop center) of a line laid across or along the fill, two to 64 of them; a point it curves through is [x, y, in_x, in_y, out_x, out_y], its two handles each from the point. The rows lie along the line where it passes and turn with it. Two plain points are just an angle. \"follow\": the line is laid down the middle of the shape, end to end, so the rows run the way the shape does (Follow Shape; not for a ring, which has no ends). \"arc\", \"peak\" or \"wave\": a line of that shape laid across the fill at its angle, from side to side through its middle, so its rows run in arcs (an arc of a circle, as far round as its rows follow, up to half a circle), chevrons or an S; the same again on that fill lays it the other way (the Stitch panel's Arc, Peak and Wave). [] or null: no line, rows straight at the fill's angle (Straight there). get_design gives a fill's line back as `direction_mm`.", "oneOf": [{ "type": "array", "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 6 }, "maxItems": 64 }, { "type": "string", "enum": ["follow", "arc", "peak", "wave"] }, { "type": "null" }] },
+        "contour_corners": { "type": ["string", "null"], "enum": ["round", "sharp", null], "description": "Contour that follows the shape in even rows: how they pass a corner into the shape, as at the top of a heart: round it in a curve, or with a sharp corner of their own (which may divide a spiral, a heart into two). Null: round where the corner is sharper than square." },
+        "contour_center_mm": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "Contour in circles: what they go round, as a point [x, y] in mm from the hoop center. It moves with the object. Null: the middle of the shape." },
+        "contour_join_mm": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "Contour as rings: where they're joined, as a point [x, y] in mm from the hoop center, moved to the nearest point of the object's outline. The joins go as near it as they can without leaving the shape. Null: where the rings are close together." },
         "start_mm": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "Where sewing starts, as a point [x, y] in mm from the hoop center: moved to the nearest point of the object's outline, and kept as start. Null: the planner chooses." },
         "end_mm": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "Where sewing ends, as a point [x, y] in mm from the hoop center: moved to the nearest point of the object's outline, and kept as end. Null: the planner chooses (for a join or a link, the point nearest the next object)." },
     });
@@ -778,6 +949,21 @@ pub fn must_keep_redo_live(name: &str) -> bool {
 /// honest work.)
 pub const BATCH_STEPS: usize = 256;
 
+/// Which of `names` someone means by `asked`: the ones called exactly that,
+/// or, where none is, those that are but for capitals ("A" and "a" can be two
+/// objects). More than one is for whoever asked to choose between.
+fn called<'a>(names: impl Iterator<Item = &'a str> + Clone, asked: &str) -> Vec<usize> {
+    let which = |is: &dyn Fn(&str) -> bool| -> Vec<usize> {
+        names.clone().enumerate().filter(|(_, x)| is(x)).map(|(i, _)| i).collect()
+    };
+    let exact = which(&|x| x == asked);
+    if !exact.is_empty() {
+        return exact;
+    }
+    let lower = asked.to_lowercase();
+    which(&|x| x.to_lowercase() == lower)
+}
+
 impl Workspace {
     /// Resolve an object reference: index, exact name, or a unique partial name.
     pub fn resolve(&self, ed: &Editor, v: Option<&Value>) -> Result<usize, String> {
@@ -798,21 +984,41 @@ impl Workspace {
                 }
             }
             Some(Value::String(s)) => {
-                let lower = s.to_lowercase();
-                if let Some(i) = ed.names.iter().position(|x| x.to_lowercase() == lower) {
+                let several = |hits: &[usize]| {
+                    format!(
+                        "'{s}' matches several objects: {}",
+                        hits.iter()
+                            .map(|&i| ed.names[i].clone())
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    )
+                };
+                let names = || ed.names.iter().map(String::as_str);
+                let by_name = called(names(), s);
+                if let [i] = by_name[..]
+                    && ed.names[i] == *s
+                {
                     return Ok(i);
                 }
                 if let Some(i) = ed.doc.shapes.iter().position(|x| x.id == *s) {
                     return Ok(i);
                 }
+                match by_name[..] {
+                    [i] => return Ok(i),
+                    [] => {}
+                    _ => return Err(several(&by_name)),
+                }
                 // The name as it's written in an id: `Face_mask`, or the whole
                 // id with its settings (`Face_mask_fill_a=45`), for "Face mask".
                 // An agent that wrote the SVG knows its objects by those.
-                let words = crate::svg::name_words(s).join(" ").to_lowercase();
-                let lower = if words.is_empty() { lower } else { words };
-                if let Some(i) = ed.names.iter().position(|x| x.to_lowercase() == lower) {
-                    return Ok(i);
+                let words = crate::svg::name_words(s).join(" ");
+                let words = if words.is_empty() { s.clone() } else { words };
+                match called(names(), &words)[..] {
+                    [i] => return Ok(i),
+                    [] => {}
+                    ref hits => return Err(several(hits)),
                 }
+                let lower = words.to_lowercase();
                 let hits: Vec<usize> = ed.names
                     .iter()
                     .enumerate()
@@ -822,13 +1028,7 @@ impl Workspace {
                 match hits.as_slice() {
                     [i] => Ok(*i),
                     [] => Err(no_object_named(s, &ed.names)),
-                    _ => Err(format!(
-                        "'{s}' matches several objects: {}",
-                        hits.iter()
-                            .map(|&i| ed.names[i].clone())
-                            .collect::<Vec<_>>()
-                            .join(", ")
-                    )),
+                    _ => Err(several(&hits)),
                 }
             }
             _ => Err("`object` must be an index or a name".into()),
@@ -890,18 +1090,37 @@ impl Workspace {
                 if p.fill_fade() != 0.0 {
                     settings.insert("fade".into(), json!(p.fill_fade() * 100.0));
                 }
+                if let Some(stops) = p.fill_stops() {
+                    let stops = stops.iter().map(|s| {
+                        let mut stop = json!({ "at": s.at });
+                        if let Some(c) = s.color {
+                            stop["color"] = json!(hex(c));
+                        }
+                        if s.opacity < 100.0 {
+                            stop["opacity"] = json!(s.opacity);
+                        }
+                        stop
+                    });
+                    settings.insert("color_stops".into(), Value::Array(stops.collect()));
+                }
                 settings.insert("length_mm".into(), json!(p.fill_len(&f)));
                 settings.insert("pull_mm".into(), json!(p.fill_pull(&f)));
                 settings.insert("underlay_inset_mm".into(), json!(p.underlay_inset_mm()));
                 settings.insert("underlay_spacing_mm".into(), json!(p.underlay_spacing_mm(f.fill_underlay_spacing)));
                 let passes = p.fill_underlay_for(&f);
-                let ul_len_default = if passes & fill_underlay::ROWS != 0 {
-                    crate::params::defaults::FILL_UNDERLAY_LEN_MM
-                } else {
-                    crate::params::defaults::FILL_WALK_LEN_MM
-                };
-                settings.insert("underlay_length_mm".into(), json!(p.underlay_len_mm(ul_len_default)));
-                settings.insert("underlay_angle_deg".into(), json!(p.underlay_angle_deg()));
+                if passes != 0 {
+                    settings.insert("underlay_length_mm".into(), json!(p.fill_underlay_len_mm(passes)));
+                    settings.insert("underlay_length_auto".into(), json!(p.underlay_len.is_none()));
+                    if passes == (fill_underlay::WALK | fill_underlay::ROWS) {
+                        settings.insert("underlay_lengths_mm".into(), json!({
+                            "walk": p.fill_underlay_len_mm(fill_underlay::WALK),
+                            "rows": p.fill_underlay_len_mm(fill_underlay::ROWS),
+                        }));
+                    }
+                }
+                if passes & fill_underlay::ROWS != 0 {
+                    settings.insert("underlay_angle_deg".into(), json!(p.underlay_angle_deg()));
+                }
                 // (What's sewn: none under a fill that fades.)
                 settings.insert("underlay".into(), json!(passes != 0));
                 settings.insert("fill_underlay".into(), json!(fill_underlay::names(passes)));
@@ -934,7 +1153,11 @@ impl Workspace {
                 settings.insert("pull_mm".into(), json!(p.satin_pull(&f)));
                 settings.insert("underlay_inset_mm".into(), json!(p.underlay_inset_mm()));
                 settings.insert("underlay_spacing_mm".into(), json!(p.underlay_spacing_mm(crate::params::defaults::ZIGZAG_SPACING_MM)));
-                settings.insert("underlay_length_mm".into(), json!(p.underlay_len_mm(crate::params::defaults::SATIN_UNDERLAY_LEN_MM)));
+                if ul & (underlay::CENTER | underlay::CONTOUR) != 0 {
+                    let len = p.underlay_len_mm(crate::params::defaults::SATIN_UNDERLAY_LEN_MM);
+                    settings.insert("underlay_length_mm".into(), json!(len));
+                    settings.insert("underlay_length_auto".into(), json!(p.underlay_len.is_none()));
+                }
                 settings.insert("satin_position_pct".into(), json!(p.satin_position_pct()));
                 if let Some(brush) = p.satin_brush {
                     settings.insert("satin_brush".into(), json!(brush.name()));
@@ -953,6 +1176,8 @@ impl Workspace {
                 settings.insert("short_stitches".into(), json!(p.short_stitches_on()));
                 settings.insert("split_mm".into(), json!(p.satin_split().unwrap_or(0.0)));
                 settings.insert("split_randomness".into(), json!(p.satin_split_random_pct()));
+                settings.insert("satin_edge_a_pct".into(), json!(p.edge_a.unwrap_or(0.)));
+                settings.insert("satin_edge_b_pct".into(), json!(p.edge_b.unwrap_or(0.)));
                 settings.insert("lean".into(), json!(p.satin_lean()));
                 settings.insert("even".into(), json!(p.satin_even()));
                 if let Some((a, b)) = p.rails {
@@ -967,6 +1192,18 @@ impl Workspace {
                 settings.insert("spacing_mm".into(), json!(p.contour_spacing()));
                 settings.insert("length_mm".into(), json!(p.run_len(&f)));
                 settings.insert("spiral".into(), json!(p.spiral == Some(true)));
+                settings.insert("contour_follow".into(), json!(p.contour_follow().name()));
+                if p.contour_follow() == crate::stitch::contour::Follow::Shape {
+                    settings.insert("contour_rows".into(), json!(if p.contour_flexible() { "flexible" } else { "even" }));
+                    if !p.contour_flexible() {
+                        settings.insert("contour_corners".into(), json!(crate::design::contour_bends(s).name()));
+                    }
+                }
+                if p.spiral == Some(true) {
+                    settings.insert("contour_start".into(), json!(if p.contour_from_center() { "center" } else { "edge" }));
+                } else {
+                    settings.insert("contour_rings".into(), json!(p.contour_rings().name()));
+                }
             }
             Kind::Blanket => {
                 settings.insert(
@@ -1028,7 +1265,7 @@ impl Workspace {
                         let what = match st {
                             crate::params::AppliqueStep::Placement => "placement line",
                             crate::params::AppliqueStep::TackDown => "tack-down",
-                            crate::params::AppliqueStep::Cover => "cover",
+                            crate::params::AppliqueStep::Cover | crate::params::AppliqueStep::Material => "cover",
                         };
                         settings.insert("step".into(), json!(what));
                     }
@@ -1038,8 +1275,8 @@ impl Workspace {
                 settings.insert("spacing_mm".into(), json!(p.meander_spacing()));
             }
             Kind::Ripple => {
-                settings.insert("spacing_mm".into(), json!(p.ripple_spacing()));
-                settings.insert("spiral".into(), json!(p.spiral == Some(true)));
+                settings.insert("ripple_rows".into(), json!(p.ripple_count()));
+                settings.insert("ripple_reverse".into(), json!(p.ripple_reverse.unwrap_or(false)));
             }
             Kind::Cross => {
                 settings.insert("cell_mm".into(), json!(p.cross_cell()));
@@ -1161,10 +1398,16 @@ impl Workspace {
         // Where it starts and ends, when marked, as the points start and
         // end stand for.
         if kind != Kind::Skip {
-            for (k, v) in [("start_mm", p.start), ("end_mm", p.end)] {
+            for (k, v) in [("start_mm", p.start), ("end_mm", p.end), ("contour_join_mm", p.join_at)] {
                 if let Some(q) = v.and_then(|t| crate::design::outline_at(&s.geometry, t)) {
                     out[k] = json!([mm(q.x / 10.0), mm(q.y / 10.0)]);
                 }
+            }
+            if p.kind == Some(Kind::Contour)
+                && p.contour_follow() == crate::stitch::contour::Follow::Circle
+                && let Some(q) = crate::design::contour_middle(s)
+            {
+                out["contour_center_mm"] = json!([mm(q.x / 10.0), mm(q.y / 10.0)]);
             }
         }
         out
@@ -2399,7 +2642,7 @@ impl Workspace {
         // they're told apart when it doesn't.)
         let rails: Option<(usize, usize)> = match &s.geometry {
             Geometry::Stroke { lines, .. }
-                if s.params.kind == Some(Kind::Satin) && !s.outline && lines.len() >= 2 =>
+                if s.params.kind == Some(Kind::Satin) && s.can_pair_rails() && lines.len() >= 2 =>
             {
                 crate::stitch::satin::rails_of_subpaths(lines, s.params.satin_rails())
             }
@@ -3298,6 +3541,7 @@ impl Workspace {
             let (least, most) = match p.kind {
                 Some(Kind::Meander) => (0.1, 8.0),
                 Some(Kind::Blanket | Kind::Ripple) => (0.1, 6.0),
+                Some(Kind::Contour) => (0.1, *crate::params::defaults::CONTOUR_SPACING_MM.end()),
                 Some(Kind::Couching) => (
                     *crate::params::defaults::COUCHING_SPACING_MM.start(),
                     *crate::params::defaults::COUCHING_SPACING_MM.end(),
@@ -3314,6 +3558,7 @@ impl Workspace {
             let (least, most) = match p.kind {
                 Some(Kind::Meander) => (0.1, 8.0),
                 Some(Kind::Blanket | Kind::Ripple) => (0.1, 6.0),
+                Some(Kind::Contour) => (0.1, *crate::params::defaults::CONTOUR_SPACING_MM.end()),
                 Some(Kind::Couching) => (
                     *crate::params::defaults::COUCHING_SPACING_MM.start(),
                     *crate::params::defaults::COUCHING_SPACING_MM.end(),
@@ -3474,9 +3719,32 @@ impl Workspace {
             // (0 is kept, and saved as `fade=0`: in a group that fades,
             // it's how this one doesn't. `null` goes back to the group's.)
             p.fade = v.map(|x| x.clamp(-100.0, 100.0));
+            // (Stops would go before it.)
+            p.stops = None;
+        }
+        if let Some(v) = args.get("color_stops") {
+            p.stops = match v {
+                Value::Null => None,
+                _ => Some(color_stops(v).ok_or(
+                    "`color_stops` must be 2 to 8 of {at, color, opacity}, at and opacity from 0 to 100 and color #rrggbb, \
+                     one of them without a color (the object's own), or null",
+                )?),
+            };
         }
         if let Some(v) = num("split_mm")? {
             p.split = v.map(|x| x.max(0.0));
+        }
+        if let Some(v) = num("satin_edge_a_pct")? {
+            p.edge_a = v.map(|x| x.clamp(0., 40.));
+        }
+        if let Some(v) = num("satin_edge_b_pct")? {
+            p.edge_b = v.map(|x| x.clamp(0., 40.));
+        }
+        if let Some(v) = num("ripple_rows")? {
+            p.ripple_lines = v.map(|x| x.round().clamp(2., 100.));
+        }
+        if let Some(v) = flag("ripple_reverse")? {
+            p.ripple_reverse = v;
         }
         if let Some(v) = num("split_randomness")? {
             p.split_random = v.map(|x| x.clamp(0.0, 100.0));
@@ -3540,7 +3808,7 @@ impl Workspace {
         }
         // A point in mm, kept as where along the outline is nearest it (not
         // an agent_set mark: it's a place, not a cut or a join).
-        for (k, slot) in [("start_mm", &mut p.start), ("end_mm", &mut p.end)] {
+        for (k, slot) in [("start_mm", &mut p.start), ("end_mm", &mut p.end), ("contour_join_mm", &mut p.join_at)] {
             match args.get(k) {
                 None => {}
                 Some(Value::Null) => *slot = None,
@@ -3558,6 +3826,17 @@ impl Workspace {
                             .ok_or(format!("{} has no outline to put {k} on", ed.names[i]))?,
                     );
                 }
+            }
+        }
+        match args.get("contour_center_mm") {
+            None => {}
+            Some(Value::Null) => p.middle = None,
+            Some(v) => {
+                let n = |k: usize| v[k].as_f64().filter(|x| x.abs() <= 1000.0);
+                let (Some(x), Some(y), Some(2)) = (n(0), n(1), v.as_array().map(Vec::len)) else {
+                    return Err("contour_center_mm must be a point [x, y] in mm, or null".into());
+                };
+                p.middle = Some(crate::design::contour_middle_from(&ed.doc.shapes[i], P::new(x * 10.0, y * 10.0)));
             }
         }
         if let Some(v) = flag("trim_before")? {
@@ -3662,7 +3941,7 @@ impl Workspace {
             ));
         }
         if matches!(line, Line::None) {
-            p.guide = None;
+            p.straighten_rows();
         }
         if args.get("motif").is_some() {
             p.pattern_id = None;
@@ -3786,7 +4065,35 @@ impl Workspace {
             p.only_pattern = v;
         }
         if let Some(v) = flag("spiral")? {
-            p.spiral = v.filter(|&x| x);
+            p.set_spiral(v == Some(true));
+        }
+        {
+            use crate::stitch::{contour::{Follow, RingJoin, Rows}, couching::Start};
+            let word = |k: &str| match args.get(k) {
+                None => Ok(None),
+                Some(Value::Null) => Ok(Some(None)),
+                Some(v) => v.as_str().map(|s| Some(Some(s))).ok_or(format!("`{k}` must be a word or null")),
+            };
+            if let Some(v) = word("contour_follow")? {
+                p.follow = v.map(|s| Follow::parse(s).ok_or("`contour_follow` must be shape, circle or null")).transpose()?;
+            }
+            if let Some(v) = word("contour_rows")? {
+                p.rows = v.map(|s| Rows::parse(s).ok_or("`contour_rows` must be even, flexible or null")).transpose()?;
+            }
+            if let Some(v) = word("contour_corners")? {
+                p.bends = v.map(|s| crate::stitch::contour::Bends::parse(s).ok_or("`contour_corners` must be round, sharp or null")).transpose()?;
+            }
+            if let Some(v) = word("contour_rings")? {
+                p.rings = v.map(|s| RingJoin::parse(s).ok_or("`contour_rings` must be sewn, cut or null")).transpose()?;
+            }
+            if let Some(v) = word("contour_start")? {
+                p.from = match v {
+                    None => None,
+                    Some("center") => Some(Start::Center),
+                    Some("edge") => Some(Start::Edge),
+                    Some(_) => return Err("`contour_start` must be center, edge or null".into()),
+                };
+            }
         }
         if let Some(v) = flag("stop")? {
             p.stop = v.filter(|&x| x);
@@ -4145,10 +4452,14 @@ impl Workspace {
                 ids.push(g);
             }
         }
-        let is = |g: &&String| {
-            *g == name || ed.group_label(g).eq_ignore_ascii_case(name.trim())
+        let labels: Vec<String> = ids.iter().map(|g| ed.group_label(g)).collect();
+        let found: Vec<&String> = match ids.iter().find(|g| *g == name) {
+            Some(g) => vec![g],
+            None => called(labels.iter().map(String::as_str), name.trim())
+                .into_iter()
+                .map(|i| &ids[i])
+                .collect(),
         };
-        let found: Vec<&String> = ids.iter().filter(is).collect();
         match found.as_slice() {
             [g] => Ok((*g).clone()),
             [] => Err(format!(
@@ -4156,10 +4467,7 @@ impl Workspace {
                 if ids.is_empty() {
                     "none".to_string()
                 } else {
-                    ids.iter()
-                        .map(|g| ed.group_label(g))
-                        .collect::<Vec<_>>()
-                        .join(", ")
+                    labels.join(", ")
                 }
             )),
             many => Err(format!(
@@ -5954,9 +6262,10 @@ pub fn run_tool(a: &mut (impl Agent + ?Sized), name: &str, args: &Value) -> Tool
     if let Some(no) = a.refuses(name) {
         return ToolResult::error(no);
     }
-    if let Err(e) = check_args(a.tool_specs(), name, args) {
-        return ToolResult::error(e);
-    }
+    let args = &match check_args(a.tool_specs(), name, args) {
+        Ok(args) => args,
+        Err(e) => return ToolResult::error(e),
+    };
     // Inside a batch, only a step that reads the stitches waits for them.
     let reads = reads_stitches(name);
     {
@@ -6011,111 +6320,138 @@ pub fn run_tool(a: &mut (impl Agent + ?Sized), name: &str, args: &Value) -> Tool
     }
 }
 
-/// [`run_tool`], with a panic inside it answered as a tool error rather
-/// than taking the app (or the headless server) down with it — the
-/// same guard the stitch planner has. What the tool changed before
-/// it panicked is put back, like an atomic batch's rollback, and
-/// `batching` goes back to what it was so a panicking batch can't
-/// leave it set.
+/// An open design as it was before a call: its document, how long its
+/// history was, and what was selected. A call that fails goes back to it.
+struct Before {
+    doc: Document,
+    undo: usize,
+    redo_cleared: u64,
+    selected: Option<usize>,
+    multi: Vec<usize>,
+    images: Vec<String>,
+    isolated: Vec<String>,
+    deleted_names: Vec<String>,
+    agent_set: std::collections::HashMap<u32, std::collections::HashSet<&'static str>>,
+    modified: bool,
+    pins: (Vec<usize>, Option<(Vec<usize>, Vec<usize>)>),
+}
+
+impl Before {
+    fn of(ws: &Workspace, ed: &Editor) -> Self {
+        Before {
+            doc: ed.doc.clone(),
+            undo: ed.undo.len(),
+            redo_cleared: ed.redo_cleared,
+            selected: ed.selected,
+            multi: ed.multi.clone(),
+            images: ed.images.clone(),
+            isolated: ed.isolated.clone(),
+            deleted_names: ed.deleted_names.clone(),
+            agent_set: ed.agent_set.clone(),
+            modified: ed.modified,
+            pins: (ws.agent_pins.clone(), ws.agent_pin_listed.clone()),
+        }
+    }
+
+    /// Whether the design has been changed since: an undo step made (or
+    /// made and dropped again), or something edited where it is.
+    fn changed(&self, ed: &Editor) -> bool {
+        ed.redo_cleared != self.redo_cleared
+            || ed.undo.len() != self.undo
+            || ed.doc.rev() != self.doc.rev()
+            || crate::editor::history::plan_changed(&ed.doc, &self.doc)
+            || !crate::editor::history::docs_snap_eq(&ed.doc, &self.doc)
+    }
+
+    /// Put it all back, with `redo` (which was taken out for the call).
+    fn put_back(self, ws: &mut Workspace, ed: &mut Editor, redo: Vec<Document>) {
+        ed.doc = self.doc;
+        ed.undo.truncate(self.undo);
+        ed.redo = redo;
+        ed.redo_cleared = self.redo_cleared;
+        ed.stable = ed.doc.clone();
+        ed.selected = self.selected;
+        ed.multi = self.multi;
+        ed.images = self.images;
+        ed.isolated = self.isolated;
+        ed.deleted_names = self.deleted_names;
+        ed.agent_set = self.agent_set;
+        ed.modified = self.modified;
+        (ws.agent_pins, ws.agent_pin_listed) = self.pins;
+        ed.dirty = true;
+        ws.replan_soon(ed);
+    }
+}
+
+/// [`run_tool`], all or nothing: a call that answers with an error leaves
+/// the design as it was, whatever it had done by then, and one that works
+/// is one undo step, however many edits it took. (A batch that isn't atomic
+/// is its steps, each run by this.) A panic inside a tool is answered as an
+/// error too, rather than taking the app (or the headless server) down with
+/// it, the same guard the stitch planner has; `batching` goes back to what
+/// it was so a panicking batch can't leave it set.
 pub fn run_tool_caught(a: &mut (impl Agent + ?Sized), name: &str, args: &Value) -> ToolResult {
     let (was_batching, was_defer_plan) = {
         let ed = a.parts().1;
         (ed.batching, ed.defer_plan)
+    };
+    let panicked = |e: &Box<dyn std::any::Any + Send>| {
+        ToolResult::error(format!("`{name}` panicked: {}", crate::editor::planner::panic_text(e)))
     };
     if is_read_only_tool(name) {
         return crate::design::caught(|| run_tool(a, name, args)).unwrap_or_else(|e| {
             let ed = a.parts().1;
             ed.batching = was_batching;
             ed.defer_plan = was_defer_plan;
-            ToolResult::error(format!(
-                "`{name}` panicked: {}",
-                crate::editor::planner::panic_text(&e)
-            ))
+            panicked(&e)
         });
     }
     let atomic_batch =
         name == "batch" && args.get("atomic").and_then(Value::as_bool) != Some(false);
-    let took_redo = !must_keep_redo_live(name) || atomic_batch;
-    let (
-        undo0,
-        cleared0,
-        doc0,
-        redo0,
-        sel0,
-        multi0,
-        images0,
-        isolated0,
-        deleted0,
-        agent_set0,
-        modified0,
-    ) = {
-        let ed = a.parts().1;
-        let redo0 = if took_redo {
+    // Undo, redo, opening a file and the like say for themselves what
+    // becomes of the history.
+    let one_step = !must_keep_redo_live(name) || atomic_batch;
+    let (before, redo0, was_held) = {
+        let (ws, ed) = a.parts();
+        let before = Before::of(ws, ed);
+        // (Taken, not copied: it's whole documents.)
+        let redo0 = if one_step {
             std::mem::take(&mut ed.redo)
         } else {
             ed.redo.clone()
         };
-        (
-            ed.undo.len(),
-            ed.redo_cleared,
-            ed.doc.clone(),
-            redo0,
-            ed.selected,
-            ed.multi.clone(),
-            ed.images.clone(),
-            ed.isolated.clone(),
-            ed.deleted_names.clone(),
-            ed.agent_set.clone(),
-            ed.modified,
-        )
+        (before, redo0, std::mem::replace(&mut ed.hold_history, one_step))
     };
     // A tool that switched tabs swapped the live document out from
     // under the snapshot: putting it back would give two tabs the
     // same file, so only `batching` is restored then.
     let tabs0 = a.documents();
-    match crate::design::caught(|| run_tool(a, name, args)) {
-        Ok(result) => {
-            // If we took `redo` out to avoid cloning it and the tool did
-            // not clear redo (e.g. `save` syncing settings, or a no-op /
-            // failing tool), put it back.
-            let same = a.documents() == tabs0;
-            let ed = a.parts().1;
-            if took_redo && same && ed.redo_cleared == cleared0 {
-                ed.redo = redo0;
-            }
-            result
-        }
-        Err(e) => {
-            let same = a.documents() == tabs0;
-            let (ws, ed) = a.parts();
-            if same {
-                ed.doc = doc0;
-                ed.undo.truncate(undo0);
-                ed.redo = redo0;
-                ed.redo_cleared = cleared0;
-                ed.stable = ed.doc.clone();
-                ed.selected = sel0;
-                ed.multi = multi0;
-                ed.images = images0;
-                ed.isolated = isolated0;
-                ed.deleted_names = deleted0;
-                ed.agent_set = agent_set0;
-                ed.modified = modified0;
-                if !was_batching {
-                    ws.agent_pins.clear();
-                    ws.agent_pin_listed = None;
-                }
-                ed.dirty = true;
-                ws.replan(ed);
-            }
-            ed.batching = was_batching;
-            ed.defer_plan = was_defer_plan;
-            ToolResult::error(format!(
-                "`{name}` panicked: {}",
-                crate::editor::planner::panic_text(&e)
-            ))
-        }
+    let result = crate::design::caught(|| run_tool(a, name, args));
+    let same = a.documents() == tabs0;
+    let (ws, ed) = a.parts();
+    ed.hold_history = was_held;
+    if result.is_err() {
+        ed.batching = was_batching;
+        ed.defer_plan = was_defer_plan;
     }
+    let failed = result.as_ref().map_or(true, |r| r.is_error);
+    if !same || (!one_step && result.is_ok()) {
+        // (Nothing here to put back.)
+    } else if failed && (result.is_err() || before.changed(ed)) {
+        before.put_back(ws, ed, redo0);
+    } else {
+        // (Nothing cleared what could be redone, as when `save` only
+        // writes the settings in, or a tool finds nothing to do.)
+        if ed.redo_cleared == before.redo_cleared {
+            ed.redo = redo0;
+        }
+        if failed {
+            (ed.selected, ed.multi, ed.images) = (before.selected, before.multi, before.images);
+        }
+        ed.undo.truncate(before.undo + 1);
+    }
+    ed.trim_history();
+    result.unwrap_or_else(|e| panicked(&e))
 }
 
 /// `batch`: several tools in one call, all or nothing and one undo step.
@@ -6185,21 +6521,11 @@ pub fn tool_batch_steps(a: &mut (impl Agent + ?Sized), args: &Value) -> ToolResu
         ));
     }
     let atomic = args.get("atomic").and_then(Value::as_bool).unwrap_or(true);
-    let (undo0, cleared0, doc0, sel0, multi0, images0, isolated0, deleted0, agent_set0, modified0) = {
-        let ed = a.parts().1;
-        (
-            ed.undo.len(),
-            ed.redo_cleared,
-            ed.doc.clone(),
-            ed.selected,
-            ed.multi.clone(),
-            ed.images.clone(),
-            ed.isolated.clone(),
-            ed.deleted_names.clone(),
-            ed.agent_set.clone(),
-            ed.modified,
-        )
+    let before = {
+        let (ws, ed) = a.parts();
+        Before::of(ws, ed)
     };
+    let (undo0, cleared0) = (before.undo, before.redo_cleared);
     // For atomic batches, hold the redo steps so a rollback or read-only
     // batch restores them; non-atomic batches have no rollback, so `undo`,
     // `redo` and tab-switching steps operate on each document's live redo.
@@ -6255,7 +6581,7 @@ pub fn tool_batch_steps(a: &mut (impl Agent + ?Sized), args: &Value) -> ToolResu
             Err(format!("`{tool}` can't run inside an atomic batch."))
         } else {
             resolve_refs(step.get("arguments").unwrap_or(&json!({})), &results).map(|args| {
-                // Atomic batches already hold a full rollback snapshot (`doc0`),
+                // Atomic batches already hold a full rollback snapshot (`before`),
                 // so per-step document cloning would be redundant O(N) work.
                 if atomic {
                     let was_defer = a.parts().1.defer_plan;
@@ -6288,30 +6614,16 @@ pub fn tool_batch_steps(a: &mut (impl Agent + ?Sized), args: &Value) -> ToolResu
             }
             if atomic {
                 let (ws, ed) = a.parts();
-                ed.doc = doc0;
-                ed.undo.truncate(undo0);
-                ed.redo = redo0.take().unwrap_or_default();
-                ed.redo_cleared = cleared0;
-                ed.stable = ed.doc.clone();
-                ed.selected = sel0;
-                ed.multi = multi0;
-                ed.images = images0;
-                ed.isolated = isolated0;
-                ed.deleted_names = deleted0;
-                ed.agent_set = agent_set0;
+                before.put_back(ws, ed, redo0.take().unwrap_or_default());
                 // (A save that went through wrote the design the
                 // rollback has just taken back: the file isn't this.)
-                ed.modified = modified0 || outside.contains(&"save");
-                ws.agent_pins.clear();
-                ws.agent_pin_listed = None;
+                ed.modified |= outside.contains(&"save");
                 if !outside.is_empty() {
                     msg.push_str(&format!(
                         " (The design is as it was, but these steps had already run and aren't undone: {}.)",
                         outside.join(", ")
                     ));
                 }
-                ed.dirty = true;
-                ws.replan(ed);
             } else {
                 let (ws, ed) = a.parts();
                 ws.apply_agent_pins(ed);
@@ -6591,6 +6903,22 @@ mod tests {
     }
 
     #[test]
+    fn a_pasted_style_brings_its_gradient_or_that_it_has_none() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="40mm" viewBox="0 0 60 40">
+            <rect id="a_stops=own:0+ff0000:100" x="2" y="2" width="15" height="15" fill="#0000c8"/>
+            <rect id="b" x="22" y="2" width="15" height="15" fill="#00a000"/>
+            <rect id="c_satin" x="42" y="2" width="4" height="15" fill="#00a000"/></svg>"##;
+        let mut ed = Editor::new(Document::from_svg(svg, "t", None).unwrap());
+        let (blend, plain) = (ed.style_of(0).unwrap(), ed.style_of(1).unwrap());
+        ed.paste_style(&[1, 2], &blend).unwrap();
+        assert_eq!(ed.doc.shapes[1].params.stops, ed.doc.shapes[0].params.stops);
+        assert_eq!(ed.doc.shapes[1].color, [0, 0, 200]);
+        assert!(ed.doc.shapes[2].params.stops.is_none(), "a satin has none");
+        ed.paste_style(&[1], &plain).unwrap();
+        assert!(ed.doc.shapes[1].params.gradient().is_none());
+    }
+
+    #[test]
     fn a_satin_brush_is_set_told_and_pasted_with_the_style() {
         use crate::stitch::satin::SatinBrush;
         let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="40mm" viewBox="0 0 40 40">
@@ -6710,6 +7038,162 @@ mod tests {
         assert!(ed.design.per_shape[line] > 0, "and sewn");
         assert!(ws.apply_history(&mut ed, History::Undo), "one undo step");
         assert!(matches!(ed.doc.shapes[line].geometry, Geometry::Stroke { .. }), "the line again");
+    }
+
+    #[test]
+    fn a_call_that_fails_changes_nothing_and_one_that_works_is_one_undo_step() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="30mm" viewBox="0 0 60 30">
+            <path id="line" d="M20 5 C30 0 40 10 45 25" fill="none" stroke="#3030c0" stroke-width="1"/>
+            <rect id="petal" x="2" y="2" width="12" height="12" fill="#c03030"/>
+            <path id="sq" d="M48 2 h9 v9 h-9 Z" fill="#30c030"/>
+        </svg>"##;
+        let mut ed = Editor::new(Document::from_svg(svg, "t", None).unwrap());
+        ed.planner.timed = false;
+        let mut ws = Workspace::default();
+        ws.replan(&mut ed);
+        let run = |ws: &mut Workspace, ed: &mut Editor, tool: &str, args: &Value| {
+            let r = run_tool_caught(&mut Core { ws, ed }, tool, args);
+            (!r.is_error, text_of(&r))
+        };
+        // Something to undo and something to redo.
+        for angle in [10.0, 20.0] {
+            assert!(run(&mut ws, &mut ed, "set_object", &json!({ "object": "petal", "angle": angle })).0);
+        }
+        assert!(ws.apply_history(&mut ed, History::Undo));
+        ws.plan_now(&mut ed);
+        ed.set_selection(&[1]);
+        let was = |ed: &Editor| {
+            (ed.doc.to_svg().unwrap(), ed.undo.len(), ed.redo.len(), ed.sel_indices(), ed.design.stitch_count())
+        };
+        let before = was(&ed);
+        // Each fails after it has changed something: the line is filled
+        // before its angle is read, the petal is done before the line,
+        // the square's outline is gone before it's found to be missing.
+        let fails = [
+            ("set_object", json!({ "object": "line", "kind": "fill", "angle": "steep" })),
+            ("set_object", json!({ "object": "line", "kind": "ripple", "hidden": false })),
+            ("batch", json!({ "atomic": false, "steps": [
+                { "tool": "set_object", "arguments": { "objects": ["petal", "line"], "direction_mm": "arc" } },
+            ] })),
+            ("edit_path", json!({ "object": "sq", "edits": [
+                { "op": "add_subpath", "points_mm": [[9, -9], [-7, 4]], "closed": false },
+                { "op": "delete_subpath", "subpath": 1 },
+            ] })),
+        ];
+        for (tool, args) in &fails {
+            let (ok, said) = run(&mut ws, &mut ed, tool, args);
+            assert!(!ok, "{args} was taken: {said}");
+            assert_eq!(was(&ed), before, "{args} left a change behind ({said})");
+        }
+        // Steps before the one that failed stay, in a batch that says so.
+        let steps = json!({ "atomic": false, "steps": [
+            { "tool": "set_object", "arguments": { "object": "petal", "angle": 33 } },
+            { "tool": "set_object", "arguments": { "object": "line", "kind": "fill", "angle": "steep" } },
+        ] });
+        assert!(!run(&mut ws, &mut ed, "batch", &steps).0);
+        assert_eq!(ed.doc.shapes[1].params.angle, Some(33.0));
+        assert!(matches!(ed.doc.shapes[0].geometry, Geometry::Stroke { .. }));
+        assert!(ws.apply_history(&mut ed, History::Undo));
+        // The line filled and its angle set: one step, with a full history
+        // too, where the oldest step goes for the new one.
+        ed.undo.resize_with(crate::editor::history::UNDO_STEPS, Document::empty);
+        let doc = ed.doc.clone();
+        ed.undo[0] = doc.clone();
+        for (tool, args) in &fails {
+            assert!(!run(&mut ws, &mut ed, tool, args).0);
+            assert_eq!(ed.undo.len(), crate::editor::history::UNDO_STEPS);
+            assert_eq!(ed.undo[0].shapes.len(), 3, "the oldest step is still there");
+        }
+        let (ok, said) = run(&mut ws, &mut ed, "set_object", &json!({ "object": "line", "kind": "fill", "angle": 45 }));
+        assert!(ok, "{said}");
+        assert_eq!(ed.doc.shapes[0].params.angle, Some(45.0));
+        assert_eq!(ed.undo.len(), crate::editor::history::UNDO_STEPS);
+        assert!(ws.apply_history(&mut ed, History::Undo));
+        assert_eq!(ed.doc.to_svg().unwrap(), doc.to_svg().unwrap());
+    }
+
+    #[test]
+    fn an_argument_of_the_wrong_kind_is_refused_and_a_harmless_variation_isnt() {
+        let object = json!({ "oneOf": [{ "type": "integer" }, { "type": "string" }] });
+        let specs = json!([{ "name": "trim", "inputSchema": { "type": "object", "properties": {
+            "dry_run": { "type": "boolean" },
+            "angle": { "type": ["number", "null"] },
+            "rows": { "type": "integer" },
+            "name": { "type": "string" },
+            "objects": { "oneOf": [{ "type": "integer" }, { "type": "string" }, { "type": "array", "items": object }] },
+            "edits": { "type": "array", "items": { "type": "object", "properties": {
+                "point": { "type": "integer" },
+                "to_mm": { "type": "array", "items": { "type": "number" } },
+            } } },
+        } } }]);
+        let check = |args: Value| check_args(&specs, "trim", &args);
+        for (args, why) in [
+            (json!({ "dry_run": "true" }), "`dry_run` must be true or false, not \"true\""),
+            (json!({ "dry_run": 1 }), "`dry_run` must be true or false, not 1"),
+            (json!({ "angle": "45" }), "`angle` must be a number, not \"45\""),
+            (json!({ "rows": 2.5 }), "`rows` must be a whole number, not 2.5"),
+            (json!({ "name": ["a"] }), "`name` must be text, not a list"),
+            (json!({ "objects": true }), "`objects` must be a whole number, text or a list, not true"),
+            (json!({ "objects": ["a", 1.5] }), "`objects[1]` must be a whole number or text, not 1.5"),
+            (json!({ "edits": { "point": 1 } }), "`edits` must be a list, not an object"),
+            (json!({ "edits": [{ "point": 1 }, { "point": "2" }] }), "`edits[1].point` must be a whole number, not \"2\""),
+            (json!({ "edits": [{ "to_mm": [1, "2"] }] }), "`edits[0].to_mm[1]` must be a number, not \"2\""),
+        ] {
+            assert_eq!(check(args), Err(format!("trim: {why}")));
+        }
+        // Left out by saying null, and whole numbers written as 3.0 (what
+        // counts in whole numbers doesn't read those).
+        let sent = json!({ "dry_run": null, "angle": 45.0, "rows": 3.0, "name": null, "objects": [0.0, "a"],
+            "edits": [{ "point": 2.0, "to_mm": [1.0, -2] }] });
+        let read = check(sent).unwrap();
+        assert_eq!(read["rows"].as_u64(), Some(3));
+        assert_eq!(read["objects"][0].as_u64(), Some(0));
+        assert_eq!(read["edits"][0]["point"].as_u64(), Some(2));
+        assert_eq!((read["angle"].as_f64(), read["dry_run"].is_null()), (Some(45.0), true));
+        assert!(check(json!({ "objects": "all" })).is_ok());
+        assert_eq!(check(Value::Null), Ok(json!({})));
+        // What an earlier step of a batch is to fill in isn't known yet.
+        let step = json!({ "rows": "$0.rows", "objects": ["$0.name"], "name": "$$5" });
+        assert!(check(step.clone()).is_err());
+        assert!(check(without_refs(&step)).is_ok());
+    }
+
+    #[test]
+    fn names_that_differ_only_in_capitals_are_different_objects() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="30mm" viewBox="0 0 60 30">
+            <rect id="A" x="2" y="2" width="5" height="5" fill="#c03030"/>
+            <rect id="a" x="10" y="2" width="5" height="5" fill="#c03030"/>
+            <rect id="Leaf_vein" x="18" y="2" width="5" height="5" fill="#c03030"/>
+            <g id="Pair"><rect id="p1" x="2" y="12" width="5" height="5"/><rect id="p2" x="10" y="12" width="5" height="5"/></g>
+            <g id="pair"><rect id="p3" x="18" y="12" width="5" height="5"/><rect id="p4" x="26" y="12" width="5" height="5"/></g>
+        </svg>"##;
+        let mut ed = Editor::new(Document::from_svg(svg, "t", None).unwrap());
+        ed.planner.timed = false;
+        let mut ws = Workspace::default();
+        ws.replan(&mut ed);
+        let find = |ws: &Workspace, ed: &Editor, name: &str| ws.resolve(ed, Some(&json!(name)));
+        assert_eq!(find(&ws, &ed, "A"), Ok(0));
+        assert_eq!(find(&ws, &ed, "a"), Ok(1));
+        // (As it's written in an id, with its settings.)
+        assert_eq!(find(&ws, &ed, "a_fill"), Ok(1));
+        // Capitals only matter where there's a choice.
+        assert_eq!(find(&ws, &ed, "leaf VEIN"), Ok(2));
+        assert_eq!(find(&ws, &ed, "LEAF_VEIN"), Ok(2));
+        assert_eq!(ws.group_called(&ed, "pair").as_deref(), Ok("pair"));
+        assert_eq!(ws.group_called(&ed, "Pair").as_deref(), Ok("Pair"));
+        assert!(ws.group_called(&ed, "PAIR").is_err());
+        let run = |ws: &mut Workspace, ed: &mut Editor, tool: &str, args: Value| {
+            let r = run_tool_caught(&mut Core { ws, ed }, tool, &args);
+            assert!(!r.is_error, "{}", text_of(&r));
+        };
+        run(&mut ws, &mut ed, "delete_object", json!({ "object": "a" }));
+        assert_eq!(ed.names[..2], ["A", "Leaf vein"]);
+        // With neither asked for exactly, it isn't guessed.
+        ws.apply_history(&mut ed, History::Undo);
+        run(&mut ws, &mut ed, "rename_object", json!({ "object": 0, "name": "Oak" }));
+        run(&mut ws, &mut ed, "rename_object", json!({ "object": 1, "name": "oak" }));
+        let no = find(&ws, &ed, "OAK").unwrap_err();
+        assert!(no.contains("Oak, oak"), "{no}");
     }
 
     #[test]

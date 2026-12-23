@@ -744,11 +744,7 @@ impl Document {
             "<g id=\"tl-drawing-{n}\" transform=\"{}\"><path id=\"{id}\" d=\"{d}\" {paint}{extra}/></g>\n",
             super::edit::fmt_matrix(m),
         );
-        let close = self
-            .xml
-            .rfind("</svg>")
-            .ok_or_else(|| anyhow!("document has no closing </svg>"))?;
-        self.xml.insert_str(close, &group);
+        super::insert_before_root_close(&mut self.xml, &group)?;
         let map = self.uid_map(&HashMap::new());
         self.import(&map)?;
         self.shapes
@@ -1120,20 +1116,22 @@ impl Document {
         behind: Option<usize>,
         name: &str,
     ) -> Result<String> {
-        self.insert_shape_painted(path, behind, name, "fill=\"#000\" fill-rule=\"evenodd\"")
+        self.insert_shape_painted(path, behind, name, "fill=\"#000\" fill-rule=\"evenodd\"", 3)
     }
 
     /// [`Document::insert_shape`] with `paint` (the element's paint
-    /// attributes) in place of a fill.
+    /// attributes) in place of a fill, its path written with up to `places`
+    /// decimals (of a millimeter).
     pub(super) fn insert_shape_painted(
         &mut self,
         path: &BezPath,
         behind: Option<usize>,
         name: &str,
         paint: &str,
+        places: usize,
     ) -> Result<String> {
         let m = self.mm_to_user()?;
-        let d = bezier::to_svg_d(&bezier::transform(path, [0.1, 0.0, 0.0, 0.1, 0.0, 0.0]));
+        let d = bezier::to_svg_d_to(&bezier::transform(path, [0.1, 0.0, 0.0, 0.1, 0.0, 0.0]), places);
         let (id, at) = {
             let doc = crate::svg::parse_xml(&self.xml).context("parsing document")?;
             let behind_id = behind.and_then(|i| self.shapes.get(i)).map(|s| s.id.as_str());
@@ -1161,12 +1159,9 @@ impl Document {
                         .filter(|a| a.is_element())
                         .find(|a| a.parent_element().is_some_and(|p| p == doc.root_element()))
                         .unwrap_or(n);
-                    top.range().start
+                    Some(top.range().start)
                 }
-                None => self
-                    .xml
-                    .rfind("</svg>")
-                    .ok_or_else(|| anyhow!("document has no closing </svg>"))?,
+                None => None,
             };
             (id, at)
         };
@@ -1177,7 +1172,16 @@ impl Document {
             super::edit::fmt_matrix(m),
             xml_escape(&id)
         );
-        self.xml.insert_str(at, &el);
+        match at {
+            Some(at) => {
+                let el = {
+                    let doc = crate::svg::parse_xml(&self.xml)?;
+                    super::among_children(doc.root_element(), &el).into_owned()
+                };
+                self.xml.insert_str(at, &el);
+            }
+            None => super::insert_before_root_close(&mut self.xml, &el)?,
+        }
         Ok(id)
     }
 
@@ -1234,6 +1238,10 @@ impl Document {
         if let Some(line) = crate::design::fill_line_path(&self.shapes[i]) {
             p.guide = crate::design::fill_line_from(&line, P::default());
         }
+        if let Some((x, y)) = p.middle {
+            let o = self.shapes[i].origin * 0.1;
+            p.middle = Some((x + o.x, y + o.y));
+        }
         p
     }
 
@@ -1246,6 +1254,10 @@ impl Document {
                 q.x = r(q.x - s.origin.x / 10.0);
                 q.y = r(q.y - s.origin.y / 10.0);
             }
+        }
+        if let Some((x, y)) = &mut params.middle {
+            *x = ((*x - s.origin.x / 10.0) * 100.0).round() / 100.0;
+            *y = ((*y - s.origin.y / 10.0) * 100.0).round() / 100.0;
         }
         s.color = color;
         s.params = params;
@@ -1659,13 +1671,89 @@ impl Document {
             let mut params = self.shapes[i].params.clone();
             params.kind = Some(kind);
             let (color, name) = (self.shapes[i].color, self.name_of(i));
-            let id = self.insert_shape_painted(&path, Some(i), &name, "fill=\"#000\"")?;
+            let id = self.insert_shape_painted(&path, Some(i), &name, "fill=\"#000\"", 3)?;
             let i = self.shapes.iter().position(|s| s.uid == uid).unwrap();
             self.delete(i)?;
             let n = self.finish_new(&id, color, params)?;
             made.push(self.shapes[n].uid);
         }
         Ok(self.uid_indices(&made))
+    }
+
+    /// Move the stroke onto a separate element without flattening its curves.
+    /// Leave the fill and its settings, and the outline's sewing order, intact.
+    pub fn detach_outlines(&mut self, indices: &[usize]) -> Result<Vec<usize>> {
+        let mut strokes = self.with_outlines(indices);
+        strokes.sort_unstable();
+        strokes.dedup();
+        strokes.retain(|&i| self.shapes.get(i).is_some_and(|s| s.outline && s.part == Part::Stroke));
+        if strokes.is_empty() { bail!("select a shape with an outline"); }
+        self.sync()?;
+        let tree = self.parsed()?;
+        let mut made = Vec::with_capacity(strokes.len());
+        let mut edits = Vec::new();
+        for &i in &strokes {
+            let s = &self.shapes[i];
+            if s.params.locked() { bail!("unlock the outline before detaching it"); }
+            let Geometry::Stroke { width, lines } = &s.geometry else { bail!("expected a stroke") };
+            let mut params = s.params.clone();
+            if lines.len() > 1 {
+                params.rails = None;
+                params.centerlines = Some(true);
+            }
+            made.push(super::build::Made {
+                beside: i, name: format!("{}_outline", self.name_of(i)),
+                path: self.usvg_path(&tree, i)?.0, color: s.color,
+                params, keep: None, line: Some(*width / 10.),
+            });
+            edits.push((s.stitches.clone(), s.origin));
+        }
+        let detached = self.insert_made(made, &strokes)?;
+        // (An edited one's needle points stay where they are: its element
+        // is a new one, with an origin of its own.)
+        for (&i, (stitches, origin)) in detached.iter().zip(edits) {
+            let to = self.shapes[i].origin;
+            self.set_stitches(i, stitches.and_then(|s| s.rebased(origin, to)));
+        }
+        Ok(detached)
+    }
+
+    /// Two independent lines become a single editable pair of rails.
+    pub fn make_ripple(&mut self, indices: &[usize]) -> Result<usize> {
+        if !self.can_make_ripple(indices) {
+            bail!("select two open lines or one path containing a pair of rails");
+        }
+        let i = indices[0];
+        if indices.len() == 1 {
+            self.shapes[i].params.kind = Some(Kind::Ripple);
+            return Ok(i);
+        }
+        self.sync()?;
+        let mut path = self.edit_path(i)?;
+        path.extend(self.edit_path(indices[1])?);
+        let s = &self.shapes[i];
+        let made = super::build::Made {
+            path, beside: i, name: "Ripples".to_string(), color: s.color,
+            params: crate::params::Params {
+                kind: Some(Kind::Ripple), len: s.params.len, trim: self.shapes[indices[1]].params.trim,
+                stop: self.shapes[indices[1]].params.stop, ..Default::default()
+            },
+            keep: None, line: Some(0.3),
+        };
+        Ok(self.insert_made(vec![made], indices)?[0])
+    }
+
+    pub fn can_make_ripple(&self, indices: &[usize]) -> bool {
+        if !matches!(indices.len(), 1 | 2) || (indices.len() == 2 && indices[0] == indices[1]) {
+            return false;
+        }
+        indices.iter().all(|&i| self.shapes.get(i).is_some_and(|s| {
+            s.part == Part::Stroke && !s.outline && !s.params.locked() && self.trace_id(i).is_none()
+                && matches!(&s.geometry, Geometry::Stroke { lines, .. }
+                    if ((indices.len() == 1 && lines.len() >= 2)
+                        || (indices.len() == 2 && lines.len() == 1))
+                        && lines.iter().take(2).all(|(l, c)| !c && l.len() >= 2))
+        }))
     }
 
     /// Object › Path › Add Outline: give each filled shape a stroke along
@@ -2327,6 +2415,104 @@ impl Document {
 mod tests {
     use super::*;
     use crate::svg::Geometry;
+
+    #[test]
+    fn detached_outline_survives_reopening_and_can_be_cut_independently() {
+        let mut doc = Document::from_svg(ART, "flower", None).unwrap();
+        let before = bounds(&doc, 0);
+        doc.shapes[1].params.kind = Some(Kind::Satin);
+        doc.shapes[1].params.edge_a = Some(21.);
+        let strokes = doc.detach_outlines(&[0, 1]).unwrap();
+        assert_eq!(strokes.len(), 1);
+        let i = strokes[0];
+        assert!(!doc.shapes[i].outline);
+        assert_eq!(doc.shapes[i].params.edge_a, Some(21.));
+        let mut doc = Document::from_svg(&doc.to_svg().unwrap(), "flower", None).unwrap();
+        assert_eq!(doc.shapes.len(), 3);
+        let i = doc.shapes.iter().position(|s| s.params.kind == Some(Kind::Satin)).unwrap();
+        assert_eq!(doc.shapes[i].color, [0; 3]);
+        assert_eq!(doc.shapes[i].params.edge_a, Some(21.));
+        let after = bounds(&doc, i);
+        assert!(after.min.dist(before.min) < 0.1 && after.max.dist(before.max) < 0.1);
+        let open = doc.scissors(i, 0, 0, 0.5).unwrap();
+        assert_eq!(open.len(), 1);
+        let pieces = doc.scissors(open[0], 0, 1, 0.5).unwrap();
+        assert_eq!(pieces.len(), 2);
+        doc.delete(pieces[0]).unwrap();
+        assert_eq!(doc.shapes.len(), 3);
+        let fill = doc.shapes.iter().position(|s| s.part == Part::Fill).unwrap();
+        assert_eq!(bounds(&doc, fill).min, before.min);
+        assert_eq!(bounds(&doc, fill).max, before.max);
+        assert!(doc.shapes.iter().all(|s| !s.outline));
+    }
+
+    #[test]
+    fn a_detached_outlines_edited_stitches_stay_where_they_were() {
+        use crate::edited::{Layer, Stitches};
+        for tr in ["", "translate(25,10)", "rotate(35 25 25)", "translate(20,20) scale(1.2)"] {
+            let svg = format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="80mm" viewBox="0 0 80 80"><g transform="{tr}"><rect id="flower" x="4" y="2" width="20" height="15" fill="#0000c8" stroke="#000000" stroke-width="0.3"/></g></svg>"##
+            );
+            let mut doc = Document::from_svg(&svg, "t", None).unwrap();
+            let mut runs = doc.plan().shape_stitches(1);
+            runs[0][2].x += 1.0;
+            let second = runs[0].split_off(4);
+            runs.push(second);
+            let layers = [vec![Layer::Underlay; runs[0].len()]];
+            let origin = doc.shapes[1].origin;
+            doc.set_stitches(1, Stitches::stepped_at_origin(&runs, &layers, &[false, true], origin));
+            let check = |doc: &Document, i: usize| {
+                let s = doc.shapes[i].stitches.as_ref().expect("still edited");
+                assert_eq!(s.stops(), [false, true]);
+                assert!(s.layers()[0].iter().all(|l| *l == Layer::Underlay));
+                let now = s.placed(doc.shapes[i].origin);
+                assert_eq!(now.iter().map(Vec::len).collect::<Vec<_>>(), runs.iter().map(Vec::len).collect::<Vec<_>>());
+                for (a, b) in now.iter().flatten().zip(runs.iter().flatten()) {
+                    assert!(a.dist(*b) < 0.15, "{tr:?}: {b:?} went to {a:?}");
+                }
+            };
+            let before = doc.clone();
+            let i = doc.detach_outlines(&[0]).unwrap()[0];
+            assert!(doc.drop_stale_stitches(&before).is_empty());
+            check(&doc, i);
+            check(&Document::from_svg(&doc.to_svg().unwrap(), "t", None).unwrap(), i);
+        }
+    }
+
+    #[test]
+    fn two_lines_make_one_editable_ripple_and_keep_their_rows() {
+        let xml = r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="40mm" viewBox="0 0 60 40">
+          <path d="M2 10 H50" fill="none" stroke="#0099aa"/>
+          <path d="M50 24 H2" fill="none" stroke="#aa0099"/>
+        </svg>"##;
+        let mut d = Document::from_svg(xml, "lines", None).unwrap();
+        let i = d.make_ripple(&[0,1]).unwrap();
+        assert_eq!(d.shapes.len(), 1);
+        d.shapes[i].params.ripple_lines = Some(13.);
+        d.shapes[i].params.ripple_reverse = Some(true);
+        let d = Document::from_svg(&d.to_svg().unwrap(), "saved", None).unwrap();
+        assert_eq!(d.shapes[0].color, [0,153,170]);
+        let p = &d.shapes[0].params;
+        assert_eq!(p.kind, Some(Kind::Ripple));
+        assert_eq!(p.ripple_count(), 13);
+        assert_eq!(p.ripple_reverse, Some(true));
+        assert_eq!(d.edit_path(0).unwrap().len(), 2);
+        assert!(d.plan().stitch_count() > 150);
+    }
+
+    #[test]
+    fn inkstitch_ripple_import_requires_a_pair_of_open_rails() {
+        let xml = r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkstitch="http://inkstitch.org/namespace" width="60mm" height="40mm" viewBox="0 0 60 40">
+          <path id="pair" d="M2 10 H50 M50 24 H2" fill="none" stroke="#0099aa" inkstitch:stroke_method="ripple_stitch" inkstitch:line_count="11" inkstitch:reverse="true"/>
+          <path id="one" d="M2 30 H50" fill="none" stroke="#aa0099" inkstitch:stroke_method="ripple_stitch"/>
+        </svg>"##;
+        let d = Document::from_svg(xml, "lines", None).unwrap();
+        let p = &d.shapes[0].params;
+        assert_eq!(p.kind, Some(Kind::Ripple));
+        assert_eq!(p.ripple_count(), 11);
+        assert_eq!(p.ripple_reverse, Some(true));
+        assert_eq!(d.shapes[1].params.kind, Some(Kind::Run));
+    }
 
     const ART: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="40mm" viewBox="0 0 60 40">
       <g transform="translate(5 5)">

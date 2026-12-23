@@ -180,7 +180,7 @@ pub(crate) const GOOD: Color32 = Color32::from_rgb(52, 168, 83);
 pub(crate) fn primary(ui: &mut egui::Ui, text: &str) -> egui::Response {
     let accent = pal_ui(ui).accent;
     ui.add(
-        egui::Button::new(RichText::new(text).color(Color32::WHITE))
+        egui::Button::new(RichText::new(text).color(crate::theme::on_color(accent)))
             .fill(accent)
             .min_size(Vec2::new(0.0, 26.0)),
     )
@@ -228,7 +228,7 @@ fn transport(
     let p = pal_ui(ui);
     let ink = match (enabled, main) {
         (false, _) => p.tertiary,
-        (true, true) => Color32::WHITE,
+        (true, true) => p.on_accent(),
         (true, false) => p.text,
     };
     let galley =
@@ -1331,7 +1331,7 @@ impl Studio {
                 send = ui
                     .add_sized(
                         [ui.available_width(), 30.0],
-                        egui::Button::new(RichText::new(tr("Send Design")).color(Color32::WHITE))
+                        egui::Button::new(RichText::new(tr("Send Design")).color(p.on_accent()))
                             .fill(p.accent),
                     )
                     .clicked();
@@ -2284,10 +2284,28 @@ fn open_bluetooth_settings() {
     }
 }
 
-/// Wash over what's still to sew, so what's sewn stands out.
-pub fn fade_rect(painter: &egui::Painter, r: Rect, cloth: [u8; 3]) {
+/// Fade the whole design before drawing the stitches sewn so far over it.
+pub(crate) fn fade_stitches(
+    painter: &egui::Painter,
+    canvas: Rect,
+    view: &View,
+    bounds: zigzag::geom::Bounds,
+    opt: &DrawOptions,
+) {
+    if bounds.is_empty() {
+        return;
+    }
+    // Bounds stop at the needle points. Include the thread on either
+    // side and its antialiased edge, even at maximum zoom.
+    let margin = if opt.view == canvas::StitchView::Lines {
+        6.0
+    } else {
+        (opt.thread_mm * view.scale * 0.5 + 2.0 / painter.pixels_per_point()).max(6.0)
+    };
+    let r = Rect::from_two_pos(view.to_screen(canvas, bounds.min), view.to_screen(canvas, bounds.max));
+    let cloth = opt.background;
     painter.rect_filled(
-        r,
+        r.expand(margin),
         0.0,
         Color32::from_rgba_unmultiplied(cloth[0], cloth[1], cloth[2], 190),
     );

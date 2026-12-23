@@ -350,7 +350,7 @@ pub fn drawn_column(s: &Shape) -> Option<Rails> {
     let Geometry::Stroke { lines, .. } = &s.geometry else {
         return None;
     };
-    (s.params.kind == Some(Kind::Satin) && !s.outline && !s.is_single_line() && lines.len() >= 2)
+    (s.params.kind == Some(Kind::Satin) && s.can_pair_rails() && lines.len() >= 2)
         .then(|| satin::rails_from_subpaths(lines, s.params.satin_rails()))
         .flatten()
 }
@@ -555,6 +555,7 @@ mod tests {
             stitches: None,
             photo: None,
             satin_guides: None,
+            layered: Vec::new(),
         };
         // A drawn satin column placed strictly inside the EvenOdd hole (> OUTSIDE from hole edge).
         let stray_col = Shape {
@@ -582,6 +583,7 @@ mod tests {
             stitches: None,
             photo: None,
             satin_guides: None,
+            layered: Vec::new(),
         };
         let m = measured(&[stray_col], &[frame], &PlanOptions::default());
         assert!(m.outside > 0, "stitches in EvenOdd hole must count as outside");

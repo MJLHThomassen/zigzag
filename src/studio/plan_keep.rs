@@ -391,12 +391,14 @@ pub(crate) fn decode(
             blends,
             routes,
             stitch_shapes,
+            sample_jump_locks: Vec::new(),
             travels,
             satin_columns,
             // (Not kept: a plan read back is only shown, and where the
             // thread arrives at each object, and which of its stitches are
             // underlay, are asked of a plan made here.)
             vp3_threads: Default::default(),
+            applique_steps: Default::default(),
             arrivals: Vec::new(),
             marks: Vec::new(),
         },

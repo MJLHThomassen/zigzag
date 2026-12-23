@@ -106,17 +106,19 @@ impl Texture {
 
     /// Keep enough of a narrow row to stitch, even at full depth on
     /// both sides. The hash belongs to the row, not the section or pass.
-    pub(super) fn ends(self, k: i64, a: f64, b: f64, least: f64) -> (f64, f64) {
+    /// `own`: whether each end is on the shape's own outline. One where a
+    /// shape on top was cut out of it stays where it is, under that.
+    pub(super) fn ends(self, k: i64, a: f64, b: f64, least: f64, own: (bool, bool)) -> (f64, f64) {
         if self.feather_mm <= 0.0 {
             return (a, b);
         }
         let depth = self.feather_mm * 10.0;
-        let left = if self.side == FeatherSide::End {
+        let left = if self.side == FeatherSide::End || !own.0 {
             0.0
         } else {
             depth * noise(k, 1)
         };
-        let right = if self.side == FeatherSide::Start {
+        let right = if self.side == FeatherSide::Start || !own.1 {
             0.0
         } else {
             depth * noise(k, 2)
@@ -184,19 +186,26 @@ impl Texture {
     /// Outside tips leave the whole original shape solid. Inside, subtract
     /// the band swept by every boundary (holes too) along the selected
     /// direction. On bends the direction varies, so reserve a margin
-    /// around the whole shape instead.
+    /// around the whole shape instead. `whole`: all of the shape, where
+    /// `rings` are what's left of it under others: its own boundary only.
     pub(crate) fn core(
         self,
         rings: &[Polyline],
         rule: FillRule,
         angle: f64,
         guided: bool,
+        whole: Option<(&[Polyline], FillRule)>,
     ) -> (Vec<Polyline>, FillRule) {
         if !self.feathers_inside() {
             return (rings.to_vec(), rule);
         }
         let depth = self.feather_mm * 10.0;
         if guided {
+            if let Some((whole, all)) = whole {
+                let solid = crate::boolean::offset(whole, all, -depth);
+                let fringe = crate::boolean::difference(whole, all, &solid);
+                return (crate::boolean::difference(rings, rule, &fringe), FillRule::EvenOdd);
+            }
             return (crate::boolean::offset(rings, rule, -depth), FillRule::EvenOdd);
         }
         let step = P::new(angle.cos(), angle.sin()) * depth;
@@ -211,7 +220,8 @@ impl Texture {
             step
         };
         let mut band = Vec::new();
-        for ring in crate::boolean::normalize(rings, rule) {
+        let (whole, all) = whole.unwrap_or((rings, rule));
+        for ring in crate::boolean::normalize(whole, all) {
             for (&a, &b) in ring.iter().zip(ring.iter().cycle().skip(1)) {
                 let mut strip = vec![a + lo, b + lo, b + hi, a + hi];
                 let area = crate::geom::cross(b - a, hi - lo);

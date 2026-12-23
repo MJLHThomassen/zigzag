@@ -108,6 +108,9 @@ pub struct Workspace {
     pub brush: super::tools::brush::BrushState,
     /// A tool is part way through something that moves: draw another frame.
     pub repaint: bool,
+    /// The selected fill's gradient line is up, in the direction line's
+    /// place: it crosses the same middle.
+    pub gradient_line: bool,
     /// The Shape tools: which shape, its settings, the one being dragged.
     pub shapes: super::tools::shapes::ShapeState,
     /// The Satin Column tool: the column being drawn.
@@ -211,6 +214,7 @@ impl Default for Workspace {
             sample: None,
             brush: Default::default(),
             repaint: false,
+            gradient_line: false,
             shapes: Default::default(),
             column: Default::default(),
             satin_guides: Default::default(),
@@ -490,14 +494,7 @@ impl Workspace {
             return true;
         }
         if self.angle_drag.take().is_some() || self.view_tools.marker_drag.take().is_some() {
-            if ed.editing {
-                ed.doc = ed.stable.clone();
-                ed.editing = false;
-                if ed.undo.last().is_some_and(|u| super::history::docs_snap_eq(u, &ed.doc)) {
-                    ed.undo.pop();
-                }
-                ed.dirty = true;
-            }
+            ed.call_off_in_place();
             self.repaint = true;
             return true;
         }
@@ -549,6 +546,18 @@ impl Workspace {
         ed.set_limits(self.machines.check_limits(&ed.doc.settings, ed.limits));
         let planned = ed.plan();
         self.planned = Some(planned);
+    }
+
+    /// [`Workspace::replan`], but a plan that turns out to be slow is left
+    /// to the worker: whether it's in.
+    pub fn replan_if_quick(&mut self, ed: &mut Editor) -> bool {
+        ed.set_limits(self.machines.check_limits(&ed.doc.settings, ed.limits));
+        let planned = ed.plan_if_quick();
+        let made = planned.is_some();
+        if made {
+            self.planned = planned;
+        }
+        made
     }
 
     /// The cursor to show over the canvas this frame.

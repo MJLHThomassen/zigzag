@@ -52,8 +52,16 @@ impl Flow {
     fn network(&mut self, guest: bool) {
         self.page = Stage::Network;
         self.wifi_help = false;
-        self.include_sign_in = guest;
+        self.include_sign_in = guest && !DIRECT;
     }
+}
+
+/// A stick pairs with this computer on its own network with no account
+/// (the eight digits it shows). Only its six-character code, which adds
+/// it to an account, asks for one: so signing in is offered then, never
+/// required to get through setup.
+fn account_code(typed: &str) -> bool {
+    pairing_code(typed).is_some_and(|c| c.len() == 6)
 }
 
 impl Studio {
@@ -93,7 +101,7 @@ impl Studio {
             }
         }
         if flow.page == Stage::Pair {
-            if !signed_in {
+            if !signed_in && !DIRECT {
                 flow.network(true);
             } else if flow.pairing {
                 self.wlan.connect.poll(ctx);
@@ -164,6 +172,11 @@ impl Studio {
                     self.wlan.setup.page = Stage::Account;
                     self.wlan.setup.focus_email = true;
                 }
+                // (Sign-in was a side step from pairing, not on the way to it.)
+                Stage::Account if DIRECT => {
+                    self.wlan.setup.include_sign_in = false;
+                    self.wlan.setup.page = Stage::Pair;
+                }
                 Stage::Pair | Stage::Account => self.wlan.setup.network(!signed_in),
                 _ => self.finish_setup(),
             }
@@ -204,7 +217,7 @@ impl Studio {
         });
     }
     fn connect_network_page(&mut self, ui: &mut Ui) {
-        let guest = self.account.file().account.is_none();
+        let guest = !DIRECT && self.account.file().account.is_none();
         let s = &mut self.wlan.setup;
         ui.horizontal_top(|ui| {
             ui.add_space(4.);
@@ -221,7 +234,7 @@ impl Studio {
         if s.wifi_help {
             ui.label(tr("Plug in the stick and join ZigZag-Setup on your phone. If setup doesn’t open, visit 192.168.4.1 on your phone."));
             ui.label(tr(
-                "Already see “Add to ZigZag” on the stick? Continue to the next step.",
+                "Is the stick already on Wi-Fi? Continue to the next step.",
             ));
         }
         theme::hline(ui);
@@ -368,7 +381,13 @@ impl Studio {
     }
     fn connect_pair_page(&mut self, ui: &mut Ui) {
         let p = pal_ui(ui);
-        let Some(login) = self.connect_login() else {
+        // (What's typed outlives the panel being made again for whoever
+        // has just signed in, or for nobody.)
+        let typed = std::mem::take(&mut self.wlan.connect.code);
+        let guest = DIRECT && self.account.signed_in().is_none();
+        let login = if guest { Some(self.connect_local()) } else { self.connect_login() };
+        self.wlan.connect.code = typed;
+        let Some(login) = login else {
             ui.label(crate::share::no_server());
             return;
         };
@@ -389,16 +408,23 @@ impl Studio {
                         .size(16.)
                         .strong(),
                 );
-                ui.label(tr(
-                    "Use the code shown on your stick under “Add to ZigZag”.",
-                ));
+                // (Paired once: signed in, ZigZag adds it to the account
+                // itself. An older stick's six characters are still taken.)
+                ui.label(if guest {
+                    tr("With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows.")
+                } else {
+                    tr("With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows. It's added to your account too, to send from anywhere.")
+                });
+                // (Room around the code: it's what the page is for.)
+                ui.add_space(6.);
                 let input = ui.add(
                     egui::TextEdit::singleline(&mut s.code)
                         .id_salt("device-pairing-code")
                         .align(egui::Align2::CENTER_CENTER)
-                        .hint_text("ABC 123")
+                        .hint_text("1234 5678")
                         .font(egui::FontId::monospace(28.))
-                        .char_limit(8)
+                        // (Eight digits, and the space they're shown with.)
+                        .char_limit(9)
                         .desired_width(177.)
                         .margin(egui::Margin::symmetric(10, 5))
                         .interactive(!waiting),
@@ -406,6 +432,7 @@ impl Studio {
                 if input.changed() {
                     s.error = None;
                 }
+                ui.add_space(6.);
             });
         });
         if let Some(error) = &s.error {
@@ -420,7 +447,16 @@ impl Studio {
         } else {
             dialog::buttons(ui, |ui| {
                 let code = pairing_code(&self.wlan.connect.code);
-                if dialog::primary(
+                // The six characters add the stick to an account: with
+                // none, that's where this goes, and back here after.
+                if guest && account_code(&self.wlan.connect.code) {
+                    if dialog::primary(ui, tr("Continue to sign in"), true).clicked() {
+                        self.account.error = None;
+                        self.wlan.setup.focus_email = true;
+                        self.wlan.setup.include_sign_in = true;
+                        self.wlan.setup.page = Stage::Account;
+                    }
+                } else if dialog::primary(
                     ui,
                     tr("Pair device"),
                     code.is_some() && self.wlan.connect.pending.is_none(),
@@ -546,7 +582,7 @@ fn setup_steps(ui: &mut Ui, page: Stage, sign_in: bool) {
                     egui::Align2::CENTER_CENTER,
                     (i + 1).to_string(),
                     egui::FontId::proportional(11.5),
-                    if i > current { ink } else { Color32::WHITE },
+                    if i > current { ink } else { p.on_accent() },
                 );
             }
             ui.label(RichText::new(title).size(12.5).color(ink));
@@ -554,6 +590,8 @@ fn setup_steps(ui: &mut Ui, page: Stage, sign_in: bool) {
     });
 }
 /// A small outline of the physical stick. The QR symbol carries no data.
+/// (`digits`: the code it shows is the eight that pair it with this
+/// computer, not an account's six characters.)
 fn stick_screen(ui: &mut Ui, wifi: bool, linked: bool) {
     use egui::{Align2, FontId, Rect, Stroke, StrokeKind, Vec2};
     let (r, resp) = ui.allocate_exact_size(Vec2::new(50., 90.), Sense::hover());
@@ -606,7 +644,7 @@ fn stick_screen(ui: &mut Ui, wifi: bool, linked: bool) {
     } else if linked {
         draw_check(ui, at(25., 37.), 21., ink);
     } else {
-        for (code, y) in [("ABC", 29.), ("123", 45.)] {
+        for (code, y) in [("1234", 29.), ("5678", 45.)] {
             paint.text(
                 at(25., y),
                 Align2::CENTER_CENTER,
@@ -648,6 +686,7 @@ fn stick_row(
     ui: &mut egui::Ui,
     first: impl FnOnce(&mut egui::Ui),
     status: &str,
+    online: bool,
     width: f32,
     state: Option<&SendState>,
     tip: &str,
@@ -674,13 +713,31 @@ fn stick_row(
             ],
             ink,
         );
+        // A green dot over the icon's corner says it's online. One that's
+        // off says nothing.
+        if online {
+            let at = center + Vec2::new(8.5, 8.);
+            ui.painter().circle_filled(at, 6., ui.visuals().window_fill);
+            ui.painter().circle_filled(at, 4.5, crate::sew::GOOD);
+            ui.interact(egui::Rect::from_center_size(at, Vec2::splat(13.)), ui.scope_id().with("online"), Sense::hover())
+                .on_hover_text(tr("Online"));
+        }
         two_line_block(
             ui,
             |ui| {
-                ui.set_max_width(ui.available_width() - (width - SEND_W));
-                first(ui);
-                if !status.is_empty() {
-                    ui.label(RichText::new(status).size(11.5).color(color));
+                // The name gives way to the status, cut short with an
+                // ellipsis: neither runs under the button.
+                let status = (!status.is_empty()).then(|| {
+                    ui.painter().layout_no_wrap(status.to_owned(), egui::FontId::proportional(11.5), color)
+                });
+                let beside = status.as_ref().map_or(0., |s| s.size().x + ui.spacing().item_spacing.x);
+                let room = ui.available_width() - (width - SEND_W);
+                ui.scope(|ui| {
+                    ui.set_max_width((room - beside).max(SEND_W + ROW_GAP + 60.));
+                    first(ui);
+                });
+                if let Some(status) = status {
+                    ui.add(egui::Label::new(status).truncate());
                 }
             },
             |ui| {
@@ -746,13 +803,20 @@ impl Studio {
 
     /// The machine lists only need devices if this Mac has used Connect.
     pub(crate) fn update_connect(&mut self, ctx: &egui::Context, badges_only: bool) {
+        if let Some(news) = self.wlan.connect.news.take() {
+            self.ws.status = news;
+        }
         if badges_only && (self.wlan.open || (self.settings_ui.open
             && self.settings_ui.section == crate::settings::Section::Connect))
         {
             return;
         }
         let Some(account) = self.account.file().account.as_ref() else {
-            if !self.wlan.connect.email.is_empty() {
+            // With no account, there are still the sticks paired here.
+            if direct::any() {
+                let login = self.connect_local();
+                self.wlan.connect.update_local(ctx, login, badges_only);
+            } else if !self.wlan.connect.email.is_empty() {
                 self.wlan.connect = Default::default();
             }
             return;
@@ -791,7 +855,6 @@ impl Studio {
         let settings = std::cell::Cell::new(false);
         let panel = &self.wlan.connect;
         let machine = &profile.name;
-        let width = self.stick_button_width(ui);
         for d in panel
             .sticks
             .iter()
@@ -811,14 +874,13 @@ impl Studio {
             });
             let active = snap.sending_stick.as_deref() == Some(d.id.as_str());
             let connecting = !active && panel.connecting(d);
+            let needs_online = d.holds() && self.connect_format() == Some("exp") && !check;
             let status = if active {
                 ""
             } else if let Some(label) = d.ota.progress() {
                 label
             } else if connecting {
                 tr("Connecting…")
-            } else if !d.online {
-                tr("Offline")
             } else if panel.paired.as_ref() == Some(&d.id) && !sent && !retry {
                 tr("Paired")
             } else {
@@ -826,7 +888,7 @@ impl Studio {
             };
             let state = if active {
                 self.stick_progress(snap)
-            } else if !d.online
+            } else if needs_online || !(d.online || d.holds())
                 || d.ota.active()
                 || panel.files_busy(&d.id)
                 || self.connect_format().is_none()
@@ -843,6 +905,7 @@ impl Studio {
             } else {
                 SendState::Ready
             };
+            let width = stick_button_width(ui, &d.id, (!connecting).then_some(&state));
             let label = d.label();
             let clicked = ui
                 .push_id(&d.id, |ui| {
@@ -854,6 +917,7 @@ impl Studio {
                             }
                         },
                         status,
+                        d.online && !connecting,
                         width,
                         (!connecting).then_some(&state),
                         if active { "" } else { &d.name },
@@ -897,6 +961,14 @@ impl Studio {
                     )
                 })
                 .inner;
+            if d.holds() && !active && !retry {
+                let hint = if needs_online {
+                    transfer::online_for_colors()
+                } else {
+                    tr("A design sent now is saved to the stick when it's next online.")
+                };
+                ui.add(egui::Label::new(RichText::new(hint).size(11.5).weak()).wrap());
+            }
             if retry && !active {
                 ui.push_id(("send-error", &d.id), |ui| {
                     if snap.connect_batch.as_ref().is_some_and(|batch| batch.show_failure(ui)) {

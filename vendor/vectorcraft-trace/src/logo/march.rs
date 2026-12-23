@@ -3,7 +3,8 @@
 //! Segments keep the positive side on their left (x right, y down), so a region's outer boundary
 //! and its holes wind in opposite directions and need no point-in-polygon test to tell apart.
 
-use std::collections::HashMap;
+use super::parallel::{self, BAND};
+use super::quick;
 use vectorcraft_geom::Point;
 
 /// Edge ids: `(y * w + x) * 2` is the horizontal edge from `(x, y)` to `(x + 1, y)`, `+ 1` the
@@ -29,52 +30,57 @@ pub(crate) fn contours(f: &[f32], w: usize, h: usize) -> Vec<Vec<Point>> {
     if w < 2 || h < 2 || f.len() < w * h {
         return Vec::new();
     }
-    let mut next: HashMap<usize, usize> = HashMap::new();
-    for y in 0..h - 1 {
-        for x in 0..w - 1 {
-            let v = |xx: usize, yy: usize| f.get(yy * w + xx).copied().unwrap_or(-1.0);
-            let (tl, tr, br, bl) = (v(x, y), v(x + 1, y), v(x + 1, y + 1), v(x, y + 1));
-            let case = usize::from(tl > 0.0) | usize::from(tr > 0.0) << 1 | usize::from(br > 0.0) << 2 | usize::from(bl > 0.0) << 3;
-            if case == 0 || case == 15 {
-                continue;
-            }
-            let c = y * w + x;
-            let (t, r, b, l) = (c * 2, (c + 1) * 2 + 1, (c + w) * 2, c * 2 + 1);
-            let centre = (tl + tr + br + bl) * 0.25 > 0.0;
-            let segs: &[(usize, usize)] = match case {
-                1 => &[(l, t)],
-                2 => &[(t, r)],
-                3 => &[(l, r)],
-                4 => &[(r, b)],
-                5 => {
-                    if centre {
-                        &[(r, t), (l, b)]
-                    } else {
-                        &[(l, t), (r, b)]
-                    }
+    // Every cell's pieces of outline, a band of rows at a time.
+    let bands = parallel::map((0..h - 1).step_by(BAND).collect(), |from: usize| {
+        let mut found: Vec<(usize, usize)> = Vec::new();
+        for y in from..(from + BAND).min(h - 1) {
+            for x in 0..w - 1 {
+                let v = |xx: usize, yy: usize| f.get(yy * w + xx).copied().unwrap_or(-1.0);
+                let (tl, tr, br, bl) = (v(x, y), v(x + 1, y), v(x + 1, y + 1), v(x, y + 1));
+                let case = usize::from(tl > 0.0) | usize::from(tr > 0.0) << 1 | usize::from(br > 0.0) << 2 | usize::from(bl > 0.0) << 3;
+                if case == 0 || case == 15 {
+                    continue;
                 }
-                6 => &[(t, b)],
-                7 => &[(l, b)],
-                8 => &[(b, l)],
-                9 => &[(b, t)],
-                10 => {
-                    if centre {
-                        &[(t, l), (b, r)]
-                    } else {
-                        &[(t, r), (b, l)]
+                let c = y * w + x;
+                let (t, r, b, l) = (c * 2, (c + 1) * 2 + 1, (c + w) * 2, c * 2 + 1);
+                let centre = (tl + tr + br + bl) * 0.25 > 0.0;
+                let segs: &[(usize, usize)] = match case {
+                    1 => &[(l, t)],
+                    2 => &[(t, r)],
+                    3 => &[(l, r)],
+                    4 => &[(r, b)],
+                    5 => {
+                        if centre {
+                            &[(r, t), (l, b)]
+                        } else {
+                            &[(l, t), (r, b)]
+                        }
                     }
-                }
-                11 => &[(b, r)],
-                12 => &[(r, l)],
-                13 => &[(r, t)],
-                14 => &[(t, l)],
-                _ => &[],
-            };
-            for &(from, to) in segs {
-                next.insert(from, to);
+                    6 => &[(t, b)],
+                    7 => &[(l, b)],
+                    8 => &[(b, l)],
+                    9 => &[(b, t)],
+                    10 => {
+                        if centre {
+                            &[(t, l), (b, r)]
+                        } else {
+                            &[(t, r), (b, l)]
+                        }
+                    }
+                    11 => &[(b, r)],
+                    12 => &[(r, l)],
+                    13 => &[(r, t)],
+                    14 => &[(t, l)],
+                    _ => &[],
+                };
+                found.extend_from_slice(segs);
             }
         }
-    }
+        found
+    });
+    let mut next: quick::Map<usize, usize> = quick::Map::default();
+    next.reserve(bands.iter().map(Vec::len).sum());
+    next.extend(bands.into_iter().flatten());
     let mut loops = Vec::new();
     let mut starts: Vec<usize> = next.keys().copied().collect();
     starts.sort_unstable();

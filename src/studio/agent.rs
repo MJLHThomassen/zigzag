@@ -5,11 +5,14 @@
 //! transcript shows what it said and each step, with a spinner on the one
 //! running, and the canvas marks the objects it's working on.
 
+mod models;
+
 use crate::agent_turn::{self, Turn};
 use crate::app::Studio;
 use crate::icons::{self, Icon};
 use crate::theme::{pal_ui, space};
 use eframe::egui::{self, Color32, Key, Pos2, Rect, Sense, Stroke, Vec2};
+use models::{Catalog, ModelInfo};
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
@@ -646,11 +649,12 @@ pub struct AgentState {
     pub model: [Option<String>; AgentKind::COUNT],
     /// How hard each agent thinks; `None` is its own default.
     pub effort: [Option<String>; AgentKind::COUNT],
-    /// Codex's models, as `codex debug models` lists them (once looked up).
-    /// What Codex says about itself (its models, the person's tool
-    /// servers), looked up off the UI thread once it's found.
-    codex_info: Option<CodexInfo>,
-    codex_rx: Option<Receiver<CodexInfo>>,
+    /// Each program's own picker, fetched only when it is needed.
+    catalogs: [Option<Catalog>; AgentKind::COUNT],
+    catalog_rx: [Option<Receiver<Catalog>>; AgentKind::COUNT],
+    /// The user's MCP servers to disable for Codex runs.
+    codex_servers: Option<Vec<String>>,
+    codex_rx: Option<Receiver<Vec<String>>>,
     /// The slash command menu: the row picked, the prompt it was for, and
     /// the prompt it was closed on (Esc) until that changes.
     pub menu_sel: usize,
@@ -780,43 +784,6 @@ impl Chat {
     }
 }
 
-/// A model an agent can run on.
-#[derive(Clone, Debug, PartialEq)]
-pub struct ModelInfo {
-    /// What its command line is given.
-    pub id: String,
-    pub name: String,
-    pub about: String,
-    /// The efforts it takes, least first.
-    pub efforts: Vec<String>,
-}
-
-/// Claude Code's efforts (`--effort`).
-const CLAUDE_EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
-/// The efforts any Codex model takes (what's offered while its models,
-/// and theirs, aren't known).
-const CODEX_EFFORTS: [&str; 3] = ["low", "medium", "high"];
-/// Antigravity's efforts (`agy --effort`).
-const AGY_EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
-
-/// Claude Code's model aliases: each the latest of its family. (What
-/// each is, shown translated: `tr(about)`.)
-pub(crate) const CLAUDE_MODELS: [(&str, &str, &str); 4] = [
-    ("fable", "Fable", "The latest Fable model"),
-    ("opus", "Opus", "The latest Opus model"),
-    ("sonnet", "Sonnet", "The latest Sonnet model"),
-    ("haiku", "Haiku", "The latest Haiku model: the quickest"),
-];
-
-/// What Codex says about itself.
-#[derive(Clone, Debug, Default)]
-struct CodexInfo {
-    models: Vec<ModelInfo>,
-    /// The tool (MCP) servers it would start, from the person's own setup:
-    /// switched off for the panel's runs.
-    servers: Vec<String>,
-}
-
 /// The tool servers in `codex mcp list --json`, the ones switched on,
 /// by names that can be given on its command line.
 pub fn parse_codex_servers(json: &str) -> Vec<String> {
@@ -834,33 +801,6 @@ pub fn parse_codex_servers(json: &str) -> Vec<String> {
                     .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
         })
         .map(str::to_string)
-        .collect()
-}
-
-/// The models in `codex debug models`'s JSON, those it lists for people.
-pub fn parse_codex_models(json: &str) -> Vec<ModelInfo> {
-    let Ok(v) = serde_json::from_str::<Value>(json) else {
-        return Vec::new();
-    };
-    v["models"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter(|m| m["visibility"].as_str().is_none_or(|x| x == "list"))
-        .filter_map(|m| {
-            let id = m["slug"].as_str()?.to_string();
-            Some(ModelInfo {
-                name: m["display_name"].as_str().unwrap_or(&id).to_string(),
-                about: m["description"].as_str().unwrap_or("").to_string(),
-                efforts: m["supported_reasoning_levels"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(|e| e["effort"].as_str().map(str::to_string))
-                    .collect(),
-                id,
-            })
-        })
         .collect()
 }
 
@@ -1285,7 +1225,7 @@ fn choices_card(ui: &mut egui::Ui, e: &mut Entry, busy: bool) -> bool {
                     Vec2::splat(BADGE),
                 );
                 let (fill, ink) = if marked && !faded {
-                    (p.accent, Color32::WHITE)
+                    (p.accent, p.on_accent())
                 } else if faded {
                     (p.dock, p.secondary.gamma_multiply(0.6))
                 } else {
@@ -1364,9 +1304,9 @@ using the ZigZag MCP tools (get_design first; add_svg for artwork you write as S
 transform_objects to size and place, set_object for stitch types and thread colors). Keep everything inside the hoop. \
 Draw with as much detail as the subject needs and the size allows: thread sets minimums, not a style. \
 A filled detail needs to be at least about 1.5 mm across and a satin column 1 to 7 mm wide; finer lines \
-(features, creases, outlines) are thin strokes, which sew as running stitch. A gradient sews as one thread color, \
-so shade with separate shapes in a few related colors instead. A fill can also fade (set_object fade, 0 to 100; \
-negative fades from the other side): its rows open up across the shape until whatever is sewn under it shows through, \
+(features, creases, outlines) are thin strokes, which sew as running stitch. An SVG gradient comes in as one thread color. \
+Shade with separate shapes in a few related colors, or blend one fill from thread to thread with set_object color_stops. \
+A fill can also fade to bare cloth (set_object fade, 0 to 100; negative fades from the other side): its rows open up across the shape until whatever is sewn under it shows through, \
 so a darker or lighter shape laid on a base fill and faded reads as soft shading in thread, where a solid one reads \
 as a hard-edged patch. When the person asks for it by name (faded fills, a fade, a gradient, a blend), shade that way. When they only \
 talk of shading (shaded, shadows, highlights, depth, a realistic look) without saying how, make the shading as solid \
@@ -1628,8 +1568,11 @@ impl AgentState {
     pub fn set_model(&mut self, model: Option<String>, ctx: &egui::Context) -> Option<String> {
         self.model[self.kind.index()] = model;
         let mut said = None;
+        let chosen = self.model().map(str::to_string);
         if let Some(e) = self.effort().map(str::to_string)
-            && !self.efforts(ctx).contains(&e)
+            && let Some(list) = self.catalog(ctx)
+            && let Some(levels) = list.known_efforts(chosen.as_deref())
+            && !levels.contains(&e)
         {
             self.effort[self.kind.index()] = None;
             said = Some(tr!(
@@ -1647,42 +1590,77 @@ impl AgentState {
         self.save();
     }
 
-    /// The models the agent in use can run on. Codex's are looked up from
-    /// it (off the UI thread): none until that's done, or if it can't say.
-    pub fn models(&mut self, ctx: &egui::Context) -> Vec<ModelInfo> {
-        match self.kind {
-            AgentKind::Claude => CLAUDE_MODELS
-                .iter()
-                .map(|&(id, name, about)| ModelInfo {
-                    id: id.into(),
-                    name: name.into(),
-                    about: tr(about).into(),
-                    efforts: CLAUDE_EFFORTS.map(str::to_string).to_vec(),
-                })
-                .collect(),
-            AgentKind::Codex => {
-                self.codex_lookup(Some(ctx));
-                self.codex_info
-                    .as_ref()
-                    .map(|i| i.models.clone())
-                    .unwrap_or_default()
+    /// A picker lookup never delays sending a prompt. If the CLI can't
+    /// list its models, Default and a name typed with /model still work.
+    fn catalog(&mut self, ctx: &egui::Context) -> Option<&Catalog> {
+        let kind = self.kind;
+        let i = kind.index();
+        if let Some(rx) = &self.catalog_rx[i] {
+            match rx.try_recv() {
+                Ok(list) => self.catalogs[i] = Some(list),
+                Err(mpsc::TryRecvError::Empty) => return None,
+                Err(mpsc::TryRecvError::Disconnected) => self.catalogs[i] = Some(Catalog::default()),
             }
-            // (`agy models` lists them only once signed in, in a form not
-            // yet seen: its default, or one named with /model.)
-            AgentKind::Antigravity => Vec::new(),
+            self.catalog_rx[i] = None;
         }
+        if self.catalogs[i].is_none() && !cfg!(test) && self.installed(kind, ctx) == Some(true) {
+            let program = self.found[i].clone().flatten()?;
+            let dir = self.work_dir();
+            let path = self.path.clone().flatten();
+            let ctx = ctx.clone();
+            let (tx, rx) = mpsc::channel();
+            std::thread::spawn(move || {
+                let _ = tx.send(models::lookup(kind, &program, path.as_deref(), &dir));
+                ctx.request_repaint();
+            });
+            self.catalog_rx[i] = Some(rx);
+        }
+        self.catalogs[i].as_ref()
     }
 
-    /// Look Codex's models and tool servers up (once, off the UI thread),
+    #[cfg(test)]
+    pub(crate) fn forget_models(&mut self) {
+        self.catalogs[self.kind.index()] = None;
+    }
+
+    #[cfg(test)]
+    pub(crate) fn use_test_claude_models(&mut self) {
+        self.catalogs[self.kind.index()] = Some(Catalog::claude(&serde_json::json!([
+            {"value":"default","supportedEffortLevels":["high","max"]},
+            {"value":"fable","displayName":"Fable"},
+            {"value":"opus","displayName":"Opus","supportedEffortLevels":["low","high"]}
+        ])));
+    }
+
+    pub fn models(&mut self, ctx: &egui::Context) -> Vec<ModelInfo> {
+        self.catalog(ctx).map(|c| c.models.clone()).unwrap_or_default()
+    }
+
+    pub fn efforts(&mut self, ctx: &egui::Context) -> Vec<String> {
+        let chosen = self.model().map(str::to_string);
+        self.catalog(ctx)
+            .map(|c| c.efforts(chosen.as_deref()).to_vec())
+            .unwrap_or_default()
+    }
+
+    /// Whether the agent's levels of effort are known: not while its
+    /// CLI is still being asked for them, nor when it couldn't say (an
+    /// older CLI, one not signed in). A level typed then is taken as
+    /// given, as a model's name is: the CLI refuses one it hasn't got.
+    pub fn efforts_known(&mut self, ctx: &egui::Context) -> bool {
+        self.catalog(ctx).is_some_and(|c| !c.models.is_empty() || !c.efforts(None).is_empty())
+    }
+
+    /// Look Codex's tool servers up (once, off the UI thread),
     /// and take the answer if it's come.
     fn codex_lookup(&mut self, ctx: Option<&egui::Context>) {
         if let Some(rx) = &self.codex_rx
             && let Ok(info) = rx.try_recv()
         {
-            self.codex_info = Some(info);
+            self.codex_servers = Some(info);
             self.codex_rx = None;
         }
-        if self.codex_info.is_some() || self.codex_rx.is_some() {
+        if self.codex_servers.is_some() || self.codex_rx.is_some() {
             return;
         }
         // (Where it's known to be: not looked for again.)
@@ -1697,44 +1675,22 @@ impl AgentState {
         let path = self.shell_path();
         let ctx = ctx.cloned();
         std::thread::spawn(move || {
-            let run = |args: &[&str]| {
-                let mut cmd = Command::new(&program);
-                crate::no_console(&mut cmd);
-                cmd.args(args).stdin(Stdio::null()).stderr(Stdio::null());
-                if let Some(p) = &path {
-                    cmd.env("PATH", p);
-                }
-                cmd.output()
-                    .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
-                    .unwrap_or_default()
-            };
-            // (The two side by side, each most of a second: models, then
-            // servers, as runs see them, plugins off: a plugin's own server
-            // named on the command line reads as a broken entry in the
-            // person's config, and Codex won't start.)
-            let servers = std::thread::scope(|sc| {
-                let servers = sc.spawn(|| {
-                    run(&[
-                        "-c",
-                        "features.plugins=false",
-                        "-c",
-                        "features.apps=false",
-                        "mcp",
-                        "list",
-                        "--json",
-                    ])
-                });
-                let models = run(&["debug", "models"]);
-                (models, servers.join().unwrap_or_default())
-            });
-            let info = CodexInfo {
-                models: parse_codex_models(&servers.0),
-                // (Listed as runs see them, plugins off: a plugin's own
-                // server named on the command line reads as a broken
-                // entry in the person's config, and Codex won't start.)
-                servers: parse_codex_servers(&servers.1),
-            };
-            let _ = tx.send(info);
+            // List servers as runs see them. A plugin's own server named
+            // on the command line would look like a broken config entry.
+            let mut cmd = Command::new(program);
+            crate::no_console(&mut cmd);
+            if let Some(p) = path {
+                cmd.env("PATH", p);
+            }
+            let servers = cmd
+                .args(["-c", "features.plugins=false", "-c", "features.apps=false"])
+                .args(["mcp", "list", "--json"])
+                .stdin(Stdio::null())
+                .stderr(Stdio::null())
+                .output()
+                .map(|o| parse_codex_servers(&String::from_utf8_lossy(&o.stdout)))
+                .unwrap_or_default();
+            let _ = tx.send(servers);
             if let Some(ctx) = ctx {
                 ctx.request_repaint();
             }
@@ -1746,47 +1702,15 @@ impl AgentState {
     /// waited for (briefly) if the lookup hasn't answered yet.
     fn codex_servers(&mut self) -> Vec<String> {
         self.codex_lookup(None);
-        if self.codex_info.is_none()
+        if self.codex_servers.is_none()
             && let Some(rx) = self.codex_rx.take()
         {
             match rx.recv_timeout(Duration::from_secs(2)) {
-                Ok(info) => self.codex_info = Some(info),
+                Ok(info) => self.codex_servers = Some(info),
                 Err(_) => self.codex_rx = Some(rx),
             }
         }
-        self.codex_info
-            .as_ref()
-            .map(|i| i.servers.clone())
-            .unwrap_or_default()
-    }
-
-    /// The efforts the agent in use takes, on its chosen model (or on any
-    /// of them, when it's on its default).
-    pub fn efforts(&mut self, ctx: &egui::Context) -> Vec<String> {
-        let models = self.models(ctx);
-        let chosen = self.model().map(str::to_string);
-        let mut out: Vec<String> = Vec::new();
-        for m in models.iter().filter(|m| {
-            chosen
-                .as_ref()
-                .is_none_or(|c| c.eq_ignore_ascii_case(&m.id))
-        }) {
-            for e in &m.efforts {
-                if !out.contains(e) {
-                    out.push(e.clone());
-                }
-            }
-        }
-        if out.is_empty() {
-            // (Not known yet, or a model named in full: the levels every
-            // model of that agent takes.)
-            out = match self.kind {
-                AgentKind::Claude => CLAUDE_EFFORTS.map(str::to_string).to_vec(),
-                AgentKind::Codex => CODEX_EFFORTS.map(str::to_string).to_vec(),
-                AgentKind::Antigravity => AGY_EFFORTS.map(str::to_string).to_vec(),
-            };
-        }
-        out
+        self.codex_servers.clone().unwrap_or_default()
     }
 
     pub fn running(&self) -> bool {
@@ -2173,6 +2097,10 @@ impl AgentState {
         self.path = None;
         self.found = Default::default();
         self.lookup = None;
+        self.codex_servers = None;
+        self.codex_rx = None;
+        self.catalogs = Default::default();
+        self.catalog_rx = Default::default();
     }
 
     /// Once, when ZigZag first knows which agents are here: the panel opens
@@ -2208,32 +2136,6 @@ impl AgentState {
             || matches!(&self.setup.step, Step::Failed { kind, install: true, .. } if *kind == self.kind)
     }
 
-    /// The model and the effort a prompt runs on: the ones chosen in the
-    /// panel; or, for the teacher where none is, a quick one at low
-    /// effort. (A lesson mostly follows what reference_shapes and the guide
-    /// give, and the person waits for it to start: the most capable model,
-    /// thinking hard, took a minute and a half to start a lesson.)
-    fn run_settings(&self) -> (Option<String>, Option<String>) {
-        let (model, effort) = (self.model().map(str::to_string), self.effort().map(str::to_string));
-        if self.role != Role::Teacher || model.is_some() {
-            return (model, effort);
-        }
-        let quick = match self.kind {
-            // (Sonnet: quick, and careful enough with a lesson's numbers.)
-            AgentKind::Claude => Some("sonnet".to_string()),
-            // (Codex's newest model that calls itself fast.)
-            AgentKind::Codex => self.codex_info.as_ref().and_then(|i| {
-                i.models
-                    .iter()
-                    .find(|m| m.about.trim_start().to_lowercase().starts_with("fast") && m.efforts.iter().any(|e| e == "low"))
-                    .map(|m| m.id.clone())
-            }),
-            AgentKind::Antigravity => None,
-        };
-        let low = quick.is_some() || self.kind == AgentKind::Claude;
-        (quick, effort.or_else(|| low.then(|| "low".to_string())))
-    }
-
     /// The command line for one prompt.
     fn command(
         &mut self,
@@ -2242,11 +2144,8 @@ impl AgentState {
         bridge: Option<PathBuf>,
         port: u16,
     ) -> Command {
-        // (Its models known, for the teacher's quick one: looked up if they
-        // aren't yet, and used from the next prompt if they come late.)
-        if self.role == Role::Teacher && self.kind == AgentKind::Codex {
-            self.codex_lookup(None);
-        }
+        // Both roles inherit the CLI's defaults. Only an explicit choice
+        // in Settings or the prompt should override the signed-in account.
         let mut cmd = Command::new(program);
         crate::no_console(&mut cmd);
         match self.kind {
@@ -2262,11 +2161,10 @@ impl AgentState {
                 if let Some(s) = &self.session {
                     cmd.args(["--resume", s]);
                 }
-                let (model, effort) = self.run_settings();
-                if let Some(m) = &model {
+                if let Some(m) = self.model() {
                     cmd.args(["--model", m]);
                 }
-                if let Some(e) = &effort {
+                if let Some(e) = self.effort() {
                     cmd.args(["--effort", e]);
                 }
                 if !self.sending_images.is_empty() {
@@ -2297,14 +2195,13 @@ impl AgentState {
                             .arg(format!("mcp_servers.{name}.enabled=false"));
                     }
                 }
-                let (model, effort) = self.run_settings();
-                if let Some(m) = &model {
+                if let Some(m) = self.model() {
                     cmd.args(["-m", m]);
                 }
-                if let Some(e) = effort {
+                if let Some(e) = self.effort() {
                     cmd.arg("-c").arg(format!(
                         "model_reasoning_effort={}",
-                        Value::String(e)
+                        Value::from(e)
                     ));
                 }
                 // Codex starts MCP servers as commands: the stdio bridge.
@@ -2470,8 +2367,8 @@ impl AgentState {
     }
 
     /// Look up, off the UI thread, what starting an agent needs: the login
-    /// PATH and where each agent's program is, then Codex's models and the
-    /// person's tool servers. Cheap once known; called every frame.
+    /// PATH and where each agent's program is, then the person's Codex
+    /// tool servers. Cheap once known, called every frame.
     pub fn warm_up(&mut self, ctx: &egui::Context) {
         let _ = self.installed(self.kind, ctx);
         if self.found[AgentKind::Codex.index()]
@@ -2489,7 +2386,7 @@ impl AgentState {
         let Some(found) = &self.found[self.kind.index()] else {
             return false;
         };
-        self.kind != AgentKind::Codex || found.is_none() || self.codex_info.is_some()
+        self.kind != AgentKind::Codex || found.is_none() || self.codex_servers.is_some()
     }
 
     /// Start the agent on `text` (its prompt, ready to send), `images` with it.
@@ -2717,6 +2614,8 @@ impl AgentState {
                             agent = kind.name(),
                             code = format!("{code:?}")
                         )
+                    } else if kind == AgentKind::Codex {
+                        codex_failure(&tail)
                     } else {
                         tail
                     })
@@ -2908,6 +2807,10 @@ fn tool_failure(server: &str, tool: &str, message: &str) -> Entry {
 
 /// What to say when a Codex turn failed with `message`.
 fn codex_failure(message: &str) -> String {
+    if message.contains("model is not supported when using Codex with a ChatGPT account") {
+        let hint = tr("Choose another model in Settings › Agent or update Codex, then try again.");
+        return format!("{message}\n{hint}");
+    }
     if message.contains("active writer") {
         // (Its chat is held by a run of it that's still going.)
         return tr("Codex is still finishing an earlier run of this chat, so it can't carry on yet. Wait a moment and send again, or start a new chat with /new.").into();
@@ -3532,10 +3435,16 @@ impl Studio {
             let _ = self.agent.installed(kind, ctx);
         }
         // Installing or signing in from the panel: done yet?
-        if self.agent.setup.busy()
-            && self.agent.setup.poll(ctx) == crate::agent_setup::Outcome::Installed
-        {
-            self.agent.check_again();
+        if self.agent.setup.busy() {
+            use crate::agent_setup::Outcome;
+            match self.agent.setup.poll(ctx) {
+                Outcome::Installed => self.agent.check_again(),
+                Outcome::SignedIn => {
+                    self.agent.catalogs = Default::default();
+                    self.agent.catalog_rx = Default::default();
+                }
+                Outcome::Running | Outcome::Failed => {}
+            }
         }
         let stopped = std::mem::take(&mut self.agent.stopped);
         if stopped && self.review.queued == Some(self.session.rec) {
@@ -3580,6 +3489,8 @@ impl Studio {
             if ended && !stopped && matches!(self.agent.log.last(), Some(Entry::Error(_))) {
                 let kind = self.agent.kind;
                 self.agent.setup.recheck(kind);
+                self.agent.catalogs[kind.index()] = None;
+                self.agent.catalog_rx[kind.index()] = None;
             }
             self.end_turn();
             self.send_queued(ctx);
@@ -5175,6 +5086,7 @@ fn badge(
     );
     let r = Rect::from_min_size(at, size);
     let a = (k * 235.0) as u8;
+    let ink = crate::theme::on_color(accent).gamma_multiply_u8(a);
     painter.rect_filled(
         r,
         11.0,
@@ -5184,13 +5096,13 @@ fn badge(
         painter,
         egui::pos2(r.left() + 12.0, r.center().y),
         4.0,
-        Color32::from_white_alpha(a),
+        ink,
         time,
     );
     painter.galley(
         egui::pos2(r.left() + 22.0, r.center().y - galley.size().y / 2.0),
         galley,
-        Color32::from_white_alpha(a),
+        ink,
     );
 }
 
@@ -5943,7 +5855,7 @@ fn blue_button(ui: &mut egui::Ui, label: &str, enabled: bool) -> egui::Response 
     ui.painter().galley(
         rect.center() - g.size() / 2.0,
         g,
-        Color32::WHITE.gamma_multiply(0.7),
+        p.on_faded_accent(0.4).gamma_multiply(0.7),
     );
     r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, false, label));
     r
@@ -6044,11 +5956,10 @@ mod tests {
         );
     }
 
-    /// The teacher, with nothing chosen in the panel: a quick model at low
-    /// effort (Codex's newest that calls itself fast; Claude's Sonnet). What
-    /// is chosen is used, for the teacher as for the work agent.
+    /// Codex can list a fast model that the signed-in account can't use.
+    /// Default must leave the choice to Codex, including during a lesson.
     #[test]
-    fn the_teacher_runs_quick_unless_a_model_is_chosen() {
+    fn the_teacher_respects_codex_defaults_and_explicit_choices() {
         let args = |a: &mut AgentState| -> String {
             a.command("x".into(), "http://127.0.0.1:1/mcp", None, 1)
                 .get_args()
@@ -6056,27 +5967,62 @@ mod tests {
                 .collect::<Vec<_>>()
                 .join(" ")
         };
-        let info = |id: &str, about: &str| ModelInfo { id: id.into(), name: id.into(), about: about.into(), efforts: vec!["low".into(), "high".into()] };
-        let mut a = AgentState { kind: AgentKind::Codex, role: Role::Teacher, ..Default::default() };
-        a.codex_info = Some(CodexInfo {
-            models: vec![info("gpt-6.2-astra", "Our most capable model."), info("gpt-6.2-sol", "Fast, go-to model."), info("gpt-6-luna", "Fast and affordable.")],
+        let mut a = AgentState {
+            kind: AgentKind::Codex,
+            role: Role::Teacher,
+            codex_servers: Some(Vec::new()),
             ..Default::default()
-        });
-        let c = args(&mut a);
-        assert!(c.contains("-m gpt-6.2-sol") && c.contains("model_reasoning_effort=\"low\""), "{c}");
-        // The work agent: Codex's own default.
-        a.role = Role::Work;
-        let c = args(&mut a);
-        assert!(!c.contains(" -m ") && !c.contains("model_reasoning_effort"), "{c}");
-        // Chosen: used for the teacher too.
+        };
+        a.catalogs[a.kind.index()] = Some(Catalog::codex(&json!([{
+            "model": "gpt-6.2-sol", "description": "Fast, go-to model.", "isDefault": true,
+            "supportedReasoningEfforts": [{"reasoningEffort": "low"}]
+        }])));
+        for role in [Role::Teacher, Role::Work] {
+            a.role = role;
+            let c = args(&mut a);
+            assert!(!c.contains(" -m ") && !c.contains("model_reasoning_effort"), "{c}");
+        }
         a.role = Role::Teacher;
+        a.session = Some("lesson".into());
+        a.set_effort(Some("high".into()));
+        let c = args(&mut a);
+        assert!(c.starts_with("exec resume lesson") && !c.contains(" -m "), "{c}");
+        assert!(c.contains("model_reasoning_effort=\"high\""), "{c}");
+        a.set_effort(None);
         a.model[AgentKind::Codex.index()] = Some("gpt-6.2-astra".into());
         let c = args(&mut a);
         assert!(c.contains("-m gpt-6.2-astra") && !c.contains("model_reasoning_effort"), "{c}");
-        // Claude's teacher: Sonnet, low.
-        let mut a = AgentState { kind: AgentKind::Claude, role: Role::Teacher, ..Default::default() };
+        a.kind = AgentKind::Claude;
         let c = args(&mut a);
-        assert!(c.contains("--model sonnet") && c.contains("--effort low"), "{c}");
+        assert!(!c.contains("--model") && !c.contains("--effort"), "{c}");
+    }
+
+    #[test]
+    fn the_model_picker_uses_the_current_tools_reply_and_preserves_manual_choices() {
+        let mut a = AgentState::default();
+        let ctx = egui::Context::default();
+        let (tx, rx) = mpsc::channel();
+        a.catalog_rx[a.kind.index()] = Some(rx);
+        assert!(a.models(&ctx).is_empty());
+        assert!(a.efforts(&ctx).is_empty());
+        a.set_effort(Some("careful".into()));
+        a.set_model(Some("by-name".into()), &ctx);
+        assert_eq!(a.effort(), Some("careful"), "lookup still in progress");
+        tx.send(Catalog::codex(&json!([{
+            "model":"from-cli", "displayName":"From the CLI",
+            "supportedReasoningEfforts":[{"reasoningEffort":"quick"}]
+        }]))).unwrap();
+        assert_eq!(a.models(&ctx)[0].name, "From the CLI");
+        assert_eq!(a.model(), Some("by-name"));
+        assert!(a.set_model(Some("from-cli".into()), &ctx).is_some());
+        assert_eq!(a.effort(), None);
+        assert_eq!(a.efforts(&ctx), ["quick"]);
+        a.kind = AgentKind::Claude;
+        assert!(a.models(&ctx).is_empty(), "never share a list across tools");
+        a.kind = AgentKind::Codex;
+        a.check_again();
+        assert!(a.models(&ctx).is_empty());
+        assert_eq!(a.model(), Some("from-cli"));
     }
 
     #[test]
@@ -6092,10 +6038,7 @@ mod tests {
         assert!(parse_codex_servers("nope").is_empty());
         let mut a = AgentState {
             kind: AgentKind::Codex,
-            codex_info: Some(CodexInfo {
-                models: Vec::new(),
-                servers,
-            }),
+            codex_servers: Some(servers),
             ..Default::default()
         };
         let args: Vec<String> = a
@@ -6113,19 +6056,6 @@ mod tests {
         }
         assert!(!args.iter().any(|x| x == "mcp_servers.zigzag.enabled=false"));
         assert_eq!(args.last().map(String::as_str), Some("-"));
-    }
-
-    #[test]
-    fn reads_codex_models_and_leaves_out_the_hidden_ones() {
-        let json = r#"{"models":[
-            {"slug":"gpt-a","display_name":"GPT-A","description":"Big.","visibility":"list",
-             "supported_reasoning_levels":[{"effort":"low"},{"effort":"ultra"}]},
-            {"slug":"gpt-hidden","visibility":"hide","supported_reasoning_levels":[]}]}"#;
-        let m = parse_codex_models(json);
-        assert_eq!(m.len(), 1);
-        assert_eq!((m[0].id.as_str(), m[0].name.as_str()), ("gpt-a", "GPT-A"));
-        assert_eq!(m[0].efforts, ["low", "ultra"]);
-        assert!(parse_codex_models("not json").is_empty());
     }
 
     #[test]
@@ -6716,6 +6646,7 @@ mod tests {
         let mut h = studio();
         h.state_mut().agent.config = None; // don't save the choice
         h.state_mut().agent.kind = AgentKind::Claude;
+        h.state_mut().agent.use_test_claude_models();
         h.state_mut().dock.reveal(PanelId::Agent);
         h.state_mut().agent.focus = true;
         h.run_steps(4);
@@ -7059,6 +6990,15 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         assert!(gone, "the program the launcher started ended too");
         assert_eq!(a.log.last(), Some(&Entry::Error("Stopped.".into())));
+    }
+
+    #[test]
+    fn a_rejected_codex_model_keeps_the_error_and_explains_how_to_switch() {
+        let message = "The 'gpt-6.2-sol' model is not supported when using Codex with a ChatGPT account";
+        let event = json!({"type": "turn.failed", "error": {"message": message}});
+        let out = codex_event(&event, &mut None);
+        assert!(matches!(&out[0].1, Entry::Error(m) if m.contains(message) && m.contains("Settings › Agent")));
+        assert_eq!(codex_failure("Network unavailable"), "Network unavailable");
     }
 
     #[test]
@@ -8230,7 +8170,11 @@ mod tests {
             found: [Some(None), Some(None), Some(None)],
             ..Default::default()
         };
+        a.catalogs[a.kind.index()] = Some(Catalog::default());
+        a.codex_servers = Some(Vec::new());
         a.check_again();
+        assert!(a.catalogs.iter().all(Option::is_none));
+        assert!(a.codex_servers.is_none());
         assert_eq!(a.found, [None, None, None]);
         assert!(a.path.is_none(), "the login PATH is read again too");
     }

@@ -13,7 +13,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/theme_preview.rs
 msgid "File"
 msgstr "Файл"
 
@@ -57,7 +57,7 @@ msgstr "Закрити"
 msgid "Save"
 msgstr "Зберегти"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/tabs.rs
 msgid "Save As…"
 msgstr "Зберегти як…"
 
@@ -114,6 +114,10 @@ msgid "Production Worksheet (HTML)…"
 msgstr "Технологічна карта (HTML)…"
 
 #: src/studio/commands.rs
+msgid "Export Test Area…"
+msgstr "Експортувати пробну ділянку…"
+
+#: src/studio/commands.rs
 msgid "Export All Formats…"
 msgstr "Експортувати усі формати…"
 
@@ -137,7 +141,7 @@ msgstr "Шаблон…"
 msgid "Send to Machine…"
 msgstr "Надіслати на машину…"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/theme_preview.rs
 msgid "Edit"
 msgstr "Редагування"
 
@@ -185,7 +189,7 @@ msgstr "Копіювати параметри стібків"
 msgid "Paste Stitch Settings"
 msgstr "Вставити параметри стібків"
 
-#: src/studio/app.rs src/studio/commands.rs
+#: src/studio/app.rs src/studio/commands.rs src/studio/test_region.rs
 msgid "Select All"
 msgstr "Виділити все"
 
@@ -209,7 +213,7 @@ msgstr "Перефарбувати графіку…"
 msgid "Keyboard Shortcuts…"
 msgstr "Клавіатурні скорочення…"
 
-#: src/studio/commands.rs src/studio/teach.rs
+#: src/studio/commands.rs src/studio/teach.rs src/studio/theme_preview.rs
 msgid "Object"
 msgstr "Об’єкт"
 
@@ -276,6 +280,14 @@ msgstr "Змістити контур…"
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Add Outline"
 msgstr "Додати обведення"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Detach Outline"
+msgstr "Від’єднати контур"
+
+#: src/studio/commands.rs
+msgid "Ripple Between Lines"
+msgstr "Хвилі між лініями"
 
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Remove Outline"
@@ -345,7 +357,7 @@ msgstr "Злити"
 msgid "Crop"
 msgstr "Кадрувати"
 
-#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "Outline"
 msgstr "Контур"
 
@@ -457,7 +469,7 @@ msgstr "Перетворити на контури"
 msgid "Convert to Text"
 msgstr "Перетворити на текст"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/issue_spot.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
 msgid "Stitch"
 msgstr "Стібки"
 
@@ -465,11 +477,11 @@ msgstr "Стібки"
 msgid "Stitch Type"
 msgstr "Тип стібків"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/widgets.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs src/studio/thread_parts.rs src/studio/threads.rs src/studio/widgets.rs
 msgid "Fill"
 msgstr "Заповнення"
 
-#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
 msgid "Satin"
 msgstr "Сатин"
 
@@ -503,7 +515,7 @@ msgstr "Тартан"
 
 #: src/studio/commands.rs src/studio/widgets.rs
 msgid "Pattern Fill"
-msgstr "Заповнення візерунком"
+msgstr "Візерунок"
 
 #: src/studio/commands.rs src/studio/widgets.rs
 msgid "Couching"
@@ -513,9 +525,13 @@ msgstr "Прикріп"
 msgid "Manual Stitches"
 msgstr "Ручні стібки"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/palettes.rs
 msgid "Don't Stitch"
 msgstr "Не вишивати"
+
+#: src/studio/chrome.rs src/studio/commands.rs
+msgid "Find Stitch…"
+msgstr "Знайти стібок…"
 
 #: src/studio/agent.rs src/studio/commands.rs src/studio/dock.rs
 msgid "Edit Stitches"
@@ -641,7 +657,7 @@ msgstr "Напрямні"
 msgid "Lock Guides"
 msgstr "Заблокувати напрямні"
 
-#: src/stitch/motif.rs src/studio/chrome.rs src/studio/commands.rs
+#: src/stitch/motif.rs src/studio/chrome.rs src/studio/commands.rs src/studio/settings.rs
 msgid "Grid"
 msgstr "Сітка"
 
@@ -651,7 +667,7 @@ msgstr "Розумні напрямні"
 
 #: src/studio/commands.rs src/studio/settings.rs
 msgid "Units"
-msgstr "Одиниці вимірювання"
+msgstr "Одиниці"
 
 #: src/studio/commands.rs
 msgid "Millimeters"
@@ -745,7 +761,7 @@ msgstr "Наступний документ"
 msgid "Previous Document"
 msgstr "Попередній документ"
 
-#: src/studio/commands.rs src/studio/dock.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs
 msgid "Layers"
 msgstr "Шари"
 
@@ -2130,22 +2146,6 @@ msgstr "Зменш розмір на 50%"
 msgid "Check it for problems before I sew"
 msgstr "Перевір на наявність проблем перед вишиванням"
 
-#: src/studio/agent.rs
-msgid "The latest Fable model"
-msgstr "Найновіша модель Fable"
-
-#: src/studio/agent.rs
-msgid "The latest Opus model"
-msgstr "Найновіша модель Opus"
-
-#: src/studio/agent.rs
-msgid "The latest Sonnet model"
-msgstr "Найновіша модель Sonnet"
-
-#: src/studio/agent.rs
-msgid "The latest Haiku model: the quickest"
-msgstr "Найновіша модель Haiku: найшвидша"
-
 #: src/studio/agent.rs src/studio/share.rs
 msgid "Recommended"
 msgstr "Рекомендовано"
@@ -2781,7 +2781,7 @@ msgid "zigzag.diy answered {status}."
 msgstr "zigzag.diy відповів {status}."
 
 #, python-brace-format
-#: src/cloud/mod.rs
+#: src/cloud/mod.rs src/studio/wlan/connect/direct.rs
 msgid "Couldn't reach zigzag.diy ({error})."
 msgstr "Не вдалося з’єднатися із zigzag.diy ({error})."
 
@@ -3975,6 +3975,14 @@ msgstr "Точка початку вишивання. Перетягніть м�
 msgid "Sewing ends there. Drag the marker to move it."
 msgstr "Точка завершення вишивання. Перетягніть маркер, щоб змінити її розташування."
 
+#: src/editor/tools/view_tools.rs
+msgid "The rings are joined as near there as they can be. Drag the marker to move it."
+msgstr "Кільця з’єднуються якомога ближче до цього місця. Перетягніть позначку, щоб перемістити її."
+
+#: src/editor/tools/view_tools.rs src/studio/dock.rs
+msgid "Drag the marker to move the center."
+msgstr "Перетягніть позначку, щоб перемістити центр."
+
 #, python-brace-format
 #: src/editor/tools/view_tools.rs
 msgid "D  {distance}\nAngle  {angle}°\nW  {width}    H  {height}"
@@ -4014,6 +4022,10 @@ msgid "OK"
 msgstr "OK"
 
 #: src/studio/account.rs
+msgid "ZigZag could not confirm account deletion."
+msgstr "ZigZag не вдалося підтвердити видалення облікового запису."
+
+#: src/studio/account.rs
 msgid "We sent a new code. Use the newest one."
 msgstr "Ми надіслали новий код. Використайте останній отриманий код."
 
@@ -4023,10 +4035,18 @@ msgid "Signed in as {email}."
 msgstr "Ви увійшли як {email}."
 
 #: src/studio/account.rs
+msgid "Guest account and its shared links deleted."
+msgstr "Гостьовий обліковий запис і його спільні посилання видалено."
+
+#: src/studio/account.rs
+msgid "Account deleted. Files saved on this Mac are unchanged."
+msgstr "Обліковий запис видалено. Файли на цьому Mac залишилися без змін."
+
+#: src/studio/account.rs
 msgid "Signed out of zigzag.diy."
 msgstr "Ви вийшли з zigzag.diy."
 
-#: src/studio/account.rs src/studio/settings.rs
+#: src/studio/account.rs src/studio/settings.rs src/studio/wlan/connect.rs
 msgid "Account"
 msgstr "Обліковий запис"
 
@@ -4034,11 +4054,11 @@ msgstr "Обліковий запис"
 msgid "Screen name"
 msgstr "Публічне ім’я"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
 msgid "Cancel"
 msgstr "Скасувати"
 
-#: src/studio/account.rs
+#: src/studio/account.rs src/studio/settings.rs
 msgid "Change"
 msgstr "Змінити"
 
@@ -4058,7 +4078,7 @@ msgstr "Вийти"
 msgid "Email"
 msgstr "Електронна пошта"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/connect/direct.rs src/studio/wlan/queue.rs
 msgid "Sign In"
 msgstr "Увійти"
 
@@ -4098,6 +4118,30 @@ msgstr "Нічого не отримали? Перевірте папку зі �
 #: src/studio/account.rs
 msgid "Talking to zigzag.diy…"
 msgstr "З’єднання з zigzag.diy…"
+
+#: src/studio/account.rs
+msgid "Delete Account…"
+msgstr "Видалити обліковий запис…"
+
+#: src/studio/account.rs
+msgid "Delete Guest Account…"
+msgstr "Видалити гостьовий обліковий запис…"
+
+#: src/studio/account.rs
+msgid "Permanently delete the ZigZag account for {email} on all devices?"
+msgstr "Назавжди видалити обліковий запис ZigZag для {email} на всіх пристроях?"
+
+#: src/studio/account.rs
+msgid "This removes cloud designs, shared links, connected devices, history and any remaining credits. Files saved on this Mac stay here. This cannot be undone."
+msgstr "Хмарні дизайни, спільні посилання, прив’язані пристрої, історію та залишок кредитів буде видалено. Файли на цьому Mac залишаться. Цю дію не можна скасувати."
+
+#: src/studio/account.rs
+msgid "Permanently delete the guest account created when you shared from this Mac? Its online designs and links will be removed. Local files stay here. This cannot be undone."
+msgstr "Назавжди видалити гостьовий обліковий запис, створений під час надання доступу з цього Mac? Його онлайн-дизайни та посилання буде видалено. Локальні файли залишаться. Цю дію не можна скасувати."
+
+#: src/studio/account.rs
+msgid "Delete Permanently"
+msgstr "Видалити назавжди"
 
 #: src/studio/agent.rs
 msgid "in Terminal"
@@ -4264,6 +4308,10 @@ msgstr "Codex скасував редагування, оскільки потр
 #: src/studio/agent.rs
 msgid "{tool} failed."
 msgstr "Помилка {tool}."
+
+#: src/studio/agent.rs
+msgid "Choose another model in Settings › Agent or update Codex, then try again."
+msgstr "Виберіть іншу модель у розділі «Налаштування › Агент» або оновіть Codex і спробуйте ще раз."
 
 #: src/studio/agent.rs
 msgid "Codex is still finishing an earlier run of this chat, so it can't carry on yet. Wait a moment and send again, or start a new chat with /new."
@@ -4817,7 +4865,7 @@ msgid "Opened {file}. It was bigger than the hoop, so it's scaled to {percent}%.
 msgstr "Відкрито {file}. Дизайн перевищував розміри п’ялець, тому його зменшено до {percent}%. Скасуйте дію, щоб відновити початковий розмір."
 
 #, python-brace-format
-#: src/studio/app.rs src/studio/trace_ui.rs
+#: src/studio/app.rs src/studio/session.rs src/studio/trace_ui.rs
 msgid "Couldn't open {file}: {error}"
 msgstr "Не вдалося відкрити {file}: {error}"
 
@@ -4830,6 +4878,10 @@ msgstr "Не вдалося оновити стібки ({error}). Відобр�
 #: src/studio/app.rs
 msgid "Showing lengths in {unit}."
 msgstr "Довжини відображаються в {unit}."
+
+#: src/studio/app.rs src/studio/tabs.rs
+msgid "“{name}” has been changed since you opened it."
+msgstr "Файл «{name}» змінено, відколи ви його відкрили."
 
 #, python-brace-format
 #: src/studio/app.rs
@@ -5031,6 +5083,18 @@ msgid "Select a Fill object, then drag to set its stitch direction"
 msgstr "Виділіть об’єкт із заповненням, потім протягніть, щоб задати напрямок стібків"
 
 #: src/studio/app.rs
+msgid "Zoom in for the gradient's line, or change it in the thread picker"
+msgstr "Збільште, щоб побачити лінію градієнта, або змініть його у виборі ниток"
+
+#: src/studio/app.rs
+msgid "Click the line to add a color, drag one to move it · Double-click one for its thread · Drag across the fill to aim it · Esc to finish"
+msgstr "Клацніть лінію, щоб додати колір, перетягніть, щоб пересунути · Двічі клацніть колір, щоб вибрати нитку · Проведіть по заливці, щоб задати напрям · Esc, щоб завершити"
+
+#: src/studio/app.rs
+msgid "Click a Fill object to give it a gradient, or drag across it to aim one"
+msgstr "Клацніть об’єкт із заливкою, щоб додати градієнт, або проведіть по ньому, щоб задати напрям"
+
+#: src/studio/app.rs
 msgid "Click to reshape how the thread gets here"
 msgstr "Клацніть, щоб змінити маршрут підведення нитки"
 
@@ -5112,7 +5176,7 @@ msgstr "Не вдалося прикріпити: {error}"
 msgid "couldn't be read"
 msgstr "не вдалося прочитати"
 
-#: src/studio/browse.rs src/studio/wlan/connect/transfer.rs
+#: src/studio/browse.rs src/studio/wlan/connect/direct.rs src/studio/wlan/connect/transfer.rs
 msgid "Too big to be a machine file."
 msgstr "Файл завеликий."
 
@@ -5202,7 +5266,7 @@ msgid "Show in Folder"
 msgstr "Показати в папці"
 
 #, python-brace-format
-#: src/studio/browse.rs src/studio/personalise.rs
+#: src/studio/browse.rs src/studio/personalise.rs src/studio/test_region.rs
 msgid "{n} stitch"
 msgid_plural "{n} stitches"
 msgstr[0] "Стібків: {n}"
@@ -5218,7 +5282,7 @@ msgstr[1] "Кольорів: {n}"
 msgstr[2] "Кольорів: {n}"
 
 #, python-brace-format
-#: src/studio/browse.rs src/studio/chrome.rs src/studio/dock.rs src/studio/trace_ui.rs
+#: src/studio/browse.rs src/studio/chrome.rs src/studio/dock.rs src/studio/test_region.rs src/studio/trace_ui.rs
 msgid "{n} trim"
 msgid_plural "{n} trims"
 msgstr[0] "Обрізань: {n}"
@@ -5297,7 +5361,7 @@ msgstr "Назва цих обмежень у файлі експорту, на�
 msgid "Check by the limits in a stitch limits file (.json): a shop's, or your own from another computer."
 msgstr "Перевіряти за обмеженнями з файлу обмежень стібків (.json): вашої майстерні або власного файлу з іншого комп’ютера."
 
-#: src/studio/check_limits.rs
+#: src/studio/check_limits.rs src/studio/settings.rs src/studio/test_region.rs
 msgid "Export…"
 msgstr "Експортувати…"
 
@@ -5453,16 +5517,11 @@ msgstr "Скопіюйте файл PES на USB-накопичувач."
 msgid "Import the PES file in MyPatterns."
 msgstr "Імпортуйте файл PES у MyPatterns."
 
-#: src/studio/chrome.rs src/studio/flyout.rs
-msgctxt "tool"
-msgid "Rotate"
-msgstr "Обертати"
-
 #: src/studio/chrome.rs
 msgid "Thread Color: several"
 msgstr "Колір нитки: кілька"
 
-#: src/studio/chrome.rs src/studio/teach/drawing.rs
+#: src/studio/chrome.rs src/studio/teach/drawing.rs src/studio/thread_parts.rs
 msgid "Thread Color"
 msgstr "Колір нитки"
 
@@ -5478,6 +5537,16 @@ msgstr "Кілька ниток · клацніть, щоб вибрати од�
 #: src/studio/chrome.rs
 msgid "Select layers to set their thread color"
 msgstr "Виділіть шари, щоб задати колір нитки"
+
+#: src/studio/chrome.rs src/studio/flyout.rs
+msgctxt "tool"
+msgid "Rotate"
+msgstr "Обертати"
+
+#: src/studio/chrome.rs src/studio/flyout.rs
+msgctxt "tool"
+msgid "Gradient"
+msgstr "Градієнт"
 
 #, python-brace-format
 #: src/studio/chrome.rs
@@ -5619,6 +5688,10 @@ msgstr "Запитати {agent}"
 msgid "Ask {agent} to fix these in the design"
 msgstr "Попросити {agent} виправити ці проблеми в дизайні"
 
+#: src/studio/chrome.rs
+msgid "Esc to exit preview"
+msgstr "Esc — вийти з попереднього перегляду"
+
 #: src/studio/chrome.rs src/studio/dock.rs
 msgid "Collapse to icons"
 msgstr "Згорнути до значків"
@@ -5638,6 +5711,51 @@ msgstr "Тканина для візуалізації"
 #: src/studio/cloth_view.rs
 msgid "The fabric to preview on, in that color (saved with the design; doesn't change the stitches)"
 msgstr "Тканина та її колір для візуалізації вишивки (зберігаються разом із дизайном і не впливають на стібки)"
+
+#: src/studio/color_stops.rs
+msgid "Color stops"
+msgstr "Точки кольору"
+
+#: src/studio/color_stops.rs
+msgid "Click to add a color. Drag it to move it, or off the bar to remove it."
+msgstr "Клацніть, щоб додати колір. Перетягніть, щоб пересунути, або за межі смуги, щоб прибрати."
+
+#: src/studio/color_stops.rs
+msgid "Gradient"
+msgstr "Градієнт"
+
+#: src/studio/color_stops.rs
+msgctxt "one color"
+msgid "Solid"
+msgstr "Суцільний"
+
+#: src/studio/color_stops.rs src/studio/dock.rs src/studio/layout.rs
+msgid "Position"
+msgstr "Позиція"
+
+#: src/studio/color_stops.rs
+msgid "Where this color is along the fill"
+msgstr "Де цей колір у заливці"
+
+#: src/studio/color_stops.rs
+msgid "How much of the thread is sewn at this color: 0% is bare fabric"
+msgstr "Скільки нитки вишивається на цьому кольорі: 0 % — гола тканина"
+
+#: src/studio/color_stops.rs src/studio/dock.rs src/studio/reference_images.rs
+msgid "Opacity"
+msgstr "Непрозорість"
+
+#: src/studio/color_stops.rs
+msgid "Remove this color"
+msgstr "Прибрати цей колір"
+
+#: src/studio/color_stops.rs
+msgid "Reverse Gradient"
+msgstr "Обернути градієнт"
+
+#: src/studio/color_stops.rs
+msgid "Only a Fill object can have a gradient."
+msgstr "Градієнт може мати лише об’єкт із заливкою."
 
 #: src/studio/commands.rs src/studio/tabs.rs
 msgid "New document."
@@ -5812,7 +5930,7 @@ msgstr "Віддзеркалити по осі X"
 msgid "Reflect Y"
 msgstr "Віддзеркалити по осі Y"
 
-#: src/studio/distort.rs
+#: src/studio/distort.rs src/studio/dock.rs
 msgid "Random"
 msgstr "Випадково"
 
@@ -6157,10 +6275,6 @@ msgstr "Шари однієї нитки знову вишиваються за 
 msgid "No layers yet. Open or drop an SVG, add text, or draw with the pen."
 msgstr "Шарів поки немає. Відкрийте або перетягніть SVG, додайте текст чи намалюйте пером."
 
-#: src/studio/dock.rs src/studio/reference_images.rs
-msgid "Opacity"
-msgstr "Непрозорість"
-
 #: src/studio/dock.rs
 msgid "Image opacity"
 msgstr "Непрозорість зображення"
@@ -6240,7 +6354,7 @@ msgstr "Обрізати після"
 
 #: src/studio/dock.rs
 msgid "Jump to Next"
-msgstr "Протяжка до наступної літери"
+msgstr "Протяжка до наступного"
 
 #: src/studio/dock.rs
 msgid "Run to Next"
@@ -6378,6 +6492,10 @@ msgid "Click again to turn its stitching off."
 msgstr "Клацніть ще раз, щоб вимкнути вишивання цього об’єкта."
 
 #: src/studio/dock.rs
+msgid "After each object"
+msgstr "Після кожного об’єкта"
+
+#: src/studio/dock.rs
 msgid "Nothing selected"
 msgstr "Нічого не виділено"
 
@@ -6430,7 +6548,7 @@ msgstr "Переглянути проблемку"
 msgid "Show it on the canvas: what's wrong lit up, the rest faded back"
 msgstr "Показати на полотні: підсвітити проблемну ділянку, приглушивши решту дизайну"
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/threads.rs
 msgid "Restore"
 msgstr "Відновити"
 
@@ -6459,6 +6577,13 @@ msgstr[0] "{group} · Об’єктів: {n}"
 msgstr[1] "{group} · Об’єктів: {n}"
 msgstr[2] "{group} · Об’єктів: {n}"
 
+#: src/studio/dock.rs
+msgid "{at} of {count} stitch"
+msgid_plural "{at} of {count} stitches"
+msgstr[0] "Стібок {at} з {count}"
+msgstr[1] "Стібок {at} з {count}"
+msgstr[2] "Стібок {at} з {count}"
+
 #, python-brace-format
 #: src/studio/dock.rs src/studio/review.rs src/studio/sew.rs src/studio/trace_ui.rs src/studio/wlan.rs
 msgid "{count} stitch"
@@ -6475,6 +6600,10 @@ msgstr "Редагувати трасування"
 msgid "The selected objects have different stitch types. Pick one to use it for all of them."
 msgstr "Виділені об’єкти мають різні типи стібків. Виберіть один тип для всіх."
 
+#: src/studio/dock.rs
+msgid "Join both lines into one path using the first thread."
+msgstr "Об’єднати обидві лінії в один шлях ниткою першої лінії."
+
 #, python-brace-format
 #: src/studio/dock.rs
 msgid "{n} of the {count} selected can have this stitch type."
@@ -6488,33 +6617,13 @@ msgstr "Фотографія перетворюється на окремі то
 msgid "Off: not stitched. Pick a stitch type to stitch it."
 msgstr "Вишивання вимкнено. Виберіть тип стібків, щоб увімкнути його."
 
-#: src/studio/dock.rs
-msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
-msgstr "Звузити до {width} у ширших місцях, щоб один стібок проходив через усю ширину"
-
-#: src/studio/dock.rs src/studio/swatches.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/swatches.rs src/studio/theme_preview.rs src/studio/trace_ui.rs
 msgid "Spacing"
 msgstr "Крок"
 
 #: src/studio/dock.rs
 msgid "Row spacing: smaller is denser"
 msgstr "Крок між рядами: що менший крок, то вища щільність"
-
-#: src/studio/dock.rs
-msgid "Fade"
-msgstr "Градієнт"
-
-#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
-msgid "Flip"
-msgstr "Віддзеркалити"
-
-#: src/studio/dock.rs
-msgid "Opens the rows up across the shape, down to bare cloth at 100%"
-msgstr "Поступово збільшує відстань між рядами по ширині фігури, до відкритої тканини при 100%"
-
-#: src/studio/dock.rs
-msgid "Fade from the other side"
-msgstr "Градієнт щільності з протилежного боку"
 
 #: src/studio/dock.rs src/studio/shapes.rs
 msgid "Length"
@@ -6552,11 +6661,11 @@ msgstr "Зменшення або збільшення контрасту між
 msgid "Fabric"
 msgstr "Тканина"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Light"
 msgstr "Світла"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Dark"
 msgstr "Темна"
 
@@ -6620,27 +6729,6 @@ msgstr[0] "Ліній: {n}"
 msgstr[1] "Ліній: {n}"
 msgstr[2] "Ліній: {n}"
 
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "Авто"
-
-#: src/studio/dock.rs
-msgid "Hand sewn"
-msgstr "Вручну"
-
-#: src/studio/dock.rs
-msgctxt "corners"
-msgid "Mitred"
-msgstr "Діагональний стик"
-
-#: src/studio/dock.rs
-msgid "Capped"
-msgstr "З накладкою"
-
-#: src/studio/dock.rs
-msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
-msgstr "Як сатин огинає гострий кут. Авто: стібки розходяться віялом навколо нього. Вручну: одна колона йде далі, наступна починається впритул до неї. Діагональний стик: колони сходяться по діагоналі. З накладкою: кут закриває накладка."
-
 #: src/studio/dock.rs src/studio/lettering.rs src/studio/taskbar.rs
 msgid "Thread color"
 msgstr "Колір нитки"
@@ -6665,6 +6753,26 @@ msgstr "Відстань між зигзагами (автоматично за�
 msgid "Extra width per side; satins pull in narrower than drawn"
 msgstr "Додаткова ширина з кожного боку; сатин стягується й стає вужчим, ніж намальовано"
 
+#: src/studio/dock.rs
+msgid "Follow"
+msgstr "Форма"
+
+#: src/studio/dock.rs src/studio/template_ui.rs
+msgid "Shape"
+msgstr "Фігура"
+
+#: src/studio/dock.rs
+msgid "Circle"
+msgstr "Коло"
+
+#: src/studio/dock.rs
+msgid "The rows follow the shape's outline"
+msgstr "Ряди йдуть за контуром фігури"
+
+#: src/studio/dock.rs
+msgid "The rows go round in circles, cut off at the outline"
+msgstr "Ряди йдуть колами, обрізаними по контуру"
+
 #: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "Стиль"
@@ -6678,8 +6786,109 @@ msgid "Spiral"
 msgstr "Спіраль"
 
 #: src/studio/dock.rs
-msgid "Distance between the outline-following rows"
-msgstr "Крок між рядами, що повторюють контур"
+msgid "Rows"
+msgstr "Ряди"
+
+#: src/studio/dock.rs
+msgid "Even"
+msgstr "Рівномірно"
+
+#: src/studio/dock.rs
+msgid "Flexible"
+msgstr "Гнучкі"
+
+#: src/studio/dock.rs
+msgid "The rows are the same distance apart everywhere"
+msgstr "Відстань між рядами всюди однакова"
+
+#: src/studio/dock.rs
+msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
+msgstr "Кожен ряд — менша копія контуру, щільніше там, де фігура вузька. Фігура без чіткої середини, як-от H, має рівномірні ряди."
+
+#: src/studio/dock.rs
+msgctxt "rows"
+msgid "Round"
+msgstr "Округлі"
+
+#: src/studio/dock.rs
+msgctxt "rows"
+msgid "Sharp"
+msgstr "Гострі"
+
+#: src/studio/dock.rs
+msgid "The rows go round inner corners in a curve, like at the top of a heart"
+msgstr "Ряди огинають внутрішні кути дугою, як угорі серця"
+
+#: src/studio/dock.rs
+msgid "The rows keep inner corners sharp. A spiral may divide there, a heart into two."
+msgstr "Ряди зберігають внутрішні кути гострими. Спіраль може там поділитися, у серці на дві."
+
+#: src/studio/dock.rs src/studio/rehearse.rs src/studio/sew.rs
+msgid "Start"
+msgstr "Почати"
+
+#: src/studio/dock.rs
+msgid "Edge"
+msgstr "Край"
+
+#: src/studio/dock.rs
+msgid "Starts in the middle and winds outward"
+msgstr "Починає з середини і закручується назовні"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds inward"
+msgstr "Починає від контуру і закручується всередину"
+
+#: src/studio/dock.rs
+msgctxt "rings"
+msgid "Join"
+msgstr "Перехід"
+
+#: src/studio/dock.rs
+msgctxt "rings"
+msgid "Sewn"
+msgstr "Шитий"
+
+#: src/studio/dock.rs
+msgctxt "rings"
+msgid "Cut"
+msgstr "Обрізка"
+
+#: src/studio/dock.rs
+msgid "A short stitch leads from each ring to the next"
+msgstr "Короткий стібок веде від кожного кільця до наступного"
+
+#: src/studio/dock.rs
+msgid "Each ring is tied off and cut, so nothing shows between them. Takes longer to sew."
+msgstr "Кожне кільце закріплюється й обрізається, тож між ними нічого не видно. Вишивання триває довше."
+
+#: src/studio/dock.rs
+msgid "Join at"
+msgstr "Перехід у"
+
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "Авто"
+
+#: src/studio/dock.rs
+msgid "Each ring is joined to the next where they're close together"
+msgstr "Кожне кільце переходить у наступне там, де вони поруч"
+
+#: src/studio/dock.rs
+msgid "Click on the outline where the rings should be joined (drag the marker to move it)"
+msgstr "Клацніть контур там, де кільця мають з’єднуватися (перетягніть позначку, щоб перемістити її)"
+
+#: src/studio/dock.rs
+msgid "The circles go round the middle of the shape"
+msgstr "Кола йдуть навколо середини фігури"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the circles should have their center"
+msgstr "Перетягніть позначку у фігурі туди, де має бути центр кіл"
+
+#: src/studio/dock.rs
+msgid "Distance between the rows"
+msgstr "Крок між рядами"
 
 #: src/studio/dock.rs
 msgid "Distance between prongs"
@@ -6692,10 +6901,6 @@ msgstr "Зубець"
 #: src/studio/dock.rs
 msgid "Prong length"
 msgstr "Довжина зубця"
-
-#: src/studio/dock.rs src/studio/template_ui.rs
-msgid "Shape"
-msgstr "Фігура"
 
 #: src/studio/dock.rs
 msgid "Couches one line of yarn round the shape's outline"
@@ -6716,22 +6921,6 @@ msgstr "Пряжа йде по колу, слідуючи контуру"
 #: src/studio/dock.rs
 msgid "The yarn goes back and forth in straight rows"
 msgstr "Пряжа йде вперед і назад прямими рядами"
-
-#: src/studio/dock.rs src/studio/rehearse.rs src/studio/sew.rs
-msgid "Start"
-msgstr "Почати"
-
-#: src/studio/dock.rs
-msgid "Edge"
-msgstr "Край"
-
-#: src/studio/dock.rs
-msgid "Starts at the outline and winds inward"
-msgstr "Починає від контуру і закручується всередину"
-
-#: src/studio/dock.rs
-msgid "Starts in the middle and winds outward"
-msgstr "Починає з середини і закручується назовні"
 
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
@@ -6853,10 +7042,6 @@ msgstr "Покриття"
 msgid "Satin cover width"
 msgstr "Ширина сатинового покриття"
 
-#: src/studio/dock.rs src/studio/layout.rs
-msgid "Position"
-msgstr "Позиція"
-
 #: src/studio/dock.rs
 msgid "Where the cover sits on the cut edge: under 50 more outside, over 50 more inside. It always covers the raw edge and the tack-down"
 msgstr "Розташування верхнього шару відносно зрізаного краю: менше 50 – більше назовні, понад 50 – більше всередину. Верхній шар завжди перекриває необроблений край і закріплення"
@@ -6874,8 +7059,12 @@ msgid "How close the wandering line comes to itself"
 msgstr "Відстань між сусідніми ділянками звивистої лінії"
 
 #: src/studio/dock.rs
-msgid "Distance between the rows"
-msgstr "Крок між рядами"
+msgid "Includes both edges."
+msgstr "Включно з обома краями."
+
+#: src/studio/dock.rs
+msgid "Running stitch length"
+msgstr "Довжина прямого стібка"
 
 #: src/studio/dock.rs
 msgid "Cell"
@@ -6918,6 +7107,10 @@ msgid "This object won't be stitched."
 msgstr "Цей об’єкт не буде вишито."
 
 #: src/studio/dock.rs
+msgid "Click on the object's outline where its rings should be joined. Esc cancels."
+msgstr "Клацніть контур об’єкта там, де його кільця мають з’єднуватися. Esc скасовує."
+
+#: src/studio/dock.rs
 msgid "Back to the fabric's defaults for this stitch type"
 msgstr "Повернути типові параметри цього типу стібків для тканини"
 
@@ -6925,6 +7118,10 @@ msgstr "Повернути типові параметри цього типу �
 msgctxt "marker"
 msgid "Start"
 msgstr "Початок"
+
+#: src/studio/dock.rs src/studio/taskbar.rs
+msgid "Mixed"
+msgstr "Змішані"
 
 #: src/studio/dock.rs
 msgid "Set Start Point"
@@ -7095,9 +7292,13 @@ msgstr "Параметри шару"
 msgid "The last object in this thread: the thread ends here anyway"
 msgstr "Останній об’єкт цієї нитки: нитка в будь-якому разі закінчується тут"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/share.rs
+#: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "None"
 msgstr "Немає"
+
+#: src/studio/dock.rs
+msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
+msgstr "Звузити до {width} у ширших місцях, щоб один стібок проходив через усю ширину"
 
 #: src/studio/dock.rs
 msgid "Column"
@@ -7126,6 +7327,11 @@ msgstr "Для цього тексту використано застаріли
 
 #: src/studio/dock.rs
 msgctxt "corners"
+msgid "Mitred"
+msgstr "Діагональний стик"
+
+#: src/studio/dock.rs
+msgctxt "corners"
 msgid "Cut"
 msgstr "Прямий стик"
 
@@ -7138,12 +7344,36 @@ msgid "Where the satin sits on the edge: 0 all outside, 50 centered, 100 all ins
 msgstr "Розташування сатину відносно краю: 0 – повністю зовні, 50 – по центру, 100 – повністю всередині. Для незамкненої лінії 100 означає розташування ліворуч від напрямку її побудови"
 
 #: src/studio/dock.rs
+msgid "Forward"
+msgstr "Уперед"
+
+#: src/studio/dock.rs
+msgid "Reverse"
+msgstr "Назад"
+
+#: src/studio/dock.rs
+msgid "Options"
+msgstr "Параметри"
+
+#: src/studio/dock.rs
 msgid "S-stitch"
 msgstr "S-подібний стібок"
 
 #: src/studio/dock.rs
 msgid "Zig-zag"
 msgstr "Зигзаг"
+
+#: src/studio/dock.rs
+msgid "Hand sewn"
+msgstr "Вручну"
+
+#: src/studio/dock.rs
+msgid "Capped"
+msgstr "З накладкою"
+
+#: src/studio/dock.rs
+msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
+msgstr "Як сатин огинає гострий кут. Авто: стібки розходяться віялом навколо нього. Вручну: одна колона йде далі, наступна починається впритул до неї. Діагональний стик: колони сходяться по діагоналі. З накладкою: кут закриває накладка."
 
 #: src/studio/dock.rs
 msgid "Curves"
@@ -7157,13 +7387,9 @@ msgstr "Короткі стібки"
 msgid "Shortens every other stitch on the inside of tight curves"
 msgstr "Скорочує кожен другий стібок на внутрішньому боці крутих вигинів"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/simplify.rs src/studio/stitch_edit.rs
+#: src/studio/dock.rs src/studio/issue_spot.rs src/studio/settings.rs src/studio/simplify.rs src/studio/stitch_edit.rs
 msgid "Stitches"
 msgstr "Стібки"
-
-#: src/studio/dock.rs
-msgid "Even"
-msgstr "Рівномірно"
 
 #: src/studio/dock.rs
 msgid "Each step along the column is shared between the stitch over and the stitch back, so both slant the same. Off: one stitch goes straight across and the next takes the whole step."
@@ -7190,12 +7416,28 @@ msgid "Split length"
 msgstr "Довжина поділу"
 
 #: src/studio/dock.rs
-msgid "Randomness"
-msgstr "Випадковість"
+msgid "Vary split"
+msgstr "Зміна поділу"
 
 #: src/studio/dock.rs
 msgid "Vary where long stitches are split"
 msgstr "Змінювати місця розділення довгих стібків"
+
+#: src/studio/dock.rs
+msgid "Straight"
+msgstr "Рівний"
+
+#: src/studio/dock.rs
+msgid "Random variation as a percentage of satin width, up to 2 mm."
+msgstr "Випадкова зміна у відсотках ширини гладді, до 2 мм."
+
+#: src/studio/dock.rs
+msgid "Vary edge A"
+msgstr "Змінювати край A"
+
+#: src/studio/dock.rs
+msgid "Vary edge B"
+msgstr "Змінювати край B"
 
 #: src/studio/dock.rs
 msgctxt "underlay"
@@ -7272,19 +7514,6 @@ msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
 msgstr "Кут рядів настилу відносно верхньої заливки; 90° проходить упоперек"
 
 #: src/studio/dock.rs
-msgid "Coverage"
-msgstr "Покриття"
-
-#: src/studio/dock.rs
-msgid "Solid"
-msgstr "Суцільне"
-
-#: src/studio/dock.rs
-msgctxt "coverage"
-msgid "Open"
-msgstr "Розріджене"
-
-#: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
 msgstr "Або проведіть по формі інструментом «Кут заповнення» (G)"
 
@@ -7313,10 +7542,6 @@ msgstr "Вершина"
 msgid "Wave"
 msgstr "Хвиля"
 
-#: src/studio/dock.rs src/studio/taskbar.rs
-msgid "Mixed"
-msgstr "Змішані"
-
 #: src/studio/dock.rs
 msgid "Row Shape"
 msgstr "Форма рядів"
@@ -7344,6 +7569,10 @@ msgstr "S-подібні ряди: напрямна лінія має форму
 #: src/studio/dock.rs
 msgid "A line laid or bent by hand, with the Fill Angle tool (G) or the path tools"
 msgstr "Лінія, проведена або вигнута вручну інструментом «Кут заповнення» (G) чи інструментами редагування контурів"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Flip"
+msgstr "Віддзеркалити"
 
 #: src/studio/dock.rs
 msgid "Turn an arc, a peak or a wave over"
@@ -7384,6 +7613,10 @@ msgstr "Зсув"
 #: src/studio/dock.rs
 msgid "Rows before the needle positions repeat"
 msgstr "Кількість рядів, після якої положення проколів повторюються"
+
+#: src/studio/dock.rs
+msgid "Randomness"
+msgstr "Випадковість"
 
 #: src/studio/dock.rs
 msgid "Vary stitch lengths within each row"
@@ -7454,7 +7687,7 @@ msgid "Fit spacing to motif"
 msgstr "Підігнати крок під мотив"
 
 #, python-brace-format
-#: src/studio/export_all.rs src/studio/file_dialog.rs
+#: src/studio/export_all.rs src/studio/file_dialog.rs src/studio/test_region.rs
 msgid "Couldn't export {file}: {error}"
 msgstr "Не вдалося експортувати {file}: {error}"
 
@@ -7485,7 +7718,7 @@ msgid "A file dialog is open. Press Esc here to cancel it."
 msgstr "Відкрито діалогове вікно роботи з файлами. Натисніть Esc, щоб закрити його."
 
 #, python-brace-format
-#: src/studio/file_dialog.rs
+#: src/studio/file_dialog.rs src/studio/test_region.rs
 msgid "Exported {file}"
 msgstr "Експортовано {file}"
 
@@ -7719,7 +7952,7 @@ msgstr "Не вдалося завантажити шрифт {font}"
 msgid "This lettering is set in {font}, which ZigZag couldn't download ({why}). It's shown, and would sew, in a stand-in font until {font} is here."
 msgstr "У тексті використано шрифт {font}, який ZigZag не вдалося завантажити ({why}). Текст відображатиметься й вишиватиметься шрифтом-замінником, доки не буде встановлено {font}."
 
-#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect/firmware.rs
+#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/firmware.rs
 msgid "Try Again"
 msgstr "Спробувати ще раз"
 
@@ -7789,7 +8022,7 @@ msgstr "Збільшити на {n}%"
 msgid "Widen"
 msgstr "Розширити"
 
-#: src/studio/issue_spot.rs src/studio/patterns.rs src/studio/wlan.rs
+#: src/studio/issue_spot.rs src/studio/patterns.rs src/studio/settings.rs src/studio/wlan.rs
 msgid "Remove"
 msgstr "Видалити"
 
@@ -7932,6 +8165,14 @@ msgstr[2] "Заповнень зі зміненими напрямними: {n}.
 msgid "Couldn't lay the line: {error}"
 msgstr "Не вдалося розмістити лінію: {error}"
 
+#: src/studio/layout.rs
+msgid "Outline detached. Use Scissors to cut it."
+msgstr "Контур від’єднано. Розріжте його ножицями."
+
+#: src/studio/layout.rs
+msgid "Adjust the rows in Stitch."
+msgstr "Налаштуйте ряди на панелі «Стібок»."
+
 #, python-brace-format
 #: src/studio/layout.rs
 msgid "Outlined {n} line into shapes."
@@ -7992,7 +8233,7 @@ msgstr[1] "Додано обведень: {n}. Обведення виконую
 msgstr[2] "Додано обведень: {n}. Обведення виконуються строчкою вздовж краю. Тип стібків, нитку та ширину можна налаштувати в другому рядку контекстної панелі."
 
 #, python-brace-format
-#: src/studio/layout.rs src/studio/taskbar.rs
+#: src/studio/layout.rs src/studio/taskbar.rs src/studio/thread_parts.rs
 msgid "Couldn't add an outline: {error}"
 msgstr "Не вдалося додати обведення: {error}"
 
@@ -8158,7 +8399,7 @@ msgstr "Трекінг"
 msgid "Letter spacing"
 msgstr "Міжлітерний інтервал"
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/wlan/connect.rs
 msgid "Link"
 msgstr "З’єднання"
 
@@ -8941,6 +9182,10 @@ msgid "Palette {n}"
 msgstr "Палітра {n}"
 
 #: src/studio/palettes.rs
+msgid "Bare fabric"
+msgstr "Гола тканина"
+
+#: src/studio/palettes.rs
 msgid "Palette"
 msgstr "Палітра"
 
@@ -9199,7 +9444,7 @@ msgstr "Редагувати на полотні"
 
 #: src/studio/patterns.rs
 msgid "Pattern saved. Select a shape and choose Pattern Fill."
-msgstr "Візерунок збережено. Виділіть фігуру й виберіть «Заповнення візерунком»."
+msgstr "Візерунок збережено. Виділіть фігуру й виберіть «Візерунок»."
 
 #: src/studio/patterns.rs
 msgid "Draw one repeat of the pattern, then save it to your design."
@@ -9261,6 +9506,13 @@ msgstr[2] "Записано файлів: {n}"
 #: src/studio/personalise.rs
 msgid "{done} (stopped)"
 msgstr "{done} (зупинено)"
+
+#: src/studio/personalise.rs
+msgid "{n} replaced"
+msgid_plural "{n} replaced"
+msgstr[0] "замінено: {n}"
+msgstr[1] "замінено: {n}"
+msgstr[2] "замінено: {n}"
 
 #, python-brace-format
 #: src/studio/personalise.rs
@@ -9334,7 +9586,7 @@ msgstr[0] "Імен: {n}"
 msgstr[1] "Імен: {n}"
 msgstr[2] "Імен: {n}"
 
-#: src/studio/personalise.rs
+#: src/studio/personalise.rs src/studio/test_region.rs
 msgid "Format"
 msgstr "Формат"
 
@@ -9354,6 +9606,13 @@ msgstr "Папка для збереження файлів, кожен із я�
 #: src/studio/personalise.rs
 msgid "Exported {n} of {total}"
 msgstr "Експортовано {n} із {total}"
+
+#: src/studio/personalise.rs
+msgid "{n} file in the folder will be replaced"
+msgid_plural "{n} files in the folder will be replaced"
+msgstr[0] "Буде замінено файлів у папці: {n}"
+msgstr[1] "Буде замінено файлів у папці: {n}"
+msgstr[2] "Буде замінено файлів у папці: {n}"
 
 #: src/studio/personalise.rs
 msgid "Names (CSV or text)"
@@ -9381,6 +9640,10 @@ msgstr "Найширше ім’я: {name}"
 #: src/studio/personalise.rs
 msgid "Not written: {error}"
 msgstr "Не записано: {error}"
+
+#: src/studio/personalise.rs
+msgid "replaces a file"
+msgstr "замінить файл"
 
 #, python-brace-format
 #: src/studio/personalise.rs
@@ -9921,6 +10184,11 @@ msgstr "Тут немає місця для ще однієї лінії. Про
 
 #, python-brace-format
 #: src/studio/session.rs
+msgid "Couldn't keep the unsaved changes to {name}: {error}"
+msgstr "Не вдалося зберегти незаписані зміни до {name}: {error}"
+
+#, python-brace-format
+#: src/studio/session.rs
 msgid "your {n} document"
 msgid_plural "your {n} documents"
 msgstr[0] "ваші документи (кількість: {n})"
@@ -9976,6 +10244,10 @@ msgstr "Машини"
 #: src/studio/settings.rs
 msgid "General"
 msgstr "Загальні"
+
+#: src/studio/settings.rs
+msgid "Appearance"
+msgstr "Вигляд"
 
 #: src/studio/settings.rs
 msgid "Checks"
@@ -10083,6 +10355,10 @@ msgstr "Налаштування"
 #: src/studio/settings.rs
 msgid "Signed in as"
 msgstr "Ви увійшли як"
+
+#: src/studio/settings.rs src/studio/shortcuts.rs
+msgid "Restore Defaults"
+msgstr "Відновити типові параметри"
 
 #: src/studio/settings.rs
 msgid "Your Machines"
@@ -10251,7 +10527,7 @@ msgstr "Локалізація ще розвивається: деякі пан�
 
 #: src/studio/settings.rs
 msgid "Measurements"
-msgstr "Одиниці вимірювання"
+msgstr "Одиниці"
 
 #: src/studio/settings.rs
 msgid "What lengths are shown and typed in"
@@ -10290,41 +10566,8 @@ msgid "More, at the bottom of a panel, has the rest. The Compact layout always k
 msgstr "Решта параметрів доступна в розділі «Більше» внизу панелі. У компактному режимі там завжди містяться параметри, які використовуються рідше."
 
 #: src/studio/settings.rs
-msgid "Appearance"
-msgstr "Вигляд"
-
-#: src/studio/settings.rs
 msgid "Theme"
 msgstr "Тема"
-
-#: src/studio/settings.rs
-msgid "Interface size"
-msgstr "Масштаб інтерфейсу"
-
-#: src/studio/settings.rs
-msgid "This display doesn't have room for it."
-msgstr "Недостатньо місця на екрані."
-
-#: src/studio/settings.rs
-msgid "How large everything in the window is drawn"
-msgstr "Масштаб відображення елементів вікна"
-
-#, python-brace-format
-#: src/studio/settings.rs
-msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
-msgstr "Масштаб {size}% – максимально допустимий для цього екрана. Змінюється розмір панелей, тексту, кнопок і маркерів керування на полотні, але не самого дизайну."
-
-#: src/studio/settings.rs
-msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
-msgstr "Масштабуються панелі, текст, кнопки та маркери керування на полотні. Розмір самого дизайну залишається незмінним."
-
-#: src/studio/settings.rs
-msgid "Standard"
-msgstr "Стандартний"
-
-#: src/studio/settings.rs
-msgid "Compact"
-msgstr "Компактний"
 
 #: src/studio/settings.rs
 msgid "Shortcuts"
@@ -10429,6 +10672,114 @@ msgstr "Поточна версія"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Перевірити зараз"
+
+#: src/studio/settings.rs
+msgid "Interface size"
+msgstr "Масштаб інтерфейсу"
+
+#: src/studio/settings.rs
+msgid "This display doesn't have room for it."
+msgstr "Недостатньо місця на екрані."
+
+#: src/studio/settings.rs
+msgid "How large everything in the window is drawn"
+msgstr "Масштаб відображення елементів вікна"
+
+#, python-brace-format
+#: src/studio/settings.rs
+msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
+msgstr "Масштаб {size}% – максимально допустимий для цього екрана. Змінюється розмір панелей, тексту, кнопок і маркерів керування на полотні, але не самого дизайну."
+
+#: src/studio/settings.rs
+msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
+msgstr "Масштабуються панелі, текст, кнопки та маркери керування на полотні. Розмір самого дизайну залишається незмінним."
+
+#: src/studio/settings.rs
+msgid "Standard"
+msgstr "Стандартний"
+
+#: src/studio/settings.rs
+msgid "Compact"
+msgstr "Компактний"
+
+#: src/studio/settings.rs
+msgid "Imported \"{name}\"."
+msgstr "Імпортовано «{name}»."
+
+#: src/studio/settings.rs
+msgid "Exported \"{name}\"."
+msgstr "Експортовано «{name}»."
+
+#: src/studio/settings.rs
+msgid "Could not save the theme file."
+msgstr "Не вдалося зберегти файл теми."
+
+#: src/studio/settings.rs
+msgid "{n} theme"
+msgid_plural "{n} themes"
+msgstr[0] "{n} тема"
+msgstr[1] "{n} теми"
+msgstr[2] "{n} тем"
+
+#: src/studio/settings.rs
+msgid "One theme"
+msgstr "Одна тема"
+
+#: src/studio/settings.rs
+msgid "Follow system"
+msgstr "Як у системі"
+
+#: src/studio/settings.rs
+msgid "Import theme file…"
+msgstr "Імпортувати файл теми…"
+
+#: src/studio/settings.rs
+msgid "Switches automatically with your operating system."
+msgstr "Автоматично перемикається разом з операційною системою."
+
+#: src/studio/settings.rs
+msgid "Day theme"
+msgstr "Денна тема"
+
+#: src/studio/settings.rs
+msgid "Night theme"
+msgstr "Нічна тема"
+
+#: src/studio/settings.rs
+msgid "Light {n}"
+msgstr "Світлі {n}"
+
+#: src/studio/settings.rs
+msgid "Dark {n}"
+msgstr "Темні {n}"
+
+#: src/studio/settings.rs
+msgid "High contrast {n}"
+msgstr "Високий контраст {n}"
+
+#: src/studio/settings.rs
+msgid "Imported {n}"
+msgstr "Імпортовані {n}"
+
+#: src/studio/settings.rs
+msgid "List"
+msgstr "Список"
+
+#: src/studio/settings.rs
+msgid "Day"
+msgstr "День"
+
+#: src/studio/settings.rs
+msgid "Night"
+msgstr "Ніч"
+
+#: src/studio/settings.rs
+msgid "No imported themes yet. Use Import theme file… to add a JSON theme."
+msgstr "Імпортованих тем ще немає. Скористайтеся Імпортувати файл теми…, щоб додати тему JSON."
+
+#: src/studio/settings.rs
+msgid "Interface"
+msgstr "Інтерфейс"
 
 #: src/studio/settings.rs
 msgid "Agent Panel"
@@ -10551,6 +10902,38 @@ msgstr "Вести журнал дій агентів"
 #: src/studio/settings.rs
 msgid "Every tool call: when, which tool, what it was asked and what it answered. Kept on this computer, in ZigZag's settings folder."
 msgstr "Кожен виклик інструмента: час, назва, запит і відповідь. Зберігається на цьому комп’ютері в папці налаштувань ZigZag."
+
+#: src/studio/settings.rs
+msgid "Built-in · High contrast"
+msgstr "Вбудована · Високий контраст"
+
+#: src/studio/settings.rs
+msgid "Built-in"
+msgstr "Вбудована"
+
+#: src/studio/settings.rs
+msgid "Imported · High contrast"
+msgstr "Імпортована · Високий контраст"
+
+#: src/studio/settings.rs
+msgid "Imported"
+msgstr "Імпортована"
+
+#: src/studio/settings.rs
+msgid "Pick below"
+msgstr "Оберіть нижче"
+
+#: src/studio/settings.rs
+msgid "Export theme…"
+msgstr "Експортувати тему…"
+
+#: src/studio/settings.rs
+msgid "Remove theme"
+msgstr "Видалити тему"
+
+#: src/studio/settings.rs
+msgid "Right-click to export or remove"
+msgstr "Клацніть правою кнопкою, щоб експортувати або видалити"
 
 #: src/studio/sew.rs
 msgctxt "step"
@@ -11237,10 +11620,6 @@ msgid "Keyboard Shortcuts"
 msgstr "Клавіатурні скорочення"
 
 #: src/studio/shortcuts.rs
-msgid "Restore Defaults"
-msgstr "Відновити типові параметри"
-
-#: src/studio/shortcuts.rs
 msgid "Tools"
 msgstr "Інструменти"
 
@@ -11568,6 +11947,14 @@ msgid "Editing group \"{group}\". Press Esc or double-click empty canvas to leav
 msgstr "Редагування групи {group}. Для виходу натисніть Esc або двічі клацніть на вільній ділянці полотна."
 
 #: src/studio/stitch_bar.rs
+msgid "Stitch number"
+msgstr "Номер стібка"
+
+#: src/studio/stitch_bar.rs
+msgid "Find"
+msgstr "Знайти"
+
+#: src/studio/stitch_bar.rs
 msgid "Stitch position"
 msgstr "Положення стібка"
 
@@ -11618,14 +12005,6 @@ msgstr "Вийти з точок проколів і редагувати сти
 #: src/studio/stitch_edit.rs
 msgid "Manual stitch edits are active. Undo them or use Discard Edits to return to automatic satin."
 msgstr "Активні ручні зміни стібків. Скасуйте їх або скористайтеся командою «Скинути зміни», щоб повернутися до автоматичного сатину."
-
-#: src/studio/stitch_edit.rs
-msgid "+ add · − remove · right-click for more"
-msgstr "+ додати · − видалити · права кнопка миші – додаткові дії"
-
-#: src/studio/stitch_edit.rs
-msgid "+ (Add Anchor Point): click on a stitch to put a needle point in. − or Delete: take the picked ones out. Right-click a point to add one before or after it."
-msgstr "+ (Додати точку): клацніть стібок, щоб додати точку проколу. − або Delete: видалити вибрані точки. Клацніть точку правою кнопкою миші, щоб додати нову точку перед нею або після неї."
 
 #: src/studio/stitch_edit.rs
 msgid "Edit the underlay and the thread carried under the object as well as the stitching on top"
@@ -11843,6 +12222,10 @@ msgid "Save All"
 msgstr "Зберегти все"
 
 #: src/studio/tabs.rs
+msgid "Your changes will be lost if you don't save them."
+msgstr "Незбережені зміни буде втрачено."
+
+#: src/studio/tabs.rs
 msgid "If you don't, nothing is lost: they come back as they are the next time you open ZigZag. Their files stay as they were until you save."
 msgstr "Якщо не зберігати зміни, вони не будуть втрачені: під час наступного запуску ZigZag документи відновляться в поточному стані. Файли на диску залишаться незмінними, доки ви їх не збережете."
 
@@ -11851,8 +12234,12 @@ msgid "Don't Save"
 msgstr "Не зберігати"
 
 #: src/studio/tabs.rs
-msgid "Your changes will be lost if you don't save them."
-msgstr "Незбережені зміни буде втрачено."
+msgid "Replacing it loses those changes. Save As keeps both."
+msgstr "Якщо замінити, ці зміни буде втрачено. «Зберегти як» збереже обидва варіанти."
+
+#: src/studio/tabs.rs
+msgid "Replace"
+msgstr "Замінити"
 
 #: src/studio/taskbar.rs
 msgid "Stitch type"
@@ -11898,7 +12285,7 @@ msgid "Outline thread"
 msgstr "Нитка обведення"
 
 #, python-brace-format
-#: src/studio/taskbar.rs
+#: src/studio/taskbar.rs src/studio/thread_parts.rs
 msgid "Outline thread: {name}"
 msgstr "Нитка обведення: {name}"
 
@@ -12400,6 +12787,26 @@ msgstr "Шаблон збережено в {file}"
 msgid "Couldn't save the template: {error}"
 msgstr "Не вдалося зберегти шаблон: {error}"
 
+#: src/studio/test_region.rs
+msgid "Export Test Area"
+msgstr "Експортувати пробну ділянку"
+
+#: src/studio/test_region.rs
+msgid "Drag a rectangle to test part of the design. The original stays unchanged."
+msgstr "Виділіть прямокутник, щоб перевірити частину дизайну. Оригінал не зміниться."
+
+#: src/studio/test_region.rs
+msgid "Select an area with stitches."
+msgstr "Виберіть ділянку зі стібками."
+
+#: src/studio/test_region.rs
+msgid "Choose a smaller area to fit the hoop."
+msgstr "Виберіть меншу ділянку, яка вміститься в п’яльця."
+
+#: src/studio/test_region.rs
+msgid "Centered in the hoop. Cutting across rows can add trims."
+msgstr "По центру п’ялець. Перетин рядів може додати обрізки нитки."
+
 #: src/studio/theme.rs
 msgctxt "panel"
 msgid "Less"
@@ -12408,6 +12815,42 @@ msgstr "Менше"
 #: src/studio/theme.rs
 msgid "An advanced setting, shown because it's been changed. Reset to Defaults puts it back."
 msgstr "Додатковий параметр, який відображається, оскільки його значення було змінено. Команда «Відновити типові параметри» поверне типове значення."
+
+#: src/studio/themes.rs
+msgid "Could not read the selected theme file."
+msgstr "Не вдалося прочитати вибраний файл теми."
+
+#: src/studio/themes.rs
+msgid "Theme file is too large (max 256 KB)."
+msgstr "Файл теми завеликий (макс. 256 КБ)."
+
+#: src/studio/themes.rs
+msgid "Could not save the imported theme."
+msgstr "Не вдалося зберегти імпортовану тему."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: not valid JSON."
+msgstr "Некоректний файл теми: недійсний JSON."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: expected a JSON object."
+msgstr "Некоректний файл теми: очікувався об'єкт JSON."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: \"base\" must be \"light\" or \"dark\"."
+msgstr "Некоректний файл теми: \"base\" має бути \"light\" або \"dark\"."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: missing \"colors\" object."
+msgstr "Некоректний файл теми: відсутній об'єкт \"colors\"."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: no valid hex colors found."
+msgstr "Некоректний файл теми: не знайдено коректних hex-кольорів."
+
+#: src/studio/themes.rs
+msgid "Theme rejected: text contrast against panels or controls is too low."
+msgstr "Тему відхилено: занадто низький контраст тексту на панелях або елементах керування."
 
 #: src/studio/thread_match.rs
 msgid "No thread by that name or number."
@@ -12892,6 +13335,10 @@ msgstr "Не вдалося прочитати відповідь GitHub про 
 msgid "The latest release on GitHub isn't one ZigZag can update to."
 msgstr "Останній випуск на GitHub не підтримує автоматичне оновлення ZigZag."
 
+#: src/studio/update.rs
+msgid "The update didn't pass its own check on this computer, so it wasn't installed ({error}). Nothing was changed."
+msgstr "Оновлення не пройшло самоперевірку на цьому комп’ютері, тому його не встановлено ({error}). Змін не внесено."
+
 #, python-brace-format
 #: src/studio/update.rs
 msgid "The update didn't pass its own check on this Mac, so it wasn't installed ({error}). Nothing was changed."
@@ -13003,6 +13450,22 @@ msgstr "Не вдалося встановити оновлення ({error}). �
 msgid "Couldn't put the update in place ({error}), and the old ZigZag is now at {old}. Move it back to {app}."
 msgstr "Не вдалося встановити оновлення ({error}). Попередня копія ZigZag розташована за шляхом {old}. Перемістіть її назад до {app}."
 
+#: src/studio/update.rs
+msgid "Couldn't find ZigZag inside the download."
+msgstr "Не вдалося знайти ZigZag у завантаженому архіві."
+
+#: src/studio/update.rs
+msgid "The download doesn't contain zigzag-studio."
+msgstr "Завантажений архів не містить zigzag-studio."
+
+#: src/studio/update.rs
+msgid "Couldn't read {folder} ({error})."
+msgstr "Не вдалося прочитати {folder} ({error})."
+
+#: src/studio/update.rs
+msgid "The version before this one isn't kept on this computer any more."
+msgstr "Попередня версія ZigZag більше недоступна на цьому комп’ютері."
+
 #, python-brace-format
 #: src/studio/update.rs
 msgid "The update is installed, but ZigZag couldn't reopen itself ({error}). Quit and open it again."
@@ -13015,6 +13478,10 @@ msgstr "Цю копію ZigZag зібрано з вихідного коду, т
 #: src/studio/update.rs
 msgid "ZigZag isn't running as an app here, so it can't replace itself."
 msgstr "ZigZag запущено не як окремий застосунок, тому автоматична заміна неможлива."
+
+#: src/studio/update.rs
+msgid "ZigZag isn't running from an extracted folder here, so it can't replace itself."
+msgstr "ZigZag запущено не з розпакованої папки, тому автоматична заміна неможлива."
 
 #, python-brace-format
 #: src/studio/update.rs
@@ -13115,7 +13582,7 @@ msgstr "Пропустити цю версію"
 msgid "Updated to {version}"
 msgstr "Оновлено до {version}"
 
-#: src/studio/update.rs
+#: src/studio/update.rs src/studio/wlan/connect.rs
 msgid "Dismiss"
 msgstr "Закрити"
 
@@ -13199,6 +13666,10 @@ msgid "Install and Relaunch"
 msgstr "Встановити й перезапустити"
 
 #: src/studio/update.rs
+msgid "Downloads it, checks it, puts it in place of this one and opens it. Your open documents come back."
+msgstr "Завантажує оновлення, перевіряє його, замінює поточну версію та запускає програму. Відкриті документи відновляться."
+
+#: src/studio/update.rs
 msgid "Downloads it, checks it's signed by ZigZag's developer, puts it in place of this one and opens it. Your open documents come back."
 msgstr "Завантажує оновлення, перевіряє підпис розробника ZigZag, замінює поточну версію та запускає програму. Відкриті документи відновляться."
 
@@ -13249,6 +13720,10 @@ msgid "Couldn't look for updates"
 msgstr "Не вдалося перевірити наявність оновлень"
 
 #: src/studio/widgets.rs
+msgid "Ripple"
+msgstr "Хвилі"
+
+#: src/studio/widgets.rs
 msgid "Tatami fill: rows of stitches that cover an area. Best for shapes wider than ~{width}. (F)"
 msgstr "Заповнення татамі: ряди стібків, що заповнюють площу фігури. Найкраще підходить для фігур завширшки понад ~{width}. (F)"
 
@@ -13273,8 +13748,12 @@ msgid "Don't stitch this object. (X)"
 msgstr "Не вишивати цей об’єкт. (X)"
 
 #: src/studio/widgets.rs
-msgid "Contour fill: rows that follow the outline inward, like ripples, or a spiral out from the center. Good for organic shapes. (C)"
-msgstr "Контурне заповнення: ряди стібків, що повторюють контур від країв до центру, наче хвилі, або утворюють спіраль від центру до країв. Добре підходить для органічних форм. (C)"
+msgid "Rows between two open lines."
+msgstr "Ряди між двома незамкненими лініями."
+
+#: src/studio/widgets.rs
+msgid "Contour fill: rows that follow the outline inward or go round in circles, as rings or a spiral. Good for organic shapes. (C)"
+msgstr "Контурна заливка: ряди, що йдуть за контуром усередину або колами, кільцями чи спіраллю. Добре для органічних форм. (C)"
 
 #: src/studio/widgets.rs
 msgid "Blanket (E-stitch) edge: a line with prongs into the shape. Classic appliqué and patch edge. (B)"
@@ -13381,6 +13860,34 @@ msgstr "Не вишивається."
 msgid "Saturation and brightness"
 msgstr "Насиченість і яскравість"
 
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/nearby.rs
+msgid "That code isn't the one on the stick. Check it and try again."
+msgstr "Цей код не збігається з кодом на модулі. Перевірте його та повторіть спробу."
+
+#: src/studio/wlan/connect/direct.rs
+msgid "The stick isn't showing a code. With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and try again."
+msgstr "Модуль не показує код. Тримаючи його екраном до себе та USB-штекером донизу, утримуйте BOOT, кнопку ліворуч, дві секунди та повторіть спробу."
+
+#: src/studio/wlan/connect/direct.rs
+msgid "Too many tries. Wait a minute, then try the code the stick shows now."
+msgstr "Забагато спроб. Зачекайте хвилину, а потім введіть код, який модуль показує зараз."
+
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/nearby.rs
+msgid "Couldn't reach the stick on this network."
+msgstr "Не вдалося зв’язатися з модулем у цій мережі."
+
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/transfer.rs
+msgid "The stick is full. Free up space and try again."
+msgstr "Модуль заповнено. Звільніть місце та повторіть спробу."
+
+#: src/studio/wlan/connect/direct.rs
+msgid "The stick no longer knows this computer. Pair it again."
+msgstr "Модуль більше не розпізнає цей комп’ютер. З’єднайте його знову."
+
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs
+msgid "Offline"
+msgstr "Не в мережі"
+
 #: src/studio/wlan/connect/files.rs src/studio/wlan/queue.rs
 msgid "The file list changed. Refresh and try again."
 msgstr "Список файлів змінився. Оновіть його та повторіть спробу."
@@ -13394,12 +13901,12 @@ msgid "Manage files…"
 msgstr "Керувати файлами…"
 
 #: src/studio/wlan/connect/files.rs
+msgid "Waiting for the machine to finish reading the stick…"
+msgstr "Очікування, доки машина завершить читання модуля…"
+
+#: src/studio/wlan/connect/files.rs
 msgid "Files on stick"
 msgstr "Файли на модулі"
-
-#: src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs
-msgid "Offline"
-msgstr "Не в мережі"
 
 #: src/studio/wlan/connect/files.rs
 msgid "Unverified files cannot be deleted."
@@ -13477,6 +13984,26 @@ msgstr "Час"
 msgid "No files on the stick."
 msgstr "На модулі немає файлів."
 
+#: src/studio/wlan/connect/nearby.rs
+msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
+msgstr "Жоден модуль у цій мережі не показує код. Підключіть цей комп’ютер до тієї самої мережі Wi-Fi, що й модуль."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "More than one stick is showing a code. Pair them one at a time."
+msgstr "Код показують кілька модулів. З’єднуйте їх по одному."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "This stick needs newer firmware to pair with these digits. Enter the six characters it shows under “Add to ZigZag”."
+msgstr "Щоб створити пару за цими цифрами, модулю потрібна новіша прошивка. Введіть шість символів, які він показує під «Add to ZigZag»."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "The stick can't be added now. It may be in an account already, updating, or have cloud access off."
+msgstr "Зараз модуль не можна додати. Можливо, він уже в обліковому записі, оновлюється або має вимкнений доступ до хмари."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "The stick couldn't reach zigzag.diy. Check its Wi-Fi and try again."
+msgstr "Модуль не зміг підключитися до zigzag.diy. Перевірте його Wi-Fi та повторіть спробу."
+
 #: src/studio/wlan/connect/setup.rs
 msgid "ZigZag account"
 msgstr "Обліковий запис ZigZag"
@@ -13526,8 +14053,8 @@ msgid "Plug in the stick and join ZigZag-Setup on your phone. If setup doesn’t
 msgstr "Під’єднайте модуль і підключіть телефон до мережі ZigZag-Setup. Якщо налаштування не відкриються, перейдіть на телефоні за адресою 192.168.4.1."
 
 #: src/studio/wlan/connect/setup.rs
-msgid "Already see “Add to ZigZag” on the stick? Continue to the next step."
-msgstr "Модуль уже показує «Add to ZigZag»? Перейдіть до наступного кроку."
+msgid "Is the stick already on Wi-Fi? Continue to the next step."
+msgstr "Модуль уже підключено до Wi-Fi? Перейдіть до наступного кроку."
 
 #: src/studio/wlan/connect/setup.rs
 msgid "Continue to sign in"
@@ -13577,9 +14104,13 @@ msgstr "Надіслати код"
 msgid "Enter the pairing code"
 msgstr "Введіть код з’єднання"
 
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
+msgid "With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows."
+msgstr "Тримаючи модуль екраном до себе та USB-штекером донизу, утримуйте BOOT, кнопку ліворуч, дві секунди та відпустіть. Потім введіть вісім цифр, які він покаже."
+
 #: src/studio/wlan/connect/setup.rs
-msgid "Use the code shown on your stick under “Add to ZigZag”."
-msgstr "Використайте код, показаний на модулі під «Add to ZigZag»."
+msgid "With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows. It's added to your account too, to send from anywhere."
+msgstr "Тримаючи модуль екраном до себе та USB-штекером донизу, утримуйте BOOT, кнопку ліворуч, дві секунди та відпустіть. Потім введіть вісім цифр, які він покаже. Його також буде додано до облікового запису, щоб надсилати звідусіль."
 
 #: src/studio/wlan/connect/setup.rs
 msgid "Pair device"
@@ -13597,6 +14128,10 @@ msgstr "Відскануйте QR-код на модулі."
 msgid "Example pairing code on the stick"
 msgstr "Приклад коду з’єднання на модулі"
 
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
+msgid "Online"
+msgstr "У мережі"
+
 #: src/studio/wlan/connect/setup.rs
 msgid "Paired"
 msgstr "З’єднано"
@@ -13609,13 +14144,21 @@ msgstr "Змінити машину…"
 msgid "Pair another device…"
 msgstr "З’єднати інший пристрій…"
 
+#: src/studio/wlan/connect/setup.rs
+msgid "A design sent now is saved to the stick when it's next online."
+msgstr "Надісланий зараз дизайн буде збережено на модулі, коли він знову буде в мережі."
+
+#: src/studio/wlan/connect/transfer.rs
+msgid "Waiting for the stick. The design is saved to it when it's next online."
+msgstr "Очікування модуля. Дизайн буде збережено, коли він знову буде в мережі."
+
+#: src/studio/wlan/connect/transfer.rs
+msgid "Bring the stick online to send the EXP design and its thread colors together."
+msgstr "Підключіть модуль до мережі, щоб надіслати дизайн EXP разом із кольорами ниток."
+
 #: src/studio/wlan.rs src/studio/wlan/connect/transfer.rs
 msgid "Delivery unconfirmed. Check the stick before sending again."
 msgstr "Доставку не підтверджено. Перевірте модуль, перш ніж надсилати знову."
-
-#: src/studio/wlan/connect/transfer.rs
-msgid "The stick is full. Free up space and try again."
-msgstr "Модуль заповнено. Звільніть місце та повторіть спробу."
 
 #: src/studio/wlan/connect/transfer.rs
 msgid "The stick already has {file}. Check it before sending again."
@@ -13654,16 +14197,16 @@ msgid "Unexpected response from ZigZag Connect."
 msgstr "Неочікувана відповідь від ZigZag Connect."
 
 #: src/studio/wlan/connect.rs
+msgid "Sign in to pair with this code, or use the eight digits the stick shows."
+msgstr "Увійдіть, щоб з’єднати за цим кодом, або введіть вісім цифр, які показує модуль."
+
+#: src/studio/wlan/connect.rs
 msgid "What is ZigZag Connect?"
 msgstr "Що таке ZigZag Connect?"
 
 #: src/studio/wlan/connect.rs
 msgid "Pair a stick"
 msgstr "З’єднати модуль"
-
-#: src/studio/wlan/connect.rs
-msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
-msgstr "Підключіть модуль до Wi-Fi. Введіть шість символів, показаних під «Add to ZigZag»."
 
 #: src/studio/wlan/connect.rs
 msgid "Pair"
@@ -13674,8 +14217,52 @@ msgid "Sign in to pair a stick and see its status."
 msgstr "Увійдіть, щоб з’єднати модуль і бачити його стан."
 
 #: src/studio/wlan/connect.rs
-msgid "Online"
-msgstr "У мережі"
+msgid "Device"
+msgstr "Пристрій"
+
+#: src/studio/wlan/connect.rs
+msgid "On this network"
+msgstr "У цій мережі"
+
+#: src/studio/wlan/connect.rs
+msgid "Forget…"
+msgstr "Забути…"
+
+#: src/studio/wlan/connect.rs
+msgid "Forget this stick? Sending to it again takes pairing again."
+msgstr "Забути цей модуль? Щоб надсилати на нього знову, його потрібно буде з’єднати ще раз."
+
+#: src/studio/wlan/connect.rs
+msgid "Forget"
+msgstr "Забути"
+
+#: src/studio/wlan/connect.rs
+msgid "Linked"
+msgstr "Прив'язано"
+
+#: src/studio/wlan/connect.rs
+msgid "Unlink"
+msgstr "Відв'язати"
+
+#: src/studio/wlan/connect.rs
+msgid "Linking…"
+msgstr "Прив'язування…"
+
+#: src/studio/wlan/connect.rs
+msgid "Couldn’t link the stick."
+msgstr "Не вдалося прив’язати модуль."
+
+#: src/studio/wlan/connect.rs
+msgid "Not linked"
+msgstr "Не прив'язано"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable through your account when it isn't on this network"
+msgstr "Доступний через ваш обліковий запис, коли він не в цій мережі"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable on this network only"
+msgstr "Доступний лише в цій мережі"
 
 #: src/studio/wlan.rs src/studio/wlan/queue.rs
 msgid "Not found"

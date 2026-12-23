@@ -157,7 +157,8 @@ impl Workspace {
         // (Nor in the Shapes view: there are no stitches there for it to
         // be the direction of.)
         // (Nor for a live trace: its direction isn't to be changed.)
-        if self.shows_shapes() || ed.doc.traced_path(i) {
+        // (Nor under its gradient's line.)
+        if self.shows_shapes() || ed.doc.traced_path(i) || self.gradient_line {
             return None;
         }
         // (Nor while points of the outline are picked, see
@@ -443,7 +444,11 @@ impl Workspace {
         // (A satin's stitch directions, before the outline they end on.)
         let guide_busy =
             !space && !bracket_busy && !on_line && !lent && self.satin_guide_direct(ed, input, rect, tol);
-        if self.tool == Tool::Direct && !space && !bracket_busy && !on_line && !lent && !guide_busy {
+        // (A contour's own markers, before the outline's points too.)
+        let direct = self.tool == Tool::Direct;
+        let direct_marker =
+            direct && !space && !bracket_busy && !guide_busy && self.markers_canvas(ed, input, rect);
+        if direct && !space && !bracket_busy && !on_line && !lent && !guide_busy && !direct_marker {
             let mods = crate::editor::tools::layout::DragMods {
                 shift,
                 alt,
@@ -470,7 +475,7 @@ impl Workspace {
             self.point_tool_canvas(ed, input, overlay, rect, tol, alt);
         }
         let marker_busy =
-            bracket_busy || guide_busy || (!space && self.markers_canvas(ed, input, rect));
+            bracket_busy || guide_busy || direct_marker || (!space && !direct && self.markers_canvas(ed, input, rect));
         if self.tool == Tool::Rotate && !space && !marker_busy {
             let mods = crate::editor::tools::layout::DragMods {
                 shift,
@@ -727,6 +732,20 @@ impl Workspace {
                         ed.doc.shapes[j].params.angle = Some(deg);
                         if ed.doc.shapes[j].params.guide.is_some() && from != deg {
                             ed.doc.turn_line(j, from);
+                        }
+                        // (Its gradient turns no more than the rows do:
+                        // past upright the angle begins again from the
+                        // other side. Told from the start of the drag.)
+                        if let Some(was) = ed.stable.shapes.iter().find(|s| s.uid == ed.doc.shapes[j].uid)
+                            && was.params.gradient().is_some()
+                        {
+                            let turned = &mut ed.doc.shapes[j];
+                            turned.params.stops.clone_from(&was.params.stops);
+                            turned.params.fade = was.params.fade;
+                            let (before, now) = (was.params.rows_way(), turned.params.rows_way());
+                            if before.dot(now) < 0.0 {
+                                turned.params.reverse_gradient();
+                            }
                         }
                     }
                     let accent = crate::editor::tools::path_edit::LINE_COLOR;

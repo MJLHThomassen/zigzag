@@ -1,11 +1,13 @@
 //! Stitch planning off the UI thread, for designs big enough to need it.
 //!
-//! Small designs plan in a few milliseconds and stay synchronous (what you
-//! see is always the plan of what's there). Once a plan takes longer than
-//! [`SLOW_MS`], edits hand the work to a worker thread with its own
-//! [`PlanCache`]: the window keeps showing the last plan and swaps the new
-//! one in when it's done. Only the latest request matters: the worker
-//! skips any it's already behind on.
+//! Edits hand the work to a worker thread with its own [`PlanCache`], and
+//! wait for it as long as a small design takes, a few milliseconds (what
+//! you see is always the plan of what's there). One not back within
+//! [`SLOW_MS`] is let run, and the next ones aren't waited for: the window
+//! keeps showing the last plan and swaps the new one in when it's done.
+//! (How long a plan takes isn't known until it's made: one edit can turn a
+//! quick design into a slow one.) Only the latest request matters: the
+//! worker skips any it's already behind on.
 //!
 //! The window that keeps the editor says how it's woken when a plan is
 //! ready (a [`Wake`]) and what the time is (for a plan held for a pause in
@@ -91,6 +93,8 @@ pub struct Planner {
     jobs: Option<SyncSender<()>>,
     latest: Arc<LatestJob>,
     done: Option<Receiver<(u64, Done)>>,
+    /// The plan [`Planner::wait`] saw come back, for [`Planner::take`].
+    came: Option<Done>,
     /// The generation of the newest request (results from older ones are dropped).
     generation: u64,
     /// A request is out and not back yet.
@@ -116,6 +120,7 @@ impl Default for Planner {
             jobs: None,
             latest: Arc::default(),
             done: None,
+            came: None,
             generation: 0,
             pending: false,
             held: None,
@@ -193,6 +198,7 @@ impl Planner {
     /// yet). False when there's no worker to take it: plan it here.
     pub fn send(&mut self, job: Job, wake: impl FnOnce() -> Wake) -> bool {
         self.held = None;
+        self.came = None;
         if self.jobs.is_none() {
             self.start(wake());
         }
@@ -209,9 +215,38 @@ impl Planner {
         sent
     }
 
+    /// There's a worker, to be sent a plan without saying how it wakes the
+    /// window.
+    pub fn started(&self) -> bool {
+        self.jobs.is_some()
+    }
+
+    /// Wait for the plan just asked for, no longer than `ms`: whether
+    /// there's something for [`Planner::take`].
+    pub fn wait(&mut self, ms: f64) -> bool {
+        let Some(rx) = &self.done else { return true };
+        let start = std::time::Instant::now();
+        let most = std::time::Duration::from_secs_f64(ms / 1000.0);
+        loop {
+            match rx.recv_timeout(most.saturating_sub(start.elapsed())) {
+                Ok((g, d)) if g == self.generation => {
+                    self.came = Some(d);
+                    return true;
+                }
+                Ok(_) => {}
+                Err(mpsc::RecvTimeoutError::Timeout) => return false,
+                Err(mpsc::RecvTimeoutError::Disconnected) => return true,
+            }
+        }
+    }
+
     /// What the worker has sent back: the newest plan, if it's for the
     /// newest request.
     pub fn take(&mut self) -> Taken {
+        if let Some(d) = self.came.take() {
+            self.pending = false;
+            return Taken::Plan(d);
+        }
         let Some(rx) = &self.done else {
             return Taken::Nothing;
         };
@@ -266,6 +301,7 @@ impl Planner {
 
     /// A synchronous plan was just made: anything still out is stale.
     pub fn superseded(&mut self) {
+        self.came = None;
         self.generation += 1;
         self.pending = false;
         self.held = None;

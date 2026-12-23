@@ -323,20 +323,10 @@ impl Document {
             .get(id)
             .copied()
             .context("Trace not found")?;
-        let mut edits: Vec<_> = [SOURCE, MASK, SETTINGS]
+        let edits: Vec<_> = [SOURCE, MASK, SETTINGS]
             .into_iter()
             .filter_map(|key| Some((g.attribute_node(key)?.range(), String::new())))
             .collect();
-        // Converting the last trace must not make the next open recenter
-        // the entire design. Remember where its origin is.
-        let root = xml.root_element();
-        if !root.has_attribute(HOOP_ORIGIN) && hoop_canvas(root).is_some() {
-            let at = root.range().start
-                + 1
-                + root.tag_name().name().len()
-                + root_prefix_len(&self.xml, root.range().start);
-            edits.push((at..at, format!(r#" {HOOP_ORIGIN}="{}""#, self.hoop_origin()?)));
-        }
         self.xml = apply_edits(&self.xml, edits);
         self.traces.remove(id);
         self.rev = next_rev();
@@ -577,8 +567,10 @@ mod tests {
         let mut d = Document::empty();
         d.add_svg(ART, Default::default()).unwrap();
         d.transform(&[0, 1], translation(P::new(300., 80.))).unwrap();
-        // Reopened, it's in the middle.
-        let mut d = Document::from_svg(&d.to_svg().unwrap(), "a", None).unwrap();
+        // Saved by a version that didn't say where, it's in the middle.
+        let saved = d.to_svg().unwrap().replace(HOOP_ORIGIN, "data-other");
+        let mut d = Document::from_svg(&saved, "a", None).unwrap();
+        assert!(svg::shapes_bounds(&d.shapes).center().len() < 1.0);
         let left = |d: &Document| svg::shapes_bounds(&d.shapes[..1]).min;
         let at = left(&d);
         d.settings.guides.push(Guide { origin: at, angle: 90. });

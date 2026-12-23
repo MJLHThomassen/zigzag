@@ -1,0 +1,131 @@
+name: Mac App Store
+
+# Independent of the Developer ID DMG and the Windows release.
+# See packaging/macos/app-store.md before enabling uploads.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload to App Store Connect (select a published stable release tag)
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: >-
+      github.repository == 'simpsoka/zigzag' &&
+      ((github.event_name == 'workflow_dispatch' && !inputs.upload) ||
+       (vars.MAC_APP_STORE_ENABLED == 'true' && startsWith(github.ref, 'refs/tags/v') &&
+        (inputs.upload || (github.event_name == 'release' &&
+         !github.event.release.prerelease && !github.event.release.draft))))
+    runs-on: macos-latest
+    timeout-minutes: 100
+    env:
+      MAC_STORE_BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
+    outputs:
+      number: ${{ steps.archive.outputs.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Require a stable published tag from main for uploads
+        if: github.event_name == 'release' || inputs.upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          [[ "$GITHUB_REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$GITHUB_REF" == "refs/tags/v$version" ]]
+          [[ "$(git rev-parse "refs/tags/v$version^{commit}")" == "$(git rev-parse HEAD)" ]]
+          git merge-base --is-ancestor HEAD origin/main
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$version" \
+            --jq '[.draft,.prerelease] | @tsv' | grep -Fx $'false\tfalse'
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Test the desktop interface and file handling
+        run: |
+          cargo test --locked -p zigzag --bin zigzag-studio --no-default-features \
+            --features gui,ble,cse,mac-app-store -- desktop_distribution mac_store:: share::tests::mac_store_ \
+            commands::tests:: session::tests:: recent::tests:: browse::tests:: shortcuts::tests::
+      - name: Build and inspect both architectures
+        env:
+          ZIGZAG_OFFICIAL_BUILD: "1"
+        run: |
+          set -euo pipefail
+          bash packaging/macos/make-app.sh --app-store --universal
+          python3 packaging/macos/check-store.py
+          bin=dist/mac-app-store/ZigZag.app/Contents/MacOS/zigzag-studio
+          "$bin" --self-check
+          agent_exit=0
+          "$bin" --mcp-stdio </dev/null || agent_exit=$?
+          test "$agent_exit" = 2
+          productbuild --component dist/mac-app-store/ZigZag.app /Applications "$RUNNER_TEMP/preview.pkg"
+      - name: Save the tested app with executable permissions
+        id: archive
+        run: |
+          ditto -c -k --keepParent dist/mac-app-store/ZigZag.app ZigZag.zip
+          echo "number=$MAC_STORE_BUILD_NUMBER" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: zigzag-mac-${{ steps.archive.outputs.number }}
+          path: ZigZag.zip
+          if-no-files-found: error
+          retention-days: 5
+
+  upload:
+    needs: build
+    if: >-
+      github.repository == 'simpsoka/zigzag' && vars.MAC_APP_STORE_ENABLED == 'true' &&
+      startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'release' || inputs.upload)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    environment: mac-app-store
+    concurrency: mac-app-store-upload
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: zigzag-mac-${{ needs.build.outputs.number }}
+      - name: Restore the verified app
+        run: ditto -x -k ZigZag.zip dist/mac-app-store
+      - name: Sign the app and installer in a temporary keychain
+        env:
+          MAC_STORE_BUILD_NUMBER: ${{ needs.build.outputs.number }}
+          MAC_STORE_TEAM_ID: ${{ vars.MAC_STORE_TEAM_ID }}
+          MAC_STORE_CERTS_P12_BASE64: ${{ secrets.MAC_STORE_CERTS_P12_BASE64 }}
+          MAC_STORE_CERTS_PASSWORD: ${{ secrets.MAC_STORE_CERTS_PASSWORD }}
+          MAC_STORE_PROFILE_BASE64: ${{ secrets.MAC_STORE_PROFILE_BASE64 }}
+        run: bash packaging/macos/sign-store.sh
+      - name: Validate and upload the build to App Store Connect
+        env:
+          ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY_BASE64: ${{ secrets.ASC_PRIVATE_KEY_BASE64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$ASC_KEY_ID" =~ ^[[:alnum:]]+$ ]]
+          : "${ASC_ISSUER_ID:?}" "${ASC_PRIVATE_KEY_BASE64:?}"
+          API_PRIVATE_KEYS_DIR=$(mktemp -d "$RUNNER_TEMP/zigzag-upload.XXXXXXXX")
+          export API_PRIVATE_KEYS_DIR
+          trap 'rm -rf "$API_PRIVATE_KEYS_DIR"' EXIT
+          printf '%s' "$ASC_PRIVATE_KEY_BASE64" | base64 -D > "$API_PRIVATE_KEYS_DIR/AuthKey_$ASC_KEY_ID.p8"
+          unset ASC_PRIVATE_KEY_BASE64
+          pkg=dist/mac-app-store/ZigZag.pkg
+          auth=(--api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID")
+          xcrun altool --validate-app "$pkg" "${auth[@]}"
+          xcrun altool --upload-package "$pkg" "${auth[@]}" --wait

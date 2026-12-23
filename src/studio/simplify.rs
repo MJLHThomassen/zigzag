@@ -266,8 +266,7 @@ impl Studio {
                 ui.add_space(space::S);
                 ui.separator();
                 dialog::buttons(ui, |ui| {
-                    ok = dialog::primary(ui, tr("OK"), true).clicked()
-                        || ui.input(|i| i.key_pressed(Key::Enter));
+                    ok = dialog::primary(ui, tr("OK"), true).clicked() || dialog::enter(ui);
                     cancel = dialog::secondary(ui, tr("Cancel")).clicked()
                         || ui.input(|i| i.key_pressed(Key::Escape));
                     reset = dialog::apart(ui, |ui| {

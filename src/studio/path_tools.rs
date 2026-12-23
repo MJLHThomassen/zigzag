@@ -7,8 +7,7 @@
 //! them). Plus Object › Path › Simplify… and Clean Up….
 
 use crate::app::Studio;
-use crate::theme::space;
-use eframe::egui::{self, Color32, Key, Vec2};
+use eframe::egui::{self, Key};
 use zigzag::bezier::{self};
 use zigzag::document::{CleanUp, CleanUpReport};
 use zigzag::pathtools::{self};
@@ -117,8 +116,7 @@ impl Studio {
                 },
             );
             dialog::buttons(ui, |ui| {
-                ok = dialog::primary(ui, tr("OK"), true).clicked()
-                    || ui.input(|i| i.key_pressed(Key::Enter));
+                ok = dialog::primary(ui, tr("OK"), true).clicked() || dialog::enter(ui);
                 cancel = dialog::secondary(ui, tr("Cancel")).clicked()
                     || ui.input(|i| i.key_pressed(Key::Escape));
             });
@@ -201,68 +199,51 @@ impl Studio {
         }
         let found = d.found.map(|f| f.1).unwrap_or_default();
         let (mut ok, mut cancel) = (false, false);
-        let mut open = true;
-        let window = egui::Window::new(tr("Clean Up"))
-            .id(egui::Id::unique("clean-up-window"))
-            .title_frame(crate::theme::title_frame(ctx))
-            .open(&mut open)
-            .resizable(false)
-            .collapsible(false);
-        crate::dialog::opens(window, ctx, egui::Align2::CENTER_TOP, Vec2::new(0.0, 90.0))
-            .show(ctx, |ui| {
-                let count = |n: usize| {
-                    if n == 0 {
-                        format!(" ({})", tr("none"))
-                    } else {
-                        format!(" ({n})")
-                    }
-                };
-                ui.checkbox(
-                    &mut d.opt.stray,
-                    format!("{}{}", tr("Stray points"), count(found.stray)),
-                )
-                .on_hover_text(tr("Objects with only one point, or no size at all"));
-                ui.horizontal(|ui| {
-                    ui.checkbox(&mut d.opt.specks, tr("Objects smaller than"))
-                        .on_hover_text(tr("Too small to sew: they stitch as a knot"));
-                    let mut mm = d.opt.speck / 10.0;
-                    if ui
-                        .add_enabled(
-                            d.opt.specks,
-                            crate::units::drag_mm(&mut mm, 0.1..=10.0, 0.05),
-                        )
-                        .changed()
-                    {
-                        d.opt.speck = mm * 10.0;
-                    }
-                    ui.label(count(found.specks).trim());
-                });
-                ui.checkbox(
-                    &mut d.opt.points,
-                    format!("{}{}", tr("Extra points"), count(found.points)),
-                )
-                .on_hover_text(tr(
-                    "Points on top of each other, and points in the middle of straight lines",
-                ));
-                ui.add_space(space::S);
-                ui.allocate_ui_with_layout(
-                    egui::vec2(ui.available_width().max(240.0), 24.0),
-                    egui::Layout::right_to_left(egui::Align::Center),
-                    |ui| {
-                        let accent = crate::theme::pal_ui(ui).accent;
-                        ok = ui
-                            .add_enabled(
-                                found.total() > 0,
-                                egui::Button::new(egui::RichText::new(tr("OK")).color(Color32::WHITE))
-                                    .fill(accent),
-                            )
-                            .clicked()
-                            || (found.total() > 0 && ui.input(|i| i.key_pressed(Key::Enter)));
-                        cancel = ui.button(tr("Cancel")).clicked()
-                            || ui.input(|i| i.key_pressed(Key::Escape));
-                    },
-                );
+        use crate::dialog;
+        let id = egui::Id::unique("clean-up-window");
+        dialog::show(ctx, id, dialog::Place::Top, |ui| {
+            dialog::heading(ui, tr("Clean Up"));
+            let count = |n: usize| {
+                if n == 0 {
+                    format!(" ({})", tr("none"))
+                } else {
+                    format!(" ({n})")
+                }
+            };
+            ui.checkbox(
+                &mut d.opt.stray,
+                format!("{}{}", tr("Stray points"), count(found.stray)),
+            )
+            .on_hover_text(tr("Objects with only one point, or no size at all"));
+            ui.horizontal(|ui| {
+                ui.checkbox(&mut d.opt.specks, tr("Objects smaller than"))
+                    .on_hover_text(tr("Too small to sew: they stitch as a knot"));
+                let mut mm = d.opt.speck / 10.0;
+                if ui
+                    .add_enabled(
+                        d.opt.specks,
+                        crate::units::drag_mm(&mut mm, 0.1..=10.0, 0.05),
+                    )
+                    .changed()
+                {
+                    d.opt.speck = mm * 10.0;
+                }
+                ui.label(count(found.specks).trim());
             });
+            ui.checkbox(
+                &mut d.opt.points,
+                format!("{}{}", tr("Extra points"), count(found.points)),
+            )
+            .on_hover_text(tr(
+                "Points on top of each other, and points in the middle of straight lines",
+            ));
+            dialog::buttons(ui, |ui| {
+                let some = found.total() > 0;
+                ok = dialog::primary(ui, tr("OK"), some).clicked() || (some && dialog::enter(ui));
+                cancel = dialog::secondary(ui, tr("Cancel")).clicked()
+                    || ui.input(|i| i.key_pressed(Key::Escape));
+            });
+        });
         if ok {
             let opt = d.opt;
             let mut done = CleanUpReport::default();
@@ -278,7 +259,7 @@ impl Studio {
                     self.ws.status = tr!("Couldn't clean up: {error}", error = format!("{e:#}"));
                 }
             }
-        } else if !(cancel || !open) {
+        } else if !cancel {
             self.layout.cleanup_dialog = Some(d);
         }
     }

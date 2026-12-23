@@ -325,9 +325,32 @@ fn write_marks(s: &mut String, marks: &[Mark], k: f64) {
 
 /// Render the preview to a PNG `width_px` wide.
 pub fn render_png(d: &Design, opt: &PreviewOptions, width_px: u32) -> Result<Vec<u8>> {
-    render_pixmap(d, opt, width_px)?
-        .encode_png()
-        .context("encoding PNG")
+    encode_png(render_pixmap(d, opt, width_px)?)
+}
+
+/// A picture as a PNG, packed for speed: the default settings take longer
+/// over it than drawing the design does. With nothing see-through in it,
+/// it's written without the alpha, which is less to pack.
+pub fn encode_png(picture: resvg::tiny_skia::Pixmap) -> Result<Vec<u8>> {
+    let (w, h) = (picture.width(), picture.height());
+    let opaque = picture.data().chunks_exact(4).all(|p| p[3] == 255);
+    let mut pixels = picture.take_demultiplied();
+    if opaque {
+        let n = pixels.len() / 4;
+        for i in 0..n {
+            pixels.copy_within(i * 4..i * 4 + 3, i * 3);
+        }
+        pixels.truncate(n * 3);
+    }
+    let mut out = Vec::new();
+    let mut encoder = png::Encoder::new(&mut out, w, h);
+    encoder.set_color(if opaque { png::ColorType::Rgb } else { png::ColorType::Rgba });
+    encoder.set_depth(png::BitDepth::Eight);
+    encoder.set_compression(png::Compression::Fast);
+    let mut writer = encoder.write_header().context("encoding PNG")?;
+    writer.write_image_data(&pixels).context("encoding PNG")?;
+    writer.finish().context("encoding PNG")?;
+    Ok(out)
 }
 
 /// The preview's pixels `width_px` wide: (width, height, RGBA, premultiplied).
@@ -367,11 +390,29 @@ pub(super) fn render_layer(
         }
         None => resvg::tiny_skia::Pixmap::new(w, h).context("allocating preview")?,
     };
-    resvg::render(
-        &tree,
-        resvg::tiny_skia::Transform::from_scale(scale, scale),
-        &mut pixmap.as_mut(),
-    );
+    // Bands of it at once, each drawn as the whole picture moved up, with
+    // some of its neighbours round it: a line is cut off at the edge of
+    // what it's drawn on, and the cut mustn't show.
+    const ROUND: u32 = 16;
+    let cores = std::thread::available_parallelism().map_or(1, |c| c.get()) as u32;
+    let band = h.div_ceil(cores).max(64);
+    let row = w as usize * 4;
+    let whole = pixmap.as_ref();
+    let bands: Vec<u32> = (0..h).step_by(band as usize).collect();
+    let drawn = crate::design::in_parallel(bands, |top| {
+        let (from, to) = (top.saturating_sub(ROUND), (top + band + ROUND).min(h));
+        let mut part = resvg::tiny_skia::Pixmap::new(w, to - from)?;
+        part.data_mut().copy_from_slice(&whole.data()[from as usize * row..to as usize * row]);
+        let at = resvg::tiny_skia::Transform::from_scale(scale, scale).post_translate(0.0, -(from as f32));
+        resvg::render(&tree, at, &mut part.as_mut());
+        Some((top, top - from, part))
+    });
+    for part in drawn {
+        let (top, skip, part) = part.context("allocating preview")?;
+        let high = band.min(h - top) as usize * row;
+        let (to, from) = (top as usize * row, skip as usize * row);
+        pixmap.data_mut()[to..to + high].copy_from_slice(&part.data()[from..from + high]);
+    }
     Ok(pixmap)
 }
 
@@ -396,6 +437,37 @@ mod tests {
             check(x);
             check(x.next_up());
         }
+    }
+
+    /// `ZIGZAG_DESIGNS=<folder>` looks at every .svg in it as well.
+    #[test]
+    fn a_preview_drawn_in_bands_is_the_one_drawn_whole() {
+        let here = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples");
+        let mut files = vec![std::path::PathBuf::from(here).join("mosaic.svg")];
+        if let Some(dir) = std::env::var_os("ZIGZAG_DESIGNS") {
+            files.extend(std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "svg")));
+        }
+        let mut off = Vec::new();
+        for file in files {
+            let Ok(doc) = crate::document::Document::open(&file) else { continue };
+            let (d, opt) = (doc.plan(), PreviewOptions::default());
+            let png = render_png(&d, &opt, 1024).unwrap();
+            let bands = resvg::tiny_skia::Pixmap::decode_png(&png).unwrap();
+            let tree = usvg::Tree::from_str(&write_svg(&d, &opt), &usvg::Options::default()).unwrap();
+            let mut whole = resvg::tiny_skia::Pixmap::new(bands.width(), bands.height()).unwrap();
+            let scale = (1024.0 / tree.size().width()).min(4096.0 / tree.size().height());
+            resvg::render(&tree, resvg::tiny_skia::Transform::from_scale(scale, scale), &mut whole.as_mut());
+            let apart: Vec<u8> = bands.data().iter().zip(whole.data()).map(|(a, b)| a.abs_diff(*b)).filter(|&d| d > 0).collect();
+            let most = apart.iter().max().copied().unwrap_or(0);
+            println!("{}: {} of {} apart, at most {most}; {} KB, was {} KB", file.file_stem().unwrap().to_string_lossy(), apart.len(), whole.data().len(), png.len() / 1024, whole.encode_png().unwrap().len() / 1024);
+            // (A band is drawn from its own top: here and there an edge
+            // rounds to the next sixteenth of a pixel over, and again
+            // where threads cross. Not a line of them, as a seam would be.)
+            if most > 40 || apart.len() * 1000 > whole.data().len() {
+                off.push(file);
+            }
+        }
+        assert!(off.is_empty(), "{off:?}");
     }
 
     #[test]

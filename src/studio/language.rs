@@ -241,9 +241,6 @@ mod tests {
         for idea in crate::agent::NEW_IDEAS.iter().chain(crate::agent::CHANGE_IDEAS) {
             add(None, idea, None, agent);
         }
-        for m in crate::agent::CLAUDE_MODELS {
-            add(None, m.2, None, agent);
-        }
         for t in crate::agent::AgentKind::install_texts() {
             add(None, t, None, agent);
         }
@@ -1333,6 +1330,8 @@ mod fits {
             }),
             ("Settings › Machines", |s| s.open_settings(Section::Machines)),
             ("Settings › General", |s| s.open_settings(Section::General)),
+            #[cfg(target_os = "linux")]
+            ("Settings › Appearance", |s| s.open_settings(Section::Appearance)),
             ("Settings › Agent", |s| s.open_settings(Section::Agent)),
             ("Settings › Account", |s| s.open_settings(Section::Account)),
         ]

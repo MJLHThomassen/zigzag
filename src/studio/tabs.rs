@@ -58,6 +58,7 @@ pub struct Tab {
     open_runs: std::collections::HashMap<String, HashSet<usize>>,
     pub(crate) view: View,
     fit_pending: bool,
+    hoop_custom: bool,
     undo: Vec<Document>,
     redo: Vec<Document>,
     player: Option<usize>,
@@ -97,6 +98,7 @@ impl Tab {
             open_runs: Default::default(),
             view: View::default(),
             fit_pending: true,
+            hoop_custom: false,
             undo: Vec::new(),
             redo: Vec::new(),
             player: None,
@@ -174,6 +176,14 @@ pub struct Tabs {
     pub(crate) asking: bool,
     /// Quitting: asking about unsaved changes first, or going.
     pub(crate) quit: Quit,
+    /// The unsaved changes couldn't be kept for next time, so not saving
+    /// them now loses them.
+    pub(crate) unkept: bool,
+    /// The file of the document in front was changed outside ZigZag:
+    /// asking before saving over it, and what follows the save.
+    pub(crate) outside: Option<AfterSave>,
+    /// The document those two ask about (its recovery number).
+    pub(crate) about: u32,
     /// A tab being dragged to another place: (its index, the pointer's x
     /// offset from the tab's left edge).
     drag: Option<(usize, f32)>,
@@ -181,10 +191,11 @@ pub struct Tabs {
     /// (their recovery numbers), until another tab is brought forward:
     /// closed before then, it gives way to the one it was opened from.
     opened_from: Option<(u32, u32)>,
-    /// The first tab the strip shows, when they don't all fit: where it
-    /// was last frame, moved only as far as brings the tab in front into
-    /// view.
-    first: usize,
+    /// How far along the strip is scrolled, when the tabs don't all fit.
+    scroll: f32,
+    /// The tab last brought into view: which one (its recovery number), how
+    /// wide, and in how much room.
+    brought: Option<(u32, f32, f32)>,
 }
 
 impl Default for Tabs {
@@ -196,9 +207,13 @@ impl Default for Tabs {
             pending: None,
             asking: false,
             quit: Quit::No,
+            unkept: false,
+            outside: None,
+            about: 0,
             drag: None,
             opened_from: None,
-            first: 0,
+            scroll: 0.0,
+            brought: None,
         }
     }
 }
@@ -214,7 +229,7 @@ pub struct TabInfo {
 /// A document with no name: what agents see it called.
 const UNTITLED: &str = "Untitled";
 
-fn display_name(doc: &Document) -> String {
+pub(crate) fn display_name(doc: &Document) -> String {
     if doc.name.is_empty() {
         UNTITLED.into()
     } else {
@@ -223,7 +238,7 @@ fn display_name(doc: &Document) -> String {
 }
 
 /// A tab's name as it's shown: "Untitled" in the language in use.
-fn shown_name(name: String) -> String {
+pub(crate) fn shown_name(name: String) -> String {
     if name == UNTITLED {
         tr("Untitled").into()
     } else {
@@ -340,6 +355,7 @@ impl Studio {
                 && t.undo.is_empty();
             let old_hoop = t.doc.settings.hoop;
             p.apply(&mut t.doc.settings, !blank);
+            t.hoop_custom = false;
             if blank {
                 p.apply(&mut t.stable.settings, false);
                 if t.doc.settings.hoop != old_hoop {
@@ -381,8 +397,10 @@ impl Studio {
         swap(&mut self.layout.open_runs, &mut t.open_runs);
         swap(&mut self.ws.view, &mut t.view);
         swap(&mut self.fit_pending, &mut t.fit_pending);
+        swap(&mut self.hoop_custom, &mut t.hoop_custom);
         swap(&mut self.ed.undo, &mut t.undo);
         swap(&mut self.ed.redo, &mut t.redo);
+        self.find_stitch = Default::default();
         swap(&mut self.player, &mut t.player);
         swap(&mut self.ed.plan_cache, &mut t.plan_cache);
         swap(&mut self.ed.deleted_names, &mut t.deleted_names);
@@ -407,6 +425,7 @@ impl Studio {
             selected: self.ed.selected,
             multi: self.ed.multi.clone(),
             view: self.ws.view,
+            hoop_custom: self.hoop_custom,
             ..Tab::blank(u32::MAX)
         }
     }
@@ -642,6 +661,7 @@ impl Studio {
             // Ask with it in front, so it's clear what's being closed.
             self.switch_tab(i);
             self.tabs.asking = true;
+            self.tabs.about = self.session.rec;
         } else {
             self.discard_tab(i);
         }
@@ -661,6 +681,7 @@ impl Studio {
         };
         // (A lesson given in it goes with it.)
         self.teach_closing(rec);
+        self.dock_ui.satin_amounts.retain(|&(tab, _), _| tab != rec);
         self.detach_pattern_tabs(rec);
         self.images.cancel_import_for(rec);
         if self.tab_count() == 1 {
@@ -728,8 +749,9 @@ impl Studio {
     /// Apply what the strip asked for last frame. Called at the start of a
     /// frame, with the keyboard's tab shortcuts.
     pub fn apply_tab_op(&mut self, ctx: &egui::Context) {
-        // ⌃Tab / ⌃⇧Tab: the next and previous tab (as in Illustrator).
-        let (next, prev) = if self.keys_dialog.is_some() {
+        // ⌃Tab / ⌃⇧Tab: the next and previous tab (as in Illustrator). (Not
+        // behind a dialog: a question is about the tab in front.)
+        let (next, prev) = if self.keys_dialog.is_some() || self.keys_held(ctx) {
             (false, false)
         } else {
             ctx.input_mut(|i| {
@@ -781,6 +803,36 @@ impl Studio {
         ctx.request_repaint();
     }
 
+    /// A question about the document in front, or about them all, waits for
+    /// its answer: whether to save before closing or quitting, or over a
+    /// file changed meanwhile.
+    pub(crate) fn asking(&self) -> bool {
+        self.tabs.asking || self.tabs.outside.is_some() || self.tabs.quit == Quit::Asking
+    }
+
+    /// Whether files wait to be opened: they would come in front of the
+    /// document a question is about. (They're looked for again shortly.)
+    pub(crate) fn opens_later(&self, ctx: &egui::Context) -> bool {
+        if self.asking() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(200));
+        }
+        self.asking()
+    }
+
+    /// The document that whether to save is asked about, back in front if
+    /// anything else has come there since: the answer is about that one,
+    /// and what's in front is what's saved and closed. False if it's gone,
+    /// and the question with it.
+    fn asked_about_in_front(&mut self) -> bool {
+        let Some(i) = self.tab_of(self.tabs.about) else {
+            self.tabs.asking = false;
+            self.tabs.outside = None;
+            return false;
+        };
+        self.switch_tab(i);
+        true
+    }
+
     fn pending_tab_op_none(&self) -> bool {
         self.tabs.pending.is_none()
     }
@@ -820,27 +872,40 @@ impl Studio {
         let room = strip.width() - BUTTON_W;
         let overflow = widths.iter().sum::<f32>() > room;
         let room = room - if overflow { BUTTON_W } else { 0.0 };
-        let first = if overflow {
-            first_tab_shown(&widths, active, room, self.tabs.first)
-        } else {
-            0
-        };
-        self.tabs.first = first;
+        // Two fingers along the strip, or a wheel over it, move the tabs.
+        if overflow && ui.rect_contains_pointer(strip) {
+            let by = ui.input(|i| i.smooth_scroll_delta);
+            self.tabs.scroll -= if by.x.abs() >= by.y.abs() { by.x } else { by.y };
+        }
+        // The tab in front comes into view when it's another one, or the
+        // room changes; otherwise they stay where they were scrolled to
+        // (as when one of the others is closed).
+        let front = widths.get(active).map(|w| (self.session.rec, *w, room));
+        let bring = front != self.tabs.brought;
+        self.tabs.brought = front;
+        self.tabs.scroll = strip_scroll(&widths, room, self.tabs.scroll, bring.then_some(active));
+        let view = Rect::from_min_size(strip.min, Vec2::new(room, strip.height()));
         // The strip's bottom edge, broken under the tab in front.
         let base = strip.bottom() - 0.5;
-        let mut x = strip.left();
+        let mut x = strip.left() - (self.tabs.scroll * ui.pixels_per_point()).round() / ui.pixels_per_point();
         let mut shown: Vec<(usize, Rect)> = Vec::new();
         let mut op = None;
         let pointer = ui.input(|i| i.pointer.interact_pos());
-        for (i, w) in widths.iter().enumerate().skip(first) {
-            if x + w > strip.left() + room && i != active && !shown.is_empty() {
-                break;
-            }
-            let r = Rect::from_min_size(Pos2::new(x, strip.top()), Vec2::new(*w, STRIP_H));
-            shown.push((i, r));
-            x += w;
-        }
         let dragging = self.tabs.drag;
+        for (i, w) in widths.iter().enumerate() {
+            let r = Rect::from_min_size(Pos2::new(x, strip.top()), Vec2::new(*w, STRIP_H));
+            x += w;
+            // (One being dragged is under the pointer, wherever its place is.)
+            if (r.right() > view.left() + 0.5 && r.left() < view.right() - 0.5)
+                || dragging.is_some_and(|(d, _)| d == i)
+            {
+                shown.push((i, r));
+            }
+        }
+        // (Those at the ends may be cut off by the edge.)
+        let whole = ui.clip_rect();
+        ui.set_clip_rect(whole.intersect(view));
+        let painter = ui.painter().clone();
         for &(i, r) in &shown {
             let is_active = i == active;
             let id = ui.scope_id().with(("doc-tab", i));
@@ -996,8 +1061,10 @@ impl Studio {
                 ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
             }
         }
+        ui.set_clip_rect(whole);
+        let painter = ui.painter().clone();
         // The rest of the strip's bottom edge, after the tabs.
-        let end = shown.last().map(|(_, r)| r.right()).unwrap_or(strip.left());
+        let end = x.min(view.right());
         painter.line_segment(
             [Pos2::new(end, base), Pos2::new(strip.right(), base)],
             Stroke::new(1.0, p.separator),
@@ -1057,6 +1124,10 @@ impl Studio {
                     });
             });
         }
+        // (The one already in front, picked from the list: into view.)
+        if matches!(op, Some(TabOp::Switch(i)) if i == active) {
+            self.tabs.brought = None;
+        }
         if op.is_some() {
             self.tabs.pending = op;
             ui.ctx().request_repaint();
@@ -1084,6 +1155,8 @@ impl Studio {
             self.quit_now();
         } else {
             self.tabs.asking = false;
+            self.tabs.outside = None;
+            self.tabs.unkept = false;
             self.tabs.quit = Quit::Asking;
         }
     }
@@ -1109,6 +1182,8 @@ impl Studio {
             return true;
         }
         self.tabs.asking = false;
+        self.tabs.outside = None;
+        self.tabs.unkept = false;
         self.tabs.quit = Quit::Asking;
         false
     }
@@ -1123,6 +1198,16 @@ impl Studio {
         }
     }
 
+    /// Save the document in front, on the way to `after`: gone on with once
+    /// it's saved, if its file turns out to need asking about first.
+    fn save_then(&mut self, after: AfterSave) -> bool {
+        let saved = self.save(None);
+        if let Some(then) = &mut self.tabs.outside {
+            *then = after;
+        }
+        saved
+    }
+
     fn save_all_and_quit(&mut self) {
         self.tabs.quit = Quit::No;
         self.cancel_previews();
@@ -1133,7 +1218,7 @@ impl Studio {
         for rec in links.into_iter().rev() {
             if let Some(i) = self.tab_of(rec) && self.unsaved_tabs().contains(&i) {
                 self.switch_tab(i);
-                if !self.save(None) {
+                if !self.save_then(AfterSave::Quit) {
                     return;
                 }
             }
@@ -1144,7 +1229,7 @@ impl Studio {
                 self.save_as_then(AfterSave::Quit);
                 return;
             }
-            if !self.save(None) {
+            if !self.save_then(AfterSave::Quit) {
                 return;
             }
         }
@@ -1194,6 +1279,8 @@ impl Studio {
             tr("Save All")
         };
         let mut choice = None;
+        // (Nothing is kept for next time with nowhere to write it, either.)
+        let unkept = self.tabs.unkept || self.session.file("session.json").is_none();
         use crate::dialog;
         let modal = dialog::show(
             ctx,
@@ -1203,10 +1290,14 @@ impl Studio {
                 dialog::heading(ui, &heading);
                 dialog::body(
                     ui,
-                    tr("If you don't, nothing is lost: they come back as they are the next time you open ZigZag. Their files stay as they were until you save."),
+                    if unkept {
+                        tr("Your changes will be lost if you don't save them.")
+                    } else {
+                        tr("If you don't, nothing is lost: they come back as they are the next time you open ZigZag. Their files stay as they were until you save.")
+                    },
                 );
                 dialog::buttons(ui, |ui| {
-                    if dialog::primary(ui, save, true).clicked() {
+                    if dialog::primary(ui, save, true).clicked() || dialog::enter(ui) {
                         choice = Some(Close::Save);
                     }
                     if dialog::secondary(ui, tr("Cancel")).clicked() {
@@ -1223,20 +1314,86 @@ impl Studio {
         if modal.should_close() {
             choice = choice.or(Some(Close::Cancel));
         }
-        if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter)) {
-            choice = Some(Close::Save);
-        }
         match choice {
             Some(Close::Cancel) => self.tabs.quit = Quit::No,
-            Some(Close::Discard) => self.quit_now(),
+            // (Only once they're written down for next time, as it says. If
+            // they can't be, it says that, and asks again.)
+            Some(Close::Discard) if unkept || self.keep_unsaved() => self.quit_now(),
+            Some(Close::Discard) => self.tabs.unkept = true,
             Some(Close::Save) => self.save_all_and_quit(),
             None => {}
         }
     }
 
+    /// The file of the document being saved was changed outside ZigZag since
+    /// it was opened: save over that, or beside it?
+    pub fn outside_prompt(&mut self, ctx: &egui::Context) {
+        let Some(after) = self.tabs.outside else {
+            return;
+        };
+        if !self.asked_about_in_front() {
+            return;
+        }
+        let name = shown_name(display_name(&self.ed.doc));
+        let mut choice = None;
+        use crate::dialog;
+        let modal = dialog::show(
+            ctx,
+            egui::Id::unique("changed-outside-prompt"),
+            dialog::Place::Center,
+            |ui| {
+                dialog::heading(
+                    ui,
+                    &tr!("“{name}” has been changed since you opened it.", name = name),
+                );
+                dialog::body(ui, tr("Replacing it loses those changes. Save As keeps both."));
+                dialog::buttons(ui, |ui| {
+                    if dialog::primary(ui, tr("Save As…"), true).clicked() || dialog::enter(ui) {
+                        choice = Some(Close::Save);
+                    }
+                    if dialog::secondary(ui, tr("Cancel")).clicked() {
+                        choice = Some(Close::Cancel);
+                    }
+                    dialog::apart(ui, |ui| {
+                        if dialog::secondary(ui, tr("Replace")).clicked() {
+                            choice = Some(Close::Discard);
+                        }
+                    });
+                });
+            },
+        );
+        if modal.should_close() {
+            choice = choice.or(Some(Close::Cancel));
+        }
+        match choice {
+            Some(Close::Cancel) => self.tabs.outside = None,
+            Some(Close::Save) => {
+                self.tabs.outside = None;
+                self.save_as_then(after);
+            }
+            // (What's in the file is let go.)
+            Some(Close::Discard) => self.replace_outside(after),
+            None => {}
+        }
+    }
+
+    /// Save over the file that was changed outside ZigZag.
+    pub(crate) fn replace_outside(&mut self, after: AfterSave) {
+        if !self.asked_about_in_front() {
+            return;
+        }
+        self.tabs.outside = None;
+        if let Some(p) = self.ed.doc.path.clone() {
+            self.on_disk.note(self.session.rec, &p);
+        }
+        if self.save(None) {
+            self.after_save(after);
+        }
+    }
+
     /// "Save changes to … before closing?" for the tab in front.
     pub fn close_prompt(&mut self, ctx: &egui::Context) {
-        if !self.tabs.asking {
+        if !self.tabs.asking || !self.asked_about_in_front() {
             return;
         }
         let name = shown_name(display_name(&self.ed.doc));
@@ -1253,7 +1410,7 @@ impl Studio {
                 );
                 dialog::body(ui, tr("Your changes will be lost if you don't save them."));
                 dialog::buttons(ui, |ui| {
-                    if dialog::primary(ui, tr("Save"), true).clicked() {
+                    if dialog::primary(ui, tr("Save"), true).clicked() || dialog::enter(ui) {
                         choice = Some(Close::Save);
                     }
                     if dialog::secondary(ui, tr("Cancel")).clicked() {
@@ -1270,9 +1427,6 @@ impl Studio {
         if modal.should_close() {
             choice = choice.or(Some(Close::Cancel));
         }
-        if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter)) {
-            choice = Some(Close::Save);
-        }
         match choice {
             Some(Close::Cancel) => self.tabs.asking = false,
             Some(Close::Discard) => {
@@ -1283,7 +1437,7 @@ impl Studio {
                 self.tabs.asking = false;
                 if self.ed.doc.path.is_none() && !self.is_pattern_tab() {
                     self.save_as_then(AfterSave::Close);
-                } else if self.save(None) {
+                } else if self.save_then(AfterSave::Close) {
                     self.discard_tab(self.tabs.active);
                 }
             }
@@ -1316,27 +1470,20 @@ pub(crate) enum Quit {
     Go,
 }
 
-/// The first of tabs `widths` wide that the strip shows in `room`, having
-/// shown them from tab `was` on: the same one, or one as much earlier or
-/// later as brings the `active` tab into view. (Not worked out afresh from
-/// the tab in front each time: a click on a tab in view would then slide
-/// the whole strip along under the pointer, and a tab dragged from there
-/// be dropped among tabs that had moved.) And no later than leaves the
-/// strip full, after tabs to the right are closed.
-fn first_tab_shown(widths: &[f32], active: usize, room: f32, was: usize) -> usize {
-    let n = widths.len();
-    if n == 0 {
-        return 0;
+/// How far along the strip is scrolled, over tabs `widths` wide in `room`,
+/// having been scrolled to `was`: as far as that, or by as little as brings
+/// tab `bring` into view. (Not worked out afresh from the tab in front each
+/// time: a click on a tab in view would then slide the whole strip along
+/// under the pointer, and a tab dragged from there be dropped among tabs
+/// that had moved.) And no further than leaves the strip full, after tabs
+/// to the right are closed.
+fn strip_scroll(widths: &[f32], room: f32, was: f32, bring: Option<usize>) -> f32 {
+    let mut at = was;
+    if let Some((i, w)) = bring.and_then(|i| Some((i, widths.get(i)?))) {
+        let left: f32 = widths[..i].iter().sum();
+        at = at.max(left + w - room).min(left);
     }
-    let active = active.min(n - 1);
-    let mut first = was.min(active);
-    while first < active && widths[first..=active].iter().sum::<f32>() > room {
-        first += 1;
-    }
-    while first > 0 && widths[first - 1..].iter().sum::<f32>() <= room {
-        first -= 1;
-    }
-    first
+    at.clamp(0.0, (widths.iter().sum::<f32>() - room).max(0.0))
 }
 
 #[cfg(test)]
@@ -1666,6 +1813,52 @@ mod tests {
     }
 
     #[test]
+    fn a_file_changed_outside_is_asked_about_before_its_saved_over() {
+        use serde_json::json;
+        let path = svg_file("outside", "a.svg");
+        let mut s = Studio::with_file(Some(path.clone()), None);
+        // Saving, and saving again, is nobody else's change.
+        for _ in 0..2 {
+            s.structural(|d| d.duplicate(&[0], zigzag::geom::P::new(50.0, 0.0)).map(|_| ())).unwrap();
+            assert!(s.save(None), "{}", s.ws.status);
+        }
+        let count = s.ed.doc.shapes.len();
+        let theirs = r#"<svg xmlns="http://www.w3.org/2000/svg" width="9mm" height="9mm"><rect width="9" height="9"/></svg>"#;
+        std::fs::write(&path, theirs).unwrap();
+        s.structural(|d| d.delete(0)).unwrap();
+        assert!(!s.save(None));
+        assert_eq!(s.tabs.outside, Some(AfterSave::Stay));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), theirs, "still theirs");
+        assert!(s.ed.modified);
+        // An agent is told, and nothing is asked in its place.
+        s.tabs.outside = None;
+        assert!(s.answer_mcp_call("save", &json!({})).is_error);
+        assert!(s.answer_mcp_call("save", &json!({ "path": path.to_string_lossy() })).is_error);
+        assert_eq!(s.tabs.outside, None);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), theirs);
+        // On the way out, the answer goes on with quitting.
+        s.save_all_and_quit();
+        assert_eq!((s.tabs.outside, s.tabs.quit), (Some(AfterSave::Quit), Quit::No));
+        s.replace_outside(AfterSave::Quit);
+        assert_eq!((s.tabs.outside, s.tabs.quit), (None, Quit::Go));
+        assert_eq!(Document::open(&path).unwrap().shapes.len(), count - 1);
+    }
+
+    #[test]
+    fn a_file_changed_while_it_was_being_opened_is_asked_about() {
+        let path = svg_file("while-opening", "a.svg");
+        let read = Document::open(&path);
+        let theirs = std::fs::read_to_string(&path).unwrap().replace("c0392b", "ffeedd");
+        std::fs::write(&path, &theirs).unwrap();
+        let mut s = Studio::with_file(None, None);
+        s.finish_open(&path, read, None);
+        s.structural(|d| d.delete(0)).unwrap();
+        assert!(!s.save(None));
+        assert_eq!(s.tabs.outside, Some(AfterSave::Stay));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), theirs);
+    }
+
+    #[test]
     fn opening_another_file_keeps_the_path_in_progress() {
         let mut s = drawing_a_line();
         s.load(&svg_file("drawing", "other.svg"));
@@ -1815,16 +2008,22 @@ mod tests {
         let w = [100.0; 10];
         // Everything from the first that fits; the tab in front brought
         // into view from either side, by as little as does it.
-        assert_eq!(first_tab_shown(&w, 2, 500.0, 0), 0);
-        assert_eq!(first_tab_shown(&w, 7, 500.0, 0), 3);
-        assert_eq!(first_tab_shown(&w, 4, 500.0, 3), 3, "one in view: the strip stays put");
-        assert_eq!(first_tab_shown(&w, 3, 500.0, 3), 3);
-        assert_eq!(first_tab_shown(&w, 1, 500.0, 3), 1);
-        assert_eq!(first_tab_shown(&w, 9, 500.0, 3), 5);
+        assert_eq!(strip_scroll(&w, 480.0, 0.0, Some(2)), 0.0);
+        assert_eq!(strip_scroll(&w, 480.0, 0.0, Some(7)), 320.0);
+        assert_eq!(strip_scroll(&w, 480.0, 310.0, Some(4)), 310.0, "one in view: the strip stays put");
+        assert_eq!(strip_scroll(&w, 480.0, 310.0, Some(3)), 300.0, "one cut off at the edge: all of it");
+        assert_eq!(strip_scroll(&w, 480.0, 310.0, Some(9)), 520.0);
+        // Scrolled by hand, the one in front may go out of view: as far as
+        // the ends, and no further.
+        assert_eq!(strip_scroll(&w, 480.0, 450.0, None), 450.0);
+        assert_eq!(strip_scroll(&w, 480.0, 900.0, None), 520.0);
+        assert_eq!(strip_scroll(&w, 480.0, -30.0, None), 0.0);
         // Tabs closed at the right: the strip is kept full.
-        assert_eq!(first_tab_shown(&w[..7], 6, 500.0, 5), 2);
-        assert_eq!(first_tab_shown(&w[..4], 3, 500.0, 5), 0);
-        assert_eq!(first_tab_shown(&[], 0, 500.0, 5), 0);
+        assert_eq!(strip_scroll(&w[..7], 480.0, 500.0, Some(6)), 220.0);
+        assert_eq!(strip_scroll(&w[..4], 480.0, 500.0, Some(3)), 0.0);
+        assert_eq!(strip_scroll(&[], 480.0, 500.0, Some(0)), 0.0);
+        // A tab wider than the strip shows its beginning.
+        assert_eq!(strip_scroll(&[100.0, 600.0], 480.0, 0.0, Some(1)), 100.0);
     }
 
     /// The tabs in view, left to right: (name, left edge).
@@ -1879,6 +2078,64 @@ mod tests {
         let now = in_view(&h);
         assert_eq!(now[0].0, format!("design {:02}", first - 1));
         assert_eq!(now[1].0, shown[0].0);
+    }
+
+    #[test]
+    fn two_fingers_or_a_wheel_over_the_strip_move_the_tabs() {
+        let mut h = crowded();
+        let front = display_name(&h.state().ed.doc);
+        let end = in_view(&h);
+        let over = h.get_by_label(&format!("{} tab", end[1].0)).rect().center();
+        let turn = |h: &mut Harness<'_, Studio>, at: Pos2, unit, delta| {
+            h.hover_at(at);
+            h.run_steps(1);
+            let (phase, modifiers) = (egui::TouchPhase::Move, egui::Modifiers::NONE);
+            let source = egui::MouseWheelSource::Unknown;
+            h.event(egui::Event::MouseWheel { source, unit, delta, phase, modifiers });
+            h.run_steps(40);
+        };
+        // Along the strip with two fingers: by just that much, the one in
+        // front out of view and still in front.
+        let points = egui::MouseWheelUnit::Point;
+        turn(&mut h, over, points, Vec2::new(300.0, 4.0));
+        let back = in_view(&h);
+        let x = |v: &[(String, i32)], name: &str| v.iter().find(|t| t.0 == name).map(|t| t.1);
+        assert_eq!(x(&back, &end[1].0).unwrap() - end[1].1, 300);
+        assert_eq!(x(&back, "design 13"), None, "{back:?}");
+        assert_eq!(display_name(&h.state().ed.doc), front);
+        h.run_steps(5);
+        assert_eq!(in_view(&h), back, "and there they stay");
+        // As far as the first, and no further.
+        turn(&mut h, over, points, Vec2::new(9000.0, 0.0));
+        let start = in_view(&h);
+        assert_eq!(start[0].0, "design 00");
+        turn(&mut h, over, points, Vec2::new(200.0, 0.0));
+        assert_eq!(in_view(&h), start);
+        // A mouse's wheel, turned down: on along the strip, to its end.
+        turn(&mut h, over, egui::MouseWheelUnit::Line, Vec2::new(0.0, -2.0));
+        assert!(x(&in_view(&h), "design 02").unwrap() < x(&start, "design 02").unwrap());
+        turn(&mut h, over, egui::MouseWheelUnit::Line, Vec2::new(0.0, -200.0));
+        assert_eq!(in_view(&h), end);
+        // One closed that isn't in front: the rest close up, and no more.
+        turn(&mut h, over, points, Vec2::new(9000.0, 0.0));
+        h.state_mut().discard_tab(1);
+        h.run_steps(3);
+        let closed = in_view(&h);
+        assert_eq!((closed[0].clone(), &closed[1].0[..]), (start[0].clone(), "design 02"));
+        assert_eq!(closed[1].1, start[1].1);
+        turn(&mut h, over, points, Vec2::new(-9000.0, 0.0));
+        // (To within how a place is rounded, with fewer tabs before it.)
+        let now = in_view(&h);
+        assert!(now.iter().zip(&end).all(|(a, b)| a.0 == b.0 && (a.1 - b.1).abs() <= 1), "{now:?}");
+        let end = now;
+        // Over the canvas it isn't the tabs that move.
+        turn(&mut h, over + Vec2::new(0.0, 300.0), points, Vec2::new(300.0, 0.0));
+        assert_eq!(in_view(&h), end);
+        // And another tab brought forward comes into view, from wherever
+        // they were scrolled to.
+        h.state_mut().switch_tab(2);
+        h.run_steps(3);
+        assert_eq!(in_view(&h)[0].0, "design 03");
     }
 
     #[test]

@@ -362,19 +362,30 @@ impl Palettes {
     }
 }
 
+/// A palette can offer no stitching as well as actual threads.
+/// A frame with no click returns None.
+pub(crate) enum PalettePick {
+    Thread([u8; 3]),
+    NoThread,
+}
+
 impl Studio {
     /// The palette chooser and its swatches. `current` is the selection's
     /// thread (highlighted, and what "+" adds). Returns a clicked color.
-    pub fn palette_section(
+    pub(crate) fn palette_section(
         &mut self,
         ui: &mut egui::Ui,
         current: Option<[u8; 3]>,
         id: &str,
         search_hint: Option<&str>,
-    ) -> Option<[u8; 3]> {
+        allow_none: bool,
+    ) -> Option<PalettePick> {
         use crate::theme::space;
         let p = pal_ui(ui);
         self.keep_palette_shown();
+        // (For a gradient's stop, none is the fabric showing.)
+        let bare = self.selection_gradient(ui.ctx()).is_some();
+        let none_tip = if bare { tr("Bare fabric") } else { tr("Don't Stitch") };
         let src = self.palettes.source;
         let mut picked = None;
         ui.horizontal(|ui| {
@@ -409,7 +420,7 @@ impl Studio {
             );
             if let (true, Some(hint)) = (searching, search_hint) {
                 if let Some(t) = self.thread_search(&mut slot, hint, field_w) {
-                    picked = Some(t);
+                    picked = Some(PalettePick::Thread(t));
                 }
             } else if let Some(name) = &mut self.palettes.renaming {
                 let r = slot.add(
@@ -615,9 +626,18 @@ impl Studio {
         let cols = if as_list { 1.0 } else { ((w + gap) / (20.0 + gap)).floor().max(1.0) };
         let size = if as_list { LIST_ROW_H } else { ((w - (cols - 1.0) * gap) / cols).floor() };
         let cols = cols as usize;
-        let mut tiles: Vec<Option<&([u8; 3], String)>> = colors.iter().map(Some).collect();
+        enum Tile<'a> {
+            Thread(&'a ([u8; 3], String)),
+            NoThread,
+            Add,
+        }
+        let mut tiles = Vec::new();
+        if allow_none {
+            tiles.push(Tile::NoThread);
+        }
+        tiles.extend(colors.iter().map(Tile::Thread));
         if matches!(src, Source::Mine(_)) {
-            tiles.push(None); // the + tile
+            tiles.push(Tile::Add);
         }
         // As many rows as fit a set height, the rest scrolled to: a whole
         // chart (Madeira's 425) mustn't take the window down the screen.
@@ -637,7 +657,7 @@ impl Studio {
         if let Some((name, _)) = reveal.filter(|(_, at)| now - at < 1.0)
             && let Some(i) = colors.iter().position(|(_, n)| *n == name)
         {
-            let top = (i / cols) as f32 * (size + gap);
+            let top = ((i + usize::from(allow_none)) / cols) as f32 * (size + gap);
             list = list.vertical_scroll_offset((top - (max_h - size) / 2.0).max(0.0));
         }
         list
@@ -647,7 +667,23 @@ impl Studio {
                 ui.horizontal(|ui| {
                     for tile in row {
                         match tile {
-                            Some((c, name)) => {
+                            Tile::NoThread => {
+                                let label = tr("None");
+                                let width = if as_list { ui.available_width() } else { size };
+                                let (rect, r) = ui.allocate_exact_size(Vec2::new(width, size), Sense::click());
+                                r.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, current.is_none(), label));
+                                let chip = if as_list {
+                                    let pos = egui::pos2(rect.left() + 11., rect.center().y);
+                                    ui.painter().text(pos + Vec2::new(16., 0.), egui::Align2::LEFT_CENTER,
+                                        label, egui::FontId::proportional(12.), p.text);
+                                    Rect::from_center_size(pos, Vec2::splat(16.))
+                                } else { rect };
+                                crate::thread_parts::paint_slash(ui, chip, current.is_none());
+                                if r.on_hover_text(none_tip).clicked() {
+                                    picked = Some(PalettePick::NoThread);
+                                }
+                            }
+                            Tile::Thread((c, name)) => {
                                 let r = if as_list {
                                     list_row(ui, *c, name, current == Some(*c))
                                 } else {
@@ -658,7 +694,7 @@ impl Studio {
                                 });
                                 let r = r.on_hover_text(name);
                                 if r.clicked() {
-                                    picked = Some(*c);
+                                    picked = Some(PalettePick::Thread(*c));
                                 }
                                 r.context_menu(|ui| {
                                     if let Source::Mine(k) = src
@@ -677,7 +713,7 @@ impl Studio {
                                     }
                                 });
                             }
-                            None => {
+                            Tile::Add => {
                                 // Your palettes: "+" adds the current thread.
                                 let Source::Mine(k) = src else { continue };
                                 let (r, resp) =

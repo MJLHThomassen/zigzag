@@ -66,7 +66,7 @@ pub(super) fn workflows() -> Vec<Value> {
         }),
         json!({
             "workflow":"Shaded fill, gradient and density checks",
-            "how":"Keep a solid base behind the shaded region. Select the overlay alone, choose Fill, set Angle across the transition, then Fade. Preview the result before adding more layers. Compare spacing and underlay with the fabric in the Document panel.",
+            "how":"Keep a solid base behind the shaded region. Select the overlay alone, choose Fill, set Angle across the transition, then click it with the Gradient tool. Preview the result before adding more layers. Compare spacing and underlay with the fabric in the Document panel.",
             "verify":"Check the area in stitches and Shapes, then Density Map and Issues. Watch for exposed fabric, stacking, and small areas that cannot carry the pattern."
         }),
         json!({

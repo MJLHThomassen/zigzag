@@ -70,6 +70,13 @@ pub const PEC_PALETTE: [(u8, u8, u8, &str); 65] = [
     (255, 200, 200, "Applique"),
 ];
 
+/// The threads in the palette: not its unused first entry, nor the marks of
+/// an appliqué's steps ([`APPLIQUE_CODES`](super::pes::APPLIQUE_CODES)),
+/// whose colors are only what a screen shows them in.
+pub fn threads() -> impl Iterator<Item = &'static (u8, u8, u8, &'static str)> {
+    PEC_PALETTE[1..*super::pes::APPLIQUE_CODES.start()].iter()
+}
+
 /// 48x38 1-bit icon template with a rounded border (6 bytes per row, LSB = leftmost pixel).
 pub const PEC_ICON_BLANK: [u8; 228] = [
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xF0, 0xFF, 0xFF, 0xFF, 0xFF, 0x0F, 0x08, 0x00, 0x00, 0x00,

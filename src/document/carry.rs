@@ -284,7 +284,7 @@ impl<'x, 'a, 'i> Source<'x, 'a, 'i> {
     }
 
     fn set_style(xml: &str, n: Node, style: &str, edits: &mut Edits) {
-        let style = xml_escape(style).replace('\'', "&apos;");
+        let style = xml_escape(style);
         match n.attributes().find(|a| a.namespace().is_none() && a.name() == "style") {
             Some(a) => edits.push((a.range_value(), style)),
             None => {

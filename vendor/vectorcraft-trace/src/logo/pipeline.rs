@@ -1,6 +1,7 @@
 //! The logo pipeline end to end: raster in, painted vector shapes out.
 
-use super::field::{blur_plane, upsample};
+use super::field::{Upsampled, blur_plane};
+use super::parallel::{self, BAND};
 use super::geom::{Cubic, finite};
 use super::march::{area2, contours};
 use super::outline::{Stats, Style, fit_outline};
@@ -325,20 +326,42 @@ fn keep_shape(s: &Shape, map: &ToSource, kept: &mut Vec<Kept>, anchors_made: &mu
 fn soften_if_aliased(planes: &mut [Vec<f32>], switched: &Switched, w: usize, h: usize) -> bool {
     let n = w * h;
     let aliased = {
-        let at = |c: usize, i: usize| match switched.binary_search_by_key(&i, |&(j, _)| j) {
-            Ok(s) => switched.get(s).and_then(|(_, col)| col.get(c)).copied().unwrap_or(0.0),
-            Err(_) => plane_at(planes, c, i),
-        };
-        let dominant: Vec<usize> = (0..n).map(|i| (0..planes.len()).max_by(|&a, &b| at(a, i).total_cmp(&at(b, i))).unwrap_or(0)).collect();
-        let (mut boundary, mut blended) = (0usize, 0usize);
+        // (`switched` is in order: walked along with the pixels, a band of rows at a time.)
+        let planes = &*planes;
+        let bands = parallel::map((0..n).step_by((w * BAND).max(1)).collect(), |from: usize| {
+            let mut later = switched.get(switched.partition_point(|&(j, _)| j < from)..).unwrap_or(&[]).iter().peekable();
+            let mut blended = 0usize;
+            let dominant: Vec<usize> = (from..(from + w * BAND).min(n))
+                .map(|i| {
+                    let col = later.next_if(|&&(j, _)| j == i).map(|(_, col)| col);
+                    let at = |c: usize| match col {
+                        Some(col) => col.get(c).copied().unwrap_or(0.0),
+                        None => plane_at(planes, c, i),
+                    };
+                    let (mut most, mut strongest) = ((0, at(0)), 0.0f32);
+                    for c in 0..planes.len() {
+                        let v = at(c);
+                        // (The last of equals.)
+                        if v.total_cmp(&most.1).is_ge() {
+                            most = (c, v);
+                        }
+                        strongest = strongest.max(v);
+                    }
+                    if strongest < 0.9 {
+                        blended += 1;
+                    }
+                    most.0
+                })
+                .collect();
+            (dominant, blended)
+        });
+        let blended: usize = bands.iter().map(|(_, n)| n).sum();
+        let dominant: Vec<usize> = bands.into_iter().flat_map(|(d, _)| d).collect();
+        let mut boundary = 0usize;
         for y in 0..h {
             for x in 0..w {
                 let i = y * w + x;
                 let d = dominant.get(i).copied().unwrap_or(0);
-                let strongest = (0..planes.len()).map(|c| at(c, i)).fold(0.0f32, f32::max);
-                if strongest < 0.9 {
-                    blended += 1;
-                }
                 let differs = |j: usize| dominant.get(j).is_some_and(|&o| o != d);
                 if (x + 1 < w && differs(i + 1)) || (y + 1 < h && differs(i + w)) {
                     boundary += 1;
@@ -348,9 +371,7 @@ fn soften_if_aliased(planes: &mut [Vec<f32>], switched: &Switched, w: usize, h: 
         boundary > 0 && blended * 4 < boundary
     };
     if aliased {
-        for p in planes.iter_mut() {
-            blur_plane(p, w, h, 0.8);
-        }
+        parallel::map(planes.iter_mut().collect(), |p: &mut Vec<f32>| blur_plane(p, w, h, 0.8));
     }
     aliased
 }
@@ -511,25 +532,35 @@ pub(crate) fn trace_logo(img: &Raster, params: &TraceParams, max_anchors: usize)
     let (wp, hp) = (w + 2 * PAD, h + 2 * PAD);
     let u = (((FIELD_CELLS_MAX / (wp * hp).max(1)) as f64).sqrt() as usize).clamp(2, 8);
     let (ow, oh) = (wp * u, hp * u);
-    let padded: Vec<Vec<f32>> = planes.iter().enumerate().map(|(c, p)| pad_plane(p, w, h, if c == transparent { 1.0 } else { 0.0 })).collect();
+    let fields = parallel::map(planes.iter().enumerate().collect(), |(c, p): (usize, &Vec<f32>)| {
+        Upsampled::new(&pad_plane(p, w, h, if c == transparent { 1.0 } else { 0.0 }), wp, hp, u)
+    });
+    let Some(fields) = fields.into_iter().collect::<Option<Vec<Upsampled>>>() else {
+        return Ok(TraceResult::default());
+    };
     let mut best = vec![f32::MIN; ow * oh];
     let mut second = vec![f32::MIN; ow * oh];
     let mut best_id = vec![0u8; ow * oh];
-    for (c, pl) in padded.iter().enumerate() {
-        let m = upsample(pl, wp, hp, u);
-        if m.len() != ow * oh {
-            return Ok(TraceResult::default());
-        }
-        for (i, &v) in m.iter().enumerate() {
-            if v > best[i] {
-                second[i] = best[i];
-                best[i] = v;
-                best_id[i] = c as u8;
-            } else if v > second[i] {
-                second[i] = v;
+    let bands = best.chunks_mut(ow * BAND).zip(second.chunks_mut(ow * BAND)).zip(best_id.chunks_mut(ow * BAND)).enumerate().collect();
+    parallel::map(bands, |(band, ((best, second), best_id)): (usize, ((&mut [f32], &mut [f32]), &mut [u8]))| {
+        let mut m = vec![0.0f32; ow];
+        for (c, field) in fields.iter().enumerate() {
+            let mut rows = field.rows();
+            let lines = best.chunks_mut(ow).zip(second.chunks_mut(ow)).zip(best_id.chunks_mut(ow));
+            for (y, ((best, second), best_id)) in lines.enumerate() {
+                rows.read(band * BAND + y, &mut m);
+                for (((&v, best), second), id) in m.iter().zip(best).zip(second).zip(best_id) {
+                    if v > *best {
+                        *second = *best;
+                        *best = v;
+                        *id = c as u8;
+                    } else if v > *second {
+                        *second = v;
+                    }
+                }
             }
         }
-    }
+    });
     let mut style = style(params);
     if aliased {
         // No anti-aliasing means the edge position is only known to about half a pixel.
@@ -540,17 +571,27 @@ pub(crate) fn trace_logo(img: &Raster, params: &TraceParams, max_anchors: usize)
     }
     // `noise` is in source pixels (areas under noise/10 are ignored), whatever the working size.
     let min_area = ((f64::from(params.noise) / 10.0) / (factor * factor) as f64).max(0.3);
-    let mut stats = Stats::default();
     let to_source = ToSource { factor: factor as f64, work: (w, h), source: (w0, h0) };
     let mut shapes: Vec<Kept> = Vec::new();
     let mut anchors_made = 0usize;
+    let mut f = vec![0.0f32; ow * oh];
     for class in 0..transparent {
         if class == white && params.ignore_white {
             continue;
         }
-        let m = upsample(padded.get(class).map_or(&[][..], Vec::as_slice), wp, hp, u);
-        let f: Vec<f32> = m.iter().enumerate().map(|(i, &v)| v - if usize::from(best_id[i]) == class { second[i] } else { best[i] }).collect();
-        drop(m);
+        let Some(field) = fields.get(class) else { continue };
+        parallel::map(f.chunks_mut(ow * BAND).enumerate().collect(), |(band, f): (usize, &mut [f32])| {
+            let mut rows = field.rows();
+            for (y, f) in f.chunks_mut(ow).enumerate() {
+                let y = band * BAND + y;
+                rows.read(y, f);
+                let line = y * ow..(y + 1) * ow;
+                let most = best[line.clone()].iter().zip(&second[line.clone()]).zip(&best_id[line]);
+                for (v, ((best, second), &id)) in f.iter_mut().zip(most) {
+                    *v -= if usize::from(id) == class { *second } else { *best };
+                }
+            }
+        });
         let mut outers: Vec<(f64, Vec<Point>)> = Vec::new();
         let mut holes: Vec<Vec<Point>> = Vec::new();
         for lp in contours(&f, ow, oh) {
@@ -583,12 +624,15 @@ pub(crate) fn trace_logo(img: &Raster, params: &TraceParams, max_anchors: usize)
         } else {
             Vec::new()
         };
-        for (idx, (area, mut pts)) in outers.into_iter().enumerate() {
+        let fitted = parallel::map(outers.into_iter().enumerate().collect(), |(idx, (area, mut pts)): (usize, (f64, Vec<Point>))| {
             grow_into_neighbours(&mut pts, class, &around);
-            let Some(outer) = fit_outline(&pts, &style, &mut stats) else { continue };
-            let hole_fits: Vec<Vec<Cubic>> =
-                holes.iter().zip(&owner).filter(|(_, o)| **o == Some(idx)).filter_map(|(hole, _)| fit_outline(hole, &style, &mut stats)).collect();
-            keep_shape(&Shape { class, area, outer, holes: hole_fits }, &to_source, &mut shapes, &mut anchors_made, max_anchors)?;
+            let mut stats = Stats::default();
+            let outer = fit_outline(&pts, &style, &mut stats)?;
+            let holes = holes.iter().zip(&owner).filter(|(_, o)| **o == Some(idx)).filter_map(|(hole, _)| fit_outline(hole, &style, &mut stats)).collect();
+            Some(Shape { class, area, outer, holes })
+        });
+        for shape in fitted.into_iter().flatten() {
+            keep_shape(&shape, &to_source, &mut shapes, &mut anchors_made, max_anchors)?;
         }
     }
     // Painter's order: biggest shapes first, so smaller ones sit on top of what they belong to.
