@@ -366,14 +366,6 @@ impl Document {
         let mut writes: Vec<(std::ops::Range<usize>, String)> = Vec::new();
         let mut written_ids: Vec<String> = Vec::new();
         let mut done = 0;
-        let escape_for = |s: &str, quote: char| -> String {
-            let escaped = xml_escape(s);
-            if quote == '\'' {
-                escaped.replace('\'', "&apos;")
-            } else {
-                escaped
-            }
-        };
         for (k, (t, bounds)) in targets.iter().zip(boxes).enumerate() {
             let id = self.shapes[t.index].id.as_str();
             let Some(&n) = by_id.get(id) else {
@@ -437,10 +429,8 @@ impl Document {
                 let drawn = kept
                     .is_some()
                     .then(|| bezier::transform(&bezier::from_svg_d(&path_data), m));
-                let r = a.range_value();
-                let quote = self.xml[r.end..].chars().next().unwrap_or('"');
                 let text = g.through_effect(had.is_some(), &t.base, drawn).text();
-                writes.push((r, escape_for(&text, quote)));
+                writes.push((a.range_value(), xml_escape(&text)));
             }
             if let Some(a) = attr {
                 let r = a.range();
@@ -452,10 +442,10 @@ impl Document {
             let r = d.range_value();
             let quote = self.xml[r.end..].chars().next().unwrap_or('"');
             let keep = match kept {
-                Some(text) => format!("{quote} {EFFECT}={quote}{}", escape_for(&text, quote)),
+                Some(text) => format!("{quote} {EFFECT}={quote}{}", xml_escape(&text)),
                 None => String::new(),
             };
-            writes.push((r, format!("{}{keep}", escape_for(&path_data, quote))));
+            writes.push((r, format!("{}{keep}", xml_escape(&path_data))));
             written_ids.push(id.to_string());
             done += 1;
         }

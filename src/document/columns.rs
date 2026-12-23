@@ -71,6 +71,7 @@ impl Document {
             .collect();
         let mut why = "select a filled shape sewn in satin";
         let mut seen = std::collections::HashSet::new();
+        // (By uid: making an outline its own object moves the rest along.)
         let mut items: Vec<(usize, Pieces, [u8; 3], String)> = Vec::new();
         for uid in uids {
             if !seen.insert(uid) {
@@ -103,15 +104,51 @@ impl Document {
                 why = "that shape has no columns to break into";
                 continue;
             }
-            items.push((i, pieces, self.shapes[i].color, self.name_of(i)));
+            items.push((uid, pieces, self.shapes[i].color, self.name_of(i)));
         }
         if items.is_empty() {
             bail!("{why}");
         }
+        // An outline outlives the shape it's on, so it's made an element of
+        // its own first. (Left on the shape's, the element would stay for
+        // it, and the shape with it: there and not sewn, the next time the
+        // file is opened.)
+        let broken: Vec<usize> = items.iter().map(|x| uid_to_idx[&x.0]).collect();
+        let mut outlines = self.with_outlines(&broken);
+        outlines.retain(|&i| self.shapes[i].outline);
+        outlines.sort_unstable();
+        // (Each shape's outline, by their uids: the columns go in the file
+        // before it, so it's drawn over them as it was over the shape.)
+        let mut under: HashMap<usize, usize> = HashMap::new();
+        // (What the file, read again below, doesn't say of them yet: their
+        // locks, and their stitches as edited by hand, from where.)
+        type Kept = (usize, Option<bool>, Option<std::sync::Arc<crate::edited::Stitches>>, crate::geom::P);
+        let mut kept: Vec<Kept> = Vec::new();
+        if !outlines.is_empty() {
+            let of: HashMap<String, usize> =
+                broken.iter().map(|&i| (self.shapes[i].id.clone(), self.shapes[i].uid)).collect();
+            // (A locked one too: nothing about it changes, and it's locked
+            // again after.)
+            let was: Vec<(usize, Option<bool>)> = outlines
+                .iter()
+                .map(|&o| {
+                    let s = &mut self.shapes[o];
+                    (of[&s.id], s.params.lock.take())
+                })
+                .collect();
+            for (i, (shape, lock)) in self.detach_outlines(&outlines)?.into_iter().zip(was) {
+                under.insert(shape, self.shapes[i].uid);
+                let s = &self.shapes[i];
+                kept.push((s.uid, lock, s.stitches.clone(), s.origin));
+            }
+        }
+        let place: HashMap<usize, usize> =
+            self.shapes.iter().enumerate().map(|(i, s)| (s.uid, i)).collect();
         let m = self.mm_to_user()?;
         let mut edits: Vec<(std::ops::Range<usize>, String)> = Vec::with_capacity(items.len());
         let mut to_delete: Vec<usize> = Vec::with_capacity(items.len());
-        let mut made_ids: Vec<(String, [u8; 3])> = Vec::new();
+        // (Each column's id and thread, and where its shape was sewn.)
+        let mut made_ids: Vec<(String, [u8; 3], usize)> = Vec::new();
         {
             let doc = crate::svg::parse_xml(&self.xml).context("parsing document")?;
             let by_id = super::elements_by_id(&doc);
@@ -133,12 +170,16 @@ impl Document {
                 taken.insert(id.clone());
                 id
             };
-            for (i, pieces, color, name) in items {
+            for (uid, pieces, color, name) in items {
+                let i = *place.get(&uid).ok_or_else(|| anyhow!("{name} not found"))?;
                 let hex = format!("#{:02x}{:02x}{:02x}", color[0], color[1], color[2]);
                 let group = fresh(&format!("{name}_columns"));
                 let mut body = String::new();
                 for (k, (path, params, what)) in pieces.paths.iter().enumerate() {
-                    let tokens = params.tokens().join("_");
+                    // (All of theirs, what the shape's groups give it too.)
+                    let mut tokens = params.tokens();
+                    tokens.push(crate::svg::OWN_ONLY.into());
+                    let tokens = tokens.join("_");
                     let id = fresh(&format!("{name}_{what}{}_{tokens}", k + 1));
                     let d = bezier::to_svg_d(&bezier::transform(
                         path,
@@ -155,9 +196,9 @@ impl Document {
                         "<path id=\"{}\" d=\"{d}\" {paint}/>",
                         xml_escape(&id)
                     ));
-                    made_ids.push((id, color));
+                    made_ids.push((id, color, i));
                 }
-                let s = &self.shapes[i];
+                let s = &self.shapes[under.get(&uid).map_or(i, |o| place[o])];
                 let n = *by_id
                     .get(s.id.as_str())
                     .ok_or_else(|| anyhow!("element {} not found", s.id))?;
@@ -199,14 +240,25 @@ impl Document {
         self.delete_many(&to_delete)?;
         let map = self.uid_map(&HashMap::new());
         self.import(&map)?;
+        // Sewn where their shapes were, in a design that has an order of
+        // its own (they're read as coming after everything that's in it).
+        let from: HashMap<&str, usize> = made_ids.iter().map(|(id, _, i)| (id.as_str(), *i)).collect();
+        self.shapes.sort_by_key(|s| from.get(s.id.as_str()).or(place.get(&s.uid)).copied().unwrap_or(usize::MAX));
+        for (uid, lock, stitches, origin) in kept {
+            if let Some(i) = self.shapes.iter().position(|s| s.uid == uid) {
+                self.shapes[i].params.lock = lock;
+                let to = self.shapes[i].origin;
+                self.set_stitches(i, stitches.and_then(|s| s.rebased(origin, to)));
+            }
+        }
         let mut id_to_idx: HashMap<&str, usize> = HashMap::with_capacity(self.shapes.len());
         for (i, s) in self.shapes.iter().enumerate() {
             id_to_idx.entry(s.id.as_str()).or_insert(i);
         }
         let mut assigns = Vec::with_capacity(made_ids.len());
-        for (id, color) in made_ids {
+        for (id, color, _) in &made_ids {
             if let Some(&n) = id_to_idx.get(id.as_str()) {
-                assigns.push((n, color));
+                assigns.push((n, *color));
             }
         }
         let mut made = Vec::with_capacity(assigns.len());
@@ -357,11 +409,7 @@ impl Document {
             "<g id=\"tl-drawing-{n}\" transform=\"{}\"><path id=\"{id}\" d=\"{d}\" fill=\"none\" stroke=\"{hex}\" stroke-width=\"0.2\" stroke-linejoin=\"round\"/></g>\n",
             super::edit::fmt_matrix(m),
         );
-        let close = self
-            .xml
-            .rfind("</svg>")
-            .ok_or_else(|| anyhow!("document has no closing </svg>"))?;
-        self.xml.insert_str(close, &group);
+        super::insert_before_root_close(&mut self.xml, &group)?;
         let map = self.uid_map(&HashMap::new());
         self.import(&map)?;
         self.shapes
@@ -507,6 +555,100 @@ mod tests {
                 .map(|s| (s.params.kind, s.params.rails))
                 .collect::<Vec<_>>()
         );
+    }
+
+    #[test]
+    fn a_column_that_closes_on_its_own_side_sews_as_it_did() {
+        // A 6, 28 mm tall, and the same turned over: where the bowl comes
+        // back to the stem, the rungs written across it reach the column's
+        // own beginning. (Read as going there, they filled in the bowl.)
+        for turn in ["", " transform=\"rotate(180 22 18)\""] {
+            let six = format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100">
+                  <path id="six_satin" fill="#123456" fill-rule="evenodd"{turn} d="M22 4 L25 7 C19 10 16 13 15 17 C17 15 19 14 22 14 C27 14 31 18 31 23 C31 28 27 32 22 32 C15 32 11 27 11 20 C11 13 15 7 22 4 Z M21.5 18 C18 18 15.5 20 15.5 23 C15.5 26 18 28 21.5 28 C25 28 27 26 27 23 C27 20 25 18 21.5 18 Z"/>
+                </svg>"##
+            );
+            let mut d = Document::from_svg(&six, "t", None).unwrap();
+            let before = d.plan().stitch_count() as f64;
+            d.break_into_columns(&[0]).unwrap();
+            let after = d.plan().stitch_count() as f64;
+            assert!((after / before - 1.0).abs() < 0.05, "{before} stitches, then {after}");
+        }
+    }
+
+    #[test]
+    fn the_outline_left_keeps_its_edited_stitches() {
+        for lock in [None, Some(true)] {
+            let mut d = Document::from_svg(H, "t", None).unwrap();
+            d.add_outline(&[0], Kind::Run, 0.4, Some([1, 2, 3])).unwrap();
+            let mut runs = d.plan().shape_stitches(1);
+            runs[0][2].x += 1.0;
+            let origin = d.shapes[1].origin;
+            d.set_stitches(1, crate::edited::Stitches::at_origin(&runs, origin));
+            d.shapes[1].params.lock = lock;
+            let before = d.clone();
+            d.break_into_columns(&[0]).unwrap();
+            assert!(d.drop_stale_stitches(&before).is_empty());
+            for d in [&d, &Document::from_svg(&d.to_svg().unwrap(), "t", None).unwrap()] {
+                let s = d.shapes.iter().find(|s| s.color == [1, 2, 3]).unwrap();
+                assert_eq!(s.params.lock, lock);
+                let now = s.stitches.as_ref().expect("still edited").placed(s.origin);
+                assert_eq!(now[0].len(), runs[0].len());
+                for (a, b) in now[0].iter().zip(&runs[0]) {
+                    assert!(a.dist(*b) < 0.15, "{b:?} went to {a:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_shape_with_an_outline_leaves_the_outline_and_nothing_else() {
+        let svg = H.replace("</svg>", r##"<path id="bar" fill="#a23456" d="M40 10 H63 V30 H40 Z"/></svg>"##);
+        let mut d = Document::from_svg(&svg, "t", None).unwrap();
+        d.add_outline(&[0, 1], Kind::Run, 0.4, Some([1, 2, 3])).unwrap();
+        // (A locked outline is only in the way of changes to itself.)
+        d.shapes[1].params.lock = Some(true);
+        let line = d.shapes[1].geometry.clone();
+        let made = d.break_into_columns(&[0]).unwrap();
+        assert_eq!(d.shapes.len(), made.len() + 3, "the columns, the outline, the bar and its outline");
+        let outline = &d.shapes[made.len()];
+        assert_eq!((outline.color, outline.params.kind), ([1, 2, 3], Some(Kind::Run)));
+        assert_eq!(outline.params.lock, Some(true));
+        let (Geometry::Stroke { lines: was, .. }, Geometry::Stroke { lines: is, .. }) = (&line, &outline.geometry) else {
+            panic!("an outline is a line");
+        };
+        for (a, b) in was[0].0.iter().zip(&is[0].0) {
+            assert!(a.dist(*b) < 0.1, "{a:?} {b:?}");
+        }
+        // (In the file it's over the columns, as it was over the shape, so
+        // it needs no order written to be sewn after them.)
+        let saved = d.to_svg().unwrap();
+        assert!(!saved.contains("_o="), "{saved}");
+        // Opened again it's the same objects, by the same names.
+        let look = |d: &Document| -> Vec<(String, Option<Kind>)> {
+            let names = crate::svg::display_names(&d.shapes);
+            names.into_iter().zip(d.shapes.iter().map(|s| s.params.kind)).collect()
+        };
+        let again = Document::from_svg(&saved, "t", None).unwrap();
+        assert_eq!(look(&again), look(&d));
+    }
+
+    #[test]
+    fn columns_are_sewn_where_their_shape_was_in_a_design_with_an_order_of_its_own() {
+        let bar = |id: &str, x: usize| format!(r##"<path id="{id}" fill="#a23456" d="M{x} 40 h9 v9 h-9 Z"/>"##);
+        let svg = H.replace("<path", &format!("{}<path", bar("a", 0)));
+        let svg = svg.replace("</svg>", &format!("{}{}</svg>", bar("b", 20), bar("c", 40)));
+        let mut d = Document::from_svg(&svg, "t", None).unwrap();
+        // The last of them sewn first.
+        let c = d.shapes.remove(3);
+        d.shapes.insert(0, c);
+        let made = d.break_into_columns(&[2]).unwrap();
+        assert_eq!(made, (2..2 + made.len()).collect::<Vec<_>>());
+        for d in [&d, &Document::from_svg(&d.to_svg().unwrap(), "t", None).unwrap()] {
+            let names = crate::svg::display_names(&d.shapes);
+            assert_eq!((names[0].as_str(), names[1].as_str()), ("c", "a"));
+            assert_eq!(names.last().unwrap(), "b");
+        }
     }
 
     #[test]

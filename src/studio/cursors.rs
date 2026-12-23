@@ -1,8 +1,9 @@
 //! Canvas cursors drawn by the studio, after VectorCraft's `cursors.rs`
 //! (MIT OR Apache-2.0): black ink with a white halo, so they read on any
-//! thread or fabric. macOS sizes cursor bitmaps in points and ignores
-//! custom ones in places, so like VectorCraft we hide the system cursor over
-//! the canvas and paint the tool's own on top, at the pointer.
+//! thread or fabric. On macOS each is the system's own pointer (see
+//! `mac_cursor`). Elsewhere, and in a lesson, we do as VectorCraft does:
+//! hide the system cursor over the canvas and paint the tool's own on top,
+//! at the pointer.
 //!
 //! - Pen: a nib, with what a click would do (* new, + add, − delete, o close,
 //!   / continue, ^ convert, & join).
@@ -130,6 +131,8 @@ pub fn paint(p: &egui::Painter, at: Pos2, g: Glyph) {
             p.add(Shape::closed_line(front, Stroke::new(1.0, INK)));
         }
         Glyph::Hollow(_) | Glyph::DirectAnchorSelected | Glyph::CornerRadius => {
+            // (About as tall as the system's own arrow, the Selection
+            // tool's: the pointer isn't to grow from one tool to the next.)
             let arrow: Vec<Pos2> = [
                 (0.0, 0.0),
                 (0.0, 16.0),
@@ -140,10 +143,10 @@ pub fn paint(p: &egui::Painter, at: Pos2, g: Glyph) {
                 (11.5, 11.5),
             ]
             .iter()
-            .map(|&(x, y)| at + Vec2::new(x, y))
+            .map(|&(x, y)| at + Vec2::new(x, y) * 0.72)
             .collect();
             // Not convex: outline only, filled white by a halo pass.
-            p.add(Shape::closed_line(arrow.clone(), Stroke::new(3.5, HALO)));
+            p.add(Shape::closed_line(arrow.clone(), Stroke::new(3.0, HALO)));
             p.add(Shape::convex_polygon(
                 [arrow[0], arrow[1], arrow[2], arrow[5], arrow[6]].to_vec(),
                 HALO,
@@ -155,7 +158,7 @@ pub fn paint(p: &egui::Painter, at: Pos2, g: Glyph) {
                 Stroke::NONE,
             ));
             p.add(Shape::closed_line(arrow, Stroke::new(1.0, INK)));
-            let badge = at + Vec2::new(12.0, 13.0);
+            let badge = at + Vec2::new(9.0, 10.0);
             if g == Glyph::CornerRadius {
                 let mut arc = vec![badge + Vec2::new(0.0, 7.0)];
                 for i in 0..=8 {
@@ -241,6 +244,17 @@ impl Studio {
         let over = canvas.hovered() || canvas.dragged() || canvas.is_pointer_button_down_on();
         // (Nor under a lesson's bar, where the pointer is the bar's.)
         if !over || !canvas.rect.contains(at) || self.teach.bar_at(at) {
+            return;
+        }
+        // (In a lesson the pointer is the teacher's, and a recording has
+        // only what the window draws: there it's painted.)
+        #[cfg(target_os = "macos")]
+        if !self.teach.acting()
+            && !crate::teach::rehearse::on()
+            && self.capture.is_none()
+            && crate::mac_cursor::show(ctx, g)
+        {
+            ctx.set_cursor_icon(egui::CursorIcon::Default);
             return;
         }
         ctx.set_cursor_icon(egui::CursorIcon::None);

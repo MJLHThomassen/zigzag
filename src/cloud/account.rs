@@ -46,6 +46,9 @@ pub enum Msg {
     Checked(Check),
     Saved(Me),
     SignedOut,
+    /// The server confirmed permanent account deletion.
+    Deleted,
+    GuestDeleted,
     /// This computer's guest was asked for again (`claim`): true when
     /// that's settled (its shares are the account's, or it's gone).
     Claimed(bool),

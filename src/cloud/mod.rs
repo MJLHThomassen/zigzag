@@ -227,6 +227,11 @@ fn write_private_file(path: &Path, bytes: &[u8], synced: bool) -> std::io::Resul
     Ok(())
 }
 
+/// One request through the app's transport, to any address.
+pub fn send(req: &Request) -> Result<(u16, Vec<u8>), String> {
+    transport().send(req)
+}
+
 /// The bytes at `url` (a whole address, as the font catalogue gives),
 /// through the transport.
 pub fn get_url(url: &str) -> Result<Vec<u8>, String> {
@@ -305,6 +310,8 @@ impl Refused {
 pub struct Api {
     pub base: String,
     token: Option<String>,
+    /// What carries this one's requests, when it isn't the app's transport.
+    via: Option<Arc<dyn Transport>>,
 }
 
 impl Api {
@@ -312,7 +319,14 @@ impl Api {
         Api {
             base: base.trim_end_matches('/').into(),
             token: None,
+            via: None,
         }
+    }
+
+    /// The same calls, answered by `via` and not the server at `base`: a
+    /// ZigZag Connect on this network answers its own (the studio).
+    pub fn through(base: &str, via: Arc<dyn Transport>) -> Api {
+        Api { via: Some(via), ..Api::new(base) }
     }
 
     /// One call: JSON back, or why not.
@@ -432,7 +446,7 @@ impl Api {
             // if at 20 kB a second).
             max_time: std::time::Duration::from_secs(120 + body.map_or(0, |b| b.1.len()) as u64 / 20_000),
         };
-        transport().send(&req).map_err(|m| Refused {
+        self.via.clone().unwrap_or_else(transport).send(&req).map_err(|m| Refused {
             status: 0,
             code: "network".into(),
             message: m,
@@ -572,7 +586,7 @@ fn send_plan(plan: &[u8], mut put: impl FnMut(&[u8]) -> Result<(), Refused>) -> 
         match put(&current) {
             Err(e) if e.status == 400 && e.code == "plan"
                 && e.message.ends_with("the plan file has more after its end") => {
-                let Some(legacy) = crate::formats::plan::older_vp3_plan(&current) else {
+                let Some(legacy) = crate::formats::plan::older_plan(&current) else {
                     return Err(e);
                 };
                 current = std::borrow::Cow::Owned(legacy);

@@ -62,7 +62,7 @@ jobs:
           cache-on-failure: true
 
       - name: Build
-        run: cargo test --locked --features gui --no-run
+        run: cargo test --locked --features gui,connect-direct --no-run
 
       - name: Test
-        run: cargo test --locked --features gui --no-fail-fast
+        run: cargo test --locked --features gui,connect-direct --no-fail-fast

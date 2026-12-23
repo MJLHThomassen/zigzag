@@ -2,7 +2,8 @@
 # Build ZigZag.app (and optionally a .dmg) on a Mac.
 #
 #   packaging/macos/make-app.sh             # dist/ZigZag.app
-#   packaging/macos/make-app.sh --install   # …and copy it to /Applications
+#   packaging/macos/make-app.sh --install   # a quicker build for this Mac, in /Applications
+#   packaging/macos/make-app.sh --app-store --universal  # isolated Store build (see app-store.md)
 #   packaging/macos/make-app.sh --dmg       # …and make dist/ZigZag-<version>.dmg to share
 #   packaging/macos/make-app.sh --universal # Apple Silicon + Intel in one app
 #   packaging/macos/make-app.sh --release   # all of it, signed with your Developer ID
@@ -27,19 +28,35 @@ if [[ "$(uname)" != "Darwin" ]]; then
     exit 1
 fi
 
-install=0 dmg=0 universal=0 sign=0 notarize=0
+install=0 dmg=0 universal=0 sign=0 notarize=0 store=0
 for arg in "$@"; do
     case "$arg" in
         --install) install=1 ;;
+        --app-store) store=1 ;;
         --dmg) dmg=1 ;;
         --universal) universal=1 ;;
         --sign) sign=1 ;;
         --notarize) sign=1 notarize=1 ;;
         --release) universal=1 dmg=1 sign=1 notarize=1 ;;
-        -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
         *) echo "unknown option: $arg" >&2; exit 1 ;;
     esac
 done
+
+if [[ $store == 1 ]]; then
+    if (( install || dmg || sign || notarize )); then
+        echo "--app-store only accepts --universal alongside it. Use sign-store.sh for Store signing." >&2
+        exit 1
+    fi
+    build_number=${MAC_STORE_BUILD_NUMBER:-1}
+    if [[ ! $build_number =~ ^[1-9][0-9]{0,3}(\.[0-9]{1,2}){0,2}$ ]]; then
+        echo "Invalid MAC_STORE_BUILD_NUMBER" >&2
+        exit 1
+    fi
+elif [[ ${FEATURES:-} == *mac-app-store* ]]; then
+    echo "Use --app-store to build the sandboxed app." >&2
+    exit 1
+fi
 
 # Use rustup's toolchain even when another Rust (e.g. conda's) is earlier on PATH.
 if [[ -x "$HOME/.cargo/bin/cargo" ]]; then
@@ -113,8 +130,20 @@ if ! grep -q "<!-- Cargo.lock: $lock -->" THIRD-PARTY-NOTICES.md 2>/dev/null; th
     fi
 fi
 
-FEATURES="${FEATURES:-gui,ble}"
+# (connect-direct is left out of the Store build below: see Cargo.toml.)
+FEATURES="${FEATURES:-gui,ble,connect-direct}"
 BINS="zigzag-studio zigzag zigzag-mcp"
+# To install here and nothing else: Cargo.toml's `local` profile, which only
+# builds again what changed. Anything to share or sign is a full release.
+kind=release
+if (( install && !dmg && !universal && !sign && !notarize )); then
+    kind=local
+fi
+args=(--profile "$kind" --features "$FEATURES" --bin zigzag-studio --bin zigzag --bin zigzag-mcp)
+if [[ $store == 1 ]]; then
+    BINS="zigzag-studio"
+    args=(--locked --release -p zigzag --no-default-features --features gui,ble,cse,mac-app-store --bin zigzag-studio)
+fi
 version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
 # The oldest macOS the app runs on (Info.plist's LSMinimumSystemVersion):
 # the binaries are built for it too.
@@ -122,11 +151,9 @@ export MACOSX_DEPLOYMENT_TARGET=11.0
 
 build() { # build [target triple]
     if [[ -n "$1" ]]; then
-        cargo build --release --features "$FEATURES" --target "$1" \
-            --bin zigzag-studio --bin zigzag --bin zigzag-mcp
+        cargo build "${args[@]}" --target "$1"
     else
-        cargo build --release --features "$FEATURES" \
-            --bin zigzag-studio --bin zigzag --bin zigzag-mcp
+        cargo build "${args[@]}"
     fi
 }
 
@@ -150,12 +177,19 @@ notarize_file() { # notarize_file <file>
 
 APP="dist/ZigZag.app"
 DMG="dist/ZigZag-$version.dmg"
-bash packaging/macos/make-icons.sh
+if [[ $store == 1 ]]; then
+    APP="dist/mac-app-store/ZigZag.app"
+    # Use the checked-in icons. Leave the direct build and its sources alone.
+else
+    bash packaging/macos/make-icons.sh
+fi
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 if [[ $universal == 1 ]]; then
-    rustup target add aarch64-apple-darwin x86_64-apple-darwin
+    if [[ $store != 1 ]]; then
+        rustup target add aarch64-apple-darwin x86_64-apple-darwin
+    fi
     build aarch64-apple-darwin
     build x86_64-apple-darwin
     for b in $BINS; do
@@ -164,7 +198,7 @@ if [[ $universal == 1 ]]; then
     done
 else
     build ""
-    for b in $BINS; do cp "target/release/$b" "$APP/Contents/MacOS/"; done
+    for b in $BINS; do cp "target/$kind/$b" "$APP/Contents/MacOS/"; done
 fi
 
 sed "s/@VERSION@/$version/g" packaging/macos/Info.plist > "$APP/Contents/Info.plist"
@@ -178,7 +212,15 @@ mkdir -p "$APP/Contents/Resources/fonts"
 cp fonts/fonts.json fonts/*.ttf "$APP/Contents/Resources/fonts/"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
-if [[ $sign == 1 ]]; then
+if [[ $store == 1 ]]; then
+    plutil -replace CFBundleVersion -string "$build_number" "$APP/Contents/Info.plist"
+    # HTTPS uses macOS curl. Revisit export compliance if we bundle encryption.
+    plutil -insert ITSAppUsesNonExemptEncryption -bool NO "$APP/Contents/Info.plist"
+    cp packaging/macos/PrivacyInfo.xcprivacy "$APP/Contents/Resources/"
+    # Ad hoc for local checks. Distribution signing and upload run separately.
+    codesign --force --options runtime --entitlements packaging/macos/store.entitlements --sign - "$APP"
+    codesign --verify --strict --verbose=2 "$APP"
+elif [[ $sign == 1 ]]; then
     # Developer ID, hardened runtime, secure timestamp: what notarization
     # requires. The helper tools first, then the app around them.
     for b in zigzag zigzag-mcp zigzag-studio; do

@@ -25,7 +25,7 @@ app="$mount/ZigZag.app"
 exe="$app/Contents/MacOS/zigzag-studio"
 [[ -x "$exe" ]] || { echo "No ZigZag.app in $dmg" >&2; exit 1; }
 
-svg="$(cd "$(dirname "$0")/../.." && pwd)/examples/badge.svg"
+svg="$(cd "$(dirname "$0")/../.." && pwd)/examples/mosaic.svg"
 ran=0
 for arch in $(lipo -archs "$exe"); do
     if [[ $arch == x86_64 && $(uname -m) == arm64 ]] && ! arch -x86_64 /usr/bin/true 2>/dev/null; then
@@ -44,7 +44,10 @@ for arch in $(lipo -archs "$exe"); do
     home="$work/home-$arch"
     shots="$work/shots-$arch"
     log="$work/launch-$arch.log"
-    mkdir -p "$home" "$shots"
+    config="$home/Library/Application Support/ZigZag"
+    mkdir -p "$config" "$shots"
+    # Keep first-run assistant setup and jump guides off the artwork.
+    printf '%s\n' '{"ai_features":false,"show_jumps":false}' > "$config/settings.json"
     HOME="$home" ZIGZAG_CAPTURE="$shots" ZIGZAG_CAPTURE_STILL=2 \
         arch "-$arch" "$exe" "$svg" --no-mcp > "$log" 2>&1 &
     pid=$!

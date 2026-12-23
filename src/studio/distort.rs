@@ -66,6 +66,8 @@ pub struct DistortDialog {
     points: usize,
     /// Free Distort: the corner being dragged.
     grabbed: Option<usize>,
+    /// Where it opened.
+    place: Option<crate::dialog::Place>,
 }
 
 fn close(a: &Bounds, b: &Bounds) -> bool {
@@ -107,7 +109,7 @@ fn length(
 
 fn percent(ui: &mut egui::Ui, v: &mut f64, range: std::ops::RangeInclusive<f64>) -> egui::Response {
     ui.add(
-        egui::DragValue::new(v)
+        crate::units::drag(v)
             .speed(0.5)
             .range(range)
             .max_decimals(1)
@@ -117,7 +119,7 @@ fn percent(ui: &mut egui::Ui, v: &mut f64, range: std::ops::RangeInclusive<f64>)
 
 fn degrees(ui: &mut egui::Ui, v: &mut f64, range: std::ops::RangeInclusive<f64>) -> egui::Response {
     ui.add(
-        egui::DragValue::new(v)
+        crate::units::drag(v)
             .speed(1.0)
             .range(range)
             .max_decimals(1)
@@ -311,7 +313,7 @@ impl DistortDialog {
                         let mut shown = *detail * per;
                         let r = ui
                             .add(
-                                egui::DragValue::new(&mut shown)
+                                crate::units::drag(&mut shown)
                                     .speed(0.1 * per)
                                     .range(0.0..=distort::MAX_DETAIL * per)
                                     .max_decimals(3)
@@ -356,7 +358,7 @@ impl DistortDialog {
                     });
                     f.row(tr("Copies"), |ui, l| {
                         ui.add(
-                            egui::DragValue::new(&mut t.copies)
+                            crate::units::drag(&mut t.copies)
                                 .speed(0.1)
                                 .range(0..=360),
                         )
@@ -454,7 +456,7 @@ impl DistortDialog {
                     });
                     f.row(tr("Ridges"), |ui, l| {
                         ui.add(
-                            egui::DragValue::new(ridges)
+                            crate::units::drag(ridges)
                                 .speed(0.1)
                                 .range(0..=distort::MAX_RIDGES),
                         )
@@ -528,6 +530,7 @@ impl Studio {
             opened,
             points,
             grabbed: None,
+            place: None,
         });
     }
 
@@ -579,9 +582,17 @@ impl Studio {
             .unwrap_or_else(Bounds::empty);
         // Modal, like the other windows that preview into the document:
         // nothing else may edit it until OK or Cancel. The tall ones sit
-        // beside the design rather than over it.
+        // beside what they distort rather than over it.
         let place = match kind {
-            Kind::FreeDistort | Kind::Transform | Kind::Tweak => dialog::Place::TopLeft,
+            Kind::FreeDistort | Kind::Transform | Kind::Tweak => *d.place.get_or_insert_with(|| {
+                let mut b = Bounds::empty();
+                for t in effect_bounds(&d.targets, Across::Each) {
+                    b.add(t.min);
+                    b.add(t.max);
+                }
+                let at = |p| self.ws.view.to_screen(self.ws.canvas_rect, p);
+                dialog::beside(ctx, egui::Rect::from_two_pos(at(b.min), at(b.max)))
+            }),
             _ => dialog::Place::Top,
         };
         dialog::show(ctx, egui::Id::unique("distort"), place, |ui| {
@@ -607,8 +618,7 @@ impl Studio {
             }
             crate::theme::caption(ui, note);
             dialog::buttons(ui, |ui| {
-                ok = dialog::primary(ui, tr("OK"), true).clicked()
-                    || ui.input(|i| i.key_pressed(Key::Enter));
+                ok = dialog::primary(ui, tr("OK"), true).clicked() || dialog::enter(ui);
                 cancel = dialog::secondary(ui, tr("Cancel")).clicked()
                     || ui.input(|i| i.key_pressed(Key::Escape));
                 if d.had > 0 {

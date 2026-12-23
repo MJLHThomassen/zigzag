@@ -150,7 +150,7 @@ fn auto_bar(
     let (r, back) = theme::slider_home(ui, &mut x, false, range.clone(), step, auto);
     let r = r.labelled_by(l) | value(
         ui,
-        egui::DragValue::new(&mut x)
+        crate::units::drag(&mut x)
             .range(range)
             .speed(step)
             .fixed_decimals(decimals)

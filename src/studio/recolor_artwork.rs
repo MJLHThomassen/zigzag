@@ -620,9 +620,7 @@ impl Studio {
                 if only.is_some_and(|o| !o.contains(&s.uid)) {
                     continue;
                 }
-                if let Some((_, to)) = swaps.iter().find(|(from, _)| *from == s.color) {
-                    s.color = *to;
-                }
+                s.swap_threads(swaps);
             }
             Ok(())
         });

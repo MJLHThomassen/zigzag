@@ -211,6 +211,157 @@ pub fn point_tool(tool: Tool) -> bool {
     matches!(tool, Tool::Direct | Tool::AddAnchor | Tool::DeleteAnchor | Tool::Lasso)
 }
 
+/// Stitch numbers for one version of the point tools' path. The tab and
+/// panel share the lookup, even for objects with many thousands of points.
+pub(super) struct StitchNumbers {
+    path: std::sync::Weak<BezPath>,
+    replans: u64,
+    numbers: Vec<Vec<usize>>,
+}
+
+impl StitchNumbers {
+    fn new(ed: &Editor, i: usize, path: &Arc<BezPath>, shown: Option<&Shown>) -> Self {
+        let shape = &ed.doc.shapes[i];
+        let edited = shape.stitches.is_some();
+        let mut cache = Self {
+            path: Arc::downgrade(path),
+            replans: ed.replans,
+            numbers: path.iter().map(|sp| vec![0; sp.anchors.len()]).collect(),
+        };
+        // Edit Stitches includes the carried thread. An unedited outline
+        // has no anchors for it, but it still advances the stitch-out.
+        let mut sewn = ed.design.numbered_stitches(i, edited || shown.is_some()).peekable();
+        if let Some(shown) = shown {
+            // A visible section may start halfway through a run, after
+            // hidden underlay or travel.
+            let mut sections = shown.sections.iter().enumerate().peekable();
+            for (r, run) in shown.runs.iter().enumerate() {
+                for (k, &p) in run.iter().enumerate() {
+                    let Some(stitch) = sewn.next_if(|stitch| stitch.p.dist(p) < 0.11) else {
+                        continue;
+                    };
+                    while sections.peek().is_some_and(|&(_, &(j, _, to))| (j, to) <= (r, k)) {
+                        sections.next();
+                    }
+                    if let Some(&(s, &(j, from, _))) = sections.peek()
+                        && r == j && k >= from
+                    {
+                        cache.numbers[s][k - from] = stitch.number;
+                    }
+                }
+            }
+        } else if !edited && shape.params.kind == Some(Kind::Manual)
+            && !path.iter().flat_map(|sp| &sp.anchors).any(Anchor::has_handles)
+        {
+            // Manual paths may close back on their first point, or lose a
+            // stitch below the machine minimum. Only number points sewn.
+            for (sp, row) in path.iter().zip(&mut cache.numbers) {
+                for (a, number) in sp.anchors.iter().zip(row) {
+                    if let Some(stitch) = sewn.next_if(|stitch| stitch.p.dist(a.p) < 0.11) {
+                        *number = stitch.number;
+                    }
+                }
+                if sp.closed && let Some(a) = sp.anchors.first() {
+                    sewn.next_if(|stitch| stitch.p.dist(a.p) < 0.11);
+                }
+            }
+        } else {
+            let (points, numbers): (Vec<_>, Vec<_>) = sewn.map(|s| (s.p, s.number)).unzip();
+            // A second subpath can retrace the first. Match each open path
+            // to unused stretches of thread, sharing only the turning point.
+            // Keep both sides of a match since the planner can reorder paths.
+            let mut free = vec![0..points.len()];
+            for (sp, row) in path.iter().zip(&mut cache.numbers) {
+                if sp.closed || sp.anchors.len() < 2 || free.is_empty() {
+                    number_outline(sp, &points, &numbers, row);
+                    continue;
+                }
+                let score = |range: &std::ops::Range<usize>| {
+                    let nearest = |p: P| points[range.clone()].iter()
+                        .map(|q| q.dist(p)).fold(f64::INFINITY, f64::min);
+                    nearest(sp.anchors[0].p) + nearest(sp.anchors.last().unwrap().p)
+                };
+                let i = if free.len() == 1 {
+                    0
+                } else {
+                    free.iter().enumerate().map(|(i, r)| (i, score(r)))
+                        .min_by(|a, b| a.1.total_cmp(&b.1)).unwrap().0
+                };
+                let range = free[i].clone();
+                number_outline(sp, &points[range.clone()], &numbers[range.clone()], row);
+                if let (Some(&first), Some(&last)) = (row.first(), row.last())
+                    && first != last
+                {
+                    let lo = numbers.partition_point(|&n| n < first.min(last));
+                    let hi = numbers.partition_point(|&n| n < first.max(last));
+                    free.splice(i..=i, [range.start..lo + 1, hi..range.end]
+                        .into_iter().filter(|r| r.len() >= 2));
+                }
+            }
+        }
+        cache
+    }
+}
+
+/// A running stitch or manual curve is sampled along the outline. Follow
+/// each subpath in its own sewing direction, using distance along the
+/// thread to distinguish different passes through the same place.
+fn number_outline(sp: &SubPath, sewn: &[P], numbers: &[usize], row: &mut [usize]) {
+    let (Some(first), Some(last)) = (sp.anchors.first(), sp.anchors.last()) else { return };
+    let nearest = |p: P| (0..sewn.len()).min_by(|&a, &b| sewn[a].dist(p).total_cmp(&sewn[b].dist(p)));
+    let Some(start) = nearest(first.p) else { return };
+    // A closed outline is sewn round from wherever the thread came to it,
+    // not from its first point: the numbers go on past the last stitch to
+    // the first (the same place), and which way round is whichever fits
+    // the outline better. An open one is sewn from an end.
+    let ring = sp.closed && sewn.len() > 2 && sewn[0].dist(sewn[sewn.len() - 1]) < 1.0;
+    let walk = |reverse: bool, row: &mut [usize]| -> f64 {
+        // (Round a ring, the last stitch is the first again: not counted twice.)
+        let len = if ring { sewn.len() - 1 } else { sewn.len() };
+        let mut at = start.min(len - 1);
+        let mut total = 0.0;
+        row[0] = numbers[at];
+        for (j, w) in sp.anchors.windows(2).enumerate() {
+            let step = if w[0].h_out == w[0].p && w[1].h_in == w[1].p {
+                w[0].p.dist(w[1].p)
+            } else {
+                crate::bezier::sample(&sp.cubic(j, j + 1), 16).windows(2).map(|l| l[0].dist(l[1])).sum()
+            };
+            let (mut gone, mut best) = (0.0, (f64::INFINITY, at));
+            let mut n = at;
+            // (Once round at most.)
+            for _ in 0..=len {
+                let cost = sewn[n].dist(w[1].p) + 0.1 * (gone - step).abs();
+                if cost < best.0 {
+                    best = (cost, n);
+                }
+                // Look up to 3 mm beyond the length of this segment.
+                if gone > step + 30.0 { break; }
+                let next = match n.checked_add_signed(if reverse { -1 } else { 1 }).filter(|&k| k < len) {
+                    Some(k) => k,
+                    None if ring => if reverse { len - 1 } else { 0 },
+                    None => break,
+                };
+                gone += sewn[n].dist(sewn[next]);
+                n = next;
+            }
+            at = best.1;
+            total += best.0;
+            row[j + 1] = numbers[at];
+        }
+        total
+    };
+    if ring {
+        let mut back = row.to_vec();
+        if walk(true, &mut back) < walk(false, row) {
+            row.copy_from_slice(&back);
+        }
+    } else {
+        let reverse = nearest(last.p).is_some_and(|end| end < start);
+        walk(reverse, row);
+    }
+}
+
 impl Workspace {
     /// The object whose stitches are being edited (its index), while it's
     /// still the one object selected.
@@ -309,6 +460,85 @@ impl Workspace {
             }
         }
         true
+    }
+
+    fn stitch_numbers(&self, ed: &Editor) -> Option<std::cell::Ref<'_, StitchNumbers>> {
+        if !ed.plan_is_current() || !ed.multi.is_empty() || !ed.images.is_empty() {
+            return None;
+        }
+        let i = ed.sel_index()?;
+        let shape = ed.doc.shapes.get(i)?;
+        if self.path_edit.points_of != Some(shape.uid) {
+            return None;
+        }
+        let shown = self.view_tools.stitch_edit.as_ref()
+            .filter(|e| e.uid == shape.uid)
+            .and_then(|e| e.path.as_ref().map(|(_, p)| p.as_ref()));
+        let path = if let Some(shown) = shown {
+            &shown.path
+        } else {
+            if !matches!(shape.params.kind, Some(Kind::Manual | Kind::Run)) {
+                return None;
+            }
+            let (rev, path) = self.path_edit.outlines.get(&shape.uid)?;
+            if *rev != ed.doc.rev() { return None; }
+            path.as_ref()?
+        };
+        let mut cache = self.path_edit.stitch_numbers.borrow_mut();
+        if cache.as_ref().is_none_or(|c| c.replans != ed.replans || c.path.as_ptr() != Arc::as_ptr(path)) {
+            *cache = Some(StitchNumbers::new(ed, i, path, shown));
+        }
+        drop(cache);
+        std::cell::Ref::filter_map(self.path_edit.stitch_numbers.borrow(), Option::as_ref).ok()
+    }
+
+    /// One point's position and one-based number in the whole stitch-out.
+    pub fn stitch_at(&self, ed: &Editor, (s, k): (usize, usize)) -> Option<(P, usize)> {
+        let cache = self.stitch_numbers(ed)?;
+        let n = *cache.numbers.get(s)?.get(k)?;
+        let p = cache.path.upgrade()?[s].anchors[k].p;
+        (n != 0).then_some((p, n))
+    }
+
+    /// The Stitch panel shows a number only for one picked needle point.
+    pub fn picked_stitch(&self, ed: &Editor) -> Option<usize> {
+        let &[at] = self.path_edit.selected.as_slice() else { return None };
+        self.stitch_at(ed, at).map(|(_, n)| n)
+    }
+
+    /// Pick an issue's exact pass, including underlay if necessary.
+    pub fn pick_stitch_range(&mut self, ed: &mut Editor, range: std::ops::RangeInclusive<usize>) -> bool {
+        if self.stitch_edit_index(ed).is_none() { return false; }
+        let pick = |ws: &mut Workspace, ed: &mut Editor| {
+            ws.editable_path(ed)?;
+            let cache = ws.stitch_numbers(ed)?;
+            let mut picked = Vec::new();
+            for (s, row) in cache.numbers.iter().enumerate() {
+                for (k, &n) in row.iter().enumerate() {
+                    if range.contains(&n) {
+                        picked.push((s, k));
+                    }
+                }
+            }
+            picked.iter().map(|&(s, k)| cache.numbers[s][k]).eq(range.clone()).then_some(picked)
+        };
+        if let Some(picked) = pick(self, ed) {
+            self.path_edit.selected = picked;
+            return true;
+        }
+        let hidden = self.view_tools.stitch_edit.as_ref()
+            .is_some_and(|e| !e.all && e.path.as_ref().is_some_and(|(_, p)| p.under));
+        if hidden {
+            let was = self.path_edit.selected.clone();
+            self.show_stitch_underlay(true);
+            if let Some(picked) = pick(self, ed) {
+                self.path_edit.selected = picked;
+                return true;
+            }
+            self.show_stitch_underlay(false);
+            self.path_edit.selected = was;
+        }
+        false
     }
 
     /// Hand the point tools the underlay and the thread carried under the
@@ -712,6 +942,37 @@ pub const EDITED_BLUE: Color32 = BLUE;
 mod tests {
     use super::*;
     use crate::document::Document;
+
+    #[test]
+    fn a_closed_outline_entered_at_another_corner_is_numbered_round() {
+        let path = crate::bezier::from_svg_d("M0 0 L200 0 L200 100 L0 100 Z");
+        let corners = [P::new(0., 0.), P::new(200., 0.), P::new(200., 100.), P::new(0., 100.)];
+        // Sewn a stitch every 2.5 mm from corner `from`, round `by` (1:
+        // as drawn, 3: the other way), back to where it began.
+        let sew = |from: usize, by: usize| {
+            let mut pts = vec![corners[from]];
+            for k in 0..4 {
+                let (a, b) = (corners[(from + k * by) % 4], corners[(from + (k + 1) * by) % 4]);
+                let n = (a.dist(b) / 25.0).round() as usize;
+                pts.extend((1..=n).map(|i| a.lerp(b, i as f64 / n as f64)));
+            }
+            pts
+        };
+        for (from, by) in [(0, 1), (2, 1), (1, 3), (2, 3), (3, 3)] {
+            let sewn = sew(from, by);
+            let numbers: Vec<_> = (101..).take(sewn.len()).collect();
+            let mut row = vec![0; path[0].anchors.len()];
+            number_outline(&path[0], &sewn, &numbers, &mut row);
+            for (c, n) in corners.iter().zip(&row) {
+                assert!(sewn[n - 101].dist(*c) < 0.01, "from {from} by {by}: {row:?}");
+            }
+            // Each corner its own stitch (the one sewn from, its first).
+            let mut seen = row[..4].to_vec();
+            seen.sort();
+            seen.dedup();
+            assert_eq!(seen.len(), 4, "from {from} by {by}: {row:?}");
+        }
+    }
 
     #[test]
     fn stitch_edit_path_refreshes_after_in_place_replan() {

@@ -11,17 +11,6 @@ use super::workspace::Workspace;
 use crate::i18n::tr;
 use std::path::PathBuf;
 
-/// Your machines kept in `v`, and the ids of those ZigZag now comes with.
-/// One of yours can't take a built-in machine's id, but one made before
-/// ZigZag came with it has it (named as ZigZag's is): ZigZag's takes its
-/// place, still among your machines.
-fn mine_and_taken(v: &serde_json::Value) -> (Vec<Profile>, Vec<String>) {
-    let (taken, mine): (Vec<Profile>, Vec<Profile>) = profile::parse_list(v)
-        .into_iter()
-        .partition(|p| profile::builtin().iter().any(|b| b.id == p.id));
-    (mine, taken.into_iter().map(|p| p.id).collect())
-}
-
 /// The brand your own machines are listed under.
 pub const YOURS: &str = "Your machines";
 
@@ -55,6 +44,22 @@ impl Machines {
         limits
     }
 
+    /// Read the same profiles from disk and sync. If a custom machine now
+    /// has a built-in id, keep the built-in version among the user's machines.
+    fn load_mine(&mut self, v: &serde_json::Value) -> Vec<String> {
+        let (taken, mut mine): (Vec<Profile>, Vec<Profile>) = profile::parse_list(v)
+            .into_iter()
+            .partition(|p| profile::builtin().iter().any(|b| b.id == p.id));
+        // Older profiles can inherit their model's speed. Keep explicit overrides.
+        for p in &mut mine {
+            if p.spm.is_none() {
+                p.spm = self.model_of(p).and_then(|model| model.spm);
+            }
+        }
+        self.mine = mine;
+        taken.into_iter().map(|p| p.id).collect()
+    }
+
     /// The machines kept in `path` (none yet: ZigZag's first).
     pub fn load_from(path: Option<PathBuf>) -> Machines {
         let mut m = Machines {
@@ -72,15 +77,7 @@ impl Machines {
             m.added = m.current.iter().cloned().collect();
             return m;
         };
-        let (mine, taken) = mine_and_taken(&v);
-        m.mine = mine;
-        // (Machines of yours kept before machines had a speed: their
-        // model's, where they're one of ZigZag's.)
-        for k in 0..m.mine.len() {
-            if m.mine[k].spm.is_none() {
-                m.mine[k].spm = m.model_of(&m.mine[k]).and_then(|b| b.spm);
-            }
-        }
+        let taken = m.load_mine(&v);
         m.current = v["current"]
             .as_str()
             .filter(|id| m.find(id).is_some())
@@ -258,8 +255,7 @@ impl Machines {
 
     /// Your machines, from what `mine_json` wrote (another computer's).
     pub fn set_mine_json(&mut self, v: &serde_json::Value) {
-        let (mine, taken) = mine_and_taken(v);
-        self.mine = mine;
+        let taken = self.load_mine(v);
         if let Some(list) = v["added"].as_array() {
             self.added = list
                 .iter()

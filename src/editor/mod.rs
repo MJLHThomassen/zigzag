@@ -203,6 +203,9 @@ pub struct Editor {
     /// A slow single MCP call wants its replan deferred to the background
     /// worker after it returns, without pretending to be inside a `batch`.
     pub defer_plan: bool,
+    /// An agent's call is running: the oldest undo steps wait to go till
+    /// it's done, so its own can be told from them, to take back or make one.
+    pub hold_history: bool,
     /// Planning on a worker thread, for big designs.
     pub planner: Planner,
     /// The design's bounds, by the plan they were measured on (the title
@@ -270,6 +273,7 @@ impl Editor {
             plan_cache: Default::default(),
             batching: false,
             defer_plan: false,
+            hold_history: false,
             planner: Default::default(),
             bounds_memo: Default::default(),
             satin_memo: Default::default(),

@@ -3,7 +3,7 @@
 
 use super::jef_data::JEF_PALETTE;
 use super::madeira_data::MADEIRA_POLYNEON;
-use super::pec_data::PEC_PALETTE;
+use super::pec_data;
 use super::{delta_e2000, rgb_to_lab};
 use std::sync::OnceLock;
 
@@ -89,9 +89,7 @@ pub fn brother_number(c: [u8; 3]) -> Option<&'static str> {
 fn pec_lab() -> &'static [[f64; 3]] {
     static LAB: OnceLock<Vec<[f64; 3]>> = OnceLock::new();
     LAB.get_or_init(|| {
-        PEC_PALETTE
-            .iter()
-            .skip(1)
+        pec_data::threads()
             .map(|&(r, g, b, _)| rgb_to_lab([r, g, b]))
             .collect()
     })
@@ -136,7 +134,7 @@ fn nearest_in_lab(target: [f64; 3], labs: &[[f64; 3]]) -> usize {
 /// The nearest Brother thread in the PEC chart: (name, Brother number).
 pub(super) fn nearest_brother(c: [u8; 3]) -> (&'static str, Option<&'static str>) {
     let i = nearest_in_lab(rgb_to_lab(c), pec_lab());
-    let &(r, g, b, n) = &PEC_PALETTE[i + 1];
+    let &(r, g, b, n) = &pec_data::PEC_PALETTE[i + 1];
     (n, brother_number([r, g, b]))
 }
 
@@ -161,7 +159,7 @@ pub fn nearest_threads(
 ) -> ((&'static str, Option<&'static str>), (&'static str, &'static str)) {
     let target = rgb_to_lab(c);
     let pi = nearest_in_lab(target, pec_lab());
-    let &(r, g, b, n) = &PEC_PALETTE[pi + 1];
+    let &(r, g, b, n) = &pec_data::PEC_PALETTE[pi + 1];
     let ji = nearest_in_lab(target, jef_lab());
     let &(_, _, _, jn, jk) = &JEF_PALETTE[ji + 1];
     ((n, brother_number([r, g, b])), (jn, jk))
@@ -178,6 +176,20 @@ mod tests {
         assert!(!jname.is_empty());
     }
 
+    /// The PEC palette's last three entries mark an appliqué's steps: no
+    /// color is named after them, not even the ones they're shown in.
+    #[test]
+    fn an_appliques_marks_arent_threads() {
+        use crate::formats::worksheet::{Chart, thread};
+        for (c, name) in [([255, 153, 0], "Tangerine"), ([255, 240, 141], "Cream Yellow"), ([255, 200, 200], "Flesh Pink")] {
+            assert_eq!(nearest_brother(c).0, name);
+            assert_eq!(nearest_threads(c).0.0, name);
+            assert_eq!(thread(Chart::Brother, c).1, name);
+        }
+        assert_eq!(pec_data::threads().count(), 61);
+        assert!(pec_data::threads().all(|t| t.3 != "Applique" && t.3 != "Unknown"));
+    }
+
     #[test]
     fn precomputed_lab_tables_match_direct_perceptual_distance() {
         use crate::formats::perceptual_distance;
@@ -190,9 +202,7 @@ mod tests {
             [180, 180, 120],
         ] {
             let d = |r: u8, g: u8, b: u8| perceptual_distance(c, [r, g, b]);
-            let &(r, g, b, bn) = PEC_PALETTE
-                .iter()
-                .skip(1)
+            let &(r, g, b, bn) = pec_data::threads()
                 .min_by(|x, y| d(x.0, x.1, x.2).total_cmp(&d(y.0, y.1, y.2)))
                 .unwrap();
             let &(_, _, _, jn, jk) = JEF_PALETTE

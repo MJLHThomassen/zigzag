@@ -14,6 +14,12 @@ use std::ops::RangeInclusive;
 
 pub use zigzag::editor::units::*;
 
+/// A field for a number that isn't a length (an angle, a percentage): typed
+/// with a decimal comma or a point, as lengths are.
+pub fn drag<N: egui::emath::Numeric>(value: &mut N) -> egui::DragValue<'_> {
+    egui::DragValue::new(value).custom_parser(number)
+}
+
 /// A field for a length kept in millimetres, shown and typed in the
 /// current unit (a typed unit or sum works too).
 pub fn drag_mm(value: &mut f64, range: RangeInclusive<f64>, speed: f64) -> egui::DragValue<'_> {
@@ -132,6 +138,24 @@ mod tests {
         assert_eq!(Unit::Mm.parse("1,25"), Some(1.25));
         assert_eq!(Unit::Mm.parse("2,5,1"), None);
         assert_eq!(Unit::Mm.parse(","), None);
+    }
+
+    #[test]
+    fn a_number_that_isnt_a_length_takes_a_decimal_comma_too() {
+        for (typed, want) in [
+            ("22.5", Some(22.5)),
+            ("22,5", Some(22.5)),
+            ("-22,5°", Some(-22.5)),
+            ("−7", Some(-7.0)),
+            ("50 %", Some(50.0)),
+            ("1.05 ×", Some(1.05)),
+            ("1 200", Some(1200.0)),
+            ("1,200", None),
+            ("ten", None),
+            ("", None),
+        ] {
+            assert_eq!(number(typed), want, "{typed:?}");
+        }
     }
 
     #[test]

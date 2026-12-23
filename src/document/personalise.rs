@@ -207,9 +207,13 @@ fn csv_rows(text: &str, sep: char) -> Vec<Vec<String>> {
 /// A file name for `name`, without its extension: letters and numbers
 /// (accents taken off), `-` and `_` only, since Brother machines don't
 /// list a file whose name has anything else in it. Spaces and line
-/// breaks become `_`; anything else is left out.
+/// breaks become `_`; anything else is left out. One that doesn't say all
+/// of the name's letters (another script's, or more than there's room for)
+/// ends in a code made from the whole name: names that would look the same
+/// have files of their own, and a name has the same one every time.
 pub fn file_stem(name: &str) -> String {
     let mut out = String::new();
+    let mut whole = true;
     for c in name.chars() {
         if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
             out.push(c);
@@ -218,16 +222,19 @@ pub fn file_stem(name: &str) -> String {
                 out.push('_');
             }
         } else if let Some(plain) = plain_latin(c) {
-            out.push_str(plain);
+            out.push_str(&plain);
+        } else if c.is_alphanumeric() {
+            whole = false;
         }
     }
-    let out: String = out.trim_matches('_').chars().take(STEM_MOST).collect();
-    let out = out.trim_end_matches('_').to_string();
-    if out.is_empty() {
-        "name".into()
-    } else {
-        crate::formats::bundle::unreserved(&out)
+    let said = out.trim_matches('_');
+    if whole && !said.is_empty() && said.len() <= STEM_MOST {
+        return crate::formats::bundle::unreserved(said);
     }
+    let code = format!("_{:06x}", crate::formats::bundle::crc32(name.as_bytes()) & 0xff_ffff);
+    let said = &said[..said.len().min(STEM_MOST - code.len())];
+    let said = if said.is_empty() { "name" } else { said.trim_end_matches('_') };
+    format!("{said}{code}")
 }
 
 /// [`file_stem`] for each name, each different from the others (`Zoe`,
@@ -249,49 +256,49 @@ pub fn file_stems(names: &[String]) -> Vec<String> {
     out
 }
 
-/// A Latin letter with an accent (or a ligature) in plain letters.
-fn plain_latin(c: char) -> Option<&'static str> {
-    Some(match c {
-        'À' | 'Á' | 'Â' | 'Ã' | 'Ä' | 'Å' | 'Ā' | 'Ă' | 'Ą' => "A",
-        'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' | 'ā' | 'ă' | 'ą' => "a",
-        'Æ' => "AE",
-        'æ' => "ae",
-        'Ç' | 'Ć' | 'Č' => "C",
-        'ç' | 'ć' | 'č' => "c",
-        'Ď' | 'Đ' | 'Ð' => "D",
-        'ď' | 'đ' | 'ð' => "d",
-        'È' | 'É' | 'Ê' | 'Ë' | 'Ē' | 'Ė' | 'Ę' | 'Ě' => "E",
-        'è' | 'é' | 'ê' | 'ë' | 'ē' | 'ė' | 'ę' | 'ě' => "e",
-        'Ğ' | 'Ģ' => "G",
-        'ğ' | 'ģ' => "g",
-        'Ì' | 'Í' | 'Î' | 'Ï' | 'Ī' | 'Į' | 'İ' => "I",
-        'ì' | 'í' | 'î' | 'ï' | 'ī' | 'į' | 'ı' => "i",
-        'Ķ' => "K",
-        'ķ' => "k",
-        'Ł' | 'Ľ' | 'Ļ' | 'Ĺ' => "L",
-        'ł' | 'ľ' | 'ļ' | 'ĺ' => "l",
-        'Ñ' | 'Ń' | 'Ň' | 'Ņ' => "N",
-        'ñ' | 'ń' | 'ň' | 'ņ' => "n",
-        'Ò' | 'Ó' | 'Ô' | 'Õ' | 'Ö' | 'Ø' | 'Ō' | 'Ő' => "O",
-        'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ø' | 'ō' | 'ő' => "o",
-        'Œ' => "OE",
-        'œ' => "oe",
-        'Ř' | 'Ŕ' => "R",
-        'ř' | 'ŕ' => "r",
-        'Ś' | 'Š' | 'Ş' | 'Ș' => "S",
-        'ś' | 'š' | 'ş' | 'ș' => "s",
-        'ß' => "ss",
-        'Ť' | 'Ţ' | 'Ț' => "T",
-        'ť' | 'ţ' | 'ț' => "t",
-        'Þ' => "Th",
-        'þ' => "th",
-        'Ù' | 'Ú' | 'Û' | 'Ü' | 'Ū' | 'Ů' | 'Ű' | 'Ų' => "U",
-        'ù' | 'ú' | 'û' | 'ü' | 'ū' | 'ů' | 'ű' | 'ų' => "u",
-        'Ý' | 'Ÿ' => "Y",
-        'ý' | 'ÿ' => "y",
-        'Ź' | 'Ż' | 'Ž' => "Z",
-        'ź' | 'ż' | 'ž' => "z",
-        _ => return None,
+/// Latin letters with accents (and ligatures), by the plain letters they're
+/// written as: Unicode's Latin blocks, Vietnamese included.
+const PLAIN_LATIN: [(&str, &str); 31] = [
+    ("a", "àáâãäåāăąǎǟǡǻȁȃȧḁẚạảấầẩẫậắằẳẵặ"),
+    ("ae", "æǣǽ"),
+    ("b", "ƀɓḃḅḇ"),
+    ("c", "çćĉċčḉ"),
+    ("d", "ðďđɖɗḋḍḏḑḓ"),
+    ("e", "èéêëēĕėęěǝəȅȇȩḕḗḙḛḝẹẻẽếềểễệ"),
+    ("f", "ḟ"),
+    ("g", "ĝğġģǥǧǵḡ"),
+    ("h", "ĥħȟḣḥḧḩḫẖ"),
+    ("i", "ìíîïĩīĭįıǐȉȋḭḯỉị"),
+    ("ij", "ĳ"),
+    ("j", "ĵǰ"),
+    ("k", "ķĸƙǩḱḳḵ"),
+    ("l", "ĺļľŀłƚḷḹḻḽ"),
+    ("m", "ḿṁṃ"),
+    ("n", "ñńņňŉŋǹṅṇṉṋ"),
+    ("o", "òóôõöøōŏőơǒǫǭǿȍȏȫȭȯȱṍṏṑṓọỏốồổỗộớờởỡợ"),
+    ("oe", "œ"),
+    ("p", "ṕṗ"),
+    ("r", "ŕŗřȑȓṙṛṝṟ"),
+    ("s", "śŝşšșſṡṣṥṧṩ"),
+    ("ss", "ß"),
+    ("t", "ţťŧțṫṭṯṱẗ"),
+    ("th", "þ"),
+    ("Th", "Þ"),
+    ("u", "ùúûüũūŭůűųưǔǖǘǚǜȕȗṳṵṷṹṻụủứừửữự"),
+    ("v", "ṽṿ"),
+    ("w", "ŵẁẃẅẇẉẘ"),
+    ("x", "ẋẍ"),
+    ("y", "ýÿŷȳẏẙỳỵỷỹ"),
+    ("z", "źżžƶẑẓẕ"),
+];
+
+fn plain_latin(c: char) -> Option<String> {
+    let listed = |c: char| PLAIN_LATIN.iter().find(|(_, of)| of.contains(c)).map(|(p, _)| p.to_string());
+    listed(c).or_else(|| {
+        // A capital. (İ is an i and a dot in lowercase.)
+        let small = c.to_lowercase().next().filter(|s| *s != c)?;
+        let plain = if small.is_ascii_alphabetic() { small.to_string() } else { listed(small)? };
+        Some(plain.to_uppercase())
     })
 }
 
@@ -534,6 +541,8 @@ pub struct Outcome {
     pub files: Vec<PathBuf>,
     pub stitches: usize,
     pub fit: Option<Fit>,
+    /// Its file (or worksheet) was there already, and was replaced.
+    pub replaced: bool,
     /// What went wrong, if the file wasn't written.
     pub error: Option<String>,
 }
@@ -644,6 +653,7 @@ pub fn export_names(
             files: Vec::new(),
             stitches: 0,
             fit: None,
+            replaced: false,
             error: None,
         };
         let r = crate::design::caught(|| -> Result<()> {
@@ -654,17 +664,18 @@ pub fn export_names(
                 bail!("nothing to sew");
             }
             out.stitches = design.stitch_count();
-            let path = batch.folder.join(format!("{}.{}", stems[i], batch.format));
+            let [path, page] = [batch.format.as_str(), "html"].map(|ext| batch.folder.join(format!("{}.{ext}", stems[i])));
+            let there = path.exists() || (batch.worksheet.is_some() && page.exists());
             out.files
                 .extend(crate::formats::write_file_with(&design, &batch.format, &opts, &path)?);
             if let Some(info) = &batch.worksheet {
                 let mut info = info.clone();
                 info.title = name.replace('\n', " ");
                 info.names = d.object_names();
-                let page = batch.folder.join(format!("{}.html", stems[i]));
                 crate::safe_write::write(&page, crate::formats::worksheet::html(&design, &info)?.as_bytes())?;
                 out.files.push(page);
             }
+            out.replaced = there;
             Ok(())
         });
         match r {
@@ -758,18 +769,42 @@ mod tests {
         assert_eq!(file_stem("Zoë-Ann O'Brien"), "Zoe-Ann_OBrien");
         assert_eq!(file_stem("  Ada\nLovelace "), "Ada_Lovelace");
         assert_eq!(file_stem("Jürgen Groß"), "Jurgen_Gross");
-        assert_eq!(file_stem("❤️"), "name");
-        assert_eq!(file_stem("李"), "name");
+        assert_eq!(file_stem("Nguyễn Thị Hường"), "Nguyen_Thi_Huong");
+        assert_eq!(file_stem("ĐẶNG ƯỚC"), "DANG_UOC");
+        assert_eq!(file_stem("İpek Ağaoğlu, Łukasz Æ"), "Ipek_Agaoglu_Lukasz_AE");
+        assert_eq!(file_stem("Þór Åse Œ"), "Thor_Ase_OE");
         assert_eq!(file_stem(&"x".repeat(80)).len(), STEM_MOST);
-        for s in [file_stem("a/b\\c:d*e?f\"g<h>i|j.k"), file_stem("..")] {
+        for s in ["a/b\\c:d*e?f\"g<h>i|j.k", "..", "李", "Анна Smith", "❤️"].map(file_stem) {
             assert!(
                 s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'),
                 "{s}"
             );
         }
         // Each file its own, whatever its case.
-        let names: Vec<String> = ["Zoë", "Zoe", "zoe", "❤", "★"].map(String::from).into();
-        assert_eq!(file_stems(&names), ["Zoe", "Zoe_2", "zoe_3", "name", "name_2"]);
+        let names: Vec<String> = ["Zoë", "Zoe", "zoe"].map(String::from).into();
+        assert_eq!(file_stems(&names), ["Zoe", "Zoe_2", "zoe_3"]);
+    }
+
+    /// Names whose letters a file name can't all have are still told apart,
+    /// from one list to the next too: each has a file name of its own, the
+    /// same every time.
+    #[test]
+    fn names_in_other_scripts_have_files_of_their_own() {
+        let long = "Happy birthday to the best aunt in the world, ";
+        let names = [
+            "Анна", "Мария", "Ελένη", "李", "王", "محمد", "Анна Smith", "Мария Smith", "❤", "★",
+            &format!("{long}Ada"), &format!("{long}Bo"),
+        ];
+        let stems = names.map(file_stem);
+        let mut own = stems.to_vec();
+        own.sort();
+        own.dedup();
+        assert_eq!(own.len(), names.len(), "{stems:?}");
+        assert!(stems.iter().all(|s| s.len() <= STEM_MOST), "{stems:?}");
+        assert!(stems[0].starts_with("name_") && stems[6].starts_with("Smith_"), "{stems:?}");
+        // In another order, or alone, each has the same one.
+        let turned: Vec<String> = names.iter().rev().map(|n| n.to_string()).collect();
+        assert_eq!(file_stems(&turned), stems.iter().rev().cloned().collect::<Vec<_>>());
     }
 
     /// A design with a name on it: `size` mm letters at (x, y) mm, and a
@@ -929,6 +964,10 @@ mod tests {
         let size = |f: &Path| std::fs::metadata(f).unwrap().len();
         assert!(out[2].stitches > out[0].stitches);
         assert!(size(&out[2].files[0]) > size(&out[0].files[0]));
+        // Exported again, each says it replaced the one before.
+        assert!(out.iter().all(|o| !o.replaced));
+        let again = export_names(&d, &names[..1], &batch, &AtomicBool::new(false), &|_, _| {});
+        assert!(again[0].as_ref().unwrap().replaced);
         // Stopped before it starts: nothing written.
         let out = export_names(&d, &names, &batch, &AtomicBool::new(true), &|_, _| {});
         assert!(out.iter().all(Option::is_none));

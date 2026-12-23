@@ -67,10 +67,10 @@ pub fn fabrics() -> String {
 /// the formats carry (Madeira Polyneon, Brother, Janome), then the library's.
 #[wasm_bindgen]
 pub fn thread_charts() -> String {
-    use zigzag::formats::{jef_data::JEF_PALETTE, madeira_data::MADEIRA_POLYNEON, pec_data::PEC_PALETTE, thread_library};
+    use zigzag::formats::{jef_data::JEF_PALETTE, madeira_data::MADEIRA_POLYNEON, pec_data, thread_library};
     let mut v = vec![
         json!({"id": "madeira-polyneon", "title": "Madeira Polyneon", "count": MADEIRA_POLYNEON.len()}),
-        json!({"id": "brother", "title": "Brother", "count": PEC_PALETTE.len() - 1}),
+        json!({"id": "brother", "title": "Brother", "count": pec_data::threads().count()}),
         json!({"id": "janome", "title": "Janome", "count": JEF_PALETTE.len() - 1}),
     ];
     v.extend(thread_library::lines().iter().map(|l| json!({"id": l.id, "title": l.title, "count": l.threads.len()})));
@@ -79,15 +79,13 @@ pub fn thread_charts() -> String {
 
 /// One chart's threads: number, name, color.
 fn chart_threads(id: &str) -> Vec<(String, String, [u8; 3])> {
-    use zigzag::formats::{charts, jef_data::JEF_PALETTE, madeira_data::MADEIRA_POLYNEON, pec_data::PEC_PALETTE, thread_library};
+    use zigzag::formats::{charts, jef_data::JEF_PALETTE, madeira_data::MADEIRA_POLYNEON, pec_data, thread_library};
     match id {
         "madeira-polyneon" => MADEIRA_POLYNEON
             .iter()
             .map(|&(r, g, b, n)| (n.to_string(), thread_library::madeira_polyneon_name(n).unwrap_or("").to_string(), [r, g, b]))
             .collect(),
-        "brother" => PEC_PALETTE
-            .iter()
-            .skip(1)
+        "brother" => pec_data::threads()
             .map(|&(r, g, b, name)| (charts::brother_number([r, g, b]).unwrap_or("").to_string(), name.to_string(), [r, g, b]))
             .collect(),
         "janome" => JEF_PALETTE.iter().skip(1).map(|&(r, g, b, name, n)| (n.to_string(), name.to_string(), [r, g, b])).collect(),
@@ -288,6 +286,7 @@ impl Studio {
     pub fn clear(&mut self) {
         let mut doc = Document::empty();
         doc.settings.hoop = self.doc().settings.hoop;
+        doc.settings.hoop_preset = self.doc().settings.hoop_preset.clone();
         self.swap_in(doc);
     }
 
@@ -827,6 +826,7 @@ impl Studio {
                 && let (Some(w), Some(hh)) = (h.first().and_then(Value::as_f64), h.get(1).and_then(Value::as_f64))
             {
                 d.settings.hoop = (w.clamp(20.0, 500.0), hh.clamp(20.0, 500.0));
+                d.settings.hoop_preset = None;
             }
             if let Some(c) = v.get("cloth").and_then(Value::as_str).and_then(parse_hex) {
                 d.settings.cloth = c;
@@ -1021,5 +1021,34 @@ impl Studio {
             self.ed.dirty = true;
         }
         self.after();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn manual_hoop_sizes_do_not_restore_a_previous_preset() {
+        let mut studio = Studio::new();
+        let mut doc = Document::empty();
+        doc.settings.hoop = (115.0, 115.0);
+        doc.settings.hoop_preset = Some("mighty-115x115".into());
+        studio.swap_in(doc);
+
+        assert!(studio.set_settings(r#"{"name":"Sample"}"#).is_ok());
+        studio.clear();
+        assert_eq!(studio.doc().settings.hoop, (115.0, 115.0));
+        assert_eq!(
+            studio.doc().settings.hoop_preset.as_deref(),
+            Some("mighty-115x115")
+        );
+
+        assert!(studio.set_settings(r#"{"hoop":[140,180]}"#).is_ok());
+        assert_eq!(studio.doc().settings.hoop, (140.0, 180.0));
+        assert_eq!(studio.doc().settings.hoop_preset, None);
+        assert!(studio.set_settings(r#"{"hoop":[115,115]}"#).is_ok());
+        let saved = studio.to_svg().ok().unwrap();
+        assert!(!saved.contains("hoop_preset="));
     }
 }

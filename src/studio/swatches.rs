@@ -5,7 +5,7 @@
 
 use crate::app::{Studio, shape_bounds};
 use crate::theme::space;
-use eframe::egui::{self, Color32, Key, Vec2};
+use eframe::egui::{self, Key};
 use zigzag::document::TextSpec;
 use zigzag::geom::P;
 use zigzag::params::{Kind, Params};
@@ -160,88 +160,71 @@ impl Studio {
         let Some(i) = self.sel_index() else { return };
         let kind = self.ed.doc.shapes[i].params.kind.unwrap_or(Kind::Fill);
         let (mut ok, mut cancel) = (false, false);
-        let mut open = true;
         let f = self.ed.doc.settings.fabric();
         let width = crate::app::mean_satin_width(&self.ed.doc.shapes[i]);
         let base = self.ed.doc.shapes[i].params.clone();
-        let window = egui::Window::new(tr("Test Swatches"))
-            .id(egui::Id::unique("test-swatches"))
-            .title_frame(crate::theme::title_frame(ctx))
-            .open(&mut open)
-            .resizable(false)
-            .collapsible(false);
-        crate::dialog::opens(window, ctx, egui::Align2::CENTER_TOP, Vec2::new(0.0, 90.0))
-            .show(ctx, |ui| {
-                crate::theme::caption(
-                    ui,
-                    tr("Copies of the selection, each with one setting stepped, to stitch out and compare."),
-                );
-                ui.add_space(space::S);
-                crate::theme::form(ui, "swatch-form", |fm| {
-                    fm.row(tr("Setting"), |ui, lid| {
-                        let before = d.setting;
-                        egui::ComboBox::from_id_salt("swatch-setting")
-                            .selected_text(d.setting.name())
-                            .width(160.0)
-                            .show_ui(ui, |ui| {
-                                for st in Setting::ALL.into_iter().filter(|st| st.applies(kind)) {
-                                    ui.selectable_value(&mut d.setting, st, st.name());
-                                }
-                            })
-                            .response
-                            .labelled_by(lid);
-                        if d.setting != before {
-                            (d.from, d.to) = d.setting.default_range(&base, &f, width);
-                        }
-                    });
-                    fm.row(tr("From"), |ui, lid| {
-                        let r = if d.setting.is_length() {
-                            ui.add(crate::units::drag_mm(&mut d.from, 0.0..=400.0, 0.01))
-                        } else {
-                            ui.add(egui::DragValue::new(&mut d.from).range(-90.0..=90.0).suffix("°"))
-                        };
-                        r.labelled_by(lid);
-                    });
-                    fm.row(tr("To"), |ui, lid| {
-                        let r = if d.setting.is_length() {
-                            ui.add(crate::units::drag_mm(&mut d.to, 0.0..=400.0, 0.01))
-                        } else {
-                            ui.add(egui::DragValue::new(&mut d.to).range(-90.0..=90.0).suffix("°"))
-                        };
-                        r.labelled_by(lid);
-                    });
-                    fm.row(tr("Swatches"), |ui, lid| {
-                        ui.add(egui::DragValue::new(&mut d.steps).range(2..=24))
-                            .labelled_by(lid);
-                        // ("5 in 4 columns".)
-                        ui.label(trc("swatch grid", "in"));
-                        ui.add(egui::DragValue::new(&mut d.columns).range(1..=12))
-                            .on_hover_text(tr("Columns"));
-                        ui.label(tr("columns"));
-                    });
-                    fm.row(tr("Labels"), |ui, _| {
-                        ui.checkbox(&mut d.labels, tr("Stitch the value under each"))
-                            .on_hover_text(tr("Small running-stitch lettering"));
-                    });
+        use crate::dialog;
+        let id = egui::Id::unique("test-swatches");
+        dialog::show(ctx, id, dialog::Place::Top, |ui| {
+            dialog::heading(ui, tr("Test Swatches"));
+            crate::theme::caption(
+                ui,
+                tr("Copies of the selection, each with one setting stepped, to stitch out and compare."),
+            );
+            ui.add_space(space::S);
+            crate::theme::form(ui, "swatch-form", |fm| {
+                fm.row(tr("Setting"), |ui, lid| {
+                    let before = d.setting;
+                    egui::ComboBox::from_id_salt("swatch-setting")
+                        .selected_text(d.setting.name())
+                        .width(160.0)
+                        .show_ui(ui, |ui| {
+                            for st in Setting::ALL.into_iter().filter(|st| st.applies(kind)) {
+                                ui.selectable_value(&mut d.setting, st, st.name());
+                            }
+                        })
+                        .response
+                        .labelled_by(lid);
+                    if d.setting != before {
+                        (d.from, d.to) = d.setting.default_range(&base, &f, width);
+                    }
                 });
-                ui.add_space(space::S);
-                ui.allocate_ui_with_layout(
-                    egui::vec2(ui.available_width().max(260.0), 24.0),
-                    egui::Layout::right_to_left(egui::Align::Center),
-                    |ui| {
-                        let accent = crate::theme::pal_ui(ui).accent;
-                        ok = ui
-                            .add(
-                                egui::Button::new(egui::RichText::new(tr("Make")).color(Color32::WHITE))
-                                    .fill(accent),
-                            )
-                            .clicked()
-                            || ui.input(|i| i.key_pressed(Key::Enter));
-                        cancel = ui.button(tr("Cancel")).clicked()
-                            || ui.input(|i| i.key_pressed(Key::Escape));
-                    },
-                );
+                fm.row(tr("From"), |ui, lid| {
+                    let r = if d.setting.is_length() {
+                        ui.add(crate::units::drag_mm(&mut d.from, 0.0..=400.0, 0.01))
+                    } else {
+                        ui.add(crate::units::drag(&mut d.from).range(-90.0..=90.0).suffix("°"))
+                    };
+                    r.labelled_by(lid);
+                });
+                fm.row(tr("To"), |ui, lid| {
+                    let r = if d.setting.is_length() {
+                        ui.add(crate::units::drag_mm(&mut d.to, 0.0..=400.0, 0.01))
+                    } else {
+                        ui.add(crate::units::drag(&mut d.to).range(-90.0..=90.0).suffix("°"))
+                    };
+                    r.labelled_by(lid);
+                });
+                fm.row(tr("Swatches"), |ui, lid| {
+                    ui.add(crate::units::drag(&mut d.steps).range(2..=24))
+                        .labelled_by(lid);
+                    // ("5 in 4 columns".)
+                    ui.label(trc("swatch grid", "in"));
+                    ui.add(crate::units::drag(&mut d.columns).range(1..=12))
+                        .on_hover_text(tr("Columns"));
+                    ui.label(tr("columns"));
+                });
+                fm.row(tr("Labels"), |ui, _| {
+                    ui.checkbox(&mut d.labels, tr("Stitch the value under each"))
+                        .on_hover_text(tr("Small running-stitch lettering"));
+                });
             });
+            dialog::buttons(ui, |ui| {
+                ok = dialog::primary(ui, tr("Make"), true).clicked() || dialog::enter(ui);
+                cancel = dialog::secondary(ui, tr("Cancel")).clicked()
+                    || ui.input(|i| i.key_pressed(Key::Escape));
+            });
+        });
         if ok {
             match self.make_swatches(&d) {
                 Ok(n) => {
@@ -258,7 +241,7 @@ impl Studio {
                     self.ws.status = tr!("Couldn't make swatches: {error}", error = format!("{e:#}"))
                 }
             }
-        } else if !(cancel || !open) {
+        } else if !cancel {
             self.layout.swatch_dialog = Some(d);
         }
     }
@@ -335,6 +318,7 @@ impl Studio {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use eframe::egui::Vec2;
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable;
 

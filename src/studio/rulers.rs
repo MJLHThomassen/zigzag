@@ -355,7 +355,7 @@ impl Studio {
                     }
                     let id = ui.label(tr("Angle")).id;
                     ui.add(
-                        egui::DragValue::new(&mut g.angle)
+                        crate::units::drag(&mut g.angle)
                             .speed(0.5)
                             .suffix("°")
                             .range(-360.0..=360.0),

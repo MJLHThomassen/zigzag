@@ -6,7 +6,7 @@ exclude = ["vendor/vectorcraft-geom", "vendor/vectorcraft-trace", "wasm"]
 resolver = "3"
 
 [workspace.package]
-version = "0.1.26"
+version = "0.1.27"
 edition = "2024"
 rust-version = "1.95"
 license = "Apache-2.0"
@@ -60,6 +60,9 @@ zigzag-cli = { path = "crates/cli", optional = true, default-features = false }
 zigzag-mcp = { path = "crates/mcp", optional = true }
 zigzag-editor = { workspace = true, optional = true }
 zigzag-studio-ui = { path = "crates/studio-ui", optional = true }
+# Finding a ZigZag Connect on this network, and with connect-direct
+# sending to it directly, sealed end to end.
+zigzag-ecp = { path = "crates/ecp", optional = true, default-features = false }
 
 anyhow.workspace = true
 base64 = { workspace = true, optional = true }
@@ -100,7 +103,7 @@ zigzag-matte = { path = "crates/matte", optional = true, features = ["catalog"] 
 # The macOS menu bar (studio). Elsewhere the menus are drawn in the window.
 muda = { version = "0.21", default-features = false }
 objc2 = { version = "0.6", optional = true }
-objc2-app-kit = { version = "0.3", optional = true, default-features = false, features = ["std", "NSApplication", "NSImage", "NSPasteboard"] }
+objc2-app-kit = { version = "0.3", optional = true, default-features = false, features = ["std", "NSApplication", "NSCursor", "NSImage", "NSPasteboard"] }
 objc2-foundation = { version = "0.3", optional = true, default-features = false, features = ["std", "NSData", "NSAppleEventDescriptor", "NSAppleEventManager", "NSNotification", "NSString", "NSURL", "NSDictionary", "NSValue", "NSError", "NSObject", "NSArray"] }
 # A lesson saved as a video (studio): the system's own H.264 encoder.
 objc2-av-foundation = { version = "0.3", optional = true, default-features = false, features = ["std", "objc2-core-media", "objc2-core-video", "AVAssetWriter", "AVAssetWriterInput", "AVMediaFormat", "AVVideoSettings", "AVAsset", "AVAssetReader", "AVAssetReaderOutput", "AVAssetTrack"] }
@@ -135,17 +138,25 @@ egui_system_font_provider = "0.37"
 
 [features]
 default = ["cse", "commands"]
+# Same desktop editor, sandboxed and updated by the Mac App Store.
+mac-app-store = []
 commands = ["dep:zigzag-cli", "dep:zigzag-mcp"]
 cse = ["zigzag-core/cse"]
 ble = ["zigzag-core/ble", "zigzag-cli?/ble"]
 editor = ["dep:zigzag-editor", "zigzag-editor/editor"]
 render = ["editor", "zigzag-editor/render"]
 matte = ["dep:zigzag-matte", "zigzag-matte/matte"]
+# Sending straight to a ZigZag Connect on the same network, sealed by
+# ZigZag itself (crates/ecp). It's encryption of the app's own, which a
+# store has to be told of: the builds for the Mac App Store and the
+# Microsoft Store are made without it. They pair with the same eight
+# digits, but only to add the stick to the account, and send through that.
+connect-direct = ["gui-gl", "zigzag-ecp/sealed"]
 # The studio on OpenGL alone, or with both OpenGL and wgpu (gui).
 gui = ["gui-gl", "wgpu"]
 gui-gl = [
     "editor", "dep:zigzag-matte", "zigzag-core/gui-gl", "dep:zigzag-studio-ui", "zigzag-studio-ui/gui-gl",
-    "dep:base64", "dep:flate2", "dep:resvg", "dep:serde", "dep:serde_json",
+    "dep:zigzag-ecp", "dep:base64", "dep:flate2", "dep:resvg", "dep:serde", "dep:serde_json",
     "dep:ttf-parser", "dep:usvg", "dep:vectorcraft-trace", "dep:png", "dep:gif",
     "dep:eframe", "dep:sys-locale", "dep:rfd", "dep:windows-sys", "dep:sha2", "dep:raw-window-handle", "dep:tiny_http", "dep:portable-pty",
     "dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation",
@@ -169,6 +180,15 @@ opt-level = 3
 lto = "thin"
 codegen-units = 1
 
+# A build for this Mac (packaging/macos/make-app.sh --install): optimized
+# like a release, but in many pieces at once, keeping those that didn't
+# change. What's published is always built with `release`.
+[profile.local]
+inherits = "release"
+lto = false
+codegen-units = 256
+incremental = true
+
 # Studio development and the letter census (tools/census). Use the release
 # optimization level with incremental codegen and no cross-crate LTO.
 [profile.trial]
@@ -188,6 +208,11 @@ debug-assertions = true
 # Find the bundled fonts in the checkout during development.
 [profile.trial.package.zigzag-core]
 debug-assertions = true
+
+# Enough for a panic to say the file and line, without the rest of what a
+# debugger reads: quicker to build, and 2 GB less in target/.
+[profile.dev]
+debug = "line-tables-only"
 
 # Dependencies optimized in debug builds and tests: they're built once, and
 # text layout, font loading and rendering run many times faster.

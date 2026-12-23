@@ -16,6 +16,16 @@ pub fn hit_test_where(
     tol: f64,
     keep: impl Fn(usize) -> bool,
 ) -> Option<usize> {
+    hit_test_on(shapes, p, tol, &crate::params::FABRICS[0], keep)
+}
+
+pub(super) fn hit_test_on(
+    shapes: &[Shape],
+    p: P,
+    tol: f64,
+    fabric: &crate::params::Fabric,
+    keep: impl Fn(usize) -> bool,
+) -> Option<usize> {
     // A shape whose box `p` isn't within `tol` of can't be hit: one cheap
     // pass over its points saves the inside and distance tests (most of a
     // traced design's hundreds of objects, every frame the pointer moves).
@@ -58,7 +68,9 @@ pub fn hit_test_where(
                 Geometry::Stroke { lines, .. } => {
                     lines.iter().any(|(l, closed)| {
                         dist_to_polyline(l, *closed, p) <= stroke_tol
-                    }) || column_of(s).is_some_and(|ring| point_inside(&ring, FillRule::EvenOdd, p))
+                    }) || crate::design::ripple_path(s, fabric)
+                        .is_some_and(|path| dist_to_polyline(&path, false, p) <= stroke_tol)
+                        || column_of(s).is_some_and(|ring| point_inside(&ring, FillRule::EvenOdd, p))
                 }
             };
             hit.then_some(i)
@@ -73,8 +85,7 @@ fn column_of(s: &Shape) -> Option<Vec<Vec<P>>> {
         return None;
     };
     if s.params.kind != Some(crate::params::Kind::Satin)
-        || s.outline
-        || s.is_single_line()
+        || !s.can_pair_rails()
         || lines.len() < 2
     {
         return None;

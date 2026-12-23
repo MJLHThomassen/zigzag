@@ -15,6 +15,7 @@
 use crate::geom::{FillRule, P, Polyline, cross, point_inside, polyline_length};
 use crate::params::underlay;
 use super::fill::{Texture, noise};
+use super::near::{self, Boxes};
 
 #[derive(Clone, Debug)]
 pub struct Rails {
@@ -75,6 +76,8 @@ pub struct SatinParams {
     /// How far those splits (and the needle points of `rows`) stray from
     /// their regular stagger, 0 to 1.
     pub split_random: f64,
+    /// Maximum variation of the top stitches on each rail, as fractions of width.
+    pub edges: [f64; 2],
     /// How the top stitches cross the column.
     pub style: SatinStyle,
     /// How far the top stitches lean from square across the column,
@@ -140,7 +143,13 @@ pub const ZIGZAG_UNDERLAY_SPACING: f64 = crate::params::defaults::ZIGZAG_SPACING
 pub(crate) struct Arc<'a> {
     pts: &'a [P],
     cum: Vec<f64>,
+    /// The boxes its edges are within, [`RAY_RUN`] to each: made when a
+    /// first ray is cast at it.
+    boxes: std::cell::OnceCell<Boxes>,
 }
+
+/// How many of a rail's edges a ray passes over together.
+const RAY_RUN: usize = 8;
 
 impl<'a> Arc<'a> {
     pub(crate) fn new(pts: &'a [P]) -> Self {
@@ -152,7 +161,7 @@ impl<'a> Arc<'a> {
             }
             cum.push(s);
         }
-        Arc { pts, cum }
+        Arc { pts, cum, boxes: std::cell::OnceCell::new() }
     }
     fn len(&self) -> f64 {
         *self.cum.last().unwrap_or(&0.0)
@@ -160,19 +169,34 @@ impl<'a> Arc<'a> {
     /// Distance along a ray and along this rail to the nearest hit.
     /// Reuse the cumulative lengths across all the rays for a column.
     pub(super) fn ray(&self, from: P, dir: P) -> Option<(f64, f64)> {
+        let edges = self.pts.len().saturating_sub(1);
+        let boxes = self.boxes.get_or_init(|| {
+            let runs = (0..edges).step_by(RAY_RUN).map(|i| i..=(i + RAY_RUN).min(edges));
+            Boxes::new(runs.map(|run| near::within(&self.pts[run])).collect())
+        });
         let mut best: Option<(f64, f64)> = None;
-        for (i, w) in self.pts.windows(2).enumerate() {
-            let e = w[1] - w[0];
-            let den = cross(dir, e);
-            if den.abs() > 1e-12 {
-                let d = w[0] - from;
-                let s = cross(d, e) / den;
-                let t = cross(d, dir) / den;
-                if s > 1e-6 && (0.0..=1.0).contains(&t) && best.is_none_or(|(bs, _)| s < bs) {
-                    best = Some((s, self.cum[i] + t * e.len()));
+        // (Only as far as it's met so far: further than any design is
+        // across, to begin with.)
+        let far = std::cell::Cell::new(1e7);
+        boxes.each(
+            |b| near::passes(b, from, from + dir * far.get()),
+            |run| {
+                let i = run * RAY_RUN;
+                for (i, w) in self.pts[i..=(i + RAY_RUN).min(edges)].windows(2).enumerate().map(|(k, w)| (i + k, w)) {
+                    let e = w[1] - w[0];
+                    let den = cross(dir, e);
+                    if den.abs() > 1e-12 {
+                        let d = w[0] - from;
+                        let s = cross(d, e) / den;
+                        let t = cross(d, dir) / den;
+                        if s > 1e-6 && (0.0..=1.0).contains(&t) && best.is_none_or(|(bs, _)| s < bs) {
+                            best = Some((s, self.cum[i] + t * e.len()));
+                            far.set(s);
+                        }
+                    }
                 }
-            }
-        }
+            },
+        );
         best
     }
 
@@ -1388,10 +1412,19 @@ fn top_square(r: &Rails, spacing: f64, p: &SatinParams) -> Polyline {
             let (fa, fb) = (short(da, db, every), short(db, da, every));
             (a2, b2) = (a2.lerp(b2, fa), b2.lerp(a2, fb));
         }
-        top.push(a2);
-        top.push(b2);
+        top.push(vary_edge(a2, b2, p.edges[0], k, 0));
+        top.push(vary_edge(b2, a2, p.edges[1], k, 1));
     }
     top
+}
+
+// A stable offset along the stitch, applied before auto-splitting. Limit
+// travel on very wide columns and keep the underlay on the original rails.
+fn vary_edge(q: P, other: P, amount: f64, k: usize, side: u64) -> P {
+    if amount <= 0.0 { return q; }
+    let delta = (2.0 * noise(k as i64, 100 + side) - 1.0) * amount;
+    let bound = 20.0 / q.dist(other).max(1.0);
+    q.lerp(other, delta.clamp(-bound, bound))
 }
 
 /// The top stitches as a true zigzag: the needle points on rail b fall
@@ -1433,7 +1466,8 @@ fn top_even(
         if first {
             top.push(other);
         }
-        top.push(q);
+        let side = usize::from(!on_a);
+        top.push(vary_edge(q, other, p.edges[side], k, side as u64));
         if last {
             top.push(other);
         }
@@ -2302,17 +2336,54 @@ pub(crate) fn cornered_reach(
     if closed && let Some(&first) = line.first() {
         ring.push(first);
     }
-    let from_line = |q: P| -> f64 {
-        ring.windows(2)
-            .map(|w| {
-                let (a, b) = (w[0], w[1]);
-                let ab = b - a;
+    // Bound contiguous spans of the line. Visit the nearer span first,
+    // then skip any whose box is farther than the nearest segment so far.
+    // This avoids a full scan for every tip on a path with many corners.
+    use crate::geom::Bounds;
+    const LEAF: usize = 8;
+    let base = (ring.len() - 1).div_ceil(LEAF).next_power_of_two();
+    let mut boxes = vec![Bounds::empty(); 2 * base];
+    for (i, pair) in ring.windows(2).enumerate() {
+        let b = &mut boxes[base + i / LEAF];
+        b.add(pair[0]);
+        b.add(pair[1]);
+    }
+    for i in (1..base).rev() {
+        for child in [boxes[2 * i], boxes[2 * i + 1]] {
+            if !child.is_empty() {
+                boxes[i].add(child.min);
+                boxes[i].add(child.max);
+            }
+        }
+    }
+    fn nearest(q: P, line: &[P], boxes: &[Bounds], i: usize, mut best: f64) -> f64 {
+        let base = boxes.len() / 2;
+        if i >= base {
+            let start = (i - base) * LEAF;
+            for w in line[start..].windows(2).take(LEAF) {
+                let ab = w[1] - w[0];
                 let l2 = ab.dot(ab);
-                let t = if l2 > 1e-12 { ((q - a).dot(ab) / l2).clamp(0.0, 1.0) } else { 0.0 };
-                q.dist(a + ab * t)
-            })
-            .fold(f64::INFINITY, f64::min)
-    };
+                let t = if l2 > 1e-12 { ((q - w[0]).dot(ab) / l2).clamp(0.0, 1.0) } else { 0.0 };
+                let d = q - (w[0] + ab * t);
+                best = best.min(d.dot(d));
+            }
+            return best;
+        }
+        let bound = |j: usize| {
+            let b = boxes[j];
+            let x = (b.min.x - q.x).max(q.x - b.max.x).max(0.0);
+            let y = (b.min.y - q.y).max(q.y - b.max.y).max(0.0);
+            (x * x + y * y, j)
+        };
+        let (a, b) = (bound(i * 2), bound(i * 2 + 1));
+        for (dist, j) in if a.0 < b.0 { [a, b] } else { [b, a] } {
+            if dist < best {
+                best = nearest(q, line, boxes, j, best);
+            }
+        }
+        best
+    }
+    let from_line = |q| nearest(q, &ring, &boxes, 1, f64::INFINITY).sqrt();
     // (Only a column's ends are turned: within, it's as wide as ever.)
     let ends = |rail: &Polyline| -> Vec<P> {
         let n = rail.len();
@@ -2443,33 +2514,36 @@ pub fn rails_from_subpaths(
     if !closed {
         let same = a[0].dist(b[0]) + a.last().unwrap().dist(*b.last().unwrap());
         let flipped = a[0].dist(*b.last().unwrap()) + a.last().unwrap().dist(b[0]);
+        let read = |b: &Polyline| -> Vec<(f64, f64)> {
+            in_step(rungs.iter().flat_map(|r| rung_marks(&a, b, r)).collect()).0
+        };
+        // Rail b runs the way that puts its ends nearest rail a's, unless
+        // the rungs say otherwise: a wide column bent nearly right round
+        // begins as near where the other rail ends.
+        let mut turned = b.clone();
+        turned.reverse();
         if flipped < same {
-            b.reverse();
+            std::mem::swap(&mut b, &mut turned);
         }
-        for rung in &rungs {
-            sync.extend(rung_syncs(&a, &b, rung));
+        sync = read(&b);
+        if sync.len() < rungs.len() {
+            let other = read(&turned);
+            if other.len() > sync.len() {
+                (b, sync) = (turned, other);
+            }
         }
     } else {
         turn_alike(&a, &mut b);
-        let mut all: Vec<(f64, f64)> = Vec::new();
-        for rung in &rungs {
-            all.extend(rung_syncs(&a, &b, rung));
-        }
-        all.sort_by(|x, y| x.0.total_cmp(&y.0));
-        match all.first().copied() {
+        match in_step_round(&a, &b, &rungs) {
             // Both rails begin at the first rung, so the rest are measured
             // from a stitch that's known to be one. (Measured from wherever
             // each rail happened to begin, a rung just before one start and
             // just after the other pairs the whole of one rail with a
             // sliver of the other.)
-            Some((a0, b0)) => {
-                let (la, lb) = (polyline_length(&a), polyline_length(&b));
+            Some(((a0, b0), rest)) => {
                 a = rotate_loop(&a, a0);
                 b = rotate_loop(&b, b0);
-                sync = all[1..]
-                    .iter()
-                    .map(|&(sa, sb)| ((sa - a0).rem_euclid(la), (sb - b0).rem_euclid(lb)))
-                    .collect();
+                sync = rest;
             }
             // No rungs: rail b begins at its point nearest rail a's start.
             None => {
@@ -2486,20 +2560,7 @@ pub fn rails_from_subpaths(
             return None;
         }
     }
-    sync.sort_by(|x, y| x.0.total_cmp(&y.0));
-    // Keep only rungs that advance along both rails.
-    let mut kept: Vec<(f64, f64)> = Vec::new();
-    for s in sync {
-        if kept.last().is_none_or(|k| s.0 > k.0 && s.1 > k.1) {
-            kept.push(s);
-        }
-    }
-    Some(Rails {
-        a,
-        b,
-        closed,
-        sync: kept,
-    })
+    Some(Rails { a, b, closed, sync })
 }
 
 /// Which two of `lines` [`rails_from_subpaths`] takes for the rails (the
@@ -2619,25 +2680,134 @@ fn hits(rail: &[P], rung: &[P]) -> Vec<(f64, P)> {
     out
 }
 
-/// The stitches a rung marks, as arc lengths on rails `a` and `b`: where it
-/// crosses one and, nearest that, the other. (A rung right across a ring
-/// crosses each rail twice and marks two stitches, one each side.)
-pub(crate) fn rung_syncs(a: &[P], b: &[P], rung: &[P]) -> Vec<(f64, f64)> {
-    let (mut on_a, mut on_b) = (hits(a, rung), hits(b, rung));
-    let mut out = Vec::new();
-    while !on_a.is_empty() && !on_b.is_empty() {
-        let (mut best, mut best_d) = ((0, 0), f64::INFINITY);
-        for (i, x) in on_a.iter().enumerate() {
-            for (j, y) in on_b.iter().enumerate() {
-                let d = x.1.dist(y.1);
-                if d < best_d {
-                    (best, best_d) = ((i, j), d);
-                }
+/// A stitch a rung could mark: where it crosses rail a, where it crosses
+/// rail b (arc lengths), and how far apart those are.
+type Mark = (f64, f64, f64);
+
+/// Every stitch `rung` could mark on rails `a` and `b`: each place it
+/// crosses the one with each place it crosses the other. (Usually there's
+/// one of each. A rung that reaches past a rail can cross another part of
+/// the column too, where the column bends back beside itself.)
+pub(crate) fn rung_marks(a: &[P], b: &[P], rung: &[P]) -> Vec<Mark> {
+    let on_b = hits(b, rung);
+    hits(a, rung)
+        .iter()
+        .flat_map(|x| on_b.iter().map(|y| (x.0, y.0, x.1.dist(y.1))))
+        .collect()
+}
+
+/// The stitches the rungs mark: of all they could (`marks`), the most that
+/// go forward along both rails together, as a column's stitches do, and of
+/// as many as that, the shortest. Which crossing of a rail is the rung's
+/// own can't be told from the rung alone (the nearest pair can be the end
+/// of one stretch of the column and the side of the next), only from the
+/// rungs either side of it; and one that's out of step with the rest is
+/// left out, whichever comes first. With how long they are in all.
+fn in_step(mut marks: Vec<Mark>) -> (Vec<(f64, f64)>, f64) {
+    marks.retain(|m| m.0.is_finite() && m.1.is_finite());
+    // (At one place on rail a, the furthest along rail b first: none of
+    // them goes on from another.)
+    marks.sort_by(|x, y| x.0.total_cmp(&y.0).then(y.1.total_cmp(&x.1)));
+    let mut along_b: Vec<f64> = marks.iter().map(|m| m.1).collect();
+    along_b.sort_by(f64::total_cmp);
+    along_b.dedup();
+    // The best run of stitches ending at each mark: how many, how long and
+    // the mark before; and, in `best`, the best that ends within a stretch
+    // of rail b (a Fenwick tree over the places on it, so that a rung
+    // scribbled to and fro over the column is read as quickly).
+    let mut runs: Vec<(usize, f64, Option<usize>)> = Vec::with_capacity(marks.len());
+    let mut best: Vec<Option<usize>> = vec![None; along_b.len() + 1];
+    let better = |runs: &[(usize, f64, Option<usize>)], x: usize, y: Option<usize>| {
+        y.is_none_or(|y| runs[x].0 > runs[y].0 || (runs[x].0 == runs[y].0 && runs[x].1 < runs[y].1 - 1e-9))
+    };
+    for (i, m) in marks.iter().enumerate() {
+        let at = along_b.partition_point(|&s| s < m.1);
+        let (mut before, mut k) = (None, at);
+        while k > 0 {
+            if let Some(x) = best[k]
+                && better(&runs, x, before)
+            {
+                before = Some(x);
+            }
+            k &= k - 1;
+        }
+        let (count, long) = before.map_or((0, 0.0), |x: usize| (runs[x].0, runs[x].1));
+        runs.push((count + 1, long + m.2, before));
+        k = at + 1;
+        while k < best.len() {
+            if better(&runs, i, best[k]) {
+                best[k] = Some(i);
+            }
+            k += k & k.wrapping_neg();
+        }
+    }
+    let mut end = None;
+    for i in 0..runs.len() {
+        if better(&runs, i, end) {
+            end = Some(i);
+        }
+    }
+    let long = end.map_or(0.0, |i| runs[i].1);
+    let mut kept = Vec::new();
+    while let Some(i) = end {
+        kept.push((marks[i].0, marks[i].1));
+        end = runs[i].2;
+    }
+    kept.reverse();
+    (kept, long)
+}
+
+/// [`in_step`] round a ring, two closed rails: the stitch the rails are
+/// begun at, and the rest measured from it.
+fn in_step_round(a: &[P], b: &[P], rungs: &[&Polyline]) -> Option<((f64, f64), Vec<(f64, f64)>)> {
+    let (la, lb) = (polyline_length(a), polyline_length(b));
+    let same = |x: f64, y: f64| (x - y).abs() < 1e-9;
+    // Each place a rung crosses rail a, with the stitches it could mark
+    // there, and how many the rung could mark in all.
+    let mut places: Vec<(f64, usize, Vec<Mark>)> = Vec::new();
+    let mut could: Vec<(usize, usize)> = Vec::new();
+    let mut marks: Vec<Mark> = Vec::new();
+    for (k, rung) in rungs.iter().enumerate() {
+        let of = rung_marks(a, b, rung);
+        let first = places.len();
+        for &m in &of {
+            match places[first..].iter_mut().find(|p| same(p.0, m.0)) {
+                Some(p) => p.2.push(m),
+                None => places.push((m.0, k, vec![m])),
             }
         }
-        out.push((on_a.swap_remove(best.0).0, on_b.swap_remove(best.1).0));
+        let mut on_b: Vec<f64> = of.iter().map(|m| m.1).collect();
+        on_b.sort_by(f64::total_cmp);
+        on_b.dedup_by(|x, y| same(*x, *y));
+        could.push((places.len() - first, on_b.len()));
+        marks.extend(of);
     }
-    out
+    places.sort_by(|x, y| x.0.total_cmp(&y.0));
+    let mut best: Option<((f64, f64), Vec<(f64, f64)>, f64)> = None;
+    for (_, rung, starts) in places {
+        // Every run through the places tried already has been seen: one
+        // that goes through none of them can't be as long as this.
+        let most: usize = could.iter().map(|&(x, y)| x.min(y)).sum();
+        if best.as_ref().is_some_and(|b| b.1.len() + 1 > most) {
+            break;
+        }
+        could[rung].0 -= 1;
+        for (a0, b0, across) in starts {
+            let from = marks
+                .iter()
+                .map(|&(x, y, d)| ((x - a0).rem_euclid(la), (y - b0).rem_euclid(lb), d))
+                .filter(|m| m.0 > 1e-9 && m.1 > 1e-9 && m.0 < la - 1e-9 && m.1 < lb - 1e-9)
+                .collect();
+            let (rest, long) = in_step(from);
+            let long = long + across;
+            if best.as_ref().is_none_or(|b| {
+                rest.len() > b.1.len() || (rest.len() == b.1.len() && long < b.2 - 1e-6)
+            }) {
+                best = Some(((a0, b0), rest, long));
+            }
+        }
+    }
+    best.map(|(start, rest, _)| (start, rest))
 }
 
 /// The arc length along `line` of its point nearest `p`.
@@ -3109,6 +3279,7 @@ mod tests {
             short_stitches: true,
             split: None,
             split_random: 0.0,
+            edges: [0.; 2],
             style: Default::default(),
             lean: 0.0,
             even: false,
@@ -3333,21 +3504,7 @@ mod tests {
         let ring = circle(20.0);
         let r = rails_from_centerline(&ring, true, 20.0);
         for pass in [underlay::CENTER, underlay::CONTOUR] {
-            let p = SatinParams {
-                spacing: 4.0,
-                pull: 0.0,
-                underlay: pass,
-                underlay_inset: UNDERLAY_INSET,
-                underlay_spacing: ZIGZAG_UNDERLAY_SPACING,
-                run_len: 70.0,
-                short_stitches: true,
-                split: None,
-                split_random: 0.0,
-                style: SatinStyle::default(),
-                lean: 0.0,
-                even: true,
-                rows: None,
-            };
+            let p = SatinParams { run_len: 70.0, even: true, ..params(pass) };
             let (under, _, _) = underlay_and_top(&r, &p);
             assert!(under.len() > 6, "pass {pass} too coarse: {} pts", under.len());
             for w in under.windows(2) {
@@ -3989,6 +4146,78 @@ mod tests {
     }
 
     #[test]
+    fn a_rung_that_reaches_the_columns_own_start_marks_the_stitch_its_beside() {
+        // A 6: a column 1 mm wide that begins against its own side, goes
+        // round and comes down past where it began. The fifth rung crosses
+        // the last stretch there and reaches 0.15 mm past it, over the
+        // corner the column begins at: nearer to the inner rail than the
+        // outer rail across the column is.
+        let line = |ps: &[(f64, f64)]| -> (Polyline, bool) {
+            (ps.iter().map(|&(x, y)| P::new(x, y)).collect(), false)
+        };
+        let outer = line(&[(0., -5.), (40., -5.), (40., 40.), (-10., 40.), (-10., -40.)]);
+        let inner = line(&[(0., 5.), (30., 5.), (30., 30.), (0., 30.), (0., -40.)]);
+        let mut lines = vec![
+            outer,
+            inner,
+            line(&[(20., -6.5), (20., 6.5)]),
+            line(&[(28.5, 17.), (41.5, 17.)]),
+            line(&[(15., 28.5), (15., 41.5)]),
+            line(&[(1.5, 15.), (-11.5, 15.)]),
+            line(&[(1.5, -4.9), (-11.5, -6.2)]),
+            line(&[(1.5, -30.), (-11.5, -30.)]),
+        ];
+        for turn in 0..6 {
+            lines[2..].rotate_left(1);
+            let r = rails_from_subpaths(&lines, Some((0, 1))).unwrap();
+            assert_eq!(r.sync.len(), 6, "every rung is a stitch ({turn})");
+            // None across the middle: the corners' are the longest.
+            for (a, b) in pairs(&r, 2.0) {
+                assert!(a.dist(b) < 15.0, "{a:?} {b:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn rungs_say_which_way_the_second_rail_runs() {
+        // An a, its stroke 5 mm wide round a hole of 2 mm: the column goes
+        // right round and up past where it began, and its outer rail
+        // begins where its inner one ends.
+        let line = |ps: &[(f64, f64)]| -> (Polyline, bool) {
+            (ps.iter().map(|&(x, y)| P::new(x, y)).collect(), false)
+        };
+        let mut lines = vec![
+            line(&[(10., 60.), (-60., 60.), (-60., -60.), (60., -60.), (60., 60.)]),
+            line(&[(10., 10.), (-10., 10.), (-10., -10.), (10., -10.), (10., 60.)]),
+            line(&[(0., 5.), (0., 65.)]),
+            line(&[(-5., 0.), (-65., 0.)]),
+            line(&[(0., -5.), (0., -65.)]),
+            line(&[(5., 0.), (65., 0.)]),
+            line(&[(5., 30.), (65., 30.)]),
+        ];
+        for way in ["on", "back"] {
+            let r = rails_from_subpaths(&lines, Some((0, 1))).unwrap();
+            assert_eq!(r.sync.len(), 5, "{way}");
+            // No stitch goes over the hole.
+            for (a, b) in pairs(&r, 2.0) {
+                let m = a.lerp(b, 0.5);
+                assert!(m.x.abs().max(m.y.abs()) > 10.0, "{a:?} {b:?}");
+            }
+            lines[1].0.reverse();
+        }
+    }
+
+    #[test]
+    fn a_rung_out_of_step_with_the_rest_is_the_one_left_out() {
+        let side = |y: f64| vec![P::new(0.0, y), P::new(200.0, y)];
+        let rung = |from: f64, to: f64| (vec![P::new(from, 0.0), P::new(to, 20.0)], false);
+        let mut lines = vec![(side(0.0), false), (side(20.0), false), rung(5.0, 150.0)];
+        lines.extend([20.0, 60.0, 100.0, 140.0].map(|x| rung(x, x)));
+        let r = rails_from_subpaths(&lines, None).unwrap();
+        assert_eq!(r.sync, [20.0, 60.0, 100.0, 140.0].map(|x| (x, x)));
+    }
+
+    #[test]
     fn a_ring_given_as_two_closed_rails_is_sewn_round() {
         // The bowl of an o: an outer and an inner outline, drawn (as a
         // font's are) opposite ways round and from different places, with
@@ -4072,6 +4301,13 @@ mod tests {
         .unwrap();
         square(&r);
         assert_eq!(r.sync.len(), 1);
+        // Among other rungs too, though it could be read as either side.
+        let mut lines = vec![(outer.clone(), true), (inner.clone(), true)];
+        lines.push((vec![P::new(-50.0, 2.0), P::new(50.0, 2.0)], false));
+        lines.extend([0.8, 2.0, 4.0, 5.0].map(|t| (rung(t), false)));
+        let r = rails_from_subpaths(&lines, None).unwrap();
+        square(&r);
+        assert_eq!(r.sync.len(), 5);
         // Loops that end where they began without being closed are loops.
         let shut = |l: &Polyline| {
             let mut l = l.clone();
@@ -4094,6 +4330,30 @@ mod tests {
         let s = column(&r, &p);
         assert!(s.len() > 100);
         assert!(s.windows(2).all(|w| w[0].dist(w[1]) < 30.0));
+    }
+
+    #[test]
+    fn textured_edges_are_repeatable_independent_and_bounded() {
+        let rails = rails_from_centerline(&[P::new(0., 0.), P::new(200., 0.)], false, 100.);
+        let mut p = params(0);
+        let clean = top_even(&rails, 4., &p, None);
+        p.edges = [0.4, 0.];
+        let varied = top_even(&rails, 4., &p, None);
+        assert_eq!(varied, top_even(&rails, 4., &p, None));
+        assert_ne!(clean, varied);
+        assert_eq!(clean.len(), varied.len());
+        let mut sides = [false; 2];
+        for (&a, &b) in clean.iter().zip(&varied) {
+            assert!(a.dist(b) <= 20.0001);
+            if a != b { sides[(a.y > 0.) as usize] = true; }
+        }
+        assert_ne!(sides[0], sides[1]);
+        p.edges = [0., 0.4];
+        let other = top_even(&rails, 4., &p, None);
+        assert_ne!(other, clean);
+        for ((a, b), c) in clean.iter().zip(&varied).zip(&other) {
+            assert!(a == b || a == c);
+        }
     }
 
     #[test]
@@ -4651,6 +4911,7 @@ mod tests {
                             short_stitches: true,
                             split,
                             split_random: 0.4,
+                            edges: [0.; 2],
                             style,
                             lean: 0.1,
                             even,

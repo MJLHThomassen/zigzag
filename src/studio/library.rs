@@ -248,6 +248,18 @@ impl LibraryUi {
         self.conflict = None;
     }
 
+    /// Invalidate pending list writes before removing the deleted account's
+    /// cached listing and thumbnails. Leave local copies and other users alone.
+    pub(crate) fn forget_deleted_account(&self, email: &str) {
+        let Some(dir) = self.cache() else { return };
+        KEEP_ASKED.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let _one = KEEPING.lock();
+        if kept_list(&dir, email).is_some() {
+            keep_list(&dir, "", &[], 0, 0);
+            let _ = std::fs::remove_file(dir.join("list.json"));
+        }
+    }
+
     /// The designs' places in the order they're shown in.
     fn ordered(&mut self) -> std::rc::Rc<[usize]> {
         let items = self.items.as_deref().unwrap_or_default();
@@ -455,12 +467,12 @@ fn window_tab(ui: &mut egui::Ui, icon: crate::icons::Icon, label: &str, on: bool
     } else if r.hovered() {
         painter.rect_filled(rect, 7.0, p.hover);
     }
-    crate::icons::paint(
-        painter,
-        egui::Rect::from_center_size(egui::pos2(rect.left() + pad + icon_w / 2.0, rect.center().y), Vec2::splat(icon_w)),
-        icon,
-        ink,
-    );
+    // (Level with the middle of the title's capitals, which isn't quite its
+    // line's: how far off depends on the font.)
+    let caps = painter.layout_no_wrap("H".into(), egui::FontId::proportional(14.0), ink);
+    let down = caps.mesh_bounds.center().y - caps.rect.center().y;
+    let middle = egui::pos2(rect.left() + pad + icon_w / 2.0, rect.center().y + down);
+    crate::icons::paint(painter, egui::Rect::from_center_size(middle, Vec2::splat(icon_w)), icon, ink);
     painter.galley(
         egui::pos2(rect.left() + pad + icon_w + gap, rect.center().y - g.size().y / 2.0),
         g,
@@ -1612,7 +1624,7 @@ impl Studio {
                 painter,
                 egui::Rect::from_center_size(bin.center(), Vec2::splat(radius + 1.0)),
                 crate::icons::Icon::Trash,
-                Color32::WHITE,
+                if bin_r.hovered() { crate::theme::on_color(p.error) } else { Color32::WHITE },
             );
         }
         bin_r.clicked()

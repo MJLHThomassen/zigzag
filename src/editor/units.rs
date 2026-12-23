@@ -252,6 +252,18 @@ fn number_unit(s: &str) -> Option<(f64, Option<Unit>)> {
     Some((v, Some(Unit::named(rest)?)))
 }
 
+/// A number that isn't a length, as it's typed: `22,5` is 22.5 as `22.5`
+/// is, and what follows it (`22,5°`, `50 %`) is let go.
+pub fn number(s: &str) -> Option<f64> {
+    let s: String = s
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .map(|c| if c == '−' { '-' } else { c })
+        .collect();
+    let n = s.trim_end_matches(|c: char| !(c.is_ascii_digit() || matches!(c, '.' | ',')));
+    number_unit(n).filter(|(_, unit)| unit.is_none()).map(|(v, _)| v)
+}
+
 thread_local! {
     /// The unit this thread's UI is showing (set each frame from the
     /// saved preference; each test thread has its own).

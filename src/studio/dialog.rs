@@ -37,6 +37,22 @@ pub enum Place {
     /// no dimming: for a dialog too big to sit over the design it previews
     /// on.
     TopLeft,
+    /// The same at the top right, over the right dock.
+    TopRight,
+}
+
+/// The top left or the top right, whichever covers less of `keep` (the
+/// object a dialog previews on, on screen): the left if it's all the same.
+pub fn beside(ctx: &egui::Context, keep: egui::Rect) -> Place {
+    let screen = ctx.content_rect();
+    let wide = MIN_W + 2.0 * f32::from(MARGIN);
+    let over = |place: Place| {
+        let (align, at, _) = place_at(place);
+        let r = align.align_size_within_rect(Vec2::new(wide, screen.height()), screen);
+        let r = r.translate(Vec2::new(at.x, 0.0)).intersect(keep);
+        r.width().max(0.0)
+    };
+    if over(Place::TopRight) < over(Place::TopLeft) { Place::TopRight } else { Place::TopLeft }
 }
 
 /// Where a place is in the window: the corner or edge it's measured from,
@@ -46,6 +62,7 @@ fn place_at(place: Place) -> (egui::Align2, Vec2, bool) {
         Place::Center => (egui::Align2::CENTER_CENTER, Vec2::ZERO, true),
         Place::Top => (egui::Align2::CENTER_TOP, Vec2::new(0.0, 90.0), false),
         Place::TopLeft => (egui::Align2::LEFT_TOP, Vec2::new(56.0, 64.0), false),
+        Place::TopRight => (egui::Align2::RIGHT_TOP, Vec2::new(-12.0, 64.0), false),
     }
 }
 
@@ -168,16 +185,27 @@ pub fn buttons<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R 
     // As wide as what's above it and as tall as the buttons (a right-to-left
     // layout would otherwise take all the room there is, and the dialog
     // could never be narrower than its widest allowed size).
-    let row = Vec2::new(ui.min_rect().width().max(MIN_W), BUTTON_H);
+    // (Or wider, if the buttons wanted more room last frame: see `apart`.
+    // A dialog grows to fit its buttons rather than lay them one on another.)
+    let key = ui.scope_id().with("button-row");
+    let wanted: f32 = ui.data(|d| d.get_temp(key)).unwrap_or(0.0);
+    let row = Vec2::new(ui.min_rect().width().max(MIN_W).max(wanted), BUTTON_H);
     ui.allocate_ui_with_layout(
         row,
         egui::Layout::right_to_left(egui::Align::Center),
         |ui| {
             ui.spacing_mut().item_spacing.x = BUTTON_GAP;
+            ui.data_mut(|d| d.insert_temp(row_id(), (key, row.x)));
             add(ui)
         },
     )
     .inner
+}
+
+/// Where the row [`buttons`] is laying out is kept (the key it remembers its width by,
+/// and that width), for [`apart`] to say it needs more.
+fn row_id() -> egui::Id {
+    egui::Id::unique("dialog-button-row")
 }
 
 /// A button (or a few) set apart from the rest, at the row's other end:
@@ -186,17 +214,31 @@ pub fn buttons<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R 
 pub fn apart<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
     // (Whatever room is left of the buttons already there, filled from
     // its left edge.)
-    ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+    let room = ui.available_width();
+    let r = ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
         ui.spacing_mut().item_spacing.x = BUTTON_GAP;
         add(ui)
-    })
-    .inner
+    });
+    // Too little room for them (a long translation, a wide font): the row
+    // is made wider by what's missing, from the next frame on.
+    let short = r.response.rect.width() + BUTTON_GAP - room;
+    if short > 0.5
+        && let Some((key, width)) = ui.data(|d| d.get_temp::<(egui::Id, f32)>(row_id()))
+    {
+        ui.data_mut(|d| d.insert_temp(key, width + short.ceil()));
+        ui.ctx().request_repaint();
+    }
+    r.inner
 }
 
 /// The default button (Enter): the accent color.
 pub fn primary(ui: &mut egui::Ui, label: &str, enabled: bool) -> Response {
     let p = pal_ui(ui);
-    let fg = if enabled { Color32::WHITE } else { p.tertiary };
+    let fg = if enabled {
+        crate::theme::on_color(p.accent)
+    } else {
+        p.tertiary
+    };
     let (rect, resp, galley) = allocate(ui, label, fg, enabled);
     let bg = match (enabled, resp.hovered(), resp.is_pointer_button_down_on()) {
         (false, ..) => p.control,
@@ -208,6 +250,7 @@ pub fn primary(ui: &mut egui::Ui, label: &str, enabled: bool) -> Response {
         .rect_filled(rect, CornerRadius::same(BUTTON_RADIUS), bg);
     ui.painter()
         .galley(rect.center() - galley.size() / 2.0, galley, fg);
+    focus_ring(ui, &resp);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
     resp
 }
@@ -225,8 +268,36 @@ pub fn secondary(ui: &mut egui::Ui, label: &str) -> Response {
     }
     ui.painter()
         .galley(rect.center() - galley.size() / 2.0, galley, p.text);
+    focus_ring(ui, &resp);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     resp
+}
+
+/// The button Tab has come to: the one Space, or Enter, presses.
+fn focus_ring(ui: &egui::Ui, resp: &Response) {
+    if resp.has_focus() {
+        ui.painter().rect_stroke(
+            resp.rect,
+            CornerRadius::same(BUTTON_RADIUS + 2),
+            egui::Stroke::new(2.0, pal_ui(ui).accent.gamma_multiply(0.6)),
+            egui::StrokeKind::Outside,
+        );
+    }
+}
+
+/// Enter was pressed and it's the default button's: not when Tab has gone
+/// to something else that Enter presses (Cancel, a checkbox, a menu), nor
+/// while a text of several lines is typed in.
+pub fn enter(ui: &egui::Ui) -> bool {
+    ui.input(|i| i.key_pressed(egui::Key::Enter)) && !enter_is_taken(ui.ctx())
+}
+
+/// Something with the keyboard takes Enter itself. (A field of one line has
+/// let go of the keyboard by the time it's asked: Enter there is OK.)
+pub(crate) fn enter_is_taken(ctx: &egui::Context) -> bool {
+    ctx.memory(|m| m.focused())
+        .and_then(|id| ctx.read_response(id))
+        .is_some_and(|r| r.sense.senses_click())
 }
 
 fn allocate(
@@ -268,6 +339,31 @@ mod tests {
         }
         h.drop_at(to);
         h.run_steps(3);
+    }
+
+    /// A button set apart that's wider than the room left for it (a long
+    /// translation, a wider font) makes the dialog wider: it never lies over
+    /// the others.
+    #[test]
+    fn a_dialogs_buttons_never_overlap() {
+        use super::{BUTTON_GAP, apart, buttons, primary, secondary};
+        let mut h = Harness::builder().with_size(Vec2::new(1000.0, 400.0)).build_ui(|ui| {
+            egui::Window::new("Pattern").show(ui.ctx(), |ui| {
+                ui.set_min_width(super::MIN_W);
+                buttons(ui, |ui| {
+                    primary(ui, "Create on Canvas", true);
+                    secondary(ui, "Cancel");
+                    apart(ui, |ui| secondary(ui, "Import Scalable Vector Graphics Artwork…"));
+                });
+            });
+        });
+        h.run_steps(4);
+        let at = ["Import Scalable Vector Graphics Artwork…", "Cancel", "Create on Canvas"]
+            .map(|n| h.get_by_label(n).rect());
+        for i in [0, 1] {
+            let gap = at[i + 1].left() - at[i].right();
+            assert!(gap >= BUTTON_GAP - 0.5, "{gap} between {:?} and {:?}", at[i], at[i + 1]);
+        }
     }
 
     /// A dialog opens over the design; dragged by its heading it goes where

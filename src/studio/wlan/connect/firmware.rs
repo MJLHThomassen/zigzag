@@ -156,7 +156,8 @@ impl Stick {
                 }
             } else if let Some(progress) = self.ota.progress() {
                 ui.weak(progress);
-            } else if self.online && error.is_none() && self.firmware.is_some() {
+            } else if self.account && self.online && error.is_none() && self.firmware.is_some() {
+                // (A stick that's only paired here has no one looking.)
                 if self.ota.checked {
                     ui.colored_label(crate::sew::GOOD, tr("Up to date"));
                 } else {
