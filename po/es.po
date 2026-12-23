@@ -479,7 +479,7 @@ msgstr "Relleno"
 msgid "Satin"
 msgstr "Satén"
 
-#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/dock.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
 msgid "Run"
 msgstr "Puntada recta"
 
@@ -1403,7 +1403,7 @@ msgstr "Punto de cruz"
 msgid "Manual"
 msgstr "Manual"
 
-#: src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Desactivado"
 
@@ -6669,8 +6669,44 @@ msgid "Sews the tack-down alone, then the machine stops (Break Apart Appliqué).
 msgstr "Borda solo el hilvanado y luego la máquina se detiene (Separar aplique)."
 
 #: src/studio/dock.rs
-msgid "Sews the satin cover alone (Break Apart Appliqué)."
-msgstr "Borda solo la cubierta de satén (Separar aplique)."
+msgid "Sews the cover alone (Break Apart Appliqué)."
+msgstr "Borda solo la cubierta (Separar aplique)."
+
+#: src/studio/dock.rs
+msgid "Cover stitch"
+msgstr "Puntada de cubierta"
+
+#: src/studio/dock.rs
+msgid "E stitch"
+msgstr "Puntada E"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "Puntada V"
+
+#: src/studio/dock.rs
+msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."
+msgstr "La puntada sobre el borde crudo de la tela. Satén: una columna densa. Puntada E y puntada V: una línea a lo largo del borde con dientes hacia la pieza, que la sujetan por sí mismos, así que no hay fijación."
+
+#: src/studio/dock.rs
+msgid "Tack-down"
+msgstr "Fijación"
+
+#: src/studio/dock.rs
+msgid "What holds the piece down before you trim it, with a stop after it. Run is sewn a little inside the edge so it always catches the piece. Off: cut the piece to shape before you lay it down."
+msgstr "Lo que sujeta la pieza antes de recortarla, con una parada después. La puntada recta se borda un poco dentro del borde para que siempre atrape la pieza. Desactivado: corta la pieza a su forma antes de colocarla."
+
+#: src/studio/dock.rs
+msgid "Reach"
+msgstr "Alcance"
+
+#: src/studio/dock.rs
+msgid "How far the prongs reach into the piece"
+msgstr "Hasta dónde entran los dientes en la pieza"
+
+#: src/studio/dock.rs
+msgid "How far apart the prongs are along the edge"
+msgstr "Separación entre los dientes a lo largo del borde"
 
 #: src/studio/dock.rs
 msgid "Cover"

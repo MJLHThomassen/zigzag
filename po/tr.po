@@ -479,7 +479,7 @@ msgstr "Dolgu"
 msgid "Satin"
 msgstr "Saten"
 
-#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/dock.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
 msgid "Run"
 msgstr "Düz Dikiş"
 
@@ -1403,7 +1403,7 @@ msgstr "Kanaviçe"
 msgid "Manual"
 msgstr "Elle"
 
-#: src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Kapalı"
 
@@ -6669,8 +6669,44 @@ msgid "Sews the tack-down alone, then the machine stops (Break Apart Appliqué).
 msgstr "Yalnızca teyeli diker, sonra makine durur (Aplikeyi Ayır)."
 
 #: src/studio/dock.rs
-msgid "Sews the satin cover alone (Break Apart Appliqué)."
-msgstr "Yalnızca saten kaplamayı diker (Aplikeyi Ayır)."
+msgid "Sews the cover alone (Break Apart Appliqué)."
+msgstr "Yalnızca kaplamayı diker (Aplikeyi Ayır)."
+
+#: src/studio/dock.rs
+msgid "Cover stitch"
+msgstr "Kaplama dikişi"
+
+#: src/studio/dock.rs
+msgid "E stitch"
+msgstr "E dikişi"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "V dikişi"
+
+#: src/studio/dock.rs
+msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."
+msgstr "Kumaşın ham kenarı üzerindeki dikiş. Saten: sık bir sütun. E dikişi ve V dikişi: kenar boyunca parçanın içine uzanan dişleri olan bir çizgi; parçayı kendileri tutar, bu yüzden tutturma yoktur."
+
+#: src/studio/dock.rs
+msgid "Tack-down"
+msgstr "Tutturma"
+
+#: src/studio/dock.rs
+msgid "What holds the piece down before you trim it, with a stop after it. Run is sewn a little inside the edge so it always catches the piece. Off: cut the piece to shape before you lay it down."
+msgstr "Parçayı kesip düzeltmeden önce tutan dikiş, ardından bir duruş. Düz Dikiş, parçayı hep yakalaması için kenarın biraz içinden dikilir. Kapalı: parçayı yerleştirmeden önce şekline göre kesin."
+
+#: src/studio/dock.rs
+msgid "Reach"
+msgstr "Erişim"
+
+#: src/studio/dock.rs
+msgid "How far the prongs reach into the piece"
+msgstr "Dişlerin parçanın içine ne kadar uzandığı"
+
+#: src/studio/dock.rs
+msgid "How far apart the prongs are along the edge"
+msgstr "Dişlerin kenar boyunca aralığı"
 
 #: src/studio/dock.rs
 msgid "Cover"

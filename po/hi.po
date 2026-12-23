@@ -479,7 +479,7 @@ msgstr "फ़िल"
 msgid "Satin"
 msgstr "साटन"
 
-#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/dock.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
 msgid "Run"
 msgstr "रनिंग"
 
@@ -1403,7 +1403,7 @@ msgstr "क्रॉस-स्टिच"
 msgid "Manual"
 msgstr "मैनुअल"
 
-#: src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "बंद"
 
@@ -6669,8 +6669,44 @@ msgid "Sews the tack-down alone, then the machine stops (Break Apart Appliqué).
 msgstr "सिर्फ़ टैक-डाउन सिलता है, फिर मशीन रुकती है (एप्लिक के हिस्से अलग करें)।"
 
 #: src/studio/dock.rs
-msgid "Sews the satin cover alone (Break Apart Appliqué)."
-msgstr "सिर्फ़ साटन कवर सिलता है (एप्लिक के हिस्से अलग करें)।"
+msgid "Sews the cover alone (Break Apart Appliqué)."
+msgstr "सिर्फ़ कवर सिलता है (एप्लिक के हिस्से अलग करें)।"
+
+#: src/studio/dock.rs
+msgid "Cover stitch"
+msgstr "कवर स्टिच"
+
+#: src/studio/dock.rs
+msgid "E stitch"
+msgstr "E स्टिच"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "V स्टिच"
+
+#: src/studio/dock.rs
+msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."
+msgstr "कपड़े के कच्चे किनारे पर की स्टिच। साटन: एक घना कॉलम। E स्टिच और V स्टिच: किनारे के साथ एक लाइन जिसके दाँत टुकड़े के अंदर जाते हैं, जो उसे खुद पकड़ते हैं, इसलिए टैक-डाउन नहीं होता।"
+
+#: src/studio/dock.rs
+msgid "Tack-down"
+msgstr "टैक-डाउन"
+
+#: src/studio/dock.rs
+msgid "What holds the piece down before you trim it, with a stop after it. Run is sewn a little inside the edge so it always catches the piece. Off: cut the piece to shape before you lay it down."
+msgstr "काटने से पहले टुकड़े को पकड़ने वाली सिलाई, जिसके बाद एक स्टॉप आता है। रनिंग किनारे से थोड़ा अंदर सिलती है ताकि टुकड़ा हमेशा पकड़ में आए। बंद: रखने से पहले टुकड़े को आकार में काट लें।"
+
+#: src/studio/dock.rs
+msgid "Reach"
+msgstr "पहुँच"
+
+#: src/studio/dock.rs
+msgid "How far the prongs reach into the piece"
+msgstr "दाँत टुकड़े के अंदर कितनी दूर जाते हैं"
+
+#: src/studio/dock.rs
+msgid "How far apart the prongs are along the edge"
+msgstr "किनारे के साथ दाँतों के बीच की दूरी"
 
 #: src/studio/dock.rs
 msgid "Cover"

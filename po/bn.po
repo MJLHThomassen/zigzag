@@ -479,7 +479,7 @@ msgstr "ফিল"
 msgid "Satin"
 msgstr "সাটিন"
 
-#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/dock.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
 msgid "Run"
 msgstr "রান"
 
@@ -1403,7 +1403,7 @@ msgstr "ক্রস-স্টিচ"
 msgid "Manual"
 msgstr "ম্যানুয়াল"
 
-#: src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "বন্ধ"
 
@@ -6669,8 +6669,44 @@ msgid "Sews the tack-down alone, then the machine stops (Break Apart Appliqué).
 msgstr "শুধু ট্যাক-ডাউন সেলাই করে, তারপর মেশিন থামে (অ্যাপ্লিক ভাঙুন)।"
 
 #: src/studio/dock.rs
-msgid "Sews the satin cover alone (Break Apart Appliqué)."
-msgstr "শুধু সাটিন কভার সেলাই করে (অ্যাপ্লিক ভাঙুন)।"
+msgid "Sews the cover alone (Break Apart Appliqué)."
+msgstr "শুধু কভার সেলাই করে (অ্যাপ্লিক ভাঙুন)।"
+
+#: src/studio/dock.rs
+msgid "Cover stitch"
+msgstr "কভার স্টিচ"
+
+#: src/studio/dock.rs
+msgid "E stitch"
+msgstr "E স্টিচ"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "V স্টিচ"
+
+#: src/studio/dock.rs
+msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."
+msgstr "কাপড়ের কাঁচা কিনারার উপরের স্টিচ। সাটিন: একটি ঘন কলাম। E স্টিচ ও V স্টিচ: কিনারা বরাবর একটি লাইন, যার দাঁত টুকরোর ভেতরে যায় এবং নিজেরাই টুকরোটি আটকে রাখে, তাই ট্যাক-ডাউন নেই।"
+
+#: src/studio/dock.rs
+msgid "Tack-down"
+msgstr "ট্যাক-ডাউন"
+
+#: src/studio/dock.rs
+msgid "What holds the piece down before you trim it, with a stop after it. Run is sewn a little inside the edge so it always catches the piece. Off: cut the piece to shape before you lay it down."
+msgstr "ছাঁটার আগে টুকরোটি আটকে রাখার সেলাই, পরে একটি স্টপ। রান কিনারার একটু ভেতরে সেলাই হয়, যাতে সবসময় টুকরোটি ধরে। বন্ধ: রাখার আগে টুকরোটি আকার মতো কেটে নিন।"
+
+#: src/studio/dock.rs
+msgid "Reach"
+msgstr "পৌঁছানো"
+
+#: src/studio/dock.rs
+msgid "How far the prongs reach into the piece"
+msgstr "দাঁত টুকরোর ভেতরে কতদূর যায়"
+
+#: src/studio/dock.rs
+msgid "How far apart the prongs are along the edge"
+msgstr "কিনারা বরাবর দাঁতের মধ্যে দূরত্ব"
 
 #: src/studio/dock.rs
 msgid "Cover"

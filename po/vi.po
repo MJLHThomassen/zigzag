@@ -479,7 +479,7 @@ msgstr "Tatami"
 msgid "Satin"
 msgstr "Satin"
 
-#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/dock.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
 msgid "Run"
 msgstr "Mũi chạy"
 
@@ -1403,7 +1403,7 @@ msgstr "Chữ thập"
 msgid "Manual"
 msgstr "Thủ công"
 
-#: src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Tắt"
 
@@ -6588,8 +6588,44 @@ msgid "Sews the tack-down alone, then the machine stops (Break Apart Appliqué).
 msgstr "Chỉ thêu đường chặn vải, rồi máy dừng (Tách lớp đắp vải)."
 
 #: src/studio/dock.rs
-msgid "Sews the satin cover alone (Break Apart Appliqué)."
-msgstr "Chỉ thêu viền phủ satin (Tách lớp đắp vải)."
+msgid "Sews the cover alone (Break Apart Appliqué)."
+msgstr "Chỉ thêu viền phủ (Tách lớp đắp vải)."
+
+#: src/studio/dock.rs
+msgid "Cover stitch"
+msgstr "Mũi viền phủ"
+
+#: src/studio/dock.rs
+msgid "E stitch"
+msgstr "Mũi E"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "Mũi V"
+
+#: src/studio/dock.rs
+msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."
+msgstr "Mũi thêu phủ mép vải thô. Satin: một cột dày. Mũi E và mũi V: một đường dọc mép với các răng đâm vào miếng vải, tự giữ miếng vải nên không cần đường chặn vải."
+
+#: src/studio/dock.rs
+msgid "Tack-down"
+msgstr "Đường chặn vải"
+
+#: src/studio/dock.rs
+msgid "What holds the piece down before you trim it, with a stop after it. Run is sewn a little inside the edge so it always catches the piece. Off: cut the piece to shape before you lay it down."
+msgstr "Đường giữ miếng vải trước khi bạn cắt tỉa, có một điểm dừng sau đó. Mũi chạy được thêu hơi vào trong mép để luôn bắt được miếng vải. Tắt: cắt miếng vải đúng hình trước khi đặt xuống."
+
+#: src/studio/dock.rs
+msgid "Reach"
+msgstr "Độ vươn"
+
+#: src/studio/dock.rs
+msgid "How far the prongs reach into the piece"
+msgstr "Răng vươn vào miếng vải bao xa"
+
+#: src/studio/dock.rs
+msgid "How far apart the prongs are along the edge"
+msgstr "Khoảng cách giữa các răng dọc theo mép"
 
 #: src/studio/dock.rs
 msgid "Cover"

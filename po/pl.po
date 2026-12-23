@@ -479,7 +479,7 @@ msgstr "Wypełnienie"
 msgid "Satin"
 msgstr "Satyna"
 
-#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/dock.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
 msgid "Run"
 msgstr "Ścieg prosty"
 
@@ -1403,7 +1403,7 @@ msgstr "Krzyżyk"
 msgid "Manual"
 msgstr "Ręczny"
 
-#: src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Wył."
 
@@ -6750,8 +6750,44 @@ msgid "Sews the tack-down alone, then the machine stops (Break Apart Appliqué).
 msgstr "Haftuje tylko fastrygę, potem maszyna się zatrzymuje (Rozdziel aplikację)."
 
 #: src/studio/dock.rs
-msgid "Sews the satin cover alone (Break Apart Appliqué)."
-msgstr "Haftuje tylko satynowe pokrycie (Rozdziel aplikację)."
+msgid "Sews the cover alone (Break Apart Appliqué)."
+msgstr "Haftuje tylko pokrycie (Rozdziel aplikację)."
+
+#: src/studio/dock.rs
+msgid "Cover stitch"
+msgstr "Ścieg pokrycia"
+
+#: src/studio/dock.rs
+msgid "E stitch"
+msgstr "Ścieg E"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "Ścieg V"
+
+#: src/studio/dock.rs
+msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."
+msgstr "Ścieg na surowej krawędzi tkaniny. Satyna: gęsta kolumna. Ścieg E i ścieg V: linia wzdłuż krawędzi z ząbkami w głąb kawałka, które same go przytrzymują, więc bez przyszycia."
+
+#: src/studio/dock.rs
+msgid "Tack-down"
+msgstr "Przyszycie"
+
+#: src/studio/dock.rs
+msgid "What holds the piece down before you trim it, with a stop after it. Run is sewn a little inside the edge so it always catches the piece. Off: cut the piece to shape before you lay it down."
+msgstr "To, co trzyma kawałek, zanim go przytniesz, z zatrzymaniem po nim. Ścieg prosty jest haftowany trochę wewnątrz krawędzi, by zawsze chwycił kawałek. Wył.: wytnij kawałek na kształt, zanim go położysz."
+
+#: src/studio/dock.rs
+msgid "Reach"
+msgstr "Zasięg"
+
+#: src/studio/dock.rs
+msgid "How far the prongs reach into the piece"
+msgstr "Jak daleko ząbki sięgają w głąb kawałka"
+
+#: src/studio/dock.rs
+msgid "How far apart the prongs are along the edge"
+msgstr "Odstęp między ząbkami wzdłuż krawędzi"
 
 #: src/studio/dock.rs
 msgid "Cover"

@@ -479,7 +479,7 @@ msgstr "채우기"
 msgid "Satin"
 msgstr "새틴"
 
-#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/dock.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
 msgid "Run"
 msgstr "런"
 
@@ -1403,7 +1403,7 @@ msgstr "크로스 스티치"
 msgid "Manual"
 msgstr "수동"
 
-#: src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "끔"
 
@@ -6588,8 +6588,44 @@ msgid "Sews the tack-down alone, then the machine stops (Break Apart Appliqué).
 msgstr "가봉만 박은 뒤 기계가 멈춥니다(아플리케 분리)."
 
 #: src/studio/dock.rs
-msgid "Sews the satin cover alone (Break Apart Appliqué)."
-msgstr "새틴 덮개만 박습니다(아플리케 분리)."
+msgid "Sews the cover alone (Break Apart Appliqué)."
+msgstr "덮개만 박습니다(아플리케 분리)."
+
+#: src/studio/dock.rs
+msgid "Cover stitch"
+msgstr "덮개 스티치"
+
+#: src/studio/dock.rs
+msgid "E stitch"
+msgstr "E 스티치"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "V 스티치"
+
+#: src/studio/dock.rs
+msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."
+msgstr "원단의 잘린 가장자리를 덮는 스티치. 새틴: 촘촘한 기둥. E 스티치와 V 스티치: 가장자리를 따라가는 선과 조각 안쪽으로 들어가는 갈래로, 스스로 조각을 고정하므로 고정 스티치가 없습니다."
+
+#: src/studio/dock.rs
+msgid "Tack-down"
+msgstr "고정 스티치"
+
+#: src/studio/dock.rs
+msgid "What holds the piece down before you trim it, with a stop after it. Run is sewn a little inside the edge so it always catches the piece. Off: cut the piece to shape before you lay it down."
+msgstr "다듬기 전에 조각을 고정하는 스티치로, 뒤에 정지가 있습니다. 런은 가장자리보다 조금 안쪽에 박아 항상 조각을 잡습니다. 끔: 올리기 전에 조각을 모양대로 자르세요."
+
+#: src/studio/dock.rs
+msgid "Reach"
+msgstr "깊이"
+
+#: src/studio/dock.rs
+msgid "How far the prongs reach into the piece"
+msgstr "갈래가 조각 안쪽으로 들어가는 길이"
+
+#: src/studio/dock.rs
+msgid "How far apart the prongs are along the edge"
+msgstr "가장자리를 따라 갈래 사이의 간격"
 
 #: src/studio/dock.rs
 msgid "Cover"

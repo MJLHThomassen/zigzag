@@ -479,7 +479,7 @@ msgstr "填充"
 msgid "Satin"
 msgstr "缎纹"
 
-#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/studio/commands.rs src/studio/dock.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
 msgid "Run"
 msgstr "平针"
 
@@ -1403,7 +1403,7 @@ msgstr "十字绣"
 msgid "Manual"
 msgstr "手动"
 
-#: src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "关"
 
@@ -6588,8 +6588,44 @@ msgid "Sews the tack-down alone, then the machine stops (Break Apart Appliqué).
 msgstr "只绣固定线，然后机器停止（拆分贴布绣）。"
 
 #: src/studio/dock.rs
-msgid "Sews the satin cover alone (Break Apart Appliqué)."
-msgstr "只绣缎纹包边（拆分贴布绣）。"
+msgid "Sews the cover alone (Break Apart Appliqué)."
+msgstr "只绣包边（拆分贴布绣）。"
+
+#: src/studio/dock.rs
+msgid "Cover stitch"
+msgstr "包边针法"
+
+#: src/studio/dock.rs
+msgid "E stitch"
+msgstr "E 字针"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "V 字针"
+
+#: src/studio/dock.rs
+msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."
+msgstr "盖住布料毛边的针迹。缎面：一条密实的柱。E 字针和 V 字针：沿边的一条线，带伸入布片的齿，它们自己就能固定布片，所以没有固定线。"
+
+#: src/studio/dock.rs
+msgid "Tack-down"
+msgstr "固定线"
+
+#: src/studio/dock.rs
+msgid "What holds the piece down before you trim it, with a stop after it. Run is sewn a little inside the edge so it always catches the piece. Off: cut the piece to shape before you lay it down."
+msgstr "在你修剪布片前把它固定住的针迹，之后会停止。平针绣在边缘稍内侧，确保总能缝住布片。关：放上布片前先把它剪成形状。"
+
+#: src/studio/dock.rs
+msgid "Reach"
+msgstr "伸入距离"
+
+#: src/studio/dock.rs
+msgid "How far the prongs reach into the piece"
+msgstr "齿伸入布片的距离"
+
+#: src/studio/dock.rs
+msgid "How far apart the prongs are along the edge"
+msgstr "齿沿边缘的间距"
 
 #: src/studio/dock.rs
 msgid "Cover"
