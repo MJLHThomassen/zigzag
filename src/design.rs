@@ -3737,10 +3737,20 @@ fn applique_runs(
     let p = &shape.params;
     let f = &opt.fabric;
     let closed: Vec<&Polyline> = rings.iter().filter(|r| r.len() >= 3).collect();
+    // (Sewn twice, there and back, it shows up better on the fabric.)
+    let passes = if p.applique_place_twice == Some(true) { 2 } else { 1 };
     let placement: Vec<Piece> = closed
         .iter()
-        .map(|r| Piece::ring(running(r, true, mm(2.5), 1)))
+        .map(|r| Piece::ring(running(r, true, mm(2.5), passes)))
         .collect();
+    // The outline sewn on the appliqué fabric, to cut the piece out on:
+    // the placement line's own shape, so the piece fits it.
+    let material: Option<Vec<Piece>> = (p.applique_material == Some(true)).then(|| {
+        closed
+            .iter()
+            .map(|r| Piece::ring(running(r, true, mm(2.5), 1)))
+            .collect()
+    });
     // A line of prongs on each ring's edge, pointing into the piece.
     let prongs = |v: bool, spacing: f64, width: f64| -> Vec<Piece> {
         closed
@@ -3853,15 +3863,18 @@ fn applique_runs(
     // its objects' own. A tack-down that isn't sewn sews nothing.)
     if let Some(step) = p.step {
         let group = match step {
+            AppliqueStep::Material => material.unwrap_or_default(),
             AppliqueStep::Placement => placement,
             AppliqueStep::TackDown => tack.unwrap_or_default(),
-            AppliqueStep::Cover | AppliqueStep::Material => cover,
+            AppliqueStep::Cover => cover,
         };
         return ShapeRuns::new(vec![group], None);
     }
-    // A stop before each step after the first: to lay the piece on, and
-    // (with a tack-down) to trim it.
-    let mut groups = vec![placement];
+    // A stop before each step after the first: to take the cut-out
+    // piece's outline off (with the appliqué material step), to lay the
+    // piece on, and (with a tack-down) to trim it.
+    let mut groups: Vec<Vec<Piece>> = material.into_iter().collect();
+    groups.push(placement);
     groups.extend(tack);
     groups.push(cover);
     ShapeRuns {
@@ -8331,10 +8344,10 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
 }
 
 /// Which step of an appliqué each block is, where that's all it sews. One
-/// broken apart says its step; a whole one sews its three in as many
-/// blocks, in order. (A placement line sewn on from an object before it in
+/// broken apart says its step; a whole one sews those it has
+/// ([`Params::applique_steps`]) in as many blocks, in order. (A placement line sewn on from an object before it in
 /// the same thread shares that object's block, and isn't one.) One whose
-/// stitches were edited has three only with all its steps: with one taken
+/// stitches were edited has as many only with all its steps: with one taken
 /// out, which are left isn't known. `marks`: what a file said its objects
 /// are, by element id.
 fn applique_steps(
@@ -8342,12 +8355,12 @@ fn applique_steps(
     shapes: &[Shape],
     marks: &HashMap<String, crate::params::AppliqueStep>,
 ) -> HashMap<usize, crate::params::AppliqueStep> {
-    use crate::params::AppliqueStep;
     let mut seen: HashMap<usize, usize> = HashMap::new();
     let mut out = HashMap::new();
     let whole = |i: usize| {
         shapes[i].stitches.is_none()
-            || block_shapes.iter().filter(|b| b.contains(&i)).count() == AppliqueStep::ALL.len()
+            || block_shapes.iter().filter(|b| b.contains(&i)).count()
+                == shapes[i].params.applique_steps().len()
     };
     for (bi, members) in block_shapes.iter().enumerate() {
         let mut steps = members.iter().map(|&i| {
@@ -8364,7 +8377,7 @@ fn applique_steps(
                 }
                 let n = seen.entry(i).or_default();
                 *n += 1;
-                AppliqueStep::ALL.get(*n - 1).copied()
+                p.applique_steps().get(*n - 1).copied()
             })
         }).collect::<Vec<_>>().into_iter();
         if let Some(Some(step)) = steps.next()
@@ -13890,6 +13903,68 @@ mod tests {
             let r = r.unwrap();
             assert!(r.a.iter().chain(&r.b).all(|q| q.dist(c) <= 60.0 + 0.5));
         }
+    }
+
+    #[test]
+    fn an_applique_material_outline_is_sewn_first_with_a_stop_after_it() {
+        use crate::params::{AppliqueCover, AppliqueStep};
+        let base = shape(fill(sq(0.0, 0.0, 300.0)), Kind::Applique, [0; 3]);
+        let opt = PlanOptions::default();
+        let runs = |s: &Shape| {
+            let Geometry::Fill { rings, rule } = &s.geometry else {
+                unreachable!()
+            };
+            let sr = applique_runs(rings, *rule, s, &opt);
+            let groups: Vec<Vec<Polyline>> = sr
+                .groups
+                .iter()
+                .map(|g| g.iter().map(|p| p.pts.clone()).collect())
+                .collect();
+            (groups, sr.stops)
+        };
+        let (plain, plain_stops) = runs(&base);
+        let mut s = base.clone();
+        s.params.applique_material = Some(true);
+        let (g, stops) = runs(&s);
+        // Its outline, a stop to cut the piece out, then as before.
+        assert_eq!(g.len(), 4);
+        assert_eq!(stops, [1, 2, 3]);
+        assert_eq!(g[0], plain[0], "the outline is the placement line's shape");
+        assert_eq!(g[1..], plain[..]);
+        assert_eq!(plain_stops, [1, 2]);
+        // With an E or V cover too: outline, placement, cover.
+        s.params.applique_cover = Some(AppliqueCover::V);
+        let (g, stops) = runs(&s);
+        assert_eq!((g.len(), stops), (3, vec![1, 2]));
+        // Sewn twice, the placement line goes round and back: twice the
+        // stitches, on the same line.
+        let mut s = base.clone();
+        s.params.applique_place_twice = Some(true);
+        let (g, stops) = runs(&s);
+        assert_eq!(stops, [1, 2]);
+        let (once, twice) = (&plain[0][0], &g[0][0]);
+        assert_eq!(twice.len(), once.len() * 2 - 1);
+        assert_eq!(twice.first(), twice.last());
+        assert_eq!(g[1..], plain[1..]);
+        // Broken apart: the outline alone, or nothing where it isn't sewn.
+        let mut s = base.clone();
+        s.params.step = Some(AppliqueStep::Material);
+        assert!(runs(&s).0[0].is_empty());
+        s.params.applique_material = Some(true);
+        assert_eq!(runs(&s).0, vec![plain[0].clone()]);
+        // In an id, and back.
+        let p = Params::parse("applique material=1 place2=1");
+        assert_eq!(
+            (p.applique_material, p.applique_place_twice),
+            (Some(true), Some(true))
+        );
+        assert!(p.tokens().iter().any(|t| t == "material=1"));
+        assert!(p.tokens().iter().any(|t| t == "place2=1"));
+        // (A plain word in a name stays a name.)
+        assert_eq!(Params::parse("applique material").applique_material, None);
+        let p = Params::parse("applique material=0");
+        assert_eq!(p.applique_material, None);
+        assert_eq!(Params::parse("applique").applique_steps().len(), 3);
     }
 
     #[test]
