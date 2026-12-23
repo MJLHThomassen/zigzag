@@ -17,6 +17,8 @@ i_overlay = { version = "9", default-features = false }
 kurbo = "0.13"
 # Unpacking a Coloreel CSE (a zip).
 miniz_oxide = "0.8"
+# Previews, packed quickly (the version resvg already brings).
+png = "0.18"
 resvg.workspace = true
 roxmltree = { version = "0.21", default-features = false }
 serde = { workspace = true, optional = true }

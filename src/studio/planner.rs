@@ -1,11 +1,11 @@
 //! Stitch planning off the UI thread, for designs big enough to need it.
 //!
-//! Small designs plan in a few milliseconds and stay synchronous (what you
-//! see is always the plan of what's there). Once a plan takes longer than
-//! [`SLOW_MS`], edits hand the work to a worker thread with its own
-//! [`PlanCache`]: the canvas keeps showing the last plan (the status bar
-//! says it's updating) and swaps the new one in when it's done. Only the
-//! latest request matters: the worker skips any it's already behind on.
+//! A worker thread with its own [`PlanCache`] makes the plans. An edit
+//! waits for one as long as a small design takes, a few milliseconds (what
+//! you see is always the plan of what's there); past [`SLOW_MS`] the
+//! canvas keeps showing the last plan (the status bar says it's updating)
+//! and swaps the new one in when it's done. Only the latest request
+//! matters: the worker skips any it's already behind on.
 //! An agent's edit asked for a short answer is planned there too, its
 //! answer sent once the plan is back (see `Studio::handle_mcp`); tools
 //! that read the stitches plan here, since the agent reads the result.
@@ -56,10 +56,10 @@ impl Studio {
         if !self.ed.planner.is_held() {
             return;
         }
-        if self.ed.planner.slow {
-            self.ed.planner.release();
-        } else {
-            self.replan();
+        match self.egui_ctx.clone() {
+            _ if self.ed.planner.slow => self.ed.planner.release(),
+            Some(ctx) => self.ask_for_plan(&ctx),
+            None => self.replan(),
         }
     }
 
@@ -242,14 +242,15 @@ mod tests {
         wait(&mut h);
         assert!(h.state().ed.design.stitch_count() > 0, "the plan arrived");
         assert!(!h.state().ed.dirty);
-        // A small one is still planned here, at once.
+        // A small one is there as soon as it's asked for (or nearly, on a
+        // busy computer).
         let small = r##"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="40mm" viewBox="0 0 40 40"><rect x="5" y="5" width="20" height="20" fill="#c0392b"/></svg>"##;
         let doc = zigzag::document::Document::from_svg(small, "small", None).unwrap();
         h.state_mut().ed.planner.slow = false;
         h.state_mut().set_document(doc);
         assert!(!h.state().heavy_to_plan());
         h.run_steps(1);
-        assert!(!h.state().ed.planner.pending);
+        wait(&mut h);
         assert!(h.state().ed.design.stitch_count() > 0);
     }
 
@@ -363,7 +364,7 @@ mod tests {
         h.state_mut().ed.planner.slow = false;
         h.state_mut().set_document(zigzag::document::Document::from_svg(small, "small", None).unwrap());
         h.run_steps(1);
-        assert!(!h.state().ed.planner.pending && !h.state().ed.planner.slow);
+        wait(&mut h);
         let square = h.state().ed.design.stitch_count();
         let png = vectorcraft_trace::Raster::from_fn(60, 40, |x, _| {
             let v = (x * 4) as u8;

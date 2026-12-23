@@ -154,7 +154,7 @@ pub enum Slot {
 }
 
 /// The tool strip, top to bottom.
-pub const STRIP: [Slot; 11] = [
+pub const STRIP: [Slot; 12] = [
     Slot::Tool(Tool::Select, "Select", Icon::Select),
     Slot::Group(Group::Direct),
     Slot::Tool(Tool::Hand, "Hand", Icon::Hand),
@@ -164,6 +164,7 @@ pub const STRIP: [Slot; 11] = [
     Slot::Tool(Tool::Rotate, "Rotate", Icon::RotateTool),
     Slot::Group(Group::Build),
     Slot::Tool(Tool::Angle, "Fill Angle", Icon::Angle),
+    Slot::Tool(Tool::Gradient, "Gradient", Icon::Gradient),
     Slot::Group(Group::Sample),
     Slot::Group(Group::Type),
 ];

@@ -45,6 +45,8 @@ impl Recent {
         let v = serde_json::json!({
             "files": self.files.iter().map(|f| f.to_string_lossy()).collect::<Vec<_>>(),
         });
+        #[cfg(all(target_os = "macos", feature = "mac-app-store"))]
+        let v = crate::mac_store::with_bookmarks(v, self.files.iter().map(PathBuf::as_path));
         if let Some(dir) = path.parent() {
             let _ = std::fs::create_dir_all(dir);
         }

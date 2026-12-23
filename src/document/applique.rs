@@ -732,7 +732,7 @@ mod tests {
         );
     }
 
-#[test]
+    #[test]
     fn an_applique_material_step_is_broken_apart_and_sewn_together_with_a_stop_each() {
         // Apart: four steps, a stop after each but the cover, sewn as before.
         let mut d = doc();
@@ -864,9 +864,14 @@ mod tests {
         assert_eq!(d.shapes.len(), n + 1);
     }
 
-        fn text(d: &mut Document, text: &str, at: (f64, f64)) -> usize {
+    fn text(d: &mut Document, text: &str, at: (f64, f64)) -> usize {
+        text_in(d, &crate::document::default_font(), text, at)
+    }
+
+    fn text_in(d: &mut Document, font: &str, text: &str, at: (f64, f64)) -> usize {
         let spec = crate::document::TextSpec {
             text: text.into(),
+            font: font.into(),
             size_mm: 12.0,
             kind: Kind::Applique,
             color: [0x33, 0x66, 0x99],
@@ -949,22 +954,31 @@ mod tests {
         assert_eq!(d.plan().stitch_count(), before.stitch_count());
     }
 
+    /// (In fonts that come with ZigZag, so the letters are the same on every
+    /// computer: Righteous's outlines moved half a thousandth of a
+    /// millimeter are sewn in three stitches fewer.)
     #[test]
     fn text_broken_apart_sews_as_it_did_and_goes_back_to_text() {
-        let mut d = Document::empty();
-        let i = text(&mut d, "HI", (40.0, 32.0));
-        let before = d.plan();
-        let made = d.break_apart_applique(&[i], Sewn::Apart).unwrap();
-        assert_eq!(made.len(), 3);
-        assert_eq!(d.plan().stitch_count(), before.stitch_count());
-        assert_eq!(d.plan().blocks.len(), before.blocks.len(), "the same stops");
-        let cover = made[2];
-        d.shapes[cover].color = [200, 10, 10];
-        d.sync().unwrap();
-        let k = d.restore_lettering(made[0]).unwrap();
-        assert_eq!(d.shapes.len(), 1, "all three steps went");
-        assert_eq!(d.lettering(k).unwrap().text, "HI");
-        assert_eq!((d.shapes[k].params.step, d.shapes[k].params.stop), (None, None));
-        assert_eq!(d.shapes[k].color, [200, 10, 10], "in its cover's thread");
+        for font in ["Righteous", "Oswald", "Graduate"] {
+            let mut d = Document::empty();
+            let i = text_in(&mut d, font, "HI", (40.0, 32.0));
+            assert_eq!(d.lettering(i).unwrap().font, font);
+            let before = d.plan();
+            let made = d.break_apart_applique(&[i], Sewn::Apart).unwrap();
+            assert_eq!(made.len(), 3);
+            assert_eq!(d.plan().stitch_count(), before.stitch_count(), "{font}");
+            assert_eq!(d.plan().blocks.len(), before.blocks.len(), "the same stops");
+            let cover = made[2];
+            d.shapes[cover].color = [200, 10, 10];
+            d.sync().unwrap();
+            // (And from its file, opened again.)
+            let again = Document::from_svg(&d.to_svg().unwrap(), "t", None).unwrap();
+            assert_eq!(again.plan().stitch_count(), before.stitch_count(), "{font}");
+            let k = d.restore_lettering(made[0]).unwrap();
+            assert_eq!(d.shapes.len(), 1, "all three steps went");
+            assert_eq!(d.lettering(k).unwrap().text, "HI");
+            assert_eq!((d.shapes[k].params.step, d.shapes[k].params.stop), (None, None));
+            assert_eq!(d.shapes[k].color, [200, 10, 10], "in its cover's thread");
+        }
     }
 }

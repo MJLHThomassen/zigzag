@@ -12,7 +12,7 @@ use egui::{
 use std::sync::Arc;
 
 /// Colors for custom painting, matching the active appearance.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Pal {
     pub dark: bool,
     /// Title bar / toolbar.
@@ -80,16 +80,118 @@ pub const DARK: Pal = Pal {
     hud: Color32::from_rgba_premultiplied(20, 20, 22, 225),
 };
 
-pub fn pal(ctx: &egui::Context) -> Pal {
-    if ctx.theme() == Theme::Dark {
-        DARK
-    } else {
-        LIGHT
+/// Active palettes for Light and Dark modes on this context.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct ActivePals {
+    light: Pal,
+    dark: Pal,
+}
+
+fn active_pals_id() -> egui::Id {
+    egui::Id::unique("zigzag-active-pals")
+}
+
+/// Apply custom Light (day) and Dark (night) palettes to `ctx`, rebuilding
+/// egui's Light and Dark styles while preserving fonts and spacing.
+pub fn apply_palettes(ctx: &egui::Context, light: Pal, dark: Pal) {
+    let next = ActivePals { light, dark };
+    let same = ctx.data(|d| d.get_temp::<ActivePals>(active_pals_id())) == Some(next);
+    if same {
+        return;
     }
+    ctx.data_mut(|d| d.insert_temp(active_pals_id(), next));
+    let base = (*ctx.global_style()).clone();
+    ctx.set_style_of(Theme::Light, style_for(&light, &base));
+    ctx.set_style_of(Theme::Dark, style_for(&dark, &base));
+}
+
+pub fn pal(ctx: &egui::Context) -> Pal {
+    let dark = ctx.theme() == Theme::Dark;
+    ctx.data(|d| d.get_temp::<ActivePals>(active_pals_id()))
+        .map_or(if dark { DARK } else { LIGHT }, |p| {
+            if dark { p.dark } else { p.light }
+        })
 }
 
 pub fn pal_ui(ui: &egui::Ui) -> Pal {
-    if ui.visuals().dark_mode { DARK } else { LIGHT }
+    pal(ui.ctx())
+}
+
+/// Blend `a` toward `b` by `t` in `0.0..=1.0`.
+pub fn mix_rgb(a: Color32, b: Color32, t: f32) -> Color32 {
+    let lerp = |x: u8, y: u8| -> u8 { (x as f32 + (y as f32 - x as f32) * t).round().clamp(0.0, 255.0) as u8 };
+    Color32::from_rgb(lerp(a.r(), b.r()), lerp(a.g(), b.g()), lerp(a.b(), b.b()))
+}
+
+/// A color ZigZag's own Light and Dark have picked by hand, worked out from
+/// the palette for every other theme.
+fn shade(p: &Pal, light: Color32, dark: Color32, other: impl FnOnce() -> Color32) -> Color32 {
+    if *p == LIGHT {
+        light
+    } else if *p == DARK {
+        dark
+    } else {
+        other()
+    }
+}
+
+/// Background fill for a selected icon/tool button, derived from `p`.
+pub fn selected_bg(p: Pal) -> Color32 {
+    shade(&p, Color32::from_rgb(222, 222, 224), Color32::from_rgb(70, 70, 74), || {
+        if p.dark {
+            mix_rgb(p.control, p.text, 0.12)
+        } else {
+            mix_rgb(p.header, p.separator, 0.45)
+        }
+    })
+}
+
+/// Contrasting ink (white or near-black) for text painted on top of `bg`.
+pub fn on_color(bg: Color32) -> Color32 {
+    let luma = 0.2126 * bg.r() as f32 + 0.7152 * bg.g() as f32 + 0.0722 * bg.b() as f32;
+    if luma > 155.0 {
+        Color32::from_rgb(20, 20, 22)
+    } else {
+        Color32::WHITE
+    }
+}
+
+fn relative_luminance(c: Color32) -> f64 {
+    let channel = |v: u8| {
+        let s = v as f64 / 255.0;
+        if s <= 0.03928 {
+            s / 12.92
+        } else {
+            ((s + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * channel(c.r()) + 0.7152 * channel(c.g()) + 0.0722 * channel(c.b())
+}
+
+/// How well two colors read on one another: WCAG's ratio, 1 to 21.
+pub fn contrast_ratio(a: Color32, b: Color32) -> f64 {
+    let la = relative_luminance(a);
+    let lb = relative_luminance(b);
+    let (hi, lo) = if la > lb { (la, lb) } else { (lb, la) };
+    (hi + 0.05) / (lo + 0.05)
+}
+
+impl Pal {
+    /// Text and icons on the accent color.
+    pub fn on_accent(&self) -> Color32 {
+        on_color(self.accent)
+    }
+
+    /// Text and icons on the accent color let through to `strength`, over a
+    /// panel: over a dark one a pale accent takes white after all.
+    pub fn on_faded_accent(&self, strength: f32) -> Color32 {
+        shade(self, Color32::WHITE, Color32::WHITE, || {
+            let ground = mix_rgb(self.dock, self.accent, strength);
+            let ink = Color32::from_rgb(20, 20, 22);
+            let reads = |c| contrast_ratio(c, ground);
+            if reads(ink) > reads(Color32::WHITE) { ink } else { Color32::WHITE }
+        })
+    }
 }
 
 /// System UI font: San Francisco on macOS, else Inter or another clean sans.
@@ -151,16 +253,20 @@ fn visuals(p: &Pal) -> Visuals {
     w.inactive.bg_stroke = Stroke::new(1.0, p.control_border);
     w.inactive.fg_stroke = Stroke::new(1.0, p.text);
     w.inactive.corner_radius = r;
-    let hover_bg = if p.dark {
-        Color32::from_rgb(76, 76, 80)
-    } else {
-        Color32::from_rgb(247, 247, 247)
-    };
-    let active_bg = if p.dark {
-        Color32::from_rgb(90, 90, 95)
-    } else {
-        Color32::from_rgb(232, 232, 232)
-    };
+    let hover_bg = shade(p, Color32::from_rgb(247, 247, 247), Color32::from_rgb(76, 76, 80), || {
+        if p.dark {
+            mix_rgb(p.control, p.text, 0.08)
+        } else {
+            mix_rgb(p.control, p.dock, 0.35)
+        }
+    });
+    let active_bg = shade(p, Color32::from_rgb(232, 232, 232), Color32::from_rgb(90, 90, 95), || {
+        if p.dark {
+            mix_rgb(p.control, p.text, 0.16)
+        } else {
+            mix_rgb(p.control, p.dock, 0.75)
+        }
+    });
     w.hovered.bg_fill = hover_bg;
     w.hovered.weak_bg_fill = hover_bg;
     w.hovered.bg_stroke = Stroke::new(1.0, p.control_border);
@@ -175,30 +281,26 @@ fn visuals(p: &Pal) -> Visuals {
     w.active.expansion = 0.0;
     w.open = w.hovered;
     v.selection.bg_fill = p.accent;
-    v.selection.stroke = Stroke::new(1.0, Color32::WHITE);
+    v.selection.stroke = Stroke::new(1.0, on_color(p.accent));
     v.hyperlink_color = p.accent;
     v.faint_bg_color = p.header;
-    v.extreme_bg_color = if p.dark {
-        Color32::from_rgb(28, 28, 30)
-    } else {
-        Color32::WHITE
-    };
+    v.extreme_bg_color = shade(p, Color32::WHITE, Color32::from_rgb(28, 28, 30), || {
+        if p.dark { mix_rgb(p.desk, p.dock, 0.35) } else { p.control }
+    });
     v.text_edit_bg_color = Some(v.extreme_bg_color);
     v.warn_fg_color = p.warning;
     v.error_fg_color = p.error;
     v.panel_fill = p.dock;
-    v.window_fill = if p.dark {
-        Color32::from_rgb(40, 40, 42)
-    } else {
-        Color32::from_rgb(250, 250, 250)
-    };
+    v.window_fill = shade(p, Color32::from_rgb(250, 250, 250), Color32::from_rgb(40, 40, 42), || {
+        if p.dark {
+            mix_rgb(p.dock, p.header, 0.5)
+        } else {
+            mix_rgb(p.toolbar, p.control, 0.45)
+        }
+    });
     v.window_stroke = Stroke::new(
         1.0,
-        if p.dark {
-            Color32::from_rgb(70, 70, 74)
-        } else {
-            Color32::from_rgb(208, 208, 208)
-        },
+        shade(p, Color32::from_rgb(208, 208, 208), Color32::from_rgb(70, 70, 74), || p.control_border),
     );
     v.window_corner_radius = CornerRadius::same(10);
     v.menu_corner_radius = CornerRadius::same(8);
@@ -275,6 +377,260 @@ pub fn heavy(size: f32) -> FontId {
     }
 }
 
+/// The desktop's light or dark, as last found on Linux (0: not known).
+/// Asking takes other programs (`dbus-send`, `gsettings`), so it's only ever
+/// done off the UI thread, by [`SystemThemeWatcher`], and read from here.
+#[cfg(target_os = "linux")]
+static DESKTOP_THEME: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+/// The `ThemePreference` to give egui for "Match System".
+///
+/// On Linux, winit 0.30's `EventLoop::system_theme()` always returns `None`
+/// (so egui falls back to Dark) and X11 maps `None` to `_GTK_THEME_VARIANT=dark`.
+/// So there it's what the desktop itself said, so both the UI and the native
+/// title bar match the system theme.
+pub fn system_theme_preference() -> egui::ThemePreference {
+    #[cfg(target_os = "linux")]
+    match DESKTOP_THEME.load(std::sync::atomic::Ordering::Acquire) {
+        1 => return egui::ThemePreference::Dark,
+        2 => return egui::ThemePreference::Light,
+        _ => {}
+    }
+    egui::ThemePreference::System
+}
+
+/// Finds the desktop's light/dark preference on Linux, watches it, and wakes
+/// the window when it changes (winit 0.30 does not emit `ThemeChanged` there).
+#[cfg(target_os = "linux")]
+pub struct SystemThemeWatcher {
+    changed: Arc<std::sync::atomic::AtomicBool>,
+    child: Option<std::process::Child>,
+}
+
+/// How long the window waits for the desktop's first answer, so it opens in
+/// the right colors. A desktop that's slower (a portal that's stuck can take
+/// many seconds) is followed when it does answer.
+#[cfg(target_os = "linux")]
+const FIRST_ANSWER: std::time::Duration = std::time::Duration::from_millis(250);
+
+#[cfg(target_os = "linux")]
+impl SystemThemeWatcher {
+    pub fn start(ctx: egui::Context) -> Option<Self> {
+        use std::io::{BufRead, BufReader};
+        use std::process::{Command, Stdio};
+        use std::sync::atomic::{AtomicBool, Ordering};
+
+        // (Listening before asking: a change between the two isn't missed.
+        // Without `dbus-monitor` the desktop is still asked, once.)
+        let mut child = Command::new("dbus-monitor")
+            .args([
+                "--session",
+                "type='signal',interface='org.freedesktop.portal.Settings',member='SettingChanged',arg0='org.freedesktop.appearance',arg1='color-scheme'",
+            ])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .ok();
+        let stdout = child.as_mut().and_then(|c| c.stdout.take());
+        let changed = Arc::new(AtomicBool::new(false));
+        let tell = Arc::clone(&changed);
+        let (first, answered) = std::sync::mpsc::channel();
+        let spawned = std::thread::Builder::new()
+            .name("system-theme-watch".into())
+            .spawn(move || {
+                let ask = || {
+                    let code = match detect_linux_system_theme() {
+                        Some(Theme::Dark) => 1,
+                        Some(Theme::Light) => 2,
+                        None => return,
+                    };
+                    if DESKTOP_THEME.swap(code, Ordering::AcqRel) != code {
+                        tell.store(true, Ordering::Release);
+                        ctx.request_repaint();
+                    }
+                };
+                ask();
+                let _ = first.send(());
+                let Some(stdout) = stdout else { return };
+                for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+                    if line.contains("member=SettingChanged") {
+                        ask();
+                    }
+                }
+            });
+        let watcher = Self { changed, child };
+        spawned.ok()?;
+        let _ = answered.recv_timeout(FIRST_ANSWER);
+        Some(watcher)
+    }
+
+    /// The preference to follow now, if it has changed since this was last asked.
+    pub fn take_changed(&self) -> Option<egui::ThemePreference> {
+        self.changed
+            .swap(false, std::sync::atomic::Ordering::AcqRel)
+            .then(system_theme_preference)
+    }
+}
+
+#[cfg(target_os = "linux")]
+impl Drop for SystemThemeWatcher {
+    fn drop(&mut self) {
+        if let Some(mut child) = self.child.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+pub struct SystemThemeWatcher;
+
+#[cfg(not(target_os = "linux"))]
+impl SystemThemeWatcher {
+    pub fn start(_ctx: egui::Context) -> Option<Self> {
+        None
+    }
+
+    pub fn take_changed(&self) -> Option<egui::ThemePreference> {
+        None
+    }
+}
+
+/// Ask the desktop: runs other programs and waits for them, so never on the
+/// UI thread.
+#[cfg(target_os = "linux")]
+fn detect_linux_system_theme() -> Option<Theme> {
+    use std::process::{Command, Stdio};
+
+    let run = |program: &str, args: &[&str]| -> Option<String> {
+        let out = Command::new(program)
+            .args(args)
+            .stdin(Stdio::null())
+            .stderr(Stdio::null())
+            .output()
+            .ok()?;
+        out.status
+            .success()
+            .then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+    };
+
+    // 1. Standard XDG Desktop Portal (GNOME, KDE, Cinnamon, XFCE, COSMIC, …).
+    if let Some(out) = run(
+        "dbus-send",
+        &[
+            "--session",
+            // (It waits 25 seconds for a portal that's stuck, left alone.)
+            "--reply-timeout=2000",
+            "--print-reply=literal",
+            "--dest=org.freedesktop.portal.Desktop",
+            "/org/freedesktop/portal/desktop",
+            "org.freedesktop.portal.Settings.Read",
+            "string:org.freedesktop.appearance",
+            "string:color-scheme",
+        ],
+    ) && let Some(theme) = parse_portal_color_scheme(&out)
+    {
+        return Some(theme);
+    }
+
+    // 2. GNOME / GTK color-scheme via gsettings.
+    if let Some(out) = run("gsettings", &["get", "org.gnome.desktop.interface", "color-scheme"])
+        && let Some(theme) = parse_gsettings_color_scheme(&out)
+    {
+        return Some(theme);
+    }
+
+    // 3. GTK theme name via gsettings (e.g. Mint-Y-Blue vs Mint-Y-Dark).
+    if let Some(out) = run("gsettings", &["get", "org.gnome.desktop.interface", "gtk-theme"])
+        && let Some(theme) = parse_theme_name(&out)
+    {
+        return Some(theme);
+    }
+
+    // 4. GTK_THEME environment variable.
+    if let Ok(val) = std::env::var("GTK_THEME")
+        && let Some(theme) = parse_theme_name(&val)
+    {
+        return Some(theme);
+    }
+
+    // 5. KDE Plasma kdeglobals window background luminance.
+    let kdeglobals = std::env::var_os("XDG_CONFIG_HOME")
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config")))
+        .map(|d| d.join("kdeglobals"));
+    if let Some(path) = kdeglobals
+        && let Ok(contents) = std::fs::read_to_string(path)
+        && let Some(theme) = parse_kdeglobals(&contents)
+    {
+        return Some(theme);
+    }
+
+    None
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn parse_portal_color_scheme(out: &str) -> Option<Theme> {
+    let mut tokens = out.split_whitespace();
+    while let Some(tok) = tokens.next() {
+        if tok == "uint32" {
+            return match tokens.next()?.parse::<u32>().ok()? {
+                1 => Some(Theme::Dark),
+                2 => Some(Theme::Light),
+                _ => None, // 0 = no preference
+            };
+        }
+    }
+    None
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn parse_gsettings_color_scheme(out: &str) -> Option<Theme> {
+    let v = out.trim().trim_matches('\'').trim_matches('"');
+    match v {
+        "prefer-dark" => Some(Theme::Dark),
+        "prefer-light" => Some(Theme::Light),
+        _ => None,
+    }
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn parse_theme_name(out: &str) -> Option<Theme> {
+    let v = out.trim().trim_matches('\'').trim_matches('"').trim();
+    if v.is_empty() {
+        return None;
+    }
+    if v.to_ascii_lowercase().contains("dark") {
+        Some(Theme::Dark)
+    } else {
+        Some(Theme::Light)
+    }
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn parse_kdeglobals(contents: &str) -> Option<Theme> {
+    let mut in_window_colors = false;
+    for raw in contents.lines() {
+        let line = raw.trim();
+        if line.starts_with('[') && line.ends_with(']') {
+            in_window_colors = line == "[Colors:Window]";
+            continue;
+        }
+        if in_window_colors
+            && let Some(val) = line.strip_prefix("BackgroundNormal=")
+        {
+            let mut parts = val.split(',').filter_map(|s| s.trim().parse::<u32>().ok());
+            let (Some(r), Some(g), Some(b)) = (parts.next(), parts.next(), parts.next()) else {
+                return None;
+            };
+            let luma = (299 * r + 587 * g + 114 * b) / 1000;
+            return Some(if luma < 128 { Theme::Dark } else { Theme::Light });
+        }
+    }
+    None
+}
+
 /// Fonts and both appearances; the system setting picks between them.
 pub fn install(ctx: &egui::Context) {
     install_look(ctx);
@@ -285,7 +641,7 @@ pub fn install(ctx: &egui::Context) {
     ctx.set_theme(match forced.as_deref() {
         Ok("light") => egui::ThemePreference::Light,
         Ok("dark") => egui::ThemePreference::Dark,
-        _ => egui::ThemePreference::System,
+        _ => system_theme_preference(),
     });
 }
 
@@ -610,7 +966,8 @@ pub fn number_of(
                 set.set(true);
             }
             *v
-        }))
+        })
+        .custom_parser(crate::units::number))
         .clamp_existing_to_range(false);
         let field = if mixed {
             field.custom_formatter(|_, _| MIXED.to_string())
@@ -679,7 +1036,7 @@ pub fn slider_home(
     step: f64,
     home: f64,
 ) -> (Response, bool) {
-    home_of(ui, v, mixed, range, step, home, egui::SliderClamping::Always)
+    home_of(ui, v, mixed, range, (step, false), home, egui::SliderClamping::Always)
 }
 
 fn reset_joins_id() -> egui::Id {
@@ -702,7 +1059,21 @@ pub fn slider_home_past(
     step: f64,
     home: f64,
 ) -> (Response, bool) {
-    home_of(ui, v, false, range, step, home, egui::SliderClamping::Edits)
+    home_of(ui, v, false, range, (step, false), home, egui::SliderClamping::Edits)
+}
+
+/// `v` on a step of a slider whose values are spread (see
+/// [`spread_row_of`]): `step` at the small end, 0.1 past 2 and 0.5 past 6.
+fn spread_step(v: f64, step: f64, spread: bool) -> f64 {
+    if !spread {
+        return v;
+    }
+    let step = step_at(v, step);
+    (v / step).round() * step
+}
+
+fn step_at(v: f64, step: f64) -> f64 {
+    if v < 2.0 { step } else if v < 6.0 { step.max(0.1) } else { step.max(0.5) }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -711,7 +1082,7 @@ fn home_of(
     v: &mut f64,
     mixed: bool,
     range: std::ops::RangeInclusive<f64>,
-    step: f64,
+    (step, spread): (f64, bool),
     home: f64,
     clamping: egui::SliderClamping,
 ) -> (Response, bool) {
@@ -728,7 +1099,9 @@ fn home_of(
     };
     let height = ui.text_style_height(&egui::TextStyle::Body).max(ui.spacing().interact_size.y);
     let travel = (ui.spacing().slider_width - 2.0 * inset(height)).max(1.0);
-    let near = if within { f64::from(CATCH / travel) * (hi - lo) } else { 0.0 };
+    // (How far along the bar a value is, 0 to 1.)
+    let along = move |v: f64| if spread { (v / lo).ln() / (hi / lo).ln() } else { (v - lo) / (hi - lo) };
+    let near = if within { f64::from(CATCH / travel) } else { 0.0 };
     // (Only while it's this one that's held: its id, as it last was. The
     // slider goes over its value whenever it's shown.)
     let key = ui.next_auto_id().with("slider-home");
@@ -737,12 +1110,24 @@ fn home_of(
     });
     let slider = egui::Slider::from_get_set(range, |to| {
         if let Some(to) = to {
-            *v = if held && (to - home).abs() <= near { home } else { to };
+            *v = if held && (along(to) - along(home)).abs() <= near {
+                home
+            } else {
+                let on = spread_step(to, step, spread);
+                // (An arrow key moves it less than a step: a whole one then.)
+                if spread && !held && on == *v && (to - *v).abs() > 1e-6 * v.abs() {
+                    spread_step(*v + (to - *v).signum() * step_at(*v, step), step, spread)
+                } else {
+                    on
+                }
+            };
         }
         *v
     })
+    .logarithmic(spread)
     .clamping(clamping);
-    let mut r = bar(ui, slider, mixed, step);
+    // (A spread one's steps are its own: see `spread_step`.)
+    let mut r = bar(ui, slider, mixed, if spread { 0.0 } else { step });
     ui.data_mut(|d| d.insert_temp(key, r.id));
     // (By where the pointer is: both clicks can come in one slow frame,
     // which no drag starts or stops in.)
@@ -773,7 +1158,7 @@ fn home_of(
     if off && within {
         let inset = inset(r.rect.height());
         let at = |v: f64| {
-            let t = ((v - lo) / (hi - lo)).clamp(0.0, 1.0) as f32;
+            let t = along(v).clamp(0.0, 1.0) as f32;
             egui::lerp(r.rect.left() + inset..=r.rect.right() - inset, t)
         };
         // (Not over the handle, which is all but on it.)
@@ -816,6 +1201,17 @@ pub fn check_of(ui: &mut egui::Ui, on: &mut bool, label: &str, mixed: bool) -> R
         *on = true;
     }
     r
+}
+
+/// Machine, Fabric and Hoop share a longer field for names and dimensions.
+/// Bound the label too, since a combo box's width is only its minimum.
+pub fn document_menu(ui: &mut egui::Ui, id: impl egui::AsIdSalt) -> egui::ComboBox<'static> {
+    let width = ui.available_width().min(170.0);
+    // A compact row shares its UI with the label and already clips at the edge.
+    if !narrow(ui) {
+        ui.set_max_width(width);
+    }
+    egui::ComboBox::from_id_salt(id).width(width).truncate()
 }
 
 /// What a menu is set to, as it says it: underlined in a narrow panel
@@ -923,6 +1319,11 @@ pub fn slider_w(ui: &egui::Ui, usual: f32, more: f32) -> f32 {
 
 /// What a length's unit, where it shows, takes from its slider.
 pub const UNIT_W: f32 = 16.0;
+
+/// The track alone, leaving the value column free for a field or button.
+pub fn length_slider_width(ui: &egui::Ui) -> f32 {
+    slider_w(ui, 100.0, if drops_units(ui) { 0.0 } else { UNIT_W })
+}
 
 /// How far in a form's controls start (past its labels' column), for
 /// something under them that isn't a row of its own.
@@ -1481,26 +1882,17 @@ impl Form<'_> {
         label: &str,
         id: egui::Id,
         changed: Option<bool>,
+        options_label: Option<&str>,
         add: impl FnOnce(&mut egui::Ui, egui::Id) -> R,
     ) -> (R, bool) {
         self.row(label, |ui, lid| {
-            // Keep the selector's width and widget id stable when choosing
-            // a mode with no details, even while its menu is still open.
-            let width = disclosure_width(ui);
-            let result = ui.allocate_ui_with_layout(
-                Vec2::new(width, DISCLOSURE_SIDE),
-                egui::Layout::left_to_right(egui::Align::Center),
-                |ui| {
-                    ui.set_width(width);
-                    add(ui, lid)
-                },
-            ).inner;
+            let result = add(ui, lid);
             let Some(changed) = changed else {
                 return (result, false);
             };
             let mut open = ui.data(|d| d.get_temp::<bool>(id).unwrap_or(false));
             let tip = if open { zigzag::i18n::tr("Collapse") } else { zigzag::i18n::tr("Expand") };
-            if disclosure_button(ui, label, tip, &mut open, changed) {
+            if disclosure_button(ui, options_label.unwrap_or(label), options_label.unwrap_or(tip), &mut open, changed) {
                 ui.data_mut(|d| d.insert_temp(id, open));
             }
             (result, open)
@@ -1734,22 +2126,39 @@ pub fn length_of(
     range: std::ops::RangeInclusive<f64>,
     step: f64,
 ) -> (Response, bool) {
+    length_field(ui, mm, mixed.then_some(MIXED), range, step)
+}
+
+/// A length that can show a label in place of the number until set.
+/// Typing the starting value still counts as an edit in that case.
+pub fn length_field(
+    ui: &mut egui::Ui,
+    mm: &mut f64,
+    placeholder: Option<&'static str>,
+    range: std::ops::RangeInclusive<f64>,
+    step: f64,
+) -> (Response, bool) {
     let u = crate::units::current();
     let k = u.mm();
     let suffix = format!(" {}", u.suffix());
+    let suffix = if placeholder.is_some() { "" } else { unit(ui, &suffix) };
     let mut shown = *mm / k;
     let decimals = length_decimals(u, step);
-    let (r, set) = number_of(ui, &mut shown, mixed, unit(ui, &suffix), |d| {
-        d.range(range.start() / k..=range.end() / k)
+    let (r, set) = number_of(ui, &mut shown, false, suffix, |d| {
+        let field = d.range(range.start() / k..=range.end() / k)
             .speed(step / k)
             .fixed_decimals(decimals)
-            .custom_parser(move |s| u.parse(s))
+            .custom_parser(move |s| u.parse(s));
+        match placeholder {
+            Some(text) => field.custom_formatter(move |_, _| text.to_owned()),
+            None => field,
+        }
     });
     if set || r.changed() {
         *mm = shown * k;
     }
     let changed = r.changed();
-    (r, if mixed { set } else { changed })
+    (r, if placeholder.is_some() { set } else { changed })
 }
 
 /// Slider plus an editable value field, for a setting that falls back to a
@@ -1784,6 +2193,39 @@ pub fn value_row_of(
     tip: &str,
     mixed: bool,
 ) -> (Response, bool) {
+    row_of(f, label, value, default, range, suffix, (step, false), tip, mixed)
+}
+
+/// [`value_row_of`] for a value with a wide range, whose small ones differ
+/// as much as its large ones do: as far along the slider from 0.5 to 1 as
+/// from 5 to 10.
+#[allow(clippy::too_many_arguments)]
+pub fn spread_row_of(
+    f: &mut Form,
+    label: &str,
+    value: &mut Option<f64>,
+    default: f64,
+    range: std::ops::RangeInclusive<f64>,
+    suffix: &str,
+    step: f64,
+    tip: &str,
+    mixed: bool,
+) -> (Response, bool) {
+    row_of(f, label, value, default, range, suffix, (step, true), tip, mixed)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn row_of(
+    f: &mut Form,
+    label: &str,
+    value: &mut Option<f64>,
+    default: f64,
+    range: std::ops::RangeInclusive<f64>,
+    suffix: &str,
+    (step, spread): (f64, bool),
+    tip: &str,
+    mixed: bool,
+) -> (Response, bool) {
     f.row(label, |ui, lid| {
         let usual = (default / step).round() * step;
         let shown = value.unwrap_or(usual);
@@ -1794,9 +2236,13 @@ pub fn value_row_of(
         let length = suffix == " mm";
         let decimals = if step >= 1.0 { 0 } else if step >= 0.1 { 1 } else { 2 };
         let suffix = unit(ui, suffix);
-        let more = if (length && !drops_units(ui)) || (!length && suffix.len() > 2) { UNIT_W } else { 0.0 };
-        ui.spacing_mut().slider_width = slider_w(ui, 100.0, more);
-        let (r, back) = slider_home(ui, &mut v, mixed, range.clone(), step, usual);
+        ui.spacing_mut().slider_width = if length {
+            length_slider_width(ui)
+        } else {
+            slider_w(ui, 100.0, if suffix.len() > 2 { UNIT_W } else { 0.0 })
+        };
+        let (r, back) = 
+            home_of(ui, &mut v, mixed, range.clone(), (step, spread), usual, egui::SliderClamping::Always);
         let r = r.labelled_by(lid);
         let r = if tip.is_empty() {
             r
@@ -1839,12 +2285,7 @@ pub fn value_row_of(
     })
 }
 
-const DISCLOSURE_SIDE: f32 = 22.0;
-
-/// Leave a button and the standard gap to the right of a selector.
-pub fn disclosure_width(ui: &egui::Ui) -> f32 {
-    (ui.available_width() - DISCLOSURE_SIDE - ui.spacing().item_spacing.x).clamp(0.0, 180.0)
-}
+const DISCLOSURE_WIDTH: f32 = 42.0;
 
 pub fn disclosure_button(
     ui: &mut egui::Ui,
@@ -1853,15 +2294,30 @@ pub fn disclosure_button(
     open: &mut bool,
     changed: bool,
 ) -> bool {
-    let icon = if *open { Icon::ChevronDown } else { Icon::ChevronRight };
-    let (rect, r) = ui.allocate_exact_size(Vec2::splat(DISCLOSURE_SIDE), Sense::click());
+    // In a compact row the gap shares the space left for the button.
+    let size = Vec2::new(ui.available_width().clamp(34., DISCLOSURE_WIDTH), 22.);
+    let (rect, r) = ui.allocate_exact_size(size, Sense::click());
     r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label));
     let clicked = r.clicked();
     if clicked {
         *open = !*open;
     }
     ui.ctx().accesskit_node_builder(r.id, |node| node.set_expanded(*open));
-    paint_icon_control(ui, rect, &r, icon, false, changed);
+    let p = pal_ui(ui);
+    if r.is_pointer_button_down_on() || r.hovered() {
+        ui.painter().rect_filled(rect, 5., if r.is_pointer_button_down_on() { p.pressed } else { p.hover });
+    }
+    let color = if !ui.is_enabled() { p.tertiary } else if changed { p.accent } else { p.secondary };
+    let mid = rect.center();
+    for dx in [-5., 0., 5.] {
+        ui.painter().circle_filled(mid + Vec2::new(dx - 7., 0.), 1.5, color);
+    }
+    let chevron = mid + Vec2::new(10., 0.);
+    let dy = if *open { -1.65 } else { 1.65 };
+    ui.painter().add(egui::Shape::line(
+        vec![chevron + Vec2::new(-3.5, -dy), chevron + Vec2::new(0., dy), chevron + Vec2::new(3.5, -dy)],
+        Stroke::new(1.45, color),
+    ));
     r.on_hover_text(tip);
     clicked
 }
@@ -1904,11 +2360,7 @@ fn paint_icon_control(
     let p = pal_ui(ui);
     let enabled = ui.is_enabled();
     let bg = if selected {
-        Some(if p.dark {
-            Color32::from_rgb(70, 70, 74)
-        } else {
-            Color32::from_rgb(222, 222, 224)
-        })
+        Some(selected_bg(p))
     } else if resp.is_pointer_button_down_on() {
         Some(p.pressed)
     } else if resp.hovered() && enabled {
@@ -2083,11 +2535,13 @@ pub fn segmented_tips_of<T: PartialEq + Copy>(
     let widths: Vec<f32> = text.iter().map(|t| t + pad).collect();
     let total: f32 = widths.iter().sum::<f32>() + 4.0;
     let (rect, _) = ui.allocate_exact_size(Vec2::new(total, 24.0), Sense::hover());
-    let track = if p.dark {
-        Color32::from_rgb(28, 28, 30)
-    } else {
-        Color32::from_rgb(227, 227, 229)
-    };
+    let track = shade(&p, Color32::from_rgb(227, 227, 229), Color32::from_rgb(28, 28, 30), || {
+        if p.dark {
+            mix_rgb(p.desk, p.dock, 0.35)
+        } else {
+            mix_rgb(p.header, p.desk, 0.45)
+        }
+    });
     ui.painter().rect_filled(rect, 7.0, track);
     let mut x = rect.left() + 2.0;
     let mut changed = false;
@@ -2103,11 +2557,9 @@ pub fn segmented_tips_of<T: PartialEq + Copy>(
         let on = !mixed && *value == *v;
         resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, true, on, *label));
         if on {
-            let sel = if p.dark {
-                Color32::from_rgb(99, 99, 102)
-            } else {
-                Color32::WHITE
-            };
+            let sel = shade(&p, Color32::WHITE, Color32::from_rgb(99, 99, 102), || {
+                if p.dark { mix_rgb(p.control, p.text, 0.20) } else { p.control }
+            });
             ui.painter().rect_filled(r, 5.0, sel);
             if !p.dark {
                 ui.painter().rect_stroke(
@@ -2284,5 +2736,59 @@ mod tests {
                 "the status bar's, at {ppp}×"
             );
         }
+    }
+
+    /// The colors worked out for other themes leave ZigZag's own two as they
+    /// were, on every system.
+    #[test]
+    fn zigzags_own_light_and_dark_keep_their_colors() {
+        let rgb = Color32::from_rgb;
+        for (p, hover, active, window, edge, picked) in [
+            (LIGHT, rgb(247, 247, 247), rgb(232, 232, 232), rgb(250, 250, 250), rgb(208, 208, 208), rgb(222, 222, 224)),
+            (DARK, rgb(76, 76, 80), rgb(90, 90, 95), rgb(40, 40, 42), rgb(70, 70, 74), rgb(70, 70, 74)),
+        ] {
+            let v = visuals(&p);
+            assert_eq!(v.widgets.hovered.bg_fill, hover);
+            assert_eq!(v.widgets.active.bg_fill, active);
+            assert_eq!(v.window_fill, window);
+            assert_eq!(v.window_stroke.color, edge);
+            assert_eq!(selected_bg(p), picked);
+            assert_eq!(p.on_accent(), Color32::WHITE);
+            assert_eq!(p.on_faded_accent(0.55), Color32::WHITE);
+        }
+    }
+
+    #[test]
+    fn linux_theme_parsers() {
+        assert_eq!(
+            parse_portal_color_scheme("   variant       variant          uint32 2\n"),
+            Some(Theme::Light)
+        );
+        assert_eq!(
+            parse_portal_color_scheme("   variant       variant          uint32 1\n"),
+            Some(Theme::Dark)
+        );
+        assert_eq!(
+            parse_portal_color_scheme("   variant       variant          uint32 0\n"),
+            None
+        );
+
+        assert_eq!(parse_gsettings_color_scheme("'prefer-dark'\n"), Some(Theme::Dark));
+        assert_eq!(parse_gsettings_color_scheme("'prefer-light'\n"), Some(Theme::Light));
+        assert_eq!(parse_gsettings_color_scheme("'default'\n"), None);
+
+        assert_eq!(parse_theme_name("'Mint-Y-Blue'\n"), Some(Theme::Light));
+        assert_eq!(parse_theme_name("'Mint-Y-Dark-Blue'\n"), Some(Theme::Dark));
+        assert_eq!(parse_theme_name("Adwaita:dark"), Some(Theme::Dark));
+        assert_eq!(parse_theme_name("''\n"), None);
+
+        assert_eq!(
+            parse_kdeglobals("[Colors:Window]\nBackgroundNormal=239,240,241\n"),
+            Some(Theme::Light)
+        );
+        assert_eq!(
+            parse_kdeglobals("[Colors:Window]\nBackgroundNormal=35,38,41\n"),
+            Some(Theme::Dark)
+        );
     }
 }

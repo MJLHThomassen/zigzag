@@ -180,6 +180,8 @@ pub enum Icon {
     ShapeBuilder,
     /// A bucket tipped over, paint pouring from its lip: the Paint Bucket.
     PaintBucket,
+    /// A square, solid on the left and gone by the right.
+    Gradient,
     /// A brush over the blob it has painted: the Blob Brush.
     BlobBrush,
     /// A speech bubble with one pointed corner: comment on the canvas for
@@ -323,6 +325,7 @@ impl Icon {
             "Eraser" => Icon::Eraser,
             "ShapeBuilder" => Icon::ShapeBuilder,
             "PaintBucket" => Icon::PaintBucket,
+            "Gradient" => Icon::Gradient,
             "BlobBrush" => Icon::BlobBrush,
             "Comment" => Icon::Comment,
             "Paperclip" => Icon::Paperclip,
@@ -531,15 +534,13 @@ pub fn draw_kind(out: &mut Overlay, r: Rect, k: crate::params::Kind, c: Color32,
             p.add(Shape::line(smooth, s));
         }
         Kind::Ripple => {
-            // Three nested rounded shapes, far apart.
-            for k in 0..3 {
-                let inset = k as f32 * r.height().min(r.width()) * 0.22;
-                p.rect_stroke(
-                    r.shrink(inset + 1.0),
-                    10.0 - k as f32 * 3.0,
-                    Stroke::new(1.0, c),
-                    epaint::StrokeKind::Inside,
-                );
+            // Parallel waves distinguish open rows from closed contours.
+            for y in [0.24, 0.5, 0.76] {
+                let row = (0..=16).map(|i| {
+                    let x = i as f32 / 16.;
+                    at(x, y - 0.12 * (x * std::f32::consts::TAU).sin())
+                }).collect();
+                p.add(Shape::line(row, s));
             }
         }
         Kind::Cross => {
@@ -550,33 +551,31 @@ pub fn draw_kind(out: &mut Overlay, r: Rect, k: crate::params::Kind, c: Color32,
             }
         }
         Kind::Tartan => {
-            let thin = Stroke::new(1.0, c.gamma_multiply(0.6));
-            for v in [0.25, 0.7] {
-                p.line_segment(
-                    [at(v, 0.05), at(v, 0.95)],
-                    Stroke::new(3.0, c.gamma_multiply(0.5)),
-                );
-                p.line_segment(
-                    [at(0.05, v), at(0.95, v)],
-                    Stroke::new(3.0, c.gamma_multiply(0.5)),
-                );
-            }
-            for v in [0.45, 0.9] {
-                p.line_segment([at(v, 0.05), at(v, 0.95)], thin);
-                p.line_segment([at(0.05, v), at(0.95, v)], thin);
+            // Two bands each way, woven: each goes over the first band it
+            // crosses and under the next. (Lines on whole pixels, to be crisp.)
+            let band = [0.25f32, 5.0 / 12.0, 7.0 / 12.0, 0.75];
+            let xs = band.map(|v| on_pixel(at(v, 0.0).x, s.width, pixels_per_point));
+            let ys = band.map(|v| on_pixel(at(0.0, v).y, s.width, pixels_per_point));
+            let (from, to) = (at(0.05, 0.05), at(0.95, 0.95));
+            for i in 0..4 {
+                // An upright band goes under the other level band; a level
+                // one, under the upright band of its own number.
+                let (under, own) = (2 * (1 - i / 2), 2 * (i / 2));
+                let x = xs[i];
+                p.line_segment([Pos2::new(x, from.y), Pos2::new(x, ys[under])], s);
+                p.line_segment([Pos2::new(x, ys[under + 1]), Pos2::new(x, to.y)], s);
+                let y = ys[i];
+                p.line_segment([Pos2::new(from.x, y), Pos2::new(xs[own], y)], s);
+                p.line_segment([Pos2::new(xs[own + 1], y), Pos2::new(to.x, y)], s);
             }
         }
         Kind::Motif => {
-            // A little zigzag motif, repeated in rows.
-            for (row, y) in [0.3f32, 0.75].into_iter().enumerate() {
-                let shift = row as f32 * 0.17;
-                let mut pts = Vec::new();
-                for i in 0..4 {
-                    let x = shift + i as f32 * 0.33 - 0.17;
-                    pts.push(at(x.clamp(0.0, 1.0), y + 0.12));
-                    pts.push(at((x + 0.17).clamp(0.0, 1.0), y - 0.12));
-                }
-                p.add(Shape::line(pts, s));
+            // A little diamond, repeated: each row half a step along from
+            // the one above. (Nothing like Satin's zigzag.)
+            let d = 0.145;
+            for (x, y) in [(0.25, 0.25), (0.75, 0.25), (0.5, 0.5), (0.25, 0.75), (0.75, 0.75)] {
+                let pts = vec![at(x, y - d), at(x + d, y), at(x, y + d), at(x - d, y)];
+                p.add(Shape::closed_line(pts, s));
             }
         }
         Kind::Photo => {
@@ -592,22 +591,7 @@ pub fn draw_kind(out: &mut Overlay, r: Rect, k: crate::params::Kind, c: Color32,
                 p.add(Shape::line(pts, s));
             }
         }
-        Kind::Manual => {
-            let pts = [
-                at(0.05, 0.75),
-                at(0.3, 0.2),
-                at(0.55, 0.65),
-                at(0.8, 0.15),
-                at(0.95, 0.5),
-            ];
-            p.add(Shape::line(
-                pts.to_vec(),
-                Stroke::new(1.0, c.gamma_multiply(0.8)),
-            ));
-            for q in pts {
-                p.circle_filled(q, 2.2, c);
-            }
-        }
+        Kind::Manual => p.icon(r, Icon::NeedlePoints, c, pixels_per_point),
     }
 }
 
@@ -924,8 +908,10 @@ pub fn draw(out: &mut Overlay, r: Rect, icon: Icon, c: Color32, pixels_per_point
         }
         Icon::Check => line(&[(0.16, 0.54), (0.4, 0.78), (0.86, 0.24)]),
         Icon::History => {
-            p.circle_stroke(at(0.5, 0.5), side * 0.42, s);
-            line(&[(0.5, 0.26), (0.5, 0.5), (0.68, 0.62)]);
+            // (With room round it: a circle as large as its box looks
+            // larger than the icons beside it.)
+            p.circle_stroke(at(0.5, 0.5), side * 0.36, s);
+            line(&[(0.5, 0.29), (0.5, 0.5), (0.65, 0.6)]);
         }
         Icon::PenAdd | Icon::PenDelete => {
             // The nib, a little smaller and to the right, the sign at top left.
@@ -1036,18 +1022,19 @@ pub fn draw(out: &mut Overlay, r: Rect, icon: Icon, c: Color32, pixels_per_point
         }
         Icon::NeedlePoints => {
             let pts = [
-                (0.06, 0.74),
-                (0.3, 0.24),
-                (0.52, 0.66),
-                (0.76, 0.2),
-                (0.94, 0.56),
+                at(0.09, 0.8),
+                at(0.295, 0.28),
+                at(0.5, 0.72),
+                at(0.705, 0.2),
+                at(0.91, 0.64),
             ];
-            p.add(Shape::line(
-                pts.iter().map(|&(x, y)| at(x, y)).collect(),
-                Stroke::new(s.width * 0.7, c.gamma_multiply(0.75)),
-            ));
-            for (x, y) in pts {
-                p.circle_filled(at(x, y), side * 0.1, c);
+            // Separate stitches keep sharp joins from poking through the dots.
+            let stitch = Stroke::new(side * 0.075, c);
+            for &pair in pts.array_windows() {
+                p.line_segment(pair, stitch);
+            }
+            for pt in pts {
+                p.circle_filled(pt, side * 0.085, c);
             }
         }
         Icon::AlignLeft | Icon::AlignCenter | Icon::AlignRight => {
@@ -1261,6 +1248,15 @@ pub fn draw(out: &mut Overlay, r: Rect, icon: Icon, c: Color32, pixels_per_point
                 }))
                 .collect();
             p.add(Shape::convex_polygon(lens, c, Stroke::NONE));
+        }
+        Icon::Gradient => {
+            const BANDS: usize = 8;
+            for k in 0..BANDS {
+                let x = |k: usize| 0.1 + 0.8 * k as f32 / BANDS as f32;
+                let band = Rect::from_min_max(at(x(k), 0.1), at(x(k + 1), 0.9));
+                p.rect_filled(band, 0.0, c.gamma_multiply(1.0 - k as f32 / (BANDS - 1) as f32));
+            }
+            closed(&[(0.1, 0.1), (0.9, 0.1), (0.9, 0.9), (0.1, 0.9)], None);
         }
         Icon::PaintBucket => {
             // The bucket tipped to the right, its handle over the top, and

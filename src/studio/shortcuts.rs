@@ -1303,7 +1303,7 @@ impl egui::Widget for KeyCap<'_> {
         let (rect, resp) = ui.allocate_exact_size(ui.available_size(), sense);
         let r = egui::CornerRadius::same(5);
         let (fill, fg) = if self.recording {
-            (p.accent, egui::Color32::WHITE)
+            (p.accent, p.on_accent())
         } else if !self.enabled {
             (egui::Color32::TRANSPARENT, p.secondary)
         } else {

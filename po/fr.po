@@ -7,7 +7,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/theme_preview.rs
 msgid "File"
 msgstr "Fichier"
 
@@ -51,7 +51,7 @@ msgstr "Fermer"
 msgid "Save"
 msgstr "Enregistrer"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/tabs.rs
 msgid "Save As…"
 msgstr "Enregistrer sous…"
 
@@ -108,6 +108,10 @@ msgid "Production Worksheet (HTML)…"
 msgstr "Fiche de production (HTML)…"
 
 #: src/studio/commands.rs
+msgid "Export Test Area…"
+msgstr "Exporter la zone de test…"
+
+#: src/studio/commands.rs
 msgid "Export All Formats…"
 msgstr "Exporter tous les formats…"
 
@@ -131,7 +135,7 @@ msgstr "Gabarit…"
 msgid "Send to Machine…"
 msgstr "Envoyer à la machine…"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/theme_preview.rs
 msgid "Edit"
 msgstr "Édition"
 
@@ -179,7 +183,7 @@ msgstr "Copier les réglages de point"
 msgid "Paste Stitch Settings"
 msgstr "Coller les réglages de point"
 
-#: src/studio/app.rs src/studio/commands.rs
+#: src/studio/app.rs src/studio/commands.rs src/studio/test_region.rs
 msgid "Select All"
 msgstr "Tout sélectionner"
 
@@ -203,7 +207,7 @@ msgstr "Redéfinir les couleurs de l’illustration…"
 msgid "Keyboard Shortcuts…"
 msgstr "Raccourcis clavier…"
 
-#: src/studio/commands.rs src/studio/teach.rs
+#: src/studio/commands.rs src/studio/teach.rs src/studio/theme_preview.rs
 msgid "Object"
 msgstr "Objet"
 
@@ -270,6 +274,14 @@ msgstr "Décalage du tracé…"
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Add Outline"
 msgstr "Ajouter un contour"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Detach Outline"
+msgstr "Détacher le contour"
+
+#: src/studio/commands.rs
+msgid "Ripple Between Lines"
+msgstr "Ondulations entre lignes"
 
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Remove Outline"
@@ -339,7 +351,7 @@ msgstr "Fusion"
 msgid "Crop"
 msgstr "Recadrer"
 
-#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "Outline"
 msgstr "Contour"
 
@@ -451,7 +463,7 @@ msgstr "Vectoriser"
 msgid "Convert to Text"
 msgstr "Convertir en texte"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/issue_spot.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
 msgid "Stitch"
 msgstr "Point"
 
@@ -459,11 +471,11 @@ msgstr "Point"
 msgid "Stitch Type"
 msgstr "Type de point"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/widgets.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs src/studio/thread_parts.rs src/studio/threads.rs src/studio/widgets.rs
 msgid "Fill"
 msgstr "Remplissage"
 
-#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
+#: src/editor/tools/brush.rs src/editor/tools/pen.rs src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs src/studio/trace_ui/controls.rs src/studio/widgets.rs
 msgid "Satin"
 msgstr "Satin"
 
@@ -507,9 +519,13 @@ msgstr "Couching"
 msgid "Manual Stitches"
 msgstr "Points manuels"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/palettes.rs
 msgid "Don't Stitch"
 msgstr "Ne pas broder"
+
+#: src/studio/chrome.rs src/studio/commands.rs
+msgid "Find Stitch…"
+msgstr "Rechercher un point…"
 
 #: src/studio/agent.rs src/studio/commands.rs src/studio/dock.rs
 msgid "Edit Stitches"
@@ -639,7 +655,7 @@ msgstr "Repères"
 msgid "Lock Guides"
 msgstr "Verrouiller les repères"
 
-#: src/stitch/motif.rs src/studio/chrome.rs src/studio/commands.rs
+#: src/stitch/motif.rs src/studio/chrome.rs src/studio/commands.rs src/studio/settings.rs
 msgid "Grid"
 msgstr "Grille"
 
@@ -743,7 +759,7 @@ msgstr "Document suivant"
 msgid "Previous Document"
 msgstr "Document précédent"
 
-#: src/studio/commands.rs src/studio/dock.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs
 msgid "Layers"
 msgstr "Calques"
 
@@ -2117,22 +2133,6 @@ msgstr "Réduisez-le de moitié"
 msgid "Check it for problems before I sew"
 msgstr "Vérifiez qu’il n’y a pas de problème avant que je brode"
 
-#: src/studio/agent.rs
-msgid "The latest Fable model"
-msgstr "Le dernier modèle Fable"
-
-#: src/studio/agent.rs
-msgid "The latest Opus model"
-msgstr "Le dernier modèle Opus"
-
-#: src/studio/agent.rs
-msgid "The latest Sonnet model"
-msgstr "Le dernier modèle Sonnet"
-
-#: src/studio/agent.rs
-msgid "The latest Haiku model: the quickest"
-msgstr "Le dernier modèle Haiku : le plus rapide"
-
 #: src/studio/agent.rs src/studio/share.rs
 msgid "Recommended"
 msgstr "Recommandé"
@@ -2757,7 +2757,7 @@ msgstr "pas de réponse"
 msgid "zigzag.diy answered {status}."
 msgstr "zigzag.diy a répondu {status}."
 
-#: src/cloud/mod.rs
+#: src/cloud/mod.rs src/studio/wlan/connect/direct.rs
 msgid "Couldn't reach zigzag.diy ({error})."
 msgstr "Impossible de joindre zigzag.diy ({error})."
 
@@ -3825,6 +3825,14 @@ msgid "Sewing ends there. Drag the marker to move it."
 msgstr "La broderie se termine ici. Faites glisser le repère pour le déplacer."
 
 #: src/editor/tools/view_tools.rs
+msgid "The rings are joined as near there as they can be. Drag the marker to move it."
+msgstr "Les anneaux sont reliés au plus près de ce point. Faites glisser le repère pour le déplacer."
+
+#: src/editor/tools/view_tools.rs src/studio/dock.rs
+msgid "Drag the marker to move the center."
+msgstr "Faites glisser le repère pour déplacer le centre."
+
+#: src/editor/tools/view_tools.rs
 msgid "D  {distance}\nAngle  {angle}°\nW  {width}    H  {height}"
 msgstr "D  {distance}\nAngle  {angle}°\nL  {width}    H  {height}"
 
@@ -3859,6 +3867,10 @@ msgid "OK"
 msgstr "OK"
 
 #: src/studio/account.rs
+msgid "ZigZag could not confirm account deletion."
+msgstr "ZigZag n’a pas pu confirmer la suppression du compte."
+
+#: src/studio/account.rs
 msgid "We sent a new code. Use the newest one."
 msgstr "Nous avons envoyé un nouveau code. Utilisez le plus récent."
 
@@ -3867,10 +3879,18 @@ msgid "Signed in as {email}."
 msgstr "Connecté en tant que {email}."
 
 #: src/studio/account.rs
+msgid "Guest account and its shared links deleted."
+msgstr "Le compte invité et ses liens de partage ont été supprimés."
+
+#: src/studio/account.rs
+msgid "Account deleted. Files saved on this Mac are unchanged."
+msgstr "Compte supprimé. Les fichiers enregistrés sur ce Mac sont inchangés."
+
+#: src/studio/account.rs
 msgid "Signed out of zigzag.diy."
 msgstr "Déconnecté de zigzag.diy."
 
-#: src/studio/account.rs src/studio/settings.rs
+#: src/studio/account.rs src/studio/settings.rs src/studio/wlan/connect.rs
 msgid "Account"
 msgstr "Compte"
 
@@ -3878,11 +3898,11 @@ msgstr "Compte"
 msgid "Screen name"
 msgstr "Pseudo"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
 msgid "Cancel"
 msgstr "Annuler"
 
-#: src/studio/account.rs
+#: src/studio/account.rs src/studio/settings.rs
 msgid "Change"
 msgstr "Modifier"
 
@@ -3902,7 +3922,7 @@ msgstr "Se déconnecter"
 msgid "Email"
 msgstr "E-mail"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/wlan/connect.rs src/studio/wlan/connect/direct.rs src/studio/wlan/queue.rs
 msgid "Sign In"
 msgstr "Se connecter"
 
@@ -3941,6 +3961,30 @@ msgstr "Rien reçu ? Vérifiez vos spams et l'orthographe de l'adresse."
 #: src/studio/account.rs
 msgid "Talking to zigzag.diy…"
 msgstr "Connexion à zigzag.diy…"
+
+#: src/studio/account.rs
+msgid "Delete Account…"
+msgstr "Supprimer le compte…"
+
+#: src/studio/account.rs
+msgid "Delete Guest Account…"
+msgstr "Supprimer le compte invité…"
+
+#: src/studio/account.rs
+msgid "Permanently delete the ZigZag account for {email} on all devices?"
+msgstr "Supprimer définitivement le compte ZigZag de {email} sur tous les appareils ?"
+
+#: src/studio/account.rs
+msgid "This removes cloud designs, shared links, connected devices, history and any remaining credits. Files saved on this Mac stay here. This cannot be undone."
+msgstr "Les dessins dans le cloud, les liens de partage, les appareils associés, l’historique et les crédits restants seront supprimés. Les fichiers sur ce Mac seront conservés. Cette action est irréversible."
+
+#: src/studio/account.rs
+msgid "Permanently delete the guest account created when you shared from this Mac? Its online designs and links will be removed. Local files stay here. This cannot be undone."
+msgstr "Supprimer définitivement le compte invité créé lors d’un partage depuis ce Mac ? Ses dessins en ligne et ses liens seront supprimés. Les fichiers locaux seront conservés. Cette action est irréversible."
+
+#: src/studio/account.rs
+msgid "Delete Permanently"
+msgstr "Supprimer définitivement"
 
 #: src/studio/agent.rs
 msgid "in Terminal"
@@ -4091,6 +4135,10 @@ msgstr "Codex a annulé la modification : il voulait une autorisation pour les o
 #: src/studio/agent.rs
 msgid "{tool} failed."
 msgstr "Échec de {tool}."
+
+#: src/studio/agent.rs
+msgid "Choose another model in Settings › Agent or update Codex, then try again."
+msgstr "Choisissez un autre modèle dans Réglages › Agent ou mettez à jour Codex, puis réessayez."
 
 #: src/studio/agent.rs
 msgid "Codex is still finishing an earlier run of this chat, so it can't carry on yet. Wait a moment and send again, or start a new chat with /new."
@@ -4607,7 +4655,7 @@ msgstr[1] "{file} ouvert ({n} objets)."
 msgid "Opened {file}. It was bigger than the hoop, so it's scaled to {percent}%. Undo puts it back to full size."
 msgstr "{file} ouvert. Il était plus grand que le cadre, il a donc été réduit à {percent} %. Annuler le remet à sa taille réelle."
 
-#: src/studio/app.rs src/studio/trace_ui.rs
+#: src/studio/app.rs src/studio/session.rs src/studio/trace_ui.rs
 msgid "Couldn't open {file}: {error}"
 msgstr "Impossible d’ouvrir {file} : {error}"
 
@@ -4618,6 +4666,10 @@ msgstr "Impossible de mettre à jour les points ({error}) ; affichage du dernier
 #: src/studio/app.rs
 msgid "Showing lengths in {unit}."
 msgstr "Longueurs affichées en {unit}."
+
+#: src/studio/app.rs src/studio/tabs.rs
+msgid "“{name}” has been changed since you opened it."
+msgstr "« {name} » a été modifié depuis que vous l’avez ouvert."
 
 #: src/studio/app.rs
 msgid "Saved {file} (settings are stored in the object names)"
@@ -4794,6 +4846,18 @@ msgid "Select a Fill object, then drag to set its stitch direction"
 msgstr "Sélectionnez un objet Remplissage, puis faites glisser pour définir le sens de ses points"
 
 #: src/studio/app.rs
+msgid "Zoom in for the gradient's line, or change it in the thread picker"
+msgstr "Zoomez pour voir la ligne du dégradé, ou modifiez-le dans le sélecteur de fils"
+
+#: src/studio/app.rs
+msgid "Click the line to add a color, drag one to move it · Double-click one for its thread · Drag across the fill to aim it · Esc to finish"
+msgstr "Cliquez sur la ligne pour ajouter une couleur, faites-la glisser pour la déplacer · Double-cliquez sur une couleur pour choisir son fil · Faites glisser sur le remplissage pour l’orienter · Échap pour terminer"
+
+#: src/studio/app.rs
+msgid "Click a Fill object to give it a gradient, or drag across it to aim one"
+msgstr "Cliquez sur un objet de remplissage pour lui donner un dégradé, ou faites glisser dessus pour l’orienter"
+
+#: src/studio/app.rs
 msgid "Click to reshape how the thread gets here"
 msgstr "Cliquez pour remodeler l’arrivée du fil ici"
 
@@ -4863,7 +4927,7 @@ msgstr "Impossible de joindre cela : {error}"
 msgid "couldn't be read"
 msgstr "n'a pas pu être lu"
 
-#: src/studio/browse.rs src/studio/wlan/connect/transfer.rs
+#: src/studio/browse.rs src/studio/wlan/connect/direct.rs src/studio/wlan/connect/transfer.rs
 msgid "Too big to be a machine file."
 msgstr "Trop gros pour être un fichier machine."
 
@@ -4947,7 +5011,7 @@ msgstr "Afficher dans l’Explorateur"
 msgid "Show in Folder"
 msgstr "Afficher dans le dossier"
 
-#: src/studio/browse.rs src/studio/personalise.rs
+#: src/studio/browse.rs src/studio/personalise.rs src/studio/test_region.rs
 msgid "{n} stitch"
 msgid_plural "{n} stitches"
 msgstr[0] "{n} point"
@@ -4959,7 +5023,7 @@ msgid_plural "{n} colors"
 msgstr[0] "{n} couleur"
 msgstr[1] "{n} couleurs"
 
-#: src/studio/browse.rs src/studio/chrome.rs src/studio/dock.rs src/studio/trace_ui.rs
+#: src/studio/browse.rs src/studio/chrome.rs src/studio/dock.rs src/studio/test_region.rs src/studio/trace_ui.rs
 msgid "{n} trim"
 msgid_plural "{n} trims"
 msgstr[0] "{n} coupe"
@@ -5033,7 +5097,7 @@ msgstr "Le nom de ces limites dans le fichier où elles sont exportées : le nom
 msgid "Check by the limits in a stitch limits file (.json): a shop's, or your own from another computer."
 msgstr "Vérifier selon les limites d’un fichier de limites de points (.json) : celles d’un atelier, ou les vôtres depuis un autre ordinateur."
 
-#: src/studio/check_limits.rs
+#: src/studio/check_limits.rs src/studio/settings.rs src/studio/test_region.rs
 msgid "Export…"
 msgstr "Exporter…"
 
@@ -5185,16 +5249,11 @@ msgstr "Copiez le fichier PES sur une clé USB."
 msgid "Import the PES file in MyPatterns."
 msgstr "Importez le fichier PES dans MyPatterns."
 
-#: src/studio/chrome.rs src/studio/flyout.rs
-msgctxt "tool"
-msgid "Rotate"
-msgstr "Rotation"
-
 #: src/studio/chrome.rs
 msgid "Thread Color: several"
 msgstr "Couleur du fil : plusieurs"
 
-#: src/studio/chrome.rs src/studio/teach/drawing.rs
+#: src/studio/chrome.rs src/studio/teach/drawing.rs src/studio/thread_parts.rs
 msgid "Thread Color"
 msgstr "Couleur du fil"
 
@@ -5209,6 +5268,16 @@ msgstr "Plusieurs fils · cliquez pour en choisir un pour tous les calques séle
 #: src/studio/chrome.rs
 msgid "Select layers to set their thread color"
 msgstr "Sélectionnez des calques pour définir la couleur de leur fil"
+
+#: src/studio/chrome.rs src/studio/flyout.rs
+msgctxt "tool"
+msgid "Rotate"
+msgstr "Rotation"
+
+#: src/studio/chrome.rs src/studio/flyout.rs
+msgctxt "tool"
+msgid "Gradient"
+msgstr "Dégradé"
 
 #: src/studio/chrome.rs
 msgid "{agent} (Cmd+K) · working"
@@ -5342,6 +5411,10 @@ msgstr "Demander à {agent}"
 msgid "Ask {agent} to fix these in the design"
 msgstr "Demander à {agent} de les corriger dans le dessin"
 
+#: src/studio/chrome.rs
+msgid "Esc to exit preview"
+msgstr "Échap pour quitter l’aperçu"
+
 #: src/studio/chrome.rs src/studio/dock.rs
 msgid "Collapse to icons"
 msgstr "Réduire en icônes"
@@ -5361,6 +5434,51 @@ msgstr "Tissu de l’aperçu"
 #: src/studio/cloth_view.rs
 msgid "The fabric to preview on, in that color (saved with the design; doesn't change the stitches)"
 msgstr "Le tissu de l’aperçu, dans cette couleur (enregistré avec le motif ; ne change pas les points)"
+
+#: src/studio/color_stops.rs
+msgid "Color stops"
+msgstr "Points de couleur"
+
+#: src/studio/color_stops.rs
+msgid "Click to add a color. Drag it to move it, or off the bar to remove it."
+msgstr "Cliquez pour ajouter une couleur. Faites-la glisser pour la déplacer, ou hors de la barre pour la supprimer."
+
+#: src/studio/color_stops.rs
+msgid "Gradient"
+msgstr "Dégradé"
+
+#: src/studio/color_stops.rs
+msgctxt "one color"
+msgid "Solid"
+msgstr "Uni"
+
+#: src/studio/color_stops.rs src/studio/dock.rs src/studio/layout.rs
+msgid "Position"
+msgstr "Position"
+
+#: src/studio/color_stops.rs
+msgid "Where this color is along the fill"
+msgstr "Où se trouve cette couleur dans le remplissage"
+
+#: src/studio/color_stops.rs
+msgid "How much of the thread is sewn at this color: 0% is bare fabric"
+msgstr "Quantité de fil brodée à cette couleur : 0 % laisse le tissu nu"
+
+#: src/studio/color_stops.rs src/studio/dock.rs src/studio/reference_images.rs
+msgid "Opacity"
+msgstr "Opacité"
+
+#: src/studio/color_stops.rs
+msgid "Remove this color"
+msgstr "Supprimer cette couleur"
+
+#: src/studio/color_stops.rs
+msgid "Reverse Gradient"
+msgstr "Inverser le dégradé"
+
+#: src/studio/color_stops.rs
+msgid "Only a Fill object can have a gradient."
+msgstr "Seul un objet de remplissage peut avoir un dégradé."
 
 #: src/studio/commands.rs src/studio/tabs.rs
 msgid "New document."
@@ -5531,7 +5649,7 @@ msgstr "Symétrie X"
 msgid "Reflect Y"
 msgstr "Symétrie Y"
 
-#: src/studio/distort.rs
+#: src/studio/distort.rs src/studio/dock.rs
 msgid "Random"
 msgstr "Aléatoire"
 
@@ -5861,10 +5979,6 @@ msgstr "Les calques d’un même fil sont de nouveau brodés par le chemin le pl
 msgid "No layers yet. Open or drop an SVG, add text, or draw with the pen."
 msgstr "Aucun calque pour l’instant. Ouvrez ou déposez un SVG, ajoutez du texte, ou dessinez à la plume."
 
-#: src/studio/dock.rs src/studio/reference_images.rs
-msgid "Opacity"
-msgstr "Opacité"
-
 #: src/studio/dock.rs
 msgid "Image opacity"
 msgstr "Opacité de l’image"
@@ -6068,6 +6182,10 @@ msgid "Click again to turn its stitching off."
 msgstr "Cliquez à nouveau pour ne plus le broder."
 
 #: src/studio/dock.rs
+msgid "After each object"
+msgstr "Après chaque objet"
+
+#: src/studio/dock.rs
 msgid "Nothing selected"
 msgstr "Aucune sélection"
 
@@ -6117,7 +6235,7 @@ msgstr "Voir le problème"
 msgid "Show it on the canvas: what's wrong lit up, the rest faded back"
 msgstr "L'afficher sur le canevas : le défaut mis en évidence, le reste estompé"
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/threads.rs
 msgid "Restore"
 msgstr "Rétablir"
 
@@ -6143,6 +6261,12 @@ msgid_plural "{group} · {n} objects"
 msgstr[0] "{group} · {n} objet"
 msgstr[1] "{group} · {n} objets"
 
+#: src/studio/dock.rs
+msgid "{at} of {count} stitch"
+msgid_plural "{at} of {count} stitches"
+msgstr[0] "{at} sur {count} point"
+msgstr[1] "{at} sur {count} points"
+
 #: src/studio/dock.rs src/studio/review.rs src/studio/sew.rs src/studio/trace_ui.rs src/studio/wlan.rs
 msgid "{count} stitch"
 msgid_plural "{count} stitches"
@@ -6158,6 +6282,10 @@ msgid "The selected objects have different stitch types. Pick one to use it for 
 msgstr "Les objets sélectionnés ont des types de point différents. Choisissez-en un pour tous."
 
 #: src/studio/dock.rs
+msgid "Join both lines into one path using the first thread."
+msgstr "Réunir les deux lignes en un tracé avec le premier fil."
+
+#: src/studio/dock.rs
 msgid "{n} of the {count} selected can have this stitch type."
 msgstr "{n} des {count} objets sélectionnés acceptent ce type de point."
 
@@ -6169,33 +6297,13 @@ msgstr "Une photo devient ses points d’aiguille, à modifier un par un : elle 
 msgid "Off: not stitched. Pick a stitch type to stitch it."
 msgstr "Désactivé : pas brodé. Choisissez un type de point pour le broder."
 
-#: src/studio/dock.rs
-msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
-msgstr "La réduit à {width} là où elle est plus large, pour qu’un seul point la traverse"
-
-#: src/studio/dock.rs src/studio/swatches.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/swatches.rs src/studio/theme_preview.rs src/studio/trace_ui.rs
 msgid "Spacing"
 msgstr "Espacement"
 
 #: src/studio/dock.rs
 msgid "Row spacing: smaller is denser"
 msgstr "Espacement des rangs : plus petit, c’est plus dense"
-
-#: src/studio/dock.rs
-msgid "Fade"
-msgstr "Fondu"
-
-#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
-msgid "Flip"
-msgstr "Symétrie"
-
-#: src/studio/dock.rs
-msgid "Opens the rows up across the shape, down to bare cloth at 100%"
-msgstr "Espace les rangs à travers la forme, jusqu’au tissu nu à 100 %"
-
-#: src/studio/dock.rs
-msgid "Fade from the other side"
-msgstr "Fondu depuis l’autre côté"
 
 #: src/studio/dock.rs src/studio/shapes.rs
 msgid "Length"
@@ -6233,11 +6341,11 @@ msgstr "Plus doux ou plus marqué que les clairs et les sombres de l’image ell
 msgid "Fabric"
 msgstr "Tissu"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Light"
 msgstr "Clair"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/settings.rs src/studio/themes.rs src/studio/trace_ui.rs
 msgid "Dark"
 msgstr "Sombre"
 
@@ -6299,27 +6407,6 @@ msgid_plural "{n} lines"
 msgstr[0] "{n} ligne"
 msgstr[1] "{n} lignes"
 
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "Auto"
-
-#: src/studio/dock.rs
-msgid "Hand sewn"
-msgstr "À la main"
-
-#: src/studio/dock.rs
-msgctxt "corners"
-msgid "Mitred"
-msgstr "Onglet"
-
-#: src/studio/dock.rs
-msgid "Capped"
-msgstr "Coiffé"
-
-#: src/studio/dock.rs
-msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
-msgstr "Comment le satin tourne dans un angle vif. Auto : les points se déploient en éventail autour. À la main : une colonne continue au-delà et la suivante commence contre elle. Onglet : les colonnes se rejoignent en diagonale. Coiffé : un capuchon couvre l'angle."
-
 #: src/studio/dock.rs src/studio/lettering.rs src/studio/taskbar.rs
 msgid "Thread color"
 msgstr "Couleur du fil"
@@ -6344,6 +6431,26 @@ msgstr "Distance entre les zigzags (ajustée automatiquement selon la largeur, s
 msgid "Extra width per side; satins pull in narrower than drawn"
 msgstr "Largeur ajoutée de chaque côté ; les satins se resserrent par rapport au dessin"
 
+#: src/studio/dock.rs
+msgid "Follow"
+msgstr "Suivre"
+
+#: src/studio/dock.rs src/studio/template_ui.rs
+msgid "Shape"
+msgstr "Forme"
+
+#: src/studio/dock.rs
+msgid "Circle"
+msgstr "Cercle"
+
+#: src/studio/dock.rs
+msgid "The rows follow the shape's outline"
+msgstr "Les rangs suivent le contour de la forme"
+
+#: src/studio/dock.rs
+msgid "The rows go round in circles, cut off at the outline"
+msgstr "Les rangs tournent en cercles, coupés au contour"
+
 #: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "Style"
@@ -6357,8 +6464,109 @@ msgid "Spiral"
 msgstr "Spirale"
 
 #: src/studio/dock.rs
-msgid "Distance between the outline-following rows"
-msgstr "Distance entre les rangs qui suivent le contour"
+msgid "Rows"
+msgstr "Rangées"
+
+#: src/studio/dock.rs
+msgid "Even"
+msgstr "Régulier"
+
+#: src/studio/dock.rs
+msgid "Flexible"
+msgstr "Flexible"
+
+#: src/studio/dock.rs
+msgid "The rows are the same distance apart everywhere"
+msgstr "Les rangs sont partout à la même distance"
+
+#: src/studio/dock.rs
+msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
+msgstr "Chaque rang est une copie réduite du contour, plus serrée là où la forme est étroite. Une forme sans milieu net, comme un H, reçoit des rangs réguliers."
+
+#: src/studio/dock.rs
+msgctxt "rows"
+msgid "Round"
+msgstr "Arrondis"
+
+#: src/studio/dock.rs
+msgctxt "rows"
+msgid "Sharp"
+msgstr "Vifs"
+
+#: src/studio/dock.rs
+msgid "The rows go round inner corners in a curve, like at the top of a heart"
+msgstr "Les rangs contournent les angles rentrants en courbe, comme en haut d’un cœur"
+
+#: src/studio/dock.rs
+msgid "The rows keep inner corners sharp. A spiral may divide there, a heart into two."
+msgstr "Les rangs gardent les angles rentrants vifs. Une spirale peut s’y diviser, un cœur en deux."
+
+#: src/studio/dock.rs src/studio/rehearse.rs src/studio/sew.rs
+msgid "Start"
+msgstr "Démarrer"
+
+#: src/studio/dock.rs
+msgid "Edge"
+msgstr "Bord"
+
+#: src/studio/dock.rs
+msgid "Starts in the middle and winds outward"
+msgstr "Commence au centre et s’enroule vers l’extérieur"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds inward"
+msgstr "Commence au contour et s’enroule vers l’intérieur"
+
+#: src/studio/dock.rs
+msgctxt "rings"
+msgid "Join"
+msgstr "Liaison"
+
+#: src/studio/dock.rs
+msgctxt "rings"
+msgid "Sewn"
+msgstr "Cousue"
+
+#: src/studio/dock.rs
+msgctxt "rings"
+msgid "Cut"
+msgstr "Coupée"
+
+#: src/studio/dock.rs
+msgid "A short stitch leads from each ring to the next"
+msgstr "Un point court mène de chaque anneau au suivant"
+
+#: src/studio/dock.rs
+msgid "Each ring is tied off and cut, so nothing shows between them. Takes longer to sew."
+msgstr "Chaque anneau est arrêté et coupé, rien n’apparaît donc entre eux. La broderie prend plus de temps."
+
+#: src/studio/dock.rs
+msgid "Join at"
+msgstr "Liaison à"
+
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "Auto"
+
+#: src/studio/dock.rs
+msgid "Each ring is joined to the next where they're close together"
+msgstr "Chaque anneau est relié au suivant là où ils sont proches"
+
+#: src/studio/dock.rs
+msgid "Click on the outline where the rings should be joined (drag the marker to move it)"
+msgstr "Cliquez sur le contour là où les anneaux doivent être reliés (faites glisser le repère pour le déplacer)"
+
+#: src/studio/dock.rs
+msgid "The circles go round the middle of the shape"
+msgstr "Les cercles tournent autour du milieu de la forme"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the circles should have their center"
+msgstr "Faites glisser le repère dans la forme là où doit être le centre des cercles"
+
+#: src/studio/dock.rs
+msgid "Distance between the rows"
+msgstr "Distance entre les rangs"
 
 #: src/studio/dock.rs
 msgid "Distance between prongs"
@@ -6371,10 +6579,6 @@ msgstr "Dent"
 #: src/studio/dock.rs
 msgid "Prong length"
 msgstr "Longueur des dents"
-
-#: src/studio/dock.rs src/studio/template_ui.rs
-msgid "Shape"
-msgstr "Forme"
 
 #: src/studio/dock.rs
 msgid "Couches one line of yarn round the shape's outline"
@@ -6395,22 +6599,6 @@ msgstr "Le fil tourne en rond en suivant le contour"
 #: src/studio/dock.rs
 msgid "The yarn goes back and forth in straight rows"
 msgstr "Le fil va et vient en rangées droites"
-
-#: src/studio/dock.rs src/studio/rehearse.rs src/studio/sew.rs
-msgid "Start"
-msgstr "Démarrer"
-
-#: src/studio/dock.rs
-msgid "Edge"
-msgstr "Bord"
-
-#: src/studio/dock.rs
-msgid "Starts at the outline and winds inward"
-msgstr "Commence au contour et s’enroule vers l’intérieur"
-
-#: src/studio/dock.rs
-msgid "Starts in the middle and winds outward"
-msgstr "Commence au centre et s’enroule vers l’extérieur"
 
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
@@ -6556,10 +6744,6 @@ msgstr "Recouvrement"
 msgid "Satin cover width"
 msgstr "Largeur du satin de recouvrement"
 
-#: src/studio/dock.rs src/studio/layout.rs
-msgid "Position"
-msgstr "Position"
-
 #: src/studio/dock.rs
 msgid "Where the cover sits on the cut edge: under 50 more outside, over 50 more inside. It always covers the raw edge and the tack-down"
 msgstr "Où le recouvrement se place sur le bord coupé : sous 50 plus à l'extérieur, au-dessus de 50 plus à l'intérieur. Il couvre toujours le bord franc et le bâti"
@@ -6577,8 +6761,12 @@ msgid "How close the wandering line comes to itself"
 msgstr "À quelle distance la ligne sinueuse s’approche d’elle-même"
 
 #: src/studio/dock.rs
-msgid "Distance between the rows"
-msgstr "Distance entre les rangs"
+msgid "Includes both edges."
+msgstr "Les deux bords sont inclus."
+
+#: src/studio/dock.rs
+msgid "Running stitch length"
+msgstr "Longueur du point droit"
 
 #: src/studio/dock.rs
 msgid "Cell"
@@ -6621,6 +6809,10 @@ msgid "This object won't be stitched."
 msgstr "Cet objet ne sera pas brodé."
 
 #: src/studio/dock.rs
+msgid "Click on the object's outline where its rings should be joined. Esc cancels."
+msgstr "Cliquez sur le contour de l’objet là où ses anneaux doivent être reliés. Échap annule."
+
+#: src/studio/dock.rs
 msgid "Back to the fabric's defaults for this stitch type"
 msgstr "Revenir aux valeurs par défaut du tissu pour ce type de point"
 
@@ -6628,6 +6820,10 @@ msgstr "Revenir aux valeurs par défaut du tissu pour ce type de point"
 msgctxt "marker"
 msgid "Start"
 msgstr "Début"
+
+#: src/studio/dock.rs src/studio/taskbar.rs
+msgid "Mixed"
+msgstr "Mixte"
 
 #: src/studio/dock.rs
 msgid "Set Start Point"
@@ -6792,9 +6988,13 @@ msgstr "Options du calque"
 msgid "The last object in this thread: the thread ends here anyway"
 msgstr "Le dernier objet de ce fil : le fil s’arrête ici de toute façon"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/share.rs
+#: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "None"
 msgstr "Aucun"
+
+#: src/studio/dock.rs
+msgid "Draw it in to {width} where it's wider, so one stitch goes right across it"
+msgstr "La réduit à {width} là où elle est plus large, pour qu’un seul point la traverse"
 
 #: src/studio/dock.rs
 msgid "Column"
@@ -6823,6 +7023,11 @@ msgstr "Ce texte est réglé sur des traits superposés, qui ne sont plus propos
 
 #: src/studio/dock.rs
 msgctxt "corners"
+msgid "Mitred"
+msgstr "Onglet"
+
+#: src/studio/dock.rs
+msgctxt "corners"
 msgid "Cut"
 msgstr "Coupé"
 
@@ -6835,12 +7040,36 @@ msgid "Where the satin sits on the edge: 0 all outside, 50 centered, 100 all ins
 msgstr "Où le satin se place sur le bord : 0 tout à l'extérieur, 50 centré, 100 tout à l'intérieur. Sur une ligne ouverte, 100 est à gauche du sens dans lequel elle a été tracée"
 
 #: src/studio/dock.rs
+msgid "Forward"
+msgstr "Avant"
+
+#: src/studio/dock.rs
+msgid "Reverse"
+msgstr "Inverse"
+
+#: src/studio/dock.rs
+msgid "Options"
+msgstr "Options"
+
+#: src/studio/dock.rs
 msgid "S-stitch"
 msgstr "Point S"
 
 #: src/studio/dock.rs
 msgid "Zig-zag"
 msgstr "Zigzag"
+
+#: src/studio/dock.rs
+msgid "Hand sewn"
+msgstr "À la main"
+
+#: src/studio/dock.rs
+msgid "Capped"
+msgstr "Coiffé"
+
+#: src/studio/dock.rs
+msgid "How the satin turns a sharp corner. Auto: the stitches fan round it. Hand sewn: one column runs on past it and the next starts against it. Mitred: the columns meet on a diagonal. Capped: a cap covers the corner."
+msgstr "Comment le satin tourne dans un angle vif. Auto : les points se déploient en éventail autour. À la main : une colonne continue au-delà et la suivante commence contre elle. Onglet : les colonnes se rejoignent en diagonale. Coiffé : un capuchon couvre l'angle."
 
 #: src/studio/dock.rs
 msgid "Curves"
@@ -6854,13 +7083,9 @@ msgstr "Points courts"
 msgid "Shortens every other stitch on the inside of tight curves"
 msgstr "Raccourcit un point sur deux à l’intérieur des courbes serrées"
 
-#: src/studio/dock.rs src/studio/settings.rs src/studio/simplify.rs src/studio/stitch_edit.rs
+#: src/studio/dock.rs src/studio/issue_spot.rs src/studio/settings.rs src/studio/simplify.rs src/studio/stitch_edit.rs
 msgid "Stitches"
 msgstr "Points"
-
-#: src/studio/dock.rs
-msgid "Even"
-msgstr "Régulier"
 
 #: src/studio/dock.rs
 msgid "Each step along the column is shared between the stitch over and the stitch back, so both slant the same. Off: one stitch goes straight across and the next takes the whole step."
@@ -6887,12 +7112,28 @@ msgid "Split length"
 msgstr "Longueur de division"
 
 #: src/studio/dock.rs
-msgid "Randomness"
-msgstr "Variation"
+msgid "Vary split"
+msgstr "Varier la division"
 
 #: src/studio/dock.rs
 msgid "Vary where long stitches are split"
 msgstr "Varier l’endroit où les points longs sont divisés"
+
+#: src/studio/dock.rs
+msgid "Straight"
+msgstr "Droit"
+
+#: src/studio/dock.rs
+msgid "Random variation as a percentage of satin width, up to 2 mm."
+msgstr "Variation aléatoire en pourcentage de la largeur du satin, jusqu’à 2 mm."
+
+#: src/studio/dock.rs
+msgid "Vary edge A"
+msgstr "Varier le bord A"
+
+#: src/studio/dock.rs
+msgid "Vary edge B"
+msgstr "Varier le bord B"
 
 #: src/studio/dock.rs
 msgctxt "underlay"
@@ -6969,19 +7210,6 @@ msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
 msgstr "Angle des rangs de la sous-couche par rapport au remplissage supérieur ; 90° le croise perpendiculairement"
 
 #: src/studio/dock.rs
-msgid "Coverage"
-msgstr "Couverture"
-
-#: src/studio/dock.rs
-msgid "Solid"
-msgstr "Dense"
-
-#: src/studio/dock.rs
-msgctxt "coverage"
-msgid "Open"
-msgstr "Ouverte"
-
-#: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
 msgstr "Ou faites glisser sur la forme avec l’outil Angle de remplissage (G)"
 
@@ -7010,10 +7238,6 @@ msgstr "Pointe"
 msgid "Wave"
 msgstr "Vague"
 
-#: src/studio/dock.rs src/studio/taskbar.rs
-msgid "Mixed"
-msgstr "Mixte"
-
 #: src/studio/dock.rs
 msgid "Row Shape"
 msgstr "Forme des rangs"
@@ -7041,6 +7265,10 @@ msgstr "Rangs en S : la ligne en vague d’un côté à l’autre"
 #: src/studio/dock.rs
 msgid "A line laid or bent by hand, with the Fill Angle tool (G) or the path tools"
 msgstr "Une ligne posée ou courbée à la main, avec l’outil Angle de remplissage (G) ou les outils de tracé"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Flip"
+msgstr "Symétrie"
 
 #: src/studio/dock.rs
 msgid "Turn an arc, a peak or a wave over"
@@ -7081,6 +7309,10 @@ msgstr "Décalage"
 #: src/studio/dock.rs
 msgid "Rows before the needle positions repeat"
 msgstr "Nombre de rangs avant répétition des points de pénétration"
+
+#: src/studio/dock.rs
+msgid "Randomness"
+msgstr "Variation"
 
 #: src/studio/dock.rs
 msgid "Vary stitch lengths within each row"
@@ -7150,7 +7382,7 @@ msgstr "Écart entre les rangées de copies"
 msgid "Fit spacing to motif"
 msgstr "Adapter l’espacement au motif"
 
-#: src/studio/export_all.rs src/studio/file_dialog.rs
+#: src/studio/export_all.rs src/studio/file_dialog.rs src/studio/test_region.rs
 msgid "Couldn't export {file}: {error}"
 msgstr "Impossible d’exporter {file} : {error}"
 
@@ -7176,7 +7408,7 @@ msgstr "Formats ignorés ({formats}). Consultez README.txt pour connaître les l
 msgid "A file dialog is open. Press Esc here to cancel it."
 msgstr "Une boîte de dialogue de fichiers est ouverte. Appuyez sur Échap ici pour l’annuler."
 
-#: src/studio/file_dialog.rs
+#: src/studio/file_dialog.rs src/studio/test_region.rs
 msgid "Exported {file}"
 msgstr "{file} exporté"
 
@@ -7392,7 +7624,7 @@ msgstr "Impossible de télécharger {font}"
 msgid "This lettering is set in {font}, which ZigZag couldn't download ({why}). It's shown, and would sew, in a stand-in font until {font} is here."
 msgstr "Ce lettrage est en {font}, que ZigZag n’a pas pu télécharger ({why}). Il est affiché, et serait brodé, dans une police de remplacement jusqu’à ce que {font} soit disponible."
 
-#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect/firmware.rs
+#: src/studio/fonts.rs src/studio/sew.rs src/studio/trace_ui/models.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/firmware.rs
 msgid "Try Again"
 msgstr "Réessayer"
 
@@ -7460,7 +7692,7 @@ msgstr "{n} % plus grand"
 msgid "Widen"
 msgstr "Élargir"
 
-#: src/studio/issue_spot.rs src/studio/patterns.rs src/studio/wlan.rs
+#: src/studio/issue_spot.rs src/studio/patterns.rs src/studio/settings.rs src/studio/wlan.rs
 msgid "Remove"
 msgstr "Supprimer"
 
@@ -7585,6 +7817,14 @@ msgid "Couldn't lay the line: {error}"
 msgstr "Impossible de poser la ligne : {error}"
 
 #: src/studio/layout.rs
+msgid "Outline detached. Use Scissors to cut it."
+msgstr "Contour détaché. Utilisez les ciseaux pour le couper."
+
+#: src/studio/layout.rs
+msgid "Adjust the rows in Stitch."
+msgstr "Réglez les rangées dans Point."
+
+#: src/studio/layout.rs
 msgid "Outlined {n} line into shapes."
 msgid_plural "Outlined {n} lines into shapes."
 msgstr[0] "{n} ligne vectorisée en formes."
@@ -7632,7 +7872,7 @@ msgid_plural "Added {n} outlines: a running stitch round the edge. Its stitch, t
 msgstr[0] "{n} contour ajouté : un point droit autour du bord. Son point, son fil et sa largeur sont dans la deuxième ligne de la barre des tâches."
 msgstr[1] "{n} contours ajoutés : un point droit autour du bord. Leur point, leur fil et leur largeur sont dans la deuxième ligne de la barre des tâches."
 
-#: src/studio/layout.rs src/studio/taskbar.rs
+#: src/studio/layout.rs src/studio/taskbar.rs src/studio/thread_parts.rs
 msgid "Couldn't add an outline: {error}"
 msgstr "Impossible d’ajouter un contour : {error}"
 
@@ -7812,7 +8052,7 @@ msgstr "Approche"
 msgid "Letter spacing"
 msgstr "Espacement des lettres"
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/wlan/connect.rs
 msgid "Link"
 msgstr "Lier"
 
@@ -8544,6 +8784,10 @@ msgid "Palette {n}"
 msgstr "Palette {n}"
 
 #: src/studio/palettes.rs
+msgid "Bare fabric"
+msgstr "Tissu nu"
+
+#: src/studio/palettes.rs
 msgid "Palette"
 msgstr "Palette"
 
@@ -8850,6 +9094,12 @@ msgid "{done} (stopped)"
 msgstr "{done} (arrêté)"
 
 #: src/studio/personalise.rs
+msgid "{n} replaced"
+msgid_plural "{n} replaced"
+msgstr[0] "{n} remplacé"
+msgstr[1] "{n} remplacés"
+
+#: src/studio/personalise.rs
 msgid "{n} couldn't be written"
 msgid_plural "{n} couldn't be written"
 msgstr[0] "{n} non écrit"
@@ -8909,7 +9159,7 @@ msgid_plural "{n} names"
 msgstr[0] "{n} nom"
 msgstr[1] "{n} noms"
 
-#: src/studio/personalise.rs
+#: src/studio/personalise.rs src/studio/test_region.rs
 msgid "Format"
 msgstr "Format"
 
@@ -8928,6 +9178,12 @@ msgstr "Les fichiers vont ici, chacun nommé d’après son nom"
 #: src/studio/personalise.rs
 msgid "Exported {n} of {total}"
 msgstr "{n} sur {total} exportés"
+
+#: src/studio/personalise.rs
+msgid "{n} file in the folder will be replaced"
+msgid_plural "{n} files in the folder will be replaced"
+msgstr[0] "{n} fichier du dossier sera remplacé"
+msgstr[1] "{n} fichiers du dossier seront remplacés"
 
 #: src/studio/personalise.rs
 msgid "Names (CSV or text)"
@@ -8952,6 +9208,10 @@ msgstr "Plus large : {name}"
 #: src/studio/personalise.rs
 msgid "Not written: {error}"
 msgstr "Non écrit : {error}"
+
+#: src/studio/personalise.rs
+msgid "replaces a file"
+msgstr "remplace un fichier"
 
 #: src/studio/personalise.rs
 msgid "Exported {n} name to {folder}"
@@ -9465,6 +9725,11 @@ msgstr "Supprimer le repère"
 msgid "No room for another line here. Drag across the satin to set a direction."
 msgstr "Pas de place pour une autre ligne ici. Faites glisser en travers du satin pour définir une direction."
 
+#, python-brace-format
+#: src/studio/session.rs
+msgid "Couldn't keep the unsaved changes to {name}: {error}"
+msgstr "Impossible de conserver les modifications non enregistrées de {name} : {error}"
+
 #: src/studio/session.rs
 msgid "your {n} document"
 msgid_plural "your {n} documents"
@@ -9512,6 +9777,10 @@ msgstr "Machines"
 #: src/studio/settings.rs
 msgid "General"
 msgstr "Général"
+
+#: src/studio/settings.rs
+msgid "Appearance"
+msgstr "Apparence"
 
 #: src/studio/settings.rs
 msgid "Checks"
@@ -9612,6 +9881,10 @@ msgstr "Réglages"
 #: src/studio/settings.rs
 msgid "Signed in as"
 msgstr "Connecté en tant que"
+
+#: src/studio/settings.rs src/studio/shortcuts.rs
+msgid "Restore Defaults"
+msgstr "Rétablir les défauts"
 
 #: src/studio/settings.rs
 msgid "Your Machines"
@@ -9816,40 +10089,8 @@ msgid "More, at the bottom of a panel, has the rest. The Compact layout always k
 msgstr "« Plus », en bas d’un panneau, contient les autres. Dans la disposition compacte, les réglages les moins utilisés y sont toujours."
 
 #: src/studio/settings.rs
-msgid "Appearance"
-msgstr "Apparence"
-
-#: src/studio/settings.rs
 msgid "Theme"
 msgstr "Thème"
-
-#: src/studio/settings.rs
-msgid "Interface size"
-msgstr "Taille de l’interface"
-
-#: src/studio/settings.rs
-msgid "This display doesn't have room for it."
-msgstr "Cet écran n’a pas la place."
-
-#: src/studio/settings.rs
-msgid "How large everything in the window is drawn"
-msgstr "Taille à laquelle tout est dessiné dans la fenêtre"
-
-#: src/studio/settings.rs
-msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
-msgstr "Affiché à {size} %, le maximum que cet écran permet. Panneaux, texte, boutons et poignées sur le plan de travail ; votre dessin garde sa taille."
-
-#: src/studio/settings.rs
-msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
-msgstr "Panneaux, texte, boutons et poignées sur le plan de travail. Votre dessin garde sa taille."
-
-#: src/studio/settings.rs
-msgid "Standard"
-msgstr "Standard"
-
-#: src/studio/settings.rs
-msgid "Compact"
-msgstr "Compacte"
 
 #: src/studio/settings.rs
 msgid "Shortcuts"
@@ -9950,6 +10191,112 @@ msgstr "Cette version"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Vérifier"
+
+#: src/studio/settings.rs
+msgid "Interface size"
+msgstr "Taille de l’interface"
+
+#: src/studio/settings.rs
+msgid "This display doesn't have room for it."
+msgstr "Cet écran n’a pas la place."
+
+#: src/studio/settings.rs
+msgid "How large everything in the window is drawn"
+msgstr "Taille à laquelle tout est dessiné dans la fenêtre"
+
+#: src/studio/settings.rs
+msgid "Shown at {size}%, the most this display has room for. Panels, text, buttons and the handles on the canvas; your design stays the size it is."
+msgstr "Affiché à {size} %, le maximum que cet écran permet. Panneaux, texte, boutons et poignées sur le plan de travail ; votre dessin garde sa taille."
+
+#: src/studio/settings.rs
+msgid "Panels, text, buttons and the handles on the canvas. Your design stays the size it is."
+msgstr "Panneaux, texte, boutons et poignées sur le plan de travail. Votre dessin garde sa taille."
+
+#: src/studio/settings.rs
+msgid "Standard"
+msgstr "Standard"
+
+#: src/studio/settings.rs
+msgid "Compact"
+msgstr "Compacte"
+
+#: src/studio/settings.rs
+msgid "Imported \"{name}\"."
+msgstr "« {name} » importé."
+
+#: src/studio/settings.rs
+msgid "Exported \"{name}\"."
+msgstr "« {name} » exporté."
+
+#: src/studio/settings.rs
+msgid "Could not save the theme file."
+msgstr "Impossible d'enregistrer le fichier de thème."
+
+#: src/studio/settings.rs
+msgid "{n} theme"
+msgid_plural "{n} themes"
+msgstr[0] "{n} thème"
+msgstr[1] "{n} thèmes"
+
+#: src/studio/settings.rs
+msgid "One theme"
+msgstr "Un thème"
+
+#: src/studio/settings.rs
+msgid "Follow system"
+msgstr "Suivre le système"
+
+#: src/studio/settings.rs
+msgid "Import theme file…"
+msgstr "Importer un fichier de thème…"
+
+#: src/studio/settings.rs
+msgid "Switches automatically with your operating system."
+msgstr "Bascule automatiquement avec votre système d'exploitation."
+
+#: src/studio/settings.rs
+msgid "Day theme"
+msgstr "Thème de jour"
+
+#: src/studio/settings.rs
+msgid "Night theme"
+msgstr "Thème de nuit"
+
+#: src/studio/settings.rs
+msgid "Light {n}"
+msgstr "Clair {n}"
+
+#: src/studio/settings.rs
+msgid "Dark {n}"
+msgstr "Sombre {n}"
+
+#: src/studio/settings.rs
+msgid "High contrast {n}"
+msgstr "Contraste élevé {n}"
+
+#: src/studio/settings.rs
+msgid "Imported {n}"
+msgstr "Importé {n}"
+
+#: src/studio/settings.rs
+msgid "List"
+msgstr "Liste"
+
+#: src/studio/settings.rs
+msgid "Day"
+msgstr "Jour"
+
+#: src/studio/settings.rs
+msgid "Night"
+msgstr "Nuit"
+
+#: src/studio/settings.rs
+msgid "No imported themes yet. Use Import theme file… to add a JSON theme."
+msgstr "Aucun thème importé pour le moment. Utilisez Importer un fichier de thème… pour ajouter un thème JSON."
+
+#: src/studio/settings.rs
+msgid "Interface"
+msgstr "Interface"
 
 #: src/studio/settings.rs
 msgid "Agent Panel"
@@ -10070,6 +10417,38 @@ msgstr "Garder un journal de ce que font les agents"
 #: src/studio/settings.rs
 msgid "Every tool call: when, which tool, what it was asked and what it answered. Kept on this computer, in ZigZag's settings folder."
 msgstr "Chaque appel d’outil : quand, quel outil, ce qui lui a été demandé et ce qu’il a répondu. Conservé sur cet ordinateur, dans le dossier de réglages de ZigZag."
+
+#: src/studio/settings.rs
+msgid "Built-in · High contrast"
+msgstr "Intégré · Contraste élevé"
+
+#: src/studio/settings.rs
+msgid "Built-in"
+msgstr "Intégré"
+
+#: src/studio/settings.rs
+msgid "Imported · High contrast"
+msgstr "Importé · Contraste élevé"
+
+#: src/studio/settings.rs
+msgid "Imported"
+msgstr "Importé"
+
+#: src/studio/settings.rs
+msgid "Pick below"
+msgstr "Choisir ci-dessous"
+
+#: src/studio/settings.rs
+msgid "Export theme…"
+msgstr "Exporter le thème…"
+
+#: src/studio/settings.rs
+msgid "Remove theme"
+msgstr "Supprimer le thème"
+
+#: src/studio/settings.rs
+msgid "Right-click to export or remove"
+msgstr "Clic droit pour exporter ou supprimer"
 
 #: src/studio/sew.rs
 msgctxt "step"
@@ -10735,10 +11114,6 @@ msgid "Keyboard Shortcuts"
 msgstr "Raccourcis clavier"
 
 #: src/studio/shortcuts.rs
-msgid "Restore Defaults"
-msgstr "Rétablir les défauts"
-
-#: src/studio/shortcuts.rs
 msgid "Tools"
 msgstr "Outils"
 
@@ -11035,6 +11410,14 @@ msgid "Editing group \"{group}\". Press Esc or double-click empty canvas to leav
 msgstr "Modification du groupe « {group} ». Appuyez sur Échap ou double-cliquez sur une zone vide pour en sortir."
 
 #: src/studio/stitch_bar.rs
+msgid "Stitch number"
+msgstr "Numéro du point"
+
+#: src/studio/stitch_bar.rs
+msgid "Find"
+msgstr "Rechercher"
+
+#: src/studio/stitch_bar.rs
 msgid "Stitch position"
 msgstr "Position du point"
 
@@ -11085,14 +11468,6 @@ msgstr "Quitter les points de piqûre et modifier les jonctions du satin"
 #: src/studio/stitch_edit.rs
 msgid "Manual stitch edits are active. Undo them or use Discard Edits to return to automatic satin."
 msgstr "Des points ont été retouchés à la main. Pour revenir au satin automatique, annulez ces modifications ou choisissez « Annuler les retouches »."
-
-#: src/studio/stitch_edit.rs
-msgid "+ add · − remove · right-click for more"
-msgstr "+ ajouter · − retirer · clic droit pour plus"
-
-#: src/studio/stitch_edit.rs
-msgid "+ (Add Anchor Point): click on a stitch to put a needle point in. − or Delete: take the picked ones out. Right-click a point to add one before or after it."
-msgstr "+ (Ajout de point d’ancrage) : cliquez sur un point de broderie pour y ajouter un point d’aiguille. − ou Suppr : retire ceux choisis. Clic droit sur un point pour en ajouter un avant ou après."
 
 #: src/studio/stitch_edit.rs
 msgid "Edit the underlay and the thread carried under the object as well as the stitching on top"
@@ -11299,6 +11674,10 @@ msgid "Save All"
 msgstr "Tout enregistrer"
 
 #: src/studio/tabs.rs
+msgid "Your changes will be lost if you don't save them."
+msgstr "Vos modifications seront perdues si vous ne les enregistrez pas."
+
+#: src/studio/tabs.rs
 msgid "If you don't, nothing is lost: they come back as they are the next time you open ZigZag. Their files stay as they were until you save."
 msgstr "Sinon, rien n’est perdu : ils reviennent tels quels à la prochaine ouverture de ZigZag. Leurs fichiers restent inchangés jusqu’à ce que vous enregistriez."
 
@@ -11307,8 +11686,12 @@ msgid "Don't Save"
 msgstr "Ne pas enregistrer"
 
 #: src/studio/tabs.rs
-msgid "Your changes will be lost if you don't save them."
-msgstr "Vos modifications seront perdues si vous ne les enregistrez pas."
+msgid "Replacing it loses those changes. Save As keeps both."
+msgstr "Le remplacer efface ces modifications. Enregistrer sous conserve les deux."
+
+#: src/studio/tabs.rs
+msgid "Replace"
+msgstr "Remplacer"
 
 #: src/studio/taskbar.rs
 msgid "Stitch type"
@@ -11352,7 +11735,7 @@ msgstr "Réunir en une seule forme (Pathfinder)"
 msgid "Outline thread"
 msgstr "Fil du contour"
 
-#: src/studio/taskbar.rs
+#: src/studio/taskbar.rs src/studio/thread_parts.rs
 msgid "Outline thread: {name}"
 msgstr "Fil du contour : {name}"
 
@@ -11843,6 +12226,26 @@ msgstr "Gabarit enregistré dans {file}"
 msgid "Couldn't save the template: {error}"
 msgstr "Impossible d’enregistrer le gabarit : {error}"
 
+#: src/studio/test_region.rs
+msgid "Export Test Area"
+msgstr "Exporter la zone de test"
+
+#: src/studio/test_region.rs
+msgid "Drag a rectangle to test part of the design. The original stays unchanged."
+msgstr "Tracez un rectangle pour tester une partie du motif. L’original reste intact."
+
+#: src/studio/test_region.rs
+msgid "Select an area with stitches."
+msgstr "Sélectionnez une zone avec des points."
+
+#: src/studio/test_region.rs
+msgid "Choose a smaller area to fit the hoop."
+msgstr "Choisissez une zone plus petite qui tient dans le cadre."
+
+#: src/studio/test_region.rs
+msgid "Centered in the hoop. Cutting across rows can add trims."
+msgstr "Centrée dans le cadre. Couper des rangées peut ajouter des coupes de fil."
+
 #: src/studio/theme.rs
 msgctxt "panel"
 msgid "Less"
@@ -11851,6 +12254,42 @@ msgstr "Moins"
 #: src/studio/theme.rs
 msgid "An advanced setting, shown because it's been changed. Reset to Defaults puts it back."
 msgstr "Un réglage avancé, affiché parce qu’il a été modifié. Valeurs par défaut le rétablit."
+
+#: src/studio/themes.rs
+msgid "Could not read the selected theme file."
+msgstr "Impossible de lire le fichier de thème sélectionné."
+
+#: src/studio/themes.rs
+msgid "Theme file is too large (max 256 KB)."
+msgstr "Le fichier de thème est trop volumineux (256 Ko max)."
+
+#: src/studio/themes.rs
+msgid "Could not save the imported theme."
+msgstr "Impossible d'enregistrer le thème importé."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: not valid JSON."
+msgstr "Fichier de thème invalide : JSON non valide."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: expected a JSON object."
+msgstr "Fichier de thème invalide : objet JSON attendu."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: \"base\" must be \"light\" or \"dark\"."
+msgstr "Fichier de thème invalide : \"base\" doit être \"light\" ou \"dark\"."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: missing \"colors\" object."
+msgstr "Fichier de thème invalide : objet \"colors\" manquant."
+
+#: src/studio/themes.rs
+msgid "Invalid theme file: no valid hex colors found."
+msgstr "Fichier de thème invalide : aucune couleur hexadécimale valide trouvée."
+
+#: src/studio/themes.rs
+msgid "Theme rejected: text contrast against panels or controls is too low."
+msgstr "Thème rejeté : le contraste du texte sur les panneaux ou contrôles est trop faible."
 
 #: src/studio/thread_match.rs
 msgid "No thread by that name or number."
@@ -12305,6 +12744,10 @@ msgid "The latest release on GitHub isn't one ZigZag can update to."
 msgstr "La dernière version sur GitHub n’en est pas une vers laquelle ZigZag peut se mettre à jour."
 
 #: src/studio/update.rs
+msgid "The update didn't pass its own check on this computer, so it wasn't installed ({error}). Nothing was changed."
+msgstr "La mise à jour n’a pas réussi son propre contrôle sur cet ordinateur, elle n’a donc pas été installée ({error}). Rien n’a été modifié."
+
+#: src/studio/update.rs
 msgid "The update didn't pass its own check on this Mac, so it wasn't installed ({error}). Nothing was changed."
 msgstr "La mise à jour n’a pas réussi son propre contrôle sur ce Mac, elle n’a donc pas été installée ({error}). Rien n’a été modifié."
 
@@ -12401,6 +12844,22 @@ msgid "Couldn't put the update in place ({error}), and the old ZigZag is now at 
 msgstr "Impossible de mettre la mise à jour en place ({error}), et l’ancien ZigZag se trouve maintenant dans {old}. Remettez-le dans {app}."
 
 #: src/studio/update.rs
+msgid "Couldn't find ZigZag inside the download."
+msgstr "Impossible de trouver ZigZag dans le téléchargement."
+
+#: src/studio/update.rs
+msgid "The download doesn't contain zigzag-studio."
+msgstr "Le téléchargement ne contient pas zigzag-studio."
+
+#: src/studio/update.rs
+msgid "Couldn't read {folder} ({error})."
+msgstr "Impossible de lire {folder} ({error})."
+
+#: src/studio/update.rs
+msgid "The version before this one isn't kept on this computer any more."
+msgstr "La version précédente n’est plus conservée sur cet ordinateur."
+
+#: src/studio/update.rs
 msgid "The update is installed, but ZigZag couldn't reopen itself ({error}). Quit and open it again."
 msgstr "La mise à jour est installée, mais ZigZag n’a pas pu se rouvrir ({error}). Quittez-le et rouvrez-le."
 
@@ -12411,6 +12870,10 @@ msgstr "Cette copie de ZigZag a été compilée depuis les sources : elle ne che
 #: src/studio/update.rs
 msgid "ZigZag isn't running as an app here, so it can't replace itself."
 msgstr "ZigZag ne s’exécute pas ici en tant qu’app, il ne peut donc pas se remplacer."
+
+#: src/studio/update.rs
+msgid "ZigZag isn't running from an extracted folder here, so it can't replace itself."
+msgstr "ZigZag ne s’exécute pas ici depuis un dossier extrait, il ne peut donc pas se remplacer."
 
 #: src/studio/update.rs
 msgid "{got} of {total} MB"
@@ -12504,7 +12967,7 @@ msgstr "Ignorer cette version"
 msgid "Updated to {version}"
 msgstr "Mis à jour vers {version}"
 
-#: src/studio/update.rs
+#: src/studio/update.rs src/studio/wlan/connect.rs
 msgid "Dismiss"
 msgstr "Fermer"
 
@@ -12581,6 +13044,10 @@ msgid "Install and Relaunch"
 msgstr "Installer et relancer"
 
 #: src/studio/update.rs
+msgid "Downloads it, checks it, puts it in place of this one and opens it. Your open documents come back."
+msgstr "Le télécharge, le vérifie, le met à la place de celui-ci et l’ouvre. Vos documents ouverts reviennent."
+
+#: src/studio/update.rs
 msgid "Downloads it, checks it's signed by ZigZag's developer, puts it in place of this one and opens it. Your open documents come back."
 msgstr "Le télécharge, vérifie qu’il est signé par le développeur de ZigZag, le met à la place de celui-ci et l’ouvre. Vos documents ouverts reviennent."
 
@@ -12625,6 +13092,10 @@ msgid "Couldn't look for updates"
 msgstr "Impossible de rechercher des mises à jour"
 
 #: src/studio/widgets.rs
+msgid "Ripple"
+msgstr "Ondulations"
+
+#: src/studio/widgets.rs
 msgid "Tatami fill: rows of stitches that cover an area. Best for shapes wider than ~{width}. (F)"
 msgstr "Remplissage tatami : des rangs de points qui couvrent une surface. Idéal pour les formes de plus de ~{width} de large. (F)"
 
@@ -12649,8 +13120,12 @@ msgid "Don't stitch this object. (X)"
 msgstr "Ne pas broder cet objet. (X)"
 
 #: src/studio/widgets.rs
-msgid "Contour fill: rows that follow the outline inward, like ripples, or a spiral out from the center. Good for organic shapes. (C)"
-msgstr "Remplissage contour : des rangs qui suivent le contour vers l’intérieur, comme des ondulations, ou une spirale depuis le centre. Bien pour les formes organiques. (C)"
+msgid "Rows between two open lines."
+msgstr "Rangées entre deux lignes ouvertes."
+
+#: src/studio/widgets.rs
+msgid "Contour fill: rows that follow the outline inward or go round in circles, as rings or a spiral. Good for organic shapes. (C)"
+msgstr "Remplissage contour : rangs qui suivent le contour vers l’intérieur ou tournent en cercles, en anneaux ou en spirale. Idéal pour les formes organiques. (C)"
 
 #: src/studio/widgets.rs
 msgid "Blanket (E-stitch) edge: a line with prongs into the shape. Classic appliqué and patch edge. (B)"
@@ -12756,6 +13231,34 @@ msgstr "Non brodé."
 msgid "Saturation and brightness"
 msgstr "Saturation et luminosité"
 
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/nearby.rs
+msgid "That code isn't the one on the stick. Check it and try again."
+msgstr "Ce code n’est pas celui de la clé. Vérifiez-le et réessayez."
+
+#: src/studio/wlan/connect/direct.rs
+msgid "The stick isn't showing a code. With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and try again."
+msgstr "La clé n’affiche pas de code. Écran face à vous et connecteur USB vers le bas, maintenez BOOT, le bouton de gauche, enfoncé pendant deux secondes et réessayez."
+
+#: src/studio/wlan/connect/direct.rs
+msgid "Too many tries. Wait a minute, then try the code the stick shows now."
+msgstr "Trop de tentatives. Attendez une minute, puis saisissez le code que la clé affiche maintenant."
+
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/nearby.rs
+msgid "Couldn't reach the stick on this network."
+msgstr "Impossible de joindre la clé sur ce réseau."
+
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/transfer.rs
+msgid "The stick is full. Free up space and try again."
+msgstr "La clé est pleine. Libérez de l’espace et réessayez."
+
+#: src/studio/wlan/connect/direct.rs
+msgid "The stick no longer knows this computer. Pair it again."
+msgstr "La clé ne reconnaît plus cet ordinateur. Associez-la de nouveau."
+
+#: src/studio/wlan/connect/direct.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs
+msgid "Offline"
+msgstr "Hors ligne"
+
 #: src/studio/wlan/connect/files.rs src/studio/wlan/queue.rs
 msgid "The file list changed. Refresh and try again."
 msgstr "La liste des fichiers a changé. Actualisez-la et réessayez."
@@ -12769,12 +13272,12 @@ msgid "Manage files…"
 msgstr "Gérer les fichiers…"
 
 #: src/studio/wlan/connect/files.rs
+msgid "Waiting for the machine to finish reading the stick…"
+msgstr "En attente que la machine ait fini de lire la clé…"
+
+#: src/studio/wlan/connect/files.rs
 msgid "Files on stick"
 msgstr "Fichiers sur la clé"
-
-#: src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs
-msgid "Offline"
-msgstr "Hors ligne"
 
 #: src/studio/wlan/connect/files.rs
 msgid "Unverified files cannot be deleted."
@@ -12852,6 +13355,26 @@ msgstr "Heure"
 msgid "No files on the stick."
 msgstr "Aucun fichier sur la clé."
 
+#: src/studio/wlan/connect/nearby.rs
+msgid "No stick on this network is showing a code. Connect this computer to the same Wi-Fi as the stick."
+msgstr "Aucune clé de ce réseau n’affiche de code. Connectez cet ordinateur au même Wi-Fi que la clé."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "More than one stick is showing a code. Pair them one at a time."
+msgstr "Plusieurs clés affichent un code. Associez-les une par une."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "This stick needs newer firmware to pair with these digits. Enter the six characters it shows under “Add to ZigZag”."
+msgstr "Cette clé a besoin d’un firmware plus récent pour être associée avec ces chiffres. Saisissez les six caractères affichés sous « Add to ZigZag »."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "The stick can't be added now. It may be in an account already, updating, or have cloud access off."
+msgstr "La clé ne peut pas être ajoutée pour l’instant. Elle est peut-être déjà dans un compte, en cours de mise à jour, ou son accès au cloud est désactivé."
+
+#: src/studio/wlan/connect/nearby.rs
+msgid "The stick couldn't reach zigzag.diy. Check its Wi-Fi and try again."
+msgstr "La clé n’a pas pu joindre zigzag.diy. Vérifiez son Wi-Fi et réessayez."
+
 #: src/studio/wlan/connect/setup.rs
 msgid "ZigZag account"
 msgstr "Compte ZigZag"
@@ -12901,8 +13424,8 @@ msgid "Plug in the stick and join ZigZag-Setup on your phone. If setup doesn’t
 msgstr "Branchez la clé et rejoignez ZigZag-Setup sur votre téléphone. Si la configuration ne s’ouvre pas, accédez à 192.168.4.1 sur le téléphone."
 
 #: src/studio/wlan/connect/setup.rs
-msgid "Already see “Add to ZigZag” on the stick? Continue to the next step."
-msgstr "La clé affiche déjà « Add to ZigZag » ? Passez à l’étape suivante."
+msgid "Is the stick already on Wi-Fi? Continue to the next step."
+msgstr "La clé est déjà connectée au Wi-Fi ? Passez à l’étape suivante."
 
 #: src/studio/wlan/connect/setup.rs
 msgid "Continue to sign in"
@@ -12952,9 +13475,13 @@ msgstr "Envoyer le code"
 msgid "Enter the pairing code"
 msgstr "Saisissez le code d’association"
 
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
+msgid "With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows."
+msgstr "Écran face à vous et connecteur USB vers le bas, maintenez BOOT, le bouton de gauche, enfoncé pendant deux secondes, puis relâchez-le. Saisissez ensuite les huit chiffres affichés par la clé."
+
 #: src/studio/wlan/connect/setup.rs
-msgid "Use the code shown on your stick under “Add to ZigZag”."
-msgstr "Utilisez le code affiché sur la clé sous « Add to ZigZag »."
+msgid "With the screen facing you and the USB plug pointing down, hold BOOT, the button on the left, for two seconds and let go. Then enter the eight digits it shows. It's added to your account too, to send from anywhere."
+msgstr "Écran face à vous et connecteur USB vers le bas, maintenez BOOT, le bouton de gauche, enfoncé pendant deux secondes, puis relâchez-le. Saisissez ensuite les huit chiffres affichés par la clé. Elle est aussi ajoutée à votre compte, pour envoyer de n’importe où."
 
 #: src/studio/wlan/connect/setup.rs
 msgid "Pair device"
@@ -12972,6 +13499,10 @@ msgstr "Scannez le code QR sur votre clé."
 msgid "Example pairing code on the stick"
 msgstr "Exemple de code d’association sur la clé"
 
+#: src/studio/wlan/connect.rs src/studio/wlan/connect/setup.rs
+msgid "Online"
+msgstr "En ligne"
+
 #: src/studio/wlan/connect/setup.rs
 msgid "Paired"
 msgstr "Associé"
@@ -12984,13 +13515,21 @@ msgstr "Changer de machine…"
 msgid "Pair another device…"
 msgstr "Associer un autre appareil…"
 
+#: src/studio/wlan/connect/setup.rs
+msgid "A design sent now is saved to the stick when it's next online."
+msgstr "Un motif envoyé maintenant sera enregistré sur la clé dès qu'elle sera de nouveau en ligne."
+
+#: src/studio/wlan/connect/transfer.rs
+msgid "Waiting for the stick. The design is saved to it when it's next online."
+msgstr "En attente de la clé. Le motif y sera enregistré dès qu'elle sera de nouveau en ligne."
+
+#: src/studio/wlan/connect/transfer.rs
+msgid "Bring the stick online to send the EXP design and its thread colors together."
+msgstr "Connectez la clé au réseau pour envoyer le motif EXP avec ses couleurs de fil."
+
 #: src/studio/wlan.rs src/studio/wlan/connect/transfer.rs
 msgid "Delivery unconfirmed. Check the stick before sending again."
 msgstr "Transfert non confirmé. Vérifiez la clé avant de renvoyer le fichier."
-
-#: src/studio/wlan/connect/transfer.rs
-msgid "The stick is full. Free up space and try again."
-msgstr "La clé est pleine. Libérez de l’espace et réessayez."
 
 #: src/studio/wlan/connect/transfer.rs
 msgid "The stick already has {file}. Check it before sending again."
@@ -13029,16 +13568,16 @@ msgid "Unexpected response from ZigZag Connect."
 msgstr "Réponse inattendue de ZigZag Connect."
 
 #: src/studio/wlan/connect.rs
+msgid "Sign in to pair with this code, or use the eight digits the stick shows."
+msgstr "Connectez-vous pour associer avec ce code, ou utilisez les huit chiffres affichés par la clé."
+
+#: src/studio/wlan/connect.rs
 msgid "What is ZigZag Connect?"
 msgstr "Qu’est-ce que ZigZag Connect ?"
 
 #: src/studio/wlan/connect.rs
 msgid "Pair a stick"
 msgstr "Associer une clé"
-
-#: src/studio/wlan/connect.rs
-msgid "Connect the stick to Wi-Fi. Enter the six characters shown under “Add to ZigZag”."
-msgstr "Connectez la clé au Wi-Fi. Saisissez les six caractères affichés sous « Add to ZigZag »."
 
 #: src/studio/wlan/connect.rs
 msgid "Pair"
@@ -13049,8 +13588,52 @@ msgid "Sign in to pair a stick and see its status."
 msgstr "Connectez-vous pour associer une clé et voir son état."
 
 #: src/studio/wlan/connect.rs
-msgid "Online"
-msgstr "En ligne"
+msgid "Device"
+msgstr "Appareil"
+
+#: src/studio/wlan/connect.rs
+msgid "On this network"
+msgstr "Sur ce réseau"
+
+#: src/studio/wlan/connect.rs
+msgid "Forget…"
+msgstr "Oublier…"
+
+#: src/studio/wlan/connect.rs
+msgid "Forget this stick? Sending to it again takes pairing again."
+msgstr "Oublier cette clé ? Il faudra la jumeler à nouveau pour lui envoyer des motifs."
+
+#: src/studio/wlan/connect.rs
+msgid "Forget"
+msgstr "Oublier"
+
+#: src/studio/wlan/connect.rs
+msgid "Linked"
+msgstr "Liée"
+
+#: src/studio/wlan/connect.rs
+msgid "Unlink"
+msgstr "Dissocier"
+
+#: src/studio/wlan/connect.rs
+msgid "Linking…"
+msgstr "Liaison…"
+
+#: src/studio/wlan/connect.rs
+msgid "Couldn’t link the stick."
+msgstr "Échec de la liaison de la clé."
+
+#: src/studio/wlan/connect.rs
+msgid "Not linked"
+msgstr "Non liée"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable through your account when it isn't on this network"
+msgstr "Accessible via votre compte quand elle n'est pas sur ce réseau"
+
+#: src/studio/wlan/connect.rs
+msgid "Reachable on this network only"
+msgstr "Accessible sur ce réseau uniquement"
 
 #: src/studio/wlan.rs src/studio/wlan/queue.rs
 msgid "Not found"

@@ -301,7 +301,7 @@ impl Studio {
                             });
                             f.row(tr("Margin"), |ui, l| {
                                 ui.add(
-                                    egui::DragValue::new(&mut t.margin_mm)
+                                    crate::units::drag(&mut t.margin_mm)
                                         .range(0.0..=MARGIN_MAX_MM)
                                         .speed(0.05)
                                         .max_decimals(1)
@@ -349,7 +349,7 @@ impl Studio {
                         save = ui
                             .add_enabled(
                                 ready,
-                                egui::Button::new(egui::RichText::new(tr("Save PDF…")).color(Color32::WHITE))
+                                egui::Button::new(egui::RichText::new(tr("Save PDF…")).color(p.on_accent()))
                                     .fill(p.accent),
                             )
                             .clicked()

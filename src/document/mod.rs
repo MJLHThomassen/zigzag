@@ -456,9 +456,37 @@ pub struct Placement {
     pub height_mm: Option<f64>,
 }
 
+impl Placement {
+    /// How much artwork `w` × `h` px is scaled by.
+    fn scale(&self, w: f64, h: f64) -> f64 {
+        let to = |mm: f64, px: f64| mm * 10.0 / PX_TO_UNITS / px.max(1e-9);
+        match (self.width_mm, self.height_mm) {
+            (Some(mw), Some(mh)) => to(mw, w).min(to(mh, h)),
+            (Some(mw), None) => to(mw, w),
+            (None, Some(mh)) => to(mh, h),
+            (None, None) => 1.0,
+        }
+    }
+}
+
 /// What agents and the command line are told of a file opened with
 /// [`Document::incomplete`] (the window says it in the person's language).
 pub const INCOMPLETE_FILE: &str = "The file may be damaged or cut short: some stitches could be missing.";
+
+/// What a file held when a document was read from it or written to it:
+/// taken from those very bytes, so nothing written to it meanwhile is
+/// mistaken for them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FileContents {
+    pub len: u64,
+    pub sha256: String,
+}
+
+impl FileContents {
+    pub fn of(bytes: &[u8]) -> FileContents {
+        FileContents { len: bytes.len() as u64, sha256: crate::cloud::fonts::sha256_hex(bytes) }
+    }
+}
 
 #[derive(Clone, Debug)]
 pub struct Document {
@@ -480,6 +508,9 @@ pub struct Document {
     /// ([`crate::formats::read::StitchFile::incomplete`]), so stitches may
     /// be missing: whoever opened it says so.
     pub incomplete: bool,
+    /// What `path` held when this was just opened from it or saved to it,
+    /// for whoever did that to take note of ([`Option::take`]).
+    pub file: Option<FileContents>,
     /// Parts removed from elements that still have another part.
     removed_parts: HashSet<(String, Part)>,
     next_uid: usize,
@@ -535,9 +566,10 @@ fn next_rev() -> u64 {
     NEXT_REV.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
 }
 
-// Where the design's origin is from the hoop's center, "x y" in units:
-// native designs with a live or converted trace reopen where they were.
-// (Early 0.1.23 files say "true", the hoop's center itself.)
+// Where the design's origin (the hoop's center) is from the drawing's own,
+// "x y" in units: a design that isn't in the middle reopens where it was.
+// (Early 0.1.23 files say "true": on ZigZag's own canvas, they're the same.
+// Files with none are centered.)
 const HOOP_ORIGIN: &str = "data-zigzag-hoop-origin";
 const EMPTY_SVG: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="-50 -50 100 100">
 </svg>
@@ -596,6 +628,7 @@ impl Document {
         // Anything else is taken for an SVG; what isn't even text is a
         // kind of file ZigZag doesn't open (a PEN, say: written, not read).
         let bytes = std::fs::read(path).with_context(|| format!("reading {}", path.display()))?;
+        let file = FileContents::of(&bytes);
         let Ok(xml) = String::from_utf8(bytes) else {
             bail!(
                 "{} isn't a file ZigZag can open: it opens SVG, images to trace, and {} machine files",
@@ -605,10 +638,13 @@ impl Document {
                 crate::formats::READABLE_FORMATS.join(", ")
             );
         };
-        Document::from_svg(&xml, &name, Some(path.to_path_buf()))
+        let mut d = Document::from_svg(&xml, &name, Some(path.to_path_buf()))?;
+        d.file = Some(file);
+        Ok(d)
     }
 
-    /// Load SVG text, centering its artwork on the hoop.
+    /// Load SVG text, centering its artwork on the hoop: unless the file
+    /// says where on the hoop it goes ([`HOOP_ORIGIN`]).
     pub fn from_svg(xml: &str, name: &str, path: Option<PathBuf>) -> Result<Document> {
         let (xml, references) = references::extract(xml)?;
         // (Each object an element of its own, that says all it says: see
@@ -645,6 +681,7 @@ impl Document {
             plan_rev: next_rev(),
             hoop_to_fit: false,
             incomplete: false,
+            file: None,
         };
         d.import(&HashMap::new())?;
         let mut b = svg::shapes_bounds(&d.shapes);
@@ -655,16 +692,18 @@ impl Document {
         {
             let xml = crate::svg::parse_xml(&d.xml)?;
             let root = xml.root_element();
-            if hoop_canvas(root).is_some()
-                && (b.is_empty() || !d.traces.is_empty() || root.has_attribute(HOOP_ORIGIN))
+            let from = root.attribute(HOOP_ORIGIN).and_then(|v| {
+                let mut v = v.split_whitespace().map(|n| n.parse::<f64>().ok().filter(|n| n.is_finite()));
+                Some(P::new(v.next()??, v.next()??))
+            });
+            // (Without a place of its own, a saved trace or reference still
+            // keeps its position on a native hoop.)
+            if from.is_some()
+                || (hoop_canvas(root).is_some()
+                    && (b.is_empty() || !d.traces.is_empty() || root.has_attribute(HOOP_ORIGIN)))
             {
-                // A saved trace or reference keeps its position on a native hoop.
                 on_hoop = true;
                 let ts = d.root_transform()?;
-                let from = root.attribute(HOOP_ORIGIN).and_then(|v| {
-                    let mut v = v.split_whitespace().map(|n| n.parse::<f64>().ok().filter(|n| n.is_finite()));
-                    Some(P::new(v.next()??, v.next()??))
-                });
                 d.offset = P::new((ts[4] * PX_TO_UNITS).round(), (ts[5] * PX_TO_UNITS).round())
                     + from.unwrap_or_default();
             } else if b.is_empty() {
@@ -738,8 +777,9 @@ impl Document {
             let originals: HashMap<String, crate::formats::read::OriginalThread> = doc
                 .descendants()
                 .filter_map(|n| {
-                    use crate::formats::read::{OriginalThread, THREAD_ATTR, VP3_ATTR, Vp3Thread};
+                    use crate::formats::read::{APPLIQUE_ATTR, OriginalThread, THREAD_ATTR, VP3_ATTR, Vp3Thread};
                     let mut t = OriginalThread::parse(n.attribute(THREAD_ATTR)?)?;
+                    t.step = n.attribute(APPLIQUE_ATTR).and_then(crate::params::AppliqueStep::parse);
                     t.vp3 = n.attribute(VP3_ATTR).and_then(Vp3Thread::parse)
                         .filter(|v| Some(v.color()) == t.color);
                     if let Some(v) = &mut t.vp3 {
@@ -1005,6 +1045,7 @@ impl Document {
         };
         crate::safe_write::write(&path, xml.as_bytes())
             .with_context(|| format!("writing {}", path.display()))?;
+        self.file = Some(FileContents::of(xml.as_bytes()));
         if self.path.as_deref() != Some(path.as_path()) {
             self.name = path
                 .file_stem()
@@ -1129,6 +1170,11 @@ impl Document {
     /// the indices of the new shapes. Stitch settings in the artwork's ids apply.
     /// Place imports vector artwork; open the document to keep its references.
     pub fn add_svg(&mut self, fragment: &str, place: Placement) -> Result<Vec<usize>> {
+        if root_tag(fragment)
+            .is_some_and(|t| t.contains(SETTINGS_ATTR) || t.contains(OLD_SETTINGS_ATTR))
+        {
+            return self.place_design(fragment, place);
+        }
         self.sync()?;
         let frag = svg::parse_tree(fragment.as_bytes()).context("parsing the added SVG")?;
         let Some(bbox) = frag
@@ -1141,22 +1187,21 @@ impl Document {
         let normalized = svg::normalized_for_placement(&frag)?;
         // usvg drops private attributes. Carry the original threads by
         // path id before prepare_ids disambiguates a second placement.
-        use crate::formats::read::{THREAD_ATTR, VP3_ATTR};
+        use crate::formats::read::{THREAD_ATTR, THREAD_ATTRS};
         let normalized = if fragment.contains(THREAD_ATTR) {
             let source = svg::parse_xml(fragment)?;
             let threads: HashMap<_, _> = source.descendants()
-                .filter_map(|n| {
-                    Some((n.attribute("id")?, (n.attribute(THREAD_ATTR)?, n.attribute(VP3_ATTR))))
-                })
+                .filter(|n| n.has_attribute(THREAD_ATTR))
+                .filter_map(|n| Some((n.attribute("id")?, THREAD_ATTRS.map(|a| (a, n.attribute(a))))))
                 .collect();
             let doc = svg::parse_xml(&normalized)?;
             let edits = doc.descendants().filter_map(|n| {
                 let id = n.attribute_node("id")?;
-                let (thread, vp3) = threads.get(id.value())?;
-                let mut attrs = format!(r#" {THREAD_ATTR}="{}""#, xml_escape(thread));
-                if let Some(data) = vp3 {
-                    attrs.push_str(&format!(r#" {VP3_ATTR}="{}""#, xml_escape(data)));
-                }
+                let attrs: String = threads
+                    .get(id.value())?
+                    .iter()
+                    .filter_map(|&(attr, value)| Some(format!(r#" {attr}="{}""#, xml_escape(value?))))
+                    .collect();
                 let at = id.range().end;
                 Some((at..at, attrs))
             }).collect();
@@ -1217,14 +1262,7 @@ impl Document {
         // Fragment px → main px.
         let (fw, fh) = (bbox.width() as f64, bbox.height() as f64);
         let fc = (bbox.x() as f64 + fw / 2.0, bbox.y() as f64 + fh / 2.0);
-        let mut s = 1.0f64;
-        let to_px = |mm: f64| mm * 10.0 / PX_TO_UNITS;
-        match (place.width_mm, place.height_mm) {
-            (Some(w), Some(h)) => s = (to_px(w) / fw.max(1e-9)).min(to_px(h) / fh.max(1e-9)),
-            (Some(w), None) => s = to_px(w) / fw.max(1e-9),
-            (None, Some(h)) => s = to_px(h) / fh.max(1e-9),
-            _ => {}
-        }
+        let s = place.scale(fw, fh);
         let (cx, cy) = place.center_mm.unwrap_or((0.0, 0.0));
         let target = (
             (cx * 10.0 + self.offset.x) / PX_TO_UNITS,
@@ -1242,15 +1280,19 @@ impl Document {
 
         self.next_group += 1;
         let gid = format!("tl-added-{}", self.next_group);
+        // (usvg writes a text's path as `xlink:href`, a prefix this file
+        // may not have.)
+        let names: Vec<_> = root
+            .namespaces()
+            .filter_map(|n| Some((n.name()?.to_string(), n.uri().to_string())))
+            .filter(|(p, _)| p != "xml")
+            .collect();
         let group = format!(
-            "<g id=\"{gid}\" transform=\"matrix({} {} {} {} {} {})\">{inner}</g>\n",
-            w[0], w[1], w[2], w[3], w[4], w[5]
+            "<g id=\"{gid}\" transform=\"matrix({} {} {} {} {} {})\"{}>{inner}</g>\n",
+            w[0], w[1], w[2], w[3], w[4], w[5],
+            edit::xmlns(&names),
         );
-        let close = self
-            .xml
-            .rfind("</svg>")
-            .ok_or_else(|| anyhow!("document has no closing </svg>"))?;
-        self.xml.insert_str(close, &group);
+        insert_before_root_close(&mut self.xml, &group)?;
         let before: HashSet<(String, Part)> =
             self.shapes.iter().map(|s| (s.id.clone(), s.part)).collect();
         let (xml, _) = prepare_ids(&self.xml, &mut self.next_group)?;
@@ -1264,6 +1306,43 @@ impl Document {
             .filter(|(_, s)| !before.contains(&(s.id.clone(), s.part)))
             .map(|(i, _)| i)
             .collect())
+    }
+
+    /// Place a design ZigZag saved. Its objects are copied from it and
+    /// pasted here, so they keep all that's theirs alone: stitches edited
+    /// by hand, effects, live corners, satin guides, text on its arc, and
+    /// their groups' names.
+    fn place_design(&mut self, saved: &str, place: Placement) -> Result<Vec<usize>> {
+        let mut from = Document::from_svg(saved, "", None).context("parsing the added SVG")?;
+        // (With the width its lines are drawn at.)
+        let mut b = crate::geom::Bounds::empty();
+        for s in &from.shapes {
+            let own = svg::shapes_bounds(std::slice::from_ref(s));
+            let half = match &s.geometry {
+                Geometry::Stroke { width, .. } => width / 2.0,
+                Geometry::Fill { .. } => 0.0,
+            };
+            if !own.is_empty() {
+                b.add(own.min - P::new(half, half));
+                b.add(own.max + P::new(half, half));
+            }
+        }
+        if b.is_empty() {
+            bail!("the added SVG has nothing visible in it");
+        }
+        let s = place.scale(b.width() / PX_TO_UNITS, b.height() / PX_TO_UNITS);
+        let (x, y) = place.center_mm.unwrap_or((0.0, 0.0));
+        let mut to = P::new(x * 10.0, y * 10.0) - b.center() * s;
+        if s == 1.0 {
+            // (By whole 0.1 mm units: its stitches are on the machine's
+            // grid, and stay the ones it was saved with.)
+            to = P::new(to.x.round(), to.y.round());
+        }
+        let all: Vec<usize> = (0..from.shapes.len()).collect();
+        from.transform(&all, [s, 0.0, 0.0, s, to.x, to.y])?;
+        let all: Vec<usize> = (0..from.shapes.len()).collect();
+        let copied = from.copy(&all)?;
+        self.paste(&copied, P::default())
     }
 
     /// Place a file in this design (Illustrator's Place): SVG artwork as
@@ -1400,8 +1479,8 @@ impl Document {
         Ok(m)
     }
 
-    /// What [`HOOP_ORIGIN`] says. (From the hoop's center, so a change of
-    /// hoop doesn't change it.)
+    /// What [`HOOP_ORIGIN`] says. (From the drawing's origin, the center of
+    /// ZigZag's own canvas, so a change of hoop doesn't change it.)
     fn hoop_origin(&self) -> Result<String> {
         let ts = self.root_transform()?;
         let d = self.offset - P::new((ts[4] * PX_TO_UNITS).round(), (ts[5] * PX_TO_UNITS).round());
@@ -1475,7 +1554,17 @@ impl Document {
         };
         let current: Vec<(String, Part)> =
             self.shapes.iter().map(|s| (s.id.clone(), s.part)).collect();
-        let write_order = doc_order != current;
+        // What each object's groups give it.
+        let mut given: HashMap<&[String], Option<svg::Given>> = HashMap::new();
+        for s in &self.shapes {
+            given.entry(s.given_by()).or_insert_with_key(|groups| svg::Given::by(groups));
+        }
+        // (Nor from the order they're read in: a group can say when what's
+        // in it is sewn.)
+        let write_order = doc_order != current
+            || !self.shapes.is_sorted_by_key(|s| {
+                given[s.given_by()].as_ref().and_then(|g| g.order(s.part)).unwrap_or(u32::MAX)
+            });
 
         let mut ids = CopyIds::default();
         ids.used.extend(
@@ -1609,6 +1698,19 @@ impl Document {
                     }));
                 }
             }
+            // (What a group in the file gives, turned off on this one.)
+            if let Some(i) = fill.or(stroke)
+                && let Some(from) = &given[self.shapes[i].given_by()]
+            {
+                let words = tokens.join(" ");
+                if fill.is_some() && from.add_to(&words, Part::Fill, true) {
+                    tokens.push(svg::OWN_ONLY.into());
+                }
+                if stroke.is_some() && from.add_to(&words, Part::Stroke, has_fill) {
+                    let of = if has_fill { "stroke." } else { "" };
+                    tokens.push(format!("{of}{}", svg::OWN_ONLY));
+                }
+            }
             let words = match &self.renaming {
                 Some((of, words)) if of == id => words.clone(),
                 _ => svg::name_words(id),
@@ -1664,12 +1766,19 @@ impl Document {
         }
         // Document settings on the root element.
         let root = doc.root_element();
-        // Guides must use the same origin as the reopened artwork.
-        let on_hoop = (root.has_attribute(HOOP_ORIGIN) || !self.traces.is_empty())
-            && hoop_canvas(root).is_some();
-        if on_hoop {
+        // Where the design is on the hoop, if it isn't where it would be put
+        // when it's opened: in the middle.
+        let b = svg::shapes_bounds(&self.shapes);
+        let c = b.center();
+        let centered = if b.is_empty() {
+            self.references.is_empty()
+        } else {
+            c.x.abs().max(c.y.abs()) < 0.499
+        };
+        let said = root.attributes().find(|a| a.name() == HOOP_ORIGIN);
+        if said.is_some() || !centered || !self.traces.is_empty() {
             let value = self.hoop_origin()?;
-            match root.attributes().find(|a| a.name() == HOOP_ORIGIN) {
+            match said {
                 Some(a) => edits.push((a.range_value(), value)),
                 None => {
                     let at = root.range().start
@@ -1680,20 +1789,7 @@ impl Document {
                 }
             }
         }
-        let settings = if on_hoop || self.settings.guides.is_empty() || self.shapes.is_empty() {
-            self.settings.format()
-        } else {
-            let mut settings = self.settings.clone();
-            let bounds = svg::shapes_bounds(&self.shapes);
-            if !bounds.is_empty() {
-                let c = bounds.center() + self.offset;
-                let delta = self.offset - P::new(c.x.round(), c.y.round());
-                for g in &mut settings.guides {
-                    g.origin = g.origin + delta;
-                }
-            }
-            settings.format()
-        };
+        let settings = self.settings.format();
         match root.attributes().find(|a| a.name() == SETTINGS_ATTR) {
             Some(a) => edits.push((a.range_value(), settings)),
             None => match root.attributes().find(|a| a.name() == OLD_SETTINGS_ATTR) {
@@ -1768,8 +1864,24 @@ impl Document {
             letters: self.letter_marks(),
             vp3_threads,
             vp3_by_color,
+            applique_marks: self.applique_marks(),
             ..Default::default()
         }
+    }
+
+    /// The appliqué steps a PES said its objects are, by element id: of
+    /// those still in the thread it gave them.
+    fn applique_marks(&self) -> HashMap<String, crate::params::AppliqueStep> {
+        if self.originals.values().all(|o| o.step.is_none()) {
+            return HashMap::new();
+        }
+        self.shapes
+            .iter()
+            .filter_map(|s| {
+                let o = self.originals.get(&s.id)?;
+                Some((s.id.clone(), o.step.filter(|_| o.color == Some(s.color))?))
+            })
+            .collect()
     }
 
     /// The VP3 threads of the objects there are: each object's own, by
@@ -1950,9 +2062,7 @@ pub(super) fn stroke_style_write(
                 })
                 .collect();
             decls.push(decl);
-            // (Escaped for whichever quotes the attribute is in.)
-            let value = xml_escape(&decls.join(";")).replace('\'', "&apos;");
-            Some((a.range_value(), value))
+            Some((a.range_value(), xml_escape(&decls.join(";"))))
         }
         None => {
             let at = n.attributes().find(|a| a.name() == "id")?.range().start;
@@ -2089,12 +2199,31 @@ fn root_prefix_len(xml: &str, start: usize) -> usize {
     tag[..end].find(':').map(|i| i + 1).unwrap_or(0)
 }
 
-/// Insert `snippet` just before the root `<svg>` closing tag, expanding a
-/// self-closing `<svg .../>` and handling namespace-prefixed `</svg:svg>`.
+/// `snippet` as it goes among `root`'s children: where the file writes SVG
+/// with a prefix (`<svg:svg>`), its plain names have to be said to be SVG.
+pub(super) fn among_children<'a>(root: roxmltree::Node, snippet: &'a str) -> std::borrow::Cow<'a, str> {
+    match root.tag_name().namespace() {
+        Some(svg) if root.default_namespace() != Some(svg) => {
+            format!("<g xmlns=\"{svg}\">{snippet}</g>").into()
+        }
+        _ => snippet.into(),
+    }
+}
+
+/// Insert `snippet` just before the root `<svg>` closing tag, however it's
+/// written: `</svg >`, `</svg:svg>`, a self-closing `<svg .../>`, or one
+/// with comments after it.
 pub(super) fn insert_before_root_close(xml: &mut String, snippet: &str) -> Result<()> {
+    // As nearly every file ends, so it needn't be read to find it.
+    let end = xml.trim_end().len();
+    if xml[..end].ends_with("</svg>") {
+        xml.insert_str(end - "</svg>".len(), snippet);
+        return Ok(());
+    }
     let doc = crate::svg::parse_xml(xml)?;
     let root = doc.root_element();
     let range = root.range();
+    let snippet = &*among_children(root, snippet);
     if xml[range.clone()].ends_with("/>") {
         let start = range.start + 1;
         let len = root.tag_name().name().len() + root_prefix_len(xml, range.start);
@@ -2137,10 +2266,12 @@ fn root_settings(xml: &str) -> Settings {
         .unwrap_or_default()
 }
 
+/// `s` as it's written in an attribute, whichever quotes that's in (a file
+/// from elsewhere may use single ones), or as text.
 pub(crate) fn xml_escape(s: &str) -> String {
     // (Once through, and not at all for most: an embedded picture is tens
     // of megabytes with nothing in it to escape.)
-    let Some(first) = s.find(['&', '"', '<', '>']) else {
+    let Some(first) = s.find(['&', '"', '\'', '<', '>']) else {
         return s.to_owned();
     };
     let mut out = String::with_capacity(s.len() + 16);
@@ -2149,6 +2280,7 @@ pub(crate) fn xml_escape(s: &str) -> String {
         match c {
             '&' => out.push_str("&amp;"),
             '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&apos;"),
             '<' => out.push_str("&lt;"),
             '>' => out.push_str("&gt;"),
             c => out.push(c),
@@ -2465,6 +2597,49 @@ mod tests {
         let mut back = back;
         back.settings.group_colors = true;
         assert!(!back.to_svg().unwrap().contains("group="));
+    }
+
+    /// A start or end point at the far end of an open line stays there when
+    /// objects are moved, and when the design is saved and opened again
+    /// (issue 178: it went to the line's beginning, and the run was sewn
+    /// back to it).
+    #[test]
+    fn a_point_at_the_far_end_of_a_line_stays_there() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100">
+            <path id="a_run" d="M10 80 L10 20 L25 50" fill="none" stroke="#000" stroke-width="0.3"/>
+            <path id="b_run" d="M50 80 L50 20 L65 50" fill="none" stroke="#000" stroke-width="0.3"/>
+        </svg>"##;
+        for far_is_start in [true, false] {
+            let mut d = Document::from_svg(svg, "t", None).unwrap();
+            for s in &mut d.shapes {
+                // (As clicked on the canvas: the line's own last point.)
+                let Geometry::Stroke { lines, .. } = &s.geometry else { panic!("not a line") };
+                let (first, last) = (lines[0].0[0], *lines[0].0.last().unwrap());
+                let at = |p| crate::design::outline_param(&s.geometry, p);
+                let (near, far) = (at(first), at(last));
+                (s.params.start, s.params.end) = if far_is_start { (far, near) } else { (near, far) };
+            }
+            let stitches = d.plan().stitch_count();
+            let check = |d: &Document, when: &str| {
+                for s in &d.shapes {
+                    let Geometry::Stroke { lines, .. } = &s.geometry else { panic!("not a line") };
+                    let far = if far_is_start { s.params.start } else { s.params.end };
+                    let at = crate::design::outline_at(&s.geometry, far.unwrap()).unwrap();
+                    let last = *lines[0].0.last().unwrap();
+                    assert!(at.dist(last) < 1.0, "{when}, {}: {at:?}, not {last:?}", s.id);
+                }
+            };
+            check(&d, "set");
+            // Twice: what's written the first time is read, and written again.
+            for when in ["moved", "moved again"] {
+                d.transform(&[0, 1], [1.0, 0.0, 0.0, 1.0, 50.0, 0.0]).unwrap();
+                check(&d, when);
+                assert_eq!(d.plan().stitch_count(), stitches, "{when}");
+            }
+            let back = Document::from_svg(&d.to_svg().unwrap(), "t", None).unwrap();
+            check(&back, "opened again");
+            assert_eq!(back.plan().stitch_count(), stitches, "opened again");
+        }
     }
 
     /// What Blend comes to on the designs in `ZIGZAG_DESIGNS`: the cuts
@@ -3062,6 +3237,230 @@ mod tests {
             .unwrap();
         let b2 = svg::shapes_bounds(std::slice::from_ref(s2));
         assert!((b2.center().x - b.center().x).abs() < 0.5);
+    }
+
+    /// A design ZigZag saved, placed in another: what was made by hand is
+    /// still there, and it's sewn just as it is when it's opened.
+    #[test]
+    fn a_placed_zigzag_design_keeps_what_was_made_by_hand() {
+        use crate::stitch::satin_guides::Bead;
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="60mm" viewBox="0 0 100 60">
+            <rect id="hand" x="5" y="5" width="20" height="10" fill="#0a0"/>
+            <rect id="bloated" x="30" y="5" width="20" height="10" fill="#a00"/>
+            <rect id="rounded" x="55" y="5" width="20" height="10" fill="#00a"/>
+            <rect id="guided_satin" x="5" y="25" width="6" height="25" fill="#aa0"/></svg>"##;
+        let at = |d: &Document, name: &str| {
+            d.shapes.iter().position(|s| s.id.starts_with(name)).unwrap_or_else(|| panic!("no {name}"))
+        };
+        let mut d = Document::from_svg(svg, "t", None).unwrap();
+        let effect = crate::distort::Effect::PuckerBloat { amount: 40.0 };
+        let i = at(&d, "bloated");
+        d.set_effect(&[i], &effect, Across::Each).unwrap();
+        let i = at(&d, "rounded");
+        d.round_corners(&[i], 20.0, crate::bezier::CornerKind::Round, &[]).unwrap();
+        let i = at(&d, "guided");
+        d.prepare_satin_path(i).unwrap();
+        let mut g = d.shapes[i].satin_guides.clone().unwrap();
+        let c = svg::shapes_bounds(&d.shapes[i..=i]).center();
+        g.add(false, [P::new(c.x - 40.0, c.y - 20.0), P::new(c.x + 40.0, c.y + 20.0)].map(Bead::free));
+        d.set_satin_guides(i, g).unwrap();
+        let arched = TextSpec { text: "ABC".into(), size_mm: 6.0, arc_mm: 20.0, ..TextSpec::default() };
+        d.add_lettering(&arched, (20.0, 10.0)).unwrap();
+        let group = d.group(&[at(&d, "bloated"), at(&d, "rounded")]).unwrap();
+        d.rename_group(&group, "Sam & Ada's").unwrap();
+        let i = at(&d, "hand");
+        let mut own = d.plan().shape_stitches(i);
+        own[0][1] = own[0][1] + P::new(10.0, 0.0);
+        let own = crate::edited::Stitches::at_origin(&own, d.shapes[i].origin);
+        d.set_stitches(i, own);
+        let saved = d.to_svg().unwrap();
+        let opened = Document::from_svg(&saved, "t", None).unwrap();
+
+        let has_it_all = |d: &Document, new: &[usize]| {
+            let one = |name: &str| *new.iter().find(|&&i| d.shapes[i].id.starts_with(name)).unwrap();
+            assert_eq!(new.len(), opened.shapes.len());
+            assert!(d.shapes[one("hand")].stitches.is_some());
+            assert_eq!(d.live_effect(one("bloated")), Some(effect.clone()));
+            assert!(d.live_corners(one("rounded")).unwrap().radii.iter().flatten().any(|r| *r > 0.0));
+            assert_eq!(d.shapes[one("guided")].satin_guides.as_ref().unwrap().angle_lines.len(), 1);
+            let group = &d.shapes[one("bloated")].groups[0];
+            assert_eq!(d.group_name(group), Some("Sam & Ada's"));
+            let text = *new.iter().find(|&&i| d.lettering(i).is_some()).unwrap();
+            assert!((d.lettering(text).unwrap().arc_mm - 20.0).abs() < 0.01);
+        };
+        // In a design with an arc and a "hand" of its own.
+        let mut host = Document::from_svg(svg, "host", None).unwrap();
+        host.add_lettering(&TextSpec { arc_mm: 50.0, ..arched.clone() }, (0.0, 0.0)).unwrap();
+        let there = host.shapes.len();
+        for center_mm in [None, Some((10.0, -5.0))] {
+            let new = host.add_svg(&saved, Placement { center_mm, ..Default::default() }).unwrap();
+            has_it_all(&host, &new);
+            let placed: Vec<Shape> = new.iter().map(|&i| host.shapes[i].clone()).collect();
+            let (x, y) = center_mm.unwrap_or_default();
+            let c = svg::shapes_bounds(&placed).center();
+            assert!(c.dist(P::new(x * 10.0, y * 10.0)) < 3.0, "{c:?}");
+        }
+        let host = Document::from_svg(&host.to_svg().unwrap(), "host", None).unwrap();
+        assert_eq!(host.shapes.len(), there + 2 * opened.shapes.len());
+
+        // The edited stitches are sewn point for point, the rest planned as
+        // it is there.
+        let sewn = |d: &Document| {
+            let plan = d.plan();
+            let hand = &plan.blocks[0].runs[0].pts;
+            let from: Vec<P> = hand.iter().map(|&p| p - hand[0]).collect();
+            (from, plan.blocks.iter().map(|b| (b.color, b.runs.len())).collect::<Vec<_>>())
+        };
+        let mut alone = Document::empty();
+        let new = alone.add_svg(&saved, Placement::default()).unwrap();
+        has_it_all(&alone, &new);
+        let (placed, was) = (sewn(&alone), sewn(&opened));
+        assert_eq!(placed.1, was.1);
+        assert_eq!(placed.0.len(), was.0.len());
+        assert!(placed.0.iter().zip(&was.0).all(|(a, b)| a.dist(*b) < 0.01));
+        // Made bigger, it's all still there.
+        let mut big = Document::empty();
+        let wide = Placement { width_mm: Some(150.0), ..Default::default() };
+        let new = big.add_svg(&saved, wide).unwrap();
+        let edited = big.shapes.iter().any(|s| s.stitches.is_some());
+        assert!(edited);
+        assert_eq!(new.len(), opened.shapes.len());
+        let w = svg::shapes_bounds(&big.shapes).width();
+        assert!((w - 1500.0).abs() < 5.0, "{w}");
+    }
+
+    /// A design moved off the middle of the hoop is there when it's opened
+    /// again, on ZigZag's canvas or a drawing's own; artwork from elsewhere
+    /// is centered, and so is what's placed.
+    #[test]
+    fn a_moved_design_reopens_where_it_was() {
+        let center = |d: &Document| svg::shapes_bounds(&d.shapes).center();
+        let art = r##"<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="50mm" viewBox="0 0 160 100"><rect id="box" x="100" y="10" width="40" height="20" fill="#0a0"/></svg>"##;
+        let foreign = Document::from_svg(art, "t", None).unwrap();
+        let mut native = Document::empty();
+        native.add_svg(art, Placement::default()).unwrap();
+        for mut d in [foreign, native] {
+            assert!(center(&d).len() < 0.5);
+            assert!(!d.to_svg().unwrap().contains(HOOP_ORIGIN), "in the middle: nothing to say");
+            d.settings.guides.push(Guide { origin: P::new(120.0, 40.0), angle: 90.0 });
+            for by in [P::new(200.0, -50.0), P::new(-30.0, 7.0), P::new(-170.0, 43.0)] {
+                d.transform(&[0], crate::geom::translation(by)).unwrap();
+                let at = center(&d);
+                let saved = d.to_svg().unwrap();
+                for _ in 0..2 {
+                    d = Document::from_svg(&d.to_svg().unwrap(), "t", None).unwrap();
+                    assert!(center(&d).dist(at) < 0.1, "{:?} was {at:?}", center(&d));
+                    assert_eq!(d.settings.guides[0].origin, P::new(120.0, 40.0));
+                }
+                let mut back = Document::from_svg(&d.to_recovery_svg().unwrap(), "t", None).unwrap();
+                back.resolve_recovery_sources(|_| bail!("no pictures")).unwrap();
+                assert!(center(&back).dist(at) < 0.1);
+                assert_eq!(back.settings.guides, d.settings.guides);
+                let mut host = Document::empty();
+                host.add_svg(&saved, Placement::default()).unwrap();
+                assert!(center(&host).len() < 1.0, "placed in the middle");
+            }
+        }
+        // Saved by a version that didn't say: in the middle, as before.
+        let mut d = Document::from_svg(art, "t", None).unwrap();
+        d.transform(&[0], crate::geom::translation(P::new(200.0, 0.0))).unwrap();
+        let old = d.to_svg().unwrap().replace(HOOP_ORIGIN, "data-other");
+        assert!(center(&Document::from_svg(&old, "t", None).unwrap()).len() < 0.5);
+    }
+
+    /// Text on a path from another program is placed as it's opened, the
+    /// path linked with `href` or `xlink:href`, each on its own path.
+    #[test]
+    fn text_on_a_path_is_placed_as_its_opened() {
+        let svg = |link: &str, path: &str| {
+            format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100mm" height="60mm" viewBox="0 0 100 60">
+                <defs><path id="curve" d="{path}"/></defs>
+                <text font-family="{}" font-size="8" fill="#123456"><textPath {link}="#curve">Around</textPath></text></svg>"##,
+                TextSpec::default().font
+            )
+        };
+        let mut d = Document::empty();
+        for (link, path) in [("href", "M10 50 A40 40 0 0 1 90 50"), ("xlink:href", "M10 10 L10 55")] {
+            let art = svg(link, path);
+            let opened = svg::shapes_bounds(&Document::from_svg(&art, "t", None).unwrap().shapes);
+            assert!(opened.width() > 10.0, "{opened:?}");
+            let new = d.add_svg(&art, Placement::default()).unwrap();
+            assert_eq!(new.len(), 1, "{link}");
+            let placed = svg::shapes_bounds(&d.shapes[new[0]..=new[0]]);
+            assert!(
+                (placed.width() - opened.width()).abs() < 1.0 && (placed.height() - opened.height()).abs() < 1.0,
+                "{link}: {placed:?} {opened:?}"
+            );
+        }
+        let again = Document::from_svg(&d.to_svg().unwrap(), "t", None).unwrap();
+        assert_eq!(again.shapes.len(), 2);
+    }
+
+    /// A file with its attributes in single quotes, and an apostrophe in a
+    /// name: whatever is written into it, it can be read again.
+    #[test]
+    fn names_with_apostrophes_go_in_single_quotes() {
+        let svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60mm' height='40mm' viewBox='0 0 60 40'>\
+            <g id='sam&apos;s'><rect id='ada&apos;s_fill' x='5' y='5' width='20' height='10' fill='#0a0'/></g>\
+            <rect id='other' x='30' y='5' width='20' height='10' style='fill:#a00;font-family:&apos;A&apos;'/></svg>";
+        let mut d = Document::from_svg(svg, "t", None).unwrap();
+        assert_eq!(d.shapes[0].id, "ada's_fill");
+        d.shapes[0].color = [1, 2, 3];
+        d.shapes[0].params.spacing = Some(0.5);
+        d.shapes[1].color = [4, 5, 6];
+        d.sync().unwrap();
+        d.rename(1, "bo's").unwrap();
+        d.sync().unwrap();
+        let copies = d.duplicate(&[0], P::new(20.0, 20.0)).unwrap();
+        d.rename_group("sam's", "Kim's").unwrap();
+        let g = d.group(&[1, copies[0]]).unwrap();
+        d.rename_group(&g, "Lee's").unwrap();
+        d.add_svg(svg, Placement::default()).unwrap();
+        let again = Document::from_svg(&d.to_svg().unwrap(), "t", None).unwrap();
+        assert_eq!(again.shapes.len(), 5);
+        assert_eq!(again.shapes[0].color, [1, 2, 3]);
+        let named = |name: &str| again.shapes.iter().any(|s| s.id.contains(name));
+        assert!(named("ada's") && named("bo's"));
+        let mut groups: Vec<_> = again.shapes.iter().flat_map(|s| &s.groups).filter_map(|g| again.group_name(g)).collect();
+        groups.sort();
+        groups.dedup();
+        assert_eq!(groups, ["Kim's", "Lee's"]);
+    }
+
+    /// Whatever is added to a file goes inside its `<svg>`, however the tag
+    /// is closed.
+    #[test]
+    fn a_file_can_be_added_to_however_it_closes() {
+        let art = r##"<svg xmlns="http://www.w3.org/2000/svg" width="10mm" height="10mm" viewBox="0 0 10 10"><rect width="9" height="9" fill="#00f"/></svg>"##;
+        let root = r##"xmlns="http://www.w3.org/2000/svg" width="60mm" height="40mm" viewBox="0 0 60 40""##;
+        let rect = r##"rect id="box" x="5" y="5" width="20" height="10" fill="#0a0"/>"##;
+        for svg in [
+            format!("<svg {root}><{rect}</svg>\n"),
+            format!("<svg {root}><{rect}</svg >"),
+            format!("<svg {root}><{rect}</svg\n>\n"),
+            format!("<svg {root}><{rect}</svg><!-- was </svg> -->"),
+            format!("<svg:svg {}><svg:{rect}</svg:svg>", root.replace("xmlns", "xmlns:svg")),
+            format!("<svg {root}/>"),
+        ] {
+            let mut d = Document::from_svg(&svg, "t", None).unwrap();
+            let mut n = d.shapes.len();
+            let mut more = |d: &Document, what: &str| {
+                n += 1;
+                assert_eq!(d.shapes.len(), n, "{what}: {svg}");
+            };
+            d.add_svg(art, Placement::default()).unwrap();
+            more(&d, "placed");
+            let copy = d.copy(&[0]).unwrap();
+            d.paste(&copy, P::new(10.0, 10.0)).unwrap();
+            more(&d, "pasted");
+            d.add_lettering(&TextSpec { text: "A".into(), ..TextSpec::default() }, (0.0, 0.0)).unwrap();
+            more(&d, "text");
+            d.add_drawing_path(&crate::bezier::from_svg_d("M0 0 L90 0 L0 90 Z"), [0, 0, 0], Kind::Fill).unwrap();
+            more(&d, "drawn");
+            let again = Document::from_svg(&d.to_svg().unwrap(), "t", None).unwrap();
+            assert_eq!(again.shapes.len(), d.shapes.len(), "{svg}");
+        }
     }
 
     /// A two-color machine file: a red zigzag 10 mm wide and a blue line.

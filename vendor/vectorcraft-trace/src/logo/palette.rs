@@ -23,11 +23,17 @@ fn rgb255(p: &Px) -> [f64; 3] {
 /// Opaque pixels whose 3×3 neighbourhood is uniform (variance below `max_var`): edge pixels, which
 /// are blends, do not get a vote.
 fn solid_pixels(pix: &[Px], w: usize, h: usize, max_var: f64) -> Vec<[f64; 3]> {
-    let mut out = Vec::new();
     if w < 3 || h < 3 {
         return pix.iter().filter(|p| p[3] > 0.98).map(rgb255).collect();
     }
-    for y in 1..h - 1 {
+    let band = super::parallel::BAND;
+    super::parallel::map((1..h - 1).step_by(band).collect(), |from| solid_rows(pix, w, from..(from + band).min(h - 1), max_var)).concat()
+}
+
+/// [`solid_pixels`] of some rows, none of them the first or last.
+fn solid_rows(pix: &[Px], w: usize, rows: std::ops::Range<usize>, max_var: f64) -> Vec<[f64; 3]> {
+    let mut out = Vec::new();
+    for y in rows {
         for x in 1..w - 1 {
             let Some(c) = pix.get(y * w + x) else { continue };
             if c[3] <= 0.98 {
@@ -246,7 +252,8 @@ fn clustered(mut px: Vec<[f64; 3]>, max_colors: usize) -> Vec<([u8; 3], usize)> 
         px = px.into_iter().step_by(stride).collect();
     }
     let k = max_colors.clamp(1, 12).min(px.len());
-    let best = (0..4u64).map(|s| kmeans(&px, k, 0x9e37_79b9 + s * 7919)).min_by(|a, b| a.2.total_cmp(&b.2));
+    let tries = super::parallel::map((0..4u64).collect(), |s| kmeans(&px, k, 0x9e37_79b9 + s * 7919));
+    let best = tries.into_iter().min_by(|a, b| a.2.total_cmp(&b.2));
     let Some((cent, lab, _)) = best else { return Vec::new() };
     let mut cnt = vec![0usize; cent.len()];
     for &l in &lab {
@@ -301,25 +308,34 @@ pub(crate) fn fold_tones(pix: &[Px], mut palette: Vec<[u8; 3]>) -> Vec<[u8; 3]> 
         }
         // Each opaque pixel goes to its nearest colour; for a close pair, the pixels of either are
         // counted by where they lie from one to the other: at one, between, at the other.
-        let mut thirds = vec![[0usize; 3]; close.len()];
-        for p in pix.iter().filter(|p| p[3] > 0.9) {
-            let c = rgb255(p);
-            let Some(near) = (0..palette.len()).min_by(|&i, &j| dist2(c, palette[i].map(f64::from)).total_cmp(&dist2(c, palette[j].map(f64::from))))
-            else {
-                continue;
-            };
-            for (k, &(i, j)) in close.iter().enumerate() {
-                if near == i || near == j {
-                    let (a, b) = (palette[i].map(f64::from), palette[j].map(f64::from));
-                    let t = (0..3).map(|ch| (c[ch] - a[ch]) * (b[ch] - a[ch])).sum::<f64>() / dist2(a, b).max(1e-9);
-                    thirds[k][if t < 1.0 / 3.0 {
-                        0
-                    } else if t <= 2.0 / 3.0 {
-                        1
-                    } else {
-                        2
-                    }] += 1;
+        let counted = super::parallel::map(pix.chunks(1 << 16).collect(), |pix: &[Px]| {
+            let mut thirds = vec![[0usize; 3]; close.len()];
+            for p in pix.iter().filter(|p| p[3] > 0.9) {
+                let c = rgb255(p);
+                let Some(near) = (0..palette.len()).min_by(|&i, &j| dist2(c, palette[i].map(f64::from)).total_cmp(&dist2(c, palette[j].map(f64::from))))
+                else {
+                    continue;
+                };
+                for (k, &(i, j)) in close.iter().enumerate() {
+                    if near == i || near == j {
+                        let (a, b) = (palette[i].map(f64::from), palette[j].map(f64::from));
+                        let t = (0..3).map(|ch| (c[ch] - a[ch]) * (b[ch] - a[ch])).sum::<f64>() / dist2(a, b).max(1e-9);
+                        thirds[k][if t < 1.0 / 3.0 {
+                            0
+                        } else if t <= 2.0 / 3.0 {
+                            1
+                        } else {
+                            2
+                        }] += 1;
+                    }
                 }
+            }
+            thirds
+        });
+        let mut thirds = vec![[0usize; 3]; close.len()];
+        for some in counted {
+            for (all, some) in thirds.iter_mut().zip(some) {
+                (0..3).for_each(|n| all[n] += some[n]);
             }
         }
         // The pair with the most between it, if that is no fewer than a third of what the lesser

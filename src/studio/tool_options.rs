@@ -174,14 +174,14 @@ impl Studio {
                     };
                     let mut whole = v.round() as i64;
                     let field = match n.unit {
-                        Unit::Count => egui::DragValue::new(&mut whole).range(lo as i64..=hi as i64),
+                        Unit::Count => crate::units::drag(&mut whole).range(lo as i64..=hi as i64),
                         Unit::Mm | Unit::Length => crate::units::drag_mm(&mut v, lo..=hi, n.speed),
-                        Unit::Percent => egui::DragValue::new(&mut v)
+                        Unit::Percent => crate::units::drag(&mut v)
                             .range(lo..=hi)
                             .speed(n.speed)
                             .fixed_decimals(0)
                             .suffix("%"),
-                        Unit::Degrees => egui::DragValue::new(&mut v)
+                        Unit::Degrees => crate::units::drag(&mut v)
                             .range(lo..=hi)
                             .speed(n.speed)
                             .fixed_decimals(0)
@@ -302,6 +302,10 @@ impl Studio {
                 match (color, ring) {
                     (Some(c), false) => {
                         ui.painter().rect_filled(sw, 4.0, Color32::from_rgb(c[0], c[1], c[2]));
+                        if *id == "thread" && let Some((stops, own)) = self.selection_gradient(ui.ctx()) {
+                            let cloth = self.ed.doc.settings.cloth;
+                            crate::color_stops::paint(ui.painter(), sw.shrink(0.5), &stops, own, cloth);
+                        }
                         ui.painter().rect_stroke(
                             sw,
                             4.0,

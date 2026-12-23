@@ -142,12 +142,16 @@ impl Document {
         let mut index: std::collections::HashMap<[u8; 3], usize> =
             std::collections::HashMap::new();
         for s in self.shapes.iter().filter(|s| sewn(s)) {
-            let w = weight(s);
-            match index.get(&s.color) {
-                Some(&i) => out[i].1 += w,
-                None => {
-                    index.insert(s.color, out.len());
-                    out.push((s.color, w));
+            // (A gradient's threads, say, share what it sews: about evenly.)
+            let threads = s.threads();
+            let w = weight(s) / threads.len() as f64;
+            for c in threads {
+                match index.get(&c) {
+                    Some(&i) => out[i].1 += w,
+                    None => {
+                        index.insert(c, out.len());
+                        out.push((c, w));
+                    }
                 }
             }
         }
@@ -207,9 +211,7 @@ impl Document {
                 let stays = threads[a].0;
                 threads[a].1 += gone_weight;
                 for s in self.shapes.iter_mut().filter(|s| sewn(s)) {
-                    if s.color == gone {
-                        s.color = stays;
-                    }
+                    s.swap_threads(&[(gone, stays)]);
                 }
                 // (A thread merged earlier into the one that just went.)
                 for m in &mut report.merged {

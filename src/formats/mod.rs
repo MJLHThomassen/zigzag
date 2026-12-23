@@ -135,6 +135,13 @@ fn check_colors(ext: &str, count: usize) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// A file with nothing to sew isn't written: with no stitches it has no
+/// end mark either, and reads back as damaged or as something else.
+fn check_stitches(d: &Design) -> anyhow::Result<()> {
+    anyhow::ensure!(d.stitch_count() > 0, "there are no stitches to export");
+    Ok(())
+}
+
 /// Encode a design in the machine format for `ext` (no preview formats),
 /// with the usual locks and no shortest stitch.
 pub fn write_format(d: &Design, ext: &str) -> anyhow::Result<Vec<u8>> {
@@ -145,6 +152,7 @@ pub fn write_format(d: &Design, ext: &str) -> anyhow::Result<Vec<u8>> {
 /// stream has locks of its own, matched to Brother's app: `opt` isn't for it.)
 pub fn write_format_with(d: &Design, ext: &str, opt: &ExportOptions) -> anyhow::Result<Vec<u8>> {
     if ext.eq_ignore_ascii_case("pen") {
+        check_stitches(d)?;
         return Ok(pen::encode(d).bytes);
     }
     write_format_checked(d, ext, opt, |_| Ok(()))
@@ -160,6 +168,7 @@ pub fn write_format_checked(
     check: impl FnOnce(&[Cmd]) -> anyhow::Result<()>,
 ) -> anyhow::Result<Vec<u8>> {
     let ext = ext.to_ascii_lowercase();
+    check_stitches(d)?;
     check_colors(&ext, d.blocks.len())?;
     let Some(step) = max_step(&ext) else {
         anyhow::bail!("unknown machine format '.{ext}' (use pes, dst, exp, jef, vp3 or pec)");
@@ -367,6 +376,40 @@ fn lock_points(at: P, dir: P, opt: &StreamOptions) -> Vec<P> {
         .collect()
 }
 
+/// Whether a run's needle points `pts` (from its first, or from its last
+/// back) already begin with a lock: a few stitches that stay about as near
+/// the first point as `lock`'s would and come back to it, over the same two
+/// or three spots. (A dot or a tiny loop drawn that small is no lock, and
+/// gets one.) A machine file opened again has the locks it was written
+/// with, and another on top each time it was exported piled them up.
+fn locked_already(mut pts: impl Iterator<Item = P>, lock: &Lock) -> bool {
+    let Some(at) = pts.next() else { return false };
+    let reach = (lock.len_mm * 10.0 + 2.0).max(8.0);
+    let mut last = at;
+    let mut sewn = 0;
+    let mut spots = vec![at];
+    for q in pts.filter(|q| q.x.is_finite() && q.y.is_finite()) {
+        if q.dist(at) > reach || sewn >= Lock::MAX_COUNT {
+            return false;
+        }
+        if q == last {
+            continue;
+        }
+        last = q;
+        sewn += 1;
+        if spots.iter().all(|s| s.dist(q) > 1.0) {
+            spots.push(q);
+            if spots.len() > 3 {
+                return false;
+            }
+        }
+        if sewn >= lock.count.min(3) && q.dist(at) <= 1.0 {
+            return true;
+        }
+    }
+    false
+}
+
 /// Where a stitch from `cur` (rounded to whole units; `cur_raw` before
 /// that) to `raw` goes, given `q`, `raw` rounded: `q`, unless rounding made
 /// a stitch at least `min` long as planned shorter than that; then the
@@ -455,6 +498,8 @@ fn build_commands(
     let mut pos: Option<P> = None;
     // Normalize only when tying off, once per cut instead of once per stitch.
     let mut prev_dir = P::new(1.0, 0.0);
+    // Whether the stitches so far end in a lock of their own.
+    let mut locked = false;
 
     // Both endpoints are on the integer grid. A fractional limit permits
     // only its whole-unit part. Below one unit no movement is possible,
@@ -493,7 +538,9 @@ fn build_commands(
         if bi > 0
             && let Some(p) = pos
         {
-            tie(&mut out, p, prev_dir.norm());
+            if !locked {
+                tie(&mut out, p, prev_dir.norm());
+            }
             out.push(Cmd {
                 x: p.x,
                 y: p.y,
@@ -520,7 +567,9 @@ fn build_commands(
                 && run.trim_before
                 && let Some(p) = pos
             {
-                tie(&mut out, p, prev_dir.norm());
+                if !locked {
+                    tie(&mut out, p, prev_dir.norm());
+                }
                 out.push(Cmd {
                     x: p.x,
                     y: p.y,
@@ -528,7 +577,7 @@ fn build_commands(
                 });
                 mark(out.len(), owner);
             } else if ri > 0
-                && !d.stitch_shapes.is_empty()
+                && d.tie_before_jump(bi, ri)
                 && let Some(p) = pos
                 && p != start
             {
@@ -536,7 +585,9 @@ fn build_commands(
                 // before it as before a cut, so the loose thread can be
                 // snipped by hand. (A machine file read back keeps its
                 // own: it's sewn as it was.)
-                tie(&mut out, p, prev_dir.norm());
+                if !locked {
+                    tie(&mut out, p, prev_dir.norm());
+                }
                 mark(out.len(), owner);
             }
             // Whose stitches these are, from each point of the run on.
@@ -572,7 +623,9 @@ fn build_commands(
                 .find(|v| v.len() > 0.5)
                 .map(|v| v.norm())
                 .unwrap_or(P::new(1.0, 0.0));
-            tie(&mut out, start, first_dir);
+            if !locked_already(run.pts.iter().filter_map(|&q| r(q)), &opt.lock) {
+                tie(&mut out, start, first_dir);
+            }
             mark(out.len(), owner);
             let mut cur = start;
             // (Where `cur` was planned, before rounding.)
@@ -610,10 +663,13 @@ fn build_commands(
                 mark(out.len(), owner);
             }
             pos = Some(cur);
+            locked = locked_already(run.pts.iter().rev().filter_map(|&q| r(q)), &opt.lock);
         }
     }
     if let Some(p) = pos {
-        tie(&mut out, p, prev_dir.norm());
+        if !locked {
+            tie(&mut out, p, prev_dir.norm());
+        }
         out.push(Cmd {
             x: p.x,
             y: p.y,
@@ -831,6 +887,19 @@ pub fn pec_palette() -> Vec<Option<[u8; 3]>> {
 mod lock_tests {
     use super::*;
     use crate::design::{Block, Run};
+
+    /// A design with nothing to sew isn't written, in any format: the file
+    /// had no end mark, and read back as damaged.
+    #[test]
+    fn a_design_with_no_stitches_isnt_exported() {
+        let bare = Block { color: [255, 0, 0], runs: vec![Run { pts: Vec::new(), trim_before: true }] };
+        for d in [Design::default(), Design { blocks: vec![bare], ..Default::default() }] {
+            for (ext, _) in MACHINE_FORMATS {
+                let e = write_format(&d, ext).unwrap_err();
+                assert_eq!(e.to_string(), "there are no stitches to export", "{ext}");
+            }
+        }
+    }
 
     #[test]
     fn checked_bounds_match_encoded_stitches_across_color_changes() {
@@ -1167,6 +1236,51 @@ mod step_tests {
 
     /// NaN and infinite points can't hang the splitter: they're skipped,
     /// not stitched to the origin, and everything written stays finite.
+    #[test]
+    fn a_file_opened_and_written_again_keeps_the_locks_it_has() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="40mm" viewBox="0 0 80 40">
+<rect x="2" y="2" width="20" height="20" fill="#c00"/><rect x="50" y="2" width="20" height="20" fill="#c00"/>
+<path id="run" d="M5 35H70" fill="none" stroke="#00c" stroke-width="0.3"/></svg>"##;
+        for lock in [Lock::default(), Lock::new(LockStyle::Triangle, 0.6, 3), Lock::new(LockStyle::Back, 0.8, 2)] {
+            let opt = StreamOptions { lock, min_stitch: 0.0, max_step: 121.0 };
+            let sewn = |d: &Design| commands(d, &opt).iter().filter(|c| c.op == Op::Stitch).count();
+            let mut d = crate::document::Document::from_svg(svg, "t", None).unwrap().plan();
+            let first = sewn(&d);
+            for _ in 0..3 {
+                // (As a machine file reads back: runs between cuts, in blocks.)
+                let mut blocks = vec![Block { color: [0; 3], runs: vec![] }];
+                let mut run: Vec<P> = Vec::new();
+                for c in commands(&d, &opt) {
+                    if c.op == Op::Stitch {
+                        run.push(P::new(c.x, c.y));
+                    } else if !run.is_empty() {
+                        let trim_before = !blocks[blocks.len() - 1].runs.is_empty();
+                        blocks.last_mut().unwrap().runs.push(Run { pts: std::mem::take(&mut run), trim_before });
+                    }
+                    if c.op == Op::ColorChange {
+                        blocks.push(Block { color: [blocks.len() as u8; 3], runs: vec![] });
+                    }
+                }
+                d = Design { blocks, ..Default::default() };
+                assert_eq!(sewn(&d), first, "{lock:?}");
+            }
+        }
+        // A tiny loop that only comes back round is no lock.
+        let at = |pts: &[(f64, f64)]| locked_already(pts.iter().map(|&(x, y)| P::new(x, y)), &Lock::default());
+        assert!(!at(&[(0.0, 0.0), (3.0, 7.0), (4.0, 3.0), (0.0, 4.0), (1.0, 0.0), (6.0, 1.0)]));
+        assert!(at(&[(0.0, 0.0), (4.0, 0.0), (0.0, 0.0), (4.0, 0.0), (0.0, 0.0), (30.0, 0.0)]));
+        // Stitches with none are still given theirs.
+        let bare = Design {
+            blocks: vec![Block {
+                color: [0; 3],
+                runs: vec![Run { pts: (0..9).map(|k| P::new(k as f64 * 20.0, 0.0)).collect(), trim_before: false }],
+            }],
+            ..Default::default()
+        };
+        let opt = StreamOptions { lock: Lock::default(), min_stitch: 0.0, max_step: 121.0 };
+        assert_eq!(commands(&bare, &opt).iter().filter(|c| c.op == Op::Stitch).count(), 9 + 8);
+    }
+
     #[test]
     fn non_finite_points_are_skipped_not_drawn() {
         let d = design(vec![

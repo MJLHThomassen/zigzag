@@ -52,6 +52,8 @@ pub struct Shown {
     /// Shown in its object's stitches, opened to edit (what's wrong is in
     /// the stitches themselves, and that's where it's put right).
     editing: bool,
+    /// Consecutive stitches selected by this issue, numbered in the whole design.
+    stitches: Option<std::ops::RangeInclusive<usize>>,
 }
 
 /// What can be done about an issue, from its row or beside its place.
@@ -353,9 +355,19 @@ impl Studio {
         if by_hand.is_none() && self.ws.view_tools.stitch_edit.is_some() {
             self.leave_stitch_edit();
         }
+        let mut stitches = None;
         match (&by_hand, issue.shape) {
             (Some((points, i)), _) => {
-                self.edit_stitches_at(*i, points);
+                let edited = self.ed.doc.shapes[*i].stitches.is_some();
+                let range = found.places[index].stitch_range(&self.ed.design, *i, edited);
+                if self.edit_stitches_at(*i, points)
+                    && let Some(range) = range
+                    && self.ws.pick_stitch_range(&mut self.ed, range.clone())
+                {
+                    // A length check measures the thread between needles.
+                    // Each stitch ends at the next numbered needle.
+                    stitches = Some(range.start() + 1..=*range.end());
+                }
             }
             (None, Some(i)) => self.set_selection(&[i]),
             _ => {}
@@ -402,6 +414,7 @@ impl Studio {
             index,
             rev: self.ed.doc.rev(),
             selection: self.sel_indices(),
+            stitches,
             editing: by_hand.is_some() && self.ws.view_tools.stitch_edit.is_some(),
         });
     }
@@ -579,6 +592,7 @@ impl Studio {
                 left = left
             ),
         };
+        self.dock_ui.fix_said = Some((tab, self.ed.doc.rev(), self.ws.status.to_string()));
     }
 
     /// The issue to go on with after a fix made off the window's thread,
@@ -723,6 +737,21 @@ impl Studio {
             painter.rect_filled(rect, 0.0, p.desk.gamma_multiply(0.8));
         }
         self.paint_issue(painter, rect, &shown.found, Some(shown.index), color(shown.found.issue.level));
+        // Keep picked squares visible over a short issue's highlighted thread.
+        if let Some(range) = &shown.stitches
+            && editing && self.ws.path_edit.drag.is_none()
+            && self.ws.path_edit.selected.len() <= range.end() - range.start() + 2
+        {
+            for &at in &self.ws.path_edit.selected {
+                if let Some((p, n)) = self.ws.stitch_at(&self.ed, at)
+                    && (range.contains(&n) || n + 1 == *range.start())
+                {
+                    let q = self.ws.view.to_screen(rect, p);
+                    let mark = Rect::from_center_size(q, egui::Vec2::splat(7.0));
+                    painter.rect(mark, 0.0, crate::stitch_edit::BLUE, Stroke::new(1.0, Color32::WHITE), egui::StrokeKind::Inside);
+                }
+            }
+        }
         self.issue_bar(ctx, rect, &shown);
     }
 
@@ -770,6 +799,25 @@ impl Studio {
         None
     }
 
+    /// Only the active place in Edit Stitches has a numbered highlight.
+    pub(crate) fn issue_stitches(&self, issue: &Issue) -> Option<String> {
+        use crate::widgets::fmt_int;
+        use zigzag::i18n::tr;
+        let shown = self.dock_ui.issue_shown.as_ref()?;
+        let range = shown.stitches.as_ref()?;
+        if !same(&shown.found.issue, issue) || self.stitch_edit_index() != issue.shape || !self.ed.plan_is_current()
+            || shown.rev != self.ed.doc.rev() || shown.found.replans != self.ed.replans
+        {
+            return None;
+        }
+        let start = fmt_int(*range.start());
+        Some(if range.start() == range.end() {
+            format!("{} {start}", tr("Stitch"))
+        } else {
+            format!("{} {start}–{}", tr("Stitches"), fmt_int(*range.end()))
+        })
+    }
+
     /// The bar of going through the issues, at the foot of the canvas
     /// (where it stays, whichever place is in view): back and on, which
     /// one this is of how many, whose and what's wrong there, and what
@@ -794,6 +842,10 @@ impl Studio {
         let what = match place {
             Some(pl) if !pl.label.is_empty() => zigzag::checks::display_message(&pl.label).into_owned(),
             _ => zigzag::checks::brief(&zigzag::checks::display_message(&issue.message)),
+        };
+        let what = match self.issue_stitches(issue) {
+            Some(range) => format!("{range} · {what}"),
+            None => what,
         };
         // (In its stitches: what to do with the points picked.)
         let what = if shown.editing {
@@ -841,7 +893,8 @@ impl Studio {
                             // (Each way of fixing it, the usual one first.)
                             for (n, (fix, what)) in fixes.iter().enumerate() {
                                 let fill = if n == 0 && automatic_fix(issue, &fixes).is_some() { p.accent } else { grey };
-                                if pill(ui, &fix_label(*fix), 12.0, Color32::WHITE, fill, !busy).on_hover_text(what).clicked() {
+                                let ink = if fill == p.accent { p.on_accent() } else { Color32::WHITE };
+                                if pill(ui, &fix_label(*fix), 12.0, ink, fill, !busy).on_hover_text(what).clicked() {
                                     act = Some(IssueAct::Fix(*fix));
                                 }
                             }
@@ -1324,9 +1377,66 @@ mod tests {
         s.plan_now();
         assert!(s.ed.issues.len() < n, "{:?}", s.ed.issues);
         assert_eq!(s.ed.undo.len(), undo + 1);
+        // (Said over the list too, till the design changes.)
+        let (_, rev, said) = s.dock_ui.fix_said.clone().unwrap();
+        assert_eq!((rev, said.as_str()), (s.ed.doc.rev(), &*s.ws.status));
         assert!(!s.ed.issues.clone().iter().any(|i| !s.issue_fixes(i).is_empty()), "none left with a fix to try");
         assert!(s.ws.apply_history(&mut s.ed, zigzag::editor::History::Undo));
         assert_eq!(s.ed.doc.to_svg().unwrap(), before);
+    }
+
+    /// Remove Pieces on an object that's nothing but pieces too short to
+    /// trim: it isn't sewn, its shape kept. (Taking out every stitch was
+    /// refused, and the fix did nothing.)
+    #[test]
+    fn an_object_all_short_pieces_is_left_out_by_remove_pieces() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="-50 -50 100 100"><path id="block_fill" fill="#cc2222" d="M -30 -10 H -10 V 10 H -30 Z"/><path id="speck_run" fill="none" stroke="#2222cc" stroke-width="0.4" d="M 20 0 L 21.6 0"/></svg>"##;
+        let mut s = Studio::with_file(None, None);
+        s.set_document(zigzag::document::Document::from_svg(svg, "speck", None).unwrap());
+        s.plan_now();
+        let about = |s: &Studio| s.ed.issues.iter().find(|i| i.shape == Some(1) && i.message.contains("hard to trim")).cloned();
+        let issue = about(&s).unwrap_or_else(|| panic!("{:?}", s.ed.issues));
+        let undo = s.ed.undo.len();
+        let r = s.ws.fix_issue_by_person(&mut s.ed, &issue, Fix::RemovePieces);
+        s.plan_now();
+        assert_eq!(r.made.len(), 1, "{}", s.ws.status);
+        assert!(about(&s).is_none(), "{:?}", s.ed.issues);
+        assert_eq!((s.ed.doc.shapes.len(), s.ed.undo.len()), (2, undo + 1));
+        assert_eq!(s.ed.doc.shapes[1].params.kind, Some(Kind::Skip));
+        assert!(s.ed.design.per_shape[0] > 0 && s.ed.design.per_shape[1] == 0);
+    }
+
+    /// The warning mark on an object's row says what's wrong when it's
+    /// pointed at, in Layers and Sequence, and a click there still selects.
+    #[test]
+    fn a_rows_warning_says_whats_wrong_on_hover() {
+        let mut h = harness();
+        h.state_mut().run_tool("set_object", &serde_json::json!({ "object": "sun", "kind": "satin" }));
+        h.state_mut().plan_now();
+        h.state_mut().set_selection(&[]);
+        h.run_steps(3);
+        let sun = h.state().ed.names.iter().position(|n| n == "sun").unwrap();
+        // (Said twice of it, as a text's letters can be: read once.)
+        let issue = h.state().ed.issues.iter().find(|i| i.shape == Some(sun) && i.level >= Level::Warning).cloned().unwrap();
+        h.state_mut().ed.issues.push(issue.clone());
+        let said = zigzag::checks::display_message(&issue.message).into_owned();
+        let row = h.query_all_by_label("sun").map(|n| n.rect()).find(|r| r.width() > 150.0).expect("its row");
+        // (Its mark is near the row's end.)
+        let mut at = egui::Pos2::new(row.right(), row.center().y);
+        while h.query_by_label_contains(&said).is_none() {
+            at.x -= 6.0;
+            assert!(at.x > row.center().x, "no tip along the row");
+            h.hover_at(at);
+            for _ in 0..4 {
+                h.step();
+            }
+        }
+        assert_eq!(h.query_all_by_label(&said).count(), 1, "the one thing, once");
+        h.drag_at(at);
+        h.step();
+        h.drop_at(at);
+        h.run_steps(3);
+        assert_eq!(h.state().ed.selected, Some(sun));
     }
 
     /// Auto-Fix All never makes an object bigger or wider: one satin of
@@ -1484,5 +1594,53 @@ mod tests {
             s = std::mem::replace(h.state_mut(), Studio::with_file(None, None));
         }
         zigzag::i18n::set_thread_language(None);
+    }
+
+    #[test]
+    fn an_issue_picks_the_exact_pass_and_names_only_short_ranges_in_stitch_edit() {
+        let mut h = harness();
+        let s = h.state_mut();
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="20mm" viewBox="0 0 40 20">
+            <rect id="first" width="5" height="5" fill="#000000"/>
+            <rect id="second" x="10" width="20" height="10" fill="#198874"/></svg>"##;
+        assert!(!s.run_tool("add_svg", &serde_json::json!({ "svg": svg, "replace": true })).is_error);
+        let first = vec![vec![P::new(-90., 0.), P::new(-70., 0.), P::new(-50., 0.)]];
+        let prefix = zigzag::edited::Stitches::at_origin(&first, s.ed.doc.shapes[0].origin);
+        let runs = vec![
+            vec![P::new(0., 0.), P::new(20., 0.), P::new(40., 0.), P::new(200., 0.), P::new(40., 0.), P::new(20., 0.)],
+            vec![P::new(0., 80.), P::new(20., 80.), P::new(40., 80.), P::new(60., 80.)],
+        ];
+        let own = zigzag::edited::Stitches::at_origin(&runs, s.ed.doc.shapes[1].origin);
+        s.ws.edit(&mut s.ed, |d| {
+            d.set_stitches(0, prefix);
+            d.set_stitches(1, own);
+            Ok(())
+        }).unwrap();
+        s.plan_now();
+        s.run_action(crate::commands::Action::ShowIssues);
+        let find = |what: &str| s.ed.issues.iter()
+            .find(|issue| issue.shape == Some(1) && issue.message.contains(what)).cloned().unwrap();
+        let long = find("too long: over");
+        let piece = find("hard to trim");
+        assert!(s.issue_stitches(&long).is_none());
+        s.show_issue(&long);
+        assert_eq!(s.issue_stitches(&long).as_deref(), Some("Stitch 7"));
+        assert_eq!(s.ws.path_edit.selected, [(0, 2), (0, 3)]);
+        s.show_issue(&long);
+        assert_eq!(s.issue_stitches(&long).as_deref(), Some("Stitch 8"));
+        assert_eq!(s.ws.path_edit.selected, [(0, 3), (0, 4)]);
+        s.show_issue(&piece);
+        assert_eq!(s.issue_stitches(&piece).as_deref(), Some("Stitches 11–13"));
+        assert!(s.issue_stitches(&long).is_none());
+        assert_eq!(s.ws.path_edit.selected.len(), 4);
+        h.run_steps(4);
+        assert!(h.output().shapes.iter().any(|c| matches!(&c.shape,
+            egui::Shape::Text(t) if t.galley.text() == "Stitches 11–13")));
+        let s = h.state_mut();
+        s.leave_stitch_edit();
+        assert!(s.issue_stitches(&piece).is_none());
+        let whole = issue(Some(1), None);
+        s.show_issue(&whole);
+        assert!(s.issue_stitches(&whole).is_none());
     }
 }

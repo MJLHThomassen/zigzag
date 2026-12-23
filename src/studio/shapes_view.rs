@@ -86,7 +86,7 @@ fn key(s: &Shape, look: Look) -> u64 {
     }
     if look == Look::Columns {
         eat(s.params.width.map_or(0, f64::to_bits));
-        eat(s.outline as u64);
+        eat(s.can_pair_rails() as u64);
         // (How two lines are paired into a column, hashed directly without allocating.)
         match s.params.satin_rails() {
             None => eat(0),
@@ -401,6 +401,7 @@ impl Studio {
             self.ws.view_tools.before_lines = now;
         }
         if v == StitchView::Shapes {
+            self.find_stitch = Default::default();
             self.playing = false;
             self.player = None;
         }

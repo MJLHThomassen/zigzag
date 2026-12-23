@@ -1177,8 +1177,11 @@ impl Explorer {
                 }
                 for k in range {
                     let i = listed[k];
-                    let (rect, pick) =
-                        ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click());
+                    let (rect, _) =
+                        ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
+                    // (Known by its font, not its place in the list: one that
+                    // comes in above while it's pressed doesn't take the click.)
+                    let pick = ui.interact(rect, egui::Id::unique(("font-row", i)), Sense::click());
                     let row = &self.rows[i];
                     let (chosen, beside) = (i == self.chosen, self.other == Some(i));
                     pick.widget_info(|| {
@@ -1862,6 +1865,47 @@ mod tests {
         h.state_mut().run_action(Action::Undo);
         h.run_steps(4);
         assert_eq!(h.state().ed.doc.lettering(0).unwrap(), before);
+    }
+
+    /// The list fills in as fonts are read: one that comes in above while
+    /// the button is down leaves the click on the font it was pressed on.
+    /// (Rows went by their place in the list, so the one above was picked.)
+    #[test]
+    fn font_explorer_picks_the_font_pressed_while_the_list_fills() {
+        let mut s = Studio::with_file(None, None);
+        s.lettering.new = Some(TextSpec { font: "Cookie".into(), ..lettering() });
+        s.open_font_explorer();
+        only_bundled(&mut s);
+        let mut h = Harness::builder()
+            .with_size(vec2(1400., 860.))
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), s);
+        // Every font looked through, but for the list's first: not yet.
+        for _ in 0..1000 {
+            h.run_steps(1);
+            let e = h.state().lettering.explorer.as_ref().unwrap();
+            if e.checking.is_none() && !e.supported.is_empty() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+        let e = h.state_mut().lettering.explorer.as_mut().unwrap();
+        let listed = e.filtered();
+        let (first, k) = (listed[0], listed.iter().position(|&i| i == e.chosen).unwrap());
+        assert!(k > 0);
+        let next = e.rows[listed[k + 1]].font.name.clone();
+        e.supported[first] = None;
+        h.run_steps(3);
+        let at = h.get_by_label(&next).rect().center();
+        h.hover_at(at);
+        h.step();
+        h.drag_at(at);
+        h.step();
+        h.state_mut().lettering.explorer.as_mut().unwrap().supported[first] = Some(true);
+        h.step();
+        h.drop_at(at);
+        h.run_steps(3);
+        let e = h.state().lettering.explorer.as_ref().unwrap();
+        assert_eq!(e.rows[e.chosen].font.name, next);
     }
 
     /// Bold is kept in a variable font, which is listed at one weight, and

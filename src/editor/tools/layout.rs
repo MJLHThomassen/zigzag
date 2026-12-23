@@ -756,13 +756,11 @@ impl Workspace {
             if drag.tool {
                 self.keep_last_fixed();
             }
-            if ed.planner.slow || self.stitches_can_wait() {
+            if ed.planner.slow || self.stitches_can_wait() || !self.plan_after_gesture(ed) {
                 // A big design's new plan comes from the worker a moment
                 // later: until then the stitches as planned follow the
                 // objects, rather than jumping back to where they were.
                 ed.shift_planned(&drag.carried, drag.m);
-            } else {
-                self.plan_after_gesture(ed);
             }
         }
     }
@@ -773,11 +771,13 @@ impl Workspace {
     /// plan, the one frame between would draw them back where they
     /// started (a flicker each time something is let go of). Only where
     /// planning is quick: a big design's plan is the worker's to make.
-    pub fn plan_after_gesture(&mut self, ed: &mut Editor) {
+    /// False if the worker has it still.
+    pub fn plan_after_gesture(&mut self, ed: &mut Editor) -> bool {
         // (Nor in the Shapes view, where no stitches show.)
         if ed.dirty && !ed.planner.slow && !self.stitches_can_wait() {
-            self.replan(ed);
+            return self.replan_if_quick(ed);
         }
+        true
     }
 }
 

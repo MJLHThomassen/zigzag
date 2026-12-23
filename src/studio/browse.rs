@@ -985,6 +985,8 @@ impl BrowseUi {
             "folder": self.folder.as_ref().map(|p| p.to_string_lossy()),
             "recent": self.recent.iter().map(|p| p.to_string_lossy()).collect::<Vec<_>>(),
         });
+        #[cfg(all(target_os = "macos", feature = "mac-app-store"))]
+        let v = crate::mac_store::with_bookmarks(v, self.recent.iter().map(PathBuf::as_path));
         let _ = zigzag::safe_write::write(&f, v.to_string().as_bytes());
     }
 
@@ -2136,6 +2138,9 @@ impl Studio {
     }
 
     fn poll_open(&mut self, ctx: &egui::Context) {
+        if self.browse.opening.is_none() || self.opens_later(ctx) {
+            return;
+        }
         let Some(mut batch) = self.browse.opening.take() else { return };
         let start = std::time::Instant::now();
         for _ in 0..8 {

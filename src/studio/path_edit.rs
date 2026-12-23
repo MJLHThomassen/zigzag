@@ -695,6 +695,117 @@ mod tests {
     }
 
     #[test]
+    fn shallow_joins_on_a_satin_border_are_not_corner_handles() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100">
+            <path id="edge_satin" fill="none" stroke="#198874" stroke-width="2"
+                d="M20 30 L40 29 L60 29 L80 30 L80 70 L20 70 Z"/>
+        </svg>"##;
+        let mut doc = Document::from_svg(svg, "edge", None).unwrap();
+        let mut live = doc.live_corners(0).unwrap();
+        // The two shallow turns already have live radii from an earlier edit.
+        live.set_radius((0, 1), 60.0);
+        live.set_radius((0, 2), 60.0);
+        doc.set_live_corners(0, &live).unwrap();
+        let mut h = square();
+        h.state_mut().set_document(doc);
+        h.state_mut().set_selection(&[0]);
+        h.run_steps(3);
+        for tool in [Tool::Direct, Tool::Select] {
+            h.state_mut().set_tool(tool);
+            let w = widgets(&mut h);
+            let points: Vec<_> = w.iter().map(|(c, _)| c.at_ref.1).collect();
+            assert_eq!(points, [0, 3, 4, 5]);
+        }
+        let before = radii(&h, 0);
+        let w = widgets(&mut h);
+        pull(&mut h, w[2], 50.0);
+        let r = radii(&h, 0);
+        assert!((r[4] - 50.0 / 2f64.sqrt()).abs() < 0.5);
+        assert_eq!(r[1..3], before[1..3], "the shallow joins stay as drawn");
+        assert!(r.iter().all(|&r| r > 0.0));
+    }
+
+    #[test]
+    fn a_faceted_curve_has_no_corner_widgets_even_zoomed_in() {
+        let mut h = square();
+        let mut live = LiveCorners::plain(bezier::polygon(P::default(), 130.0, 60, 0.0));
+        for radius in [0.0, 23.0] {
+            live.radii[0].fill(radius);
+            h.state_mut()
+                .structural(|d| d.set_live_corners(0, &live))
+                .unwrap();
+            h.state_mut().set_selection(&[0]);
+            h.state_mut().ws.view.scale = 80.0;
+            assert!(widgets(&mut h).is_empty());
+        }
+    }
+
+    #[test]
+    fn a_quick_corner_drag_uses_the_first_move_and_release() {
+        for tool in [Tool::Select, Tool::Direct] {
+            let mut h = square();
+            h.state_mut().set_tool(tool);
+            h.state_mut().set_selection(&[0]);
+            h.run_steps(2);
+            let (c, at) = widgets(&mut h)[0];
+            let from = screen(&h, at);
+            let to = screen(&h, at + (c.u + c.v).norm() * 80.0);
+            h.hover_at(from);
+            h.run_steps(1);
+            h.drag_at(from);
+            h.run_steps(1);
+            h.hover_at(from + (to - from) * 0.5);
+            h.run_steps(1);
+            assert!(ring_len(&h, 0) > 4, "preview on the first movement");
+            h.drop_at(to);
+            h.run_steps(3);
+            assert_eq!(h.state().ed.undo.len(), 1);
+            for r in radii(&h, 0) {
+                assert!((r - 80.0 / 2f64.sqrt()).abs() < 0.5, "radius at release: {r}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_corner_swipe_can_be_cancelled_or_finished_in_one_frame() {
+        use zigzag::editor::touch::{Kind, Phase, Touches};
+
+        let mut h = square();
+        let s = h.state_mut();
+        s.set_selection(&[0]);
+        s.tell_ws();
+        let mut window = s.ws.window();
+        window.touch = true;
+        s.ws.set_window(window);
+        s.ws.editable_path(&mut s.ed).unwrap();
+        let (c, at) = s.ws.corner_widgets(&s.ed)[0];
+        let rect = s.ws.canvas_rect;
+        let from = s.ws.view.to_screen(rect, at);
+        let to = s.ws.view.to_screen(rect, at + (c.u + c.v).norm() * 50.0);
+        let mut touches = Touches::default();
+        let frame = |s: &mut Studio, touches: &mut Touches, time| {
+            let input = touches.frame(rect, time, Default::default());
+            assert!(s.ws.corners_canvas(&mut s.ed, &input, rect, NO_MODS));
+        };
+        touches.event(Kind::Finger, Phase::Began, from, 0.0);
+        touches.event(Kind::Finger, Phase::Moved, to, 0.1);
+        frame(s, &mut touches, 0.1);
+        assert!(flat(&s.ed.doc.shapes[0]).len() > 4);
+        touches.event(Kind::Finger, Phase::Cancelled, to, 0.2);
+        frame(s, &mut touches, 0.2);
+        assert!(s.ws.path_edit.drag.is_none());
+        assert!(s.ed.undo.is_empty());
+        assert_eq!(flat(&s.ed.doc.shapes[0]).len(), 4);
+
+        touches.event(Kind::Finger, Phase::Began, from, 1.0);
+        touches.event(Kind::Finger, Phase::Ended, to, 1.01);
+        frame(s, &mut touches, 1.01);
+        assert!(s.ws.path_edit.drag.is_none());
+        assert_eq!(s.ed.undo.len(), 1);
+        assert!(flat(&s.ed.doc.shapes[0]).len() > 4);
+    }
+
+    #[test]
     fn the_selection_tool_rounds_every_corner_from_one_widget() {
         let mut h = square();
         h.state_mut().set_selection(&[0]);
@@ -763,7 +874,9 @@ mod tests {
         for got in radii(&h, 0) {
             assert!((got - r).abs() < 0.5, "{got} for {r}");
         }
-        // The widgets are still there, each at the centre of its round.
+        // At 6 points/mm the 3.5 mm round is small enough for the widget
+        // to sit at its centre (about 21 points from the arc).
+        h.state_mut().ws.view.scale = 6.0;
         let w = widgets(&mut h);
         assert_eq!(w.len(), 4, "a rounded corner keeps its widget");
         let (c, at) = w[0];
@@ -791,7 +904,21 @@ mod tests {
         for got in radii(&h, 0) {
             assert!((got - 300.0).abs() < 0.5, "{got}");
         }
-        assert_eq!(widgets(&mut h).len(), 4, "a circle now, still four corners");
+        let w = widgets(&mut h);
+        assert_eq!(w.len(), 4, "a circle now, still four corners");
+        // Each handle stays near its arc and can be picked independently,
+        // even though all four arcs have the same centre.
+        for &(c, at) in &w {
+            let s = h.state();
+            assert_eq!(s.ws.corner_at(&s.ed, at), Some(c.at_ref));
+            let gap = (300.0 - at.len()) * s.ws.view.scale as f64 / 10.0;
+            assert!((WIDGET_CLEAR_PX - 0.1..=2.0 * WIDGET_CLEAR_PX + 0.1).contains(&gap));
+        }
+        let on = screen(&h, w[2].1);
+        click(&mut h, on);
+        pull(&mut h, w[2], -50.0);
+        let r = radii(&h, 0);
+        assert!(r[2] < 270.0 && r[0] > 299.0);
     }
 
     #[test]
@@ -1418,7 +1545,8 @@ mod tests {
                 };
                 let was = mine(s);
                 let steps = s.ed.undo.len();
-                let corners = bezier::path_corners(&path).len();
+                // A group drag includes short sides but skips shallow joins.
+                let corners = s.ws.corners_now(&s.ed).unwrap().corners.len();
                 s.ws.path_edit.selected = if alone { vec![c.at_ref] } else { vec![] };
                 s.ws.path_edit.picks_at = s.ed.doc.rev();
                 s.begin_corner_drag(path.clone(), c.at_ref, at);

@@ -8,7 +8,7 @@
 //! there's room, so a stitch doesn't peek out from under the cover.
 
 use crate::geom::{Bounds, FillRule, P, Polyline};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
@@ -41,11 +41,23 @@ pub struct Zone {
     /// Which connected piece of the zone each cell is in (0: none), so two
     /// ends with no way between them are known without searching for one.
     piece: Vec<u32>,
-    /// The search's working arrays, kept between routes.
-    search: Mutex<Search>,
+    /// The box of cells each of those pieces is within (the first of the
+    /// list: piece 1), worked out when a gap between two is first asked for.
+    boxes: OnceLock<Vec<CellBox>>,
     /// Where two pieces of the zone come nearest each other, as asked.
     gaps: Mutex<Gaps>,
+    /// The ways across it already looked for. A zone is kept from plan to
+    /// plan, and after an edit most of what's asked of it is the same.
+    ways: Mutex<Ways>,
 }
+
+/// By both ends, the longest it may be and the hop, to the bit: the way,
+/// if there is one.
+type Ways = std::collections::HashMap<[u64; 6], Option<Polyline>>;
+
+/// As many ways as a zone keeps: past that (a point dragged about for a
+/// long time over the same ground) it starts again.
+const MOST_WAYS: usize = 4096;
 
 /// One of a zone's working stores, to use. (A plan that panicked part way
 /// through, and was caught, leaves it as it was: it's only a cache, and
@@ -57,14 +69,123 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 /// By the two pieces and hop limit: a cell of each, if they come within a hop.
 type Gaps = std::collections::HashMap<(u32, u32, u64), Option<(usize, usize)>>;
 
-/// What a search knows of each cell it has reached: valid where `seen`
-/// holds this search's number (so a new search needn't wipe them).
+/// Some of a zone's cells: their rows and columns, the first and last of
+/// each.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct CellBox {
+    rows: (usize, usize),
+    cols: (usize, usize),
+}
+
+/// What a search knows of a cell it has reached: valid where `seen` holds
+/// this search's number (so a new search needn't wipe them).
+#[derive(Clone, Copy, Default)]
+struct Reached {
+    cost: f64,
+    /// Straight from here to the far end, worked out once a search.
+    left: f64,
+    came: u32,
+    seen: u32,
+    /// Its steps have been looked at since `cost` last came down.
+    done: bool,
+}
+
+/// The search's working arrays, kept between routes and shared by all the
+/// zones a thread looks in.
 #[derive(Default)]
 struct Search {
     number: u32,
-    seen: Vec<u32>,
-    cost: Vec<f64>,
-    came: Vec<u32>,
+    cells: Vec<Reached>,
+    open: Open,
+}
+
+/// Cells to look at next, by how far a way through each looks to be (in
+/// whole steps, see [`Zone::search`]): the least first, and of those as
+/// far, the last cell. A place for each distance, holding the few cells
+/// that far, does it in less than keeping them all sorted.
+#[derive(Default)]
+struct Open {
+    /// The first of `cells` at each distance ([`NONE`]: there's none).
+    first: Vec<u32>,
+    /// A bit for each distance that has any.
+    any: Vec<u64>,
+    /// A cell, and the next of `cells` as far.
+    cells: Vec<(u32, u32)>,
+    /// No distance under this word of `any` has a cell.
+    from: usize,
+    /// Those too far to have a place, each after every one that has.
+    beyond: BinaryHeap<(Reverse<u64>, u32)>,
+}
+
+const NONE: u32 = u32::MAX;
+/// Distances with a place of their own.
+const PLACES: usize = 1 << 18;
+
+impl Open {
+    fn clear(&mut self) {
+        for (w, bits) in self.any.iter_mut().enumerate().skip(self.from) {
+            while *bits != 0 {
+                self.first[w * 64 + bits.trailing_zeros() as usize] = NONE;
+                *bits &= *bits - 1;
+            }
+        }
+        self.cells.clear();
+        self.beyond.clear();
+        self.from = 0;
+    }
+
+    fn push(&mut self, far: u64, cell: u32) {
+        let at = far as usize;
+        if far >= PLACES as u64 {
+            self.beyond.push((Reverse(far), cell));
+            return;
+        }
+        let word = at / 64;
+        if word >= self.any.len() {
+            let words = (word + 1).next_power_of_two();
+            self.any.resize(words, 0);
+            self.first.resize(words * 64, NONE);
+        }
+        self.cells.push((cell, self.first[at]));
+        self.first[at] = self.cells.len() as u32 - 1;
+        self.any[word] |= 1 << (at % 64);
+        self.from = self.from.min(word);
+    }
+
+    fn pop(&mut self) -> Option<u32> {
+        while let Some(&bits) = self.any.get(self.from) {
+            if bits == 0 {
+                self.from += 1;
+                continue;
+            }
+            let at = self.from * 64 + bits.trailing_zeros() as usize;
+            // The last cell of those here, and what points to it.
+            let (mut most, mut before) = (self.first[at], NONE);
+            let mut i = most;
+            while self.cells[i as usize].1 != NONE {
+                let next = self.cells[i as usize].1;
+                if self.cells[next as usize].0 > self.cells[most as usize].0 {
+                    (most, before) = (next, i);
+                }
+                i = next;
+            }
+            let (cell, after) = self.cells[most as usize];
+            if before != NONE {
+                self.cells[before as usize].1 = after;
+            } else {
+                self.first[at] = after;
+                if after == NONE {
+                    self.any[self.from] &= bits - 1;
+                }
+            }
+            return Some(cell);
+        }
+        self.beyond.pop().map(|(_, cell)| cell)
+    }
+}
+
+thread_local! {
+    static SEARCH: std::cell::RefCell<Search> = std::cell::RefCell::default();
 }
 
 impl Zone {
@@ -79,15 +200,16 @@ impl Zone {
         let min = P::new(bounds.min.x - cell, bounds.min.y - cell);
         let w = (bw / cell).ceil() as usize + 2;
         let h = (bh / cell).ceil() as usize + 2;
-        // (Cells start as far in as counts, [`CLEAR`], and are brought down
-        // to how far in they are below.)
+        // (Cells start as in or out, and are given how far in they are
+        // below.)
         let mut clear = vec![0u8; w * h];
         let mut any = false;
         // Each row's crossings with the outline, an edge at a time (an edge
         // only meets the rows it spans).
         let mut rows: Vec<Vec<(f64, i32)>> = vec![Vec::new(); h];
         for (rings, rule) in parts {
-            rows.iter_mut().for_each(Vec::clear);
+            // (Only the rows this part reaches.)
+            let mut reached = h..0;
             for ring in rings.iter() {
                 let n = ring.len();
                 if n < 3 {
@@ -99,7 +221,8 @@ impl Zone {
                     // Rows whose center line y has lo <= y < hi.
                     let r0 = ((lo - min.y) / cell - 0.5).ceil().max(0.0) as usize;
                     let r1 = ((hi - min.y) / cell - 0.5).ceil().min(h as f64);
-                    if r1 > 0.0 && hi > lo {
+                    if r1 > r0 as f64 && hi > lo {
+                        reached = reached.start.min(r0)..reached.end.max(r1 as usize);
                         for (row, xs) in rows.iter_mut().enumerate().take(r1 as usize).skip(r0) {
                             let y = min.y + (row as f64 + 0.5) * cell;
                             if (a.y <= y) != (b.y <= y) {
@@ -111,8 +234,9 @@ impl Zone {
                     a = b;
                 }
             }
-            for (row, xs) in rows.iter_mut().enumerate() {
+            for (row, xs) in rows.iter_mut().enumerate().take(reached.end).skip(reached.start) {
                 if xs.len() < 2 {
+                    xs.clear();
                     continue;
                 }
                 // (In the order they came where two are at the same x: which
@@ -136,44 +260,37 @@ impl Zone {
                         any = true;
                     }
                 }
+                xs.clear();
             }
         }
         if !any {
             return None;
         }
-        // How far each cell is from the edge, as far as it matters: one more
-        // than its nearest neighbour to it, there and back over the grid.
-        // What's off the grid is outside the zone, so a cell on the grid's
-        // own edge is one from it. A row at a time, each cell after the
-        // one beside it (which it looks at).
-        for back in [false, true] {
-            for i in 0..h {
-                let r = if back { h - 1 - i } else { i };
-                // The row looked back at: the one above going down, the
-                // one below coming back. (None for the first of each.)
-                let (this, other) = if back {
-                    let (head, tail) = clear.split_at_mut((r + 1) * w);
-                    (&mut head[r * w..], (r + 1 < h).then(|| &tail[..w]))
-                } else {
-                    let (head, tail) = clear.split_at_mut(r * w);
-                    (&mut tail[..w], (r > 0).then(|| &head[(r - 1) * w..]))
-                };
-                for j in 0..w {
-                    let c = if back { w - 1 - j } else { j };
-                    if this[c] == 0 {
-                        continue;
-                    }
-                    // (The cell beside it already done: before it going
-                    // down, after it coming back.)
-                    let beside = if back { c + 1 } else { c.wrapping_sub(1) };
-                    let near = match other {
-                        Some(o) if c > 0 && c + 1 < w => {
-                            o[c - 1].min(o[c]).min(o[c + 1]).min(this[beside])
-                        }
-                        _ => 0,
-                    };
-                    this[c] = this[c].min(near + 1);
+        // How far each cell is from the edge, as far as it matters: one, and
+        // one more for each time round that everything beside it is still
+        // in. What's off the grid is outside the zone, so a cell on the
+        // grid's own edge is one from it. (Whole rows at a time.)
+        clear.iter_mut().for_each(|c| *c = (*c != 0) as u8);
+        let mut within = clear.clone();
+        let mut along = vec![0u8; w * h];
+        for _ in 1..CLEAR {
+            for (to, from) in along.chunks_exact_mut(w).zip(within.chunks_exact(w)) {
+                for (t, f) in to[1..w - 1].iter_mut().zip(from.windows(3)) {
+                    *t = f[0] & f[1] & f[2];
                 }
+            }
+            within[..w].fill(0);
+            within[(h - 1) * w..].fill(0);
+            for r in 1..h - 1 {
+                let (up, rest) = along[(r - 1) * w..(r + 2) * w].split_at(w);
+                let (here, down) = rest.split_at(w);
+                let to = &mut within[r * w..(r + 1) * w];
+                for (((t, u), m), d) in to.iter_mut().zip(up).zip(here).zip(down) {
+                    *t = u & m & d;
+                }
+            }
+            for (c, i) in clear.iter_mut().zip(&within) {
+                *c += i;
             }
         }
         // The pieces: cells that can be walked between. A diagonal step
@@ -227,8 +344,9 @@ impl Zone {
             h,
             clear,
             piece,
-            search: Mutex::default(),
+            boxes: OnceLock::new(),
             gaps: Mutex::default(),
+            ways: Mutex::default(),
         })
     }
 
@@ -329,8 +447,9 @@ impl Zone {
             h,
             piece: Vec::new(),
             clear,
-            search: Mutex::default(),
+            boxes: OnceLock::new(),
             gaps: Mutex::default(),
+            ways: Mutex::default(),
         };
         let mut piece = vec![0; zone.clear.len()];
         let mut pieces = 0;
@@ -357,6 +476,41 @@ impl Zone {
 
     /// The cells a step from cell `k`: beside it, or diagonally (without
     /// cutting a corner of what's outside).
+    #[inline]
+    fn each_step(&self, k: usize, mut step: impl FnMut(usize, bool)) {
+        let (w, clear) = (self.w, &self.clear[..]);
+        let (r, c) = (k / w, k % w);
+        let open = |n: usize| clear[n] > 0;
+        let (up, down) = (r > 0 && open(k - w), r + 1 < self.h && open(k + w));
+        let (before, after) = (c > 0 && open(k - 1), c + 1 < w && open(k + 1));
+        if up {
+            step(k - w, false);
+        }
+        if down {
+            step(k + w, false);
+        }
+        if before {
+            step(k - 1, false);
+        }
+        if after {
+            step(k + 1, false);
+        }
+        if up && before && open(k - w - 1) {
+            step(k - w - 1, true);
+        }
+        if up && after && open(k - w + 1) {
+            step(k - w + 1, true);
+        }
+        if down && before && open(k + w - 1) {
+            step(k + w - 1, true);
+        }
+        if down && after && open(k + w + 1) {
+            step(k + w + 1, true);
+        }
+    }
+
+    /// [`Zone::each_step`] as it was first written.
+    #[cfg(test)]
     fn steps(&self, k: usize) -> impl Iterator<Item = (usize, bool)> + '_ {
         let (r, c) = ((k / self.w) as i32, (k % self.w) as i32);
         [
@@ -484,6 +638,21 @@ impl Zone {
         if from.dist(to) > max_len * (1.0 + 1e-9) {
             return None;
         }
+        let key = [from.x, from.y, to.x, to.y, max_len, hop].map(f64::to_bits);
+        if let Some(way) = lock(&self.ways).get(&key) {
+            return way.clone();
+        }
+        let way = self.look_for(from, to, max_len, hop);
+        let mut ways = lock(&self.ways);
+        if ways.len() >= MOST_WAYS {
+            ways.clear();
+        }
+        ways.insert(key, way.clone());
+        way
+    }
+
+    /// [`Zone::route_from`], looked for afresh.
+    fn look_for(&self, from: P, to: P, max_len: f64, hop: f64) -> Option<Polyline> {
         if let Some(way) = self.route_on(from, to, max_len, hop) {
             return Some(way);
         }
@@ -515,23 +684,26 @@ impl Zone {
         // (Between cells' centers: a cell further than between their
         // edges.)
         let limit = hop + self.cell;
-        let reach = (limit / self.cell).ceil() as i32;
+        let reach = (limit / self.cell).ceil() as usize;
+        let near = self.facing(here, there, reach)?;
         let mut best: Option<(f64, usize, usize)> = None;
-        for k in 0..self.clear.len() {
-            // (An edge cell of the one piece.)
-            if self.piece[k] != here || self.clear[k] != 1 {
-                continue;
-            }
-            let (r, c) = ((k / self.w) as i32, (k % self.w) as i32);
-            for rr in (r - reach).max(0)..=(r + reach).min(self.h as i32 - 1) {
-                for cc in (c - reach).max(0)..=(c + reach).min(self.w as i32 - 1) {
-                    let n = rr as usize * self.w + cc as usize;
-                    if self.piece[n] != there {
-                        continue;
-                    }
-                    let d = self.center(k).dist(self.center(n));
-                    if d <= limit && best.is_none_or(|(bd, _, _)| d < bd) {
-                        best = Some((d, k, n));
+        for r in near.rows.0..=near.rows.1 {
+            for c in near.cols.0..=near.cols.1 {
+                let k = r * self.w + c;
+                // (An edge cell of the one piece.)
+                if self.piece[k] != here || self.clear[k] != 1 {
+                    continue;
+                }
+                for rr in r.saturating_sub(reach)..=(r + reach).min(self.h - 1) {
+                    for cc in c.saturating_sub(reach)..=(c + reach).min(self.w - 1) {
+                        let n = rr * self.w + cc;
+                        if self.piece[n] != there {
+                            continue;
+                        }
+                        let d = self.center(k).dist(self.center(n));
+                        if d <= limit && best.is_none_or(|(bd, _, _)| d < bd) {
+                            best = Some((d, k, n));
+                        }
                     }
                 }
             }
@@ -539,31 +711,39 @@ impl Zone {
         best.map(|(_, a, b)| (a, b))
     }
 
-    /// [`Zone::route_from`] over one piece of the zone.
-    fn route_on(&self, from: P, to: P, max_len: f64, hop: f64) -> Option<Polyline> {
-        // (Onto the ground the far end is on, where that's within the hop:
-        // the nearest hidden ground may be another piece of it, with no
-        // way across.)
-        let goal = self.enter(to, 0.0, None)?;
-        let start = self.enter(from, hop, Some(self.piece[goal]))?;
-        let goal_at = self.center(goal);
+    /// Where the cells of one piece of the zone within `reach` cells of
+    /// another can be, if anywhere. (A halftone's dots are thousands of
+    /// pieces: all of the zone can't be looked through for every two.)
+    fn facing(&self, here: u32, there: u32, reach: usize) -> Option<CellBox> {
+        let boxes = self.boxes.get_or_init(|| {
+            let none = CellBox { rows: (usize::MAX, 0), cols: (usize::MAX, 0) };
+            let mut boxes = vec![none; self.piece.iter().copied().max().unwrap_or(0) as usize];
+            for (k, &p) in self.piece.iter().enumerate().filter(|(_, p)| **p != 0) {
+                let (r, c) = (k / self.w, k % self.w);
+                let b = &mut boxes[p as usize - 1];
+                b.rows = (b.rows.0.min(r), b.rows.1.max(r));
+                b.cols = (b.cols.0.min(c), b.cols.1.max(c));
+            }
+            boxes
+        });
+        let (a, b) = (boxes[here as usize - 1], boxes[there as usize - 1]);
+        let both = |a: (usize, usize), b: (usize, usize)| {
+            let (from, to) = (a.0.max(b.0.saturating_sub(reach)), a.1.min(b.1 + reach));
+            (from <= to).then_some((from, to))
+        };
+        Some(CellBox { rows: both(a.rows, b.rows)?, cols: both(a.cols, b.cols)? })
+    }
+
+    /// [`Zone::search`] as it was first written: what the quicker one is
+    /// held to, cell for cell.
+    #[cfg(test)]
+    fn search_plainly(&self, start: usize, goal: usize, goal_at: P, max_len: f64) -> Option<Vec<usize>> {
         // A*: steps cost their length, more along the zone's edge.
         let budget = max_len * NEAR_EDGE;
-        let mut search = lock(&self.search);
-        let Search {
-            number,
-            seen,
-            cost,
-            came,
-        } = &mut *search;
-        if seen.len() != self.clear.len() || *number == u32::MAX {
-            *seen = vec![0; self.clear.len()];
-            *cost = vec![0.0; self.clear.len()];
-            *came = vec![0; self.clear.len()];
-            *number = 0;
-        }
-        *number += 1;
-        let number = *number;
+        let number = 1u32;
+        let mut seen = vec![0u32; self.clear.len()];
+        let mut cost = vec![0.0; self.clear.len()];
+        let mut came = vec![0u32; self.clear.len()];
         let mut open: BinaryHeap<(Reverse<u64>, u32, Reverse<u64>)> = BinaryHeap::new();
         let key = |f: f64| Reverse((f * 16.0) as u64);
         seen[start] = number;
@@ -612,6 +792,85 @@ impl Zone {
             cells.push(came[*cells.last().unwrap()] as usize);
         }
         cells.reverse();
+        Some(cells)
+    }
+
+    /// The cells of a way from `start` to `goal`. A*: steps cost their
+    /// length, more along the zone's edge.
+    fn search(&self, search: &mut Search, start: usize, goal: usize, goal_at: P, max_len: f64) -> Option<Vec<usize>> {
+        let budget = max_len * NEAR_EDGE;
+        let Search { number, cells, open } = search;
+        if *number == u32::MAX {
+            cells.clear();
+            *number = 0;
+        }
+        if cells.len() < self.clear.len() {
+            cells.resize(self.clear.len(), Reached::default());
+        }
+        *number += 1;
+        let number = *number;
+        let cells = &mut cells[..self.clear.len()];
+        open.clear();
+        // (A cell met again on a shorter way comes before its old place,
+        // which is then passed over as done.)
+        let far = |f: f64| (f * 16.0) as u64;
+        let step = |length: f64| {
+            let length = length * self.cell;
+            let mut by_clear = [length * NEAR_EDGE; CLEAR as usize + 1];
+            by_clear[CLEAR as usize] = length * 1.0;
+            by_clear
+        };
+        let (straight, across) = (step(1.0), step(std::f64::consts::SQRT_2));
+        let left = self.center(start).dist(goal_at);
+        cells[start] = Reached { cost: 0.0, left, came: 0, seen: number, done: false };
+        open.push(far(GREED * left), start as u32);
+        while let Some(k) = open.pop() {
+            let k = k as usize;
+            if cells[k].done {
+                continue;
+            }
+            if k == goal {
+                let mut way = vec![goal];
+                let mut k = goal;
+                while k != start {
+                    k = cells[k].came as usize;
+                    way.push(k);
+                }
+                way.reverse();
+                return Some(way);
+            }
+            cells[k].done = true;
+            let at = cells[k].cost;
+            self.each_step(k, |n, diagonal| {
+                let clear = self.clear[n] as usize;
+                let g = at + if diagonal { across[clear] } else { straight[clear] };
+                let to = &mut cells[n];
+                let left = if to.seen == number {
+                    if g >= to.cost {
+                        return;
+                    }
+                    to.left
+                } else {
+                    self.center(n).dist(goal_at)
+                };
+                if g + left <= budget {
+                    *to = Reached { cost: g, left, came: k as u32, seen: number, done: false };
+                    open.push(far(g + GREED * left), n as u32);
+                }
+            });
+        }
+        None
+    }
+
+    /// [`Zone::route_from`] over one piece of the zone.
+    fn route_on(&self, from: P, to: P, max_len: f64, hop: f64) -> Option<Polyline> {
+        // (Onto the ground the far end is on, where that's within the hop:
+        // the nearest hidden ground may be another piece of it, with no
+        // way across.)
+        let goal = self.enter(to, 0.0, None)?;
+        let start = self.enter(from, hop, Some(self.piece[goal]))?;
+        let goal_at = self.center(goal);
+        let cells = SEARCH.with_borrow_mut(|search| self.search(search, start, goal, goal_at, max_len))?;
         // Straighten: each leg as long as it can be without costing more
         // than the way found (so it cuts no corner along an edge that the
         // search went round).
@@ -715,7 +974,7 @@ mod tests {
             seed ^= seed << 17;
             (seed % n as u64) as usize
         };
-        let (mut built, mut pieces) = (0, 0);
+        let (mut built, mut pieces, mut ways) = (0, 0, 0);
         for trial in 0..400 {
             let size = [40.0, 150.0, 600.0, 3000.0][trial % 4];
             let mut parts: Vec<(Vec<Polyline>, FillRule)> = Vec::new();
@@ -770,11 +1029,47 @@ mod tests {
             );
             assert!(fast.clear == plain.clear, "trial {trial}: how far in");
             assert!(fast.piece == plain.piece, "trial {trial}: pieces");
+            // And the same ways found across them.
+            let inside: Vec<usize> = (0..fast.clear.len()).filter(|&k| fast.clear[k] > 0).collect();
+            for _ in 0..6 {
+                let (a, b) = (inside[rnd(inside.len())], inside[rnd(inside.len())]);
+                let to = fast.center(b);
+                let most = fast.center(a).dist(to) * (0.5 + rnd(300) as f64 / 100.0);
+                let way = SEARCH.with_borrow_mut(|s| fast.search(s, a, b, to, most));
+                assert_eq!(way, fast.search_plainly(a, b, to, most), "trial {trial}: {a} to {b}");
+                ways += way.is_some() as usize;
+            }
             built += 1;
             pieces += (fast.piece.iter().max().copied().unwrap_or(0) > 1) as usize;
         }
         // (And the trials were of something: zones, most in several pieces.)
-        assert!(built > 350 && pieces > 150, "{built} {pieces}");
+        assert!(built > 350 && pieces > 150 && ways > 500, "{built} {pieces} {ways}");
+    }
+
+    #[test]
+    fn the_open_cells_come_out_as_from_a_sorted_heap() {
+        let mut seed = 7u64;
+        let mut rnd = move |n: u64| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) % n
+        };
+        let mut open = Open::default();
+        for _ in 0..50 {
+            // (Left part full from the last time round, as a search that's
+            // found its way leaves it.)
+            open.clear();
+            let mut heap: BinaryHeap<(Reverse<u64>, u32)> = BinaryHeap::new();
+            for _ in 0..2000 {
+                if rnd(5) < 3 {
+                    let far = if rnd(20) == 0 { PLACES as u64 - 50 + rnd(100) } else { rnd(400) };
+                    let cell = rnd(5000) as u32;
+                    open.push(far, cell);
+                    heap.push((Reverse(far), cell));
+                } else {
+                    assert_eq!(open.pop(), heap.pop().map(|(_, cell)| cell));
+                }
+            }
+        }
     }
 
     #[test]
@@ -862,6 +1157,30 @@ mod tests {
             z.route(P::new(-30.0, 100.0), P::new(100.0, 60.0), 500.0)
                 .is_none()
         );
+    }
+
+    #[test]
+    fn a_gap_is_looked_for_only_where_two_pieces_face_each_other() {
+        // Dots in rows, as a halftone's: 1 mm across, 2 mm apart.
+        let dots: Vec<Polyline> = (0..30 * 30)
+            .map(|i| ((i % 30) as f64 * 20.0, (i / 30) as f64 * 20.0))
+            .map(|(x, y)| rect(x, y, x + 10.0, y + 10.0))
+            .collect();
+        let z = zone(&[(&dots, FillRule::NonZero)]);
+        let piece = |i: usize| {
+            let (x, y) = ((i % 30) as f64 * 20.0 + 5.0, (i / 30) as f64 * 20.0 + 5.0);
+            z.piece[z.cell_of(P::new(x, y)).unwrap()]
+        };
+        // From one to the next: along the side they share, not the zone.
+        let near = z.facing(piece(31), piece(32), 5).unwrap();
+        let cells = (near.rows.1 - near.rows.0 + 1) * (near.cols.1 - near.cols.0 + 1);
+        assert!(cells <= 25, "{near:?} of {} cells", z.clear.len());
+        let (a, b) = z.gap(piece(31), piece(32), 12.0).unwrap();
+        assert_eq!((z.piece[a], z.piece[b]), (piece(31), piece(32)));
+        assert!((z.center(a).dist(z.center(b)) - 12.5).abs() < 2.6);
+        // And nowhere, to one too far off.
+        assert_eq!(z.facing(piece(31), piece(34), 5), None);
+        assert_eq!(z.gap(piece(31), piece(34), 12.0), None);
     }
 
     #[test]

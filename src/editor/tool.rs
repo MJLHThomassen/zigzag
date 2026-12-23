@@ -11,6 +11,9 @@ pub enum Tool {
     /// Drag to pan the view.
     Hand,
     Angle,
+    /// Gradient: click a fill to give it one, and work its stops along a
+    /// line across it.
+    Gradient,
     /// Draw shapes, lines or manual stitches point by point.
     Pen,
     /// Curvature (Shift+`): click points and the curve runs smoothly

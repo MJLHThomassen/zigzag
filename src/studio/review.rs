@@ -402,7 +402,7 @@ pub fn annotate_button(ui: &mut egui::Ui, on: bool) -> egui::Response {
         ui.painter(),
         icon,
         Icon::Comment,
-        if on { Color32::WHITE } else { p.text },
+        if on { p.on_accent() } else { p.text },
     );
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, tr("Annotate")));
     resp
@@ -2113,7 +2113,7 @@ impl Studio {
                         .on_hover_text(&facts);
                         if let Some((label, a)) = button {
                             let b = egui::Button::new(
-                                egui::RichText::new(label).size(11.5).color(Color32::WHITE),
+                                egui::RichText::new(label).size(11.5).color(pal.on_accent()),
                             )
                             .fill(pal.accent)
                             .corner_radius(12);

@@ -755,6 +755,18 @@ mod tests {
     }
 
     #[test]
+    fn a_group_named_layer_one_stays_grouped() {
+        let mut d = doc();
+        let id = d.rename_group("pair", "Layer 1").unwrap();
+        assert_eq!(id, "Layer_1");
+        for doc in [&d, &reopened(&d)] {
+            assert_eq!(groups(doc, "c"), ["Layer_1"]);
+            assert_eq!(groups(doc, "d"), ["Layer_1"]);
+            assert_eq!(doc.group_name(&id), Some("Layer 1"));
+        }
+    }
+
+    #[test]
     fn a_group_is_given_a_name() {
         let mut d = doc();
         let was = look(&d);

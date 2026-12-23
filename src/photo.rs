@@ -1167,6 +1167,7 @@ pub fn flash(img: &Image, o: &FlashOptions) -> Result<Photo> {
             given: true,
             thread: None,
             vp3: None,
+            step: None,
         }],
         ..StitchFile::default()
     };

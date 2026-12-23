@@ -498,8 +498,7 @@ impl Document {
                     // A split stroke inherits the file's thread, including
                     // its original shades. Recolouring is checked at planning.
                     if m.line.is_some() && s.part == Part::Stroke {
-                        use crate::formats::read::{THREAD_ATTR, VP3_ATTR};
-                        for attr in [THREAD_ATTR, VP3_ATTR] {
+                        for attr in crate::formats::read::THREAD_ATTRS {
                             if let Some(value) = orig.attribute(attr) {
                                 paint.push_str(&format!(r#" {attr}="{}""#, super::xml_escape(value)));
                             }
@@ -2021,6 +2020,95 @@ mod tests {
             assert_eq!(is(&again), None, "{word}: {}", again.shapes[0].id);
             d.shapes[0].params.angle = None;
         }
+    }
+
+    /// Whatever a group's name gives the objects in it, an object can be
+    /// without, and stays so when the file is opened again.
+    #[test]
+    fn a_setting_of_a_groups_can_be_turned_off_on_one_object_in_it() {
+        let settings = [
+            "trim", "trimbefore", "stop", "spiral", "border", "hide=1", "lock=1", "a=30", "s=0.8", "l=3", "pc=0.4", "ui=0.6", "us=2",
+            "ulen=2.5", "ua=40", "pos=20", "w=3", "r=3", "split=5", "splitrandom=20", "edgea=10", "edgeb=10", "ripplerows=4",
+            "ripplereverse=1", "lean=20", "st=25", "en=75", "cell=2", "fade=60", "stops=own:0+e05020:100", "stagger=3", "random=10",
+            "feather=2", "featherside=start", "featherposition=outside", "even=1", "overlap", "cut", "mitred", "seq=zigzag", "from=tl",
+            "ends=start", "nib=flat", "nibturn=30", "corner=cap", "style=zigzag", "colors=ff0000+00ff00",
+            "sett=ff0000:2+00ff00:3", "motif=0:0+2:2", "tile=5:5", "layout=brick", "needles=pattern", "contrast=20", "sews=light", "nobg",
+            "tol=20", "u=0", "ul=center", "fu=walk", "ss=0", "t=ff0000", "join=jump",
+        ];
+        let mut tried = 0;
+        for word in settings {
+            assert_ne!(Params::parse(word), Params::default(), "{word}");
+            for (outer, inner) in [(word.to_string(), String::new()), ("a=1".into(), word.into()), (format!("stroke.{word}"), String::new())] {
+                let svg = format!(
+                    r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100">
+                      <g id="sun_{outer}"><g id="rays_{inner}">
+                        <rect id="ray" x="0" y="0" width="10" height="10" fill="#123456"/>
+                        <rect id="both" x="20" y="0" width="10" height="10" fill="#123456" stroke="#abcdef"/>
+                        <path id="line" d="M40 0 H60" fill="none" stroke="#abcdef"/>
+                        <rect id="other" x="70" y="0" width="10" height="10" fill="#123456" stroke="#abcdef"/>
+                      </g></g>
+                    </svg>"##
+                );
+                let d = Document::from_svg(&svg, "t", None).unwrap();
+                let was: Vec<Params> = d.shapes.iter().map(|s| s.params.clone()).collect();
+                assert_eq!(was.len(), 6);
+                for i in 0..4 {
+                    let plain = Params { kind: was[i].kind, ..Params::default() };
+                    if was[i] == plain {
+                        continue; // (An outline's, which a fill isn't given.)
+                    }
+                    tried += 1;
+                    let mut d = d.clone();
+                    d.shapes[i].params = plain.clone();
+                    d.shapes[i].color = d.shapes[i].paint;
+                    for _ in 0..2 {
+                        d = Document::from_svg(&d.to_svg().unwrap(), "t", None).unwrap();
+                        for (j, s) in d.shapes.iter().enumerate() {
+                            let mut want = if i == j { plain.clone() } else { was[j].clone() };
+                            // (No cut before it said, or that there's none.)
+                            want.trim_before = want.trim_before.or(s.params.trim_before.filter(|on| !on));
+                            assert_eq!(s.params, want, "{outer} {inner}: {} of {}", s.id, d.shapes[i].id);
+                        }
+                    }
+                    // And said only there.
+                    let says = |s: &crate::svg::Shape| s.id.contains("inherit=0");
+                    let of = d.shapes[i].id.clone();
+                    assert!(d.shapes.iter().all(|s| says(s) == (s.id == of)), "{outer} {inner}: {of}");
+                    // Out of the groups it says nothing of them.
+                    d.ungroup(&[0, 1, 2, 3, 4, 5]).unwrap();
+                    d.ungroup(&[0, 1, 2, 3, 4, 5]).unwrap();
+                    d.sync().unwrap();
+                    assert!(!d.shapes.iter().any(says), "{outer} {inner}: {of}");
+                }
+            }
+        }
+        // (Each setting, on the fill, the outline and the line it reaches.)
+        assert!(tried >= settings.len() * 8, "{tried}");
+    }
+
+    /// Nor does a group's place in the sewing order come back, once its
+    /// objects are sewn in the order the file lists them. (Left as they
+    /// were opened, nothing's said of it.)
+    #[test]
+    fn a_groups_place_in_the_order_can_be_undone() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100">
+          <g id="late_o=2"><rect id="a" width="10" height="10" fill="#123456"/></g>
+          <g id="soon_o=1"><rect id="b" x="20" width="10" height="10" fill="#123456"/></g>
+          <rect id="c" x="40" width="10" height="10" fill="#123456"/>
+        </svg>"##;
+        let order = |d: &Document| -> String { d.shapes.iter().map(|s| &s.id[..1]).collect() };
+        let mut d = Document::from_svg(svg, "t", None).unwrap();
+        assert_eq!(order(&d), "bac");
+        d.shapes.swap(0, 1);
+        for _ in 0..2 {
+            assert_eq!(order(&d), "abc");
+            d = Document::from_svg(&d.to_svg().unwrap(), "t", None).unwrap();
+        }
+        let svg = svg.replace("late_o=2", "late").replace("soon_o=1", "soon").replace("<g id=\"late", "<g id=\"o=1_late");
+        let d = Document::from_svg(&svg, "t", None).unwrap();
+        assert_eq!(order(&d), "abc");
+        let out = d.to_svg().unwrap();
+        assert!(!out.contains("inherit=0") && !out.contains("a_fill_o="), "{out}");
     }
 
     /// Shapes nearly on top of each other divide at once. (The slivers

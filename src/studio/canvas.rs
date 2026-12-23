@@ -641,7 +641,15 @@ pub fn draw_hoop(
     );
     // Center mark, like the hoop's template sheet.
     let c = view.to_screen(rect, P::default());
-    let s = Stroke::new(1.0, Color32::from_black_alpha(40));
+    let luma = 0.2126 * cloth.color[0] as f32
+        + 0.7152 * cloth.color[1] as f32
+        + 0.0722 * cloth.color[2] as f32;
+    let mark = if luma < 120.0 {
+        Color32::from_white_alpha(65)
+    } else {
+        Color32::from_black_alpha(40)
+    };
+    let s = Stroke::new(1.0, mark);
     painter.line_segment([c - Vec2::new(8.0, 0.0), c + Vec2::new(8.0, 0.0)], s);
     painter.line_segment([c - Vec2::new(0.0, 8.0), c + Vec2::new(0.0, 8.0)], s);
     painter.text(
@@ -962,6 +970,7 @@ mod stays_on_the_canvas {
             Tool::Pen,
             Tool::Text,
             Tool::Rotate,
+            Tool::Gradient,
         ] {
             h.state_mut().set_tool(tool);
             h.run_steps(3);

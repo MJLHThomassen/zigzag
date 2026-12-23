@@ -6,7 +6,7 @@ use crate::widgets::*;
 use eframe::egui::{self, Color32, Key, Pos2, Rect, Sense, Stroke, Vec2};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
-use zigzag::editor::objects::offered_as;
+use zigzag::editor::objects::shown_kind;
 use zigzag::checks::Level;
 use zigzag::design::{self, Design};
 use zigzag::document::Document;
@@ -56,6 +56,9 @@ pub struct Studio {
     /// A picture being read for the Trace Image window, off the window's
     /// thread (a file in iCloud not yet downloaded can take minutes).
     pub(crate) reading_image: Option<crate::trace_ui::Reading>,
+    /// Designs dropped on the window, to be opened: a question about the
+    /// document in front is answered first.
+    dropped: Vec<PathBuf>,
     /// Designs whose files aren't on this disk yet (kept in iCloud or the
     /// like, to be downloaded as they're read), being read off the
     /// window's thread: each opened once it's here. (Read on the window's
@@ -67,6 +70,8 @@ pub struct Studio {
     pub(crate) palettes: crate::palettes::Palettes,
     /// File › Open Recent (see `recent.rs`).
     pub(crate) recent: crate::recent::Recent,
+    /// The open documents' files as last read or written.
+    pub(crate) on_disk: crate::on_disk::OnDisk,
     /// Settings kept for this computer, and the Settings window.
     pub(crate) prefs: crate::settings::Prefs,
     pub(crate) settings_ui: crate::settings::SettingsUi,
@@ -106,13 +111,15 @@ pub struct Studio {
     pub(crate) snap_memo: Option<Snap>,
     /// The thread color picker is open, anchored at this point.
     pub(crate) picker: Option<Pos2>,
-    /// The picker is for this object (its uid) rather than the selection:
-    /// a shape's outline, opened from the outline's row of the task bar.
-    /// Set by [`Studio::open_picker`] alone, which every way of opening
-    /// the picker goes through, so one opened for the selection is never
-    /// left pointing at an outline; and it holds only while that outline's
-    /// shape is what's selected.
+    /// When editing an outline, its owning shape's uid. An outline
+    /// needn't exist yet. None targets the selection's normal thread.
     pub(crate) picker_for: Option<usize>,
+    /// The one thread it changes, of several the selected objects have.
+    pub(crate) picker_swap: Option<[u8; 3]>,
+    /// A gradient being aimed on the canvas.
+    pub(crate) gradient_aim: Option<crate::color_stops::Aim>,
+    /// Delete was pressed for the gradient's selected color.
+    pub(crate) gradient_delete: bool,
     pub(crate) lettering: crate::lettering::LetteringState,
     /// Fonts beyond the computer's: the catalogue, downloads, and the
     /// lettering waiting on them.
@@ -136,6 +143,7 @@ pub struct Studio {
     /// be given the keyboard, its text selected).
     pub(crate) renaming: Option<(RenameOf, String, bool)>,
 
+    pub(crate) find_stitch: crate::stitch_bar::FindStitch,
     pub(crate) player: Option<usize>,
     pub(crate) playing: bool,
     /// How fast the stitch-out plays: times the machine's own speed
@@ -193,6 +201,7 @@ pub struct Studio {
     pub(crate) rehearsal: crate::rehearse::Rehearsal,
     /// File › Export Names…, while it's open.
     pub(crate) names_window: Option<crate::personalise::NamesWindow>,
+    pub(crate) test_region: Option<crate::test_region::TestRegion>,
     /// The stitches as the machine is sewing them, tessellated.
     pub(crate) sew_mesh: std::cell::RefCell<Option<canvas::StitchMesh>>,
     /// Stitches drawn up to a limit (the player, a sew in progress).
@@ -226,6 +235,10 @@ pub struct Studio {
     pub(crate) account: crate::account::AccountUi,
     /// Settings that follow you between computers (see `sync.rs`).
     pub(crate) sync: crate::sync::Sync,
+    /// Built-in and user-imported color themes (see `themes.rs`).
+    pub(crate) themes: crate::themes::ThemeCatalog,
+    /// Watches the Linux desktop's light/dark preference for live updates.
+    pub(crate) theme_watcher: Option<crate::theme::SystemThemeWatcher>,
 }
 
 impl Studio {
@@ -275,6 +288,10 @@ impl Studio {
         s.agent = crate::agent::AgentState::load();
         s.dock_saved = s.dock.clone();
         s.egui_ctx = Some(cc.egui_ctx.clone());
+        if crate::settings::THEMES {
+            s.themes = crate::themes::ThemeCatalog::load();
+        }
+        s.theme_watcher = crate::theme::SystemThemeWatcher::start(cc.egui_ctx.clone());
         // (An open menu is what's at a point on it, for assistive tools.)
         cc.egui_ctx.add_plugin(crate::popup_order::PopupsOnTop);
         // (Another version than opened here last: it says so once, in the
@@ -311,6 +328,10 @@ impl Studio {
                 Ok("shapes") => s.ws.view_tools.stitch_view = crate::canvas::StitchView::Shapes,
                 Ok("settings") => s.open_settings(Section::Machines),
                 Ok("settings-general") => s.open_settings(Section::General),
+                Ok("settings-appearance") => {
+                    // (General, where there is no Appearance.)
+                    s.open_settings(Section::Appearance);
+                }
                 Ok("settings-agent") => s.open_settings(Section::Agent),
                 Ok("settings-connect") => s.open_settings(Section::Connect),
                 Ok(w @ ("send-machine" | "send-connect")) => {
@@ -337,6 +358,66 @@ impl Studio {
                 // Its Recent tab (File › Open Recent › Show More…).
                 Ok("recent") => s.open_recent_gallery(),
                 Ok("select") => s.select_index(Some(0)),
+                Ok(show @ ("paired" | "paired-off" | "paired-outline" | "outline-off" | "paired-idle" | "edge-satin" | "satin-edges" | "satin-edge-a" | "satin-edge-b" | "export-menu")) => {
+                    use crate::dock::PanelId;
+                    if s.dock.visible(PanelId::Agent) { s.dock.toggle(PanelId::Agent); }
+                    s.dock.task_bar = show == "paired-idle";
+                    if show != "export-menu" {
+                        s.select_index(Some(0));
+                        s.dock.reveal(PanelId::Stitch);
+                    }
+                    if show.starts_with("satin-edge") {
+                        s.dock.heights[PanelId::Stitch.index()] = Some(770.);
+                        for panel in [PanelId::Objects, PanelId::Sequence, PanelId::Transform, PanelId::Threads, PanelId::Document] {
+                            if s.dock.visible(panel) { s.dock.toggle(panel); }
+                        }
+                    }
+                    if let Some((fill, outline)) = s.thread_pair() {
+                        match show {
+                            "paired-off" | "edge-satin" => s.set_part_thread(fill, None),
+                            "outline-off" => if let Some(o) = outline { s.set_part_thread(o, None); },
+                            _ => {}
+                        }
+                        if show == "edge-satin" {
+                            s.set_kind_selected(zigzag::params::Kind::Satin);
+                        } else if matches!(show, "paired" | "paired-off" | "paired-outline" | "outline-off") {
+                            let uid = matches!(show, "paired-outline" | "outline-off")
+                                .then_some(s.ed.doc.shapes[fill].uid);
+                            s.open_picker(Pos2::new(51., 485.), uid);
+                        }
+                    }
+                }
+                Ok(show @ ("test-region" | "detach-outline" | "stitch-settings" | "stitch-details" | "stitch-styles" | "ripple-lines" | "make-ripple" | "outline-only" | "cut-outline")) => {
+                    use crate::dock::PanelId;
+                    if s.dock.visible(PanelId::Agent) { s.dock.toggle(PanelId::Agent); }
+                    s.dock.task_bar = false;
+                    s.dock.reveal(PanelId::Stitch);
+                    if show == "test-region" {
+                        s.open_test_region();
+                    } else if matches!(show, "ripple-lines" | "make-ripple") && s.ed.doc.shapes.len() >= 2 {
+                        s.set_selection(&[0, 1]);
+                        if show == "make-ripple" { s.ripple_selected(); }
+                    } else {
+                        s.select_index(Some(0));
+                        if matches!(show, "detach-outline" | "cut-outline") {
+                            s.detach_outline_selected();
+                        }
+                        if show == "cut-outline" && let Some(i) = s.sel_index() {
+                            let mut keep = None;
+                            let _ = s.structural(|d| {
+                                let open = d.scissors(i, 0, 0, 0.8)?;
+                                let pieces = d.scissors(open[0], 0, 1, 0.93)?;
+                                if let [a, b] = pieces[..] {
+                                    keep = Some(d.shapes[b].uid);
+                                    d.delete(a)?;
+                                }
+                                Ok(())
+                            });
+                            s.select_index(s.ed.doc.shapes.iter().position(|x| Some(x.uid) == keep));
+                        }
+                        if show == "outline-only" { s.set_kind_selected(Kind::Skip); }
+                    }
+                }
                 Ok(view @ ("lettering" | "font-explorer" | "font-compare" | "font-zoom")) => {
                     s.dock.reveal(crate::dock::PanelId::Lettering);
                     if view != "lettering" {
@@ -351,7 +432,7 @@ impl Studio {
                 // tool in hand too: the fill's angle, or the line its rows
                 // follow; or with Direct Selection: the object's points,
                 // its fill's line and its connection, as paths.
-                Ok(show @ ("stitch-panel" | "fill-angle" | "direct")) => {
+                Ok(show @ ("stitch-panel" | "satin-brushes" | "satin-corners" | "satin-options" | "fill-angle" | "direct")) => {
                     use crate::dock::PanelId;
                     for p in [
                         PanelId::Objects,
@@ -828,15 +909,20 @@ impl Studio {
             trace: None,
             template: None,
             reading_image: None,
+            dropped: Vec::new(),
             fetching: Vec::new(),
             flyouts: Default::default(),
             palettes: Default::default(),
             recent: Default::default(),
+            on_disk: Default::default(),
             prefs: Default::default(),
             settings_ui: Default::default(),
             keys_dialog: None,
             picker: None,
             picker_for: None,
+            picker_swap: None,
+            gradient_aim: None,
+            gradient_delete: false,
             agent: Default::default(),
             review: Default::default(),
             hud_lift: 0.0,
@@ -862,6 +948,7 @@ impl Studio {
             bridges_peek: None,
             hoop_custom: false,
             renaming: None,
+            find_stitch: Default::default(),
             player: None,
             playing: false,
             speed: 1.0,
@@ -887,6 +974,7 @@ impl Studio {
             wlan: Default::default(),
             rehearsal: Default::default(),
             names_window: None,
+            test_region: None,
             sew_mesh: Default::default(),
             limited_mesh: Default::default(),
             preview_sewn_mesh: Default::default(),
@@ -902,6 +990,8 @@ impl Studio {
             support: Default::default(),
             account: Default::default(),
             sync: Default::default(),
+            themes: crate::themes::ThemeCatalog::in_memory(),
+            theme_watcher: None,
             remote: None,
             agents: Default::default(),
         };
@@ -932,7 +1022,7 @@ impl Studio {
 
     /// The files being fetched that have come: opened (each frame).
     pub(crate) fn open_fetched(&mut self, ctx: &egui::Context) {
-        if self.fetching.is_empty() {
+        if self.fetching.is_empty() || self.opens_later(ctx) {
             return;
         }
         let mut here = Vec::new();
@@ -1040,7 +1130,7 @@ impl Studio {
     }
 
     /// Replace the whole document (open, new). Clears history.
-    pub fn set_document(&mut self, doc: Document) {
+    pub fn set_document(&mut self, mut doc: Document) {
         self.rulers = Default::default();
         self.pattern_editor = None;
         self.detach_pattern_tabs(self.session.rec);
@@ -1065,7 +1155,15 @@ impl Studio {
         // and one being worked out was for that.)
         let here = self.session.rec;
         self.dock_ui.fix_tried.retain(|t| t.tab != here);
+        self.dock_ui.satin_amounts.retain(|&(tab, _), _| tab != here);
         self.dock_ui.auto_fixing = None;
+        let file = doc.file.take();
+        if let Some(p) = &doc.path {
+            match file {
+                Some(file) => self.on_disk.note_contents(here, p, file),
+                None => self.on_disk.note(here, p),
+            }
+        }
         self.ed.replace(doc);
         self.hoop_to_fit();
         // Which groups are open in Layers was the last document's.
@@ -1074,6 +1172,7 @@ impl Studio {
         // (Nor were its objects', by uid, this one's.)
         self.layout.kind_spacing.retain(|k, _| k.0 != here);
         self.open_lone_groups();
+        self.find_stitch = Default::default();
         self.player = None;
         self.playing = false;
         // (A design with a lot to plan is planned on the worker from the
@@ -1169,8 +1268,14 @@ impl Studio {
     /// edit added (a paste, a duplicate) show; part way through, it stays
     /// where it is, or goes to the end if the plan is now shorter than that.
     pub(crate) fn follow_plan(&mut self, was: usize) {
+        self.find_stitch = Default::default();
         let now = self.ed.design.stitch_count();
         self.player = self.player.filter(|&p| p < was && p < now);
+        // (Being played when the plan got shorter than that: it's at the
+        // end. None and playing would begin again from the first stitch.)
+        if self.player.is_none() {
+            self.playing = false;
+        }
     }
 
     /// Draw a design's stitches: on the GPU, or by the painter (tests, or
@@ -1289,6 +1394,22 @@ impl Studio {
     pub fn apply_history(&mut self, h: History) -> bool {
         self.tell_ws();
         let r = self.ws.apply_history(&mut self.ed, h);
+        if r {
+            let before = match h {
+                History::Undo => self.ed.redo.last(),
+                History::Redo => self.ed.undo.last(),
+            };
+            // Undo can restore a preset without changing the field dimensions.
+            if before.is_some_and(|d| {
+                d.settings.hoop != self.ed.doc.settings.hoop
+                    || d.settings.hoop_preset != self.ed.doc.settings.hoop_preset
+            }) {
+                self.hoop_custom = false;
+            }
+            if let Some((old, new)) = before.and_then(|d| group_rename(d, &self.ed.doc)) {
+                self.follow_group_rename(&old, &new);
+            }
+        }
         self.after_ws();
         r
     }
@@ -1329,7 +1450,7 @@ impl Studio {
         let font = egui::FontId::proportional(11.0);
         // Objects with the same center (a ring round a disc) would hide
         // each other's numbers: later ones step down.
-        let mut placed: Vec<Rect> = Vec::new();
+        let mut placed = PlacedLabels::default();
         for (k, &i) in self.ed.design.sew_order.iter().enumerate() {
             let Some(s) = self.ed.doc.shapes.get(i) else {
                 continue;
@@ -1343,15 +1464,20 @@ impl Studio {
             if !rect.contains(at) {
                 continue;
             }
-            let g = painter.layout_no_wrap((k + 1).to_string(), font.clone(), Color32::WHITE);
+            let g = painter.layout_no_wrap((k + 1).to_string(), font.clone(), p.on_accent());
             let size = Vec2::new(g.size().x.max(g.size().y) + 8.0, g.size().y + 4.0);
             let mut r = Rect::from_center_size(at, size);
-            while placed.iter().any(|q| q.intersects(r)) {
+            // (One that has stepped off the canvas shows no more, however
+            // much further down it would have to go.)
+            while r.min.y <= rect.max.y && placed.covers(r) {
                 r = r.translate(Vec2::new(0.0, size.y + 2.0));
             }
-            placed.push(r);
+            if r.min.y > rect.max.y {
+                continue;
+            }
+            placed.add(r);
             painter.rect_filled(r, size.y / 2.0, p.accent);
-            painter.galley(r.min + (size - g.size()) / 2.0, g, Color32::WHITE);
+            painter.galley(r.min + (size - g.size()) / 2.0, g, p.on_accent());
         }
     }
 
@@ -1392,12 +1518,28 @@ impl Studio {
         if path.is_none() && self.is_pattern_tab() {
             return self.save_pattern_tab();
         }
+        // (Save As has asked about a file that's there already.)
+        if path.is_none()
+            && let Some(p) = self.ed.doc.path.clone()
+            && self.on_disk.changed(self.session.rec, &p)
+        {
+            self.ws.status = tr!(
+                "“{name}” has been changed since you opened it.",
+                name = crate::tabs::shown_name(crate::tabs::display_name(&self.ed.doc))
+            );
+            self.tabs.outside = Some(crate::tabs::AfterSave::Stay);
+            self.tabs.about = self.session.rec;
+            return false;
+        }
         let before = self.ed.doc.clone();
         match self.ed.doc.save(path) {
             Ok(p) => {
                 // Save As gives a pattern canvas its own independent file.
                 self.pattern_tabs.remove(&self.session.rec);
                 self.recent.note(&p);
+                if let Some(file) = self.ed.doc.file.take() {
+                    self.on_disk.note_contents(self.session.rec, &p, file);
+                }
                 self.ed.stable = self.ed.doc.clone();
                 self.ed.modified = false;
                 self.ws.status = tr!(
@@ -1538,9 +1680,18 @@ impl Studio {
 
     /// Set the stitch type of every selected object that can take it.
     pub fn set_kind_selected(&mut self, kind: Kind) {
-        // (Not an outline selected along with its shape: its stitch type is
-        // its own.)
-        self.set_kind_of(&self.subjects(), kind);
+        let subjects = self.subjects();
+        if let Some(o) = self.outline_only(&subjects) {
+            if kind == Kind::Skip {
+                self.set_part_thread(o, None);
+                return;
+            }
+            if zigzag::editor::objects::takes_kind(&self.ed.doc.shapes[o], kind) {
+                self.set_kind_of(&[o], kind);
+                return;
+            }
+        }
+        self.set_kind_of(&subjects, kind);
     }
 
     /// Make those of the objects `of` that can be sewn as `kind` so.
@@ -1552,9 +1703,6 @@ impl Studio {
                 let s = &self.ed.doc.shapes[i];
                 (self.ed.doc.trace_id(i).is_none() || (s.photo.is_some() && kind == Kind::Manual))
                     && s.params.stitch_style() != kind && zigzag::editor::objects::takes_kind(s, kind)
-                    // (Open contour is Contour already: its Coverage
-                    // makes it solid.)
-                    && !(kind == Kind::Contour && s.params.stitch_style() == Kind::Ripple)
             })
             .collect();
         if idx.is_empty() {
@@ -1598,8 +1746,19 @@ impl Studio {
             }
             for i in idx {
                 if !photos.contains(&d.shapes[i].uid) {
+                    let filled = matches!(d.shapes[i].geometry, Geometry::Fill { .. });
                     let p = &mut d.shapes[i].params;
+                    p.resume_fill = (kind == Kind::Skip && filled)
+                        .then(|| p.stitch_style());
+                    // (An open contour's rows are far too wide apart for any
+                    // other stitch.)
+                    if kind != Kind::Skip && p.stitch_style() == Kind::Contour && p.contour_opens() {
+                        p.spacing = None;
+                    }
                     p.kind = Some(kind);
+                    if kind == Kind::Contour {
+                        p.rings.get_or_insert(zigzag::stitch::contour::RingJoin::Sewn);
+                    }
                     if kind == Kind::Fill {
                         p.clear_pattern();
                     } else if kind == Kind::Motif && p.motif.is_none() {
@@ -1633,32 +1792,6 @@ impl Studio {
             self.ws.satin_guides=Default::default();
             if self.ws.tool==Tool::Angle {self.set_tool(Tool::Select);}
         }
-    }
-
-    /// The Coverage of those of the objects `of` sewn as Contour: open rows
-    /// (Ripple, in the file) or solid ones. Each starts at its own usual
-    /// spacing: a solid fill's rows aren't open, nor an open one's solid.
-    pub(crate) fn set_coverage(&mut self, of: &[usize], open: bool) {
-        let kind = if open { Kind::Ripple } else { Kind::Contour };
-        let idx: Vec<usize> = of
-            .iter()
-            .copied()
-            .filter(|&i| {
-                let now = self.ed.doc.shapes[i].params.stitch_style();
-                self.ed.doc.trace_id(i).is_none() && now != kind && offered_as(now) == Kind::Contour
-            })
-            .collect();
-        if idx.is_empty() {
-            return;
-        }
-        let _ = self.structural(|d| {
-            for i in idx {
-                let p = &mut d.shapes[i].params;
-                p.kind = Some(kind);
-                p.spacing = None;
-            }
-            Ok(())
-        });
     }
 
     pub(crate) fn sewn_alike(&self, i: usize) -> Vec<usize> {
@@ -1696,9 +1829,9 @@ impl Studio {
     /// Edit › Select Same Stitch Type.
     pub fn select_same_kind(&mut self) {
         let Some(i) = self.sel_index() else { return };
-        let kind = offered_as(self.ed.doc.shapes[i].params.stitch_style());
+        let kind = shown_kind(&self.ed.doc.shapes[i]);
         let same: Vec<usize> = (0..self.ed.doc.shapes.len())
-            .filter(|&j| offered_as(self.ed.doc.shapes[j].params.stitch_style()) == kind)
+            .filter(|&j| shown_kind(&self.ed.doc.shapes[j]) == kind)
             .collect();
         let n = same.len();
         self.set_selection(&same);
@@ -2040,10 +2173,7 @@ impl eframe::App for Studio {
                 // (Quit goes through whatever is open: it asks about unsaved
                 // changes itself, as closing the window does.)
                 if a == crate::commands::Action::Quit
-                    || !self.previewing()
-                        && self.names_window.is_none()
-                        && self.lettering.explorer.is_none()
-                        && !self.teach.busy()
+                    || !self.modal_open() && !self.teach.busy()
                 {
                     self.run_action(a);
                 }
@@ -2054,7 +2184,7 @@ impl eframe::App for Studio {
             if now - self.menu_synced >= 0.1 || now < self.menu_synced {
                 // While typing (a field, or text on the canvas), the Edit
                 // menu's keys belong to the text.
-                let typing = ctx.egui_wants_keyboard_input() || self.lettering.typing.is_some();
+                let typing = crate::stitch_bar::typing(ctx) || self.lettering.typing.is_some();
                 m.sync(self, typing);
                 self.menu_synced = now;
             }
@@ -2111,6 +2241,8 @@ impl eframe::App for Studio {
             self.render_bench = Some(b);
         }
         self.frame(ui);
+        #[cfg(target_os = "macos")]
+        crate::mac_cursor::settle();
         // A copy from a panel button, this frame.
         self.flush_system_clipboard(ui.ctx());
         if crate::profile::enabled() {
@@ -2359,7 +2491,7 @@ impl Studio {
     /// computer is signed in: started, stopped or started again for
     /// another sign-in here, every frame (see `remote`).
     fn keep_remote(&mut self, ctx: &egui::Context) {
-        if !(self.prefs.remote_agents && self.prefs.ai) {
+        if !(self.prefs.remote_agents && self.ai()) {
             self.remote = None;
             return;
         }
@@ -2447,7 +2579,7 @@ impl Studio {
             || self.ws.path_edit.drag.is_some()
             || self.ws.view_tools.curve.held.is_some()
             || self.ws.bracket.is_some()
-            || self.tabs.asking
+            || self.asking()
     }
 
     /// Open what later launches of ZigZag handed over, and the files the
@@ -2544,6 +2676,16 @@ impl Studio {
         self.apply_limits();
         // (What's drawn without the studio to hand asks the frame's layout.)
         crate::theme::set_compact(&ctx, self.prefs.compact);
+        if self.prefs.appearance == crate::settings::Appearance::System
+            && let Some(theme) = self
+                .theme_watcher
+                .as_ref()
+                .and_then(|w| w.take_changed())
+            && std::env::var_os("ZIGZAG_THEME").is_none()
+            && std::env::var_os("THREADLINE_THEME").is_none()
+        {
+            ctx.set_theme(theme);
+        }
         // A finger is blunter than a pointer: on a touch screen, a touch that
         // lands near a control (within 10 points, twice egui's own
         // allowance) is a touch on it.
@@ -2627,7 +2769,12 @@ impl Studio {
             .into_iter()
             .find(|p| p.extension().is_some_and(openable))
         {
-            self.load(&p);
+            self.dropped.push(p);
+        }
+        if !self.dropped.is_empty() && !self.opens_later(&ctx) {
+            for p in std::mem::take(&mut self.dropped) {
+                self.load(&p);
+            }
         }
         for p in fonts_dropped {
             self.add_font_file(&p);
@@ -2839,6 +2986,7 @@ impl Studio {
         self.distort_window(&ctx);
         self.design_window(&ctx);
         self.names_window(&ctx);
+        self.test_region_window(&ctx);
         self.machine_window(&ctx);
         self.rehearsal_window(&ctx);
         self.cleanup_window(&ctx);
@@ -2853,10 +3001,13 @@ impl Studio {
         self.trace_window(&ctx);
         self.template_window(&ctx);
         self.close_prompt(&ctx);
+        self.outside_prompt(&ctx);
         self.quit_prompt(&ctx);
         self.settings_window(&ctx);
         self.keys_window(&ctx);
-        self.update_tick(&ctx);
+        if crate::platform::UPDATES {
+            self.update_tick(&ctx);
+        }
         self.update_window(&ctx);
         self.crash_window(&ctx);
         self.about_window(&ctx);
@@ -2919,21 +3070,44 @@ impl Studio {
     }
 
     /// A modal window that takes no other commands while it's up: a
-    /// dialog with a live preview, or Export Names. (Like the native menu,
+    /// question, a dialog, or Export Names. (Like the native menu,
     /// which is shut behind them too. Print Template isn't one: it's a
     /// window beside the design, and follows what's done to it.)
     fn modal_open(&self) -> bool {
-        self.pattern_editor.is_some()
+        self.asking()
+            || self.pattern_editor.is_some()
             || self.previewing()
+            || self.asks_values()
+            || self.test_region.is_some()
             || self.names_window.is_some()
             || self.lettering.explorer.is_some()
             || self.guide_window_open()
+    }
+
+    /// A dialog that asks for values and then does something with them.
+    pub(crate) fn asks_values(&self) -> bool {
+        self.layout.offset_dialog.is_some()
+            || self.layout.cleanup_dialog.is_some()
+            || self.layout.swatch_dialog.is_some()
+            || self.ws.shapes.dialog.is_some()
+            || self.lettering.new.is_some()
+    }
+
+    /// Whether the app's keys are held back: a modal window is up, one of
+    /// those above or any other (egui knows of it once it's been drawn).
+    pub(crate) fn keys_held(&self, ctx: &egui::Context) -> bool {
+        self.modal_open() || ctx.memory(|m| m.top_modal_layer().is_some())
     }
 
     fn shortcuts(&mut self, ctx: &egui::Context) {
         // (Set again below only if the keys get as far as the canvas's.)
         self.step_key = None;
         if self.keys_dialog_takes_keys(ctx) {
+            return;
+        }
+        // A question takes no keys but its own, and Quit's.
+        if self.asking() {
+            self.quit_shortcut(ctx);
             return;
         }
         // (While the picker searches, Escape is its search field's: it
@@ -2946,7 +3120,7 @@ impl Studio {
             || self.ws.shapes.dialog.is_some()
             || self.trace.is_some()
             || self.template.is_some()
-            || self.dock_ui.flyout.is_some())
+            || (self.dock_ui.flyout.is_some() && self.renaming.is_none()))
             && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape))
         {
             if self.trace.as_mut().is_some_and(crate::trace_ui::TraceUi::cancel_crop) {
@@ -2967,7 +3141,7 @@ impl Studio {
             return;
         }
         // A modal dialog takes no other commands, but for Quit.
-        if self.modal_open() || self.library.open {
+        if self.keys_held(ctx) || self.library.open {
             self.quit_shortcut(ctx);
             return;
         }
@@ -2981,19 +3155,32 @@ impl Studio {
         if self.review_keys(ctx) {
             return;
         }
+        if self.dismiss_find_stitch(ctx) {
+            return;
+        }
         // (Not while the thread picker searches: Escape is its search's.)
         let searching = self.picker.is_some() && self.palettes.searching;
         // Cancel an active canvas drag/gesture before tool-specific keys or deselect.
-        if !ctx.egui_wants_keyboard_input()
+        if !crate::stitch_bar::typing(ctx)
             && !searching
             && ctx.input(|i| i.key_pressed(Key::Escape))
         {
+            // Let the open window or menu take Escape on its own.
+            if ctx.memory(|m| m.top_modal_layer().is_some()) || egui::Popup::is_any_open(ctx) {
+                return;
+            }
             self.tell_ws();
-            if self.ws.cancel_active_gesture(&mut self.ed) {
+            if self.cancel_gradient_drag(ctx) || self.ws.cancel_active_gesture(&mut self.ed) {
                 self.after_ws();
                 if self.ed.dirty {
                     self.replan_soon();
                 }
+                return;
+            }
+            // With no gesture to cancel, leave the preview before a tool
+            // can finish a path, clear picked points or exit stitch editing.
+            if self.stop_play() {
+                ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape));
                 return;
             }
         }
@@ -3010,7 +3197,7 @@ impl Studio {
         }
         self.action_shortcuts(ctx);
         self.layout_shortcuts(ctx);
-        if !ctx.egui_wants_keyboard_input() && !searching && ctx.input(|i| i.key_pressed(Key::Escape)) {
+        if !crate::stitch_bar::typing(ctx) && !searching && ctx.input(|i| i.key_pressed(Key::Escape)) {
             if self.exit_stitch_edit() {
                 return;
             }
@@ -3037,6 +3224,17 @@ impl Studio {
         }
     }
 
+    /// Leave a playing or paused preview. The next Play starts at stitch one.
+    pub(crate) fn stop_play(&mut self) -> bool {
+        if !self.playing && self.player.is_none() {
+            return false;
+        }
+        self.playing = false;
+        self.player = None;
+        self.player_acc = 0.0;
+        true
+    }
+
     fn tick_player(&mut self, ctx: &egui::Context) {
         // A step button or arrow held: a stitch at a time.
         let held = self.step_button.take().or(self.step_key.take());
@@ -3057,6 +3255,56 @@ impl Studio {
             self.playing = false;
         }
         ctx.request_repaint();
+    }
+}
+
+/// The sewing-order labels drawn so far, by the squares of a grid they
+/// touch, so each new one is only compared with those near it.
+#[derive(Default)]
+struct PlacedLabels(std::collections::HashMap<(i32, i32), Vec<Rect>>);
+
+impl PlacedLabels {
+    fn squares(r: Rect) -> impl Iterator<Item = (i32, i32)> {
+        let at = |v: f32| (v / 32.0).floor() as i32;
+        let (x, y) = (at(r.min.x)..=at(r.max.x), at(r.min.y)..=at(r.max.y));
+        x.flat_map(move |x| y.clone().map(move |y| (x, y)))
+    }
+
+    fn covers(&self, r: Rect) -> bool {
+        Self::squares(r).any(|s| self.0.get(&s).is_some_and(|rs| rs.iter().any(|q| q.intersects(r))))
+    }
+
+    fn add(&mut self, r: Rect) {
+        for s in Self::squares(r) {
+            self.0.entry(s).or_default().push(r);
+        }
+    }
+}
+
+#[cfg(test)]
+mod placed_label_tests {
+    use super::*;
+
+    #[test]
+    fn the_grid_sees_every_label_a_full_look_would() {
+        let mut placed = PlacedLabels::default();
+        let mut all: Vec<Rect> = Vec::new();
+        let mut at = 7u32;
+        let mut next = |most: u32| {
+            at = at.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            (at >> 16) % most
+        };
+        let mut hits = 0;
+        for _ in 0..400 {
+            let min = egui::pos2(next(900) as f32 - 100.0, next(700) as f32 - 100.0);
+            let r = Rect::from_min_size(min, egui::vec2(14.0 + next(30) as f32, 14.0));
+            let full = all.iter().any(|o| o.intersects(r));
+            assert_eq!(placed.covers(r), full, "{r:?}");
+            hits += usize::from(full);
+            placed.add(r);
+            all.push(r);
+        }
+        assert!(hits > 50 && hits < 380, "{hits}: some of each");
     }
 }
 
@@ -3431,9 +3679,21 @@ impl Studio {
         self.touch_navigate(ui.ctx(), &mut resp);
         // What the tools go by: the pointer on the canvas this frame.
         let mut input = crate::canvas_input::read(&resp, ui.ctx());
+        // (The stitch-out bar, clicked, has the arrows alone: Space still
+        // pans and plays.)
+        input.keyboard_taken = crate::stitch_bar::typing(ui.ctx());
         let outer = resp.rect;
         let rect = self.ruler_canvas(outer);
         input.rect = rect;
+        // The gradient's line takes the pointer where it is (once the
+        // canvas has been laid out).
+        let on_line = self.ws.canvas_rect == rect && self.gradient_line_input(ui);
+        let line_pointer = input.hover.or(input.interact).filter(|_| on_line);
+        if on_line {
+            input.buttons = Default::default();
+            (input.drag_started, input.dragged, input.drag_stopped) = (false, false, false);
+            (input.hovered, input.hover, input.at, input.down_on) = (false, None, None, false);
+        }
         let ruler_pointer = input.hover.or(input.interact);
         self.ruler_input(&resp, &mut input, rect);
         let outer_painter = painter;
@@ -3459,7 +3719,8 @@ impl Studio {
         });
         let pointer = input
             .hover_pos()
-            .or_else(|| notes.as_ref().and_then(|n| n.hover_pos()));
+            .or_else(|| notes.as_ref().and_then(|n| n.hover_pos()))
+            .or(line_pointer);
         // (The panels beside the canvas find their widths over the first
         // frame or two: a fit made before then is made again.)
         let settled = self.ws.canvas_rect == rect;
@@ -3575,6 +3836,9 @@ impl Studio {
         }
 
         let tools_overlay = self.canvas_tools(&ctx, &input, rect, tol, shift, alt, space);
+        if self.ws.tool == Tool::Gradient && !space {
+            self.gradient_tool(&ctx, &input, rect, tol);
+        }
 
         // (Not when the right-click is the Satin Column tool's: a curve
         // point, or the end of the column.)
@@ -3586,7 +3850,7 @@ impl Studio {
                     self.stitch_point_menu(ui);
                 } else if self.satin_guide_context_menu(ui) {
                 } else if self.has_selection() {
-                    self.object_menu_items(ui);
+                    self.object_menu_items(ui, None);
                 } else {
                     use crate::commands::Action as A;
                     use crate::flyout::RowIcon;
@@ -3652,13 +3916,7 @@ impl Studio {
                 ..opts.clone()
             };
             self.paint_stitches(&painter, rect, d, &full, 1, generation);
-            let b = sent.bounds;
-            let r = Rect::from_two_pos(
-                self.ws.view.to_screen(rect, b.min),
-                self.ws.view.to_screen(rect, b.max),
-            )
-            .expand(6.0);
-            crate::sew::fade_rect(&painter, r, self.ed.doc.settings.cloth);
+            crate::sew::fade_stitches(&painter, rect, &self.ws.view, sent.bounds, &full);
             let sewn_opts = DrawOptions {
                 limit: (*sewn).max(1),
                 moving: None,
@@ -3672,15 +3930,25 @@ impl Studio {
         } else {
             self.recolor_preview();
             let (plan, generation) = self.canvas_plan();
+            if self.player.is_some() {
+                // Part way through the stitch-out: what's still to sew
+                // stays in sight, faded, so none of the design looks
+                // missing, and what's sewn so far is drawn over it.
+                let full = DrawOptions {
+                    limit: usize::MAX,
+                    ..opts.clone()
+                };
+                self.paint_stitches(&painter, rect, plan, &full, 0, generation);
+                crate::sew::fade_stitches(&painter, rect, &self.ws.view, self.design_bounds(), &full);
+            }
             self.paint_stitches(&painter, rect, plan, &opts, 0, generation)
         };
         crate::profile::mark("c:stitches");
         // What a Sequence row's command place is about, while it's
-        // pointed at: the way the thread goes on (yellow), or where it's
-        // cut (a red point).
-        if let Some(link) = self.dock_ui.link_shown.take()
-            && self.plan_is_current()
-        {
+        // pointed at (or of several, being set for them all): the way the
+        // thread goes on (yellow), or where it's cut (a red point).
+        let links = std::mem::take(&mut self.dock_ui.link_shown);
+        for link in links.into_iter().filter(|_| self.plan_is_current()) {
             let p = crate::theme::pal(painter.ctx());
             let edge = Color32::from_rgba_unmultiplied(0, 0, 0, 170);
             match link {
@@ -3794,12 +4062,33 @@ impl Studio {
         }
         self.draw_path_brackets(&painter, rect);
         self.draw_markers(&painter, rect);
+        // A and B follow the path, so either edge can be on top. Use the
+        // planner's rails even when the selected shape is an outline only.
+        if let Some(side) = self.dock_ui.satin_edge.take()
+            && let [i] = self.stitch_subjects()[..]
+            && self.ed.doc.shapes[i].params.stitch_style() == Kind::Satin
+        {
+            let info = self.ws.satin_info(&self.ed, i);
+            let accent = crate::theme::pal_ui(ui).accent;
+            for (a, b) in &info.rails {
+                let edge = if side == Setting::EdgeA { a } else { b };
+                let pts: Vec<_> = edge.iter().map(|&p| self.ws.view.to_screen(rect, p)).collect();
+                painter.add(egui::Shape::line(pts.clone(), Stroke::new(4., Color32::WHITE)));
+                painter.add(egui::Shape::line(pts, Stroke::new(2., accent)));
+            }
+        }
+        self.draw_gradient_line(&ctx, &painter);
         self.draw_issue_spot(&ctx, &painter, rect);
+        self.draw_stitch_number(&painter, rect, &input);
         self.draw_rulers(&outer_painter, outer, rect, ruler_pointer);
         self.draw_snap(&painter, rect);
         self.isolation_bar(&ctx, ui.make_persistent_id("isolation-bar"), rect);
         self.task_bar(&ctx, ui.make_persistent_id("task-bar"), rect);
-        if !space {
+        // (Over a connection lit to be clicked it's the hand, set below.)
+        let lit = self.ws.route_hover.is_some() && self.ws.drag.is_none();
+        if space || on_line || lit {
+            self.ws.take_cursor();
+        } else {
             self.paint_cursor(&ctx, &input);
         }
         // The stitch just sewn, while the stitch-out is stepped or played:
@@ -3813,7 +4102,13 @@ impl Studio {
             painter.line_segment([a, b], Stroke::new(4.0, Color32::from_rgba_unmultiplied(0, 0, 0, 140)));
             painter.line_segment([a, b], Stroke::new(2.0, Color32::from_rgb(255, 220, 40)));
         }
-        if (self.player.is_some() || sewing.is_some())
+        if let crate::stitch_bar::FindStitch::Found(at) = self.find_stitch {
+            let at = self.ws.view.to_screen(rect, at);
+            crate::stitch_bar::crosshair(&painter, at);
+            // (None is the last: see `locate_stitch`.)
+            let n = self.player.unwrap_or_else(|| self.ed.design.stitch_count());
+            crate::stitch_edit::found_tab(&painter, rect, at, n);
+        } else if (self.player.is_some() || sewing.is_some())
             && let Some(n) = needle
         {
             painter.circle_stroke(n, 6.0, Stroke::new(2.0, Color32::from_rgb(255, 60, 60)));
@@ -3838,9 +4133,19 @@ impl Studio {
             };
             self.hud(&painter, rect, msg);
         }
+        if self.ws.tool == Tool::Gradient {
+            let msg = if self.gradient_line_short(&ctx) {
+                tr("Zoom in for the gradient's line, or change it in the thread picker")
+            } else if self.has_gradient_selected() {
+                tr("Click the line to add a color, drag one to move it · Double-click one for its thread · Drag across the fill to aim it · Esc to finish")
+            } else {
+                tr("Click a Fill object to give it a gradient, or drag across it to aim one")
+            };
+            self.hud(&painter, rect, msg);
+        }
         // (What was under the pointer when the frame began may be gone by
         // now: a tool has cut it up, or joined it to another.)
-        if self.ws.route_hover.is_some() && self.ws.drag.is_none() {
+        if lit {
             ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
             resp.on_hover_text_at_pointer(tr("Click to reshape how the thread gets here"));
         } else if self.ws.drag.is_none()
@@ -3855,8 +4160,12 @@ impl Studio {
             resp.on_hover_text_at_pointer(format!(
                 "{} · {}",
                 self.ed.names.get(i).cloned().unwrap_or_default(),
-                kind_name(offered_as(shape.params.stitch_style()))
+                kind_name(zigzag::editor::objects::shown_kind(shape))
             ));
+        }
+        // Place the hint after the tool bars, including Satin Guides.
+        if sewing.is_none() && self.player.is_some() {
+            self.exit_preview_label(&painter, rect);
         }
     }
 
@@ -3887,6 +4196,35 @@ pub(crate) fn satin_on_its_line(s: &Shape) -> bool {
     }
 }
 
+/// History stores documents. A group rename changes one id throughout
+/// the same group paths, keeping all objects in the same order.
+fn group_rename(before: &Document, after: &Document) -> Option<(String, String)> {
+    if before.rev() == after.rev() || before.shapes.len() != after.shapes.len() {
+        return None;
+    }
+    let mut renamed = None;
+    for (a, b) in before.shapes.iter().zip(&after.shapes) {
+        if a.uid != b.uid || a.groups.len() != b.groups.len() {
+            return None;
+        }
+        for (old, new) in a.groups.iter().zip(&b.groups) {
+            if old != new {
+                if renamed.is_some_and(|pair| pair != (old, new)) {
+                    return None;
+                }
+                renamed = Some((old, new));
+            }
+        }
+    }
+    let (old, new) = renamed?;
+    if before.shapes.iter().any(|s| s.groups.contains(new))
+        || after.shapes.iter().any(|s| s.groups.contains(old))
+    {
+        return None;
+    }
+    Some((old.clone(), new.clone()))
+}
+
 /// What's being renamed in the Layers list (see `Studio::renaming`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum RenameOf {
@@ -3909,9 +4247,17 @@ pub(crate) enum Setting {
     ShortStitches,
     Split,
     SplitRandom,
+    EdgeA,
+    EdgeB,
+    RippleRows,
+    RippleReverse,
     Lean,
     Even,
     Spiral,
+    Follow,
+    Rows,
+    Bends,
+    Rings,
     Sequence,
     From,
     Back,
@@ -3953,7 +4299,7 @@ pub(crate) enum Setting {
 }
 
 impl Setting {
-    pub(crate) const ALL: [Setting; 49] = [
+    pub(crate) const ALL: [Setting; 57] = [
         Setting::Angle,
         Setting::Spacing,
         Setting::Len,
@@ -3962,9 +4308,17 @@ impl Setting {
         Setting::ShortStitches,
         Setting::Split,
         Setting::SplitRandom,
+        Setting::EdgeA,
+        Setting::EdgeB,
+        Setting::RippleRows,
+        Setting::RippleReverse,
         Setting::Lean,
         Setting::Even,
         Setting::Spiral,
+        Setting::Follow,
+        Setting::Rows,
+        Setting::Bends,
+        Setting::Rings,
         Setting::Sequence,
         Setting::From,
         Setting::Back,
@@ -4060,10 +4414,33 @@ impl Setting {
             Setting::Repeats => p.run_repeats() != q.run_repeats(),
             Setting::ShortStitches => p.short_stitches_on() != q.short_stitches_on(),
             Setting::Split => p.satin_split() != q.satin_split(),
+            Setting::EdgeA => p.satin_edges()[0] != q.satin_edges()[0],
+            Setting::EdgeB => p.satin_edges()[1] != q.satin_edges()[1],
+            Setting::RippleRows => p.ripple_count() != q.ripple_count(),
+            Setting::RippleReverse => p.ripple_reverse.unwrap_or(false) != q.ripple_reverse.unwrap_or(false),
             Setting::SplitRandom => p.satin_split_random() != q.satin_split_random(),
             Setting::Lean => p.satin_lean() != q.satin_lean(),
             Setting::Even => p.satin_even() != q.satin_even(),
             Setting::Spiral => (p.spiral == Some(true)) != (q.spiral == Some(true)),
+            // (A contour's rows: as they're sewn, where both have them.)
+            Setting::Follow => kind == Kind::Contour && p.contour_follow() != q.contour_follow(),
+            Setting::Rows => {
+                let shape = |p: &Params| p.contour_follow() == zigzag::stitch::contour::Follow::Shape;
+                kind == Kind::Contour && shape(p) && shape(q) && p.contour_flexible() != q.contour_flexible()
+            }
+            // (Unsaid, it's the shape's: what's said is all there is to go by.)
+            Setting::Bends => kind == Kind::Contour && p.bends != q.bends,
+            Setting::Rings => {
+                kind == Kind::Contour
+                    && p.spiral != Some(true)
+                    && q.spiral != Some(true)
+                    && p.contour_rings() != q.contour_rings()
+            }
+            Setting::From if kind == Kind::Contour => {
+                p.spiral == Some(true)
+                    && q.spiral == Some(true)
+                    && p.contour_from_center() != q.contour_from_center()
+            }
             // (Couching's way of filling a shape: as it's sewn.)
             Setting::Sequence => {
                 both(&filled) && p.couching_order().sequence != q.couching_order().sequence
@@ -4089,7 +4466,8 @@ impl Setting {
                 let cell = defaults::CROSS_CELL;
                 p.cell.unwrap_or(cell) != q.cell.unwrap_or(cell)
             }
-            Setting::Fade => p.fill_fade() != q.fill_fade(),
+            // (Set in the thread picker, but one that opens up has no underlay.)
+            Setting::Fade => p.fill_opens() != q.fill_opens(),
             Setting::Stagger => p.fill_texture().stagger != q.fill_texture().stagger,
             Setting::Randomness => p.fill_texture().randomness != q.fill_texture().randomness,
             Setting::Feather => p.fill_texture().feather_mm != q.fill_texture().feather_mm,
@@ -4104,17 +4482,12 @@ impl Setting {
             Setting::UnderlayLen => {
                 if p.underlay_len.is_none() && q.underlay_len.is_none() {
                     false
+                } else if kind == Kind::Fill {
+                    let length = |pr: &Params| pr.fill_underlay_len_mm(pr.fill_underlay_for(f));
+                    length(p) != length(q)
                 } else {
-                    let default_for = |pr: &Params| match kind {
-                        Kind::Satin => defaults::SATIN_UNDERLAY_LEN_MM,
-                        Kind::Fill
-                            if pr.fill_underlay_for(f) == zigzag::params::fill_underlay::WALK =>
-                        {
-                            defaults::FILL_WALK_LEN_MM
-                        }
-                        _ => defaults::FILL_UNDERLAY_LEN_MM,
-                    };
-                    p.underlay_len_mm(default_for(p)) != q.underlay_len_mm(default_for(q))
+                    let default = defaults::SATIN_UNDERLAY_LEN_MM;
+                    p.underlay_len_mm(default) != q.underlay_len_mm(default)
                 }
             }
             Setting::UnderlayAngle => p.underlay_angle_deg() != q.underlay_angle_deg(),
@@ -4316,8 +4689,9 @@ pub(crate) fn share_changes_with(
         angle: Angle, spacing: Spacing, len: Len, pull: Pull, underlay_inset: UnderlayInset,
         underlay_spacing: UnderlaySpacing, underlay_len: UnderlayLen, underlay_angle: UnderlayAngle,
         repeats: Repeats,
-        short_stitches: ShortStitches, split: Split, split_random: SplitRandom, lean: Lean, even: Even, spiral: Spiral,
-        sequence: Sequence, from: From, back: Back,
+        short_stitches: ShortStitches, split: Split, split_random: SplitRandom, lean: Lean, even: Even, rows: Rows, rings: Rings,
+        edge_a: EdgeA, edge_b: EdgeB, ripple_lines: RippleRows, ripple_reverse: RippleReverse,
+        sequence: Sequence, back: Back,
         style: Style, colors: Colors, sett: Sett, cell: Cell, fade: Fade,
         stagger: Stagger, randomness: Randomness, feather: Feather, feather_side: FeatherSide,
         feather_position: FeatherPosition,
@@ -4325,6 +4699,12 @@ pub(crate) fn share_changes_with(
         applique_tack: AppliqueTack, applique_cover: AppliqueCover,
         applique_material: AppliqueMaterial, applique_place_twice: AppliquePlaceTwice
     );
+    // (Made a spiral or rings, each goes round what it did.)
+    if now.spiral != was.spiral || set == Some(Setting::Spiral) {
+        p.set_spiral(now.spiral == Some(true));
+    } else {
+        share!(follow: Follow, from: From);
+    }
     // (A line drawn across it for its rows to follow is each one's own;
     // an angle set in its place is all of theirs.)
     if was.guide.is_some() && now.guide.is_none() {
@@ -5269,6 +5649,23 @@ pub(crate) mod tests {
         h.hover_at(screen(&h, sewn[k]));
         h.run_steps(3);
         assert_eq!(h.state().ws.route_hover, Some(uid), "lit where it's sewn");
+        // One pointer there, the hand, with Direct Selection too: not its
+        // own arrow painted under it.
+        let arrow = |h: &Harness<'_, Studio>, at: Pos2| {
+            h.output().shapes.iter().any(
+                |s| matches!(&s.shape, egui::Shape::Path(p) if p.closed && p.points.len() == 7 && p.points[0].distance(at) < 0.5),
+            )
+        };
+        h.state_mut().ws.tool = Tool::Direct;
+        h.run_steps(3);
+        assert_eq!(h.state().ws.route_hover, Some(uid));
+        assert_eq!(h.output().platform_output.cursor_icon, egui::CursorIcon::PointingHand);
+        assert!(!arrow(&h, screen(&h, sewn[k])));
+        h.hover_at(screen(&h, chord));
+        h.run_steps(3);
+        assert_eq!(h.output().platform_output.cursor_icon, egui::CursorIcon::None);
+        assert!(arrow(&h, screen(&h, chord)), "its own arrow, off the connection");
+        h.state_mut().ws.tool = Tool::Select;
         h.hover_at(screen(&h, chord));
         h.run_steps(3);
         assert_eq!(h.state().ws.route_hover, None, "not where it isn't");
@@ -6703,9 +7100,9 @@ pub(crate) mod tests {
             assert_eq!((p.lock, p.keep), (Some(true), Some(true)));
             assert_eq!(p.thread, Some([1, 2, 3]));
         }
-        // (No Sewing rows are shown for several: those stay.)
-        assert_eq!(s[0].params.trim, Some(true));
-        assert_eq!(s[1].params.trim, Some(true));
+        // (Their Sewing is shown, and goes back with the rest.)
+        assert_eq!(s[0].params.trim, None);
+        assert_eq!(s[1].params.trim, None);
         assert_eq!(s[3].params.spacing, Some(3.0), "not selected");
     }
 
@@ -6812,6 +7209,7 @@ pub(crate) mod tests {
     /// it's the others' too, and nothing else of them changes.
     #[test]
     fn a_mixed_setting_is_set_for_all_and_alone() {
+        use zigzag::stitch::contour::{Follow, RingJoin, Rows};
         let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="30mm" viewBox="0 0 60 30">
             <rect id="one" x="5" y="5" width="20" height="3" fill="#c00000"/>
         </svg>"##;
@@ -6869,7 +7267,14 @@ pub(crate) mod tests {
                 Params { short_stitches: Some(!satin.short_stitches_on()), ..satin.clone() },
             ),
             (S::Colors, &satin, Params { colors: Some(vec![[1; 3], [2; 3]]), ..satin.clone() }),
-            (S::Spiral, &of(Kind::Contour), Params { spiral: Some(true), ..of(Kind::Contour) }),
+            (
+                S::Spiral,
+                &of(Kind::Contour),
+                Params { spiral: Some(true), follow: Some(Follow::Shape), ..of(Kind::Contour) },
+            ),
+            (S::Follow, &of(Kind::Contour), Params { follow: Some(Follow::Circle), ..of(Kind::Contour) }),
+            (S::Rows, &of(Kind::Contour), Params { rows: Some(Rows::Flexible), ..of(Kind::Contour) }),
+            (S::Rings, &of(Kind::Contour), Params { rings: Some(RingJoin::Cut), ..of(Kind::Contour) }),
             (S::Repeats, &of(Kind::Run), Params { repeats: Some(3), ..of(Kind::Run) }),
             (S::Cell, &of(Kind::Cross), Params { cell: Some(4.5), ..of(Kind::Cross) }),
             (
@@ -6942,6 +7347,14 @@ pub(crate) mod tests {
             [S::UnderlayLen],
             "automatic Edge walk differs from explicit 3 mm length"
         );
+        let both = Params::parse("fill_fu=walk+rows");
+        for len in [2., 3.] {
+            let explicit = Params { underlay_len: Some(len), ..both.clone() };
+            for (a, b) in [(&both, &explicit), (&explicit, &both)] {
+                assert_eq!(Mixed::of(&shape(a), &[&shape(b)], &f).settings, [S::UnderlayLen]);
+            }
+        }
+        assert!(!S::UnderlayLen.differs(&shape(&walk), &shape(&both), &f));
     }
 
     #[test]

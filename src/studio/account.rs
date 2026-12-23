@@ -113,6 +113,32 @@ pub struct AccountUi {
     /// When the last code was sent: another can be asked for a minute on
     /// (the server's wait between codes to one address).
     pub sent_at: Option<std::time::Instant>,
+    /// Bind the confirmation to the exact account or guest being removed.
+    pub(crate) confirm_delete: Option<DeleteTarget>,
+}
+
+#[derive(PartialEq)]
+pub(crate) enum DeleteTarget {
+    SignedIn(Account),
+    Guest(String),
+}
+
+impl DeleteTarget {
+    fn delete(self, base: &str) -> Msg {
+        use zigzag::cloud::{Api, Cred};
+        let (credential, done) = match self {
+            Self::SignedIn(a) => (Cred::Device(a.device), Msg::Deleted),
+            Self::Guest(secret) => (Cred::Guest(Some(secret)), Msg::GuestDeleted),
+        };
+        let mut api = Api::new(base);
+        let reply = api.sign_in(&credential, &|_| {})
+            .and_then(|()| api.call("DELETE", "/v1/me", None, &[]));
+        match reply {
+            Ok(v) if v["ok"] == true => done,
+            Ok(_) => Msg::Failed(tr("ZigZag could not confirm account deletion.").into()),
+            Err(e) => Msg::Failed(e.say()),
+        }
+    }
 }
 
 impl AccountUi {
@@ -128,6 +154,7 @@ impl AccountUi {
 
 impl Studio {
     pub(crate) fn account_job(&mut self, job: impl FnOnce(&str) -> Msg + Send + 'static) {
+        self.account.confirm_delete = None;
         let base = self
             .account
             .base
@@ -263,7 +290,36 @@ impl Studio {
                     store.save();
                 }
             }
-            Msg::SignedOut => {
+            Msg::GuestDeleted => {
+                self.share.open = None;
+                self.share.busy = None;
+                self.share.reset_answers();
+                let store = self.share.store();
+                store.guest = None;
+                store.shares.retain(|r| r.by.is_some());
+                store.save();
+                let message = tr("Guest account and its shared links deleted.");
+                self.account.notice = Some(message.into());
+                self.ws.status = message.into();
+            }
+            Msg::SignedOut | Msg::Deleted => {
+                let deleted = matches!(msg, Msg::Deleted);
+                if deleted && let Some(a) = self.account.signed_in() {
+                    // Forget this account's links, preserving guest shares,
+                    // other accounts and every local design.
+                    self.share.busy = None;
+                    self.share.open = None;
+                    let store = self.share.store();
+                    store.shares.retain(|r| r.by.as_deref() != Some(&a.email));
+                    store.save();
+                    self.library.forget_deleted_account(&a.email);
+                    self.account.email.clear();
+                    self.account.code.clear();
+                    self.account.screen_name.clear();
+                    self.account.editing = false;
+                    self.account.welcome = false;
+                    self.sync.session = None;
+                }
                 self.account.me = None;
                 let f = self.account.file();
                 f.account = None;
@@ -275,8 +331,14 @@ impl Studio {
                 self.library.clear_account_cache();
                 self.remote = None;
                 self.agents = crate::remote::AgentsUi::default();
-                self.account.notice = Some("Signed out.".into());
-                self.ws.status = tr("Signed out of zigzag.diy.").into();
+                if deleted {
+                    let message = tr("Account deleted. Files saved on this Mac are unchanged.");
+                    self.account.notice = Some(message.into());
+                    self.ws.status = message.into();
+                } else {
+                    self.account.notice = Some("Signed out.".into());
+                    self.ws.status = tr("Signed out of zigzag.diy.").into();
+                }
             }
             Msg::Failed(why) => self.account.error = Some(why),
         }
@@ -357,6 +419,9 @@ impl Studio {
                     self.account_job(move |base| sign_out(base, &device));
                 }
             });
+            if crate::platform::MAC_APP_STORE && !self.account.editing {
+                self.delete_account_controls(ui, DeleteTarget::SignedIn(a));
+            }
         } else {
             match self.account.step.clone() {
                 Step::Email => {
@@ -455,6 +520,13 @@ impl Studio {
                     }
                 }
             }
+            // The first share without signing in creates a guest. Never
+            // create one just to show this control.
+            if crate::platform::MAC_APP_STORE && self.account.step == Step::Email
+                && let Some(secret) = self.share.store().guest.clone()
+            {
+                self.delete_account_controls(ui, DeleteTarget::Guest(secret));
+            }
         }
         if busy {
             ui.horizontal(|ui| {
@@ -467,5 +539,45 @@ impl Studio {
         } else if let Some(n) = &self.account.notice {
             crate::theme::caption(ui, n.clone());
         }
+    }
+
+    fn delete_account_controls(&mut self, ui: &mut egui::Ui, target: DeleteTarget) {
+        use crate::settings::{note, row};
+        if self.account.busy.is_some() || self.share.busy.is_some() {
+            return;
+        }
+        if self.account.confirm_delete.as_ref() != Some(&target) {
+            let title = match target {
+                DeleteTarget::SignedIn(_) => tr("Delete Account…"),
+                DeleteTarget::Guest(_) => tr("Delete Guest Account…"),
+            };
+            row(ui, "", |ui, _| {
+                if ui.button(title).clicked() {
+                    self.account.confirm_delete = Some(target);
+                }
+            });
+            return;
+        }
+        match &target {
+            DeleteTarget::SignedIn(a) => {
+                note(ui, &tr!(
+                    "Permanently delete the ZigZag account for {email} on all devices?",
+                    email = a.email
+                ));
+                note(ui, tr("This removes cloud designs, shared links, connected devices, history and any remaining credits. Files saved on this Mac stay here. This cannot be undone."));
+            }
+            DeleteTarget::Guest(_) => {
+                note(ui, tr("Permanently delete the guest account created when you shared from this Mac? Its online designs and links will be removed. Local files stay here. This cannot be undone."));
+            }
+        }
+        row(ui, "", |ui, _| {
+            if ui.button(tr("Cancel")).clicked() {
+                self.account.confirm_delete = None;
+            }
+            let label = egui::RichText::new(tr("Delete Permanently")).color(crate::theme::pal_ui(ui).error);
+            if ui.button(label).clicked() {
+                self.account_job(move |base| target.delete(base));
+            }
+        });
     }
 }

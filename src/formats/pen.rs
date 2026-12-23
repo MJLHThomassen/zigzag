@@ -143,7 +143,7 @@ fn stitches_counted(d: &Design) -> (Vec<InStitch>, Vec<u32>) {
             if !out.is_empty() {
                 let mut cmd = if ri > 0 && run.trim_before {
                     MOVE | TRIM
-                } else if ri > 0 && !d.stitch_shapes.is_empty() {
+                } else if ri > 0 && d.tie_before_jump(bi, ri) {
                     MOVE | TIE
                 } else {
                     MOVE

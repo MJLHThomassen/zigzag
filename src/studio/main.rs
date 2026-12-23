@@ -30,7 +30,11 @@ mod chrome;
 mod cloth_view;
 mod commands;
 mod crash;
+mod crop_box;
 mod cursors;
+#[cfg(target_os = "macos")]
+mod mac_cursor;
+mod color_stops;
 mod column;
 mod stitch_edit;
 mod applique_steps;
@@ -76,11 +80,14 @@ mod path_tools;
 mod pen;
 mod perf_bench;
 mod personalise;
+mod test_region;
 mod plan_keep;
 mod planner;
 mod platform;
 mod popup_order;
 mod profile;
+#[cfg(test)]
+mod questions;
 mod preview_zoom;
 mod recent;
 mod remote;
@@ -112,7 +119,10 @@ mod sync;
 mod tabs;
 mod taskbar;
 mod teach;
+mod theme_preview;
+mod themes;
 mod thread_match;
+mod thread_parts;
 mod threads;
 mod tool_options;
 mod tools;
@@ -121,6 +131,9 @@ mod template_ui;
 mod trace_ui;
 mod ui_scale;
 mod update;
+#[cfg(all(target_os = "macos", feature = "mac-app-store"))]
+mod mac_store;
+mod on_disk;
 mod view_tools;
 mod issue_spot;
 mod zoom;
@@ -177,6 +190,21 @@ fn main() -> eframe::Result {
     // anything that touches the settings folder or a running ZigZag.
     if std::env::args_os().nth(1).is_some_and(|a| a == update::SELF_CHECK) {
         std::process::exit(update::self_check());
+    }
+    if platform::MAC_APP_STORE {
+        for arg in std::env::args_os().skip(1) {
+            match arg.to_str() {
+                Some("--mcp-port" | "--mcp-stdio") => {
+                    eprintln!("External agents are unavailable in the Mac App Store build.");
+                    std::process::exit(2);
+                }
+                Some("-h" | "--help") => {
+                    println!("usage: zigzag-studio [design.svg | zigzag://open?url=… ...] [--select N] [--new-window]");
+                    return Ok(());
+                }
+                _ => {}
+            }
+        }
     }
     // A lesson rehearsed out of sight for a ZigZag that's running (see
     // `teach::rehearse`): no window, nothing kept, nothing of the person's
@@ -273,11 +301,16 @@ fn main() -> eframe::Result {
             instance::Start::HandedOver => {
                 #[cfg(windows)]
                 update::windows::handed_over();
+                #[cfg(target_os = "linux")]
+                update::handed_over();
                 return Ok(());
             }
             instance::Start::Alone => {}
         }
     }
+    // Keep restored file grants until the desktop event loop returns.
+    #[cfg(all(target_os = "macos", feature = "mac-app-store"))]
+    let _access = mac_store::restore_access();
     // The fonts downloaded before, for lettering from the start.
     fonts::use_kept_fonts();
     // Scan the system fonts in the background: a design without text opens

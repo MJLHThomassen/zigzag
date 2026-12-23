@@ -34,7 +34,21 @@
 //!   place2=1   appliqué: sew the placement line twice
 //!   border     satin on a filled shape follows its outline instead of filling it
 //!              (couching: border=0 fills the shape with rows of yarn)
-//!   spiral     contour fill as one spiral from the center (Ink/Stitch's circular fill)
+//!   follow=F   contour fill's rows go round the outline (shape) or in circles (circle).
+//!              Unset: circles for a spiral, the outline for rings
+//!   spiral     contour fill wound as a spiral rather than rings
+//!   rows=R     contour rows that follow the shape: even, or flexible (each a
+//!              smaller copy of the outline)
+//!   rings=J    contour fill's rings: joined by a stitch (sewn) or each tied off
+//!              (cut). Unset: whichever the way between them allows
+//!   from=F     contour spiral: starts at the edge or the center
+//!   bends=B    how a contour's even rows go past a corner into the shape: round or
+//!              sharp. Unset: round one sharper than square (for rings, only if
+//!              `rings` is set)
+//!   middle=X:Y what a contour's circles go round, mm from the element's own origin
+//!              (as `guide`). Unset: the middle of the shape
+//!   joinat=T   the point of the outline (0-1 along it) a contour's rings are
+//!              joined nearest
 //!   seq=S      couching fill: spiral (round and round) or zigzag (back and forth rows)
 //!   from=F     couching fill starts: edge or center (spiral), auto, tl, tr, bl or br (zigzag)
 //!   ends=E     couching fill ends at the start or opposite it (start, opposite)
@@ -50,6 +64,9 @@
 //!              background, 0 to 1
 //!   stagger=N random=PCT feather=MM featherside=start|end|both   fill texture
 //!   featherposition=inside|outside   shorten or extend the selected row ends
+//!   stops=own:0+RRGGBB:60  fill: the threads it blends through and where each
+//!              is across the shape, percent (`own`: the object's own color).
+//!              own:100:40 opens the rows up to 40% there, :0 to bare cloth
 //!   fade=PCT   fill: the rows open up across the shape, to bare cloth at 100
 //!              (negative: from the other side)
 //!   ss=0|1     short stitches on tight satin curves
@@ -104,7 +121,8 @@ pub enum Kind {
     Manual,
     /// One wandering line through the shape (quilting-style meander).
     Meander,
-    /// Open running-stitch rows following the outline (or one spiral).
+    /// Running-stitch rows between two open lines. (On a filled shape, in
+    /// files made before Contour had them: see [`Params::ripple_as_contour`].)
     Ripple,
     /// A grid of X's.
     Cross,
@@ -318,7 +336,8 @@ impl Join {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum AppliqueStep {
     /// The outline sewn on the appliqué fabric, to cut the piece out on
-    /// (PE-Design's Appliqué material): sewn only when asked for.
+    /// (PE-Design's Appliqué material): sewn only when asked for. A PES can
+    /// have it too (see [`crate::formats::pes`]), and keeps it.
     Material,
     Placement,
     TackDown,
@@ -326,6 +345,7 @@ pub enum AppliqueStep {
 }
 
 impl AppliqueStep {
+    /// Those an appliqué can sew, in order.
     pub const ALL: [AppliqueStep; 4] = [
         AppliqueStep::Material,
         AppliqueStep::Placement,
@@ -363,13 +383,14 @@ impl AppliqueStep {
         }
     }
 
-    /// Which of the appliqué's sewing steps it is (0 to 3).
+    /// Which of the appliqué's sewing steps it is (0, 1, 2), or 3 for the
+    /// outline sewn before them. (Plan files have these numbers.)
     pub fn index(self) -> usize {
         match self {
-            AppliqueStep::Material => 0,
-            AppliqueStep::Placement => 1,
-            AppliqueStep::TackDown => 2,
-            AppliqueStep::Cover => 3,
+            AppliqueStep::Placement => 0,
+            AppliqueStep::TackDown => 1,
+            AppliqueStep::Cover => 2,
+            AppliqueStep::Material => 3,
         }
     }
 }
@@ -478,11 +499,14 @@ pub const MAX_UNDERLAY_LEN_MM: f64 = 7.0;
 pub const MIN_UNDERLAY_ANGLE_DEG: f64 = -90.0;
 pub const MAX_UNDERLAY_ANGLE_DEG: f64 = 90.0;
 
+use crate::stitch::contour::{Bends, Follow, RingJoin, Rows};
 use crate::stitch::fill::{FeatherPosition, FeatherSide, Texture};
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Params {
     pub kind: Option<Kind>,
+    /// Stitch type restored when an outlined shape's fill is switched back on.
+    pub resume_fill: Option<Kind>,
     pub angle: Option<f64>,
     pub spacing: Option<f64>,
     pub len: Option<f64>,
@@ -528,6 +552,12 @@ pub struct Params {
     pub split: Option<f64>,
     /// How much where they're split varies from stitch to stitch, percent.
     pub split_random: Option<f64>,
+    /// Random satin edge variation as a percent of the stitch width.
+    pub edge_a: Option<f64>,
+    pub edge_b: Option<f64>,
+    /// Running stitch rows interpolated between two open rails.
+    pub ripple_lines: Option<f64>,
+    pub ripple_reverse: Option<bool>,
     /// How far a satin's stitches lean from square across the column,
     /// degrees (−60 to 60).
     pub lean: Option<f64>,
@@ -551,17 +581,34 @@ pub struct Params {
     /// counted from 1 (the rest are rungs). Unset: worked out from what
     /// crosses what.
     pub rails: Option<(u32, u32)>,
+    /// Subpaths of a detached outline are independent lines, even around a hole.
+    pub centerlines: Option<bool>,
     /// Where on the outline sewing starts and ends (0–1 along it; see
     /// [`crate::design::outline_at`]), like Ink/Stitch's start and end
     /// commands.
     pub start: Option<f64>,
     pub end: Option<f64>,
-    /// Contour (and ripple) fill as a spiral out from the center, not rings.
+    /// Contour fill as a spiral, not rings.
     pub spiral: Option<bool>,
+    /// Contour fill: what its rows go round (see [`Params::contour_follow`]).
+    pub follow: Option<Follow>,
+    /// Contour fill that follows the shape: how its rows are spaced.
+    pub rows: Option<Rows>,
+    /// Contour fill: what the thread does between its rings.
+    pub rings: Option<RingJoin>,
+    /// How a contour's even rows go past a corner into the shape (see
+    /// [`crate::design::contour_bends`]).
+    pub bends: Option<Bends>,
+    /// What a contour's circles go round, where that isn't the middle of the
+    /// shape: mm from the element's own origin, as [`Params::guide`].
+    pub middle: Option<(f64, f64)>,
+    /// The point of the outline (0-1 along it) a contour's rings are joined
+    /// nearest.
+    pub join_at: Option<f64>,
     /// Couching fill: the way the yarn goes (see
     /// [`crate::stitch::couching::Sequence`]).
     pub sequence: Option<crate::stitch::couching::Sequence>,
-    /// Couching fill: where it starts.
+    /// Couching fill, or a contour's spiral: where it starts.
     pub from: Option<crate::stitch::couching::Start>,
     /// Couching fill: it ends where it started.
     pub back: Option<bool>,
@@ -578,6 +625,10 @@ pub struct Params {
     /// negative: from the other side; 0: not at all, said outright, as an
     /// object in a group that fades does). See [`crate::stitch::fill::FillParams::fade`].
     pub fade: Option<f64>,
+    /// A fill that blends from thread to thread across the shape (the way
+    /// `fade` goes, which it takes the place of): in order of place, two at
+    /// least. See [`Params::fill_stops`].
+    pub stops: Option<Vec<FadeStop>>,
     /// Optional overrides inherit independently from the group.
     pub stagger: Option<u32>,
     pub randomness: Option<f64>,
@@ -857,6 +908,12 @@ pub mod defaults {
     /// Satin stitches longer than this are split (mm).
     pub const SATIN_SPLIT: f64 = 7.0;
     pub const CONTOUR_SPACING: f64 = 0.45;
+    /// How far apart a contour's rows can be set.
+    pub const CONTOUR_SPACING_MM: std::ops::RangeInclusive<f64> = 0.25..=20.0;
+    /// The furthest apart they are and still cover the cloth.
+    pub const CONTOUR_COVERS: f64 = 1.5;
+    /// About the furthest apart rings are that the planner joins unasked.
+    pub const CONTOUR_JOINED: f64 = 4.0;
     pub const BLANKET_SPACING: f64 = 2.5;
     pub const BLANKET_WIDTH: f64 = 2.5;
     /// Couching: a triangle every 3 mm, 1.8 mm across, as Brother's
@@ -935,7 +992,7 @@ impl Params {
             }
         }
         let Params {
-            kind,
+            kind, resume_fill,
             angle,
             spacing,
             len,
@@ -959,15 +1016,22 @@ impl Params {
             order,
             split,
             split_random,
+            edge_a, edge_b, ripple_lines, ripple_reverse,
             lean,
             even,
             cut,
             mitred,
             overlap,
-            rails,
+            rails, centerlines,
             start,
             end,
             spiral,
+            follow,
+            rows,
+            rings,
+            bends,
+            middle,
+            join_at,
             sequence,
             from,
             back,
@@ -976,6 +1040,7 @@ impl Params {
             sett,
             cell,
             fade,
+            stops,
             stagger,
             randomness,
             feather,
@@ -1008,6 +1073,7 @@ impl Params {
             keep,
         } = self;
         kind.hash(h);
+        resume_fill.hash(h);
         hopt_f64(*angle, h);
         hopt_f64(*spacing, h);
         hopt_f64(*len, h);
@@ -1031,15 +1097,26 @@ impl Params {
         order.hash(h);
         hopt_f64(*split, h);
         hopt_f64(*split_random, h);
+        hopt_f64(*edge_a, h);
+        hopt_f64(*edge_b, h);
+        hopt_f64(*ripple_lines, h);
+        ripple_reverse.hash(h);
         hopt_f64(*lean, h);
         even.hash(h);
         cut.hash(h);
         mitred.hash(h);
         overlap.hash(h);
         rails.hash(h);
+        centerlines.hash(h);
         hopt_f64(*start, h);
         hopt_f64(*end, h);
         spiral.hash(h);
+        follow.hash(h);
+        rows.hash(h);
+        rings.hash(h);
+        bends.hash(h);
+        middle.map(|(x, y)| (fbits(x), fbits(y))).hash(h);
+        hopt_f64(*join_at, h);
         sequence.hash(h);
         from.hash(h);
         back.hash(h);
@@ -1055,6 +1132,12 @@ impl Params {
         }
         hopt_f64(*cell, h);
         hopt_f64(*fade, h);
+        stops.as_ref().map(Vec::len).hash(h);
+        for FadeStop { color, at, opacity } in stops.iter().flatten() {
+            color.hash(h);
+            fbits(*at).hash(h);
+            fbits(*opacity).hash(h);
+        }
         stagger.hash(h);
         hopt_f64(*randomness, h);
         hopt_f64(*feather, h);
@@ -1180,12 +1263,81 @@ impl Params {
     pub fn satin_split_random_pct(&self) -> f64 {
         self.split_random.unwrap_or(0.0).clamp(0.0, 100.0)
     }
-    /// The same as a share, 0 to 1, as it's sewn: none where they aren't.
+    /// Top stitch variation per edge, as fractions of satin width.
+    pub fn satin_edges(&self) -> [f64; 2] {
+        [self.edge_a, self.edge_b].map(|v| v.unwrap_or(0.0).clamp(0., 40.) / 100.)
+    }
+
+    pub fn ripple_count(&self) -> usize {
+        self.ripple_lines.unwrap_or(8.).round().clamp(2., 100.) as usize
+    }
+
     pub fn satin_split_random(&self) -> f64 {
         self.satin_split().map_or(0.0, |_| self.satin_split_random_pct() / 100.0)
     }
     pub fn contour_spacing(&self) -> f64 {
         self.spacing_set().unwrap_or(defaults::CONTOUR_SPACING)
+    }
+    /// What a contour's rows go round. (Unsaid, a spiral is a round one:
+    /// it was the only kind there was.)
+    pub fn contour_follow(&self) -> Follow {
+        self.follow.unwrap_or(if self.spiral == Some(true) { Follow::Circle } else { Follow::Shape })
+    }
+    pub fn contour_flexible(&self) -> bool {
+        self.contour_follow() == Follow::Shape && self.rows == Some(Rows::Flexible)
+    }
+    /// Contour as a spiral or as rings. What its rows go round stays as it
+    /// is, unsaid or not, and a new spiral winds outward.
+    pub fn set_spiral(&mut self, on: bool) {
+        self.follow = Some(self.contour_follow());
+        if on && self.spiral != Some(true) {
+            self.from.get_or_insert(crate::stitch::couching::Start::Center);
+        }
+        self.spiral = on.then_some(true);
+    }
+    /// Whether a contour's spiral begins in the middle and winds outward.
+    pub fn contour_from_center(&self) -> bool {
+        self.from.is_none_or(|f| f.spiral_from_center())
+    }
+    /// How a contour's rings are joined: as it's set, or as the planner
+    /// comes to on its own, which sews a stitch between two that are near
+    /// enough and cuts the thread for two that aren't.
+    pub fn contour_rings(&self) -> RingJoin {
+        self.rings.unwrap_or(if self.contour_spacing() <= defaults::CONTOUR_JOINED {
+            RingJoin::Sewn
+        } else {
+            RingJoin::Cut
+        })
+    }
+    /// A contour whose rows are too far apart to cover the cloth: what's
+    /// beneath it shows, and is left whole.
+    pub fn contour_opens(&self) -> bool {
+        self.contour_spacing() > defaults::CONTOUR_COVERS
+    }
+    /// A filled shape's ripple as the contour it is: rows round the outline
+    /// or a spiral of them from the edge, at a ripple's own spacing. (Only
+    /// lines are rippled now: see [`Kind::Ripple`].)
+    pub fn ripple_as_contour(mut self) -> Params {
+        // (Or was one, before its stitching was turned off.)
+        let was = self.resume_fill == Some(Kind::Ripple);
+        if was {
+            self.resume_fill = Some(Kind::Contour);
+        }
+        if was || self.kind == Some(Kind::Ripple) {
+            if !was {
+                self.kind = Some(Kind::Contour);
+            }
+            self.spacing = Some(self.ripple_spacing());
+            if self.spiral == Some(true) {
+                self.follow = self.follow.or(Some(Follow::Shape));
+                self.from = self.from.or(Some(crate::stitch::couching::Start::Edge));
+            } else if self.rings.is_none() && self.contour_rings() == RingJoin::Sewn {
+                // (Its rings were joined wherever they were near enough.)
+                self.rings = Some(RingJoin::Sewn);
+                self.bends = self.bends.or(Some(Bends::Sharp));
+            }
+        }
+        self
     }
     pub fn satin_pull(&self, f: &Fabric) -> f64 {
         self.pull.unwrap_or(f.satin_pull)
@@ -1206,9 +1358,25 @@ impl Params {
             .map_or(default, |v| v.clamp(MIN_UNDERLAY_SPACING_MM, MAX_UNDERLAY_SPACING_MM))
     }
 
-    pub fn underlay_len_mm(&self, default: f64) -> f64 {
+    fn underlay_len_override(&self) -> Option<f64> {
         self.underlay_len.filter(|v| v.is_finite())
-            .map_or(default, |v| v.clamp(MIN_UNDERLAY_LEN_MM, MAX_UNDERLAY_LEN_MM))
+            .map(|v| v.clamp(MIN_UNDERLAY_LEN_MM, MAX_UNDERLAY_LEN_MM))
+    }
+
+    pub fn underlay_len_mm(&self, default: f64) -> f64 {
+        self.underlay_len_override().unwrap_or(default)
+    }
+
+    /// The length shared by the active fill passes. With both passes
+    /// automatic there is no single length: the walk is 2 mm, rows 3 mm.
+    pub fn fill_underlay_len_mm(&self, passes: u8) -> Option<f64> {
+        use fill_underlay::{ROWS, WALK};
+        match passes {
+            WALK => Some(self.underlay_len_mm(defaults::FILL_WALK_LEN_MM)),
+            ROWS => Some(self.underlay_len_mm(defaults::FILL_UNDERLAY_LEN_MM)),
+            0 => None,
+            _ => self.underlay_len_override(),
+        }
     }
 
     /// Fill underlay row angle relative to the top fill direction, degrees.
@@ -1305,7 +1473,7 @@ impl Params {
     /// edge walk or rows under one that does would show through where it
     /// opens up, as an outline round bare cloth).
     pub fn fill_underlay_on(&self) -> bool {
-        self.underlay_on() && self.fill_fade() == 0.0
+        self.underlay_on() && !self.fill_opens()
     }
     /// The underlay passes sewn under a fill (see [`fill_underlay`]): those
     /// it asks for, and none under one that fades.
@@ -1410,15 +1578,138 @@ impl Params {
     /// when it was one sews solid, also where part of it is filled instead
     /// (what's under it is cut away as under any of its kind).
     pub fn fill_fade(&self) -> f64 {
-        if !matches!(self.kind, None | Some(Kind::Fill)) {
+        if !matches!(self.kind, None | Some(Kind::Fill)) || self.fill_stops().is_some() {
             return 0.0;
         }
         self.fade.unwrap_or(0.0).clamp(-100.0, 100.0) / 100.0
     }
+    /// Whether what's under a fill shows where its rows open up: it fades,
+    /// or a color stop isn't opaque. (Then it has no underlay and hides
+    /// nothing under it. One that only goes from thread to thread covers
+    /// as any fill does.)
+    pub fn fill_opens(&self) -> bool {
+        self.fill_fade() != 0.0 || self.fill_stops().is_some_and(|s| s.iter().any(|s| s.opacity < 100.0))
+    }
+    /// The color stops a fill goes through, which [`Params::fill_fade`]
+    /// gives way to.
+    pub fn fill_stops(&self) -> Option<&[FadeStop]> {
+        if !matches!(self.kind, None | Some(Kind::Fill)) {
+            return None;
+        }
+        self.stops.as_deref().filter(|s| s.len() >= 2)
+    }
+    /// Its gradient the other way round.
+    pub fn reverse_gradient(&mut self) {
+        self.fade = self.fade.map(|v| -v);
+        if let Some(stops) = &mut self.stops {
+            stops.reverse();
+            stops.iter_mut().for_each(|s| s.at = 100.0 - s.at);
+        }
+    }
+    /// Which way a fill's rows run, as its gradient goes by: along its
+    /// direction line from end to end, or its angle. (The gradient goes from
+    /// this way's left to its right, y being down.)
+    pub fn rows_way(&self) -> crate::geom::P {
+        use crate::geom::P;
+        match self.guide.as_deref() {
+            Some([from, .., to]) if (to.x - from.x).hypot(to.y - from.y) > 1e-6 => {
+                P::new(to.x - from.x, to.y - from.y).norm()
+            }
+            _ => {
+                let (sin, cos) = self.fill_angle().to_radians().sin_cos();
+                P::new(cos, sin)
+            }
+        }
+    }
+    /// Its direction line taken away: straight rows at its angle, with its
+    /// gradient on the side it was.
+    pub fn straighten_rows(&mut self) {
+        let was = self.rows_way();
+        self.guide = None;
+        if was.dot(self.rows_way()) < 0.0 {
+            self.reverse_gradient();
+        }
+    }
+    /// Sewn solid, with no gradient. `grouped`: in a group, which may have
+    /// one, so it's said outright (`fade=0`) that this hasn't.
+    pub fn clear_gradient(&mut self, grouped: bool) {
+        let had = self.fade.is_some() || (grouped && self.stops.is_some());
+        self.fade = had.then_some(0.0);
+        self.stops = None;
+    }
+    /// A fill's gradient as stops, to show and edit: the ones it has, or
+    /// what its `fade` comes to.
+    pub fn gradient(&self) -> Option<Vec<FadeStop>> {
+        if let Some(stops) = self.fill_stops() {
+            return Some(stops.to_vec());
+        }
+        let fade = self.fill_fade() * 100.0;
+        let ends = if fade < 0.0 { (100.0 + fade, 100.0) } else { (100.0, 100.0 - fade) };
+        (fade != 0.0).then(|| {
+            [(0.0, ends.0), (100.0, ends.1)]
+                .map(|(at, opacity)| FadeStop { color: None, at, opacity })
+                .to_vec()
+        })
+    }
+    /// [`Params::fill_stops`] for an object whose thread is `own`: each
+    /// thread once, in the order they're sewn (its own, then the others
+    /// from the start), and the stops, for [`crate::stitch::fill::Blend`].
+    pub fn blend_threads(&self, own: [u8; 3]) -> Option<(Vec<[u8; 3]>, Vec<crate::stitch::fill::Stop>)> {
+        let mut threads = vec![own];
+        let stops = self
+            .fill_stops()?
+            .iter()
+            .map(|s| {
+                // (Bare, it has no thread there to change: see `Blend`.)
+                if s.opacity <= 0.0 {
+                    return crate::stitch::fill::Stop { at: s.at / 100.0, thread: 0, opacity: 0.0 };
+                }
+                let c = s.color.unwrap_or(own);
+                let thread = threads.iter().position(|t| *t == c).unwrap_or_else(|| {
+                    threads.push(c);
+                    threads.len() - 1
+                });
+                crate::stitch::fill::Stop { at: s.at / 100.0, thread, opacity: s.opacity / 100.0 }
+            })
+            .collect();
+        Some((threads, stops))
+    }
+    /// Every thread an object is sewn in, once each, when its own is
+    /// `own`: a gradient's, a multicolor satin's and a tartan's too.
+    pub fn threads(&self, own: [u8; 3]) -> Vec<[u8; 3]> {
+        let several: Vec<[u8; 3]> = match self.kind {
+            Some(Kind::Satin) => self.colors.clone().filter(|c| c.len() >= 2).unwrap_or_default(),
+            // (With no sett of its own, its stripes are made from `own`.)
+            Some(Kind::Tartan) => self.tartan_sett(own).into_iter().map(|s| s.0).collect(),
+            _ => self.blend_threads(own).map(|b| b.0).unwrap_or_default(),
+        };
+        let mut out: Vec<[u8; 3]> = Vec::new();
+        for c in several {
+            if !out.contains(&c) {
+                out.push(c);
+            }
+        }
+        if out.is_empty() { vec![own] } else { out }
+    }
+    /// Change the threads it's sewn in besides its own, each to what `to`
+    /// gives for it. (Those kept for another stitch type go with them.)
+    pub fn map_threads(&mut self, mut to: impl FnMut([u8; 3]) -> [u8; 3]) {
+        self.stops.iter_mut().flatten().filter_map(|s| s.color.as_mut()).for_each(|c| *c = to(*c));
+        self.colors.iter_mut().flatten().for_each(|c| *c = to(*c));
+        self.sett.iter_mut().flatten().for_each(|s| s.0 = to(s.0));
+    }
+    /// The thread it leaves in the needle, where it's sewn in several: a
+    /// multicolor satin's last, or a blended fill's.
+    pub fn last_thread(&self, own: [u8; 3]) -> Option<[u8; 3]> {
+        match self.kind {
+            Some(Kind::Satin) => self.colors.as_ref().filter(|c| c.len() >= 2)?.last().copied(),
+            _ => self.blend_threads(own)?.0.last().copied(),
+        }
+    }
     /// A fill's stitches hide what's sewn beneath them: no further apart
     /// than `within` (mm), with no faded or feathered areas.
     pub fn fill_hides(&self, f: &Fabric, within: f64) -> bool {
-        self.fill_spacing(f) <= within && self.fill_fade() == 0.0 && self.fill_texture().feather_mm == 0.0
+        self.fill_spacing(f) <= within && !self.fill_opens() && self.fill_texture().feather_mm == 0.0
     }
     /// Cross-stitch cell, mm.
     pub fn cross_cell(&self) -> f64 {
@@ -1462,6 +1753,7 @@ impl Params {
     pub fn merged(&self, child: &Params) -> Params {
         Params {
             kind: child.kind.or(self.kind),
+            resume_fill: child.resume_fill,
             angle: child.angle.or(self.angle),
             spacing: child.spacing.or(self.spacing),
             len: child.len.or(self.len),
@@ -1485,15 +1777,27 @@ impl Params {
             order: child.order.or(self.order),
             split: child.split.or(self.split),
             split_random: child.split_random.or(self.split_random),
+            edge_a: child.edge_a.or(self.edge_a),
+            edge_b: child.edge_b.or(self.edge_b),
+            ripple_lines: child.ripple_lines.or(self.ripple_lines),
+            ripple_reverse: child.ripple_reverse.or(self.ripple_reverse),
             lean: child.lean.or(self.lean),
             even: child.even.or(self.even),
             cut: child.cut.or(self.cut),
             mitred: child.mitred.or(self.mitred),
             overlap: child.overlap.or(self.overlap),
             rails: child.rails.or(self.rails),
+            centerlines: child.centerlines.or(self.centerlines),
             start: child.start.or(self.start),
             end: child.end.or(self.end),
             spiral: child.spiral.or(self.spiral),
+            follow: child.follow.or(self.follow),
+            rows: child.rows.or(self.rows),
+            rings: child.rings.or(self.rings),
+            bends: child.bends.or(self.bends),
+            // (An object's own: places on it, not on its group.)
+            middle: child.middle,
+            join_at: child.join_at,
             sequence: child.sequence.or(self.sequence),
             from: child.from.or(self.from),
             back: child.back.or(self.back),
@@ -1502,6 +1806,8 @@ impl Params {
             sett: child.sett.clone().or_else(|| self.sett.clone()),
             cell: child.cell.or(self.cell),
             fade: child.fade.or(self.fade),
+            // (A fade of its own, or none, is instead of the group's stops.)
+            stops: child.stops.clone().or_else(|| self.stops.clone().filter(|_| child.fade.is_none())),
             stagger: child.stagger.or(self.stagger),
             randomness: child.randomness.or(self.randomness),
             feather: child.feather.or(self.feather),
@@ -1646,26 +1952,43 @@ impl Params {
             "t" | "thread" => self.thread = parse_hex(v),
             "o" | "order" => self.order = num.filter(|v| *v >= 0.0).map(|v| v as u32),
             "split" => self.split = num.filter(|v| *v >= 0.0),
+            "resumefill" => self.resume_fill = Kind::parse(v).filter(|k| !matches!(k, Kind::Skip | Kind::Photo)),
+            "edgea" => self.edge_a = num.map(|v| v.clamp(0., 40.)),
+            "edgeb" => self.edge_b = num.map(|v| v.clamp(0., 40.)),
+            "ripplerows" => self.ripple_lines = num.map(|v| v.round().clamp(2., 100.)),
+            "ripplereverse" => self.ripple_reverse = num.map(|v| v != 0.),
             "splitrandom" => self.split_random = num.map(|v| v.clamp(0.0, 100.0)),
             "lean" => self.lean = num.map(|v| v.clamp(-MAX_LEAN, MAX_LEAN)),
             "even" => self.even = flag,
             "overlap" => self.overlap = flag,
             "cut" => self.cut = flag,
             "mitred" => self.mitred = flag,
+            "centerlines" => self.centerlines = flag.filter(|&v| v),
             "rails" => {
                 self.rails = v.split_once('+').and_then(|(a, b)| {
                     let (a, b) = (a.parse::<u32>().ok()?, b.parse::<u32>().ok()?);
                     (a >= 1 && b >= 1 && a != b).then_some((a, b))
                 })
             }
-            "st" | "start" => self.start = num.map(|v| v.rem_euclid(1.0)),
-            "en" | "end" => self.end = num.map(|v| v.rem_euclid(1.0)),
+            "st" | "start" => self.start = num.map(along_outline),
+            "en" | "end" => self.end = num.map(along_outline),
             "trim" => self.trim = flag,
             "trimbefore" => self.trim_before = flag,
             "hide" => self.hide = flag.filter(|&on| on),
             "lock" => self.lock = flag.filter(|&on| on),
             "keep" => self.keep = flag.filter(|&on| on),
             "spiral" => self.spiral = flag,
+            "follow" => self.follow = Follow::parse(v),
+            "rows" => self.rows = Rows::parse(v),
+            "rings" => self.rings = RingJoin::parse(v),
+            "bends" => self.bends = Bends::parse(v),
+            "middle" => {
+                self.middle = v.split_once(':').and_then(|(x, y)| {
+                    let n = |v: &str| v.parse::<f64>().ok().filter(|v| v.is_finite() && v.abs() <= 10_000.0);
+                    Some((n(x)?, n(y)?))
+                });
+            }
+            "joinat" => self.join_at = num.map(along_outline),
             "nib" => self.satin_brush = crate::stitch::satin::SatinBrush::parse(v),
             "corner" => self.satin_corner = crate::stitch::satin::SatinCorner::parse(v),
             "nibturn" => self.satin_brush_turn = num.filter(|v| v.is_finite()).map(|v| v % 180.0),
@@ -1700,6 +2023,7 @@ impl Params {
             "cell" => self.cell = num.filter(|v| *v >= 1.0),
             // (`fade=0` is kept: it's how an object in a group that fades
             // says it doesn't.)
+            "stops" => self.stops = parse_stops(v),
             "fade" => self.fade = num.map(|v| v.clamp(-100.0, 100.0)),
             "stagger" => self.stagger = num.map(|x| (x.round() as u32).clamp(1, Texture::MAX_STAGGER)),
             "random" => self.randomness = num.map(|x| x.clamp(0.0, 100.0)),
@@ -1770,6 +2094,9 @@ impl Params {
         if let Some(k) = self.kind {
             t.push(k.name().to_string());
         }
+        if let Some(k) = self.resume_fill {
+            t.push(format!("resumefill={}", k.name()));
+        }
         if self.border == Some(true) {
             t.push("border".into());
         } else if self.border == Some(false) {
@@ -1777,6 +2104,21 @@ impl Params {
         }
         if self.spiral == Some(true) {
             t.push("spiral".into());
+        }
+        if let Some(f) = self.follow {
+            t.push(format!("follow={}", f.name()));
+        }
+        if let Some(r) = self.rows {
+            t.push(format!("rows={}", r.name()));
+        }
+        if let Some(r) = self.rings {
+            t.push(format!("rings={}", r.name()));
+        }
+        if let Some(b) = self.bends {
+            t.push(format!("bends={}", b.name()));
+        }
+        if let Some((x, y)) = self.middle {
+            t.push(format!("middle={x}:{y}"));
         }
         if let Some(q) = self.sequence {
             t.push(format!("seq={}", q.name()));
@@ -1851,8 +2193,13 @@ impl Params {
         num("r", self.repeats.map(|r| r as f64));
         num("split", self.split);
         num("splitrandom", self.split_random);
+        num("edgea", self.edge_a);
+        num("edgeb", self.edge_b);
+        num("ripplerows", self.ripple_lines);
+        num("ripplereverse", self.ripple_reverse.map(|b| u8::from(b) as f64));
         num("lean", self.lean.filter(|l| *l != 0.0));
         num("st", self.start);
+        num("joinat", self.join_at);
         num("en", self.end);
         num("cell", self.cell);
         num("fade", self.fade);
@@ -1883,6 +2230,9 @@ impl Params {
             Some(false) => t.push("mitred=0".into()),
             None => {}
         }
+        if self.centerlines == Some(true) {
+            t.push("centerlines=1".into());
+        }
         if let Some((a, b)) = self.rails {
             t.push(format!("rails={a}+{b}"));
         }
@@ -1897,6 +2247,13 @@ impl Params {
         }
         if let Some(st) = self.style {
             t.push(format!("style={}", st.name()));
+        }
+        if let Some(stops) = &self.stops {
+            let each = stops.iter().map(|s| {
+                let c = s.color.map_or("own".into(), |c| format!("{:02x}{:02x}{:02x}", c[0], c[1], c[2]));
+                if s.opacity < 100.0 { format!("{c}:{}:{}", s.at, s.opacity) } else { format!("{c}:{}", s.at) }
+            });
+            t.push(format!("stops={}", each.collect::<Vec<_>>().join("+")));
         }
         if let Some(cs) = &self.colors {
             t.push(format!(
@@ -1996,6 +2353,45 @@ pub fn parse_motif(v: &str) -> Option<Vec<Vec<(f64, f64)>>> {
         .filter(|ls| !ls.is_empty())
 }
 
+/// The most color stops a fill has.
+pub const MAX_FADE_STOPS: usize = 8;
+
+/// One of a fill's color stops: a thread, and where across the shape it's
+/// at its own.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FadeStop {
+    /// None: the object's own thread, whatever that is.
+    pub color: Option<[u8; 3]>,
+    /// Percent of the way across, from the side its rows start.
+    pub at: f64,
+    /// How many of the rows are sewn there, percent: 0 is bare cloth.
+    pub opacity: f64,
+}
+
+/// `own:0+e05020:60+own:100:0…`, put in order of place.
+fn parse_stops(v: &str) -> Option<Vec<FadeStop>> {
+    let mut stops: Vec<FadeStop> = v
+        .split('+')
+        .take(MAX_FADE_STOPS + 1)
+        .map(|s| {
+            let mut of = s.split(':');
+            let color = match of.next()? {
+                "own" => None,
+                c => Some(parse_hex(c)?),
+            };
+            let percent = |v: &str| v.parse::<f64>().ok().filter(|v| v.is_finite()).map(|v| v.clamp(0.0, 100.0));
+            let at = percent(of.next()?)?;
+            let opacity = of.next().map_or(Some(100.0), percent)?;
+            if of.next().is_some() {
+                return None;
+            }
+            Some(FadeStop { color, at, opacity })
+        })
+        .collect::<Option<_>>()?;
+    stops.sort_by(|a, b| a.at.total_cmp(&b.at));
+    ((2..=MAX_FADE_STOPS).contains(&stops.len()) && stops.iter().any(|s| s.color.is_none())).then_some(stops)
+}
+
 /// A point of a line kept with an object (a fill's direction line): where
 /// it is, mm, and the handles of the curve through it, each as how far it
 /// reaches from the point (nowhere: the line turns a corner there, or
@@ -2081,6 +2477,13 @@ pub fn format_motif(lines: &[Vec<(f64, f64)>]) -> String {
         })
         .collect::<Vec<_>>()
         .join("/")
+}
+
+/// Where along an outline a saved start or end point is. 1 is the far end
+/// (what [`fmt_num`] makes of the 0.9999 a point there is kept as), not
+/// round to where the line begins.
+fn along_outline(v: f64) -> f64 {
+    if v == 1.0 { 0.9999 } else { v.rem_euclid(1.0) }
 }
 
 pub fn fmt_num(v: f64) -> String {
@@ -2266,6 +2669,8 @@ mod tests {
             repeats: Some(3),
             split: Some(0.0),
             split_random: Some(25.0),
+            edge_a: Some(16.), edge_b: Some(28.),
+            ripple_lines: Some(12.), ripple_reverse: Some(true),
             lean: Some(-8.0),
             even: Some(false),
             overlap: Some(true),
@@ -2278,11 +2683,22 @@ mod tests {
             trim_before: Some(true),
             stop: Some(true),
             spiral: Some(true),
+            follow: Some(Follow::Circle),
+            rows: Some(Rows::Flexible),
+            rings: Some(RingJoin::Cut),
+            bends: Some(Bends::Round),
+            middle: Some((12.5, -3.25)),
+            join_at: Some(0.75),
+            from: Some(crate::stitch::couching::Start::Center),
             style: Some(crate::stitch::satin::SatinStyle::SStitch),
             colors: Some(vec![[255, 0, 0], [0, 0, 255]]),
             sett: Some(vec![([10, 20, 30], 4.0), ([200, 200, 0], 1.5)]),
             cell: Some(3.0),
             fade: Some(-60.0),
+            stops: Some(vec![
+                FadeStop { color: None, at: 10.0, opacity: 100.0 },
+                FadeStop { color: Some([224, 80, 32]), at: 62.0, opacity: 35.0 },
+            ]),
             stagger: Some(5),
             randomness: Some(65.0),
             feather: Some(1.75),
@@ -2299,6 +2715,26 @@ mod tests {
         };
         assert_eq!(Params::parse(&p.tokens().join(" ")), p);
         assert_eq!(Params::parse(&p.tokens().join("_")), p);
+    }
+
+    #[test]
+    fn a_filled_ripple_is_read_as_the_contour_it_was() {
+        let read = |id: &str| Params::parse(id).ripple_as_contour();
+        let p = read("ripple");
+        assert_eq!((p.kind, p.spacing, p.rings), (Some(Kind::Contour), Some(2.5), Some(RingJoin::Sewn)));
+        assert_eq!(p.contour_follow(), Follow::Shape);
+        // Too far apart to have been joined: as the planner finds.
+        assert_eq!(read("ripple s=6").rings, None);
+        // Its spiral followed the outline, inward.
+        let p = read("ripple spiral s=3");
+        assert_eq!((p.contour_follow(), p.contour_from_center()), (Follow::Shape, false));
+        // Written and read again, it's the same.
+        assert_eq!(Params::parse(&p.tokens().join("_")), p);
+        // A contour's own spiral goes round in circles, from the center.
+        let p = read("contour spiral");
+        assert_eq!((p.contour_follow(), p.contour_from_center()), (Follow::Circle, true));
+        // Turned off, it's still what it was to be turned on again.
+        assert_eq!(read("skip resumefill=ripple s=3").resume_fill, Some(Kind::Contour));
     }
 
     #[test]
@@ -2412,6 +2848,55 @@ mod tests {
         p.set_fill_texture(Texture::STANDARD);
         let child = Params::parse(&p.tokens().join("_"));
         assert_eq!(parent.merged(&child).fill_texture(), Texture::STANDARD);
+    }
+
+    #[test]
+    fn a_fade_or_none_of_its_own_is_instead_of_the_groups_gradient() {
+        let group = Params::parse_part("g stops=own:0+ff0000:100", false);
+        let child = |set: &str| group.merged(&Params::parse_part(&format!("leaf {set}"), false));
+        assert_eq!(child("a=20").fill_stops().map(|s| s.len()), Some(2));
+        assert!(child("fade=0").gradient().is_none());
+        assert_eq!(child("fade=40").fill_fade(), 0.4);
+        // Made solid, one in a group says so, and is when it's opened again.
+        let mut solid = child("");
+        solid.clear_gradient(true);
+        let back = Params::parse_part(&format!("leaf {}", solid.tokens().join(" ")), false);
+        assert!(group.merged(&back).gradient().is_none(), "{:?}", solid.tokens());
+        let mut alone = Params::parse_part("x stops=own:0+ff0000:100", false);
+        alone.clear_gradient(false);
+        assert!(alone.fade.is_none() && alone.stops.is_none());
+    }
+
+    #[test]
+    fn a_gradient_stays_on_its_side_when_its_line_is_taken_away() {
+        let mut p = Params::parse_part("x stops=own:0+ff0000:100", false);
+        for (points, turned) in [([(0.0, 0.0), (9.0, 1.0)], false), ([(9.0, 1.0), (0.0, 0.0)], true)] {
+            let mut p = Params { guide: Some(points.map(|(x, y)| LinePoint::corner(x, y)).to_vec()), ..p.clone() };
+            p.straighten_rows();
+            assert!(p.guide.is_none());
+            assert_eq!(p.stops.unwrap()[0].color.is_some(), turned);
+        }
+        p.straighten_rows();
+        assert!(p.stops.unwrap()[0].color.is_none());
+    }
+
+    #[test]
+    fn an_objects_threads_are_all_of_those_its_sewn_in() {
+        let (own, red, blue) = ([1, 2, 3], [255, 0, 0], [0, 0, 255]);
+        let of = |set: &str| Params::parse_part(&format!("x {set}"), false);
+        assert_eq!(of("fill").threads(own), [own]);
+        // A gradient's, once each; a bare stop's thread isn't sewn.
+        assert_eq!(of("fill stops=own:0+ff0000:40+ff0000:60+0000ff:100:0").threads(own), [own, red]);
+        // (Kept from when it was a fill, they aren't a satin's.)
+        assert_eq!(of("satin stops=own:0+ff0000:100").threads(own), [own]);
+        assert_eq!(of("satin colors=ff0000+0000ff").threads(own), [red, blue]);
+        assert_eq!(of("tartan sett=ff0000:4+0000ff:2+ff0000:1").threads(own), [red, blue]);
+        // (With no sett of its own, its thread and the lighter one made from it.)
+        assert_eq!(of("tartan").threads(own), [own, [128, 129, 129]]);
+        // Changed all at once, so two can change places.
+        let mut p = of("fill stops=own:0+ff0000:40+0000ff:100");
+        p.map_threads(|c| if c == red { blue } else { red });
+        assert_eq!(p.threads(own), [own, blue, red]);
     }
 
     #[test]
