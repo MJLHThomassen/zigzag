@@ -22,6 +22,9 @@
   top of a heart, in a curve or stay **Sharp**.
 - Choose where a contour's rings are joined (**Join at**) and what its
   circles go round (**Center**): set either to **Custom** and drag its marker.
+- With **Direct Selection**, drag from empty canvas to select points with a
+  box. Shift adds to the selection and Option (Alt) takes away, as with the
+  Lasso. To pan, hold Space and drag, or use the Hand tool.
 
 ## 0.1.27 — 2026-12-21
 

@@ -14,6 +14,7 @@ use crate::editor::workspace::Workspace;
 use crate::i18n::tr;
 use crate::{trn};
 use epaint::{Color32, Shape, Stroke, StrokeKind};
+use crate::editor::tools::lasso::Mode;
 use crate::editor::tools::layout::DragMods;
 use crate::editor::cursor::Glyph;
 use crate::editor::input::Button;
@@ -1962,7 +1963,8 @@ impl Workspace {
                         self.begin_drag(ed, None, q);
                     }
                 },
-                Hit::Nothing => self.panning = true,
+                // Over nothing: a box to select points with.
+                Hit::Nothing => self.marquee = Some((q, q)),
             }
         }
         if self.track_corner_drag(ed, input, rect, mods) {
@@ -1978,12 +1980,18 @@ impl Workspace {
             } else if self.drag.is_some() {
                 self.update_drag(ed, q, mods);
                 self.repaint = true;
+            } else if let Some((_, to)) = &mut self.marquee {
+                *to = q;
+                self.repaint = true;
             }
         }
         if input.drag_stopped() {
             self.end_point_drag(ed);
             self.end_drag(ed);
             self.panning = false;
+            if let Some((a, b)) = self.marquee.take() {
+                self.finish_point_box(ed, a, b, Mode::of(input));
+            }
         }
         if input.clicked()
             && let Some(pos) = input.interact_pointer_pos()
@@ -2110,7 +2118,7 @@ impl Workspace {
                 Grab::Segment { .. } => Glyph::Reshape,
                 _ => Glyph::Hollow(false),
             }
-        } else if let Some(h) = input.hover_pos().filter(|_| self.drag.is_none() && !self.panning) {
+        } else if let Some(h) = input.hover_pos().filter(|_| self.drag.is_none() && self.marquee.is_none() && !self.panning) {
             let q = self.view.to_design(rect, h);
             let stitches = self.stitch_edit_index(ed).is_some();
             let hit = path.as_ref().map_or(Hit::Nothing, |p| {
@@ -2756,6 +2764,32 @@ impl Workspace {
         }
         if !self.path_edit.line_only {
             self.draw_corner_widgets(ed, overlay, rect);
+        }
+    }
+
+    /// Direct Selection's box as it's dragged: the points of the selected
+    /// object inside it, as they'll be when it's let go (picked, or with
+    /// `mode` taking away, not).
+    pub fn draw_boxed_points(&mut self, ed: &mut Editor, overlay: &mut Overlay, rect: Rect, a: P, b: P, mode: Mode) {
+        let Some(path) = self.editable_path(ed) else {
+            return;
+        };
+        // (Its outline's, or its needle points: not its direction line's
+        // or its connection's, which the box leaves alone.)
+        let line = match self.path_edit.line {
+            LineSlot::At(n) => n,
+            _ => path.len(),
+        };
+        let outline = self.path_edit.route.as_ref().map_or(line, |r| r.at.min(line));
+        let area = Rect::from_two_pos(self.view.to_screen(rect, a), self.view.to_screen(rect, b));
+        for anchor in path.iter().take(outline).flat_map(|sp| &sp.anchors) {
+            let c = self.view.to_screen(rect, anchor.p);
+            if !area.contains(c) || !rect.contains(c) {
+                continue;
+            }
+            let r = Rect::from_center_size(c, Vec2::splat(6.0));
+            overlay.rect_filled(r, 0.0, if mode == Mode::Subtract { Color32::WHITE } else { BLUE });
+            overlay.rect_stroke(r, 0.0, Stroke::new(1.0, BLUE), StrokeKind::Inside);
         }
     }
 

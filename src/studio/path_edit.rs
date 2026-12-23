@@ -300,6 +300,126 @@ mod tests {
         h.state().ed.names.iter().position(|n| n == "sun").unwrap()
     }
 
+    /// Two squares side by side, Direct Selection in hand.
+    fn squares() -> Harness<'static, Studio> {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100">
+          <path id="left" fill="#123456" d="M20 40 L40 40 L40 60 L20 60 Z"/>
+          <path id="right" fill="#aa3456" d="M60 40 L80 40 L80 60 L60 60 Z"/>
+        </svg>"##;
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400.0, 1000.0))
+            .build_ui_state(
+                |ui, s: &mut Studio| s.frame(ui),
+                Studio::with_file(None, None),
+            );
+        h.state_mut()
+            .set_document(Document::from_svg(svg, "t", None).unwrap());
+        h.run_steps(3);
+        h.state_mut().set_tool(Tool::Direct);
+        h.state_mut().set_selection(&[]);
+        h.run_steps(2);
+        h
+    }
+
+    /// The corners of the box round object `i`, grown by `by` units.
+    fn grown(h: &Harness<'_, Studio>, i: usize, by: f64) -> (P, P) {
+        let b = shape_bounds(&h.state().ed.doc.shapes[i]);
+        (b.min - P::new(by, by), b.max + P::new(by, by))
+    }
+
+    fn drag_with(h: &mut Harness<'_, Studio>, m: egui::Modifiers, from: P, to: P) {
+        h.event(egui::Event::ModifiersChanged(m));
+        h.run_steps(1);
+        let (from, to) = (screen(h, from), screen(h, to));
+        drag(h, from, to);
+        h.event(egui::Event::ModifiersChanged(egui::Modifiers::NONE));
+        h.run_steps(1);
+    }
+
+    #[test]
+    fn a_box_from_empty_canvas_picks_the_selected_objects_points() {
+        let mut h = squares();
+        h.state_mut().set_selection(&[0]);
+        h.run_steps(2);
+        let view = h.state().ws.view.center;
+        let none = egui::Modifiers::NONE;
+        let (l, r) = (grown(&h, 0, 30.0), grown(&h, 1, 30.0));
+        let mid = (l.0.y + l.1.y) / 2.0;
+        // Round the tops of both: only the selected one's points.
+        drag_with(&mut h, none, l.0, P::new(r.1.x, mid));
+        assert_eq!(h.state().sel_indices(), vec![0]);
+        assert_eq!(h.state().ws.path_edit.selected, vec![(0, 0), (0, 1)]);
+        assert_eq!(h.state().ws.view.center, view, "the view stays");
+        assert!(h.state().ws.marquee.is_none());
+        // Shift adds, and what was picked stays.
+        drag_with(&mut h, egui::Modifiers::SHIFT, P::new(l.0.x, l.1.y), P::new((l.0.x + l.1.x) / 2.0, mid));
+        assert_eq!(h.state().ws.path_edit.selected, vec![(0, 0), (0, 1), (0, 3)]);
+        // Alt takes away.
+        drag_with(&mut h, egui::Modifiers::ALT, l.0, P::new(l.1.x, mid));
+        assert_eq!(h.state().ws.path_edit.selected, vec![(0, 3)]);
+        // Round all of it: every point, not the object whole.
+        drag_with(&mut h, none, l.0, l.1);
+        assert_eq!(h.state().ws.path_edit.selected.len(), 4);
+        // All taken away: the object is still the one selected.
+        drag_with(&mut h, egui::Modifiers::ALT, l.0, l.1);
+        assert!(h.state().ws.path_edit.selected.is_empty());
+        assert_eq!(h.state().sel_indices(), vec![0]);
+        assert!(h.state().ed.undo.is_empty(), "no selecting is an edit");
+    }
+
+    #[test]
+    fn a_box_clear_of_the_selected_object_selects_as_the_lasso_does() {
+        let mut h = squares();
+        let none = egui::Modifiers::NONE;
+        let (l, r) = (grown(&h, 0, 30.0), grown(&h, 1, 30.0));
+        // Nothing selected, round part of one: it, with those points.
+        drag_with(&mut h, none, l.0, P::new((l.0.x + l.1.x) / 2.0, l.1.y));
+        assert_eq!(h.state().sel_indices(), vec![0]);
+        assert_eq!(h.state().ws.path_edit.selected, vec![(0, 0), (0, 3)]);
+        // Round the other alone: that one, with every point.
+        drag_with(&mut h, none, r.1, r.0);
+        assert_eq!(h.state().sel_indices(), vec![1]);
+        assert_eq!(h.state().ws.path_edit.selected.len(), 4);
+        // Shift, round the first: both, whole.
+        drag_with(&mut h, egui::Modifiers::SHIFT, l.0, l.1);
+        assert_eq!(h.state().sel_indices().len(), 2);
+        assert!(h.state().ws.path_edit.selected.is_empty());
+        // Round nothing: nothing.
+        drag_with(&mut h, none, l.0 - P::new(0.0, 60.0), P::new(l.1.x, l.0.y - 10.0));
+        assert!(h.state().sel_indices().is_empty());
+    }
+
+    #[test]
+    fn escape_calls_the_point_box_off_and_space_still_pans() {
+        let mut h = squares();
+        h.state_mut().set_selection(&[0]);
+        h.run_steps(2);
+        let (lo, hi) = grown(&h, 0, 30.0);
+        let (from, to) = (screen(&h, lo), screen(&h, hi));
+        h.hover_at(from);
+        h.run_steps(1);
+        h.drag_at(from);
+        h.run_steps(1);
+        h.hover_at(to);
+        h.run_steps(2);
+        assert!(h.state().ws.marquee.is_some());
+        h.key_press(Key::Escape);
+        h.run_steps(2);
+        assert!(h.state().ws.marquee.is_none());
+        h.drop_at(to);
+        h.run_steps(3);
+        assert_eq!(h.state().sel_indices(), vec![0]);
+        assert!(h.state().ws.path_edit.selected.is_empty());
+        let view = h.state().ws.view.center;
+        h.key_down(Key::Space);
+        h.run_steps(1);
+        drag(&mut h, from, to);
+        h.key_up(Key::Space);
+        h.run_steps(2);
+        assert_ne!(h.state().ws.view.center, view);
+        assert!(h.state().ws.path_edit.selected.is_empty());
+    }
+
     #[test]
     fn a_broken_out_column_is_picked_inside_and_its_rails_reshaped() {
         let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100">
