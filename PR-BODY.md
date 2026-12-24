@@ -30,7 +30,7 @@ Drag from empty canvas. Shift adds to the selection and Option (Alt) takes away,
 ### How it was checked
 
 - New tests cover the box (one object, several, adding, taking away, Esc, Space, Edit Stitches), pulling out handles, and ⌘-click. The full test suite passes on Linux.
-- Maarten tried it on Windows, and I tried it on Linux. ⌘ on a Mac is untested.
+- Tried by hand on Windows and Linux. ⌘ on a Mac is untested.
 
 The translation files only have one string in a different place. The changelog, the studio guide and the glossary are updated.
 
