@@ -426,6 +426,41 @@ mod tests {
     }
 
     #[test]
+    fn command_click_switches_a_point_between_corner_and_curve() {
+        let mut h = squares();
+        h.state_mut().set_selection(&[0]);
+        h.run_steps(2);
+        let command_click = |h: &mut Harness<'_, Studio>, at: P| {
+            h.event(egui::Event::ModifiersChanged(egui::Modifiers::COMMAND));
+            h.run_steps(30);
+            let at = screen(h, at);
+            click(h, at);
+            h.event(egui::Event::ModifiersChanged(egui::Modifiers::NONE));
+            h.run_steps(1);
+        };
+        let at = h.state_mut().editable_path().unwrap()[0].anchors[1].p;
+        command_click(&mut h, at);
+        let a = h.state_mut().editable_path().unwrap()[0].anchors[1];
+        assert!(a.is_smooth() && a.p.dist(at) < 0.01, "{a:?}");
+        assert_eq!(h.state().ws.path_edit.selected, vec![(0, 1)], "its handles show");
+        assert_eq!(h.state().ed.undo.len(), 1);
+        command_click(&mut h, at);
+        assert!(!h.state_mut().editable_path().unwrap()[0].anchors[1].has_handles());
+        assert_eq!(h.state().ed.undo.len(), 2);
+        // On an object that isn't selected: it's selected, and the point too.
+        let at = h.state().ed.doc.edit_path(1).unwrap()[0].anchors[0].p;
+        command_click(&mut h, at);
+        assert_eq!(h.state().sel_indices(), vec![1]);
+        assert!(h.state_mut().editable_path().unwrap()[0].anchors[0].is_smooth());
+        // A plain click only picks.
+        let undo = h.state().ed.undo.len();
+        let at = screen(&h, at);
+        h.run_steps(30);
+        click(&mut h, at);
+        assert_eq!(h.state().ed.undo.len(), undo);
+    }
+
+    #[test]
     fn escape_calls_the_point_box_off_and_space_still_pans() {
         let mut h = squares();
         h.state_mut().set_selection(&[0]);

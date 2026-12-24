@@ -180,6 +180,17 @@ pub enum Grab {
     PullOne { at: AnchorRef },
 }
 
+/// Make anchor `k` a corner if it has a handle, else smooth.
+fn flip_handles(sp: &mut SubPath, k: usize) {
+    let a = &mut sp.anchors[k];
+    if a.has_handles() {
+        a.h_in = a.p;
+        a.h_out = a.p;
+    } else {
+        bezier::auto_smooth(sp, k);
+    }
+}
+
 /// How far the pointer goes, on screen, before the way it went says which
 /// handle to pull out.
 const PULL_ONE_PX: f64 = 3.0;
@@ -2049,7 +2060,11 @@ impl Workspace {
             && let Some(pos) = input.interact_pointer_pos()
         {
             let q = self.view.to_design(rect, pos);
+            let convert = input.mods.command && !mods.shift;
             match self.direct_hit(ed, path.as_deref(), q, tol) {
+                Hit::Anchor(a) if convert && self.takes_handles(ed, path.as_deref(), a) => {
+                    self.convert_point(ed, a);
+                }
                 Hit::Anchor(a) => {
                     if mods.shift {
                         if let Some(k) = self.path_edit.selected.iter().position(|x| *x == a) {
@@ -2103,6 +2118,9 @@ impl Workspace {
                     ed.set_selection(&[i]);
                     self.path_edit.points_of = Some(ed.doc.shapes[i].uid);
                     self.path_edit.selected = picked;
+                    if convert && let [a] = self.path_edit.selected[..] {
+                        self.convert_point(ed, a);
+                    }
                 }
                 Hit::Nothing => {
                     // (Editing an object's stitches: its points are let
@@ -2187,7 +2205,7 @@ impl Workspace {
                 }
                 self.highlight_point(overlay, rect, path, hit);
                 match hit {
-                    Hit::Anchor(a) if input.mods.command && self.can_pull_handle(ed, Some(path), a) => Glyph::Convert,
+                    Hit::Anchor(a) if input.mods.command && self.takes_handles(ed, Some(path), a) => Glyph::Convert,
                     _ => direct_cursor(path, hit, true, mods.alt),
                 }
             } else if !stitches && !mods.shift
@@ -2206,15 +2224,38 @@ impl Workspace {
         self.want_cursor(cursor);
     }
 
-    /// Whether ⌘ (Ctrl) and a drag from anchor `at` pulls a handle out of
-    /// it: it's missing one. (Needle points take none, nor do a
-    /// connection's ends, nor the middle of a line that's straight still.)
-    fn can_pull_handle(&self, ed: &Editor, path: Option<&BezPath>, at: AnchorRef) -> bool {
-        let Some(path) = path else { return false };
+    /// Whether anchor `at` can have handles. (Needle points take none, nor
+    /// do a connection's ends, nor the points of a line that's straight
+    /// still.)
+    fn takes_handles(&self, ed: &Editor, path: Option<&BezPath>, at: AnchorRef) -> bool {
         self.stitch_edit_index(ed).is_none()
-            && !self.locked(path, at)
+            && path.is_some_and(|p| !self.locked(p, at))
             && !(self.path_edit.middle.is_some() && self.path_edit.line == LineSlot::At(at.0))
-            && path.get(at.0).is_some_and(|sp| missing_handle(sp, at.1, P::default()).is_some())
+    }
+
+    /// Whether ⌘ (Ctrl) and a drag from anchor `at` pulls a handle out of
+    /// it: it's missing one.
+    fn can_pull_handle(&self, ed: &Editor, path: Option<&BezPath>, at: AnchorRef) -> bool {
+        self.takes_handles(ed, path, at)
+            && path
+                .and_then(|p| p.get(at.0))
+                .is_some_and(|sp| missing_handle(sp, at.1, P::default()).is_some())
+    }
+
+    /// ⌘ (Ctrl) and a click on point `(s, k)` of the selected path: a
+    /// smooth point or one with a handle becomes a corner, a corner smooth.
+    /// It's the one picked after.
+    fn convert_point(&mut self, ed: &mut Editor, (s, k): AnchorRef) {
+        self.path_edit.selected = vec![(s, k)];
+        if ed.sel_index().is_none_or(|i| !ed.free(i)) {
+            return;
+        }
+        let Some(path) = self.editable_path(ed) else {
+            return;
+        };
+        let mut path = (*path).clone();
+        flip_handles(&mut path[s], k);
+        self.commit_path(ed, path, tr("Converted the point."));
     }
 
     /// Leave the point's selection visible inside a high-contrast outline.
@@ -2979,13 +3020,7 @@ impl Workspace {
             }
             let mut path = (*path).clone();
             if alt {
-                let a = &mut path[s].anchors[k];
-                if a.has_handles() {
-                    a.h_in = a.p;
-                    a.h_out = a.p;
-                } else {
-                    bezier::auto_smooth(&mut path[s], k);
-                }
+                flip_handles(&mut path[s], k);
                 self.commit_path(ed, path, tr("Converted the point."));
             } else {
                 let live = self.corners_without(ed, &[(s, k)]);
