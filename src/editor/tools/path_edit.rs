@@ -172,10 +172,11 @@ pub enum Grab {
     /// A corner widget: dragging it into the corner rounds the corners in
     /// `PointDrag::corners` (Illustrator's Live Corners).
     Corner,
-    /// The Anchor Point tool dragging from a point: a pair of smooth
+    /// The Anchor Point tool (or Direct Selection with ⌘ or Ctrl, from a
+    /// corner) dragging from a point: a pair of smooth
     /// handles pulled out of it, the leading one under the pointer.
     Pull { at: AnchorRef },
-    /// Direct Selection with ⌘ (Ctrl) on a point missing a handle: a
+    /// Direct Selection with ⌘ (Ctrl) on a point missing one handle: a
     /// `Handle` as soon as the pointer's way says which one it is.
     PullOne { at: AnchorRef },
 }
@@ -1956,7 +1957,7 @@ impl Workspace {
                 }
                 Hit::Anchor(a) if input.mods.command && self.can_pull_handle(ed, path.as_deref(), a) => {
                     self.path_edit.selected = vec![a];
-                    self.begin_point_drag(ed, (**path.as_ref().unwrap()).clone(), q, Grab::PullOne { at: a }, None);
+                    self.begin_handle_pull(ed, (**path.as_ref().unwrap()).clone(), q, a);
                 }
                 Hit::Anchor(a) => {
                     if !self.path_edit.selected.contains(&a) {
@@ -1998,12 +1999,11 @@ impl Workspace {
                         self.path_edit.middle = None;
                         self.path_edit.points_of = Some(ed.doc.shapes[i].uid);
                         self.path_edit.selected = vec![a];
-                        let grab = if input.mods.command && self.can_pull_handle(ed, Some(&path), a) {
-                            Grab::PullOne { at: a }
+                        if input.mods.command && self.can_pull_handle(ed, Some(&path), a) {
+                            self.begin_handle_pull(ed, (*path).clone(), q, a);
                         } else {
-                            Grab::Anchors
-                        };
-                        self.begin_point_drag(ed, (*path).clone(), q, grab, Some(a));
+                            self.begin_point_drag(ed, (*path).clone(), q, Grab::Anchors, Some(a));
+                        }
                     }
                     Some((path, Hit::Segment(s, a, t))) => {
                         ed.set_selection(&[i]);
@@ -2233,13 +2233,25 @@ impl Workspace {
             && !(self.path_edit.middle.is_some() && self.path_edit.line == LineSlot::At(at.0))
     }
 
-    /// Whether ⌘ (Ctrl) and a drag from anchor `at` pulls a handle out of
-    /// it: it's missing one.
+    /// Whether ⌘ (Ctrl) and a drag from anchor `at` pulls handles out of
+    /// it: it's missing one, or both.
     fn can_pull_handle(&self, ed: &Editor, path: Option<&BezPath>, at: AnchorRef) -> bool {
         self.takes_handles(ed, path, at)
             && path
                 .and_then(|p| p.get(at.0))
                 .is_some_and(|sp| missing_handle(sp, at.1, P::default()).is_some())
+    }
+
+    /// Start pulling handles out of point `at`, pressed at `q`: a corner's
+    /// two at once, as the Anchor Point tool does, or the one it's missing.
+    fn begin_handle_pull(&mut self, ed: &mut Editor, path: BezPath, q: P, at: AnchorRef) {
+        let a = path[at.0].anchors[at.1];
+        if a.has_handles() {
+            self.begin_point_drag(ed, path, q, Grab::PullOne { at }, None);
+        } else {
+            // From the point itself, whatever spot on it was pressed.
+            self.begin_point_drag(ed, path, a.p, Grab::Pull { at }, None);
+        }
     }
 
     /// ⌘ (Ctrl) and a click on point `(s, k)` of the selected path: a

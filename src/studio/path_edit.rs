@@ -390,39 +390,47 @@ mod tests {
     }
 
     #[test]
-    fn command_drag_pulls_the_handle_out_on_the_side_dragged_toward() {
+    fn command_drag_pulls_out_a_corners_handles_or_the_missing_one() {
         let mut h = squares();
         h.state_mut().set_selection(&[0]);
         h.run_steps(2);
-        let at = h.state_mut().editable_path().unwrap()[0].anchors[1].p;
-        // The top right corner, dragged down (toward the next point) and
-        // outward: the handle after it, and the point stays.
+        let corner = |h: &mut Harness<'_, Studio>, k: usize| h.state_mut().editable_path().unwrap()[0].anchors[k];
+        let at = corner(&mut h, 1).p;
+        // A corner: both at once, one under the pointer and the other
+        // opposite, and the point stays.
         let by = P::new(25.0, 60.0);
         drag_with(&mut h, egui::Modifiers::COMMAND, at, at + by);
-        let a = h.state_mut().editable_path().unwrap()[0].anchors[1];
-        assert!(a.p.dist(at) < 0.01 && a.h_in == a.p, "{a:?}");
-        assert!(a.h_out.dist(at + by) < 1.0, "{a:?}");
+        let a = corner(&mut h, 1);
+        assert!(a.p.dist(at) < 0.01 && a.is_smooth(), "{a:?}");
+        assert!(a.h_out.dist(at + by) < 1.0 && a.h_in.dist(at - by) < 1.0, "{a:?}");
         assert_eq!(h.state().ed.undo.len(), 1);
-        assert_eq!(h.state().ws.path_edit.selected, vec![(0, 1)], "its handle shows");
-        // Again, the same way: the one it hasn't got.
-        drag_with(&mut h, egui::Modifiers::COMMAND, at, at + P::new(20.0, 50.0));
-        let b = h.state_mut().editable_path().unwrap()[0].anchors[1];
-        assert!(b.h_out.dist(a.h_out) < 0.01 && b.h_in != b.p, "{b:?}");
-        // With both it moves, as without the key. Shift alone moves a
-        // corner at 45° as ever.
+        assert_eq!(h.state().ws.path_edit.selected, vec![(0, 1)], "its handles show");
+        // With both it moves, as without the key.
         drag_with(&mut h, egui::Modifiers::COMMAND, at, at + P::new(20.0, -30.0));
-        assert!(h.state_mut().editable_path().unwrap()[0].anchors[1].p.dist(at) > 20.0);
-        let at = h.state_mut().editable_path().unwrap()[0].anchors[3].p;
+        assert!(corner(&mut h, 1).p.dist(at) > 20.0);
+        // A point missing one: that one, and the other stays as it is.
+        let mut path = (*h.state_mut().editable_path().unwrap()).clone();
+        let at = path[0].anchors[2].p;
+        path[0].anchors[2].h_out = at + P::new(-50.0, 30.0);
+        h.state_mut().commit_path(path, "Test");
+        h.run_steps(2);
+        let was = corner(&mut h, 2);
+        assert!(was.has_handles() && was.h_in == was.p, "{was:?}");
+        drag_with(&mut h, egui::Modifiers::COMMAND, at, at + P::new(40.0, -60.0));
+        let a = corner(&mut h, 2);
+        assert!(a.h_out.dist(was.h_out) < 0.01 && a.h_in.dist(at + P::new(40.0, -60.0)) < 1.0, "{a:?}");
+        // Shift alone moves a corner at 45° as ever.
+        let at = corner(&mut h, 3).p;
         drag_with(&mut h, egui::Modifiers::SHIFT, at, at + P::new(-41.0, 38.0));
-        let c = h.state_mut().editable_path().unwrap()[0].anchors[3];
+        let c = corner(&mut h, 3);
         let d = c.p - at;
         assert!(!c.has_handles() && d.len() > 20.0 && (d.x + d.y).abs() < 0.1, "{c:?}");
         // On an object that isn't selected too.
         let at = h.state().ed.doc.edit_path(1).unwrap()[0].anchors[0].p;
         drag_with(&mut h, egui::Modifiers::COMMAND, at, at + P::new(60.0, -25.0));
         assert_eq!(h.state().sel_indices(), vec![1]);
-        let a = h.state_mut().editable_path().unwrap()[0].anchors[0];
-        assert!(a.p.dist(at) < 0.01 && a.h_out != a.p && a.h_in == a.p, "{a:?}");
+        let a = corner(&mut h, 0);
+        assert!(a.p.dist(at) < 0.01 && a.is_smooth(), "{a:?}");
     }
 
     #[test]
