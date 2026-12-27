@@ -4454,12 +4454,12 @@ impl Workspace {
                 d.sync()?;
                 d.lay_satin(idx, directions.as_deref(), breaks.as_deref())?;
             }
-            if let Some(mm) = distance {
-                d.set_around(&[idx], mm * 10.0)?;
-            }
-            if let Some(gap) = gap {
-                d.set_around_gap(&[idx], gap.map(|mm| mm * 10.0))?;
-            }
+            match (distance.map(|mm| mm * 10.0), gap.map(|g| g.map(|mm| mm * 10.0))) {
+                (Some(by), Some(gap)) => d.set_around_and_gap(&[idx], by, gap)?,
+                (Some(by), None) => d.set_around(&[idx], by)?,
+                (None, Some(gap)) => d.set_around_gap(&[idx], gap)?,
+                (None, None) => 0,
+            };
             if let Some(pin) = &pin {
                 pin.apply(d);
             }

@@ -1370,12 +1370,12 @@ impl Studio {
         let joins = self.ed.join_burst && self.ed.last_burst == Some(self.ed.undo.len());
         let first = joins.then(|| self.ed.undo.pop()).flatten();
         let done = self.structural(|d| {
-            if let Some(by) = by {
-                d.set_around(&indices, by)?;
-            }
-            if let Some(gap) = gap {
-                d.set_around_gap(&indices, gap)?;
-            }
+            match (by, gap) {
+                (Some(by), Some(gap)) => d.set_around_and_gap(&indices, by, gap)?,
+                (Some(by), None) => d.set_around(&indices, by)?,
+                (None, Some(gap)) => d.set_around_gap(&indices, gap)?,
+                (None, None) => 0,
+            };
             Ok(())
         });
         match (first, &done) {

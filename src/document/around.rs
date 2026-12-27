@@ -210,6 +210,31 @@ fn values_of<'a>(xml: &'a str, name: &str) -> Vec<(std::ops::Range<usize>, &'a s
     out
 }
 
+/// The highest number among the keys in `doc` (`k7`: 7), those only a link
+/// still names counted too: an object deleted leaves its key in the link of
+/// the shape that was around it, and given to another object, that shape
+/// would go and sit around that one.
+fn last_key(doc: &roxmltree::Document) -> u64 {
+    doc.descendants()
+        .flat_map(|n| {
+            let named = n.attribute(LINK).and_then(|t| t.split(';').next()).unwrap_or("");
+            n.attribute(KEY).into_iter().chain(named.split_whitespace())
+        })
+        .filter_map(|k| k.strip_prefix('k')?.parse::<u64>().ok())
+        .max()
+        .unwrap_or(0)
+}
+
+/// `el`, a text's element written new, with the key `was` it had: retyped,
+/// it's the object the shape around it follows still.
+pub(super) fn keep_key(el: String, was: Option<&str>) -> String {
+    match was {
+        // (Its letters are escaped: only its own tag begins so.)
+        Some(k) => el.replacen("<text ", &format!("<text {KEY}=\"{}\" ", xml_escape(k)), 1),
+        None => el,
+    }
+}
+
 /// Pasted copies (`pieces`, each an element's XML) into a document whose
 /// XML is `here`: the objects among them that a shape was put around get
 /// keys of their own, and a copied shape follows the copies of its
@@ -219,11 +244,7 @@ pub(super) fn rekey(here: &str, pieces: &mut [String]) {
     if !pieces.iter().any(|x| x.contains(KEY) || x.contains(LINK)) {
         return;
     }
-    let mut next = values_of(here, KEY)
-        .iter()
-        .filter_map(|(_, k)| k.strip_prefix('k')?.parse::<u64>().ok())
-        .max()
-        .unwrap_or(0);
+    let mut next = svg::parse_xml(here).map_or(0, |doc| last_key(&doc));
     let mut new: HashMap<String, String> = HashMap::new();
     for x in pieces.iter() {
         for (_, k) in values_of(x, KEY) {
@@ -390,11 +411,7 @@ impl Document {
         {
             let doc = svg::parse_xml(&self.xml).context("parsing document")?;
             let by_id = super::elements_by_id(&doc);
-            let mut next = doc
-                .descendants()
-                .filter_map(|n| n.attribute(KEY)?.strip_prefix('k')?.parse::<u64>().ok())
-                .max()
-                .unwrap_or(0);
+            let mut next = last_key(&doc);
             for id in &ids {
                 let n = *by_id.get(id.as_str()).ok_or_else(|| anyhow!("element {id} not found"))?;
                 match n.attribute(KEY) {
@@ -422,12 +439,12 @@ impl Document {
         Ok(keys)
     }
 
-    /// The ids of the elements linked to a design ([`LINK`]).
     /// Whether any shape in it follows a design it was put around.
     pub fn has_links(&self) -> bool {
         self.xml.contains(LINK)
     }
 
+    /// The ids of the elements linked to a design ([`LINK`]).
     pub fn linked_ids(&self) -> HashSet<String> {
         if !self.xml.contains(LINK) {
             return HashSet::new();
@@ -565,6 +582,22 @@ impl Document {
             // (A gap past the edge takes the edge out with it: see BAND.)
             link.gap = gap.map(|g| g.min(MOST - BAND));
             link.by = link.by.max(link.gap.map_or(0.0, |g| g + BAND));
+        })
+    }
+
+    /// [`Document::set_around`] and [`Document::set_around_gap`] in one, for
+    /// linked shapes: one after the other, a distance less than the gap there
+    /// was before would be held to that one.
+    pub fn set_around_and_gap(&mut self, indices: &[usize], d: f64, gap: Option<f64>) -> Result<usize> {
+        if d.is_nan() || d <= 0.0 {
+            bail!("the distance must be more than 0");
+        }
+        if gap.is_some_and(|g| !(g.is_finite() && g >= 0.0 && g <= MOST)) {
+            bail!("the gap can't be less than 0");
+        }
+        self.edit_links(indices, |link| {
+            link.gap = gap.map(|g| g.min(MOST - BAND));
+            link.by = d.min(MOST).max(link.gap.map_or(0.0, |g| g + BAND));
         })
     }
 
@@ -803,6 +836,7 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::document::TextSpec;
     use crate::geom::{Bounds, P};
     use crate::svg::Geometry;
 
@@ -1190,6 +1224,80 @@ mod tests {
             last = d.add_shape_around(&[last], 10.0, None, None).unwrap();
         }
         assert!(d.add_shape_around(&[last], 10.0, None, None).is_err());
+    }
+
+    /// An object that's gone leaves its key in the link of the shape that was
+    /// around it: the next object to get one gets another, or that shape
+    /// would go to it.
+    #[test]
+    fn a_shape_whose_design_is_gone_doesnt_go_to_the_next_one() {
+        let mut d = doc(ART);
+        d.add_shape_around(&[0], 30.0, None, None).unwrap();
+        let was = bounds(&d, "around_leaf");
+        d.delete_many(&[named(&d, "leaf")]).unwrap();
+        let mut pasted = d.clone();
+        d.add_shape_around(&[named(&d, "dot")], 20.0, None, None).unwrap();
+        let stayed = |d: &Document| {
+            let b = bounds(d, "around_leaf");
+            (b.min.x - was.min.x).abs() < 0.1 && (b.max.x - was.max.x).abs() < 0.1
+        };
+        assert!(stayed(&d), "{:?} {was:?}", bounds(&d, "around_leaf"));
+        let i = named(&d, "around_leaf");
+        assert_eq!(d.linked_to(&[i]), [(i, vec![])]);
+        // Nor to an object pasted from another document, with a key there.
+        let mut other = doc(r##"<rect id="star_fill" x="5" y="5" width="6" height="6" fill="#00aa00"/>"##);
+        other.add_shape_around(&[0], 20.0, None, None).unwrap();
+        let star = other.copy(&[named(&other, "star")]).unwrap();
+        pasted.paste(&star, P::new(0.0, 0.0)).unwrap();
+        assert!(stayed(&pasted), "{:?} {was:?}", bounds(&pasted, "around_leaf"));
+    }
+
+    /// Lettering retyped, resized or bent has its shape around it still, as
+    /// it's typed and in a file that's read whole each time.
+    #[test]
+    fn a_shape_around_lettering_follows_it_retyped() {
+        for style in ["", "<style>.z{fill:#000}</style>"] {
+            let mut d = doc(style);
+            let spec = TextSpec { text: "Ann".into(), size_mm: 10.0, ..Default::default() };
+            let text = d.add_lettering(&spec, (40.0, 40.0)).unwrap();
+            d.add_applique_around(&[text], 30.0).unwrap();
+            let snug = |d: &Document, what: &str| {
+                let p = past(d, "text_Ann_patch", "text_Ann");
+                assert!(p.iter().all(|v| (v - 3.0).abs() < 0.3), "{what}: {p:?}");
+                assert_eq!(distance(d, "text_Ann_patch"), Some(3.0), "{what}");
+            };
+            snug(&d, "as added");
+            for (text, arc_mm) in [("Annabel", 0.0), ("A <text & more", 0.0), ("Annabel", 40.0), ("Bo", 0.0)] {
+                let i = named(&d, "text_Ann");
+                let mut spec = d.lettering(i).unwrap();
+                (spec.text, spec.arc_mm) = (text.into(), arc_mm);
+                d.set_lettering(i, &spec).unwrap();
+                snug(&d, text);
+            }
+            let i = named(&d, "text_Ann");
+            d.transform(&[i], [1.5, 0.0, 0.0, 1.5, 0.0, 0.0]).unwrap();
+            snug(&d, "resized");
+        }
+    }
+
+    /// The distance and the gap set together, both less than the gap there
+    /// was: each is what was asked for.
+    #[test]
+    fn a_distance_and_a_gap_set_together_are_both_as_asked() {
+        let mut d = doc(ART);
+        d.add_shape_around(&[0], 100.0, Some(80.0), None).unwrap();
+        let sizes = |d: &Document| {
+            let a = &d.arounds(&[named(d, "around_leaf")])[0];
+            (a.by, a.gap)
+        };
+        let i = named(&d, "around_leaf");
+        assert_eq!(d.set_around_and_gap(&[i], 30.0, Some(10.0)).unwrap(), 1);
+        assert_eq!(sizes(&d), (30.0, Some(10.0)));
+        // (A gap past it still takes it out.)
+        d.set_around_and_gap(&[named(&d, "around_leaf")], 30.0, Some(50.0)).unwrap();
+        assert_eq!(sizes(&d), (51.0, Some(50.0)));
+        d.set_around_and_gap(&[named(&d, "around_leaf")], 20.0, None).unwrap();
+        assert_eq!(sizes(&d), (20.0, None));
     }
 
     /// No gap at all: cut right along the design, and so when it's opened

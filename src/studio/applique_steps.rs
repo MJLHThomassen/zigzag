@@ -605,6 +605,12 @@ mod tests {
         let a = h.state().ed.doc.arounds(&[named(&h, "around leaf")])[0].clone();
         assert_eq!((a.by, a.gap), (200.0, None));
         let mut run = |tool: &str, args: serde_json::Value| h.state_mut().run_tool(tool, &args);
+        // Both at once, less than the gap it had.
+        assert!(!run("set_object", json!({ "object": "around leaf", "around_gap_mm": 8 })).is_error);
+        assert!(!run("set_object", json!({ "object": "around leaf", "around_distance_mm": 3, "around_gap_mm": 1 })).is_error);
+        let a = h.state().ed.doc.arounds(&[named(&h, "around leaf")])[0].clone();
+        assert_eq!((a.by, a.gap), (30.0, Some(10.0)));
+        let mut run = |tool: &str, args: serde_json::Value| h.state_mut().run_tool(tool, &args);
         assert!(!run("unlink_shape", json!({ "objects": "around leaf" })).is_error);
         assert!(run("unlink_shape", json!({ "objects": "around leaf" })).is_error);
         let r = run("set_object", json!({ "object": "around leaf", "around_gap_mm": 2 }));
