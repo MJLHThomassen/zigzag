@@ -408,6 +408,14 @@ msgid "Create Pattern…"
 msgstr "Criar padrão…"
 
 #: src/studio/commands.rs
+msgid "Add Shape Around"
+msgstr "Adicionar forma ao redor"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Unlink Shape"
+msgstr "Desvincular forma"
+
+#: src/studio/commands.rs
 msgid "Type"
 msgstr "Texto"
 
@@ -3721,7 +3729,7 @@ msgstr "Estrela desenhada ({what})."
 msgid "Drew a line ({what})."
 msgstr "Linha desenhada ({what})."
 
-#: src/editor/tools/shapes.rs
+#: src/editor/tools/shapes.rs src/studio/layout.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "Não foi possível adicionar a forma: {error}"
 
@@ -5986,6 +5994,54 @@ msgid "Layer name"
 msgstr "Nome da camada"
 
 #: src/studio/dock.rs
+msgid "How far the fabric reaches past the design"
+msgstr "Quanto o tecido passa do design"
+
+#: src/studio/dock.rs
+msgid "How far it reaches past the objects it's around"
+msgstr "Quanto ela passa dos objetos que contorna"
+
+#: src/studio/dock.rs
+msgid "Appliqué Around"
+msgstr "Aplique ao redor"
+
+#: src/studio/dock.rs
+msgid "Shape Around"
+msgstr "Forma ao redor"
+
+#: src/studio/dock.rs
+msgid "Distance"
+msgstr "Distância"
+
+#: src/studio/dock.rs
+msgid "Inside"
+msgstr "Dentro"
+
+#: src/studio/dock.rs
+msgid "Cut out"
+msgstr "Recortada"
+
+#: src/studio/dock.rs
+msgid "Filled"
+msgstr "Preenchida"
+
+#: src/studio/dock.rs
+msgid "The objects it's around are cut out of it, with a gap round them"
+msgstr "Os objetos que ela contorna são recortados dela, com um espaço ao redor"
+
+#: src/studio/dock.rs
+msgid "It's filled under the objects it's around too"
+msgstr "Ela também é preenchida sob os objetos que contorna"
+
+#: src/studio/dock.rs
+msgid "Gap"
+msgstr "Folga"
+
+#: src/studio/dock.rs
+msgid "Room left round the objects it's around"
+msgstr "Espaço deixado ao redor dos objetos que ela contorna"
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr "Configuração"
 
@@ -6376,6 +6432,14 @@ msgstr "Depois deste objeto: o ZigZag decide"
 #: src/studio/dock.rs
 msgid "After this object"
 msgstr "Depois deste objeto"
+
+#: src/studio/dock.rs
+msgid "Linked, but the objects it was around are gone: it stays as it is."
+msgstr "Vinculada, mas os objetos que ela contornava sumiram: ela fica como está."
+
+#: src/studio/dock.rs
+msgid "Follows {objects}"
+msgstr "Segue {objects}"
 
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Add"
@@ -6923,14 +6987,6 @@ msgstr "Quanto os triângulos se estendem sobre a lã"
 #: src/studio/dock.rs
 msgid "Sew with the couching foot \"Y\" and the yarn threaded through it, at 350 stitches a minute. The machine stops before each line."
 msgstr "Borde com o calcador de couching \"Y\" e a lã passada por ele, a 350 pontos por minuto. A máquina para antes de cada linha."
-
-#: src/studio/dock.rs
-msgid "Distance"
-msgstr "Distância"
-
-#: src/studio/dock.rs
-msgid "How far the fabric reaches past the design"
-msgstr "Quanto o tecido passa do design"
 
 #: src/studio/dock.rs
 msgid "Cover stitch"
@@ -7591,10 +7647,6 @@ msgid "Start and end follow the fill direction"
 msgstr "O início e o fim seguem a direção do preenchimento"
 
 #: src/studio/dock.rs
-msgid "Inside"
-msgstr "Dentro"
-
-#: src/studio/dock.rs
 msgid "Outside"
 msgstr "Fora"
 
@@ -8203,6 +8255,18 @@ msgstr "Distância do deslocamento"
 #: src/studio/layout.rs
 msgid "A new shape around each selected object (inside, if negative), sewn just before it."
 msgstr "Uma nova forma em volta de cada objeto selecionado (por dentro, se negativo), bordada logo antes dele."
+
+#: src/studio/layout.rs
+msgid "Shape added around the selection."
+msgstr "Forma adicionada ao redor da seleção."
+
+#: src/studio/layout.rs
+msgid "Unlinked: it no longer follows its objects."
+msgstr "Desvinculada: ela não segue mais seus objetos."
+
+#: src/studio/layout.rs
+msgid "Couldn't unlink the shape: {error}"
+msgstr "Não foi possível desvincular a forma: {error}"
 
 #: src/studio/layout.rs
 msgid "Appliqué added."

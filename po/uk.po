@@ -414,6 +414,14 @@ msgid "Create Pattern…"
 msgstr "Створити візерунок…"
 
 #: src/studio/commands.rs
+msgid "Add Shape Around"
+msgstr "Додати форму навколо"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Unlink Shape"
+msgstr "Від'єднати форму"
+
+#: src/studio/commands.rs
 msgid "Type"
 msgstr "Текст"
 
@@ -3868,7 +3876,7 @@ msgid "Drew a line ({what})."
 msgstr "Створено лінію ({what})."
 
 #, python-brace-format
-#: src/editor/tools/shapes.rs
+#: src/editor/tools/shapes.rs src/studio/layout.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "Не вдалося додати фігуру: {error}"
 
@@ -6286,6 +6294,54 @@ msgid "Layer name"
 msgstr "Назва шару"
 
 #: src/studio/dock.rs
+msgid "How far the fabric reaches past the design"
+msgstr "Наскільки тканина виступає за межі дизайну"
+
+#: src/studio/dock.rs
+msgid "How far it reaches past the objects it's around"
+msgstr "Наскільки вона виходить за об'єкти, які оточує"
+
+#: src/studio/dock.rs
+msgid "Appliqué Around"
+msgstr "Аплікація навколо"
+
+#: src/studio/dock.rs
+msgid "Shape Around"
+msgstr "Форма навколо"
+
+#: src/studio/dock.rs
+msgid "Distance"
+msgstr "Відстань"
+
+#: src/studio/dock.rs
+msgid "Inside"
+msgstr "Усередині"
+
+#: src/studio/dock.rs
+msgid "Cut out"
+msgstr "Вирізана"
+
+#: src/studio/dock.rs
+msgid "Filled"
+msgstr "Заповнена"
+
+#: src/studio/dock.rs
+msgid "The objects it's around are cut out of it, with a gap round them"
+msgstr "Об'єкти, які вона оточує, вирізані з неї з проміжком навколо"
+
+#: src/studio/dock.rs
+msgid "It's filled under the objects it's around too"
+msgstr "Вона заповнена й під об'єктами, які оточує"
+
+#: src/studio/dock.rs
+msgid "Gap"
+msgstr "Проміжок"
+
+#: src/studio/dock.rs
+msgid "Room left round the objects it's around"
+msgstr "Місце навколо об'єктів, які вона оточує"
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr "Налаштування"
 
@@ -6693,6 +6749,14 @@ msgstr "Після цього об’єкта: за рішенням ZigZag"
 #: src/studio/dock.rs
 msgid "After this object"
 msgstr "Після цього об’єкта"
+
+#: src/studio/dock.rs
+msgid "Linked, but the objects it was around are gone: it stays as it is."
+msgstr "Пов'язана, але об'єктів, які вона оточувала, немає: лишається як є."
+
+#: src/studio/dock.rs
+msgid "Follows {objects}"
+msgstr "Слідує за {objects}"
 
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Add"
@@ -7258,14 +7322,6 @@ msgstr "Наскільки широко трикутники охоплюють 
 #: src/studio/dock.rs
 msgid "Sew with the couching foot \"Y\" and the yarn threaded through it, at 350 stitches a minute. The machine stops before each line."
 msgstr "Вишивайте з лапкою для пришивання пряжі «Y», протягнувши пряжу крізь неї, на швидкості 350 стібків за хвилину. Машина зупиняється перед кожною лінією."
-
-#: src/studio/dock.rs
-msgid "Distance"
-msgstr "Відстань"
-
-#: src/studio/dock.rs
-msgid "How far the fabric reaches past the design"
-msgstr "Наскільки тканина виступає за межі дизайну"
 
 #: src/studio/dock.rs
 msgid "Cover stitch"
@@ -7930,10 +7986,6 @@ msgstr "Обидва"
 #: src/studio/dock.rs
 msgid "Start and end follow the fill direction"
 msgstr "Початок і кінець відповідають напрямку заповнення"
-
-#: src/studio/dock.rs
-msgid "Inside"
-msgstr "Усередині"
 
 #: src/studio/dock.rs
 msgid "Outside"
@@ -8608,6 +8660,18 @@ msgstr "Відстань зміщення"
 #: src/studio/layout.rs
 msgid "A new shape around each selected object (inside, if negative), sewn just before it."
 msgstr "Створює нову фігуру навколо кожного виділеного об’єкта (всередині – за від’ємного значення зміщення). Нова фігура вишивається безпосередньо перед початковим об’єктом."
+
+#: src/studio/layout.rs
+msgid "Shape added around the selection."
+msgstr "Форму додано навколо виділення."
+
+#: src/studio/layout.rs
+msgid "Unlinked: it no longer follows its objects."
+msgstr "Від'єднано: вона більше не слідує за своїми об'єктами."
+
+#: src/studio/layout.rs
+msgid "Couldn't unlink the shape: {error}"
+msgstr "Не вдалося від'єднати форму: {error}"
 
 #: src/studio/layout.rs
 msgid "Appliqué added."

@@ -408,6 +408,14 @@ msgid "Create Pattern…"
 msgstr "패턴 만들기…"
 
 #: src/studio/commands.rs
+msgid "Add Shape Around"
+msgstr "주위에 도형 추가"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Unlink Shape"
+msgstr "도형 연결 해제"
+
+#: src/studio/commands.rs
 msgid "Type"
 msgstr "문자"
 
@@ -3675,7 +3683,7 @@ msgstr "별을 그렸습니다({what})."
 msgid "Drew a line ({what})."
 msgstr "선을 그렸습니다({what})."
 
-#: src/editor/tools/shapes.rs
+#: src/editor/tools/shapes.rs src/studio/layout.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "모양을 추가할 수 없습니다: {error}"
 
@@ -5907,6 +5915,54 @@ msgid "Layer name"
 msgstr "레이어 이름"
 
 #: src/studio/dock.rs
+msgid "How far the fabric reaches past the design"
+msgstr "원단이 디자인 밖으로 나오는 정도"
+
+#: src/studio/dock.rs
+msgid "How far it reaches past the objects it's around"
+msgstr "둘러싼 개체 바깥으로 나가는 거리"
+
+#: src/studio/dock.rs
+msgid "Appliqué Around"
+msgstr "주위 아플리케"
+
+#: src/studio/dock.rs
+msgid "Shape Around"
+msgstr "주위 도형"
+
+#: src/studio/dock.rs
+msgid "Distance"
+msgstr "거리"
+
+#: src/studio/dock.rs
+msgid "Inside"
+msgstr "안쪽"
+
+#: src/studio/dock.rs
+msgid "Cut out"
+msgstr "오려내기"
+
+#: src/studio/dock.rs
+msgid "Filled"
+msgstr "채우기"
+
+#: src/studio/dock.rs
+msgid "The objects it's around are cut out of it, with a gap round them"
+msgstr "둘러싼 개체를 간격을 두고 오려냅니다"
+
+#: src/studio/dock.rs
+msgid "It's filled under the objects it's around too"
+msgstr "둘러싼 개체 아래도 채웁니다"
+
+#: src/studio/dock.rs
+msgid "Gap"
+msgstr "간격"
+
+#: src/studio/dock.rs
+msgid "Room left round the objects it's around"
+msgstr "둘러싼 개체 주위에 남기는 여백"
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr "설정"
 
@@ -6293,6 +6349,14 @@ msgstr "이 오브젝트 뒤: ZigZag가 결정"
 #: src/studio/dock.rs
 msgid "After this object"
 msgstr "이 오브젝트 뒤"
+
+#: src/studio/dock.rs
+msgid "Linked, but the objects it was around are gone: it stays as it is."
+msgstr "연결되어 있지만 둘러싸던 개체가 없습니다: 그대로 둡니다."
+
+#: src/studio/dock.rs
+msgid "Follows {objects}"
+msgstr "{objects} 따라감"
 
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Add"
@@ -6833,14 +6897,6 @@ msgstr "삼각형이 털실을 가로지르는 폭"
 #: src/studio/dock.rs
 msgid "Sew with the couching foot \"Y\" and the yarn threaded through it, at 350 stitches a minute. The machine stops before each line."
 msgstr "카우칭 노루발 \"Y\"에 털실을 끼우고 분당 350땀으로 수를 놓으세요. 선마다 시작 전에 기계가 멈춥니다."
-
-#: src/studio/dock.rs
-msgid "Distance"
-msgstr "거리"
-
-#: src/studio/dock.rs
-msgid "How far the fabric reaches past the design"
-msgstr "원단이 디자인 밖으로 나오는 정도"
 
 #: src/studio/dock.rs
 msgid "Cover stitch"
@@ -7498,10 +7554,6 @@ msgid "Start and end follow the fill direction"
 msgstr "시작과 끝은 채우기 방향을 따릅니다"
 
 #: src/studio/dock.rs
-msgid "Inside"
-msgstr "안쪽"
-
-#: src/studio/dock.rs
 msgid "Outside"
 msgstr "바깥쪽"
 
@@ -8097,6 +8149,18 @@ msgstr "이동 거리"
 #: src/studio/layout.rs
 msgid "A new shape around each selected object (inside, if negative), sewn just before it."
 msgstr "선택한 각 오브젝트 둘레에 새 모양(음수면 안쪽)을 만들어 바로 앞에 수놓습니다."
+
+#: src/studio/layout.rs
+msgid "Shape added around the selection."
+msgstr "선택 항목 주위에 도형을 추가했습니다."
+
+#: src/studio/layout.rs
+msgid "Unlinked: it no longer follows its objects."
+msgstr "연결 해제됨: 더 이상 개체를 따라가지 않습니다."
+
+#: src/studio/layout.rs
+msgid "Couldn't unlink the shape: {error}"
+msgstr "도형 연결을 해제할 수 없습니다: {error}"
 
 #: src/studio/layout.rs
 msgid "Appliqué added."

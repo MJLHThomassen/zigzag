@@ -408,6 +408,14 @@ msgid "Create Pattern…"
 msgstr "Patroon maken…"
 
 #: src/studio/commands.rs
+msgid "Add Shape Around"
+msgstr "Vorm eromheen toevoegen"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Unlink Shape"
+msgstr "Vorm ontkoppelen"
+
+#: src/studio/commands.rs
 msgid "Type"
 msgstr "Tekst"
 
@@ -3721,7 +3729,7 @@ msgstr "Ster getekend ({what})."
 msgid "Drew a line ({what})."
 msgstr "Lijn getekend ({what})."
 
-#: src/editor/tools/shapes.rs
+#: src/editor/tools/shapes.rs src/studio/layout.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "Kan de vorm niet toevoegen: {error}"
 
@@ -5986,6 +5994,54 @@ msgid "Layer name"
 msgstr "Laagnaam"
 
 #: src/studio/dock.rs
+msgid "How far the fabric reaches past the design"
+msgstr "Hoe ver de stof buiten het ontwerp uitsteekt"
+
+#: src/studio/dock.rs
+msgid "How far it reaches past the objects it's around"
+msgstr "Hoe ver hij buiten de objecten reikt waar hij omheen ligt"
+
+#: src/studio/dock.rs
+msgid "Appliqué Around"
+msgstr "Applicatie eromheen"
+
+#: src/studio/dock.rs
+msgid "Shape Around"
+msgstr "Vorm eromheen"
+
+#: src/studio/dock.rs
+msgid "Distance"
+msgstr "Afstand"
+
+#: src/studio/dock.rs
+msgid "Inside"
+msgstr "Binnen"
+
+#: src/studio/dock.rs
+msgid "Cut out"
+msgstr "Uitgespaard"
+
+#: src/studio/dock.rs
+msgid "Filled"
+msgstr "Gevuld"
+
+#: src/studio/dock.rs
+msgid "The objects it's around are cut out of it, with a gap round them"
+msgstr "De objecten waar hij omheen ligt worden uitgespaard, met ruimte eromheen"
+
+#: src/studio/dock.rs
+msgid "It's filled under the objects it's around too"
+msgstr "Hij is ook onder de objecten waar hij omheen ligt gevuld"
+
+#: src/studio/dock.rs
+msgid "Gap"
+msgstr "Tussenruimte"
+
+#: src/studio/dock.rs
+msgid "Room left round the objects it's around"
+msgstr "Ruimte rond de objecten waar hij omheen ligt"
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr "Instellen"
 
@@ -6376,6 +6432,14 @@ msgstr "Na dit object: ZigZag beslist"
 #: src/studio/dock.rs
 msgid "After this object"
 msgstr "Na dit object"
+
+#: src/studio/dock.rs
+msgid "Linked, but the objects it was around are gone: it stays as it is."
+msgstr "Gekoppeld, maar de objecten waar hij omheen lag zijn weg: hij blijft zoals hij is."
+
+#: src/studio/dock.rs
+msgid "Follows {objects}"
+msgstr "Volgt {objects}"
 
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Add"
@@ -6923,14 +6987,6 @@ msgstr "Hoe ver de driehoekjes over het garen reiken"
 #: src/studio/dock.rs
 msgid "Sew with the couching foot \"Y\" and the yarn threaded through it, at 350 stitches a minute. The machine stops before each line."
 msgstr "Borduur met de couchingvoet \"Y\" en het garen erdoor geregen, op 350 steken per minuut. De machine stopt voor elke lijn."
-
-#: src/studio/dock.rs
-msgid "Distance"
-msgstr "Afstand"
-
-#: src/studio/dock.rs
-msgid "How far the fabric reaches past the design"
-msgstr "Hoe ver de stof buiten het ontwerp uitsteekt"
 
 #: src/studio/dock.rs
 msgid "Cover stitch"
@@ -7591,10 +7647,6 @@ msgid "Start and end follow the fill direction"
 msgstr "Begin en einde volgen de vulrichting"
 
 #: src/studio/dock.rs
-msgid "Inside"
-msgstr "Binnen"
-
-#: src/studio/dock.rs
 msgid "Outside"
 msgstr "Buiten"
 
@@ -8203,6 +8255,18 @@ msgstr "Verschuivingsafstand"
 #: src/studio/layout.rs
 msgid "A new shape around each selected object (inside, if negative), sewn just before it."
 msgstr "Een nieuwe vorm rond elk geselecteerd object (erbinnen, bij een negatieve waarde), net ervoor geborduurd."
+
+#: src/studio/layout.rs
+msgid "Shape added around the selection."
+msgstr "Vorm rond de selectie toegevoegd."
+
+#: src/studio/layout.rs
+msgid "Unlinked: it no longer follows its objects."
+msgstr "Ontkoppeld: hij volgt zijn objecten niet meer."
+
+#: src/studio/layout.rs
+msgid "Couldn't unlink the shape: {error}"
+msgstr "Kan de vorm niet ontkoppelen: {error}"
 
 #: src/studio/layout.rs
 msgid "Appliqué added."

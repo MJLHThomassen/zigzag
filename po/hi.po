@@ -408,6 +408,14 @@ msgid "Create Pattern…"
 msgstr "पैटर्न बनाएँ…"
 
 #: src/studio/commands.rs
+msgid "Add Shape Around"
+msgstr "चारों ओर आकार जोड़ें"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Unlink Shape"
+msgstr "आकार का लिंक हटाएँ"
+
+#: src/studio/commands.rs
 msgid "Type"
 msgstr "टेक्स्ट"
 
@@ -3721,7 +3729,7 @@ msgstr "स्टार बनाया गया ({what})।"
 msgid "Drew a line ({what})."
 msgstr "लाइन बनाई गई ({what})।"
 
-#: src/editor/tools/shapes.rs
+#: src/editor/tools/shapes.rs src/studio/layout.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "शेप नहीं जुड़ सकी: {error}"
 
@@ -5986,6 +5994,54 @@ msgid "Layer name"
 msgstr "लेयर का नाम"
 
 #: src/studio/dock.rs
+msgid "How far the fabric reaches past the design"
+msgstr "कपड़ा डिज़ाइन से कितना बाहर तक जाता है"
+
+#: src/studio/dock.rs
+msgid "How far it reaches past the objects it's around"
+msgstr "जिन ऑब्जेक्ट को घेरता है उनसे कितना बाहर जाता है"
+
+#: src/studio/dock.rs
+msgid "Appliqué Around"
+msgstr "चारों ओर ऐप्लिके"
+
+#: src/studio/dock.rs
+msgid "Shape Around"
+msgstr "चारों ओर आकार"
+
+#: src/studio/dock.rs
+msgid "Distance"
+msgstr "दूरी"
+
+#: src/studio/dock.rs
+msgid "Inside"
+msgstr "अंदर"
+
+#: src/studio/dock.rs
+msgid "Cut out"
+msgstr "काटकर खाली"
+
+#: src/studio/dock.rs
+msgid "Filled"
+msgstr "भरा हुआ"
+
+#: src/studio/dock.rs
+msgid "The objects it's around are cut out of it, with a gap round them"
+msgstr "जिन ऑब्जेक्ट को घेरता है वे उसमें से काटे जाते हैं, चारों ओर जगह छोड़कर"
+
+#: src/studio/dock.rs
+msgid "It's filled under the objects it's around too"
+msgstr "जिन ऑब्जेक्ट को घेरता है उनके नीचे भी भरा जाता है"
+
+#: src/studio/dock.rs
+msgid "Gap"
+msgstr "अंतर"
+
+#: src/studio/dock.rs
+msgid "Room left round the objects it's around"
+msgstr "घेरे गए ऑब्जेक्ट के चारों ओर छोड़ी गई जगह"
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr "सेटअप"
 
@@ -6376,6 +6432,14 @@ msgstr "इस ऑब्जेक्ट के बाद: ZigZag तय कर�
 #: src/studio/dock.rs
 msgid "After this object"
 msgstr "इस ऑब्जेक्ट के बाद"
+
+#: src/studio/dock.rs
+msgid "Linked, but the objects it was around are gone: it stays as it is."
+msgstr "लिंक है, पर जिन ऑब्जेक्ट को घेरता था वे नहीं रहे: जैसा है वैसा रहता है।"
+
+#: src/studio/dock.rs
+msgid "Follows {objects}"
+msgstr "{objects} के साथ चलता है"
 
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Add"
@@ -6923,14 +6987,6 @@ msgstr "त्रिकोण सूत के आर-पार कितनी 
 #: src/studio/dock.rs
 msgid "Sew with the couching foot \"Y\" and the yarn threaded through it, at 350 stitches a minute. The machine stops before each line."
 msgstr "काउचिंग फ़ुट \"Y\" से, उसमें सूत पिरोकर, 350 टांके प्रति मिनट पर सिलें। हर रेखा से पहले मशीन रुकती है।"
-
-#: src/studio/dock.rs
-msgid "Distance"
-msgstr "दूरी"
-
-#: src/studio/dock.rs
-msgid "How far the fabric reaches past the design"
-msgstr "कपड़ा डिज़ाइन से कितना बाहर तक जाता है"
 
 #: src/studio/dock.rs
 msgid "Cover stitch"
@@ -7591,10 +7647,6 @@ msgid "Start and end follow the fill direction"
 msgstr "शुरुआत और अंत भराई की दिशा के अनुसार होते हैं"
 
 #: src/studio/dock.rs
-msgid "Inside"
-msgstr "अंदर"
-
-#: src/studio/dock.rs
 msgid "Outside"
 msgstr "बाहर"
 
@@ -8203,6 +8255,18 @@ msgstr "ऑफ़सेट की दूरी"
 #: src/studio/layout.rs
 msgid "A new shape around each selected object (inside, if negative), sewn just before it."
 msgstr "हर चुने हुए ऑब्जेक्ट के चारों ओर नई शेप (नेगेटिव हो तो अंदर), जो उससे ठीक पहले सिलती है।"
+
+#: src/studio/layout.rs
+msgid "Shape added around the selection."
+msgstr "चयन के चारों ओर आकार जोड़ा गया।"
+
+#: src/studio/layout.rs
+msgid "Unlinked: it no longer follows its objects."
+msgstr "लिंक हटाया गया: अब अपने ऑब्जेक्ट के साथ नहीं चलता।"
+
+#: src/studio/layout.rs
+msgid "Couldn't unlink the shape: {error}"
+msgstr "आकार का लिंक नहीं हटाया जा सका: {error}"
 
 #: src/studio/layout.rs
 msgid "Appliqué added."

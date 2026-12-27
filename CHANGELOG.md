@@ -21,6 +21,23 @@
   or a silent banner.
   It's off until you turn it on.
 
+- **Object › Add Shape Around** puts a filled shape around the selected
+  objects, 3 mm out, as an appliqué piece is; or cut out, with a gap round
+  them. Give it any stitch type, as a patch, a frame or for echo quilting. It's linked to
+  them: move, turn, size or reshape them and it's drawn again around them.
+  Its **Distance**, **Inside** (Filled or Cut out) and **Gap** are under
+  their own heading at the top of the Stitch panel, and Layers marks it
+  with a link (pointing at it says what it follows). **Object › Unlink
+  Shape**, also in the right-click menu, leaves it where it is, as an
+  ordinary shape. A shape or an appliqué can go around another such shape,
+  and follows it. Copied with its objects, the copy follows the
+  copies; copied alone, it isn't linked.
+- **Stitch › Appliqué › Add Appliqué Around** makes the same linked shape,
+  filled, so the piece now follows its design when the design is moved or
+  changed. Pieces made before stay as they were.
+- Agents: `add_shape_around` and `unlink_shape`, and `around_distance_mm`
+  and `around_gap_mm` in `set_object`.
+
 ## 0.1.28 — 2026-12-24
 
 Happy holidays, and thank you to everyone who contributed to this release:

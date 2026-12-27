@@ -408,6 +408,14 @@ msgid "Create Pattern…"
 msgstr "Desen oluştur…"
 
 #: src/studio/commands.rs
+msgid "Add Shape Around"
+msgstr "Etrafına şekil ekle"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Unlink Shape"
+msgstr "Şeklin bağını kopar"
+
+#: src/studio/commands.rs
 msgid "Type"
 msgstr "Yazı"
 
@@ -3721,7 +3729,7 @@ msgstr "Yıldız çizildi ({what})."
 msgid "Drew a line ({what})."
 msgstr "Çizgi çizildi ({what})."
 
-#: src/editor/tools/shapes.rs
+#: src/editor/tools/shapes.rs src/studio/layout.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "Şekil eklenemedi: {error}"
 
@@ -5986,6 +5994,54 @@ msgid "Layer name"
 msgstr "Katman adı"
 
 #: src/studio/dock.rs
+msgid "How far the fabric reaches past the design"
+msgstr "Kumaşın tasarımın ne kadar dışına taştığı"
+
+#: src/studio/dock.rs
+msgid "How far it reaches past the objects it's around"
+msgstr "Çevrelediği nesnelerin ne kadar dışına taştığı"
+
+#: src/studio/dock.rs
+msgid "Appliqué Around"
+msgstr "Etrafında aplike"
+
+#: src/studio/dock.rs
+msgid "Shape Around"
+msgstr "Etrafında şekil"
+
+#: src/studio/dock.rs
+msgid "Distance"
+msgstr "Mesafe"
+
+#: src/studio/dock.rs
+msgid "Inside"
+msgstr "İçeri"
+
+#: src/studio/dock.rs
+msgid "Cut out"
+msgstr "Oyulmuş"
+
+#: src/studio/dock.rs
+msgid "Filled"
+msgstr "Dolu"
+
+#: src/studio/dock.rs
+msgid "The objects it's around are cut out of it, with a gap round them"
+msgstr "Çevrelediği nesneler, etraflarında boşlukla oyulur"
+
+#: src/studio/dock.rs
+msgid "It's filled under the objects it's around too"
+msgstr "Çevrelediği nesnelerin altı da doldurulur"
+
+#: src/studio/dock.rs
+msgid "Gap"
+msgstr "Boşluk"
+
+#: src/studio/dock.rs
+msgid "Room left round the objects it's around"
+msgstr "Çevrelediği nesnelerin etrafında bırakılan boşluk"
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr "Kurulum"
 
@@ -6376,6 +6432,14 @@ msgstr "Bu nesneden sonra: ZigZag karar verir"
 #: src/studio/dock.rs
 msgid "After this object"
 msgstr "Bu nesneden sonra"
+
+#: src/studio/dock.rs
+msgid "Linked, but the objects it was around are gone: it stays as it is."
+msgstr "Bağlı, ama çevrelediği nesneler artık yok: olduğu gibi kalır."
+
+#: src/studio/dock.rs
+msgid "Follows {objects}"
+msgstr "{objects} nesnesini izler"
 
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Add"
@@ -6923,14 +6987,6 @@ msgstr "Üçgenlerin yünün üzerinden ne kadar uzandığı"
 #: src/studio/dock.rs
 msgid "Sew with the couching foot \"Y\" and the yarn threaded through it, at 350 stitches a minute. The machine stops before each line."
 msgstr "Couching ayağı \"Y\" ile, yün ipliği içinden geçirilmiş olarak, dakikada 350 dikişle işleyin. Makine her çizgiden önce durur."
-
-#: src/studio/dock.rs
-msgid "Distance"
-msgstr "Mesafe"
-
-#: src/studio/dock.rs
-msgid "How far the fabric reaches past the design"
-msgstr "Kumaşın tasarımın ne kadar dışına taştığı"
 
 #: src/studio/dock.rs
 msgid "Cover stitch"
@@ -7591,10 +7647,6 @@ msgid "Start and end follow the fill direction"
 msgstr "Başlangıç ve bitiş dolgu yönünü izler"
 
 #: src/studio/dock.rs
-msgid "Inside"
-msgstr "İçeri"
-
-#: src/studio/dock.rs
 msgid "Outside"
 msgstr "Dışarı"
 
@@ -8203,6 +8255,18 @@ msgstr "Kaydırma mesafesi"
 #: src/studio/layout.rs
 msgid "A new shape around each selected object (inside, if negative), sewn just before it."
 msgstr "Seçili her nesnenin çevresinde (negatifse içinde) yeni bir şekil, nesneden hemen önce dikilir."
+
+#: src/studio/layout.rs
+msgid "Shape added around the selection."
+msgstr "Seçimin etrafına şekil eklendi."
+
+#: src/studio/layout.rs
+msgid "Unlinked: it no longer follows its objects."
+msgstr "Bağı koptu: artık nesnelerini izlemiyor."
+
+#: src/studio/layout.rs
+msgid "Couldn't unlink the shape: {error}"
+msgstr "Şeklin bağı koparılamadı: {error}"
 
 #: src/studio/layout.rs
 msgid "Appliqué added."

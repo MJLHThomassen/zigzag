@@ -1,16 +1,21 @@
-//! Stitch › Appliqué › Add Appliqué Around: a piece of fabric under a
-//! design, so far out from its edge all round (PE-Design's Applique
-//! Wizard, output Add).
+//! Shapes put around a design: Stitch › Appliqué › Add Appliqué Around (a
+//! piece of fabric under it, PE-Design's Applique Wizard, output Add) and
+//! Object › Add Shape Around (a band around it to quilt, a patch's edge).
 //!
-//! The distance is kept live with the piece, as rounded corners are
-//! (`paths.rs`) and Distort & Transform's effects (`effects.rs`): beside
-//! its path data the element keeps the distance and the design's own
-//! outline. For as long as the path data is still what those two draw, the
-//! distance can be changed, out or in, and comes out as if it had been
-//! that from the start; a piece edited any other way is simply the path it
-//! now is.
+//! A shape put around a design now is *linked* to it ([`LINK`]): it names
+//! the objects it's around by a key each keeps ([`KEY`]), and every time the
+//! document is read it's drawn again from where they are now, so it follows
+//! them when they're moved, reshaped or resized. Its distance, and the gap
+//! it leaves around them when they're cut out of it, are kept with it. A
+//! shape whose points are moved by hand is unlinked: it's the path it is.
+//!
+//! Pieces put around a design before shapes were linked keep the design's
+//! outline as it was then ([`AROUND`]), as rounded corners are (`paths.rs`)
+//! and Distort & Transform's effects (`effects.rs`): for as long as the
+//! path data is still what the two draw, the distance can be changed, out
+//! or in, and comes out as if it had been that from the start.
 
-use super::effects::{frame_scale, frame_text, nums, same_path};
+use super::effects::{EFFECT, frame_scale, frame_text, nums, same_path};
 use super::paths::RESULT_TOL;
 use super::{Document, xml_escape};
 use crate::bezier::{self, BezPath};
@@ -77,6 +82,24 @@ fn kept_in(by_id: &HashMap<&str, roxmltree::Node>, id: &str) -> Option<Kept> {
     same_path(n.attribute("d")?, &kept.path()?).then_some(kept)
 }
 
+/// Whether an object is sewn: an outline that isn't doesn't count as part
+/// of a design.
+fn sewn(s: &svg::Shape) -> bool {
+    s.params.kind != Some(Kind::Skip) && !s.params.hidden()
+}
+
+/// The elements with each key ([`KEY`]): one, unless the element was
+/// copied.
+fn keyed<'a>(doc: &'a roxmltree::Document) -> HashMap<&'a str, Vec<&'a str>> {
+    let mut out: HashMap<&str, Vec<&str>> = HashMap::new();
+    for n in doc.descendants().filter(|n| n.is_element()) {
+        if let (Some(k), Some(id)) = (n.attribute(KEY), n.attribute("id")) {
+            out.entry(k).or_default().push(id);
+        }
+    }
+    out
+}
+
 /// Each of `rings` filled, in one: no holes in a piece of fabric.
 fn solid(rings: Vec<Polyline>) -> Vec<Polyline> {
     let each: Vec<(Vec<Polyline>, FillRule)> = rings
@@ -90,12 +113,7 @@ fn solid(rings: Vec<Polyline>) -> Vec<Polyline> {
 /// The outline of a piece reaching `by` units past `outline` all round, its
 /// corners rounded and its holes filled.
 pub fn grown(outline: &BezPath, by: f64) -> BezPath {
-    let rings: Vec<Polyline> = svg::flatten_bez(outline)
-        .into_iter()
-        .map(|(ring, _)| ring)
-        .filter(|r| r.len() >= 3)
-        .collect();
-    bezier::from_rings(&solid(boolean::offset_round(&rings, FillRule::NonZero, by)), RESULT_TOL)
+    around_path(outline, by, None)
 }
 
 /// A piece put around a design, whose distance can be changed.
@@ -106,22 +124,206 @@ pub struct Around {
     pub by: f64,
     /// The design's outline (design units), for [`grown`].
     pub outline: BezPath,
+    /// A linked shape's gap around the design, cut out of it (design
+    /// units); None: filled, the design's area and all.
+    pub gap: Option<f64>,
+    /// Whether it follows the design ([`LINK`]), rather than keeping the
+    /// outline it had when it was put there ([`AROUND`]).
+    pub linked: bool,
+}
+
+impl Around {
+    /// Its outline `by` units past the design, as it would be (design
+    /// units).
+    pub fn path(&self, by: f64) -> BezPath {
+        match self.gap {
+            Some(gap) if self.linked => around_path(&self.outline, by, Some(gap)),
+            _ => grown(&self.outline, by),
+        }
+    }
+}
+
+/// Where a shape linked to a design keeps what it's around:
+/// `keys;distance;gap`, the keys of the objects it's around ([`KEY`]),
+/// space apart, then its distance and the gap cut out around them in
+/// design units, the gap `-` when it's filled.
+pub(super) const LINK: &str = "data-tl-link";
+
+/// What a shape linked to an object knows it by: a name of its own, which
+/// stays when the object is renamed, given a stitch type or moved.
+pub(super) const KEY: &str = "data-tl-key";
+
+/// The most a linked shape reaches past its design, or leaves around it,
+/// design units (a metre).
+const MOST: f64 = 10_000.0;
+/// The most shapes around shapes there can be in a chain, each drawn
+/// again once the one it follows has been.
+pub(super) const DEEPEST: usize = 4;
+/// The least there is between a gap and the edge of the shape around it
+/// (design units: 0.1 mm).
+pub const BAND: f64 = 1.0;
+
+/// What a linked shape is around, and how far.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Link {
+    pub keys: Vec<String>,
+    /// Design units.
+    pub by: f64,
+    /// Design units; None: filled.
+    pub gap: Option<f64>,
+}
+
+impl Link {
+    fn text(&self) -> String {
+        let n = |v: f64| format!("{}", (v * 1000.0).round() / 1000.0);
+        format!("{};{};{}", self.keys.join(" "), n(self.by), self.gap.map_or("-".to_string(), n))
+    }
+
+    fn read(text: &str) -> Option<Link> {
+        let mut parts = text.split(';');
+        let (keys, by, gap) = (parts.next()?, parts.next()?, parts.next()?);
+        let keys: Vec<String> = keys.split_whitespace().map(str::to_string).collect();
+        let size = |v: &str| v.trim().parse::<f64>().ok().filter(|v| v.is_finite() && *v > 0.0 && *v <= MOST);
+        let by = size(by)?;
+        let gap = match gap.trim() {
+            "-" => None,
+            // (None at all: cut right along the design.)
+            g => Some(g.parse::<f64>().ok().filter(|v| v.is_finite() && *v >= 0.0 && *v < by)?),
+        };
+        (!keys.is_empty()).then_some(Link { keys, by, gap })
+    }
+}
+
+/// The values of attribute `name` in `xml`, and where each one is.
+fn values_of<'a>(xml: &'a str, name: &str) -> Vec<(std::ops::Range<usize>, &'a str)> {
+    let mut out = Vec::new();
+    let needle = format!(" {name}=\"");
+    let mut from = 0;
+    while let Some(at) = xml[from..].find(&needle) {
+        let start = from + at + needle.len();
+        let Some(len) = xml[start..].find('"') else {
+            break;
+        };
+        out.push((start..start + len, &xml[start..start + len]));
+        from = start + len;
+    }
+    out
+}
+
+/// Pasted copies (`pieces`, each an element's XML) into a document whose
+/// XML is `here`: the objects among them that a shape was put around get
+/// keys of their own, and a copied shape follows the copies of its
+/// objects. One copied without any of them isn't linked: it would
+/// follow the originals, on top of the shape it's a copy of.
+pub(super) fn rekey(here: &str, pieces: &mut [String]) {
+    if !pieces.iter().any(|x| x.contains(KEY) || x.contains(LINK)) {
+        return;
+    }
+    let mut next = values_of(here, KEY)
+        .iter()
+        .filter_map(|(_, k)| k.strip_prefix('k')?.parse::<u64>().ok())
+        .max()
+        .unwrap_or(0);
+    let mut new: HashMap<String, String> = HashMap::new();
+    for x in pieces.iter() {
+        for (_, k) in values_of(x, KEY) {
+            if !new.contains_key(k) {
+                next += 1;
+                new.insert(k.to_string(), format!("k{next}"));
+            }
+        }
+    }
+    for x in pieces.iter_mut() {
+        let mut writes: Vec<(std::ops::Range<usize>, String)> = Vec::new();
+        for (r, k) in values_of(x, KEY) {
+            writes.push((r, new[k].clone()));
+        }
+        for (r, v) in values_of(x, LINK) {
+            let link = Link::read(v).map(|mut l| {
+                l.keys = l.keys.iter().filter_map(|k| new.get(k).cloned()).collect();
+                l
+            });
+            match link.filter(|l| !l.keys.is_empty()) {
+                Some(l) => writes.push((r, l.text())),
+                // (The attribute, its name and the space before it.)
+                None => writes.push((r.start - LINK.len() - 3..r.end + 1, String::new())),
+            }
+        }
+        if !writes.is_empty() {
+            *x = super::apply_edits(x, writes);
+        }
+    }
+}
+
+/// The shape reaching `by` units past `outline` all round, its corners
+/// rounded, with `gap` units round `outline` cut out of it (None: filled,
+/// no holes).
+pub fn around_path(outline: &BezPath, by: f64, gap: Option<f64>) -> BezPath {
+    let rings = rings_of(outline);
+    let out = solid(boolean::offset_round(&rings, FillRule::NonZero, by));
+    let rings = match gap {
+        Some(gap) if gap < by => {
+            let inner = if gap > 0.0 {
+                solid(boolean::offset_round(&rings, FillRule::NonZero, gap))
+            } else {
+                solid(rings)
+            };
+            boolean::difference(&out, FillRule::NonZero, &inner)
+        }
+        // (Nothing left between the gap and the edge.)
+        Some(_) => Vec::new(),
+        None => out,
+    };
+    bezier::from_rings(&rings, RESULT_TOL)
+}
+
+fn rings_of(outline: &BezPath) -> Vec<Polyline> {
+    svg::flatten_bez(outline)
+        .into_iter()
+        .map(|(ring, _)| ring)
+        .filter(|r| r.len() >= 3)
+        .collect()
 }
 
 impl Document {
     /// Stitch › Appliqué › Add Appliqué Around: one appliqué piece under
     /// all of `indices`, reaching `d` units past them, sewn just before the
     /// first of them, whatever order they're sewn in, and in the group
-    /// they're part of. The objects stay as they are. Returns the new
-    /// appliqué's index.
+    /// they're part of. The objects stay as they are; the piece follows
+    /// them. Returns the new appliqué's index.
     pub fn add_applique_around(&mut self, indices: &[usize], d: f64) -> Result<usize> {
-        if d.is_nan() || d <= 0.0 {
+        self.add_shape_around(indices, d, None, Some(Kind::Applique))
+    }
+
+    /// Object › Add Shape Around: one shape around all of `indices`,
+    /// reaching `d` units past them, linked to them so that it follows
+    /// them. With a `gap`, they're cut out of it with that much room round
+    /// them, and it's sewn just after the last of them; filled, it's sewn
+    /// just before the first, under them. Sewn as `kind` (None: a fill).
+    /// Returns the new shape's index.
+    pub fn add_shape_around(
+        &mut self,
+        indices: &[usize],
+        d: f64,
+        gap: Option<f64>,
+        kind: Option<Kind>,
+    ) -> Result<usize> {
+        if !(d.is_finite() && d > 0.0 && d <= MOST) {
             bail!("the distance must be more than 0");
         }
+        if gap.is_some_and(|g| !(g.is_finite() && g >= 0.0 && g + BAND <= d + 1e-9)) {
+            bail!("the gap can't be less than 0, and the distance must be at least 0.1 mm more than it");
+        }
+        let what = if kind == Some(Kind::Applique) { "an appliqué" } else { "a shape" };
+        // (Around a shape that's around something, it follows that one;
+        // but not past the deepest chain that's drawn again.)
+        if self.chain_depth(indices) >= DEEPEST {
+            bail!("too many shapes around shapes: unlink one of them first");
+        }
+        let indices: Vec<usize> = indices.iter().copied().filter(|&i| i < self.shapes.len()).collect();
         // (And their own outlines, which reach past them, where they're sewn.)
-        let sewn = |s: &svg::Shape| s.params.kind != Some(Kind::Skip) && !s.params.hidden();
         let uids: HashSet<usize> = self
-            .with_outlines(indices)
+            .with_outlines(&indices)
             .into_iter()
             .filter_map(|i| self.shapes.get(i).filter(|&s| indices.contains(&i) || sewn(s)))
             .map(|s| s.uid)
@@ -129,34 +331,35 @@ impl Document {
         self.sync()?;
         let idx: Vec<usize> =
             (0..self.shapes.len()).filter(|&i| uids.contains(&self.shapes[i].uid)).collect();
-        let Some(&first) = idx.first() else {
-            bail!("select the design to put an appliqué around");
+        let (Some(&first), Some(&last)) = (idx.first(), idx.last()) else {
+            bail!("select the design to put {what} around");
         };
-        let parts: Vec<(Vec<Polyline>, FillRule)> = idx.iter().map(|&i| self.area(i)).collect();
-        let outline = bezier::from_rings(&solid(boolean::union(&parts)), RESULT_TOL);
-        // (Its element is drawn in millimetres: see `insert_shape_in`.)
-        let mm = [0.1, 0.0, 0.0, 0.1, 0.0, 0.0];
-        let kept = Kept {
-            by: d,
-            frame: [10.0, 0.0, 0.0, 10.0, 0.0, 0.0],
-            outline: bezier::to_svg_d(&bezier::transform(&outline, mm)),
-        };
-        // (From the outline as it's kept, to its last decimal.)
-        let path = kept.path().ok_or_else(|| anyhow!("nothing to put an appliqué around"))?;
-        let path = bezier::transform(&path, [10.0, 0.0, 0.0, 10.0, 0.0, 0.0]);
+        let keys = self.give_keys(&idx)?;
+        let idx: Vec<usize> =
+            (0..self.shapes.len()).filter(|&i| uids.contains(&self.shapes[i].uid)).collect();
+        let outline = self.outline_of(&idx);
+        let path = around_path(&outline, d, gap);
+        if path.is_empty() {
+            bail!("nothing to put {what} around");
+        }
+        let link = Link { keys, by: d, gap };
         let color = self.shapes[first].color;
-        let name = format!("{}_patch", self.name_of(first));
+        let name = match kind {
+            Some(Kind::Applique) => format!("{}_patch", self.name_of(first)),
+            _ => format!("around_{}", self.name_of(first)),
+        };
         let before = self.shapes[first].uid;
+        let after = self.shapes[last].uid;
         let within = self.group_around(&idx)?;
         let paint = format!(
-            "fill=\"#000\" fill-rule=\"evenodd\" stroke=\"none\" {AROUND}=\"{}\"",
-            xml_escape(&kept.text())
+            "fill=\"#000\" fill-rule=\"evenodd\" stroke=\"none\" {LINK}=\"{}\"",
+            xml_escape(&link.text())
         );
         let id = self.insert_shape_in(&path, Some(first), within.as_deref(), &name, &paint, 3)?;
         let map = self.uid_map(&HashMap::new());
         self.import(&map)?;
-        let at = self.sew_before(&id, before)?;
-        let params = Params { kind: Some(Kind::Applique), ..Default::default() };
+        let at = if gap.is_some() { self.sew_after(&id, after)? } else { self.sew_before(&id, before)? };
+        let params = Params { kind, ..Default::default() };
         Self::give_look(&mut self.shapes[at], color, params);
         let uid = self.shapes[at].uid;
         self.sync()?;
@@ -164,6 +367,280 @@ impl Document {
             .iter()
             .position(|s| s.uid == uid)
             .ok_or_else(|| anyhow!("the result has no area"))
+    }
+
+    /// The outline of all of `idx`, solid (design units).
+    fn outline_of(&self, idx: &[usize]) -> BezPath {
+        let parts: Vec<(Vec<Polyline>, FillRule)> = idx.iter().map(|&i| self.area(i)).collect();
+        bezier::from_rings(&solid(boolean::union(&parts)), RESULT_TOL)
+    }
+
+    /// The keys of the elements of `idx` ([`KEY`]), each given one that
+    /// hasn't one yet.
+    fn give_keys(&mut self, idx: &[usize]) -> Result<Vec<String>> {
+        let ids: Vec<String> = {
+            let mut seen = HashSet::new();
+            idx.iter()
+                .map(|&i| self.shapes[i].id.clone())
+                .filter(|id| !id.is_empty() && seen.insert(id.clone()))
+                .collect()
+        };
+        let mut keys = Vec::new();
+        let mut writes: Vec<(std::ops::Range<usize>, String)> = Vec::new();
+        {
+            let doc = svg::parse_xml(&self.xml).context("parsing document")?;
+            let by_id = super::elements_by_id(&doc);
+            let mut next = doc
+                .descendants()
+                .filter_map(|n| n.attribute(KEY)?.strip_prefix('k')?.parse::<u64>().ok())
+                .max()
+                .unwrap_or(0);
+            for id in &ids {
+                let n = *by_id.get(id.as_str()).ok_or_else(|| anyhow!("element {id} not found"))?;
+                match n.attribute(KEY) {
+                    Some(k) => keys.push(k.to_string()),
+                    None => {
+                        next += 1;
+                        let key = format!("k{next}");
+                        // (Just after the tag's name.)
+                        let start = n.range().start + 1;
+                        let at = start
+                            + self.xml[start..]
+                                .find(|c: char| c.is_whitespace() || c == '/' || c == '>')
+                                .unwrap_or(0);
+                        writes.push((at..at, format!(" {KEY}=\"{key}\"")));
+                        keys.push(key);
+                    }
+                }
+            }
+        }
+        if !writes.is_empty() {
+            let map = self.uid_map(&HashMap::new());
+            self.xml = super::apply_edits(&self.xml, writes);
+            self.import(&map)?;
+        }
+        Ok(keys)
+    }
+
+    /// The ids of the elements linked to a design ([`LINK`]).
+    /// Whether any shape in it follows a design it was put around.
+    pub fn has_links(&self) -> bool {
+        self.xml.contains(LINK)
+    }
+
+    pub fn linked_ids(&self) -> HashSet<String> {
+        if !self.xml.contains(LINK) {
+            return HashSet::new();
+        }
+        let Ok(doc) = svg::parse_xml(&self.xml) else {
+            return HashSet::new();
+        };
+        doc.descendants()
+            .filter(|n| n.attribute(LINK).is_some_and(|t| Link::read(t).is_some()))
+            .filter_map(|n| n.attribute("id").map(str::to_string))
+            .collect()
+    }
+
+    /// For each linked shape among `indices`, the objects it's around (by
+    /// index), none when they're all gone.
+    pub fn linked_to(&self, indices: &[usize]) -> Vec<(usize, Vec<usize>)> {
+        if indices.is_empty() || !self.xml.contains(LINK) {
+            return Vec::new();
+        }
+        let Ok(doc) = svg::parse_xml(&self.xml) else {
+            return Vec::new();
+        };
+        let by_id = super::elements_by_id(&doc);
+        let keyed = keyed(&doc);
+        indices
+            .iter()
+            .filter_map(|&i| {
+                let id = self.shapes.get(i)?.id.as_str();
+                let link = Link::read(by_id.get(id)?.attribute(LINK)?)?;
+                Some((i, self.sources(&link, &keyed)))
+            })
+            .collect()
+    }
+
+    /// The objects (by index) a link is around: the parts of the elements
+    /// with its keys, an element's outline only where it's sewn.
+    fn sources(&self, link: &Link, keyed: &HashMap<&str, Vec<&str>>) -> Vec<usize> {
+        let ids: HashSet<&str> =
+            link.keys.iter().filter_map(|k| keyed.get(k.as_str())).flatten().copied().collect();
+        (0..self.shapes.len())
+            .filter(|&i| {
+                let s = &self.shapes[i];
+                ids.contains(s.id.as_str()) && (s.part == svg::Part::Fill || sewn(s))
+            })
+            .collect()
+    }
+
+    /// How many linked shapes deep the objects at `indices` go: 0 when
+    /// none of them follows anything, 1 when one follows its design, 2
+    /// when one follows a shape that follows its own, and so on.
+    fn chain_depth(&self, indices: &[usize]) -> usize {
+        if !self.has_links() {
+            return 0;
+        }
+        let mut depth = 0;
+        let mut now: Vec<usize> = indices.to_vec();
+        while !now.is_empty() && depth <= DEEPEST {
+            let next: Vec<usize> = self.linked_to(&now).into_iter().flat_map(|(_, src)| src).collect();
+            if self.linked_to(&now).is_empty() {
+                break;
+            }
+            depth += 1;
+            now = next;
+        }
+        depth
+    }
+
+    /// Draw every linked shape again from the design it's around, where
+    /// that isn't where it is now. Whether any was.
+    pub(super) fn refresh_links(&mut self) -> Result<bool> {
+        if !self.xml.contains(LINK) {
+            return Ok(false);
+        }
+        let tree = self.parsed()?;
+        let doc = svg::parse_xml(&self.xml).context("parsing document")?;
+        let keyed = keyed(&doc);
+        let mut writes: Vec<(std::ops::Range<usize>, String)> = Vec::new();
+        for n in doc.descendants().filter(|n| n.is_element() && n.tag_name().name() == "path") {
+            // (One with an effect is drawn from the path it's kept, not
+            // this one: as it is, until the effect's taken off.)
+            let (Some(text), None, Some(id), Some(d)) =
+                (n.attribute(LINK), n.attribute(EFFECT), n.attribute("id"), n.attribute("d"))
+            else {
+                continue;
+            };
+            let Some(link) = Link::read(text) else {
+                continue;
+            };
+            let Some(index) = self.shapes.iter().position(|s| s.id == id) else {
+                continue;
+            };
+            let sources: Vec<usize> = self
+                .sources(&link, &keyed)
+                .into_iter()
+                .filter(|&i| self.shapes[i].id != id)
+                .collect();
+            // (Its design gone, it stays as it last was.)
+            if sources.is_empty() {
+                continue;
+            }
+            let path = around_path(&self.outline_of(&sources), link.by, link.gap);
+            if path.is_empty() {
+                continue;
+            }
+            let Ok((_, m)) = self.usvg_path(&tree, index) else {
+                continue;
+            };
+            let Some(back) = affine_inv(m) else {
+                continue;
+            };
+            let path = bezier::transform(&path, back);
+            if same_path(d, &path) {
+                continue;
+            }
+            if let Some(a) = n.attributes().find(|a| a.name() == "d") {
+                writes.push((a.range_value(), xml_escape(&bezier::to_svg_d_to(&path, 3))));
+            }
+        }
+        if writes.is_empty() {
+            return Ok(false);
+        }
+        self.xml = super::apply_edits(&self.xml, writes);
+        Ok(true)
+    }
+
+    /// Have the linked shapes among `indices` cut out the design they're
+    /// around with `gap` units of room (None: filled). Returns how many
+    /// there were.
+    pub fn set_around_gap(&mut self, indices: &[usize], gap: Option<f64>) -> Result<usize> {
+        if gap.is_some_and(|g| !(g.is_finite() && g >= 0.0 && g <= MOST)) {
+            bail!("the gap can't be less than 0");
+        }
+        self.edit_links(indices, |link| {
+            // (Never as far as the edge: something's left between them.)
+            // (A gap past the edge takes the edge out with it: see BAND.)
+            link.gap = gap.map(|g| g.min(MOST - BAND));
+            link.by = link.by.max(link.gap.map_or(0.0, |g| g + BAND));
+        })
+    }
+
+    /// Object › Unlink Shape: the linked shapes among `indices` stay where
+    /// they are, as ordinary shapes. Returns how many there were.
+    pub fn unlink(&mut self, indices: &[usize]) -> Result<usize> {
+        let uids: Vec<usize> =
+            indices.iter().filter_map(|&i| self.shapes.get(i)).map(|s| s.uid).collect();
+        self.sync()?;
+        let mut writes: Vec<(std::ops::Range<usize>, String)> = Vec::new();
+        let mut done = HashSet::new();
+        {
+            let doc = svg::parse_xml(&self.xml).context("parsing document")?;
+            let by_id = super::elements_by_id(&doc);
+            for i in self.uid_indices(&uids) {
+                let id = self.shapes[i].id.as_str();
+                let Some(n) = by_id.get(id) else {
+                    continue;
+                };
+                if let Some(a) = n.attributes().find(|a| a.name() == LINK)
+                    && done.insert(id.to_string())
+                {
+                    let r = a.range();
+                    let space = self.xml[..r.start].ends_with(|c: char| c.is_ascii_whitespace());
+                    writes.push((r.start - usize::from(space)..r.end, String::new()));
+                }
+            }
+        }
+        if writes.is_empty() {
+            return Ok(0);
+        }
+        let map = self.uid_map(&HashMap::new());
+        self.xml = super::apply_edits(&self.xml, writes);
+        self.import(&map)?;
+        Ok(done.len())
+    }
+
+    /// Change the links of the linked shapes among `indices` with `f`, and
+    /// draw them again. Returns how many there were.
+    fn edit_links(&mut self, indices: &[usize], f: impl Fn(&mut Link)) -> Result<usize> {
+        let uids: Vec<usize> =
+            indices.iter().filter_map(|&i| self.shapes.get(i)).map(|s| s.uid).collect();
+        self.sync()?;
+        let mut writes: Vec<(std::ops::Range<usize>, String)> = Vec::new();
+        let mut done = HashSet::new();
+        {
+            let doc = svg::parse_xml(&self.xml).context("parsing document")?;
+            let by_id = super::elements_by_id(&doc);
+            for i in self.uid_indices(&uids) {
+                let id = self.shapes[i].id.as_str();
+                // (While an effect is on it, it isn't redrawn: see
+                // refresh_links.)
+                let Some(a) = by_id
+                    .get(id)
+                    .filter(|n| n.attribute(EFFECT).is_none())
+                    .and_then(|n| n.attributes().find(|a| a.name() == LINK))
+                else {
+                    continue;
+                };
+                let Some(mut link) = Link::read(a.value()) else {
+                    continue;
+                };
+                if !done.insert(id.to_string()) {
+                    continue;
+                }
+                f(&mut link);
+                writes.push((a.range_value(), xml_escape(&link.text())));
+            }
+        }
+        if writes.is_empty() {
+            return Ok(0);
+        }
+        let map = self.uid_map(&HashMap::new());
+        self.xml = super::apply_edits(&self.xml, writes);
+        self.import(&map)?;
+        Ok(done.len())
     }
 
     /// The innermost group with all of `idx` in it and something else
@@ -210,27 +687,52 @@ impl Document {
     }
 
     /// The pieces among `indices` that still know the design they were put
-    /// around, one for each element.
+    /// around, one for each element: linked ones, and ones that kept the
+    /// design's outline as it was.
     pub fn arounds(&self, indices: &[usize]) -> Vec<Around> {
         // (Most documents have none: no need to read the XML to find out.)
-        if indices.is_empty() || !self.xml.contains(AROUND) {
+        if indices.is_empty() || !(self.xml.contains(AROUND) || self.xml.contains(LINK)) {
             return Vec::new();
         }
         let (Ok(tree), Ok(doc)) = (self.parsed(), svg::parse_xml(&self.xml)) else {
             return Vec::new();
         };
         let by_id = super::elements_by_id(&doc);
+        let keyed = keyed(&doc);
         let mut seen = HashSet::new();
         indices
             .iter()
             .filter_map(|&index| {
                 let id = self.shapes.get(index)?.id.as_str();
-                let kept = seen.insert(id).then(|| kept_in(&by_id, id)).flatten()?;
+                if !seen.insert(id) {
+                    return None;
+                }
+                let n = *by_id.get(id)?;
+                if let Some(link) = n.attribute(LINK).and_then(Link::read) {
+                    // (With an effect on it, it's what the effect makes.)
+                    if n.attribute(EFFECT).is_some() {
+                        return None;
+                    }
+                    let sources = self.sources(&link, &keyed);
+                    if sources.is_empty() {
+                        return None;
+                    }
+                    return Some(Around {
+                        index,
+                        by: link.by,
+                        outline: self.outline_of(&sources),
+                        gap: link.gap,
+                        linked: true,
+                    });
+                }
+                let kept = kept_in(&by_id, id)?;
                 let (_, m) = self.usvg_path(&tree, index).ok()?;
                 Some(Around {
                     index,
                     by: kept.by * frame_scale(kept.frame, m),
                     outline: bezier::transform(&bezier::from_svg_d(&kept.outline), m),
+                    gap: None,
+                    linked: false,
                 })
             })
             .collect()
@@ -242,6 +744,12 @@ impl Document {
         if d.is_nan() || d <= 0.0 {
             bail!("the distance must be more than 0");
         }
+        // Linked ones: drawn again from their design at the new distance,
+        // a gap they leave always less.
+        let linked = self.edit_links(indices, |link| {
+            // (Never less than its gap and a little: see BAND.)
+            link.by = d.min(MOST).max(link.gap.map_or(0.0, |g| g + BAND));
+        })?;
         let uids: Vec<usize> =
             indices.iter().filter_map(|&i| self.shapes.get(i)).map(|s| s.uid).collect();
         self.sync()?;
@@ -272,12 +780,12 @@ impl Document {
             }
         }
         if writes.is_empty() {
-            return Ok(0);
+            return Ok(linked);
         }
         let map = self.uid_map(&HashMap::new());
         self.xml = super::apply_edits(&self.xml, writes);
         self.import(&map)?;
-        Ok(done.len())
+        Ok(linked + done.len())
     }
 
     /// The matrix from `group`'s children's coordinates to the root
@@ -295,7 +803,7 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::geom::Bounds;
+    use crate::geom::{Bounds, P};
     use crate::svg::Geometry;
 
     const ART: &str = r##"<rect id="leaf_fill" x="22" y="22" width="20" height="16" fill="#336699"/>
@@ -450,13 +958,11 @@ mod tests {
         d.transform(&both, [1.0, 0.0, 0.0, 1.0, 55.0, -20.0]).unwrap();
         d.transform(&both, [0.0, 1.0, -1.0, 0.0, 0.0, 0.0]).unwrap();
         assert_eq!(distance(&d, "leaf_patch"), Some(3.0));
-        // Twice the size is twice as far, and 3 mm is 3 mm again.
+        assert!(all_near(past(&d, "leaf_patch", "leaf"), 3.0), "{:?}", past(&d, "leaf_patch", "leaf"));
+        // Twice the size, or pulled wide: still 3 mm on every side.
         d.transform(&both, [2.0, 0.0, 0.0, 2.0, 0.0, 0.0]).unwrap();
-        assert!((distance(&d, "leaf_patch").unwrap() - 6.0).abs() < 1e-3);
-        d.set_around(&both, 30.0).unwrap();
         assert_eq!(distance(&d, "leaf_patch"), Some(3.0));
         assert!(all_near(past(&d, "leaf_patch", "leaf"), 3.0), "{:?}", past(&d, "leaf_patch", "leaf"));
-        // Pulled wide, it's as far on every side once it's set.
         d.transform(&both, [1.5, 0.0, 0.0, 1.0, 0.0, 0.0]).unwrap();
         d.set_around(&both, 40.0).unwrap();
         assert!(all_near(past(&d, "leaf_patch", "leaf"), 4.0), "{:?}", past(&d, "leaf_patch", "leaf"));
@@ -478,7 +984,7 @@ mod tests {
         path[0].anchors[0].p.x += 20.0;
         d.set_path(i, &path).unwrap();
         assert_eq!(distance(&d, "leaf_patch"), None);
-        assert!(!d.xml.contains(AROUND));
+        assert!(!d.xml.contains(LINK));
         assert_eq!(d.set_around(&[i], 50.0).unwrap(), 0);
     }
 
@@ -536,5 +1042,167 @@ mod tests {
         d.add_applique_around(&[0, 1, 2], 30.0).unwrap();
         assert_eq!(names(&d), ["back_patch", "back", "leaf", "dot"]);
         assert_eq!(parent(&d, "back_patch"), None);
+    }
+
+    /// A shape linked to a design follows it: moved, resized or reshaped
+    /// alone, the design has its shape around it again, as far all round.
+    #[test]
+    fn a_linked_shape_follows_its_design_moved_alone() {
+        let mut d = doc(ART);
+        d.add_applique_around(&[0], 30.0).unwrap();
+        let leaf = named(&d, "leaf");
+        d.transform(&[leaf], [1.0, 0.0, 0.0, 1.0, 120.0, 40.0]).unwrap();
+        assert!(all_near(past(&d, "leaf_patch", "leaf"), 3.0), "{:?}", past(&d, "leaf_patch", "leaf"));
+        let leaf = named(&d, "leaf");
+        d.transform(&[leaf], [1.5, 0.0, 0.0, 0.5, 0.0, 0.0]).unwrap();
+        assert!(all_near(past(&d, "leaf_patch", "leaf"), 3.0), "{:?}", past(&d, "leaf_patch", "leaf"));
+        // A point of the design moved by hand.
+        let leaf = named(&d, "leaf");
+        let mut path = d.edit_path(leaf).unwrap();
+        for a in &mut path[0].anchors {
+            a.p.x += 40.0;
+        }
+        d.set_path(leaf, &path).unwrap();
+        assert!(all_near(past(&d, "leaf_patch", "leaf"), 3.0), "{:?}", past(&d, "leaf_patch", "leaf"));
+        // Moved alone, it goes back round the design: it's drawn from it.
+        let patch = named(&d, "leaf_patch");
+        d.transform(&[patch], [1.0, 0.0, 0.0, 1.0, -200.0, 0.0]).unwrap();
+        assert!(all_near(past(&d, "leaf_patch", "leaf"), 3.0), "{:?}", past(&d, "leaf_patch", "leaf"));
+        // Through a save, and the design renamed by a new stitch type.
+        let mut d = Document::from_svg(&d.to_svg().unwrap(), "t", None).unwrap();
+        let leaf = named(&d, "leaf");
+        d.shapes[leaf].params.kind = Some(Kind::Satin);
+        d.sync().unwrap();
+        let leaf = named(&d, "leaf");
+        d.transform(&[leaf], [1.0, 0.0, 0.0, 1.0, 0.0, 90.0]).unwrap();
+        assert!(all_near(past(&d, "leaf_patch", "leaf"), 3.0), "{:?}", past(&d, "leaf_patch", "leaf"));
+    }
+
+    /// A shape around a design with the design cut out: a band with a gap
+    /// round it, sewn after it.
+    #[test]
+    fn a_shape_around_with_the_design_cut_out_is_a_band_sewn_after_it() {
+        let mut d = doc(ART);
+        let made = d.add_shape_around(&[0], 50.0, Some(20.0), None).unwrap();
+        assert_eq!(names(&d), ["leaf", "around_leaf", "dot"]);
+        assert_ne!(d.shapes[made].params.kind, Some(Kind::Applique), "an ordinary fill");
+        assert_eq!(rings(&d, "around_leaf").len(), 2, "an outline and a hole");
+        assert!(all_near(past(&d, "around_leaf", "leaf"), 5.0), "{:?}", past(&d, "around_leaf", "leaf"));
+        let a = &d.arounds(&[named(&d, "around_leaf")])[0];
+        assert_eq!((a.by, a.gap, a.linked), (50.0, Some(20.0), true));
+        // The hole is 2 mm out from the leaf.
+        let hole = &rings(&d, "around_leaf")[1];
+        let mut b = Bounds::empty();
+        hole.iter().for_each(|&p| b.add(p));
+        let n = bounds(&d, "leaf");
+        assert!(((n.min.x - b.min.x) / 10.0 - 2.0).abs() < 0.08, "{:?} {:?}", b, n);
+        // Filled, then cut out again; a gap past the edge takes it out.
+        let i = named(&d, "around_leaf");
+        assert_eq!(d.set_around_gap(&[i], None).unwrap(), 1);
+        assert_eq!(rings(&d, "around_leaf").len(), 1);
+        d.set_around_gap(&[i], Some(80.0)).unwrap();
+        let a = &d.arounds(&[named(&d, "around_leaf")])[0];
+        assert_eq!((a.by, a.gap), (81.0, Some(80.0)));
+        assert_eq!(rings(&d, "around_leaf").len(), 2);
+        // The distance down to it: it stays 0.1 mm past it.
+        d.set_around(&[i], 10.0).unwrap();
+        let a = &d.arounds(&[named(&d, "around_leaf")])[0];
+        assert_eq!((a.by, a.gap), (81.0, Some(80.0)));
+        d.set_around_gap(&[i], Some(20.0)).unwrap();
+        d.set_around(&[i], 50.0).unwrap();
+        // A gap less than 0.1 mm from the distance, or below 0: nothing made.
+        assert!(d.add_shape_around(&[2], 30.0, Some(29.5), None).is_err());
+        assert!(d.add_shape_around(&[2], 30.0, Some(-1.0), None).is_err());
+        assert!(d.add_shape_around(&[2], f64::INFINITY, None, None).is_err());
+        // Around a shape that's around something: it follows that one.
+        let outer = d.add_shape_around(&[named(&d, "around_leaf")], 30.0, None, Some(Kind::Applique)).unwrap();
+        let s = named(&d, "around_leaf");
+        let outer = named(&d, "around_leaf_patch");
+        assert_eq!(d.linked_to(&[outer]), [(outer, vec![s])]);
+    }
+
+    #[test]
+    fn unlinked_or_with_its_design_gone_it_stays_as_it_was() {
+        let mut d = doc(ART);
+        d.add_shape_around(&[0, 1], 30.0, Some(10.0), None).unwrap();
+        let was = bounds(&d, "around_leaf");
+        // Its design deleted: it stays where it was.
+        let mut gone = d.clone();
+        gone.delete_many(&[named(&gone, "leaf"), named(&gone, "dot")]).unwrap();
+        let b = bounds(&gone, "around_leaf");
+        assert!((b.min.x - was.min.x).abs() < 0.1 && (b.max.y - was.max.y).abs() < 0.1);
+        assert!(gone.arounds(&[named(&gone, "around_leaf")]).is_empty());
+        assert_eq!(gone.linked_to(&[named(&gone, "around_leaf")]), [(named(&gone, "around_leaf"), vec![])]);
+        // Unlinked, the design moves without it.
+        let i = named(&d, "around_leaf");
+        assert_eq!(d.linked_to(&[i]), [(i, vec![named(&d, "leaf"), named(&d, "dot")])]);
+        assert_eq!(d.unlink(&[i]).unwrap(), 1);
+        assert!(d.linked_ids().is_empty());
+        let both = [named(&d, "leaf"), named(&d, "dot")];
+        d.transform(&both, [1.0, 0.0, 0.0, 1.0, 100.0, 0.0]).unwrap();
+        let b = bounds(&d, "around_leaf");
+        assert!((b.min.x - was.min.x).abs() < 0.1, "stayed where it was");
+        assert_eq!(rings(&d, "around_leaf").len(), 2, "with its hole");
+    }
+
+    #[test]
+    fn copied_with_its_design_it_follows_the_copy_and_alone_it_isnt_linked() {
+        let mut d = doc(ART);
+        let shape = d.add_shape_around(&[0], 30.0, Some(10.0), None).unwrap();
+        let leaf = named(&d, "leaf");
+        let copies = d.duplicate(&[leaf, shape], P::new(300.0, 0.0)).unwrap();
+        assert_eq!(copies.len(), 2);
+        assert_eq!(d.linked_ids().len(), 2);
+        let (copy_leaf, copy_shape) = (copies[0].min(copies[1]), copies[0].max(copies[1]));
+        let (copy_leaf, copy_shape) = if d.linked_to(&[copy_leaf]).is_empty() {
+            (copy_leaf, copy_shape)
+        } else {
+            (copy_shape, copy_leaf)
+        };
+        assert_eq!(d.linked_to(&[copy_shape]), [(copy_shape, vec![copy_leaf])]);
+        let shape = named(&d, "around_leaf");
+        assert_eq!(d.linked_to(&[shape]), [(shape, vec![named(&d, "leaf")])]);
+        // The shape alone: a copy that stays where it's put.
+        let n = d.linked_ids().len();
+        let alone = d.duplicate(&[shape], P::new(0.0, 300.0)).unwrap();
+        assert_eq!(d.linked_ids().len(), n);
+        assert!(d.linked_to(&alone).is_empty());
+    }
+
+    /// An appliqué around a shape that's around the design: moved, the
+    /// design takes both with it, each as far from the one inside it.
+    #[test]
+    fn a_chain_of_shapes_around_shapes_follows_the_design() {
+        let mut d = doc(ART);
+        let shape = d.add_shape_around(&[0], 30.0, None, None).unwrap();
+        d.add_shape_around(&[shape], 20.0, None, Some(Kind::Applique)).unwrap();
+        let x = |d: &Document, name: &str| bounds(d, name).min.x;
+        let was = (x(&d, "leaf"), x(&d, "around_leaf"), x(&d, "around_leaf_patch"));
+        assert!((was.0 - was.1 - 30.0).abs() < 0.5 && (was.1 - was.2 - 20.0).abs() < 0.5, "{was:?}");
+        let leaf = named(&d, "leaf");
+        d.transform(&[leaf], [1.0, 0.0, 0.0, 1.0, 100.0, 0.0]).unwrap();
+        let now = (x(&d, "leaf"), x(&d, "around_leaf"), x(&d, "around_leaf_patch"));
+        assert!((now.0 - was.0 - 100.0).abs() < 0.5, "{now:?}");
+        assert!((now.1 - was.1 - 100.0).abs() < 0.5 && (now.2 - was.2 - 100.0).abs() < 0.5, "{now:?} {was:?}");
+        // Too deep a chain: refused.
+        let mut last = named(&d, "around_leaf_patch");
+        for _ in 0..DEEPEST - 2 {
+            last = d.add_shape_around(&[last], 10.0, None, None).unwrap();
+        }
+        assert!(d.add_shape_around(&[last], 10.0, None, None).is_err());
+    }
+
+    /// No gap at all: cut right along the design, and so when it's opened
+    /// again; and 0.1 mm past it is as close as its edge can come.
+    #[test]
+    fn with_no_gap_its_cut_along_the_design_and_reopened_so() {
+        let mut d = doc(ART);
+        assert!(d.add_shape_around(&[0], 0.5, Some(0.0), None).is_err());
+        d.add_shape_around(&[0], 1.0, Some(0.0), None).unwrap();
+        assert_eq!(rings(&d, "around_leaf").len(), 2, "an outline and a hole");
+        let again = Document::from_svg(&d.xml, "t", None).unwrap();
+        let a = &again.arounds(&[named(&again, "around_leaf")])[0];
+        assert_eq!((a.by, a.gap, a.linked), (1.0, Some(0.0), true));
+        assert!(all_near(past(&again, "around_leaf", "leaf"), 0.1), "{:?}", past(&again, "around_leaf", "leaf"));
     }
 }
