@@ -2,6 +2,13 @@
 
 ## 0.1.29 — unreleased
 
+- **3D layers**, in a Satin's Stitch panel, sews one, two or three smaller
+  satins under it, so it bulges: for a teddy bear's eyes, nose or mouth. The
+  layers follow the satin when it's moved, resized or reshaped, bend with a
+  curved one, and are sewn in the same thread without cuts. **Step** is how
+  big each is against the one above it, a small picture shows them from the
+  side, and their outlines are on the canvas while the satin is selected.
+- Agents: `padding_layers` and `padding_step_percent` in `set_object`.
 - ZigZag is in Danish (Dansk).
 - The **Curvature** tool previews the curve a click will leave: it runs
   through the snapped point under the pointer, marks that pending point

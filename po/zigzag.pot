@@ -1428,7 +1428,7 @@ msgstr ""
 msgid "Manual"
 msgstr ""
 
-#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr ""
 
@@ -9154,6 +9154,54 @@ msgstr ""
 
 #: src/studio/notify.rs
 msgid "{agent} ran out of time"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "3D layers"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "The satin is sewn flat"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "A smaller satin is sewn under it, to raise it"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "Two smaller satins are sewn under it, to raise it more"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "Three smaller satins are sewn under it: a lot of thread, for a wide satin"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "The satin and its padding from the side, drawn thicker than they are"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "Step"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "How big each layer is, against the one above it"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "{n} of {all} layers fit: the next would be under {width} wide"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "Show layer outlines"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "Outlines the layers under the satin on the canvas while it's selected"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "Layers: {sizes} of its size"
 msgstr ""
 
 #: src/studio/palettes.rs

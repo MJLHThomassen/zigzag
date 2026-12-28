@@ -1431,7 +1431,7 @@ msgstr "Krzyżyk"
 msgid "Manual"
 msgstr "Ręczny"
 
-#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Wył."
 
@@ -9268,6 +9268,54 @@ msgstr "Sprawdź Panel agenta w ZigZag"
 #: src/studio/notify.rs
 msgid "{agent} ran out of time"
 msgstr "{agent}: czas minął"
+
+#: src/studio/pads.rs
+msgid "3D layers"
+msgstr "Warstwy 3D"
+
+#: src/studio/pads.rs
+msgid "The satin is sewn flat"
+msgstr "Satyna jest wyszywana płasko"
+
+#: src/studio/pads.rs
+msgid "A smaller satin is sewn under it, to raise it"
+msgstr "Pod spodem wyszywana jest mniejsza satyna, by ją unieść"
+
+#: src/studio/pads.rs
+msgid "Two smaller satins are sewn under it, to raise it more"
+msgstr "Pod spodem wyszywane są dwie mniejsze satyny, by unieść ją bardziej"
+
+#: src/studio/pads.rs
+msgid "Three smaller satins are sewn under it: a lot of thread, for a wide satin"
+msgstr "Pod spodem wyszywane są trzy mniejsze satyny: dużo nici, do szerokiej satyny"
+
+#: src/studio/pads.rs
+msgid "The satin and its padding from the side, drawn thicker than they are"
+msgstr "Satyna i jej wypełnienie z boku, narysowane grubiej niż w rzeczywistości"
+
+#: src/studio/pads.rs
+msgid "Step"
+msgstr "Stopień"
+
+#: src/studio/pads.rs
+msgid "How big each layer is, against the one above it"
+msgstr "Jak duża jest każda warstwa względem tej nad nią"
+
+#: src/studio/pads.rs
+msgid "{n} of {all} layers fit: the next would be under {width} wide"
+msgstr "Mieszczą się {n} z {all} warstw: następna miałaby mniej niż {width} szerokości"
+
+#: src/studio/pads.rs
+msgid "Show layer outlines"
+msgstr "Pokaż obrysy warstw"
+
+#: src/studio/pads.rs
+msgid "Outlines the layers under the satin on the canvas while it's selected"
+msgstr "Pokazuje na obszarze roboczym obrysy warstw pod satyną, gdy jest zaznaczona"
+
+#: src/studio/pads.rs
+msgid "Layers: {sizes} of its size"
+msgstr "Warstwy: {sizes} jej rozmiaru"
 
 #: src/studio/palettes.rs
 msgid "{brand} Colors"

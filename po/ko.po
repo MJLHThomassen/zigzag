@@ -1431,7 +1431,7 @@ msgstr "크로스 스티치"
 msgid "Manual"
 msgstr "수동"
 
-#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "끔"
 
@@ -9048,6 +9048,54 @@ msgstr "ZigZag의 에이전트 패널을 확인하세요"
 #: src/studio/notify.rs
 msgid "{agent} ran out of time"
 msgstr "{agent} 시간이 다 됨"
+
+#: src/studio/pads.rs
+msgid "3D layers"
+msgstr "3D 층"
+
+#: src/studio/pads.rs
+msgid "The satin is sewn flat"
+msgstr "새틴을 평평하게 수놓습니다"
+
+#: src/studio/pads.rs
+msgid "A smaller satin is sewn under it, to raise it"
+msgstr "아래에 더 작은 새틴을 하나 수놓아 도드라지게 합니다"
+
+#: src/studio/pads.rs
+msgid "Two smaller satins are sewn under it, to raise it more"
+msgstr "아래에 더 작은 새틴을 두 개 수놓아 더 도드라지게 합니다"
+
+#: src/studio/pads.rs
+msgid "Three smaller satins are sewn under it: a lot of thread, for a wide satin"
+msgstr "아래에 더 작은 새틴을 세 개 수놓습니다. 실이 많이 들어 넓은 새틴에 알맞습니다"
+
+#: src/studio/pads.rs
+msgid "The satin and its padding from the side, drawn thicker than they are"
+msgstr "새틴과 그 아래 층을 옆에서 본 모습. 실제보다 두껍게 그렸습니다"
+
+#: src/studio/pads.rs
+msgid "Step"
+msgstr "단계"
+
+#: src/studio/pads.rs
+msgid "How big each layer is, against the one above it"
+msgstr "바로 위층에 대한 각 층의 크기"
+
+#: src/studio/pads.rs
+msgid "{n} of {all} layers fit: the next would be under {width} wide"
+msgstr "{all}개 층 중 {n}개가 들어갑니다. 다음 층은 폭이 {width}보다 좁아집니다"
+
+#: src/studio/pads.rs
+msgid "Show layer outlines"
+msgstr "층 윤곽선 표시"
+
+#: src/studio/pads.rs
+msgid "Outlines the layers under the satin on the canvas while it's selected"
+msgstr "새틴을 선택한 동안 그 아래 층의 윤곽선을 캔버스에 표시합니다"
+
+#: src/studio/pads.rs
+msgid "Layers: {sizes} of its size"
+msgstr "층: 원래 크기의 {sizes}"
 
 #: src/studio/palettes.rs
 msgid "{brand} Colors"

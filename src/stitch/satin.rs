@@ -1255,7 +1255,7 @@ pub fn column_lapped(r: &Rails, p: &SatinParams, laps: &Laps) -> Polyline {
 /// A column's underlay and then its top stitches, with the stitch from the
 /// one to the other split if it crosses the column: as rows are (see
 /// [`SatinParams::rows`]), or as the underlay is.
-fn joined(mut underlay: Polyline, top: Polyline, p: &SatinParams) -> Polyline {
+pub fn joined(mut underlay: Polyline, top: Polyline, p: &SatinParams) -> Polyline {
     let len = p.rows.unwrap_or_else(|| underlay_split(p));
     if let (Some(&from), Some(&to)) = (underlay.last(), top.first()) {
         let n = (from.dist(to) / len).ceil() as usize;
@@ -1765,6 +1765,122 @@ pub fn strip(r: &Rails, t0: f64, t1: f64) -> Rails {
         closed: r.closed,
         sync: Vec::new(),
     }
+}
+
+/// The narrowest a padding layer is sewn, units: a narrower satin is ragged.
+pub const PAD_LEAST: f64 = 10.0;
+
+/// A smaller column inside `r`, to be sewn under it and raise it: `size` of
+/// its width along the same middle line, and of its length, though an end
+/// comes in by no more than what `size` takes off the width (so the padding
+/// of a long line goes nearly to its ends). A plain oval's is the oval
+/// scaled about its middle; a bent column's bends with it, where a scaled
+/// copy would stick out. Its ends stop where it's [`PAD_LEAST`] wide.
+/// `None` where nothing of it is.
+pub fn padding(r: &Rails, size: f64) -> Option<Rails> {
+    let ps = pairs(r, 1.0);
+    let wide = |i: usize| ps[i].0.dist(ps[i].1);
+    let widest = (0..ps.len()).map(wide).fold(0.0, f64::max);
+    if ps.len() < 3 || widest * size < PAD_LEAST {
+        return None;
+    }
+    let of = |a: Polyline, b: Polyline| {
+        // (In step row by row, as the pairs it's made of are.)
+        let mut sync = Vec::with_capacity(a.len());
+        let mut at = (0.0, 0.0);
+        for i in 1..a.len().saturating_sub(1) {
+            at = (at.0 + a[i - 1].dist(a[i]), at.1 + b[i - 1].dist(b[i]));
+            if i % 10 == 0 {
+                sync.push(at);
+            }
+        }
+        Rails { a, b, closed: r.closed, sync }
+    };
+    if r.closed {
+        let (a, b) = ps.iter().map(|&(a, b)| (a.lerp(b, (1.0 - size) / 2.0), b.lerp(a, (1.0 - size) / 2.0))).unzip();
+        return Some(of(a, b));
+    }
+    // How far along the middle line each pair is.
+    let mut far = Vec::with_capacity(ps.len());
+    let mut last = ps[0].0.lerp(ps[0].1, 0.5);
+    let mut s = 0.0;
+    for &(a, b) in &ps {
+        let mid = a.lerp(b, 0.5);
+        s += last.dist(mid);
+        last = mid;
+        far.push(s);
+    }
+    if s < 1e-6 {
+        return None;
+    }
+    let first = (0..ps.len()).find(|&i| wide(i) * size >= PAD_LEAST)?;
+    let end = (0..ps.len()).rfind(|&i| wide(i) * size >= PAD_LEAST)?;
+    let inset = ((1.0 - size) * s / 2.0).min((1.0 - size) * widest);
+    let (mut a, mut b) = (Polyline::new(), Polyline::new());
+    let mut k = 0;
+    for i in first..=end {
+        // The row this far along the smaller column, on the pair it's at:
+        // as wide as the whole column is this far along, made smaller, and
+        // never wider than the column is there.
+        let at = inset + far[i] * (s - 2.0 * inset) / s;
+        while k + 2 < ps.len() && far[k + 1] < at {
+            k += 1;
+        }
+        let span = far[k + 1] - far[k];
+        let t = if span > 1e-9 { ((at - far[k]) / span).clamp(0.0, 1.0) } else { 0.0 };
+        let (pa, pb) = (ps[k].0.lerp(ps[k + 1].0, t), ps[k].1.lerp(ps[k + 1].1, t));
+        let there = pa.dist(pb);
+        if there < 1e-6 {
+            continue;
+        }
+        let part = (wide(i) * size / there).min(1.0);
+        a.push(pa.lerp(pb, (1.0 - part) / 2.0));
+        b.push(pb.lerp(pa, (1.0 - part) / 2.0));
+    }
+    // (Too short to be more than a stitch or two.)
+    (polyline_length(&a).max(polyline_length(&b)) >= PAD_LEAST).then(|| of(a, b))
+}
+
+/// The padding layers under `r`, the one right under it first: up to
+/// `count`, each `step` of the size of the one above it. Fewer where the
+/// next would be too narrow to sew.
+pub fn paddings(r: &Rails, count: u8, step: f64) -> Vec<Rails> {
+    (1..=i32::from(count)).map_while(|k| padding(r, step.powi(k))).collect()
+}
+
+/// `layers` ([`paddings`]) sewn in one go, smallest first, for a column whose
+/// own stitches begin at `next`, from the end of the column they begin at:
+/// each layer ends near where the one over it begins.
+pub fn sew_paddings(layers: &[Rails], sewn: impl Fn(&Rails) -> SatinParams, next: P) -> Polyline {
+    let mut out = Polyline::new();
+    let mut to = next;
+    for r in layers {
+        let p = sewn(r);
+        let mut pts = column(r, &p);
+        if !r.closed {
+            let back = column(&reversed(r), &p);
+            let gap = |pts: &Polyline| pts.last().map_or(f64::MAX, |q| q.dist(to));
+            if gap(&back) < gap(&pts) {
+                pts = back;
+            }
+        }
+        out = if out.is_empty() { pts } else { joined(pts, out, &p) };
+        to = out.first().copied().unwrap_or(to);
+    }
+    // An odd layer begins at the column's far end: a run down the middle
+    // first, so the whole of it is still sewn from the end it's told to.
+    if let (Some(low), Some(&from)) = (layers.last().filter(|r| !r.closed), out.first()) {
+        let p = sewn(low);
+        let mut run: Polyline = pairs(low, p.run_len).iter().map(|(a, b)| a.lerp(*b, 0.5)).collect();
+        let (Some(&s), Some(&e)) = (run.first(), run.last()) else { return out };
+        if (from.dist(s) < from.dist(e)) != (next.dist(s) < next.dist(e)) {
+            if next.dist(e) < next.dist(s) {
+                run.reverse();
+            }
+            out = joined(run, out, &p);
+        }
+    }
+    out
 }
 
 /// Whether left of the way a closed line runs is its inside (y down: it
@@ -5045,6 +5161,128 @@ mod tests {
         for w in varied.windows(2) {
             // (An end's a little longer than the rest at most, as a fill's.)
             assert!(w[0].dist(w[1]) <= 35.0 * 1.25 + 1e-6);
+        }
+    }
+
+    /// Widths of `r` along it, at every unit.
+    fn widths(r: &Rails) -> Vec<f64> {
+        pairs(r, 1.0).iter().map(|(a, b)| a.dist(*b)).collect()
+    }
+
+    fn oval(w: f64, h: f64) -> Rails {
+        let side = |way: f64| (0..=90).map(|k| {
+            let t = std::f64::consts::PI * k as f64 / 90.0;
+            P::new(way * w / 2.0 * t.sin(), -h / 2.0 * t.cos())
+        }).collect();
+        Rails { a: side(-1.0), b: side(1.0), closed: false, sync: Vec::new() }
+    }
+
+    #[test]
+    fn an_ovals_padding_is_a_smaller_oval_in_its_middle() {
+        let whole = oval(60.0, 90.0);
+        let layers = paddings(&whole, 3, 0.66);
+        assert_eq!(layers.len(), 3);
+        for (r, k) in layers.iter().zip(1..) {
+            let size = 0.66f64.powi(k);
+            let widest = widths(r).into_iter().fold(0.0, f64::max);
+            assert!((widest - 60.0 * size).abs() < 1.0, "layer {k}: {widest}");
+            for p in r.a.iter().chain(&r.b) {
+                let out = (p.x / (30.0 * size)).hypot(p.y / (45.0 * size));
+                assert!(out < 1.05, "layer {k}: {p:?} is outside the smaller oval");
+            }
+            assert!(widths(r).iter().all(|&w| w > PAD_LEAST - 1.0), "layer {k} is sewn too narrow");
+        }
+        // One 6 mm wide at half the size each time: the third is 0.75 mm.
+        assert_eq!(paddings(&whole, 3, 0.5).len(), 2);
+        assert!(paddings(&whole, 0, 0.66).is_empty());
+        assert!(paddings(&oval(12.0, 90.0), 3, 0.66).is_empty(), "a thin one has none");
+    }
+
+    /// A smile's padding bends with it (a scaled copy would stick out), and
+    /// a long line's goes nearly to its ends.
+    #[test]
+    fn padding_stays_inside_a_bent_column_and_goes_nearly_to_its_ends() {
+        let line: Polyline = (0..=60).map(|k| {
+            let t = std::f64::consts::PI * (0.15 + 0.7 * k as f64 / 60.0);
+            P::new(100.0 * t.cos(), 100.0 * t.sin())
+        }).collect();
+        let r = rails_from_centerline(&line, false, 40.0);
+        for size in [0.85, 0.66, 0.44] {
+            let pad = padding(&r, size).unwrap();
+            for p in pad.a.iter().chain(&pad.b) {
+                let off = (p.x.hypot(p.y) - 100.0).abs();
+                assert!(off < 20.0 * size + 0.5, "{size}: {off} from the middle line");
+            }
+            let end = line[0].dist(pad.a[0].lerp(pad.b[0], 0.5));
+            assert!(end < 40.0 * (1.0 - size) + 2.0, "{size}: {end} short of the end");
+        }
+    }
+
+    #[test]
+    fn a_rings_padding_goes_all_the_way_round() {
+        let ring: Polyline = (0..72).map(|k| {
+            let t = std::f64::consts::TAU * k as f64 / 72.0;
+            P::new(100.0 * t.cos(), 100.0 * t.sin())
+        }).collect();
+        let r = rails_from_centerline(&ring, true, 40.0);
+        let pad = padding(&r, 0.5).unwrap();
+        assert!(pad.closed);
+        assert!(widths(&pad).iter().all(|w| (w - 20.0).abs() < 1.0));
+    }
+
+    /// The padding is sewn from the end the column was to be sewn from, and
+    /// ends at the end its own stitches begin at, however many layers.
+    #[test]
+    fn padding_begins_and_ends_where_the_column_begins() {
+        let r = rails_from_centerline(&[P::new(0.0, 0.0), P::new(300.0, 0.0)], false, 60.0);
+        for (rails, x) in [(r.clone(), 0.0), (reversed(&r), 300.0)] {
+            let next = column(&rails, &params(underlay::CONTOUR))[0];
+            assert!((next.x - x).abs() < 10.0);
+            for n in 1..=3 {
+                let layers = paddings(&r, n, 0.66);
+                assert_eq!(layers.len(), usize::from(n));
+                let pts = sew_paddings(&layers, |_| params(underlay::CONTOUR), next);
+                for p in [pts[0], *pts.last().unwrap()] {
+                    assert!((p.x - x).abs() < 60.0, "{n} layers from {x}: {p:?}");
+                }
+                let longest = pts.windows(2).map(|w| w[0].dist(w[1])).fold(0.0, f64::max);
+                assert!(longest <= 70.0, "{n} layers: a stitch {:.1} mm long", longest / 10.0);
+            }
+        }
+        assert!(sew_paddings(&[], |_| params(0), P::new(0.0, 0.0)).is_empty());
+    }
+
+    /// 3D satin as it's planned: more stitches and no more cuts, its
+    /// padding under it and inside it, whatever shape it is.
+    #[test]
+    fn a_raised_satin_is_sewn_in_one_go_and_inside_the_flat_one() {
+        let sew = |shape: &str, id: &str| {
+            let svg = format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="40mm" viewBox="0 0 40 40">{}</svg>"##,
+                shape.replace("ID", id)
+            );
+            let d = crate::design::plan("t", &crate::svg::load(svg.as_bytes()).unwrap(), &Default::default());
+            let runs: Vec<Polyline> = d.blocks.iter().flat_map(|b| &b.runs).map(|r| r.pts.clone()).collect();
+            let b = d.bounds();
+            (runs.len(), runs.concat().len(), [b.min, b.max])
+        };
+        for shape in [
+            r##"<ellipse id="ID" fill="#222" cx="20" cy="20" rx="3" ry="4.5"/>"##,
+            r##"<path id="ID" fill="none" stroke="#222" stroke-width="4" d="M8 15Q20 30 32 15"/>"##,
+            r##"<circle id="ID" fill="none" stroke="#222" stroke-width="4" cx="20" cy="20" r="10"/>"##,
+            r##"<path id="ID" fill="#222" d="M8 8h5v10h10v-10h5v25h-5v-10h-10v10h-5z"/>"##,
+        ] {
+            let flat = sew(shape, "a_satin");
+            let mut before = flat.1;
+            for n in 1..=2 {
+                let raised = sew(shape, &format!("a_satin_pads={n}"));
+                assert_eq!(raised.0, flat.0, "{shape} with {n}: cuts");
+                assert!(raised.1 > before + 20, "{shape} with {n}: {} stitches after {before}", raised.1);
+                before = raised.1;
+                let same = |a: P, b: P| a.dist(b) < 2.0;
+                assert!(same(flat.2[0], raised.2[0]) && same(flat.2[1], raised.2[1]), "{shape} with {n}");
+            }
+            assert_eq!(sew(shape, "a_satin_pads=0"), flat);
         }
     }
 }

@@ -1437,7 +1437,7 @@ msgstr "Хрестик"
 msgid "Manual"
 msgstr "Вручну"
 
-#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Вимкнено"
 
@@ -9613,6 +9613,54 @@ msgstr "Перевірте Панель агента в ZigZag"
 #: src/studio/notify.rs
 msgid "{agent} ran out of time"
 msgstr "{agent}: час вичерпано"
+
+#: src/studio/pads.rs
+msgid "3D layers"
+msgstr "3D-шари"
+
+#: src/studio/pads.rs
+msgid "The satin is sewn flat"
+msgstr "Сатин вишивається пласким"
+
+#: src/studio/pads.rs
+msgid "A smaller satin is sewn under it, to raise it"
+msgstr "Під ним вишивається менший сатин, щоб його підняти"
+
+#: src/studio/pads.rs
+msgid "Two smaller satins are sewn under it, to raise it more"
+msgstr "Під ним вишиваються два менші сатини, щоб підняти його ще більше"
+
+#: src/studio/pads.rs
+msgid "Three smaller satins are sewn under it: a lot of thread, for a wide satin"
+msgstr "Під ним вишиваються три менші сатини: багато нитки, для широкого сатину"
+
+#: src/studio/pads.rs
+msgid "The satin and its padding from the side, drawn thicker than they are"
+msgstr "Сатин і шари під ним збоку, намальовані товщими, ніж насправді"
+
+#: src/studio/pads.rs
+msgid "Step"
+msgstr "Крок"
+
+#: src/studio/pads.rs
+msgid "How big each layer is, against the one above it"
+msgstr "Розмір кожного шару відносно того, що над ним"
+
+#: src/studio/pads.rs
+msgid "{n} of {all} layers fit: the next would be under {width} wide"
+msgstr "Вміщується шарів: {n} з {all}. Наступний був би вужчим за {width}"
+
+#: src/studio/pads.rs
+msgid "Show layer outlines"
+msgstr "Показувати контури шарів"
+
+#: src/studio/pads.rs
+msgid "Outlines the layers under the satin on the canvas while it's selected"
+msgstr "Показує на полотні контури шарів під сатином, поки його вибрано"
+
+#: src/studio/pads.rs
+msgid "Layers: {sizes} of its size"
+msgstr "Шари: {sizes} його розміру"
 
 #, python-brace-format
 #: src/studio/palettes.rs

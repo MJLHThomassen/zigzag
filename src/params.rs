@@ -75,6 +75,10 @@
 //!   split=MM splitrandom=PCT   satin: split stitches longer than this (0: off),
 //!              and how much where they're split varies
 //!   lean=DEG   satin stitches lean this far from square across (−60 to 60)
+//!   pads=N     3D satin: this many smaller satins (0 to 3) sewn under it, which
+//!              raise it
+//!   padstep=PCT   how big each of those is against the one above it, percent
+//!              (50 to 85; 66 if not said)
 //!   even=0|1   satin zigzag: 1 shares each step between the stitch over and the
 //!              stitch back (the default); 0 sews one straight across and the
 //!              other the whole step
@@ -251,6 +255,11 @@ pub mod fill_underlay {
         if names.is_empty() { "none".into() } else { names.join("+") }
     }
 }
+
+/// The most padding layers a satin has under it.
+pub const MAX_PADS: u8 = 3;
+/// How big a padding layer can be against the one above it, percent.
+pub const PAD_STEP: std::ops::RangeInclusive<f64> = 50.0..=85.0;
 
 /// The most a satin's stitches can lean from square across, degrees.
 pub const MAX_LEAN: f64 = 60.0;
@@ -563,6 +572,13 @@ pub struct Params {
     /// How far a satin's stitches lean from square across the column,
     /// degrees (−60 to 60).
     pub lean: Option<f64>,
+    /// 3D satin: how many smaller satins are sewn under it to raise it (see
+    /// [`crate::stitch::satin::padding`]), up to [`MAX_PADS`]. Unset or 0:
+    /// none. `pads=2` in an id.
+    pub pads: Option<u8>,
+    /// How big each padding layer is against the one above it, percent.
+    /// Unset: [`defaults::PAD_STEP_PCT`]. `padstep=70` in an id.
+    pub pad_step: Option<f64>,
     /// Satin zigzag: each step along the column shared evenly between the
     /// stitch over and the stitch back (see [`defaults::SATIN_EVEN`]).
     pub even: Option<bool>,
@@ -890,6 +906,9 @@ pub const MIN_LEN: f64 = 0.3;
 
 /// Fixed defaults that don't depend on fabric (mm / degrees).
 pub mod defaults {
+    /// Each padding layer under a satin is this big against the one above it,
+    /// percent.
+    pub const PAD_STEP_PCT: f64 = 66.0;
     /// How far inside the edge an underlay runs, mm (the satin's; a fill's
     /// rows too, its edge walk 0.5).
     pub const UNDERLAY_INSET_MM: f64 = 0.4;
@@ -991,7 +1010,7 @@ impl Params {
         min!(angle, spacing, len, pull, underlay_inset, underlay_spacing);
         min!(underlay_len, underlay_angle, satin_position, satin_brush_turn);
         min!(repeats, width, split, split_random, edge_a, edge_b, ripple_lines);
-        min!(lean, cell, fade, stagger, randomness, feather, contrast);
+        min!(pads, pad_step, lean, cell, fade, stagger, randomness, feather, contrast);
         min!(tolerance, join_at, satin_underlay, fill_underlay);
         keep!(kind, resume_fill, underlay, satin_brush, satin_corner, border);
         keep!(short_stitches, thread, order, ripple_reverse, even, cut, mitred);
@@ -1069,6 +1088,8 @@ impl Params {
             split_random,
             edge_a, edge_b, ripple_lines, ripple_reverse,
             lean,
+            pads,
+            pad_step,
             even,
             cut,
             mitred,
@@ -1155,6 +1176,8 @@ impl Params {
         hopt_f64(*ripple_lines, h);
         ripple_reverse.hash(h);
         hopt_f64(*lean, h);
+        pads.hash(h);
+        hopt_f64(*pad_step, h);
         even.hash(h);
         cut.hash(h);
         mitred.hash(h);
@@ -1297,6 +1320,14 @@ impl Params {
     /// How far a satin's stitches lean from square across, degrees.
     pub fn satin_lean(&self) -> f64 {
         self.lean.unwrap_or(0.0).clamp(-MAX_LEAN, MAX_LEAN)
+    }
+    /// How many padding layers are sewn under a satin to raise it.
+    pub fn satin_pads(&self) -> u8 {
+        self.pads.unwrap_or(0).min(MAX_PADS)
+    }
+    /// How big each padding layer is against the one above it, percent.
+    pub fn pad_step_pct(&self) -> f64 {
+        self.pad_step.unwrap_or(defaults::PAD_STEP_PCT).clamp(*PAD_STEP.start(), *PAD_STEP.end())
     }
     /// Whether a satin's zigzag shares each step evenly between the stitch
     /// over and the stitch back.
@@ -1806,7 +1837,8 @@ impl Params {
     }
     /// Satin underlay passes for a column of `width_mm`: explicit setting, or
     /// none under the fabric's narrowest (1.5 mm; 1 mm on knit), center
-    /// walk up to 4 mm, contour + zigzag above.
+    /// walk up to 4 mm, contour + zigzag above. One raised by padding layers
+    /// has the contour alone, as they have: they're underlay enough.
     pub fn satin_underlay_for(&self, f: &Fabric, width_mm: f64) -> u8 {
         if !self.underlay_on() {
             return 0;
@@ -1814,6 +1846,8 @@ impl Params {
         self.satin_underlay
             .unwrap_or(if width_mm < f.satin_underlay_from {
                 0
+            } else if self.satin_pads() > 0 {
+                underlay::CONTOUR
             } else if width_mm <= 4.0 {
                 underlay::CENTER
             } else {
@@ -1854,6 +1888,8 @@ impl Params {
             ripple_lines: child.ripple_lines.or(self.ripple_lines),
             ripple_reverse: child.ripple_reverse.or(self.ripple_reverse),
             lean: child.lean.or(self.lean),
+            pads: child.pads.or(self.pads),
+            pad_step: child.pad_step.or(self.pad_step),
             even: child.even.or(self.even),
             cut: child.cut.or(self.cut),
             mitred: child.mitred.or(self.mitred),
@@ -2033,6 +2069,8 @@ impl Params {
             "ripplereverse" => self.ripple_reverse = num.map(|v| v != 0.),
             "splitrandom" => self.split_random = num.map(|v| v.clamp(0.0, 100.0)),
             "lean" => self.lean = num.map(|v| v.clamp(-MAX_LEAN, MAX_LEAN)),
+            "pads" => self.pads = num.map(|v| v.round().clamp(0.0, f64::from(MAX_PADS)) as u8),
+            "padstep" => self.pad_step = num.map(|v| v.clamp(*PAD_STEP.start(), *PAD_STEP.end())),
             "even" => self.even = flag,
             "overlap" => self.overlap = flag,
             "cut" => self.cut = flag,
@@ -2280,6 +2318,8 @@ impl Params {
         num("ripplerows", self.ripple_lines);
         num("ripplereverse", self.ripple_reverse.map(|b| u8::from(b) as f64));
         num("lean", self.lean.filter(|l| *l != 0.0));
+        num("pads", self.pads.map(f64::from));
+        num("padstep", self.pad_step);
         num("st", self.start);
         num("joinat", self.join_at);
         num("en", self.end);
@@ -2754,6 +2794,8 @@ mod tests {
             edge_a: Some(16.), edge_b: Some(28.),
             ripple_lines: Some(12.), ripple_reverse: Some(true),
             lean: Some(-8.0),
+            pads: Some(2),
+            pad_step: Some(70.0),
             even: Some(false),
             overlap: Some(true),
             cut: Some(true),
