@@ -1452,6 +1452,102 @@ msgstr ""
 msgid "Line"
 msgstr ""
 
+#: src/studio/shapes.rs
+msgid "Heart"
+msgstr ""
+
+#: src/studio/shapes.rs
+msgid "Folk Heart"
+msgstr ""
+
+#: src/studio/shapes.rs
+msgid "Diamond"
+msgstr ""
+
+#: src/studio/shapes.rs
+msgid "Club"
+msgstr ""
+
+#: src/studio/shapes.rs
+msgid "Spade"
+msgstr ""
+
+#: src/studio/shapes.rs
+msgid "Crescent"
+msgstr ""
+
+#: src/studio/shapes.rs
+msgid "Egg"
+msgstr ""
+
+#: src/studio/shapes.rs
+msgid "Teardrop"
+msgstr ""
+
+#: src/studio/shapes.rs
+msgid "Leaf"
+msgstr ""
+
+#: src/studio/shapes.rs
+msgid "Flower"
+msgstr ""
+
+#: src/studio/shapes.rs
+msgid "Scallop"
+msgstr ""
+
+#: src/studio/shapes.rs
+msgid "Cloud"
+msgstr ""
+
+#: src/studio/shapes.rs
+msgid "Plaque"
+msgstr ""
+
+#: src/studio/shapes.rs
+msgid "Shield"
+msgstr ""
+
+#: src/studio/shapes.rs
+msgid "Pennant"
+msgstr ""
+
+#: src/studio/shapes.rs
+msgid "Flag"
+msgstr ""
+
+#: src/studio/shapes.rs
+msgid "Pie"
+msgstr ""
+
+#: src/studio/shapes.rs
+msgid "Half Circle"
+msgstr ""
+
+#: src/studio/shapes.rs
+msgid "Rabbit"
+msgstr ""
+
+#: src/studio/shapes.rs
+msgid "Bear"
+msgstr ""
+
+#: src/studio/shapes.rs
+msgid "Duck"
+msgstr ""
+
+#: src/studio/shapes.rs
+msgid "Person"
+msgstr ""
+
+#: src/studio/shapes.rs
+msgid "Plane"
+msgstr ""
+
+#: src/studio/shapes.rs
+msgid "Car"
+msgstr ""
+
 #: src/limits.rs
 msgid "Narrowest satin"
 msgstr ""
@@ -3703,6 +3799,10 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/editor/tools/shapes.rs
+msgid "Drag to draw · Option: from the center · Shift: keep its proportions · click to type a size"
+msgstr ""
+
+#: src/editor/tools/shapes.rs
 msgid "Drag to draw · Option: from the center · Shift: square, circle, upright or 45° · arrow keys while dragging: sides or points · click to type a size"
 msgstr ""
 
@@ -3726,8 +3826,16 @@ msgstr ""
 msgid "Drew a line ({what})."
 msgstr ""
 
+#: src/editor/tools/shapes.rs
+msgid "Drew {shape} ({what})."
+msgstr ""
+
 #: src/editor/tools/shapes.rs src/studio/layout.rs
 msgid "Couldn't add the shape: {error}"
+msgstr ""
+
+#: src/editor/tools/shapes.rs
+msgid "More Shapes"
 msgstr ""
 
 #: src/editor/tools/shapes.rs src/studio/distort.rs src/studio/dock.rs src/studio/layout.rs

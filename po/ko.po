@@ -1455,6 +1455,102 @@ msgstr "별"
 msgid "Line"
 msgstr "선"
 
+#: src/studio/shapes.rs
+msgid "Heart"
+msgstr "하트"
+
+#: src/studio/shapes.rs
+msgid "Folk Heart"
+msgstr "포크 하트"
+
+#: src/studio/shapes.rs
+msgid "Diamond"
+msgstr "다이아몬드"
+
+#: src/studio/shapes.rs
+msgid "Club"
+msgstr "클로버"
+
+#: src/studio/shapes.rs
+msgid "Spade"
+msgstr "스페이드"
+
+#: src/studio/shapes.rs
+msgid "Crescent"
+msgstr "초승달"
+
+#: src/studio/shapes.rs
+msgid "Egg"
+msgstr "달걀"
+
+#: src/studio/shapes.rs
+msgid "Teardrop"
+msgstr "물방울"
+
+#: src/studio/shapes.rs
+msgid "Leaf"
+msgstr "잎"
+
+#: src/studio/shapes.rs
+msgid "Flower"
+msgstr "꽃"
+
+#: src/studio/shapes.rs
+msgid "Scallop"
+msgstr "스캘럽"
+
+#: src/studio/shapes.rs
+msgid "Cloud"
+msgstr "구름"
+
+#: src/studio/shapes.rs
+msgid "Plaque"
+msgstr "명판"
+
+#: src/studio/shapes.rs
+msgid "Shield"
+msgstr "방패"
+
+#: src/studio/shapes.rs
+msgid "Pennant"
+msgstr "페넌트"
+
+#: src/studio/shapes.rs
+msgid "Flag"
+msgstr "깃발"
+
+#: src/studio/shapes.rs
+msgid "Pie"
+msgstr "부채꼴"
+
+#: src/studio/shapes.rs
+msgid "Half Circle"
+msgstr "반원"
+
+#: src/studio/shapes.rs
+msgid "Rabbit"
+msgstr "토끼"
+
+#: src/studio/shapes.rs
+msgid "Bear"
+msgstr "곰"
+
+#: src/studio/shapes.rs
+msgid "Duck"
+msgstr "오리"
+
+#: src/studio/shapes.rs
+msgid "Person"
+msgstr "사람"
+
+#: src/studio/shapes.rs
+msgid "Plane"
+msgstr "비행기"
+
+#: src/studio/shapes.rs
+msgid "Car"
+msgstr "자동차"
+
 #: src/limits.rs
 msgid "Narrowest satin"
 msgstr "최소 새틴 폭"
@@ -3660,6 +3756,10 @@ msgid_plural "{size} across · {n} points"
 msgstr[0] "지름 {size} · 꼭짓점 {n}개"
 
 #: src/editor/tools/shapes.rs
+msgid "Drag to draw · Option: from the center · Shift: keep its proportions · click to type a size"
+msgstr "드래그하여 그리기 · Option: 중앙에서 · Shift: 비율 유지 · 클릭하여 크기 입력"
+
+#: src/editor/tools/shapes.rs
 msgid "Drag to draw · Option: from the center · Shift: square, circle, upright or 45° · arrow keys while dragging: sides or points · click to type a size"
 msgstr "드래그하여 그리기 · Option: 중앙에서 · Shift: 정사각형, 원, 수직 또는 45° · 드래그 중 화살표 키: 변 또는 꼭짓점 수 · 클릭하여 크기 입력"
 
@@ -3683,9 +3783,17 @@ msgstr "별을 그렸습니다({what})."
 msgid "Drew a line ({what})."
 msgstr "선을 그렸습니다({what})."
 
+#: src/editor/tools/shapes.rs
+msgid "Drew {shape} ({what})."
+msgstr "{shape} 그림({what})."
+
 #: src/editor/tools/shapes.rs src/studio/layout.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "모양을 추가할 수 없습니다: {error}"
+
+#: src/editor/tools/shapes.rs
+msgid "More Shapes"
+msgstr "도형 더 보기"
 
 #: src/editor/tools/shapes.rs src/studio/distort.rs src/studio/dock.rs src/studio/layout.rs
 msgid "Corners"

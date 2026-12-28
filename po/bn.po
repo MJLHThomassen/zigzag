@@ -1455,6 +1455,102 @@ msgstr "তারা"
 msgid "Line"
 msgstr "লাইন"
 
+#: src/studio/shapes.rs
+msgid "Heart"
+msgstr "হৃদয়"
+
+#: src/studio/shapes.rs
+msgid "Folk Heart"
+msgstr "লোকজ হৃদয়"
+
+#: src/studio/shapes.rs
+msgid "Diamond"
+msgstr "রুইতন"
+
+#: src/studio/shapes.rs
+msgid "Club"
+msgstr "চিড়িতন"
+
+#: src/studio/shapes.rs
+msgid "Spade"
+msgstr "ইস্কাপন"
+
+#: src/studio/shapes.rs
+msgid "Crescent"
+msgstr "অর্ধচন্দ্র"
+
+#: src/studio/shapes.rs
+msgid "Egg"
+msgstr "ডিম"
+
+#: src/studio/shapes.rs
+msgid "Teardrop"
+msgstr "অশ্রুবিন্দু"
+
+#: src/studio/shapes.rs
+msgid "Leaf"
+msgstr "পাতা"
+
+#: src/studio/shapes.rs
+msgid "Flower"
+msgstr "ফুল"
+
+#: src/studio/shapes.rs
+msgid "Scallop"
+msgstr "ঝালর"
+
+#: src/studio/shapes.rs
+msgid "Cloud"
+msgstr "মেঘ"
+
+#: src/studio/shapes.rs
+msgid "Plaque"
+msgstr "ফলক"
+
+#: src/studio/shapes.rs
+msgid "Shield"
+msgstr "ঢাল"
+
+#: src/studio/shapes.rs
+msgid "Pennant"
+msgstr "তেকোনা নিশান"
+
+#: src/studio/shapes.rs
+msgid "Flag"
+msgstr "পতাকা"
+
+#: src/studio/shapes.rs
+msgid "Pie"
+msgstr "পাই"
+
+#: src/studio/shapes.rs
+msgid "Half Circle"
+msgstr "অর্ধবৃত্ত"
+
+#: src/studio/shapes.rs
+msgid "Rabbit"
+msgstr "খরগোশ"
+
+#: src/studio/shapes.rs
+msgid "Bear"
+msgstr "ভালুক"
+
+#: src/studio/shapes.rs
+msgid "Duck"
+msgstr "হাঁস"
+
+#: src/studio/shapes.rs
+msgid "Person"
+msgstr "মানুষ"
+
+#: src/studio/shapes.rs
+msgid "Plane"
+msgstr "বিমান"
+
+#: src/studio/shapes.rs
+msgid "Car"
+msgstr "গাড়ি"
+
 #: src/limits.rs
 msgid "Narrowest satin"
 msgstr "সবচেয়ে সরু সাটিন"
@@ -3706,6 +3802,10 @@ msgstr[0] "{size} চওড়া · {n} কোনা"
 msgstr[1] "{size} চওড়া · {n} কোনা"
 
 #: src/editor/tools/shapes.rs
+msgid "Drag to draw · Option: from the center · Shift: keep its proportions · click to type a size"
+msgstr "আঁকতে টানুন · Option: কেন্দ্র থেকে · Shift: অনুপাত ঠিক রাখে · মাপ লিখতে ক্লিক"
+
+#: src/editor/tools/shapes.rs
 msgid "Drag to draw · Option: from the center · Shift: square, circle, upright or 45° · arrow keys while dragging: sides or points · click to type a size"
 msgstr "আঁকতে টানুন · Option: কেন্দ্র থেকে · Shift: বর্গ, বৃত্ত, খাড়া বা 45° · টানার সময় অ্যারো কী: বাহু বা কোনা · মাপ লিখতে ক্লিক"
 
@@ -3729,9 +3829,17 @@ msgstr "তারা আঁকা হয়েছে ({what})।"
 msgid "Drew a line ({what})."
 msgstr "লাইন আঁকা হয়েছে ({what})।"
 
+#: src/editor/tools/shapes.rs
+msgid "Drew {shape} ({what})."
+msgstr "{shape} আঁকা হয়েছে ({what})।"
+
 #: src/editor/tools/shapes.rs src/studio/layout.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "শেপ যোগ করা যায়নি: {error}"
+
+#: src/editor/tools/shapes.rs
+msgid "More Shapes"
+msgstr "আরও আকৃতি"
 
 #: src/editor/tools/shapes.rs src/studio/distort.rs src/studio/dock.rs src/studio/layout.rs
 msgid "Corners"

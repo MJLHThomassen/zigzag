@@ -1455,6 +1455,102 @@ msgstr "Ster"
 msgid "Line"
 msgstr "Lijn"
 
+#: src/studio/shapes.rs
+msgid "Heart"
+msgstr "Hart"
+
+#: src/studio/shapes.rs
+msgid "Folk Heart"
+msgstr "Folkhart"
+
+#: src/studio/shapes.rs
+msgid "Diamond"
+msgstr "Ruit"
+
+#: src/studio/shapes.rs
+msgid "Club"
+msgstr "Klaver"
+
+#: src/studio/shapes.rs
+msgid "Spade"
+msgstr "Schoppen"
+
+#: src/studio/shapes.rs
+msgid "Crescent"
+msgstr "Maansikkel"
+
+#: src/studio/shapes.rs
+msgid "Egg"
+msgstr "Ei"
+
+#: src/studio/shapes.rs
+msgid "Teardrop"
+msgstr "Druppel"
+
+#: src/studio/shapes.rs
+msgid "Leaf"
+msgstr "Blad"
+
+#: src/studio/shapes.rs
+msgid "Flower"
+msgstr "Bloem"
+
+#: src/studio/shapes.rs
+msgid "Scallop"
+msgstr "Schulprand"
+
+#: src/studio/shapes.rs
+msgid "Cloud"
+msgstr "Wolk"
+
+#: src/studio/shapes.rs
+msgid "Plaque"
+msgstr "Plaquette"
+
+#: src/studio/shapes.rs
+msgid "Shield"
+msgstr "Schild"
+
+#: src/studio/shapes.rs
+msgid "Pennant"
+msgstr "Wimpel"
+
+#: src/studio/shapes.rs
+msgid "Flag"
+msgstr "Vlag"
+
+#: src/studio/shapes.rs
+msgid "Pie"
+msgstr "Taartpunt"
+
+#: src/studio/shapes.rs
+msgid "Half Circle"
+msgstr "Halve cirkel"
+
+#: src/studio/shapes.rs
+msgid "Rabbit"
+msgstr "Konijn"
+
+#: src/studio/shapes.rs
+msgid "Bear"
+msgstr "Beer"
+
+#: src/studio/shapes.rs
+msgid "Duck"
+msgstr "Eend"
+
+#: src/studio/shapes.rs
+msgid "Person"
+msgstr "Persoon"
+
+#: src/studio/shapes.rs
+msgid "Plane"
+msgstr "Vliegtuig"
+
+#: src/studio/shapes.rs
+msgid "Car"
+msgstr "Auto"
+
 #: src/limits.rs
 msgid "Narrowest satin"
 msgstr "Smalste satijnsteek"
@@ -3706,6 +3802,10 @@ msgstr[0] "{size} doorsnede · {n} punt"
 msgstr[1] "{size} doorsnede · {n} punten"
 
 #: src/editor/tools/shapes.rs
+msgid "Drag to draw · Option: from the center · Shift: keep its proportions · click to type a size"
+msgstr "Sleep om te tekenen · Option: vanuit het midden · Shift: verhoudingen behouden · klik om een maat te typen"
+
+#: src/editor/tools/shapes.rs
 msgid "Drag to draw · Option: from the center · Shift: square, circle, upright or 45° · arrow keys while dragging: sides or points · click to type a size"
 msgstr "Sleep om te tekenen · Option: vanuit het midden · Shift: vierkant, cirkel, rechtop of 45° · pijltjestoetsen tijdens slepen: zijden of punten · klik om een maat te typen"
 
@@ -3729,9 +3829,17 @@ msgstr "Ster getekend ({what})."
 msgid "Drew a line ({what})."
 msgstr "Lijn getekend ({what})."
 
+#: src/editor/tools/shapes.rs
+msgid "Drew {shape} ({what})."
+msgstr "{shape} getekend ({what})."
+
 #: src/editor/tools/shapes.rs src/studio/layout.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "Kan de vorm niet toevoegen: {error}"
+
+#: src/editor/tools/shapes.rs
+msgid "More Shapes"
+msgstr "Meer vormen"
 
 #: src/editor/tools/shapes.rs src/studio/distort.rs src/studio/dock.rs src/studio/layout.rs
 msgid "Corners"

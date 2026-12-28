@@ -1455,6 +1455,102 @@ msgstr "स्टार"
 msgid "Line"
 msgstr "लाइन"
 
+#: src/studio/shapes.rs
+msgid "Heart"
+msgstr "दिल"
+
+#: src/studio/shapes.rs
+msgid "Folk Heart"
+msgstr "लोक दिल"
+
+#: src/studio/shapes.rs
+msgid "Diamond"
+msgstr "ईंट"
+
+#: src/studio/shapes.rs
+msgid "Club"
+msgstr "चिड़ी"
+
+#: src/studio/shapes.rs
+msgid "Spade"
+msgstr "हुकुम"
+
+#: src/studio/shapes.rs
+msgid "Crescent"
+msgstr "अर्धचंद्र"
+
+#: src/studio/shapes.rs
+msgid "Egg"
+msgstr "अंडा"
+
+#: src/studio/shapes.rs
+msgid "Teardrop"
+msgstr "बूँद"
+
+#: src/studio/shapes.rs
+msgid "Leaf"
+msgstr "पत्ती"
+
+#: src/studio/shapes.rs
+msgid "Flower"
+msgstr "फूल"
+
+#: src/studio/shapes.rs
+msgid "Scallop"
+msgstr "झालर"
+
+#: src/studio/shapes.rs
+msgid "Cloud"
+msgstr "बादल"
+
+#: src/studio/shapes.rs
+msgid "Plaque"
+msgstr "पट्टिका"
+
+#: src/studio/shapes.rs
+msgid "Shield"
+msgstr "ढाल"
+
+#: src/studio/shapes.rs
+msgid "Pennant"
+msgstr "तिकोना झंडा"
+
+#: src/studio/shapes.rs
+msgid "Flag"
+msgstr "झंडा"
+
+#: src/studio/shapes.rs
+msgid "Pie"
+msgstr "पाई"
+
+#: src/studio/shapes.rs
+msgid "Half Circle"
+msgstr "अर्धवृत्त"
+
+#: src/studio/shapes.rs
+msgid "Rabbit"
+msgstr "खरगोश"
+
+#: src/studio/shapes.rs
+msgid "Bear"
+msgstr "भालू"
+
+#: src/studio/shapes.rs
+msgid "Duck"
+msgstr "बत्तख"
+
+#: src/studio/shapes.rs
+msgid "Person"
+msgstr "व्यक्ति"
+
+#: src/studio/shapes.rs
+msgid "Plane"
+msgstr "हवाई जहाज़"
+
+#: src/studio/shapes.rs
+msgid "Car"
+msgstr "कार"
+
 #: src/limits.rs
 msgid "Narrowest satin"
 msgstr "सबसे पतला साटन"
@@ -3706,6 +3802,10 @@ msgstr[0] "{size} चौड़ाई · {n} नोक"
 msgstr[1] "{size} चौड़ाई · {n} नोकें"
 
 #: src/editor/tools/shapes.rs
+msgid "Drag to draw · Option: from the center · Shift: keep its proportions · click to type a size"
+msgstr "बनाने के लिए ड्रैग करें · Option: बीच से · Shift: अनुपात बनाए रखें · साइज़ टाइप करने के लिए क्लिक करें"
+
+#: src/editor/tools/shapes.rs
 msgid "Drag to draw · Option: from the center · Shift: square, circle, upright or 45° · arrow keys while dragging: sides or points · click to type a size"
 msgstr "बनाने के लिए ड्रैग करें · Option: बीच से · Shift: चौकोर, गोल, सीधी या 45° · ड्रैग करते समय ऐरो कुंजियाँ: साइड या नोकें · साइज़ टाइप करने के लिए क्लिक करें"
 
@@ -3729,9 +3829,17 @@ msgstr "स्टार बनाया गया ({what})।"
 msgid "Drew a line ({what})."
 msgstr "लाइन बनाई गई ({what})।"
 
+#: src/editor/tools/shapes.rs
+msgid "Drew {shape} ({what})."
+msgstr "{shape} बनाया ({what})।"
+
 #: src/editor/tools/shapes.rs src/studio/layout.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "शेप नहीं जुड़ सकी: {error}"
+
+#: src/editor/tools/shapes.rs
+msgid "More Shapes"
+msgstr "और आकृतियाँ"
 
 #: src/editor/tools/shapes.rs src/studio/distort.rs src/studio/dock.rs src/studio/layout.rs
 msgid "Corners"

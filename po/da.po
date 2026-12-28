@@ -1453,6 +1453,102 @@ msgstr "Stjerne"
 msgid "Line"
 msgstr "Linje"
 
+#: src/studio/shapes.rs
+msgid "Heart"
+msgstr "Hjerte"
+
+#: src/studio/shapes.rs
+msgid "Folk Heart"
+msgstr "Folkeligt hjerte"
+
+#: src/studio/shapes.rs
+msgid "Diamond"
+msgstr "Ruder"
+
+#: src/studio/shapes.rs
+msgid "Club"
+msgstr "Klør"
+
+#: src/studio/shapes.rs
+msgid "Spade"
+msgstr "Spar"
+
+#: src/studio/shapes.rs
+msgid "Crescent"
+msgstr "Halvmåne"
+
+#: src/studio/shapes.rs
+msgid "Egg"
+msgstr "Æg"
+
+#: src/studio/shapes.rs
+msgid "Teardrop"
+msgstr "Dråbe"
+
+#: src/studio/shapes.rs
+msgid "Leaf"
+msgstr "Blad"
+
+#: src/studio/shapes.rs
+msgid "Flower"
+msgstr "Blomst"
+
+#: src/studio/shapes.rs
+msgid "Scallop"
+msgstr "Tunget cirkel"
+
+#: src/studio/shapes.rs
+msgid "Cloud"
+msgstr "Sky"
+
+#: src/studio/shapes.rs
+msgid "Plaque"
+msgstr "Plakette"
+
+#: src/studio/shapes.rs
+msgid "Shield"
+msgstr "Skjold"
+
+#: src/studio/shapes.rs
+msgid "Pennant"
+msgstr "Vimpel"
+
+#: src/studio/shapes.rs
+msgid "Flag"
+msgstr "Flag"
+
+#: src/studio/shapes.rs
+msgid "Pie"
+msgstr "Cirkeludsnit"
+
+#: src/studio/shapes.rs
+msgid "Half Circle"
+msgstr "Halvcirkel"
+
+#: src/studio/shapes.rs
+msgid "Rabbit"
+msgstr "Kanin"
+
+#: src/studio/shapes.rs
+msgid "Bear"
+msgstr "Bjørn"
+
+#: src/studio/shapes.rs
+msgid "Duck"
+msgstr "And"
+
+#: src/studio/shapes.rs
+msgid "Person"
+msgstr "Person"
+
+#: src/studio/shapes.rs
+msgid "Plane"
+msgstr "Fly"
+
+#: src/studio/shapes.rs
+msgid "Car"
+msgstr "Bil"
+
 #: src/limits.rs
 msgid "Narrowest satin"
 msgstr "Smalleste satin"
@@ -3704,6 +3800,10 @@ msgstr[0] "{size} på tværs · {n} spids"
 msgstr[1] "{size} på tværs · {n} spidser"
 
 #: src/editor/tools/shapes.rs
+msgid "Drag to draw · Option: from the center · Shift: keep its proportions · click to type a size"
+msgstr "Træk for at tegne · Option: fra midten · Shift: bevar proportionerne · klik for at skrive en størrelse"
+
+#: src/editor/tools/shapes.rs
 msgid "Drag to draw · Option: from the center · Shift: square, circle, upright or 45° · arrow keys while dragging: sides or points · click to type a size"
 msgstr "Træk for at tegne · Option: fra midten · Shift: kvadrat, cirkel, oprejst eller 45° · piletaster under træk: sider eller spidser · klik for at skrive en størrelse"
 
@@ -3727,9 +3827,17 @@ msgstr "Tegnede en stjerne ({what})."
 msgid "Drew a line ({what})."
 msgstr "Tegnede en linje ({what})."
 
+#: src/editor/tools/shapes.rs
+msgid "Drew {shape} ({what})."
+msgstr "Tegnede {shape} ({what})."
+
 #: src/editor/tools/shapes.rs src/studio/layout.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "Kunne ikke tilføje formen: {error}"
+
+#: src/editor/tools/shapes.rs
+msgid "More Shapes"
+msgstr "Flere figurer"
 
 #: src/editor/tools/shapes.rs src/studio/distort.rs src/studio/dock.rs src/studio/layout.rs
 msgid "Corners"

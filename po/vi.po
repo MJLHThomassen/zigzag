@@ -1455,6 +1455,102 @@ msgstr "Ngôi sao"
 msgid "Line"
 msgstr "Đường thẳng"
 
+#: src/studio/shapes.rs
+msgid "Heart"
+msgstr "Trái tim"
+
+#: src/studio/shapes.rs
+msgid "Folk Heart"
+msgstr "Trái tim dân gian"
+
+#: src/studio/shapes.rs
+msgid "Diamond"
+msgstr "Hình thoi"
+
+#: src/studio/shapes.rs
+msgid "Club"
+msgstr "Chuồn"
+
+#: src/studio/shapes.rs
+msgid "Spade"
+msgstr "Bích"
+
+#: src/studio/shapes.rs
+msgid "Crescent"
+msgstr "Trăng khuyết"
+
+#: src/studio/shapes.rs
+msgid "Egg"
+msgstr "Trứng"
+
+#: src/studio/shapes.rs
+msgid "Teardrop"
+msgstr "Giọt nước"
+
+#: src/studio/shapes.rs
+msgid "Leaf"
+msgstr "Lá"
+
+#: src/studio/shapes.rs
+msgid "Flower"
+msgstr "Hoa"
+
+#: src/studio/shapes.rs
+msgid "Scallop"
+msgstr "Viền sò"
+
+#: src/studio/shapes.rs
+msgid "Cloud"
+msgstr "Đám mây"
+
+#: src/studio/shapes.rs
+msgid "Plaque"
+msgstr "Bảng hiệu"
+
+#: src/studio/shapes.rs
+msgid "Shield"
+msgstr "Khiên"
+
+#: src/studio/shapes.rs
+msgid "Pennant"
+msgstr "Cờ đuôi nheo"
+
+#: src/studio/shapes.rs
+msgid "Flag"
+msgstr "Lá cờ"
+
+#: src/studio/shapes.rs
+msgid "Pie"
+msgstr "Hình quạt"
+
+#: src/studio/shapes.rs
+msgid "Half Circle"
+msgstr "Nửa hình tròn"
+
+#: src/studio/shapes.rs
+msgid "Rabbit"
+msgstr "Thỏ"
+
+#: src/studio/shapes.rs
+msgid "Bear"
+msgstr "Gấu"
+
+#: src/studio/shapes.rs
+msgid "Duck"
+msgstr "Vịt"
+
+#: src/studio/shapes.rs
+msgid "Person"
+msgstr "Người"
+
+#: src/studio/shapes.rs
+msgid "Plane"
+msgstr "Máy bay"
+
+#: src/studio/shapes.rs
+msgid "Car"
+msgstr "Ô tô"
+
 #: src/limits.rs
 msgid "Narrowest satin"
 msgstr "Satin hẹp nhất"
@@ -3660,6 +3756,10 @@ msgid_plural "{size} across · {n} points"
 msgstr[0] "Ngang {size} · {n} cánh"
 
 #: src/editor/tools/shapes.rs
+msgid "Drag to draw · Option: from the center · Shift: keep its proportions · click to type a size"
+msgstr "Kéo để vẽ · Option: từ tâm · Shift: giữ tỷ lệ · nhấp để nhập kích thước"
+
+#: src/editor/tools/shapes.rs
 msgid "Drag to draw · Option: from the center · Shift: square, circle, upright or 45° · arrow keys while dragging: sides or points · click to type a size"
 msgstr "Kéo để vẽ · Option: từ tâm · Shift: hình vuông, hình tròn, thẳng đứng hoặc 45° · phím mũi tên khi kéo: số cạnh hoặc số cánh · nhấp để nhập kích thước"
 
@@ -3683,9 +3783,17 @@ msgstr "Đã vẽ ngôi sao ({what})."
 msgid "Drew a line ({what})."
 msgstr "Đã vẽ đường thẳng ({what})."
 
+#: src/editor/tools/shapes.rs
+msgid "Drew {shape} ({what})."
+msgstr "Đã vẽ {shape} ({what})."
+
 #: src/editor/tools/shapes.rs src/studio/layout.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "Không thêm được hình: {error}"
+
+#: src/editor/tools/shapes.rs
+msgid "More Shapes"
+msgstr "Thêm hình"
 
 #: src/editor/tools/shapes.rs src/studio/distort.rs src/studio/dock.rs src/studio/layout.rs
 msgid "Corners"

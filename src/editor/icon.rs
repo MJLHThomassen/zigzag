@@ -159,6 +159,8 @@ pub enum Icon {
     ShapePolygon,
     ShapeStar,
     ShapeLine,
+    /// One of the Shape tool's ready-made shapes, filled.
+    Preset(crate::editor::tools::presets::Preset),
     /// A lesson's bar: back a step and on a step (a triangle against a
     /// bar), the canvas in two halves, a film camera.
     StepBack,
@@ -1171,6 +1173,24 @@ pub fn draw(out: &mut Overlay, r: Rect, icon: Icon, c: Color32, pixels_per_point
             closed(&v, None);
         }
         Icon::ShapeLine => line(&[(0.16, 0.84), (0.84, 0.16)]),
+        Icon::Preset(preset) => {
+            let (points, triangles) = preset.filling();
+            let (w, h) = preset.sized(1.0);
+            let v: Vec<Pos2> = points
+                .iter()
+                .map(|&(x, y)| at(0.5 + (x - 0.5) * w as f32, 0.5 + (y - 0.5) * h as f32))
+                .collect();
+            let mut mesh = epaint::Mesh::default();
+            for &q in &v {
+                mesh.colored_vertex(q, c);
+            }
+            for t in triangles {
+                mesh.add_triangle(t[0], t[1], t[2]);
+            }
+            p.add(Shape::mesh(mesh));
+            // (A mesh's edge is jagged: a thin line round it smooths it.)
+            p.add(Shape::closed_line(v, Stroke::new(0.6, c)));
+        }
         Icon::StepBack => {
             p.rect_filled(Rect::from_min_max(at(0.16, 0.16), at(0.3, 0.84)), 1.0, c);
             closed(&[(0.86, 0.14), (0.36, 0.5), (0.86, 0.86)], Some(c));

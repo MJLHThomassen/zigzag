@@ -347,12 +347,12 @@ fn tools_json(full: bool, studio: Option<&Studio>) -> Vec<Value> {
                 v["key"] = json!(key);
             }
             if t == Tool::Shape {
-                v["shapes"] = json!(crate::shapes::KINDS.map(|shape| {
+                v["shapes"] = json!(crate::shapes::ShapeKind::all().map(|shape| {
                     let mut item = with_shown(json!({"tool": shape.name()}), shape.name(), tr(shape.name()));
                     let key = studio.map_or_else(|| shape.key().to_string(), |s| s.shortcut_label(Target::Shape(shape)));
                     if !key.is_empty() { item["key"] = json!(key); }
                     item
-                }));
+                }).collect::<Vec<_>>());
             }
             if let Some(g) = e.group {
                 v["in_group"] = json!(g);

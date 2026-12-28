@@ -1455,6 +1455,102 @@ msgstr "スター"
 msgid "Line"
 msgstr "直線"
 
+#: src/studio/shapes.rs
+msgid "Heart"
+msgstr "ハート"
+
+#: src/studio/shapes.rs
+msgid "Folk Heart"
+msgstr "フォークハート"
+
+#: src/studio/shapes.rs
+msgid "Diamond"
+msgstr "ダイヤ"
+
+#: src/studio/shapes.rs
+msgid "Club"
+msgstr "クラブ"
+
+#: src/studio/shapes.rs
+msgid "Spade"
+msgstr "スペード"
+
+#: src/studio/shapes.rs
+msgid "Crescent"
+msgstr "三日月"
+
+#: src/studio/shapes.rs
+msgid "Egg"
+msgstr "卵"
+
+#: src/studio/shapes.rs
+msgid "Teardrop"
+msgstr "しずく"
+
+#: src/studio/shapes.rs
+msgid "Leaf"
+msgstr "葉"
+
+#: src/studio/shapes.rs
+msgid "Flower"
+msgstr "花"
+
+#: src/studio/shapes.rs
+msgid "Scallop"
+msgstr "スカラップ"
+
+#: src/studio/shapes.rs
+msgid "Cloud"
+msgstr "雲"
+
+#: src/studio/shapes.rs
+msgid "Plaque"
+msgstr "プレート"
+
+#: src/studio/shapes.rs
+msgid "Shield"
+msgstr "盾"
+
+#: src/studio/shapes.rs
+msgid "Pennant"
+msgstr "ペナント"
+
+#: src/studio/shapes.rs
+msgid "Flag"
+msgstr "旗"
+
+#: src/studio/shapes.rs
+msgid "Pie"
+msgstr "扇形"
+
+#: src/studio/shapes.rs
+msgid "Half Circle"
+msgstr "半円"
+
+#: src/studio/shapes.rs
+msgid "Rabbit"
+msgstr "うさぎ"
+
+#: src/studio/shapes.rs
+msgid "Bear"
+msgstr "くま"
+
+#: src/studio/shapes.rs
+msgid "Duck"
+msgstr "あひる"
+
+#: src/studio/shapes.rs
+msgid "Person"
+msgstr "人"
+
+#: src/studio/shapes.rs
+msgid "Plane"
+msgstr "飛行機"
+
+#: src/studio/shapes.rs
+msgid "Car"
+msgstr "車"
+
 #: src/limits.rs
 msgid "Narrowest satin"
 msgstr "最小サテン幅"
@@ -3660,6 +3756,10 @@ msgid_plural "{size} across · {n} points"
 msgstr[0] "直径 {size} · {n} 点"
 
 #: src/editor/tools/shapes.rs
+msgid "Drag to draw · Option: from the center · Shift: keep its proportions · click to type a size"
+msgstr "ドラッグで描画 · Option：中心から · Shift：縦横比を保つ · クリックでサイズを入力"
+
+#: src/editor/tools/shapes.rs
 msgid "Drag to draw · Option: from the center · Shift: square, circle, upright or 45° · arrow keys while dragging: sides or points · click to type a size"
 msgstr "ドラッグで描画 · Option：中心から · Shift：正方形、正円、垂直、45° · ドラッグ中に矢印キー：辺または点の数 · クリックでサイズを入力"
 
@@ -3683,9 +3783,17 @@ msgstr "スターを描きました（{what}）。"
 msgid "Drew a line ({what})."
 msgstr "直線を描きました（{what}）。"
 
+#: src/editor/tools/shapes.rs
+msgid "Drew {shape} ({what})."
+msgstr "{shape}を描きました（{what}）。"
+
 #: src/editor/tools/shapes.rs src/studio/layout.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "シェイプを追加できませんでした：{error}"
+
+#: src/editor/tools/shapes.rs
+msgid "More Shapes"
+msgstr "その他の図形"
 
 #: src/editor/tools/shapes.rs src/studio/distort.rs src/studio/dock.rs src/studio/layout.rs
 msgid "Corners"

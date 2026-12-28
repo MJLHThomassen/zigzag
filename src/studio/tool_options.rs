@@ -110,10 +110,10 @@ impl Studio {
                             ui.spacing_mut().item_spacing.x = gap;
                             let mut after_icons = false;
                             for item in &bar.items {
-                                if after_icons && !matches!(item, Item::Icons { .. }) {
+                                if after_icons && !matches!(item, Item::Icons { .. } | Item::Gallery { .. }) {
                                     ui.add_space(space::S);
                                 }
-                                after_icons = matches!(item, Item::Icons { .. });
+                                after_icons = matches!(item, Item::Icons { .. } | Item::Gallery { .. });
                                 self.draw_item(ui, bar.id, item, TOOL_BUTTON, &mut changes);
                             }
                         });
@@ -156,6 +156,18 @@ impl Studio {
                     if resp.clicked() {
                         changes.push((Change::Choose(id, k), resp.rect));
                     }
+                }
+            }
+            Item::Gallery { id, name, options, chosen, on } => {
+                let Some(shown) = options.get(*chosen) else { return };
+                let (resp, picked) = crate::flyout::gallery_button(ui, name, options, *chosen, *on, button);
+                resp.widget_info(|| {
+                    let mut info = egui::WidgetInfo::labeled(egui::Role::ComboBox, true, name);
+                    info.current_text_value = Some(shown.name.clone());
+                    info
+                });
+                if let Some(k) = picked {
+                    changes.push((Change::Choose(id, k), resp.rect));
                 }
             }
             Item::Number(n) => {
@@ -444,9 +456,9 @@ mod tests {
             .unwrap();
         s.set_tool_option(&Change::Choose("kind", star));
         let bar = s.tool_bar().unwrap();
-        assert_eq!(ids(&bar), ["kind", "points", "inner"]);
-        let Item::Number(inner) = &bar.items[2] else {
-            panic!("not a number: {:?}", bar.items[2]);
+        assert_eq!(ids(&bar), ["kind", "preset", "points", "inner"]);
+        let Item::Number(inner) = &bar.items[3] else {
+            panic!("not a number: {:?}", bar.items[3]);
         };
         assert_eq!((inner.unit, inner.value), (Unit::Percent, s.ws.shapes.inner * 100.0));
         s.set_tool_option(&Change::Set("inner", 40.0));

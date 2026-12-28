@@ -3,6 +3,10 @@
 ## 0.1.29 — unreleased
 
 - ZigZag is in Danish (Dansk).
+- 24 ready-made shapes to draw with, among them hearts, a crescent, a leaf,
+  a flower, a shield, a rabbit and a car. Hold or right-click the **Shapes**
+  button for the grid, or open it from the bar at the top of the canvas.
+  Drag one out as you would a rectangle; Shift keeps its proportions.
 - The **Curvature** tool previews the curve a click will leave: it runs
   through the snapped point under the pointer, marks that pending point
   (round for smooth, square for a corner), and shows the real curvature

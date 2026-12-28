@@ -1455,6 +1455,102 @@ msgstr "Gwiazda"
 msgid "Line"
 msgstr "Linia"
 
+#: src/studio/shapes.rs
+msgid "Heart"
+msgstr "Serce"
+
+#: src/studio/shapes.rs
+msgid "Folk Heart"
+msgstr "Serce ludowe"
+
+#: src/studio/shapes.rs
+msgid "Diamond"
+msgstr "Karo"
+
+#: src/studio/shapes.rs
+msgid "Club"
+msgstr "Trefl"
+
+#: src/studio/shapes.rs
+msgid "Spade"
+msgstr "Pik"
+
+#: src/studio/shapes.rs
+msgid "Crescent"
+msgstr "Półksiężyc"
+
+#: src/studio/shapes.rs
+msgid "Egg"
+msgstr "Jajko"
+
+#: src/studio/shapes.rs
+msgid "Teardrop"
+msgstr "Kropla"
+
+#: src/studio/shapes.rs
+msgid "Leaf"
+msgstr "Liść"
+
+#: src/studio/shapes.rs
+msgid "Flower"
+msgstr "Kwiat"
+
+#: src/studio/shapes.rs
+msgid "Scallop"
+msgstr "Feston"
+
+#: src/studio/shapes.rs
+msgid "Cloud"
+msgstr "Chmura"
+
+#: src/studio/shapes.rs
+msgid "Plaque"
+msgstr "Plakietka"
+
+#: src/studio/shapes.rs
+msgid "Shield"
+msgstr "Tarcza"
+
+#: src/studio/shapes.rs
+msgid "Pennant"
+msgstr "Proporczyk"
+
+#: src/studio/shapes.rs
+msgid "Flag"
+msgstr "Flaga"
+
+#: src/studio/shapes.rs
+msgid "Pie"
+msgstr "Wycinek koła"
+
+#: src/studio/shapes.rs
+msgid "Half Circle"
+msgstr "Półkole"
+
+#: src/studio/shapes.rs
+msgid "Rabbit"
+msgstr "Królik"
+
+#: src/studio/shapes.rs
+msgid "Bear"
+msgstr "Niedźwiedź"
+
+#: src/studio/shapes.rs
+msgid "Duck"
+msgstr "Kaczka"
+
+#: src/studio/shapes.rs
+msgid "Person"
+msgstr "Osoba"
+
+#: src/studio/shapes.rs
+msgid "Plane"
+msgstr "Samolot"
+
+#: src/studio/shapes.rs
+msgid "Car"
+msgstr "Samochód"
+
 #: src/limits.rs
 msgid "Narrowest satin"
 msgstr "Najwęższa satyna"
@@ -3752,6 +3848,10 @@ msgstr[1] "{size} średnicy · {n} ramiona"
 msgstr[2] "{size} średnicy · {n} ramion"
 
 #: src/editor/tools/shapes.rs
+msgid "Drag to draw · Option: from the center · Shift: keep its proportions · click to type a size"
+msgstr "Przeciągnij, aby rysować · Option: od środka · Shift: zachowaj proporcje · kliknij, aby wpisać rozmiar"
+
+#: src/editor/tools/shapes.rs
 msgid "Drag to draw · Option: from the center · Shift: square, circle, upright or 45° · arrow keys while dragging: sides or points · click to type a size"
 msgstr "Przeciągnij, aby rysować · Option: od środka · Shift: kwadrat, koło, pionowo lub pod 45° · strzałki podczas przeciągania: boki lub ramiona · kliknij, aby wpisać rozmiar"
 
@@ -3775,9 +3875,17 @@ msgstr "Narysowano gwiazdę ({what})."
 msgid "Drew a line ({what})."
 msgstr "Narysowano linię ({what})."
 
+#: src/editor/tools/shapes.rs
+msgid "Drew {shape} ({what})."
+msgstr "Narysowano: {shape} ({what})."
+
 #: src/editor/tools/shapes.rs src/studio/layout.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "Nie można dodać kształtu: {error}"
+
+#: src/editor/tools/shapes.rs
+msgid "More Shapes"
+msgstr "Więcej kształtów"
 
 #: src/editor/tools/shapes.rs src/studio/distort.rs src/studio/dock.rs src/studio/layout.rs
 msgid "Corners"

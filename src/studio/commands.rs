@@ -1903,7 +1903,7 @@ impl Studio {
             match target {
                 crate::shortcuts::Target::Action(a) => self.run_action(a),
                 crate::shortcuts::Target::Shape(kind) => {
-                    self.ws.shapes.kind = kind;
+                    self.ws.shapes.take(kind);
                     self.set_tool(Tool::Shape);
                 }
                 crate::shortcuts::Target::IgnoreSnapping => {}

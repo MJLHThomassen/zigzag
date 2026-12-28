@@ -1455,6 +1455,102 @@ msgstr "Stella"
 msgid "Line"
 msgstr "Linea"
 
+#: src/studio/shapes.rs
+msgid "Heart"
+msgstr "Cuore"
+
+#: src/studio/shapes.rs
+msgid "Folk Heart"
+msgstr "Cuore folk"
+
+#: src/studio/shapes.rs
+msgid "Diamond"
+msgstr "Quadri"
+
+#: src/studio/shapes.rs
+msgid "Club"
+msgstr "Fiori"
+
+#: src/studio/shapes.rs
+msgid "Spade"
+msgstr "Picche"
+
+#: src/studio/shapes.rs
+msgid "Crescent"
+msgstr "Mezzaluna"
+
+#: src/studio/shapes.rs
+msgid "Egg"
+msgstr "Uovo"
+
+#: src/studio/shapes.rs
+msgid "Teardrop"
+msgstr "Goccia"
+
+#: src/studio/shapes.rs
+msgid "Leaf"
+msgstr "Foglia"
+
+#: src/studio/shapes.rs
+msgid "Flower"
+msgstr "Fiore"
+
+#: src/studio/shapes.rs
+msgid "Scallop"
+msgstr "Smerlo"
+
+#: src/studio/shapes.rs
+msgid "Cloud"
+msgstr "Nuvola"
+
+#: src/studio/shapes.rs
+msgid "Plaque"
+msgstr "Targa"
+
+#: src/studio/shapes.rs
+msgid "Shield"
+msgstr "Scudo"
+
+#: src/studio/shapes.rs
+msgid "Pennant"
+msgstr "Gagliardetto"
+
+#: src/studio/shapes.rs
+msgid "Flag"
+msgstr "Bandiera"
+
+#: src/studio/shapes.rs
+msgid "Pie"
+msgstr "Settore"
+
+#: src/studio/shapes.rs
+msgid "Half Circle"
+msgstr "Semicerchio"
+
+#: src/studio/shapes.rs
+msgid "Rabbit"
+msgstr "Coniglio"
+
+#: src/studio/shapes.rs
+msgid "Bear"
+msgstr "Orso"
+
+#: src/studio/shapes.rs
+msgid "Duck"
+msgstr "Anatra"
+
+#: src/studio/shapes.rs
+msgid "Person"
+msgstr "Persona"
+
+#: src/studio/shapes.rs
+msgid "Plane"
+msgstr "Aereo"
+
+#: src/studio/shapes.rs
+msgid "Car"
+msgstr "Auto"
+
 #: src/limits.rs
 msgid "Narrowest satin"
 msgstr "Piatto più stretto"
@@ -3706,6 +3802,10 @@ msgstr[0] "{size} di diametro · {n} punta"
 msgstr[1] "{size} di diametro · {n} punte"
 
 #: src/editor/tools/shapes.rs
+msgid "Drag to draw · Option: from the center · Shift: keep its proportions · click to type a size"
+msgstr "Trascina per disegnare · Opzione: dal centro · Maiusc: mantiene le proporzioni · fai clic per digitare una dimensione"
+
+#: src/editor/tools/shapes.rs
 msgid "Drag to draw · Option: from the center · Shift: square, circle, upright or 45° · arrow keys while dragging: sides or points · click to type a size"
 msgstr "Trascina per disegnare · Opzione: dal centro · Maiusc: quadrato, cerchio, dritto o a 45° · frecce durante il trascinamento: lati o punte · fai clic per digitare una dimensione"
 
@@ -3729,9 +3829,17 @@ msgstr "Disegnata una stella ({what})."
 msgid "Drew a line ({what})."
 msgstr "Disegnata una linea ({what})."
 
+#: src/editor/tools/shapes.rs
+msgid "Drew {shape} ({what})."
+msgstr "{shape}: forma disegnata ({what})."
+
 #: src/editor/tools/shapes.rs src/studio/layout.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "Impossibile aggiungere la forma: {error}"
+
+#: src/editor/tools/shapes.rs
+msgid "More Shapes"
+msgstr "Altre forme"
 
 #: src/editor/tools/shapes.rs src/studio/distort.rs src/studio/dock.rs src/studio/layout.rs
 msgid "Corners"

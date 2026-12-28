@@ -211,7 +211,7 @@ mod tests {
         for k in crate::widgets::ALL_KINDS {
             add(None, crate::widgets::kind_name(k), None, "src/studio/widgets.rs");
         }
-        for k in crate::shapes::KINDS {
+        for k in crate::shapes::ShapeKind::all() {
             add(None, k.name(), None, "src/studio/shapes.rs");
         }
         for (title, fields) in zigzag::limits::GROUPS {

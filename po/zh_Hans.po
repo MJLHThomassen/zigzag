@@ -1455,6 +1455,102 @@ msgstr "星形"
 msgid "Line"
 msgstr "直线"
 
+#: src/studio/shapes.rs
+msgid "Heart"
+msgstr "心形"
+
+#: src/studio/shapes.rs
+msgid "Folk Heart"
+msgstr "民俗心形"
+
+#: src/studio/shapes.rs
+msgid "Diamond"
+msgstr "方块"
+
+#: src/studio/shapes.rs
+msgid "Club"
+msgstr "梅花"
+
+#: src/studio/shapes.rs
+msgid "Spade"
+msgstr "黑桃"
+
+#: src/studio/shapes.rs
+msgid "Crescent"
+msgstr "新月"
+
+#: src/studio/shapes.rs
+msgid "Egg"
+msgstr "蛋形"
+
+#: src/studio/shapes.rs
+msgid "Teardrop"
+msgstr "水滴"
+
+#: src/studio/shapes.rs
+msgid "Leaf"
+msgstr "叶子"
+
+#: src/studio/shapes.rs
+msgid "Flower"
+msgstr "花朵"
+
+#: src/studio/shapes.rs
+msgid "Scallop"
+msgstr "扇贝边"
+
+#: src/studio/shapes.rs
+msgid "Cloud"
+msgstr "云朵"
+
+#: src/studio/shapes.rs
+msgid "Plaque"
+msgstr "牌匾"
+
+#: src/studio/shapes.rs
+msgid "Shield"
+msgstr "盾牌"
+
+#: src/studio/shapes.rs
+msgid "Pennant"
+msgstr "三角旗"
+
+#: src/studio/shapes.rs
+msgid "Flag"
+msgstr "旗帜"
+
+#: src/studio/shapes.rs
+msgid "Pie"
+msgstr "扇形"
+
+#: src/studio/shapes.rs
+msgid "Half Circle"
+msgstr "半圆"
+
+#: src/studio/shapes.rs
+msgid "Rabbit"
+msgstr "兔子"
+
+#: src/studio/shapes.rs
+msgid "Bear"
+msgstr "熊"
+
+#: src/studio/shapes.rs
+msgid "Duck"
+msgstr "鸭子"
+
+#: src/studio/shapes.rs
+msgid "Person"
+msgstr "人物"
+
+#: src/studio/shapes.rs
+msgid "Plane"
+msgstr "飞机"
+
+#: src/studio/shapes.rs
+msgid "Car"
+msgstr "汽车"
+
 #: src/limits.rs
 msgid "Narrowest satin"
 msgstr "最窄缎纹"
@@ -3660,6 +3756,10 @@ msgid_plural "{size} across · {n} points"
 msgstr[0] "直径 {size} · {n} 个角"
 
 #: src/editor/tools/shapes.rs
+msgid "Drag to draw · Option: from the center · Shift: keep its proportions · click to type a size"
+msgstr "拖移以绘制 · Option：从中心 · Shift：保持比例 · 点按以输入尺寸"
+
+#: src/editor/tools/shapes.rs
 msgid "Drag to draw · Option: from the center · Shift: square, circle, upright or 45° · arrow keys while dragging: sides or points · click to type a size"
 msgstr "拖移以绘制 · Option：从中心 · Shift：正方形、圆形、竖直或 45° · 拖移时按箭头键：调整边数或角数 · 点按以输入尺寸"
 
@@ -3683,9 +3783,17 @@ msgstr "已绘制星形（{what}）。"
 msgid "Drew a line ({what})."
 msgstr "已绘制直线（{what}）。"
 
+#: src/editor/tools/shapes.rs
+msgid "Drew {shape} ({what})."
+msgstr "已绘制{shape}（{what}）。"
+
 #: src/editor/tools/shapes.rs src/studio/layout.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "无法添加形状：{error}"
+
+#: src/editor/tools/shapes.rs
+msgid "More Shapes"
+msgstr "更多形状"
 
 #: src/editor/tools/shapes.rs src/studio/distort.rs src/studio/dock.rs src/studio/layout.rs
 msgid "Corners"

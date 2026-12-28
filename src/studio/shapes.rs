@@ -80,7 +80,7 @@ impl Studio {
                 });
             };
             match d.kind {
-                ShapeKind::Rect | ShapeKind::Ellipse => {
+                ShapeKind::Rect | ShapeKind::Ellipse | ShapeKind::Preset(_) => {
                     num(ui, &mut d.a, tr("Width"), " mm");
                     num(ui, &mut d.b, tr("Height"), " mm");
                 }
@@ -99,9 +99,9 @@ impl Studio {
         self.ws.shapes.dialog = Some(d);
         if ok {
             self.ws.shapes.dialog = None;
-            if d.a > 0.05 && (d.b > 0.05 || !matches!(d.kind, ShapeKind::Rect | ShapeKind::Ellipse))
+            if d.a > 0.05 && (d.b > 0.05 || !d.kind.boxed())
             {
-                if matches!(d.kind, ShapeKind::Rect | ShapeKind::Ellipse) {
+                if d.kind.boxed() {
                     self.ws.shapes.last = (d.a, d.b);
                 } else if matches!(d.kind, ShapeKind::Polygon | ShapeKind::Star) {
                     self.ws.shapes.last = (d.a * 2.0, d.a * 2.0);
@@ -122,6 +122,7 @@ impl Studio {
 mod tests {
     use super::*;
     use eframe::egui::{Pos2, Vec2};
+    use zigzag::editor::tools::presets::Preset;
     use zigzag::params::Kind;
     use crate::app::{Tool, shape_bounds};
     use egui_kittest::Harness;
@@ -249,6 +250,71 @@ mod tests {
             (b.center() - mid).len() < 1.0,
             "centered where the drag began"
         );
+    }
+
+    #[test]
+    fn a_ready_made_shape_is_picked_from_the_flyout_or_the_bar() {
+        use egui_kittest::kittest::NodeT;
+        let mut h = studio();
+        h.state_mut().prefs.smart_guides = false;
+        // The Shapes slot shows the rectangle: its flyout has the grid.
+        h.get_by_label("Rectangle").click_secondary();
+        h.run_steps(3);
+        h.get_by_label("Crescent Tool").click();
+        h.run_steps(3);
+        assert!(h.query_by_label("Crescent Tool").is_none(), "picking closes the flyout");
+        assert_eq!(h.state().ws.tool, Tool::Shape);
+        assert_eq!(h.state().ws.shapes.kind, ShapeKind::Preset(Preset::Crescent));
+
+        // Shift keeps its proportions.
+        let c = h.state().ws.canvas_rect.center();
+        let s = h.state().ws.view.scale;
+        h.event(egui::Event::ModifiersChanged(egui::Modifiers::SHIFT));
+        drag(&mut h, c, c + Vec2::new(5.0 * s, 20.0 * s));
+        h.event(egui::Event::ModifiersChanged(egui::Modifiers::NONE));
+        h.run_steps(1);
+        assert_eq!(h.state().ed.doc.shapes.len(), 1);
+        let b = shape_bounds(&h.state().ed.doc.shapes[0]);
+        assert!((b.height() - 200.0).abs() < 2.0, "{b:?}");
+        assert!((b.width() / b.height() - Preset::Crescent.aspect()).abs() < 0.02, "{b:?}");
+        assert_eq!(h.state().ed.doc.shapes[0].params.kind, Some(Kind::Fill));
+
+        // The bar's button shows the same shape, and its grid picks another.
+        let menu = h.get_by_label("More Shapes");
+        assert_eq!(menu.accesskit_node().value().as_deref(), Some("Crescent"));
+        menu.click();
+        h.run_steps(3);
+        h.get_by_label("Duck").click();
+        h.run_steps(3);
+        assert!(h.query_by_label("Bear").is_none(), "picking closes the grid");
+        assert_eq!(h.state().ws.shapes.kind, ShapeKind::Preset(Preset::Duck));
+        assert_eq!(h.state().ed.doc.shapes.len(), 1, "a click in the grid draws nothing");
+
+        // Back to a tool: the button remembers the duck.
+        h.key_press(Key::M);
+        h.run_steps(2);
+        assert_eq!(h.state().ws.shapes.kind, ShapeKind::Rect);
+        assert_eq!(h.state().ws.shapes.preset, Preset::Duck);
+    }
+
+    #[test]
+    fn a_click_offers_a_ready_made_shape_in_its_own_proportions() {
+        let mut h = studio();
+        h.state_mut().set_tool(Tool::Shape);
+        h.state_mut().ws.shapes.take(ShapeKind::Preset(Preset::Car));
+        h.run_steps(1);
+        let c = h.state().ws.canvas_rect.center();
+        h.hover_at(c);
+        h.run_steps(1);
+        h.drag_at(c);
+        h.run_steps(1);
+        h.drop_at(c);
+        h.run_steps(2);
+        h.get_by_label("OK").click();
+        h.run_steps(3);
+        let b = shape_bounds(&h.state().ed.doc.shapes[0]);
+        assert!((b.width() - 200.0).abs() < 2.0, "{b:?}");
+        assert!((b.width() / b.height() - Preset::Car.aspect()).abs() < 0.02, "{b:?}");
     }
 
     #[test]

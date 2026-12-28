@@ -1455,6 +1455,102 @@ msgstr "Yıldız"
 msgid "Line"
 msgstr "Çizgi"
 
+#: src/studio/shapes.rs
+msgid "Heart"
+msgstr "Kalp"
+
+#: src/studio/shapes.rs
+msgid "Folk Heart"
+msgstr "Halk işi kalp"
+
+#: src/studio/shapes.rs
+msgid "Diamond"
+msgstr "Karo"
+
+#: src/studio/shapes.rs
+msgid "Club"
+msgstr "Sinek"
+
+#: src/studio/shapes.rs
+msgid "Spade"
+msgstr "Maça"
+
+#: src/studio/shapes.rs
+msgid "Crescent"
+msgstr "Hilal"
+
+#: src/studio/shapes.rs
+msgid "Egg"
+msgstr "Yumurta"
+
+#: src/studio/shapes.rs
+msgid "Teardrop"
+msgstr "Damla"
+
+#: src/studio/shapes.rs
+msgid "Leaf"
+msgstr "Yaprak"
+
+#: src/studio/shapes.rs
+msgid "Flower"
+msgstr "Çiçek"
+
+#: src/studio/shapes.rs
+msgid "Scallop"
+msgstr "Fisto"
+
+#: src/studio/shapes.rs
+msgid "Cloud"
+msgstr "Bulut"
+
+#: src/studio/shapes.rs
+msgid "Plaque"
+msgstr "Plaket"
+
+#: src/studio/shapes.rs
+msgid "Shield"
+msgstr "Kalkan"
+
+#: src/studio/shapes.rs
+msgid "Pennant"
+msgstr "Flama"
+
+#: src/studio/shapes.rs
+msgid "Flag"
+msgstr "Bayrak"
+
+#: src/studio/shapes.rs
+msgid "Pie"
+msgstr "Daire dilimi"
+
+#: src/studio/shapes.rs
+msgid "Half Circle"
+msgstr "Yarım daire"
+
+#: src/studio/shapes.rs
+msgid "Rabbit"
+msgstr "Tavşan"
+
+#: src/studio/shapes.rs
+msgid "Bear"
+msgstr "Ayı"
+
+#: src/studio/shapes.rs
+msgid "Duck"
+msgstr "Ördek"
+
+#: src/studio/shapes.rs
+msgid "Person"
+msgstr "Kişi"
+
+#: src/studio/shapes.rs
+msgid "Plane"
+msgstr "Uçak"
+
+#: src/studio/shapes.rs
+msgid "Car"
+msgstr "Araba"
+
 #: src/limits.rs
 msgid "Narrowest satin"
 msgstr "En dar saten"
@@ -3706,6 +3802,10 @@ msgstr[0] "Çapı {size} · {n} köşe"
 msgstr[1] "Çapı {size} · {n} köşe"
 
 #: src/editor/tools/shapes.rs
+msgid "Drag to draw · Option: from the center · Shift: keep its proportions · click to type a size"
+msgstr "Çizmek için sürükleyin · Option: merkezden · Shift: oranları korur · boyut yazmak için tıklayın"
+
+#: src/editor/tools/shapes.rs
 msgid "Drag to draw · Option: from the center · Shift: square, circle, upright or 45° · arrow keys while dragging: sides or points · click to type a size"
 msgstr "Çizmek için sürükleyin · Option: merkezden · Shift: kare, daire, dik ya da 45° · sürüklerken ok tuşları: kenar ya da köşe sayısı · boyut yazmak için tıklayın"
 
@@ -3729,9 +3829,17 @@ msgstr "Yıldız çizildi ({what})."
 msgid "Drew a line ({what})."
 msgstr "Çizgi çizildi ({what})."
 
+#: src/editor/tools/shapes.rs
+msgid "Drew {shape} ({what})."
+msgstr "{shape} çizildi ({what})."
+
 #: src/editor/tools/shapes.rs src/studio/layout.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "Şekil eklenemedi: {error}"
+
+#: src/editor/tools/shapes.rs
+msgid "More Shapes"
+msgstr "Diğer şekiller"
 
 #: src/editor/tools/shapes.rs src/studio/distort.rs src/studio/dock.rs src/studio/layout.rs
 msgid "Corners"
