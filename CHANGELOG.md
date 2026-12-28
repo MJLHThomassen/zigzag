@@ -22,6 +22,9 @@
   meets the outline, instead of leaving out every piece that crosses it.
   Thread between rows follows the outline. Motif fills in designs you've
   already made are laid out again the same way.
+- A pattern you draw bigger or smaller is sewn that much bigger or smaller
+  in the shapes that use it, instead of being shrunk back to its old size.
+  A **Size** you've set for a shape stays in proportion.
 - Agents can connect on Windows PCs where another program was damaging
   ZigZag's replies on their way.
 - The **Brush** and **Pencil** now turn a hand-drawn line, rectangle,

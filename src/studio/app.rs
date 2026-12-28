@@ -1832,7 +1832,7 @@ impl Studio {
                     } else if kind == Kind::Motif && p.motif.is_none() {
                         let pattern = d.settings.patterns.last()
                             .unwrap_or(&zigzag::document::patterns::STARTERS[0]);
-                        pattern.apply(p, false);
+                        pattern.apply(p);
                     }
                     if kind != Kind::Satin && kind != Kind::Skip {
                         d.shapes[i].satin_guides = None;

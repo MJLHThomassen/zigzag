@@ -9933,7 +9933,7 @@ mod tests {
     fn pattern_fill_fits_repeat_spacing_without_changing_the_motif() {
         let mut doc = three_squares();
         let p = &mut doc.shapes[0].params;
-        zigzag::document::patterns::STARTERS[0].apply(p, false);
+        zigzag::document::patterns::STARTERS[0].apply(p);
         p.kind = Some(Kind::Motif);
         p.tile = Some((10., 7.));
         let mut expected = p.clone();
@@ -9956,7 +9956,7 @@ mod tests {
         let old = current();
         let mut doc = three_squares();
         let p = &mut doc.shapes[0].params;
-        zigzag::document::patterns::STARTERS[0].apply(p, false);
+        zigzag::document::patterns::STARTERS[0].apply(p);
         p.kind = Some(Kind::Motif);
         p.len = Some(2.5);
         let original = p.clone();
@@ -10007,7 +10007,7 @@ mod tests {
         let first = s.ed.doc.pattern(id).unwrap().clone();
         assert_ne!(first.lines, s.ed.doc.pattern(1).unwrap().lines);
         assert_eq!(s.ed.doc.shapes[0].params.motif.as_ref(), Some(&first.lines));
-        first.apply(&mut s.ed.doc.shapes[1].params, false);
+        first.apply(&mut s.ed.doc.shapes[1].params);
         s.ed.doc.shapes[1].params.kind = Some(Kind::Fill);
         s.switch_tab(0);
         flip(s);
@@ -10034,7 +10034,7 @@ mod tests {
         let mut pat = zigzag::document::patterns::STARTERS[0].clone();
         pat.lines = vec![vec![(0., 0.), (6., 0.)]];
         pat.id = d.save_pattern(pat.clone()).unwrap();
-        pat.apply(&mut d.shapes[0].params, false);
+        pat.apply(&mut d.shapes[0].params);
         d.shapes[0].params.kind = Some(Kind::Motif);
         let mut h = compact_harness(PanelId::Stitch, d);
         h.state_mut().set_selection(&[0]);
@@ -10055,7 +10055,7 @@ mod tests {
         let mut custom = zigzag::document::patterns::STARTERS[0].clone();
         custom.name = "waves copy".into();
         custom.id = a.save_pattern(custom.clone()).unwrap();
-        custom.apply(&mut a.shapes[0].params, false);
+        custom.apply(&mut a.shapes[0].params);
         a.shapes[0].params.kind = Some(Kind::Motif);
         let mut b = a.clone();
         let mut changed = custom.clone();
@@ -10083,7 +10083,7 @@ mod tests {
                 .collect(),
         ];
         pat.id = d.save_pattern(pat.clone()).unwrap();
-        pat.apply(&mut d.shapes[0].params, false);
+        pat.apply(&mut d.shapes[0].params);
         d.shapes[0].params.kind = Some(Kind::Motif);
         let mut h = compact_harness(PanelId::Stitch, d);
         h.state_mut().set_selection(&[0]);
@@ -10106,7 +10106,7 @@ mod tests {
         let mut pat = zigzag::document::patterns::STARTERS[0].clone();
         pat.lines = vec![vec![(0., 0.), (4.345, 2.123), (9., 0.)]];
         pat.id = d.save_pattern(pat.clone()).unwrap();
-        pat.apply(&mut d.shapes[0].params, false);
+        pat.apply(&mut d.shapes[0].params);
         d.shapes[0].params.kind = Some(Kind::Motif);
         let mut h = compact_harness(PanelId::Stitch, d);
         let dir = std::env::temp_dir().join(format!("zigzag-pattern-recovery-{}", std::process::id()));
@@ -10143,7 +10143,7 @@ mod tests {
         let mut pat = zigzag::document::patterns::STARTERS[0].clone();
         pat.lines = vec![vec![(0., 0.), (4.345, 2.123), (9., 0.)]];
         pat.id = d.save_pattern(pat.clone()).unwrap();
-        pat.apply(&mut d.shapes[0].params, false);
+        pat.apply(&mut d.shapes[0].params);
         d.shapes[0].params.kind = Some(Kind::Motif);
         let mut h = compact_harness(PanelId::Stitch, d);
         h.state_mut().set_selection(&[0]);
@@ -10186,7 +10186,7 @@ mod tests {
         let mut doc = three_squares();
         let p = &mut doc.shapes[0].params;
         p.kind = Some(Kind::Fill);
-        zigzag::document::patterns::STARTERS[0].apply(p, false);
+        zigzag::document::patterns::STARTERS[0].apply(p);
         let mut h = compact_harness(PanelId::Stitch, doc);
         h.state_mut().set_selection(&[0]);
         h.run_steps(6);
@@ -10397,7 +10397,7 @@ mod tests {
     #[test]
     fn a_divider_parts_a_textures_settings_from_its_fills() {
         let mut d = three_squares();
-        zigzag::document::patterns::STARTERS[0].apply(&mut d.shapes[0].params, false);
+        zigzag::document::patterns::STARTERS[0].apply(&mut d.shapes[0].params);
         d.shapes[0].params.kind = Some(Kind::Fill);
         let mut h = compact_harness(PanelId::Stitch, d);
         h.state_mut().set_selection(&[0]);
@@ -10412,7 +10412,7 @@ mod tests {
     fn a_texture_can_be_only_its_pattern_with_longer_stitches() {
         let mut doc = three_squares();
         let p = &mut doc.shapes[0].params;
-        zigzag::document::patterns::STARTERS[0].apply(p, false);
+        zigzag::document::patterns::STARTERS[0].apply(p);
         p.kind = Some(Kind::Fill);
         let mut h = compact_harness(PanelId::Stitch, doc);
         h.state_mut().set_selection(&[0]);
