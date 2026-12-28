@@ -39,7 +39,7 @@ The tester being sewn:
 ## Good to know
 
 - Designs without 3D layers sew exactly as before.
-- The hidden layers are sewn further apart than the satin on top, and more so with more layers. Small circles and ovals of 4 to 7 mm wide no longer bring up "Thread piles up" at the default settings, with up to three layers. A step near 85% still can.
+- The hidden layers are sewn further apart than the satin on top, and more so with more layers. At the default settings, two layers no longer bring up "Thread piles up" on circles and ovals of 3 to 7 mm wide on standard, knit, plush and light woven fabric. The one exception found is a 7 mm circle on plush, which still has a small spot. More layers or a step near 85% can still bring it up.
 - The Fix button on that note takes off one layer.
 - In a file these are `pads=2`, `padstep=66` and `padangle=45`. For agents, `set_object` has `padding_layers`, `padding_step_percent` and `padding_angle`.
 - The docs, the changelog and all translations are updated.
