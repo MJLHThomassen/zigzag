@@ -1742,7 +1742,9 @@ impl Studio {
         self.set_kind_of(&subjects, kind);
     }
 
-    /// Make those of the objects `of` that can be sewn as `kind` so.
+    /// Make those of the objects `of` that can be sewn as `kind` so. Each has
+    /// the spacing it last had as a stitch whose spacing means the same
+    /// ([`Kind::spaced_as`]).
     pub(crate) fn set_kind_of(&mut self, of: &[usize], kind: Kind) {
         let idx: Vec<usize> = of
             .iter()
@@ -1773,19 +1775,30 @@ impl Studio {
             .filter(|s| kind == Kind::Manual && is_photo(s))
             .map(|s| s.uid)
             .collect();
-        // (Couching's spacing is a triangle's width, a few times a fill's
-        // rows: one carried over to the other is far too wide or too
-        // narrow, so each has the one it last had, or its own default.)
+        // (Couching's spacing is a triangle's width, and a blanket's how far
+        // apart its prongs are, a few times a fill's rows: one carried over
+        // to the other is far too wide or too narrow, so each has the one it
+        // last had, or its own default. Not sewn, it keeps what it has.)
         let kept = &mut self.layout.kind_spacing;
         let rec = self.session.rec;
         let mut spacing: Vec<(usize, Option<f64>)> = Vec::new();
         for &i in &idx {
             let s = &self.ed.doc.shapes[i];
-            let was = s.params.kind.unwrap_or(Kind::Fill) == Kind::Couching;
-            let now = kind == Kind::Couching;
-            if was != now {
-                kept.insert((rec, s.uid, was), s.params.spacing);
-                spacing.push((i, kept.get(&(rec, s.uid, now)).copied().flatten()));
+            let at = |k: Kind| (rec, s.uid, k.spaced_as());
+            // (One that isn't sewn has the spacing of what it was, if that's
+            // been seen.)
+            let was = match s.params.stitch_style() {
+                Kind::Skip => s.params.resume_fill.unwrap_or_else(|| {
+                    [Kind::Couching, Kind::Blanket]
+                        .into_iter()
+                        .find(|&k| s.params.spacing.is_some() && kept.get(&at(k)) == Some(&s.params.spacing))
+                        .unwrap_or(Kind::Fill)
+                }),
+                k => k,
+            };
+            kept.insert(at(was), s.params.spacing);
+            if kind != Kind::Skip && was.spaced_as() != kind.spaced_as() {
+                spacing.push((i, kept.get(&at(kind)).copied().flatten()));
             }
         }
         let done = self.structural(|d| {
@@ -1801,7 +1814,7 @@ impl Studio {
                     // (An open contour's rows are far too wide apart for any
                     // other stitch.)
                     if kind != Kind::Skip && p.stitch_style() == Kind::Contour {
-                        if p.contour_opens() {
+                        if p.contour_opens() && kind.spaced_as() == Kind::Fill {
                             p.spacing = None;
                         }
                         p.open = None;

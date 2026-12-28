@@ -3825,13 +3825,14 @@ struct Prongs {
     /// Times each stitch along the line is sewn before the next, forward,
     /// back and forward again (an odd number). A V's two are among them.
     passes: u32,
-    /// The longest stitch along the line, and how far apart a V's feet are.
-    /// `None`: one stitch from prong to prong.
+    /// How far apart a V's feet are. `None`: as its length has them.
     pitch: Option<f64>,
+    /// The longest stitch along the line. `None`: one from prong to prong.
+    along: Option<f64>,
 }
 
 impl Prongs {
-    const E: Prongs = Prongs { v: false, strokes: 1, passes: 1, pitch: None };
+    const E: Prongs = Prongs { v: false, strokes: 1, passes: 1, pitch: None, along: None };
 }
 
 fn pronged(line: &[P], closed: bool, spacing: f64, width: f64, side: f64, how: Prongs) -> Polyline {
@@ -3907,7 +3908,7 @@ fn pronged(line: &[P], closed: bool, spacing: f64, width: f64, side: f64, how: P
     };
     // The stitches between two prongs, from `a` to `b` along the line.
     let fill = |out: &mut Polyline, a: f64, b: f64| {
-        let Some(pitch) = how.pitch else { return };
+        let Some(pitch) = how.along else { return };
         let count = ((b - a) / pitch - 1e-6).ceil().max(1.0);
         for i in 1..count as usize {
             sew(out, on_line(a + (b - a) * i as f64 / count));
@@ -3998,7 +3999,7 @@ fn pronged(line: &[P], closed: bool, spacing: f64, width: f64, side: f64, how: P
                 prong(&mut out, *q, between(*t, next[0].1), *t, next[0].1, at, own, foot(step(j + 1)));
             } else if closed {
                 // Back at the start, whose prong is sewn already.
-                if v && how.pitch.is_some() {
+                if v && how.along.is_some() {
                     sew(&mut out, on_line(at - own));
                 }
                 sew(&mut out, *q);
@@ -4054,7 +4055,7 @@ fn blanket_to(
     let (_, mut back) = split_line(&line, if turned { long - along(to) } else { along(to) }, 0.0);
     back.reverse();
     if crate::geom::polyline_length(&back) > 1e-6 {
-        out.extend(running(&back, false, how.pitch.unwrap_or(spacing).min(mm(2.5)), 1).into_iter().skip(1));
+        out.extend(running(&back, false, how.along.unwrap_or(spacing).min(mm(2.5)), 1).into_iter().skip(1));
     }
     out
 }
@@ -4093,6 +4094,7 @@ fn blanket_pieces(shape: &Shape, geometry: &Geometry) -> Vec<Piece> {
         strokes: p.prong_strokes.unwrap_or(1),
         passes: p.blanket_passes.unwrap_or(1),
         pitch: p.blanket_pitch().map(mm),
+        along: p.blanket_line_pitch().map(mm),
     };
     let flip = if p.prong_side == Some(ProngSide::Outside) { -1.0 } else { 1.0 };
     let point = |t: Option<f64>| t.and_then(|t| outline_at(&shape.geometry, t));
@@ -13352,6 +13354,31 @@ mod tests {
                     assert!(pts.iter().all(|p| far(p) > hole - 1.0), "{what}: nothing in its hole");
                 }
             }
+        }
+    }
+
+    /// V stitches wide apart are Vs as they are nearer, with short stitches
+    /// between them, not one wide zigzag.
+    #[test]
+    fn v_stitches_far_apart_are_no_wider() {
+        let vees = |spacing: f64, pitch: Option<f64>| {
+            let line = vec![P::new(0.0, 0.0), P::new(1000.0, 0.0)];
+            let mut s = shape(Geometry::Stroke { lines: vec![(line, false)], width: 4.0 }, Kind::Blanket, [0, 0, 0]);
+            s.params.blanket_stitch = Some(crate::params::BlanketStitch::V);
+            (s.params.spacing, s.params.blanket_pitch) = (Some(spacing), pitch);
+            let pts = plain_points(&plan("t", &[s], &PlanOptions::default()));
+            // How wide each is at the line, and the longest stitch.
+            let wide: Vec<f64> = pts.windows(3).filter(|w| w[1].y.abs() > 10.0).map(|w| w[0].dist(w[2])).collect();
+            assert!(wide.len() >= 5, "{spacing}: {}", wide.len());
+            (wide[wide.len() / 2], pts.windows(2).map(|w| w[0].dist(w[1])).fold(0.0, f64::max))
+        };
+        let (near, _) = vees(5.0, None);
+        for apart in [6.0, 6.5, 8.0, 10.0] {
+            let (wide, longest) = vees(apart, None);
+            assert!((wide - near).abs() < 0.5, "{apart} mm apart: {wide}, not {near}");
+            assert!(longest < 62.0, "{apart}: {longest}");
+            // Said, that's how wide they are.
+            assert!((vees(apart, Some(4.0)).0 - 40.0).abs() < 1.0);
         }
     }
 

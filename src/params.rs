@@ -1047,6 +1047,18 @@ pub mod defaults {
     pub const RIPPLE_SPACING: f64 = 2.5;
 }
 
+impl Kind {
+    /// The stitch whose spacing means what this one's does. A fill's is how
+    /// far apart its rows are; a couching's triangles and a blanket stitch's
+    /// prongs are a few times as far.
+    pub fn spaced_as(self) -> Kind {
+        match self {
+            Kind::Couching | Kind::Blanket => self,
+            _ => Kind::Fill,
+        }
+    }
+}
+
 /// How far each foot of a V stitch's V is from its middle, of a V `width`
 /// long every `spacing` (in their unit).
 pub fn v_foot(width: f64, spacing: f64) -> f64 {
@@ -1656,12 +1668,18 @@ impl Params {
             BlanketStitch::V => defaults::BLANKET_V_WIDTH,
         }
     }
-    /// The stitches along a blanket stitch's line, mm, if it isn't one from
-    /// prong to prong.
+    /// The stitches along a blanket stitch's line, mm, if it's said: how
+    /// wide a V stitch's Vs are there too.
     pub fn blanket_pitch(&self) -> Option<f64> {
-        let (least, most) = (*defaults::BLANKET_PITCH_MM.start(), *defaults::BLANKET_PITCH_MM.end());
+        self.blanket_pitch.map(|v| v.clamp(*defaults::BLANKET_PITCH_MM.start(), *defaults::BLANKET_PITCH_MM.end()))
+    }
+    /// The longest a stitch along that line may be, mm, if it isn't one from
+    /// prong to prong: as it's said, or where they're too far apart for one.
+    /// (A V stays as wide as it is, however far it is to the next.)
+    pub fn blanket_line_pitch(&self) -> Option<f64> {
+        let most = *defaults::BLANKET_PITCH_MM.end();
         let apart = self.spacing_set().unwrap_or(self.blanket_default_spacing());
-        self.blanket_pitch.map(|v| v.clamp(least, most)).or((apart > most).then_some(most))
+        self.blanket_pitch().or((apart > most).then_some(most))
     }
     /// What that comes to unless it's said, mm: as far as the prongs are
     /// apart, or for a V stitch as its feet are.

@@ -3783,6 +3783,12 @@ impl Workspace {
             if !matches!(k, Kind::Contour | Kind::Skip) {
                 p.open = None;
             }
+            // (A blanket's prongs, or a couching's triangles, are a few times
+            // as far apart as a fill's rows.)
+            let was = p.stitch_style();
+            if ![was, k].contains(&Kind::Skip) && was.spaced_as() != k.spaced_as() {
+                p.spacing = None;
+            }
             p.kind = Some(k);
         }
         if let Some(v) = num("angle")? {

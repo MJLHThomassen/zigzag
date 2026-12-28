@@ -7726,6 +7726,8 @@ impl Studio {
                             pr.prong_side = Some(side);
                         }
                     });
+                }
+                if fm.advanced(pr.blanket_passes.is_some() || mixed.has(Setting::BlanketPasses)) {
                     fm.row(tr("Run passes"), |ui, _| {
                         let mut n = pr.blanket_passes.unwrap_or(1);
                         let tip = if pr.blanket_stitch() == BlanketStitch::V {
@@ -7743,20 +7745,22 @@ impl Studio {
                             pr.blanket_passes = (n != 1).then_some(n);
                         }
                     });
-                    if pr.blanket_stitch() == BlanketStitch::E {
-                        fm.row(tr("Stroke passes"), |ui, _| {
-                            let mut n = pr.prong_strokes.unwrap_or(1);
-                            if mixed_choice(&mixed, Setting::ProngStrokes, |many| theme::segmented_tips_of(
-                                ui,
-                                "prong-strokes",
-                                &mut n,
-                                &[(1, "1×"), (2, "2×"), (3, "3×")],
-                                &[tr("How many times each prong is sewn, in and back"); 3],
-                                many)) {
-                                pr.prong_strokes = (n != 1).then_some(n);
-                            }
-                        });
-                    }
+                }
+                if pr.blanket_stitch() == BlanketStitch::E
+                    && fm.advanced(pr.prong_strokes.is_some() || mixed.has(Setting::ProngStrokes))
+                {
+                    fm.row(tr("Stroke passes"), |ui, _| {
+                        let mut n = pr.prong_strokes.unwrap_or(1);
+                        if mixed_choice(&mixed, Setting::ProngStrokes, |many| theme::segmented_tips_of(
+                            ui,
+                            "prong-strokes",
+                            &mut n,
+                            &[(1, "1×"), (2, "2×"), (3, "3×")],
+                            &[tr("How many times each prong is sewn, in and back"); 3],
+                            many)) {
+                            pr.prong_strokes = (n != 1).then_some(n);
+                        }
+                    });
                 }
                 if fm.advanced(pr.blanket_pitch.is_some() || mixed.has(Setting::BlanketPitch)) {
                     let (pitch, v) = (pr.blanket_default_pitch(), pr.blanket_stitch() == BlanketStitch::V);
@@ -10943,6 +10947,17 @@ mod tests {
         let mut h = compact_harness(PanelId::Stitch, doc);
         h.state_mut().prefs.compact = false;
         h.state_mut().dock.heights[PanelId::Stitch.index()] = Some(800.);
+        // With the advanced settings put away, one that's been changed shows.
+        h.state_mut().prefs.advanced = false;
+        h.state_mut().set_selection(&[0]);
+        h.run_steps(10);
+        assert!(h.query_by_label("Prong side").is_some());
+        assert!(h.query_by_label("Run passes").is_none() && h.query_by_label("Stroke passes").is_none());
+        h.state_mut().ed.doc.shapes[0].params.blanket_passes = Some(3);
+        h.run_steps(4);
+        assert!(h.query_by_label("Run passes").is_some() && h.query_by_label("Stroke passes").is_none());
+        h.state_mut().ed.doc.shapes[0].params.blanket_passes = None;
+        h.state_mut().prefs.advanced = true;
         for (i, sides) in [(0, ["Inside", "Outside"]), (1, ["Normal", "Flipped"])] {
             h.state_mut().set_selection(&[i]);
             h.run_steps(10);
