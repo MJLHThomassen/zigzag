@@ -3805,17 +3805,14 @@ fn pronged(line: &[P], closed: bool, spacing: f64, width: f64, side: f64, how: P
 /// Which side of closed line `r` (one of `rings`) a blanket's prongs go on
 /// to point into the shape the rings enclose (see [`blanket`]).
 fn prongs_inward(rings: &[Polyline], rule: FillRule, r: &[P]) -> f64 {
+    // (Several places vote: one at a corner has its probe right on an edge.)
     let probe = crate::geom::sample_by_arclength(r, 20.0);
-    probe
-        .get(probe.len() / 2)
-        .map(|(q, t)| {
-            if crate::geom::point_inside(rings, rule, *q + t.perp() * 3.0) {
-                1.0
-            } else {
-                -1.0
-            }
-        })
-        .unwrap_or(1.0)
+    let votes: i32 = probe
+        .iter()
+        .step_by((probe.len() / 9).max(1))
+        .map(|(q, t)| if crate::geom::point_inside(rings, rule, *q + t.perp() * 3.0) { 1 } else { -1 })
+        .sum();
+    if votes >= 0 { 1.0 } else { -1.0 }
 }
 
 /// [`pronged`], its line sewn `passes` times (an odd number): on round a
@@ -3894,6 +3891,11 @@ fn blanket_to(
     out
 }
 
+/// Whether a line has an inside: it's closed, or drawn back to its start.
+pub fn goes_round(line: &[P], closed: bool) -> bool {
+    line.len() >= 3 && (closed || line[0].dist(line[line.len() - 1]) < 0.5)
+}
+
 /// The side a blanket stitch's prongs are on, unsaid too: a closed line of
 /// its own has them on its right as seen, inside or outside it as it was drawn.
 /// (Open lines: see [`ProngSide`].)
@@ -3902,11 +3904,11 @@ pub fn prong_side(shape: &Shape) -> ProngSide {
         return side;
     }
     match &shape.geometry {
-        Geometry::Stroke { lines, .. } if !shape.outline => {
-            let rings: Vec<Polyline> =
-                lines.iter().filter(|(l, c)| *c && l.len() >= 3).map(|(l, _)| l.clone()).collect();
+        Geometry::Stroke { lines, .. } => {
+            let round: Vec<&(Polyline, bool)> = lines.iter().filter(|(l, c)| goes_round(l, *c)).collect();
+            let rings: Vec<Polyline> = round.iter().map(|(l, _)| l.clone()).collect();
             match rings.first() {
-                Some(r) if prongs_inward(&rings, FillRule::EvenOdd, r) < 0.0 => ProngSide::Outside,
+                Some(r) if !(shape.outline && round[0].1) && prongs_inward(&rings, FillRule::EvenOdd, r) < 0.0 => ProngSide::Outside,
                 _ => ProngSide::Inside,
             }
         }
@@ -3948,11 +3950,12 @@ fn blanket_pieces(shape: &Shape, geometry: &Geometry) -> Vec<Piece> {
             // its path was drawn (a hole's count as outside: where one
             // part of the path is inside another). A line's are on its left,
             // unless a closed one's are said to be inside or outside it.
-            let sided = shape.outline || p.prong_side.is_some();
-            let rings: Vec<Polyline> = if sided {
+            let said = p.prong_side.is_some();
+            let sided = |l: &[P], c: bool| if said { goes_round(l, c) } else { shape.outline && c && l.len() >= 3 };
+            let rings: Vec<Polyline> = if said || shape.outline {
                 lines
                     .iter()
-                    .filter(|(l, c)| *c && l.len() >= 3)
+                    .filter(|(l, c)| sided(l, *c))
                     .map(|(l, _)| l.clone())
                     .collect()
             } else {
@@ -3964,7 +3967,7 @@ fn blanket_pieces(shape: &Shape, geometry: &Geometry) -> Vec<Piece> {
                 .iter()
                 .enumerate()
                 .map(|(k, (l, c))| {
-                    let side = flip * if sided && *c && l.len() >= 3 {
+                    let side = flip * if sided(l, *c) {
                         prongs_inward(&rings, FillRule::EvenOdd, l)
                     } else {
                         1.0
@@ -14136,8 +14139,8 @@ mod tests {
         }
         // Drawn to the right, inside is below it: its right, as it's seen.
         let flat = stroke(&[(0.0, 0.0), (200.0, 0.0)], 4.0, Kind::Blanket);
-        assert!(sewn(&with(&flat, "prongside=right")).iter().any(|q| q.y > 20.0));
-        assert!(sewn(&with(&flat, "prongside=left")).iter().any(|q| q.y < -20.0));
+        assert!(sewn(&with(&flat, "prongside=inside")).iter().any(|q| q.y > 20.0));
+        assert!(sewn(&with(&flat, "prongside=outside")).iter().any(|q| q.y < -20.0));
         // A closed line of its own: as it's drawn till it's said, then in or
         // out whichever way it's drawn.
         for turned in [false, true] {
@@ -14149,6 +14152,15 @@ mod tests {
             let ins = |s: &Shape| sewn(s).iter().filter(|&&q| off(q)).all(|&q| within(q));
             assert_eq!(ins(&s), prong_side(&s) == ProngSide::Inside);
             assert!(ins(&with(&s, "prongside=inside")) && !ins(&with(&s, "prongside=outside")));
+            // (Drawn back to its start and not closed, it has an inside too.)
+            let mut l = s.clone();
+            if let Geometry::Stroke { lines, .. } = &mut l.geometry {
+                let first = lines[0].0[0];
+                lines[0].0.push(first);
+                lines[0].1 = false;
+            }
+            assert_eq!(ins(&l), prong_side(&l) == ProngSide::Inside);
+            assert!(ins(&with(&l, "prongside=inside")) && !ins(&with(&l, "prongside=outside")));
         }
     }
 

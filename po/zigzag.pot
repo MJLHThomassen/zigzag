@@ -452,7 +452,7 @@ msgstr ""
 msgid "Align"
 msgstr ""
 
-#: src/studio/commands.rs src/studio/dock.rs
+#: src/studio/commands.rs
 msgid "Left"
 msgstr ""
 
@@ -460,7 +460,7 @@ msgstr ""
 msgid "Center"
 msgstr ""
 
-#: src/studio/commands.rs src/studio/dock.rs
+#: src/studio/commands.rs
 msgid "Right"
 msgstr ""
 
@@ -6918,15 +6918,23 @@ msgid "Prong length"
 msgstr ""
 
 #: src/studio/dock.rs
-msgid "Side"
+msgid "Prong side"
 msgstr ""
 
 #: src/studio/dock.rs
-msgid "Prongs on the left, going the way the line is drawn"
+msgid "Normal"
 msgstr ""
 
 #: src/studio/dock.rs
-msgid "Prongs on the right, going the way the line is drawn"
+msgid "Flipped"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Prongs on their usual side of the line"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Prongs on the other side of the line"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -6942,7 +6950,7 @@ msgid "Prongs point out of the shape"
 msgstr ""
 
 #: src/studio/dock.rs
-msgid "Passes"
+msgid "Run passes"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -6954,8 +6962,7 @@ msgid "How many times the line is sewn. The prongs are sewn once"
 msgstr ""
 
 #: src/studio/dock.rs
-msgctxt "blanket"
-msgid "Strokes"
+msgid "Stroke passes"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -7164,6 +7171,10 @@ msgstr ""
 
 #: src/studio/dock.rs
 msgid "Row spacing within each stripe"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Passes"
 msgstr ""
 
 #: src/studio/dock.rs

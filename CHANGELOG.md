@@ -49,12 +49,13 @@
   stitch** or **V stitch** in the Stitch panel's **Stitch** row
   (`prongs=v` in an id; `blanket_stitch` for agents). Existing Blanket
   objects stay an E stitch.
-- **Blanket** has more settings, for E and V stitch: **Side** puts the
-  prongs inside the shape or outside it (right or left of an open line),
-  **Passes** sews the line once, three or five times, **Stitch length**
-  sets the stitches along the line and how wide a V is, and **Spacing**
-  goes up to 10 mm. For E stitch, **Strokes** sews each prong up to five
-  times. In an id: `prongside=outside`, `passes=3`, `pitch=2`, `strokes=3`.
+- **Blanket** has more settings, for E and V stitch: **Prong side** puts
+  the prongs inside the shape or outside it (or flips them to the other
+  side of an open line), **Run passes** sews the line 1, 3 or 5 times,
+  **Stitch length** sets the stitches along the line and how wide a V is,
+  and **Spacing** goes up to 10 mm. For E stitch, **Stroke passes** sews
+  each prong up to 3 times. In an id: `prongside=outside`, `passes=3`,
+  `pitch=2`, `strokes=3`.
 - Agents: `add_shape_around` and `unlink_shape`, and `around_distance_mm`
   and `around_gap_mm` in `set_object`.
 

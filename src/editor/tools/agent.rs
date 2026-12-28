@@ -871,7 +871,7 @@ pub fn with_more_props(mut tool: Value) -> Value {
         "blanket_stitch": { "type": ["string", "null"], "enum": ["e", "v", null], "description": "A blanket stitch's prongs. E (the default; null puts it back): E stitch, straight prongs from the line. V: V stitch, a V every so often, open at the line and its point into the shape. Unless they're set, spacing_mm and width_mm (how far in they reach) are 2.5 and 2.5 for E, 4 and 3 for V." },
         "prong_side": { "type": ["string", "null"], "enum": ["inside", "outside", null], "description": "The side of the line a blanket stitch's prongs are on (PE-Design's Arrange): inside a shape or outside it. On an open line, inside is its right and outside its left, going the way it's drawn. Null: inside a shape, and on the right of a line of its own." },
         "blanket_passes": { "type": ["integer", "null"], "enum": [1, 3, 5, null], "description": "Times a blanket stitch's line is sewn (PE-Design's Run times): 1 (the default), 3 or 5, so it's bolder. A V stitch's Vs are sewn again with it; an E stitch's prongs aren't (see prong_strokes)." },
-        "prong_strokes": { "type": ["integer", "null"], "minimum": 1, "maximum": 5, "description": "Times each prong of a blanket E stitch is sewn, in and back (PE-Design's Stroke times). 1 is the default." },
+        "prong_strokes": { "type": ["integer", "null"], "minimum": 1, "maximum": 3, "description": "Times each prong of a blanket E stitch is sewn, in and back (PE-Design's Stroke times). 1 is the default." },
         "blanket_pitch_mm": { "type": ["number", "null"], "minimum": 1, "maximum": 6, "description": "Stitch length along a blanket stitch's line, between its prongs (PE-Design's Run pitch); for a V stitch also how far apart each V's feet are. Null: one stitch from prong to prong (none longer than 6 mm where they're over 6 mm apart)." },
         "applique_cover": { "type": ["string", "null"], "enum": ["satin", "e", "v", null], "description": "An appliqué's cover stitch, over the fabric's raw edge (PE-Design's covering stitch). Satin (the default; null puts it back): a satin column, width_mm wide. E: E stitch (blanket stitch), a running line on the edge with straight prongs into the piece. V: V stitch, the same line with a V into the piece every so often. For E and V, width_mm is how far the prongs reach in (1 to 6) and spacing_mm how far apart they are (1.5 to 10). E and V hold the piece down themselves, so no tack-down is sewn with them. Choosing another cover puts width_mm and spacing_mm back to that cover's own." },
         "applique_tack": { "type": ["string", "null"], "enum": ["off", "zigzag", "e", "v", "run", null], "description": "An appliqué's tack-down, which holds the piece before it's trimmed (with a satin cover only: an E or V cover has none). Zigzag (the default; null puts it back): a narrow zigzag on the edge. E or V: E or V stitch on the edge, prongs into the piece. Run: a running line 1 mm inside the edge, so it catches the piece even if it shifted. Off: no tack-down and no stop for it; the piece is cut to shape before it's laid down." },
@@ -3846,7 +3846,7 @@ impl Workspace {
                 _ => Some(
                     v.as_str()
                         .and_then(ProngSide::parse)
-                        .ok_or("`prong_side` must be inside or outside (an open line's right or left)")?,
+                        .ok_or("`prong_side` must be inside or outside or null")?,
                 ),
             };
         }

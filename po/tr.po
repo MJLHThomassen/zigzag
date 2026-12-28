@@ -455,7 +455,7 @@ msgstr "Yazıldığı Gibi"
 msgid "Align"
 msgstr "Hizala"
 
-#: src/studio/commands.rs src/studio/dock.rs
+#: src/studio/commands.rs
 msgid "Left"
 msgstr "Sol"
 
@@ -463,7 +463,7 @@ msgstr "Sol"
 msgid "Center"
 msgstr "Orta"
 
-#: src/studio/commands.rs src/studio/dock.rs
+#: src/studio/commands.rs
 msgid "Right"
 msgstr "Sağ"
 
@@ -6921,16 +6921,24 @@ msgid "Prong length"
 msgstr "Diş uzunluğu"
 
 #: src/studio/dock.rs
-msgid "Side"
-msgstr "Taraf"
+msgid "Prong side"
+msgstr "Diş tarafı"
 
 #: src/studio/dock.rs
-msgid "Prongs on the left, going the way the line is drawn"
-msgstr "Dişler solda, çizginin çizildiği yönde"
+msgid "Normal"
+msgstr "Normal"
 
 #: src/studio/dock.rs
-msgid "Prongs on the right, going the way the line is drawn"
-msgstr "Dişler sağda, çizginin çizildiği yönde"
+msgid "Flipped"
+msgstr "Ters"
+
+#: src/studio/dock.rs
+msgid "Prongs on their usual side of the line"
+msgstr "Dişler çizginin olağan tarafında"
+
+#: src/studio/dock.rs
+msgid "Prongs on the other side of the line"
+msgstr "Dişler çizginin öbür tarafında"
 
 #: src/studio/dock.rs
 msgid "Outside"
@@ -6945,8 +6953,8 @@ msgid "Prongs point out of the shape"
 msgstr "Dişler şeklin dışına bakar"
 
 #: src/studio/dock.rs
-msgid "Passes"
-msgstr "Geçiş"
+msgid "Run passes"
+msgstr "Çizgi geçişi"
 
 #: src/studio/dock.rs
 msgid "How many times the line and its Vs are sewn"
@@ -6957,9 +6965,8 @@ msgid "How many times the line is sewn. The prongs are sewn once"
 msgstr "Çizginin kaç kez dikildiği. Dişler bir kez dikilir"
 
 #: src/studio/dock.rs
-msgctxt "blanket"
-msgid "Strokes"
-msgstr "Diş başına"
+msgid "Stroke passes"
+msgstr "Diş geçişi"
 
 #: src/studio/dock.rs
 msgid "How many times each prong is sewn, in and back"
@@ -7168,6 +7175,10 @@ msgstr "Çizgiler aynalanarak tekrarlanır: a b c b a b c…"
 #: src/studio/dock.rs
 msgid "Row spacing within each stripe"
 msgstr "Her çizgi içindeki sıra aralığı"
+
+#: src/studio/dock.rs
+msgid "Passes"
+msgstr "Geçiş"
 
 #: src/studio/dock.rs
 msgid "This object won't be stitched."

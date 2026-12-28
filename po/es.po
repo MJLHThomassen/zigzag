@@ -455,7 +455,7 @@ msgstr "Como se escribió"
 msgid "Align"
 msgstr "Alinear"
 
-#: src/studio/commands.rs src/studio/dock.rs
+#: src/studio/commands.rs
 msgid "Left"
 msgstr "Izquierda"
 
@@ -463,7 +463,7 @@ msgstr "Izquierda"
 msgid "Center"
 msgstr "Centro"
 
-#: src/studio/commands.rs src/studio/dock.rs
+#: src/studio/commands.rs
 msgid "Right"
 msgstr "Derecha"
 
@@ -6921,16 +6921,24 @@ msgid "Prong length"
 msgstr "Longitud de púa"
 
 #: src/studio/dock.rs
-msgid "Side"
-msgstr "Lado"
+msgid "Prong side"
+msgstr "Lado de púas"
 
 #: src/studio/dock.rs
-msgid "Prongs on the left, going the way the line is drawn"
-msgstr "Púas a la izquierda, en el sentido en que se dibujó la línea"
+msgid "Normal"
+msgstr "Normal"
 
 #: src/studio/dock.rs
-msgid "Prongs on the right, going the way the line is drawn"
-msgstr "Púas a la derecha, en el sentido en que se dibujó la línea"
+msgid "Flipped"
+msgstr "Invertido"
+
+#: src/studio/dock.rs
+msgid "Prongs on their usual side of the line"
+msgstr "Púas en el lado habitual de la línea"
+
+#: src/studio/dock.rs
+msgid "Prongs on the other side of the line"
+msgstr "Púas en el otro lado de la línea"
 
 #: src/studio/dock.rs
 msgid "Outside"
@@ -6945,8 +6953,8 @@ msgid "Prongs point out of the shape"
 msgstr "Las púas apuntan hacia fuera de la forma"
 
 #: src/studio/dock.rs
-msgid "Passes"
-msgstr "Pasadas"
+msgid "Run passes"
+msgstr "Pasadas línea"
 
 #: src/studio/dock.rs
 msgid "How many times the line and its Vs are sewn"
@@ -6957,9 +6965,8 @@ msgid "How many times the line is sewn. The prongs are sewn once"
 msgstr "Cuántas veces se cose la línea. Las púas se cosen una vez"
 
 #: src/studio/dock.rs
-msgctxt "blanket"
-msgid "Strokes"
-msgstr "Por púa"
+msgid "Stroke passes"
+msgstr "Pasadas púa"
 
 #: src/studio/dock.rs
 msgid "How many times each prong is sewn, in and back"
@@ -7168,6 +7175,10 @@ msgstr "Las franjas se repiten en espejo: a b c b a b c…"
 #: src/studio/dock.rs
 msgid "Row spacing within each stripe"
 msgstr "Espaciado entre filas dentro de cada franja"
+
+#: src/studio/dock.rs
+msgid "Passes"
+msgstr "Pasadas"
 
 #: src/studio/dock.rs
 msgid "This object won't be stitched."

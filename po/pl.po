@@ -455,7 +455,7 @@ msgstr "Jak wpisano"
 msgid "Align"
 msgstr "Wyrównaj"
 
-#: src/studio/commands.rs src/studio/dock.rs
+#: src/studio/commands.rs
 msgid "Left"
 msgstr "Do lewej"
 
@@ -463,7 +463,7 @@ msgstr "Do lewej"
 msgid "Center"
 msgstr "Do środka"
 
-#: src/studio/commands.rs src/studio/dock.rs
+#: src/studio/commands.rs
 msgid "Right"
 msgstr "Do prawej"
 
@@ -7011,16 +7011,24 @@ msgid "Prong length"
 msgstr "Długość zęba"
 
 #: src/studio/dock.rs
-msgid "Side"
-msgstr "Strona"
+msgid "Prong side"
+msgstr "Strona zębów"
 
 #: src/studio/dock.rs
-msgid "Prongs on the left, going the way the line is drawn"
-msgstr "Zęby po lewej, zgodnie z kierunkiem rysowania linii"
+msgid "Normal"
+msgstr "Zwykła"
 
 #: src/studio/dock.rs
-msgid "Prongs on the right, going the way the line is drawn"
-msgstr "Zęby po prawej, zgodnie z kierunkiem rysowania linii"
+msgid "Flipped"
+msgstr "Odwrócona"
+
+#: src/studio/dock.rs
+msgid "Prongs on their usual side of the line"
+msgstr "Zęby po zwykłej stronie linii"
+
+#: src/studio/dock.rs
+msgid "Prongs on the other side of the line"
+msgstr "Zęby po drugiej stronie linii"
 
 #: src/studio/dock.rs
 msgid "Outside"
@@ -7035,8 +7043,8 @@ msgid "Prongs point out of the shape"
 msgstr "Zęby skierowane na zewnątrz kształtu"
 
 #: src/studio/dock.rs
-msgid "Passes"
-msgstr "Przejścia"
+msgid "Run passes"
+msgstr "Przejścia linii"
 
 #: src/studio/dock.rs
 msgid "How many times the line and its Vs are sewn"
@@ -7047,9 +7055,8 @@ msgid "How many times the line is sewn. The prongs are sewn once"
 msgstr "Ile razy szyta jest linia. Zęby są szyte raz"
 
 #: src/studio/dock.rs
-msgctxt "blanket"
-msgid "Strokes"
-msgstr "Na ząb"
+msgid "Stroke passes"
+msgstr "Przejścia zęba"
 
 #: src/studio/dock.rs
 msgid "How many times each prong is sewn, in and back"
@@ -7258,6 +7265,10 @@ msgstr "Pasy powtarzają się lustrzanie: a b c b a b c…"
 #: src/studio/dock.rs
 msgid "Row spacing within each stripe"
 msgstr "Odstęp rzędów w każdym pasie"
+
+#: src/studio/dock.rs
+msgid "Passes"
+msgstr "Przejścia"
 
 #: src/studio/dock.rs
 msgid "This object won't be stitched."

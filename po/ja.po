@@ -455,7 +455,7 @@ msgstr "入力どおり"
 msgid "Align"
 msgstr "整列"
 
-#: src/studio/commands.rs src/studio/dock.rs
+#: src/studio/commands.rs
 msgid "Left"
 msgstr "左"
 
@@ -463,7 +463,7 @@ msgstr "左"
 msgid "Center"
 msgstr "中央"
 
-#: src/studio/commands.rs src/studio/dock.rs
+#: src/studio/commands.rs
 msgid "Right"
 msgstr "右"
 
@@ -6831,16 +6831,24 @@ msgid "Prong length"
 msgstr "突起の長さ"
 
 #: src/studio/dock.rs
-msgid "Side"
-msgstr "側"
+msgid "Prong side"
+msgstr "突起の側"
 
 #: src/studio/dock.rs
-msgid "Prongs on the left, going the way the line is drawn"
-msgstr "線を描いた向きに進んで左側に突起"
+msgid "Normal"
+msgstr "標準"
 
 #: src/studio/dock.rs
-msgid "Prongs on the right, going the way the line is drawn"
-msgstr "線を描いた向きに進んで右側に突起"
+msgid "Flipped"
+msgstr "反転"
+
+#: src/studio/dock.rs
+msgid "Prongs on their usual side of the line"
+msgstr "線の通常の側に突起"
+
+#: src/studio/dock.rs
+msgid "Prongs on the other side of the line"
+msgstr "線の反対側に突起"
 
 #: src/studio/dock.rs
 msgid "Outside"
@@ -6855,8 +6863,8 @@ msgid "Prongs point out of the shape"
 msgstr "突起が図形の外側を向く"
 
 #: src/studio/dock.rs
-msgid "Passes"
-msgstr "往復回数"
+msgid "Run passes"
+msgstr "線の回数"
 
 #: src/studio/dock.rs
 msgid "How many times the line and its Vs are sewn"
@@ -6867,8 +6875,7 @@ msgid "How many times the line is sewn. The prongs are sewn once"
 msgstr "線を縫う回数。突起は1回縫う"
 
 #: src/studio/dock.rs
-msgctxt "blanket"
-msgid "Strokes"
+msgid "Stroke passes"
 msgstr "突起の回数"
 
 #: src/studio/dock.rs
@@ -7078,6 +7085,10 @@ msgstr "ストライプは鏡像で繰り返します：a b c b a b c…"
 #: src/studio/dock.rs
 msgid "Row spacing within each stripe"
 msgstr "各ストライプ内の列間隔"
+
+#: src/studio/dock.rs
+msgid "Passes"
+msgstr "往復回数"
 
 #: src/studio/dock.rs
 msgid "This object won't be stitched."

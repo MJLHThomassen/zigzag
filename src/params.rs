@@ -29,8 +29,8 @@
 //!   tack=T     appliqué tack-down: off, zigzag (the default), e, v or run
 //!   prongs=P   blanket stitch: e (straight prongs, the default) or v (a V each)
 //!   prongside=S  the side of the edge a blanket's prongs are on: inside (the
-//!              default) or outside; on an open line, right or left of its way
-//!   strokes=N  blanket E stitch: times each prong is sewn, in and back (1 to 5)
+//!              default) or outside; on an open line, inside is the right of its way
+//!   strokes=N  blanket E stitch: times each prong is sewn, in and back (1 to 3)
 //!   passes=N   blanket: times the line is sewn (1, 3 or 5), a V stitch's Vs with it
 //!   pitch=MM   blanket: stitch length along the line, and how far apart a V's feet
 //!              are. Unset: one stitch from prong to prong
@@ -543,8 +543,8 @@ pub enum ProngSide {
 impl ProngSide {
     pub fn parse(s: &str) -> Option<ProngSide> {
         match s {
-            "inside" | "in" | "right" => Some(ProngSide::Inside),
-            "outside" | "out" | "left" => Some(ProngSide::Outside),
+            "inside" | "in" => Some(ProngSide::Inside),
+            "outside" | "out" => Some(ProngSide::Outside),
             _ => None,
         }
     }
@@ -1011,7 +1011,7 @@ pub mod defaults {
     /// The stitches along its line. Unless it's said, one goes from prong to
     /// prong; prongs further apart than the longest have more between them.
     pub const BLANKET_PITCH_MM: std::ops::RangeInclusive<f64> = 1.0..=6.0;
-    pub const PRONG_STROKES: std::ops::RangeInclusive<u32> = 1..=5;
+    pub const PRONG_STROKES: std::ops::RangeInclusive<u32> = 1..=3;
     /// Couching: a triangle every 3 mm, 1.8 mm across, as Brother's
     /// built-in couching designs are sewn.
     pub const COUCHING_SPACING: f64 = 3.0;

@@ -455,7 +455,7 @@ msgstr "जैसा टाइप किया"
 msgid "Align"
 msgstr "अलाइन"
 
-#: src/studio/commands.rs src/studio/dock.rs
+#: src/studio/commands.rs
 msgid "Left"
 msgstr "बाएँ"
 
@@ -463,7 +463,7 @@ msgstr "बाएँ"
 msgid "Center"
 msgstr "बीच में"
 
-#: src/studio/commands.rs src/studio/dock.rs
+#: src/studio/commands.rs
 msgid "Right"
 msgstr "दाएँ"
 
@@ -6921,16 +6921,24 @@ msgid "Prong length"
 msgstr "काँटे की लंबाई"
 
 #: src/studio/dock.rs
-msgid "Side"
-msgstr "तरफ़"
+msgid "Prong side"
+msgstr "काँटों की तरफ़"
 
 #: src/studio/dock.rs
-msgid "Prongs on the left, going the way the line is drawn"
-msgstr "रेखा बनाने की दिशा में, काँटे बाईं ओर"
+msgid "Normal"
+msgstr "सामान्य"
 
 #: src/studio/dock.rs
-msgid "Prongs on the right, going the way the line is drawn"
-msgstr "रेखा बनाने की दिशा में, काँटे दाईं ओर"
+msgid "Flipped"
+msgstr "उल्टा"
+
+#: src/studio/dock.rs
+msgid "Prongs on their usual side of the line"
+msgstr "काँटे रेखा की सामान्य तरफ़"
+
+#: src/studio/dock.rs
+msgid "Prongs on the other side of the line"
+msgstr "काँटे रेखा की दूसरी तरफ़"
 
 #: src/studio/dock.rs
 msgid "Outside"
@@ -6945,8 +6953,8 @@ msgid "Prongs point out of the shape"
 msgstr "काँटे आकृति के बाहर की ओर"
 
 #: src/studio/dock.rs
-msgid "Passes"
-msgstr "पास"
+msgid "Run passes"
+msgstr "रेखा की बार"
 
 #: src/studio/dock.rs
 msgid "How many times the line and its Vs are sewn"
@@ -6957,9 +6965,8 @@ msgid "How many times the line is sewn. The prongs are sewn once"
 msgstr "रेखा कितनी बार सिली जाती है। काँटे एक बार सिले जाते हैं"
 
 #: src/studio/dock.rs
-msgctxt "blanket"
-msgid "Strokes"
-msgstr "प्रति काँटा"
+msgid "Stroke passes"
+msgstr "काँटे की बार"
 
 #: src/studio/dock.rs
 msgid "How many times each prong is sewn, in and back"
@@ -7168,6 +7175,10 @@ msgstr "धारियाँ उलटकर दोहराई जाती �
 #: src/studio/dock.rs
 msgid "Row spacing within each stripe"
 msgstr "हर धारी में लाइनों की स्पेसिंग"
+
+#: src/studio/dock.rs
+msgid "Passes"
+msgstr "पास"
 
 #: src/studio/dock.rs
 msgid "This object won't be stitched."

@@ -453,7 +453,7 @@ msgstr "Som skrevet"
 msgid "Align"
 msgstr "Juster"
 
-#: src/studio/commands.rs src/studio/dock.rs
+#: src/studio/commands.rs
 msgid "Left"
 msgstr "Venstre"
 
@@ -461,7 +461,7 @@ msgstr "Venstre"
 msgid "Center"
 msgstr "Midt"
 
-#: src/studio/commands.rs src/studio/dock.rs
+#: src/studio/commands.rs
 msgid "Right"
 msgstr "Højre"
 
@@ -6919,16 +6919,24 @@ msgid "Prong length"
 msgstr "Tandlængde"
 
 #: src/studio/dock.rs
-msgid "Side"
-msgstr "Side"
+msgid "Prong side"
+msgstr "Tandside"
 
 #: src/studio/dock.rs
-msgid "Prongs on the left, going the way the line is drawn"
-msgstr "Tænder til venstre, i den retning linjen er tegnet"
+msgid "Normal"
+msgstr "Normal"
 
 #: src/studio/dock.rs
-msgid "Prongs on the right, going the way the line is drawn"
-msgstr "Tænder til højre, i den retning linjen er tegnet"
+msgid "Flipped"
+msgstr "Vendt"
+
+#: src/studio/dock.rs
+msgid "Prongs on their usual side of the line"
+msgstr "Tænder på den sædvanlige side af linjen"
+
+#: src/studio/dock.rs
+msgid "Prongs on the other side of the line"
+msgstr "Tænder på den anden side af linjen"
 
 #: src/studio/dock.rs
 msgid "Outside"
@@ -6943,8 +6951,8 @@ msgid "Prongs point out of the shape"
 msgstr "Tænderne peger ud af formen"
 
 #: src/studio/dock.rs
-msgid "Passes"
-msgstr "Gennemløb"
+msgid "Run passes"
+msgstr "Linje gentaget"
 
 #: src/studio/dock.rs
 msgid "How many times the line and its Vs are sewn"
@@ -6955,9 +6963,8 @@ msgid "How many times the line is sewn. The prongs are sewn once"
 msgstr "Hvor mange gange linjen sys. Tænderne sys én gang"
 
 #: src/studio/dock.rs
-msgctxt "blanket"
-msgid "Strokes"
-msgstr "Pr. tand"
+msgid "Stroke passes"
+msgstr "Tand gentaget"
 
 #: src/studio/dock.rs
 msgid "How many times each prong is sewn, in and back"
@@ -7166,6 +7173,10 @@ msgstr "Striberne gentages spejlet: a b c b a b c …"
 #: src/studio/dock.rs
 msgid "Row spacing within each stripe"
 msgstr "Rækkeafstand i hver stribe"
+
+#: src/studio/dock.rs
+msgid "Passes"
+msgstr "Gennemløb"
 
 #: src/studio/dock.rs
 msgid "This object won't be stitched."

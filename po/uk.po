@@ -461,7 +461,7 @@ msgstr "Без зміни регістру"
 msgid "Align"
 msgstr "Вирівнювання"
 
-#: src/studio/commands.rs src/studio/dock.rs
+#: src/studio/commands.rs
 msgid "Left"
 msgstr "Ліворуч"
 
@@ -469,7 +469,7 @@ msgstr "Ліворуч"
 msgid "Center"
 msgstr "По центру"
 
-#: src/studio/commands.rs src/studio/dock.rs
+#: src/studio/commands.rs
 msgid "Right"
 msgstr "Праворуч"
 
@@ -7256,16 +7256,24 @@ msgid "Prong length"
 msgstr "Довжина зубця"
 
 #: src/studio/dock.rs
-msgid "Side"
-msgstr "Бік"
+msgid "Prong side"
+msgstr "Бік зубців"
 
 #: src/studio/dock.rs
-msgid "Prongs on the left, going the way the line is drawn"
-msgstr "Зубці ліворуч, за напрямком малювання лінії"
+msgid "Normal"
+msgstr "Звичайний"
 
 #: src/studio/dock.rs
-msgid "Prongs on the right, going the way the line is drawn"
-msgstr "Зубці праворуч, за напрямком малювання лінії"
+msgid "Flipped"
+msgstr "Навпаки"
+
+#: src/studio/dock.rs
+msgid "Prongs on their usual side of the line"
+msgstr "Зубці на звичайному боці лінії"
+
+#: src/studio/dock.rs
+msgid "Prongs on the other side of the line"
+msgstr "Зубці на іншому боці лінії"
 
 #: src/studio/dock.rs
 msgid "Outside"
@@ -7280,8 +7288,8 @@ msgid "Prongs point out of the shape"
 msgstr "Зубці спрямовані назовні фігури"
 
 #: src/studio/dock.rs
-msgid "Passes"
-msgstr "Проходи"
+msgid "Run passes"
+msgstr "Проходи лінії"
 
 #: src/studio/dock.rs
 msgid "How many times the line and its Vs are sewn"
@@ -7292,9 +7300,8 @@ msgid "How many times the line is sewn. The prongs are sewn once"
 msgstr "Скільки разів прошивається лінія. Зубці прошиваються один раз"
 
 #: src/studio/dock.rs
-msgctxt "blanket"
-msgid "Strokes"
-msgstr "На зубець"
+msgid "Stroke passes"
+msgstr "Проходи зубця"
 
 #: src/studio/dock.rs
 msgid "How many times each prong is sewn, in and back"
@@ -7503,6 +7510,10 @@ msgstr "Смуги повторюються дзеркально: a b c b a b c�
 #: src/studio/dock.rs
 msgid "Row spacing within each stripe"
 msgstr "Крок між рядами в кожній смузі"
+
+#: src/studio/dock.rs
+msgid "Passes"
+msgstr "Проходи"
 
 #: src/studio/dock.rs
 msgid "This object won't be stitched."
