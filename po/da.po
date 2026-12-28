@@ -406,6 +406,14 @@ msgid "Create Pattern…"
 msgstr "Opret mønster …"
 
 #: src/studio/commands.rs
+msgid "Add Shape Around"
+msgstr "Tilføj form omkring"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Unlink Shape"
+msgstr "Frakobl form"
+
+#: src/studio/commands.rs
 msgid "Type"
 msgstr "Tekst"
 
@@ -3719,7 +3727,7 @@ msgstr "Tegnede en stjerne ({what})."
 msgid "Drew a line ({what})."
 msgstr "Tegnede en linje ({what})."
 
-#: src/editor/tools/shapes.rs
+#: src/editor/tools/shapes.rs src/studio/layout.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "Kunne ikke tilføje formen: {error}"
 
@@ -5984,6 +5992,54 @@ msgid "Layer name"
 msgstr "Lagnavn"
 
 #: src/studio/dock.rs
+msgid "How far the fabric reaches past the design"
+msgstr "Hvor langt stoffet rækker ud over designet"
+
+#: src/studio/dock.rs
+msgid "How far it reaches past the objects it's around"
+msgstr "Hvor langt den rækker ud over objekterne, den ligger omkring"
+
+#: src/studio/dock.rs
+msgid "Appliqué Around"
+msgstr "Applikation omkring"
+
+#: src/studio/dock.rs
+msgid "Shape Around"
+msgstr "Form omkring"
+
+#: src/studio/dock.rs
+msgid "Distance"
+msgstr "Afstand"
+
+#: src/studio/dock.rs
+msgid "Inside"
+msgstr "Indenfor"
+
+#: src/studio/dock.rs
+msgid "Cut out"
+msgstr "Skåret ud"
+
+#: src/studio/dock.rs
+msgid "Filled"
+msgstr "Udfyldt"
+
+#: src/studio/dock.rs
+msgid "The objects it's around are cut out of it, with a gap round them"
+msgstr "Objekterne, den ligger omkring, er skåret ud af den med et mellemrum omkring"
+
+#: src/studio/dock.rs
+msgid "It's filled under the objects it's around too"
+msgstr "Den er også udfyldt under objekterne, den ligger omkring"
+
+#: src/studio/dock.rs
+msgid "Gap"
+msgstr "Mellemrum"
+
+#: src/studio/dock.rs
+msgid "Room left round the objects it's around"
+msgstr "Plads omkring objekterne, den ligger omkring"
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr "Opsætning"
 
@@ -6374,6 +6430,14 @@ msgstr "Efter dette objekt: overladt til ZigZag"
 #: src/studio/dock.rs
 msgid "After this object"
 msgstr "Efter dette objekt"
+
+#: src/studio/dock.rs
+msgid "Linked, but the objects it was around are gone: it stays as it is."
+msgstr "Forbundet, men objekterne, den lå omkring, er væk: den bliver, som den er."
+
+#: src/studio/dock.rs
+msgid "Follows {objects}"
+msgstr "Følger {objects}"
 
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Add"
@@ -6921,14 +6985,6 @@ msgstr "Hvor langt trekanterne rækker ind over garnet"
 #: src/studio/dock.rs
 msgid "Sew with the couching foot \"Y\" and the yarn threaded through it, at 350 stitches a minute. The machine stops before each line."
 msgstr "Sy med couchingfoden \"Y\" og garnet trukket igennem den, med 350 sting i minuttet. Maskinen stopper før hver linje."
-
-#: src/studio/dock.rs
-msgid "Distance"
-msgstr "Afstand"
-
-#: src/studio/dock.rs
-msgid "How far the fabric reaches past the design"
-msgstr "Hvor langt stoffet rækker ud over designet"
 
 #: src/studio/dock.rs
 msgid "Cover stitch"
@@ -7589,10 +7645,6 @@ msgid "Start and end follow the fill direction"
 msgstr "Start og slut følger fyldretningen"
 
 #: src/studio/dock.rs
-msgid "Inside"
-msgstr "Indenfor"
-
-#: src/studio/dock.rs
 msgid "Outside"
 msgstr "Udenfor"
 
@@ -8201,6 +8253,18 @@ msgstr "Forskydningsafstand"
 #: src/studio/layout.rs
 msgid "A new shape around each selected object (inside, if negative), sewn just before it."
 msgstr "En ny form omkring hvert markeret objekt (indeni, hvis negativ), syet lige før det."
+
+#: src/studio/layout.rs
+msgid "Shape added around the selection."
+msgstr "Form tilføjet omkring markeringen."
+
+#: src/studio/layout.rs
+msgid "Unlinked: it no longer follows its objects."
+msgstr "Frakoblet: den følger ikke længere sine objekter."
+
+#: src/studio/layout.rs
+msgid "Couldn't unlink the shape: {error}"
+msgstr "Kunne ikke frakoble formen: {error}"
 
 #: src/studio/layout.rs
 msgid "Appliqué added."
