@@ -9,7 +9,7 @@
 use crate::issue_text::say;
 use crate::boolean;
 use crate::geom::{Banded, Bounds, FillRule, P, Polyline, dedupe};
-use crate::params::{Fabric, Kind, Params, defaults, fill_underlay, underlay};
+use crate::params::{Fabric, Kind, Params, ProngSide, defaults, fill_underlay, underlay};
 use crate::route::Zone;
 use crate::stitch::contour::{self, Follow, RingJoin};
 use crate::stitch::fill::{FeatherPosition, FillParams, Texture, tatami};
@@ -3613,7 +3613,7 @@ fn spiral_arcs(center: P, b: Bounds, reach: f64, sp: f64, len: f64, mut emit: im
 /// through every corner rather than across it), and a corner's prong
 /// points between its two sides.
 pub fn blanket(line: &[P], closed: bool, spacing: f64, width: f64, side: f64) -> Polyline {
-    pronged(line, closed, spacing, width, side, false)
+    pronged(line, closed, spacing, width, side, Prongs::E)
 }
 
 /// V stitch (PE-Design's): [`blanket`]'s running line, with a V into the
@@ -3621,10 +3621,27 @@ pub fn blanket(line: &[P], closed: bool, spacing: f64, width: f64, side: f64) ->
 /// off to the V's point, `width` in, and back to the line a little further
 /// on. An open line's first and last V stand within its ends, not past them.
 pub fn v_stitch(line: &[P], closed: bool, spacing: f64, width: f64, side: f64) -> Polyline {
-    pronged(line, closed, spacing, width, side, true)
+    pronged(line, closed, spacing, width, side, Prongs { v: true, ..Prongs::E })
 }
 
-fn pronged(line: &[P], closed: bool, spacing: f64, width: f64, side: f64, v: bool) -> Polyline {
+/// How a line of prongs is sewn (see [`pronged`]).
+#[derive(Clone, Copy)]
+struct Prongs {
+    /// A V at each place, not a straight prong.
+    v: bool,
+    /// Times each straight prong is sewn, in and back (0: only the line).
+    strokes: u32,
+    /// The longest stitch along the line, and how far apart a V's feet are.
+    /// `None`: one stitch from prong to prong.
+    pitch: Option<f64>,
+}
+
+impl Prongs {
+    const E: Prongs = Prongs { v: false, strokes: 1, pitch: None };
+}
+
+fn pronged(line: &[P], closed: bool, spacing: f64, width: f64, side: f64, how: Prongs) -> Polyline {
+    let v = how.v;
     let mut base: Polyline = Vec::with_capacity(line.len() + 1);
     for &q in line {
         if base.last().is_none_or(|l: &P| l.dist(q) > 1e-6) {
@@ -3669,18 +3686,48 @@ fn pronged(line: &[P], closed: bool, spacing: f64, width: f64, side: f64, v: boo
         .filter(|s| s.len() >= 2)
         .collect();
     // (A V's two feet: on the line, either side of where a prong would be.)
-    let foot = (width * 0.35).min(spacing * 0.3);
+    // (With a pitch they're that far apart, on the line however it bends,
+    // and no nearer the next prong than halfway: `step` is how far that is.)
+    let usual = crate::params::v_foot(width, spacing);
+    let foot = |step: f64| match how.pitch {
+        Some(pitch) if v => (pitch / 2.0).min(step / 2.0),
+        _ => usual,
+    };
+    let step = |j: usize| (along[cuts[j + 1]] - along[cuts[j]]) / (stretches[j].len() - 1) as f64;
+    // The point `a` along the line (round again past the end of a closed one).
+    let long = along[n - 1];
+    let round = closed && base[0].dist(base[n - 1]) < 1e-6;
+    let on_line = |a: f64| {
+        let a = if round { a.rem_euclid(long) } else { a.clamp(0.0, long) };
+        let k = along.partition_point(|&d| d <= a).clamp(1, n - 1);
+        base[k - 1].lerp(base[k], (a - along[k - 1]) / (along[k] - along[k - 1]))
+    };
+    // The stitches between two prongs, from `a` to `b` along the line.
+    let fill = |out: &mut Polyline, a: f64, b: f64| {
+        let Some(pitch) = how.pitch else { return };
+        let count = ((b - a) / pitch - 1e-6).ceil().max(1.0);
+        out.extend((1..count as usize).map(|i| on_line(a + (b - a) * i as f64 / count)));
+    };
     // (`into` and `from` are the line's way in to `q` and on from it, so
     // at a corner each foot stays on its own side of the corner.)
-    let prong = |out: &mut Polyline, q: P, dir: P, into: P, from: P| {
-        if v {
-            out.push(q - into * foot);
-            out.push(q + dir * (width * side));
-            out.push(q + from * foot);
+    // (`at` is how far along the line it is, and `before` and `after` how
+    // far each foot is from it.)
+    let prong = |out: &mut Polyline, q: P, dir: P, into: P, from: P, at: f64, before: f64, after: f64| {
+        let tip = q + dir * (width * side);
+        if !v {
+            out.push(q);
+            for _ in 0..how.strokes {
+                out.extend([tip, q]);
+            }
+        } else if how.pitch.is_some() {
+            let begin = on_line(at - before);
+            // (Right beside the one before it, they share a foot.)
+            if out.last().is_none_or(|l: &P| l.dist(begin) > 1e-6) {
+                out.push(begin);
+            }
+            out.extend([tip, on_line(at + after)]);
         } else {
-            out.push(q);
-            out.push(q + dir * (width * side));
-            out.push(q);
+            out.extend([q - into * before, tip, q + from * after]);
         }
     };
     // One at an open line's own end: a V stands `on` along the line from
@@ -3693,7 +3740,7 @@ fn pronged(line: &[P], closed: bool, spacing: f64, width: f64, side: f64, v: boo
             out.push(mid + t.perp() * (width * side));
             out.push(mid + lead);
         } else {
-            prong(out, q, t.perp(), t, t);
+            prong(out, q, t.perp(), t, t, 0.0, 0.0, 0.0);
         }
     };
     // The prong at a corner: between the two sides' (or the one before
@@ -3709,8 +3756,21 @@ fn pronged(line: &[P], closed: bool, spacing: f64, width: f64, side: f64, v: boo
     let mut out = Vec::new();
     for (j, st) in stretches.iter().enumerate() {
         let last = st.len() - 1;
-        let inset = foot.min(crate::geom::polyline_length(&base[cuts[j]..=cuts[j + 1]]) / last as f64 / 4.0);
+        let (begin, step_j) = (along[cuts[j]], step(j));
+        let own = foot(step_j);
+        let inset = own.min(step_j / 4.0);
         for (k, (q, t)) in st.iter().enumerate() {
+            let at = begin + step_j * k as f64;
+            if k > 0 {
+                // (Between this prong's nearer foot and the last one's.)
+                let (mut a, mut b) = (at - step_j, at);
+                if v {
+                    let first = j == 0 && k == 1 && !closed;
+                    a += if first { 2.0 * inset } else { own };
+                    b -= if k == last && j + 1 == stretches.len() && !closed { 2.0 * inset } else { own };
+                }
+                fill(&mut out, a, b);
+            }
             if k == 0 {
                 // A stretch begins where the one before ended, with that
                 // corner's prong: only the line's first point is new.
@@ -3718,18 +3778,21 @@ fn pronged(line: &[P], closed: bool, spacing: f64, width: f64, side: f64, v: boo
                     match stretches.last().filter(|_| wraps) {
                         Some(prev) => {
                             let before = prev[prev.len() - 1].1;
-                            prong(&mut out, *q, between(before, *t), before, *t)
+                            prong(&mut out, *q, between(before, *t), before, *t, at, foot(step(stretches.len() - 1)), own)
                         }
-                        None if closed => prong(&mut out, *q, t.perp(), *t, *t),
+                        None if closed => prong(&mut out, *q, t.perp(), *t, *t, at, foot(step(stretches.len() - 1)), own),
                         None => end_prong(&mut out, *q, *t, inset),
                     }
                 }
             } else if k < last {
-                prong(&mut out, *q, t.perp(), *t, *t);
+                prong(&mut out, *q, t.perp(), *t, *t, at, own, own);
             } else if let Some(next) = stretches.get(j + 1) {
-                prong(&mut out, *q, between(*t, next[0].1), *t, next[0].1);
+                prong(&mut out, *q, between(*t, next[0].1), *t, next[0].1, at, own, foot(step(j + 1)));
             } else if closed {
                 // Back at the start, whose prong is sewn already.
+                if v && how.pitch.is_some() {
+                    out.push(on_line(at - own));
+                }
                 out.push(*q);
             } else {
                 end_prong(&mut out, *q, *t, -inset);
@@ -3755,13 +3818,62 @@ fn prongs_inward(rings: &[Polyline], rule: FillRule, r: &[P]) -> f64 {
         .unwrap_or(1.0)
 }
 
+/// [`pronged`], its line sewn `passes` times (an odd number): on round a
+/// closed line, and back and forth along an open one. The Vs of a V stitch
+/// are sewn again with it, straight prongs only the first time.
+#[allow(clippy::too_many_arguments)]
+fn blanket_line(
+    line: &[P],
+    closed: bool,
+    spacing: f64,
+    width: f64,
+    side: f64,
+    how: Prongs,
+    passes: u32,
+) -> Polyline {
+    let mut out = pronged(line, closed, spacing, width, side, how);
+    if passes < 2 || out.is_empty() {
+        return out;
+    }
+    let again = if how.v {
+        out.clone()
+    } else {
+        // (Where there's a prong the line's own point is there twice over.)
+        let mut plain = pronged(line, closed, spacing, width, side, Prongs { strokes: 0, ..how });
+        plain.dedup_by(|a, b| a.dist(*b) < 1e-6);
+        plain
+    };
+    let round = closed && line.len() > 2;
+    for pass in 1..passes {
+        if round && how.v {
+            // (On to the first V's nearer foot, not past it and back.)
+            out.pop();
+        }
+        let next: Polyline =
+            if round || pass % 2 == 0 { again.clone() } else { again.iter().rev().copied().collect() };
+        let meets = out.last().zip(next.first()).is_some_and(|(a, b)| a.dist(*b) < 1e-6);
+        out.extend(next.into_iter().skip(usize::from(meets)));
+    }
+    out
+}
+
 /// A blanket stitch along open line `line`, prongs to its `side`, that
 /// finishes at the point of it nearest `to`: sewn whole, to the end that's
 /// nearer there, and then back along the line, in stitches of the line's
 /// own. Straight to `to` from the end of a line that bends, it would show.
 /// With a start point, `from`, it begins at the end by that instead, unless
 /// that's little nearer and it'd go back over much more of the line.
-fn blanket_to(line: &Polyline, spacing: f64, width: f64, side: f64, v: bool, from: Option<P>, to: P) -> Polyline {
+#[allow(clippy::too_many_arguments)]
+fn blanket_to(
+    line: &Polyline,
+    spacing: f64,
+    width: f64,
+    side: f64,
+    how: Prongs,
+    passes: u32,
+    from: Option<P>,
+    to: P,
+) -> Polyline {
     let long = crate::geom::polyline_length(line);
     let along = |p: P| nearest_along(line, p).1;
     // (How far `from` is from the end it begins at counts twice over how
@@ -3772,21 +3884,47 @@ fn blanket_to(line: &Polyline, spacing: f64, width: f64, side: f64, v: bool, fro
     if turned {
         line.reverse();
     }
-    let mut out = pronged(&line, false, spacing, width, if turned { -side } else { side }, v);
+    let mut out = blanket_line(&line, false, spacing, width, if turned { -side } else { side }, how, passes);
     // (From its end, as far as `to`.)
     let (_, mut back) = split_line(&line, if turned { long - along(to) } else { along(to) }, 0.0);
     back.reverse();
     if crate::geom::polyline_length(&back) > 1e-6 {
-        out.extend(running(&back, false, spacing.min(mm(2.5)), 1).into_iter().skip(1));
+        out.extend(running(&back, false, how.pitch.unwrap_or(spacing).min(mm(2.5)), 1).into_iter().skip(1));
     }
     out
+}
+
+/// The side a blanket stitch's prongs are on, unsaid too: a closed line of
+/// its own has them on its left, inside or outside it as it was drawn.
+/// (Open lines: see [`ProngSide`].)
+pub fn prong_side(shape: &Shape) -> ProngSide {
+    if let Some(side) = shape.params.prong_side {
+        return side;
+    }
+    match &shape.geometry {
+        Geometry::Stroke { lines, .. } if !shape.outline => {
+            let rings: Vec<Polyline> =
+                lines.iter().filter(|(l, c)| *c && l.len() >= 3).map(|(l, _)| l.clone()).collect();
+            match rings.first() {
+                Some(r) if prongs_inward(&rings, FillRule::EvenOdd, r) < 0.0 => ProngSide::Outside,
+                _ => ProngSide::Inside,
+            }
+        }
+        _ => ProngSide::Inside,
+    }
 }
 
 fn blanket_pieces(shape: &Shape, geometry: &Geometry) -> Vec<Piece> {
     let p = &shape.params;
     let sp = mm(p.spacing_set().unwrap_or(p.blanket_default_spacing()));
     let w = mm(p.width.unwrap_or(p.blanket_default_width()));
-    let v = p.blanket_stitch() == crate::params::BlanketStitch::V;
+    let how = Prongs {
+        v: p.blanket_stitch() == crate::params::BlanketStitch::V,
+        strokes: p.prong_strokes.unwrap_or(1),
+        pitch: p.blanket_pitch().map(mm),
+    };
+    let passes = p.blanket_passes.unwrap_or(1);
+    let flip = if p.prong_side == Some(ProngSide::Outside) { -1.0 } else { 1.0 };
     let point = |t: Option<f64>| t.and_then(|t| outline_at(&shape.geometry, t));
     let (start, end) = (point(p.start), point(p.end));
     match geometry {
@@ -3801,15 +3939,17 @@ fn blanket_pieces(shape: &Shape, geometry: &Geometry) -> Vec<Piece> {
                 .iter()
                 .map(|r| {
                     // Prongs point into the shape.
-                    Piece::fixed(pronged(r, true, sp, w, prongs_inward(rings, *rule, r), v))
+                    Piece::fixed(blanket_line(r, true, sp, w, flip * prongs_inward(rings, *rule, r), how, passes))
                 })
                 .collect()
         }
         Geometry::Stroke { lines, .. } => {
             // A shape's outline: prongs into the shape too, whichever way
             // its path was drawn (a hole's count as outside: where one
-            // part of the path is inside another). A line's are on its left.
-            let rings: Vec<Polyline> = if shape.outline {
+            // part of the path is inside another). A line's are on its left,
+            // unless a closed one's are said to be inside or outside it.
+            let sided = shape.outline || p.prong_side.is_some();
+            let rings: Vec<Polyline> = if sided {
                 lines
                     .iter()
                     .filter(|(l, c)| *c && l.len() >= 3)
@@ -3824,15 +3964,17 @@ fn blanket_pieces(shape: &Shape, geometry: &Geometry) -> Vec<Piece> {
                 .iter()
                 .enumerate()
                 .map(|(k, (l, c))| {
-                    let side = if shape.outline && *c && l.len() >= 3 {
+                    let side = flip * if sided && *c && l.len() >= 3 {
                         prongs_inward(&rings, FillRule::EvenOdd, l)
                     } else {
                         1.0
                     };
                     let line = match ender.filter(|&(last, _)| last == k) {
-                        Some((_, e)) if *c && l.len() >= 3 => pronged(&begun_at(&[l], e, sp / 2.0)[0], true, sp, w, side, v),
-                        Some((_, e)) if !*c => blanket_to(l, sp, w, side, v, start, e),
-                        _ => pronged(l, *c, sp, w, side, v),
+                        Some((_, e)) if *c && l.len() >= 3 => {
+                            blanket_line(&begun_at(&[l], e, sp / 2.0)[0], true, sp, w, side, how, passes)
+                        }
+                        Some((_, e)) if !*c => blanket_to(l, sp, w, side, how, passes, start, e),
+                        _ => blanket_line(l, *c, sp, w, side, how, passes),
                     };
                     Piece::fixed(line)
                 })
@@ -5256,7 +5398,10 @@ pub fn line_reach(s: &Shape) -> f64 {
         Geometry::Fill { .. } if p.kind == Some(Kind::Couching) && !p.couching_fills() => {
             mm(p.couching_width()) / 2.0
         }
-        // (A Blanket round a shape points its prongs in: nothing outside.)
+        Geometry::Fill { .. } if p.kind == Some(Kind::Blanket) && p.prong_side == Some(ProngSide::Outside) => {
+            mm(p.width.unwrap_or(p.blanket_default_width()))
+        }
+        // (A Blanket's prongs point into the shape: nothing outside.)
         Geometry::Fill { .. } => 0.0,
     }
 }
@@ -13914,6 +14059,92 @@ mod tests {
             back.params.end = Some(0.5);
             let to = outline_at(&back.geometry, 0.5).unwrap();
             assert!(sewn(&back).last().unwrap().dist(to) < 1.0, "{line:?}");
+        }
+    }
+
+    /// PE-Design's settings of an E or a V stitch: the side its prongs are
+    /// on, how many times they and the line are sewn, and the line's pitch.
+    #[test]
+    fn a_blankets_side_strokes_passes_and_pitch() {
+        let sewn = |s: &Shape| blanket_pieces(s, &s.geometry).remove(0).pts;
+        let with = |s: &Shape, id: &str| {
+            let mut s = s.clone();
+            s.params = s.params.merged(&Params::parse(id));
+            s
+        };
+        let square = shape(fill(sq(0.0, 0.0, 200.0)), Kind::Blanket, [0, 0, 0]);
+        let ring: Vec<P> = [(0., 0.), (200., 0.), (200., 200.), (0., 200.), (0., 0.)].map(|(x, y)| P::new(x, y)).to_vec();
+        let off = |q: P| nearest_along(&ring, q).0 > 1.0;
+        let within = |q: P| (0.0..=200.0).contains(&q.x) && (0.0..=200.0).contains(&q.y);
+        for v in ["", " prongs=v"] {
+            let plain = with(&square, v);
+            let one = sewn(&plain);
+            // Said as they are by default, nothing changes.
+            assert_eq!(sewn(&with(&plain, "prongside=inside strokes=1 passes=1")), one);
+            assert_eq!(line_reach(&plain), 0.0);
+            let out = with(&plain, "prongside=outside");
+            let tips: Vec<P> = sewn(&out).into_iter().filter(|&q| off(q)).collect();
+            assert_eq!(tips.len(), one.iter().filter(|&&q| off(q)).count());
+            assert!(tips.iter().all(|&q| !within(q)), "{v}: {tips:?}");
+            assert!(line_reach(&out) >= 25.0, "{v}: known to reach past the shape");
+
+            // The line three and five times, ending where it did.
+            for passes in [3, 5] {
+                let many = sewn(&with(&plain, &format!("passes={passes}")));
+                assert_eq!(many.last(), one.last());
+                let long = |l: &[P]| crate::geom::polyline_length(l);
+                let want = if v.is_empty() { long(&one) + 800.0 * (passes - 1) as f64 } else { long(&one) * passes as f64 };
+                assert!((long(&many) - want).abs() < want * 0.02, "{v} {passes}: {} {want}", long(&many));
+            }
+
+            // No stitch along the line longer than its pitch, on the line.
+            let fine = sewn(&with(&plain, "s=6 pitch=2"));
+            for w in fine.windows(2).filter(|w| !off(w[0]) && !off(w[1])) {
+                assert!(w[0].dist(w[1]) < 20.0 + 1e-6, "{v}: {w:?}");
+            }
+            assert!(fine.windows(2).all(|w| w[0].dist(w[1]) > 1e-6), "{v}: no stitch in place");
+            if !v.is_empty() {
+                let tip = fine.iter().position(|&q| off(q) && q.x > 60.0 && q.x < 140.0).unwrap();
+                assert!((fine[tip - 1].dist(fine[tip + 1]) - 20.0).abs() < 1e-6, "a V's feet are that far apart");
+            }
+        }
+        // Each E prong three times, the line once.
+        let (one, three) = (sewn(&square), sewn(&with(&square, "strokes=3")));
+        let count = |l: &[P]| l.iter().filter(|&&q| off(q)).count();
+        assert_eq!(count(&three), 3 * count(&one));
+        assert_eq!(three.last(), one.last());
+        // A V stitch's go with the line: strokes says nothing to it.
+        assert_eq!(sewn(&with(&square, "prongs=v strokes=3")), sewn(&with(&square, "prongs=v")));
+
+        // An open line: to its end each time, on whichever side; and to its
+        // End point after.
+        let pts: Vec<P> = [(0.0, 0.0), (0.0, 200.0), (170.0, 200.0)].map(|(x, y)| P::new(x, y)).to_vec();
+        let line = stroke(&[(0.0, 0.0), (0.0, 200.0), (170.0, 200.0)], 4.0, Kind::Blanket);
+        for v in ["", " prongs=v"] {
+            for how in ["", " pitch=2", " pitch=6 s=3", " passes=3", " passes=5 pitch=1 s=10"] {
+                let l = with(&line, &format!("{v}{how}"));
+                let got = sewn(&l);
+                assert!(got[0].dist(pts[0]) < 1e-6 && got.last().unwrap().dist(pts[2]) < 1e-6, "{v}{how}");
+                let other = sewn(&with(&l, "prongside=outside"));
+                assert_eq!(got.len(), other.len());
+                assert!(got.iter().zip(&other).any(|(a, b)| a.dist(*b) > 40.0), "{v}{how}: on the other side");
+                let mut to = l.clone();
+                to.params.end = Some(0.5);
+                let at = outline_at(&to.geometry, 0.5).unwrap();
+                assert!(sewn(&to).last().unwrap().dist(at) < 1.0, "{v}{how}");
+            }
+        }
+        // A closed line of its own: on its left till it's said, then in or
+        // out whichever way it's drawn.
+        for turned in [false, true] {
+            let mut l = ring[..4].to_vec();
+            if turned {
+                l.reverse();
+            }
+            let s = shape(Geometry::Stroke { lines: vec![(l, true)], width: 4.0 }, Kind::Blanket, [0; 3]);
+            let ins = |s: &Shape| sewn(s).iter().filter(|&&q| off(q)).all(|&q| within(q));
+            assert_eq!(ins(&s), prong_side(&s) == ProngSide::Inside);
+            assert!(ins(&with(&s, "prongside=inside")) && !ins(&with(&s, "prongside=outside")));
         }
     }
 

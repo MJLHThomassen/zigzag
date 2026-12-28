@@ -787,6 +787,10 @@ impl Editor {
                 }
                 if p.kind == Some(Kind::Blanket) && from.kind == Some(Kind::Blanket) {
                     p.blanket_stitch = from.blanket_stitch;
+                    p.prong_side = from.prong_side;
+                    p.prong_strokes = from.prong_strokes;
+                    p.blanket_passes = from.blanket_passes;
+                    p.blanket_pitch = from.blanket_pitch;
                 }
                 p.pull = from.pull;
                 p.underlay_inset = from.underlay_inset;

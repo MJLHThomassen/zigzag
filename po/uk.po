@@ -461,7 +461,7 @@ msgstr "Без зміни регістру"
 msgid "Align"
 msgstr "Вирівнювання"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Left"
 msgstr "Ліворуч"
 
@@ -469,7 +469,7 @@ msgstr "Ліворуч"
 msgid "Center"
 msgstr "По центру"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Right"
 msgstr "Праворуч"
 
@@ -7256,6 +7256,59 @@ msgid "Prong length"
 msgstr "Довжина зубця"
 
 #: src/studio/dock.rs
+msgid "Side"
+msgstr "Бік"
+
+#: src/studio/dock.rs
+msgid "Prongs on the left, going the way the line is drawn"
+msgstr "Зубці ліворуч, за напрямком малювання лінії"
+
+#: src/studio/dock.rs
+msgid "Prongs on the right, going the way the line is drawn"
+msgstr "Зубці праворуч, за напрямком малювання лінії"
+
+#: src/studio/dock.rs
+msgid "Outside"
+msgstr "Ззовні"
+
+#: src/studio/dock.rs
+msgid "Prongs point into the shape"
+msgstr "Зубці спрямовані всередину фігури"
+
+#: src/studio/dock.rs
+msgid "Prongs point out of the shape"
+msgstr "Зубці спрямовані назовні фігури"
+
+#: src/studio/dock.rs
+msgid "Passes"
+msgstr "Проходи"
+
+#: src/studio/dock.rs
+msgid "How many times the line and its Vs are sewn"
+msgstr "Скільки разів прошивається лінія та її V"
+
+#: src/studio/dock.rs
+msgid "How many times the line is sewn. The prongs are sewn once"
+msgstr "Скільки разів прошивається лінія. Зубці прошиваються один раз"
+
+#: src/studio/dock.rs
+msgctxt "blanket"
+msgid "Strokes"
+msgstr "На зубець"
+
+#: src/studio/dock.rs
+msgid "How many times each prong is sewn, in and back"
+msgstr "Скільки разів прошивається кожен зубець, туди й назад"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, and how wide each V is at the line"
+msgstr "Стібки вздовж лінії та ширина кожної V біля лінії"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, between the prongs"
+msgstr "Стібки вздовж лінії, між зубцями"
+
+#: src/studio/dock.rs
 msgid "Couches one line of yarn round the shape's outline"
 msgstr "Прикріплює одну нитку пряжі вздовж контуру форми"
 
@@ -7450,10 +7503,6 @@ msgstr "Смуги повторюються дзеркально: a b c b a b c�
 #: src/studio/dock.rs
 msgid "Row spacing within each stripe"
 msgstr "Крок між рядами в кожній смузі"
-
-#: src/studio/dock.rs
-msgid "Passes"
-msgstr "Проходи"
 
 #: src/studio/dock.rs
 msgid "This object won't be stitched."
@@ -7994,10 +8043,6 @@ msgstr "Обидва"
 #: src/studio/dock.rs
 msgid "Start and end follow the fill direction"
 msgstr "Початок і кінець відповідають напрямку заповнення"
-
-#: src/studio/dock.rs
-msgid "Outside"
-msgstr "Ззовні"
 
 #: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."

@@ -455,7 +455,7 @@ msgstr "입력한 대로"
 msgid "Align"
 msgstr "정렬"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Left"
 msgstr "왼쪽"
 
@@ -463,7 +463,7 @@ msgstr "왼쪽"
 msgid "Center"
 msgstr "가운데"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Right"
 msgstr "오른쪽"
 
@@ -6831,6 +6831,59 @@ msgid "Prong length"
 msgstr "갈래 길이"
 
 #: src/studio/dock.rs
+msgid "Side"
+msgstr "쪽"
+
+#: src/studio/dock.rs
+msgid "Prongs on the left, going the way the line is drawn"
+msgstr "선을 그린 방향으로 왼쪽에 갈래"
+
+#: src/studio/dock.rs
+msgid "Prongs on the right, going the way the line is drawn"
+msgstr "선을 그린 방향으로 오른쪽에 갈래"
+
+#: src/studio/dock.rs
+msgid "Outside"
+msgstr "바깥쪽"
+
+#: src/studio/dock.rs
+msgid "Prongs point into the shape"
+msgstr "갈래가 도형 안쪽을 향함"
+
+#: src/studio/dock.rs
+msgid "Prongs point out of the shape"
+msgstr "갈래가 도형 바깥쪽을 향함"
+
+#: src/studio/dock.rs
+msgid "Passes"
+msgstr "횟수"
+
+#: src/studio/dock.rs
+msgid "How many times the line and its Vs are sewn"
+msgstr "선과 V를 박는 횟수"
+
+#: src/studio/dock.rs
+msgid "How many times the line is sewn. The prongs are sewn once"
+msgstr "선을 박는 횟수. 갈래는 한 번만 박음"
+
+#: src/studio/dock.rs
+msgctxt "blanket"
+msgid "Strokes"
+msgstr "갈래 횟수"
+
+#: src/studio/dock.rs
+msgid "How many times each prong is sewn, in and back"
+msgstr "각 갈래를 왕복으로 박는 횟수"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, and how wide each V is at the line"
+msgstr "선을 따라가는 스티치 길이와 선에서의 V 너비"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, between the prongs"
+msgstr "갈래 사이에서 선을 따라가는 스티치 길이"
+
+#: src/studio/dock.rs
 msgid "Couches one line of yarn round the shape's outline"
 msgstr "도형의 윤곽을 따라 실 한 줄을 고정합니다"
 
@@ -7025,10 +7078,6 @@ msgstr "줄무늬가 대칭으로 반복됩니다: a b c b a b c…"
 #: src/studio/dock.rs
 msgid "Row spacing within each stripe"
 msgstr "각 줄무늬 안의 줄 간격"
-
-#: src/studio/dock.rs
-msgid "Passes"
-msgstr "횟수"
 
 #: src/studio/dock.rs
 msgid "This object won't be stitched."
@@ -7560,10 +7609,6 @@ msgstr "양쪽"
 #: src/studio/dock.rs
 msgid "Start and end follow the fill direction"
 msgstr "시작과 끝은 채우기 방향을 따릅니다"
-
-#: src/studio/dock.rs
-msgid "Outside"
-msgstr "바깥쪽"
 
 #: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."

@@ -4357,6 +4357,10 @@ pub(crate) enum Setting {
     BrushAngle,
     CornerStyle,
     BlanketStitch,
+    ProngSide,
+    ProngStrokes,
+    BlanketPasses,
+    BlanketPitch,
     AppliqueTack,
     AppliqueCover,
     AppliqueMaterial,
@@ -4372,7 +4376,7 @@ pub(crate) enum Setting {
 }
 
 impl Setting {
-    pub(crate) const ALL: [Setting; 58] = [
+    pub(crate) const ALL: [Setting; 62] = [
         Setting::Angle,
         Setting::Spacing,
         Setting::Len,
@@ -4419,6 +4423,10 @@ impl Setting {
         Setting::BrushAngle,
         Setting::CornerStyle,
         Setting::BlanketStitch,
+        Setting::ProngSide,
+        Setting::ProngStrokes,
+        Setting::BlanketPasses,
+        Setting::BlanketPitch,
         Setting::AppliqueTack,
         Setting::AppliqueCover,
         Setting::AppliqueMaterial,
@@ -4591,6 +4599,21 @@ impl Setting {
             }
             Setting::BlanketStitch => {
                 kind == Kind::Blanket && p.blanket_stitch() != q.blanket_stitch()
+            }
+            Setting::ProngSide => {
+                kind == Kind::Blanket && design::prong_side(a) != design::prong_side(b)
+            }
+            // (Only an E stitch's prongs are sewn over by themselves.)
+            Setting::ProngStrokes => {
+                let e = |s: &Shape| s.params.blanket_stitch() == zigzag::params::BlanketStitch::E;
+                kind == Kind::Blanket && both(&e) && p.prong_strokes.unwrap_or(1) != q.prong_strokes.unwrap_or(1)
+            }
+            Setting::BlanketPasses => {
+                kind == Kind::Blanket && p.blanket_passes.unwrap_or(1) != q.blanket_passes.unwrap_or(1)
+            }
+            Setting::BlanketPitch => {
+                let set = |p: &Params| p.blanket_pitch().unwrap_or(p.blanket_default_pitch());
+                kind == Kind::Blanket && p.blanket_pitch != q.blanket_pitch && set(p) != set(q)
             }
             Setting::AppliqueTack => {
                 kind == Kind::Applique
@@ -4792,7 +4815,9 @@ pub(crate) fn share_changes_with(
         stagger: Stagger, randomness: Randomness, feather: Feather, feather_side: FeatherSide,
         feather_position: FeatherPosition,
         contrast: Contrast, dark: Sews, no_background: Background, tolerance: Tolerance,
-        blanket_stitch: BlanketStitch, applique_tack: AppliqueTack, applique_cover: AppliqueCover,
+        blanket_stitch: BlanketStitch, prong_side: ProngSide, prong_strokes: ProngStrokes,
+        blanket_passes: BlanketPasses, blanket_pitch: BlanketPitch,
+        applique_tack: AppliqueTack, applique_cover: AppliqueCover,
         applique_material: AppliqueMaterial, applique_place_twice: AppliquePlaceTwice
     );
     // (Made a spiral or rings, each goes round what it did.)
@@ -7364,6 +7389,8 @@ pub(crate) mod tests {
         let (fill, satin) = (of(Kind::Fill), of(Kind::Satin));
         let border = Params { border: Some(true), ..satin.clone() };
         let flat = Params { satin_brush: Some(zigzag::stitch::satin::SatinBrush::Flat), ..border.clone() };
+        // (Its spacing, prongs and pitch said: they'd differ with it else.)
+        let fixed = Params { spacing: Some(4.0), width: Some(3.0), blanket_pitch: Some(2.0), ..of(Kind::Blanket) };
         use Setting as S;
         let cases = [
             (S::Angle, &fill, Params { angle: Some(30.0), ..fill.clone() }),
@@ -7418,6 +7445,11 @@ pub(crate) mod tests {
             (S::Rows, &of(Kind::Contour), Params { rows: Some(Rows::Flexible), ..of(Kind::Contour) }),
             (S::Rings, &of(Kind::Contour), Params { rings: Some(RingJoin::Cut), ..of(Kind::Contour) }),
             (S::Repeats, &of(Kind::Run), Params { repeats: Some(3), ..of(Kind::Run) }),
+            (S::BlanketStitch, &fixed, Params { blanket_stitch: Some(zigzag::params::BlanketStitch::V), ..fixed.clone() }),
+            (S::ProngSide, &of(Kind::Blanket), Params { prong_side: Some(zigzag::params::ProngSide::Outside), ..of(Kind::Blanket) }),
+            (S::ProngStrokes, &of(Kind::Blanket), Params { prong_strokes: Some(3), ..of(Kind::Blanket) }),
+            (S::BlanketPasses, &of(Kind::Blanket), Params { blanket_passes: Some(3), ..of(Kind::Blanket) }),
+            (S::BlanketPitch, &of(Kind::Blanket), Params { blanket_pitch: Some(1.5), ..of(Kind::Blanket) }),
             (S::Cell, &of(Kind::Cross), Params { cell: Some(4.5), ..of(Kind::Cross) }),
             (
                 S::Sett,

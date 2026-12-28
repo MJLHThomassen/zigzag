@@ -455,7 +455,7 @@ msgstr "Như đã gõ"
 msgid "Align"
 msgstr "Căn"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Left"
 msgstr "Trái"
 
@@ -463,7 +463,7 @@ msgstr "Trái"
 msgid "Center"
 msgstr "Giữa"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Right"
 msgstr "Phải"
 
@@ -6831,6 +6831,59 @@ msgid "Prong length"
 msgstr "Chiều dài chân mũi"
 
 #: src/studio/dock.rs
+msgid "Side"
+msgstr "Phía"
+
+#: src/studio/dock.rs
+msgid "Prongs on the left, going the way the line is drawn"
+msgstr "Chân mũi ở bên trái, theo chiều vẽ của đường"
+
+#: src/studio/dock.rs
+msgid "Prongs on the right, going the way the line is drawn"
+msgstr "Chân mũi ở bên phải, theo chiều vẽ của đường"
+
+#: src/studio/dock.rs
+msgid "Outside"
+msgstr "Bên ngoài"
+
+#: src/studio/dock.rs
+msgid "Prongs point into the shape"
+msgstr "Chân mũi hướng vào trong hình"
+
+#: src/studio/dock.rs
+msgid "Prongs point out of the shape"
+msgstr "Chân mũi hướng ra ngoài hình"
+
+#: src/studio/dock.rs
+msgid "Passes"
+msgstr "Số lượt"
+
+#: src/studio/dock.rs
+msgid "How many times the line and its Vs are sewn"
+msgstr "Số lần may đường và các chữ V của nó"
+
+#: src/studio/dock.rs
+msgid "How many times the line is sewn. The prongs are sewn once"
+msgstr "Số lần may đường. Các chân mũi được may một lần"
+
+#: src/studio/dock.rs
+msgctxt "blanket"
+msgid "Strokes"
+msgstr "Mỗi chân"
+
+#: src/studio/dock.rs
+msgid "How many times each prong is sewn, in and back"
+msgstr "Số lần may mỗi chân mũi, đi và về"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, and how wide each V is at the line"
+msgstr "Các mũi dọc theo đường, và độ rộng của mỗi chữ V tại đường"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, between the prongs"
+msgstr "Các mũi dọc theo đường, giữa các chân mũi"
+
+#: src/studio/dock.rs
 msgid "Couches one line of yarn round the shape's outline"
 msgstr "Đính một sợi dọc theo viền của hình"
 
@@ -7025,10 +7078,6 @@ msgstr "Các sọc lặp lại đối xứng: a b c b a b c…"
 #: src/studio/dock.rs
 msgid "Row spacing within each stripe"
 msgstr "Khoảng cách hàng trong mỗi sọc"
-
-#: src/studio/dock.rs
-msgid "Passes"
-msgstr "Số lượt"
 
 #: src/studio/dock.rs
 msgid "This object won't be stitched."
@@ -7560,10 +7609,6 @@ msgstr "Cả hai"
 #: src/studio/dock.rs
 msgid "Start and end follow the fill direction"
 msgstr "Điểm đầu và cuối theo hướng thêu phủ"
-
-#: src/studio/dock.rs
-msgid "Outside"
-msgstr "Bên ngoài"
 
 #: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."

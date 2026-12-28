@@ -452,7 +452,7 @@ msgstr ""
 msgid "Align"
 msgstr ""
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Left"
 msgstr ""
 
@@ -460,7 +460,7 @@ msgstr ""
 msgid "Center"
 msgstr ""
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Right"
 msgstr ""
 
@@ -6918,6 +6918,59 @@ msgid "Prong length"
 msgstr ""
 
 #: src/studio/dock.rs
+msgid "Side"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Prongs on the left, going the way the line is drawn"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Prongs on the right, going the way the line is drawn"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Outside"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Prongs point into the shape"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Prongs point out of the shape"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Passes"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "How many times the line and its Vs are sewn"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "How many times the line is sewn. The prongs are sewn once"
+msgstr ""
+
+#: src/studio/dock.rs
+msgctxt "blanket"
+msgid "Strokes"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "How many times each prong is sewn, in and back"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, and how wide each V is at the line"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, between the prongs"
+msgstr ""
+
+#: src/studio/dock.rs
 msgid "Couches one line of yarn round the shape's outline"
 msgstr ""
 
@@ -7111,10 +7164,6 @@ msgstr ""
 
 #: src/studio/dock.rs
 msgid "Row spacing within each stripe"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Passes"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -7649,10 +7698,6 @@ msgstr ""
 
 #: src/studio/dock.rs
 msgid "Start and end follow the fill direction"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Outside"
 msgstr ""
 
 #: src/studio/dock.rs

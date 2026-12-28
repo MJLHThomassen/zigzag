@@ -455,7 +455,7 @@ msgstr "যেমন টাইপ করা"
 msgid "Align"
 msgstr "অ্যালাইন"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Left"
 msgstr "বাঁয়ে"
 
@@ -463,7 +463,7 @@ msgstr "বাঁয়ে"
 msgid "Center"
 msgstr "মাঝে"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Right"
 msgstr "ডানে"
 
@@ -6921,6 +6921,59 @@ msgid "Prong length"
 msgstr "কাঁটার দৈর্ঘ্য"
 
 #: src/studio/dock.rs
+msgid "Side"
+msgstr "পাশ"
+
+#: src/studio/dock.rs
+msgid "Prongs on the left, going the way the line is drawn"
+msgstr "রেখা আঁকার দিকে, দাঁত বাঁ পাশে"
+
+#: src/studio/dock.rs
+msgid "Prongs on the right, going the way the line is drawn"
+msgstr "রেখা আঁকার দিকে, দাঁত ডান পাশে"
+
+#: src/studio/dock.rs
+msgid "Outside"
+msgstr "বাইরে"
+
+#: src/studio/dock.rs
+msgid "Prongs point into the shape"
+msgstr "দাঁত আকৃতির ভেতরের দিকে"
+
+#: src/studio/dock.rs
+msgid "Prongs point out of the shape"
+msgstr "দাঁত আকৃতির বাইরের দিকে"
+
+#: src/studio/dock.rs
+msgid "Passes"
+msgstr "পাস"
+
+#: src/studio/dock.rs
+msgid "How many times the line and its Vs are sewn"
+msgstr "রেখা ও তার V কতবার সেলাই হয়"
+
+#: src/studio/dock.rs
+msgid "How many times the line is sewn. The prongs are sewn once"
+msgstr "রেখা কতবার সেলাই হয়। দাঁত একবার সেলাই হয়"
+
+#: src/studio/dock.rs
+msgctxt "blanket"
+msgid "Strokes"
+msgstr "প্রতি দাঁতে"
+
+#: src/studio/dock.rs
+msgid "How many times each prong is sewn, in and back"
+msgstr "প্রতিটি দাঁত কতবার সেলাই হয়, যাওয়া ও ফেরা"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, and how wide each V is at the line"
+msgstr "রেখা বরাবর সেলাই, আর রেখায় প্রতিটি V কতটা চওড়া"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, between the prongs"
+msgstr "দাঁতের মাঝে, রেখা বরাবর সেলাই"
+
+#: src/studio/dock.rs
 msgid "Couches one line of yarn round the shape's outline"
 msgstr "আকৃতির আউটলাইন ঘিরে সুতোর একটি লাইন বসায়"
 
@@ -7115,10 +7168,6 @@ msgstr "স্ট্রাইপ আয়নার মতো উল্টে �
 #: src/studio/dock.rs
 msgid "Row spacing within each stripe"
 msgstr "প্রতিটি স্ট্রাইপে সারির স্পেসিং"
-
-#: src/studio/dock.rs
-msgid "Passes"
-msgstr "পাস"
 
 #: src/studio/dock.rs
 msgid "This object won't be stitched."
@@ -7653,10 +7702,6 @@ msgstr "উভয়"
 #: src/studio/dock.rs
 msgid "Start and end follow the fill direction"
 msgstr "শুরু ও শেষ ভরাটের দিক অনুসরণ করে"
-
-#: src/studio/dock.rs
-msgid "Outside"
-msgstr "বাইরে"
 
 #: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."

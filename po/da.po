@@ -453,7 +453,7 @@ msgstr "Som skrevet"
 msgid "Align"
 msgstr "Juster"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Left"
 msgstr "Venstre"
 
@@ -461,7 +461,7 @@ msgstr "Venstre"
 msgid "Center"
 msgstr "Midt"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Right"
 msgstr "Højre"
 
@@ -6919,6 +6919,59 @@ msgid "Prong length"
 msgstr "Tandlængde"
 
 #: src/studio/dock.rs
+msgid "Side"
+msgstr "Side"
+
+#: src/studio/dock.rs
+msgid "Prongs on the left, going the way the line is drawn"
+msgstr "Tænder til venstre, i den retning linjen er tegnet"
+
+#: src/studio/dock.rs
+msgid "Prongs on the right, going the way the line is drawn"
+msgstr "Tænder til højre, i den retning linjen er tegnet"
+
+#: src/studio/dock.rs
+msgid "Outside"
+msgstr "Udenfor"
+
+#: src/studio/dock.rs
+msgid "Prongs point into the shape"
+msgstr "Tænderne peger ind i formen"
+
+#: src/studio/dock.rs
+msgid "Prongs point out of the shape"
+msgstr "Tænderne peger ud af formen"
+
+#: src/studio/dock.rs
+msgid "Passes"
+msgstr "Gennemløb"
+
+#: src/studio/dock.rs
+msgid "How many times the line and its Vs are sewn"
+msgstr "Hvor mange gange linjen og dens V’er sys"
+
+#: src/studio/dock.rs
+msgid "How many times the line is sewn. The prongs are sewn once"
+msgstr "Hvor mange gange linjen sys. Tænderne sys én gang"
+
+#: src/studio/dock.rs
+msgctxt "blanket"
+msgid "Strokes"
+msgstr "Pr. tand"
+
+#: src/studio/dock.rs
+msgid "How many times each prong is sewn, in and back"
+msgstr "Hvor mange gange hver tand sys, ind og tilbage"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, and how wide each V is at the line"
+msgstr "Stingene langs linjen, og hvor bredt hvert V er ved linjen"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, between the prongs"
+msgstr "Stingene langs linjen, mellem tænderne"
+
+#: src/studio/dock.rs
 msgid "Couches one line of yarn round the shape's outline"
 msgstr "Lægger én garnlinje rundt om formens kontur"
 
@@ -7113,10 +7166,6 @@ msgstr "Striberne gentages spejlet: a b c b a b c …"
 #: src/studio/dock.rs
 msgid "Row spacing within each stripe"
 msgstr "Rækkeafstand i hver stribe"
-
-#: src/studio/dock.rs
-msgid "Passes"
-msgstr "Gennemløb"
 
 #: src/studio/dock.rs
 msgid "This object won't be stitched."
@@ -7651,10 +7700,6 @@ msgstr "Begge"
 #: src/studio/dock.rs
 msgid "Start and end follow the fill direction"
 msgstr "Start og slut følger fyldretningen"
-
-#: src/studio/dock.rs
-msgid "Outside"
-msgstr "Udenfor"
 
 #: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."

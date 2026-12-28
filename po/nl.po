@@ -455,7 +455,7 @@ msgstr "Zoals getypt"
 msgid "Align"
 msgstr "Lijn uit"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Left"
 msgstr "Links"
 
@@ -463,7 +463,7 @@ msgstr "Links"
 msgid "Center"
 msgstr "Midden"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Right"
 msgstr "Rechts"
 
@@ -6921,6 +6921,59 @@ msgid "Prong length"
 msgstr "Tandlengte"
 
 #: src/studio/dock.rs
+msgid "Side"
+msgstr "Kant"
+
+#: src/studio/dock.rs
+msgid "Prongs on the left, going the way the line is drawn"
+msgstr "Tanden links, in de richting waarin de lijn getekend is"
+
+#: src/studio/dock.rs
+msgid "Prongs on the right, going the way the line is drawn"
+msgstr "Tanden rechts, in de richting waarin de lijn getekend is"
+
+#: src/studio/dock.rs
+msgid "Outside"
+msgstr "Buiten"
+
+#: src/studio/dock.rs
+msgid "Prongs point into the shape"
+msgstr "Tanden wijzen de vorm in"
+
+#: src/studio/dock.rs
+msgid "Prongs point out of the shape"
+msgstr "Tanden wijzen de vorm uit"
+
+#: src/studio/dock.rs
+msgid "Passes"
+msgstr "Doorgangen"
+
+#: src/studio/dock.rs
+msgid "How many times the line and its Vs are sewn"
+msgstr "Hoe vaak de lijn en de V’s worden genaaid"
+
+#: src/studio/dock.rs
+msgid "How many times the line is sewn. The prongs are sewn once"
+msgstr "Hoe vaak de lijn wordt genaaid. De tanden worden één keer genaaid"
+
+#: src/studio/dock.rs
+msgctxt "blanket"
+msgid "Strokes"
+msgstr "Per tand"
+
+#: src/studio/dock.rs
+msgid "How many times each prong is sewn, in and back"
+msgstr "Hoe vaak elke tand wordt genaaid, heen en terug"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, and how wide each V is at the line"
+msgstr "De steken langs de lijn, en hoe breed elke V bij de lijn is"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, between the prongs"
+msgstr "De steken langs de lijn, tussen de tanden"
+
+#: src/studio/dock.rs
 msgid "Couches one line of yarn round the shape's outline"
 msgstr "Legt één garenlijn langs de omtrek van de vorm"
 
@@ -7115,10 +7168,6 @@ msgstr "De strepen herhalen gespiegeld: a b c b a b c…"
 #: src/studio/dock.rs
 msgid "Row spacing within each stripe"
 msgstr "Rijafstand binnen elke streep"
-
-#: src/studio/dock.rs
-msgid "Passes"
-msgstr "Doorgangen"
 
 #: src/studio/dock.rs
 msgid "This object won't be stitched."
@@ -7653,10 +7702,6 @@ msgstr "Beide"
 #: src/studio/dock.rs
 msgid "Start and end follow the fill direction"
 msgstr "Begin en einde volgen de vulrichting"
-
-#: src/studio/dock.rs
-msgid "Outside"
-msgstr "Buiten"
 
 #: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."

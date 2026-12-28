@@ -226,7 +226,8 @@ fn spacing_range(p: &crate::params::Params) -> (f64, f64) {
     let of = |r: std::ops::RangeInclusive<f64>| (*r.start(), *r.end());
     match p.kind {
         Some(Kind::Meander) => (0.1, 8.0),
-        Some(Kind::Blanket | Kind::Ripple) => (0.1, 6.0),
+        Some(Kind::Ripple) => (0.1, 6.0),
+        Some(Kind::Blanket) => (0.1, *defaults::BLANKET_SPACING_MM.end()),
         Some(Kind::Contour) => (0.1, *defaults::CONTOUR_SPACING_MM.end()),
         Some(Kind::Couching) => of(defaults::COUCHING_SPACING_MM),
         Some(Kind::Photo) => of(crate::photo::SPACING_MM),
@@ -868,6 +869,10 @@ pub fn with_more_props(mut tool: Value) -> Value {
         "underlay_angle_deg": { "type": ["number", "null"], "description": "Fill underlay row angle relative to the top fill direction in degrees (-90 to 90; null restores 90, perpendicular to the top fill)." },
         "satin_brush": { "type": ["string", "null"], "enum": ["round", "flat", "oval", "tapered", null], "description": "The brush a satin stroke or border is drawn with; width_mm is its widest. Round (the default; null puts it back): one width all along. Flat: a nib held at 45 degrees, as in calligraphy, wide one way and half as wide the other. Oval: the same, softer, widest on upright lines. Tapered: thin at both ends. The nib turns with the object. A satin between two rails, and the columns of a filled shape, aren't changed by it." },
         "blanket_stitch": { "type": ["string", "null"], "enum": ["e", "v", null], "description": "A blanket stitch's prongs. E (the default; null puts it back): E stitch, straight prongs from the line. V: V stitch, a V every so often, open at the line and its point into the shape. Unless they're set, spacing_mm and width_mm (how far in they reach) are 2.5 and 2.5 for E, 4 and 3 for V." },
+        "prong_side": { "type": ["string", "null"], "enum": ["inside", "outside", null], "description": "The side of the line a blanket stitch's prongs are on (PE-Design's Arrange): inside a shape or outside it. On an open line, inside is its left and outside its right, going the way it's drawn. Null: inside a shape, and on the left of a line of its own." },
+        "blanket_passes": { "type": ["integer", "null"], "enum": [1, 3, 5, null], "description": "Times a blanket stitch's line is sewn (PE-Design's Run times): 1 (the default), 3 or 5, so it's bolder. A V stitch's Vs are sewn again with it; an E stitch's prongs aren't (see prong_strokes)." },
+        "prong_strokes": { "type": ["integer", "null"], "minimum": 1, "maximum": 5, "description": "Times each prong of a blanket E stitch is sewn, in and back (PE-Design's Stroke times). 1 is the default." },
+        "blanket_pitch_mm": { "type": ["number", "null"], "minimum": 1, "maximum": 6, "description": "Stitch length along a blanket stitch's line, between its prongs (PE-Design's Run pitch); for a V stitch also how far apart each V's feet are. Null: one stitch from prong to prong (none longer than 6 mm where they're over 6 mm apart)." },
         "applique_cover": { "type": ["string", "null"], "enum": ["satin", "e", "v", null], "description": "An appliqué's cover stitch, over the fabric's raw edge (PE-Design's covering stitch). Satin (the default; null puts it back): a satin column, width_mm wide. E: E stitch (blanket stitch), a running line on the edge with straight prongs into the piece. V: V stitch, the same line with a V into the piece every so often. For E and V, width_mm is how far the prongs reach in (1 to 6) and spacing_mm how far apart they are (1.5 to 10). E and V hold the piece down themselves, so no tack-down is sewn with them. Choosing another cover puts width_mm and spacing_mm back to that cover's own." },
         "applique_tack": { "type": ["string", "null"], "enum": ["off", "zigzag", "e", "v", "run", null], "description": "An appliqué's tack-down, which holds the piece before it's trimmed (with a satin cover only: an E or V cover has none). Zigzag (the default; null puts it back): a narrow zigzag on the edge. E or V: E or V stitch on the edge, prongs into the piece. Run: a running line 1 mm inside the edge, so it catches the piece even if it shifted. Off: no tack-down and no stop for it; the piece is cut to shape before it's laid down." },
         "applique_material": { "type": ["boolean", "null"], "description": "An appliqué first sews its outline on the appliqué fabric, then stops so the piece can be cut out on that line (PE-Design's Appliqué material step). false or null: not sewn (the default)." },
@@ -1339,6 +1344,14 @@ impl Workspace {
                     json!(p.width.unwrap_or(p.blanket_default_width())),
                 );
                 settings.insert("blanket_stitch".into(), json!(p.blanket_stitch().name()));
+                settings.insert("prong_side".into(), json!(crate::design::prong_side(s).name()));
+                settings.insert("blanket_passes".into(), json!(p.blanket_passes.unwrap_or(1)));
+                if p.blanket_stitch() == crate::params::BlanketStitch::E {
+                    settings.insert("prong_strokes".into(), json!(p.prong_strokes.unwrap_or(1)));
+                }
+                if let Some(pitch) = p.blanket_pitch() {
+                    settings.insert("blanket_pitch_mm".into(), json!(pitch));
+                }
             }
             Kind::Couching => {
                 settings.insert("spacing_mm".into(), json!(p.couching_spacing()));
@@ -3825,6 +3838,28 @@ impl Workspace {
                 ),
             }
             .filter(|b| *b != BlanketStitch::E);
+        }
+        if let Some(v) = args.get("prong_side") {
+            use crate::params::ProngSide;
+            p.prong_side = match v {
+                Value::Null => None,
+                _ => Some(
+                    v.as_str()
+                        .and_then(ProngSide::parse)
+                        .ok_or("`prong_side` must be inside or outside (an open line's left or right)")?,
+                ),
+            };
+        }
+        if let Some(v) = num("prong_strokes")? {
+            let r = crate::params::defaults::PRONG_STROKES;
+            p.prong_strokes = v.map(|n| (n as u32).clamp(*r.start(), *r.end())).filter(|&n| n > 1);
+        }
+        if let Some(v) = num("blanket_passes")? {
+            p.blanket_passes = v.map(crate::params::odd_passes).filter(|&n| n > 1);
+        }
+        if let Some(v) = num("blanket_pitch_mm")? {
+            let r = crate::params::defaults::BLANKET_PITCH_MM;
+            p.blanket_pitch = v.map(|x| x.clamp(*r.start(), *r.end()));
         }
         if let Some(v) = args.get("applique_tack") {
             use crate::params::AppliqueTack;

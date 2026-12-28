@@ -455,7 +455,7 @@ msgstr "入力どおり"
 msgid "Align"
 msgstr "整列"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Left"
 msgstr "左"
 
@@ -463,7 +463,7 @@ msgstr "左"
 msgid "Center"
 msgstr "中央"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Right"
 msgstr "右"
 
@@ -6831,6 +6831,59 @@ msgid "Prong length"
 msgstr "突起の長さ"
 
 #: src/studio/dock.rs
+msgid "Side"
+msgstr "側"
+
+#: src/studio/dock.rs
+msgid "Prongs on the left, going the way the line is drawn"
+msgstr "線を描いた向きに進んで左側に突起"
+
+#: src/studio/dock.rs
+msgid "Prongs on the right, going the way the line is drawn"
+msgstr "線を描いた向きに進んで右側に突起"
+
+#: src/studio/dock.rs
+msgid "Outside"
+msgstr "外側"
+
+#: src/studio/dock.rs
+msgid "Prongs point into the shape"
+msgstr "突起が図形の内側を向く"
+
+#: src/studio/dock.rs
+msgid "Prongs point out of the shape"
+msgstr "突起が図形の外側を向く"
+
+#: src/studio/dock.rs
+msgid "Passes"
+msgstr "往復回数"
+
+#: src/studio/dock.rs
+msgid "How many times the line and its Vs are sewn"
+msgstr "線とV字を縫う回数"
+
+#: src/studio/dock.rs
+msgid "How many times the line is sewn. The prongs are sewn once"
+msgstr "線を縫う回数。突起は1回縫う"
+
+#: src/studio/dock.rs
+msgctxt "blanket"
+msgid "Strokes"
+msgstr "突起の回数"
+
+#: src/studio/dock.rs
+msgid "How many times each prong is sewn, in and back"
+msgstr "各突起を往復で縫う回数"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, and how wide each V is at the line"
+msgstr "線に沿ったステッチの長さと、線の位置でのV字の幅"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, between the prongs"
+msgstr "突起の間の、線に沿ったステッチの長さ"
+
+#: src/studio/dock.rs
 msgid "Couches one line of yarn round the shape's outline"
 msgstr "形の輪郭に沿って糸を1本留めます"
 
@@ -7025,10 +7078,6 @@ msgstr "ストライプは鏡像で繰り返します：a b c b a b c…"
 #: src/studio/dock.rs
 msgid "Row spacing within each stripe"
 msgstr "各ストライプ内の列間隔"
-
-#: src/studio/dock.rs
-msgid "Passes"
-msgstr "往復回数"
 
 #: src/studio/dock.rs
 msgid "This object won't be stitched."
@@ -7560,10 +7609,6 @@ msgstr "両端"
 #: src/studio/dock.rs
 msgid "Start and end follow the fill direction"
 msgstr "始点と終点は面縫いの方向に従います"
-
-#: src/studio/dock.rs
-msgid "Outside"
-msgstr "外側"
 
 #: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."

@@ -455,7 +455,7 @@ msgstr "按输入"
 msgid "Align"
 msgstr "对齐"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Left"
 msgstr "左"
 
@@ -463,7 +463,7 @@ msgstr "左"
 msgid "Center"
 msgstr "居中"
 
-#: src/studio/commands.rs
+#: src/studio/commands.rs src/studio/dock.rs
 msgid "Right"
 msgstr "右"
 
@@ -6831,6 +6831,59 @@ msgid "Prong length"
 msgstr "齿长"
 
 #: src/studio/dock.rs
+msgid "Side"
+msgstr "侧"
+
+#: src/studio/dock.rs
+msgid "Prongs on the left, going the way the line is drawn"
+msgstr "齿在左侧，按线条绘制的方向"
+
+#: src/studio/dock.rs
+msgid "Prongs on the right, going the way the line is drawn"
+msgstr "齿在右侧，按线条绘制的方向"
+
+#: src/studio/dock.rs
+msgid "Outside"
+msgstr "外部"
+
+#: src/studio/dock.rs
+msgid "Prongs point into the shape"
+msgstr "齿指向形状内侧"
+
+#: src/studio/dock.rs
+msgid "Prongs point out of the shape"
+msgstr "齿指向形状外侧"
+
+#: src/studio/dock.rs
+msgid "Passes"
+msgstr "遍数"
+
+#: src/studio/dock.rs
+msgid "How many times the line and its Vs are sewn"
+msgstr "线条及其 V 形缝几遍"
+
+#: src/studio/dock.rs
+msgid "How many times the line is sewn. The prongs are sewn once"
+msgstr "线条缝几遍。齿只缝一遍"
+
+#: src/studio/dock.rs
+msgctxt "blanket"
+msgid "Strokes"
+msgstr "每齿遍数"
+
+#: src/studio/dock.rs
+msgid "How many times each prong is sewn, in and back"
+msgstr "每个齿往返缝几遍"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, and how wide each V is at the line"
+msgstr "沿线条的针距，以及每个 V 在线条处的宽度"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, between the prongs"
+msgstr "齿之间沿线条的针距"
+
+#: src/studio/dock.rs
 msgid "Couches one line of yarn round the shape's outline"
 msgstr "沿形状轮廓固定一条纱线"
 
@@ -7025,10 +7078,6 @@ msgstr "条纹镜像重复：a b c b a b c…"
 #: src/studio/dock.rs
 msgid "Row spacing within each stripe"
 msgstr "每条条纹内的行距"
-
-#: src/studio/dock.rs
-msgid "Passes"
-msgstr "遍数"
 
 #: src/studio/dock.rs
 msgid "This object won't be stitched."
@@ -7560,10 +7609,6 @@ msgstr "两端"
 #: src/studio/dock.rs
 msgid "Start and end follow the fill direction"
 msgstr "起点和终点取决于填充方向"
-
-#: src/studio/dock.rs
-msgid "Outside"
-msgstr "外部"
 
 #: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."
