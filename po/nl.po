@@ -411,6 +411,10 @@ msgstr "Patroon maken…"
 msgid "Add Shape Around"
 msgstr "Vorm eromheen toevoegen"
 
+#: src/studio/commands.rs
+msgid "Use as Shape Around"
+msgstr "Gebruiken als vorm eromheen"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "Vorm ontkoppelen"
@@ -6006,6 +6010,10 @@ msgid "Appliqué Around"
 msgstr "Applicatie eromheen"
 
 #: src/studio/dock.rs
+msgid "Shape Around: {objects}"
+msgstr "Vorm eromheen: {objects}"
+
+#: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "Vorm eromheen"
 
@@ -6438,6 +6446,10 @@ msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr "Gekoppeld, maar de objecten waar hij omheen lag zijn weg: hij blijft zoals hij is."
 
 #: src/studio/dock.rs
+msgid "Goes around {objects}"
+msgstr "Ligt om {objects}"
+
+#: src/studio/dock.rs
 msgid "Follows {objects}"
 msgstr "Volgt {objects}"
 
@@ -6764,12 +6776,20 @@ msgid "Shape"
 msgstr "Vorm"
 
 #: src/studio/dock.rs
+msgid "Echo"
+msgstr "Echo"
+
+#: src/studio/dock.rs
 msgid "Circle"
 msgstr "Cirkel"
 
 #: src/studio/dock.rs
 msgid "The rows follow the shape's outline"
 msgstr "De rijen volgen de omtrek van de vorm"
+
+#: src/studio/dock.rs
+msgid "The rows go round the holes in the shape, like the objects a Shape Around is cut out round, and grow outward to the outline, as in echo quilting"
+msgstr "De rijen lopen om de gaten in de vorm, zoals de objecten waaromheen een vorm eromheen is uitgesneden, en groeien naar buiten tot de omtrek, zoals bij echoquilten"
 
 #: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"
@@ -6804,6 +6824,10 @@ msgid "The rows are the same distance apart everywhere"
 msgstr "De rijen liggen overal even ver uit elkaar"
 
 #: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr "Elke rij is een grotere kopie van het gat. Rond meer dan één gat, of een gat zonder duidelijk midden, zijn de rijen gelijkmatig."
+
+#: src/studio/dock.rs
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "Elke rij is een kleinere kopie van de omtrek, dichter bij elkaar waar de vorm smal is. Een vorm zonder duidelijk midden, zoals een H, krijgt gelijke rijen."
 
@@ -6812,8 +6836,20 @@ msgid "Start"
 msgstr "Start"
 
 #: src/studio/dock.rs
+msgid "Holes"
+msgstr "Gaten"
+
+#: src/studio/dock.rs
 msgid "Edge"
 msgstr "Rand"
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr "Begint rond de gaten en windt naar buiten"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr "Begint bij de omtrek en windt naar binnen tot de gaten"
 
 #: src/studio/dock.rs
 msgid "Starts in the middle and winds outward"
@@ -6859,6 +6895,14 @@ msgstr "Rond"
 msgctxt "rows"
 msgid "Sharp"
 msgstr "Scherp"
+
+#: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr "De rijen gaan in een boog om de hoeken van de gaten"
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr "De rijen houden de hoeken van de gaten scherp"
 
 #: src/studio/dock.rs
 msgid "The rows go round inner corners in a curve, like at the top of a heart"
@@ -8259,6 +8303,18 @@ msgstr "Een nieuwe vorm rond elk geselecteerd object (erbinnen, bij een negatiev
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "Vorm rond de selectie toegevoegd."
+
+#: src/studio/layout.rs
+msgid "Use “{shape}” as Shape Around"
+msgstr "“{shape}” gebruiken als vorm eromheen"
+
+#: src/studio/layout.rs
+msgid "It goes around the objects inside it now."
+msgstr "Hij ligt nu om de objecten erin."
+
+#: src/studio/layout.rs
+msgid "Couldn't use it as a shape around: {error}"
+msgstr "Kan niet als vorm eromheen gebruiken: {error}"
 
 #: src/studio/layout.rs
 msgid "Unlinked: it no longer follows its objects."

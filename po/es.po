@@ -411,6 +411,10 @@ msgstr "Crear patrón…"
 msgid "Add Shape Around"
 msgstr "Añadir forma alrededor"
 
+#: src/studio/commands.rs
+msgid "Use as Shape Around"
+msgstr "Usar como forma alrededor"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "Desvincular forma"
@@ -6006,6 +6010,10 @@ msgid "Appliqué Around"
 msgstr "Aplique alrededor"
 
 #: src/studio/dock.rs
+msgid "Shape Around: {objects}"
+msgstr "Forma alrededor: {objects}"
+
+#: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "Forma alrededor"
 
@@ -6438,6 +6446,10 @@ msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr "Vinculada, pero los objetos que rodeaba ya no están: se queda como está."
 
 #: src/studio/dock.rs
+msgid "Goes around {objects}"
+msgstr "Rodea a {objects}"
+
+#: src/studio/dock.rs
 msgid "Follows {objects}"
 msgstr "Sigue a {objects}"
 
@@ -6764,12 +6776,20 @@ msgid "Shape"
 msgstr "Forma"
 
 #: src/studio/dock.rs
+msgid "Echo"
+msgstr "Eco"
+
+#: src/studio/dock.rs
 msgid "Circle"
 msgstr "Círculo"
 
 #: src/studio/dock.rs
 msgid "The rows follow the shape's outline"
 msgstr "Las filas siguen el contorno de la forma"
+
+#: src/studio/dock.rs
+msgid "The rows go round the holes in the shape, like the objects a Shape Around is cut out round, and grow outward to the outline, as in echo quilting"
+msgstr "Las filas rodean los huecos de la forma, como los objetos alrededor de los que se recorta una forma alrededor, y crecen hacia fuera hasta el contorno, como en el acolchado en eco"
 
 #: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"
@@ -6804,6 +6824,10 @@ msgid "The rows are the same distance apart everywhere"
 msgstr "Las filas están a la misma distancia en todas partes"
 
 #: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr "Cada fila es una copia más grande del hueco. Alrededor de más de un hueco, o de uno sin un centro claro, las filas son uniformes."
+
+#: src/studio/dock.rs
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "Cada fila es una copia más pequeña del contorno, más juntas donde la forma es estrecha. Una forma sin un centro claro, como una H, recibe filas uniformes."
 
@@ -6812,8 +6836,20 @@ msgid "Start"
 msgstr "Iniciar"
 
 #: src/studio/dock.rs
+msgid "Holes"
+msgstr "Huecos"
+
+#: src/studio/dock.rs
 msgid "Edge"
 msgstr "Borde"
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr "Empieza alrededor de los huecos y se enrolla hacia fuera"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr "Empieza en el contorno y se enrolla hacia dentro hasta los huecos"
 
 #: src/studio/dock.rs
 msgid "Starts in the middle and winds outward"
@@ -6859,6 +6895,14 @@ msgstr "Redondas"
 msgctxt "rows"
 msgid "Sharp"
 msgstr "Agudas"
+
+#: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr "Las filas rodean las esquinas de los huecos con una curva"
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr "Las filas mantienen afiladas las esquinas de los huecos"
 
 #: src/studio/dock.rs
 msgid "The rows go round inner corners in a curve, like at the top of a heart"
@@ -8259,6 +8303,18 @@ msgstr "Una forma nueva alrededor de cada objeto seleccionado (por dentro, si es
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "Forma añadida alrededor de la selección."
+
+#: src/studio/layout.rs
+msgid "Use “{shape}” as Shape Around"
+msgstr "Usar «{shape}» como forma alrededor"
+
+#: src/studio/layout.rs
+msgid "It goes around the objects inside it now."
+msgstr "Ahora rodea a los objetos que contiene."
+
+#: src/studio/layout.rs
+msgid "Couldn't use it as a shape around: {error}"
+msgstr "No se pudo usar como forma alrededor: {error}"
 
 #: src/studio/layout.rs
 msgid "Unlinked: it no longer follows its objects."

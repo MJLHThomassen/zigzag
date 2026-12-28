@@ -411,6 +411,10 @@ msgstr "Criar padrão…"
 msgid "Add Shape Around"
 msgstr "Adicionar forma ao redor"
 
+#: src/studio/commands.rs
+msgid "Use as Shape Around"
+msgstr "Usar como forma ao redor"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "Desvincular forma"
@@ -6006,6 +6010,10 @@ msgid "Appliqué Around"
 msgstr "Aplique ao redor"
 
 #: src/studio/dock.rs
+msgid "Shape Around: {objects}"
+msgstr "Forma ao redor: {objects}"
+
+#: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "Forma ao redor"
 
@@ -6438,6 +6446,10 @@ msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr "Vinculada, mas os objetos que ela contornava sumiram: ela fica como está."
 
 #: src/studio/dock.rs
+msgid "Goes around {objects}"
+msgstr "Envolve {objects}"
+
+#: src/studio/dock.rs
 msgid "Follows {objects}"
 msgstr "Segue {objects}"
 
@@ -6764,12 +6776,20 @@ msgid "Shape"
 msgstr "Forma"
 
 #: src/studio/dock.rs
+msgid "Echo"
+msgstr "Eco"
+
+#: src/studio/dock.rs
 msgid "Circle"
 msgstr "Círculo"
 
 #: src/studio/dock.rs
 msgid "The rows follow the shape's outline"
 msgstr "As fileiras seguem o contorno da forma"
+
+#: src/studio/dock.rs
+msgid "The rows go round the holes in the shape, like the objects a Shape Around is cut out round, and grow outward to the outline, as in echo quilting"
+msgstr "As fileiras contornam os furos da forma, como os objetos em volta dos quais uma forma ao redor é recortada, e crescem para fora até o contorno, como no quilting em eco"
 
 #: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"
@@ -6804,6 +6824,10 @@ msgid "The rows are the same distance apart everywhere"
 msgstr "As fileiras ficam à mesma distância em toda parte"
 
 #: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr "Cada fileira é uma cópia maior do furo. Em volta de mais de um furo, ou de um sem centro claro, as fileiras ficam uniformes."
+
+#: src/studio/dock.rs
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "Cada fileira é uma cópia menor do contorno, mais juntas onde a forma é estreita. Uma forma sem um centro claro, como um H, recebe fileiras uniformes."
 
@@ -6812,8 +6836,20 @@ msgid "Start"
 msgstr "Iniciar"
 
 #: src/studio/dock.rs
+msgid "Holes"
+msgstr "Furos"
+
+#: src/studio/dock.rs
 msgid "Edge"
 msgstr "Borda"
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr "Começa em volta dos furos e se enrola para fora"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr "Começa no contorno e se enrola para dentro até os furos"
 
 #: src/studio/dock.rs
 msgid "Starts in the middle and winds outward"
@@ -6859,6 +6895,14 @@ msgstr "Redondos"
 msgctxt "rows"
 msgid "Sharp"
 msgstr "Vivos"
+
+#: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr "As fileiras contornam os cantos dos furos em curva"
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr "As fileiras mantêm os cantos dos furos vivos"
 
 #: src/studio/dock.rs
 msgid "The rows go round inner corners in a curve, like at the top of a heart"
@@ -8259,6 +8303,18 @@ msgstr "Uma nova forma em volta de cada objeto selecionado (por dentro, se negat
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "Forma adicionada ao redor da seleção."
+
+#: src/studio/layout.rs
+msgid "Use “{shape}” as Shape Around"
+msgstr "Usar “{shape}” como forma ao redor"
+
+#: src/studio/layout.rs
+msgid "It goes around the objects inside it now."
+msgstr "Agora envolve os objetos dentro dela."
+
+#: src/studio/layout.rs
+msgid "Couldn't use it as a shape around: {error}"
+msgstr "Não foi possível usar como forma ao redor: {error}"
 
 #: src/studio/layout.rs
 msgid "Unlinked: it no longer follows its objects."

@@ -411,6 +411,10 @@ msgstr "Créer un motif…"
 msgid "Add Shape Around"
 msgstr "Ajouter une forme autour"
 
+#: src/studio/commands.rs
+msgid "Use as Shape Around"
+msgstr "Utiliser comme forme autour"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "Délier la forme"
@@ -6006,6 +6010,10 @@ msgid "Appliqué Around"
 msgstr "Appliqué autour"
 
 #: src/studio/dock.rs
+msgid "Shape Around: {objects}"
+msgstr "Forme autour : {objects}"
+
+#: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "Forme autour"
 
@@ -6438,6 +6446,10 @@ msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr "Liée, mais les objets qu'elle entourait ont disparu : elle reste telle quelle."
 
 #: src/studio/dock.rs
+msgid "Goes around {objects}"
+msgstr "Entoure {objects}"
+
+#: src/studio/dock.rs
 msgid "Follows {objects}"
 msgstr "Suit {objects}"
 
@@ -6764,12 +6776,20 @@ msgid "Shape"
 msgstr "Forme"
 
 #: src/studio/dock.rs
+msgid "Echo"
+msgstr "Écho"
+
+#: src/studio/dock.rs
 msgid "Circle"
 msgstr "Cercle"
 
 #: src/studio/dock.rs
 msgid "The rows follow the shape's outline"
 msgstr "Les rangs suivent le contour de la forme"
+
+#: src/studio/dock.rs
+msgid "The rows go round the holes in the shape, like the objects a Shape Around is cut out round, and grow outward to the outline, as in echo quilting"
+msgstr "Les rangs entourent les trous de la forme, comme les objets autour desquels une forme autour est découpée, et s’étendent vers l’extérieur jusqu’au contour, comme en quilting en écho"
 
 #: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"
@@ -6804,6 +6824,10 @@ msgid "The rows are the same distance apart everywhere"
 msgstr "Les rangs sont partout à la même distance"
 
 #: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr "Chaque rang est une copie agrandie du trou. Autour de plusieurs trous, ou d’un trou sans centre net, les rangs sont réguliers."
+
+#: src/studio/dock.rs
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "Chaque rang est une copie réduite du contour, plus serrée là où la forme est étroite. Une forme sans milieu net, comme un H, reçoit des rangs réguliers."
 
@@ -6812,8 +6836,20 @@ msgid "Start"
 msgstr "Démarrer"
 
 #: src/studio/dock.rs
+msgid "Holes"
+msgstr "Trous"
+
+#: src/studio/dock.rs
 msgid "Edge"
 msgstr "Bord"
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr "Commence autour des trous et s’enroule vers l’extérieur"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr "Commence au contour et s’enroule vers l’intérieur jusqu’aux trous"
 
 #: src/studio/dock.rs
 msgid "Starts in the middle and winds outward"
@@ -6859,6 +6895,14 @@ msgstr "Arrondis"
 msgctxt "rows"
 msgid "Sharp"
 msgstr "Vifs"
+
+#: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr "Les rangs contournent les coins des trous en arrondi"
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr "Les rangs gardent les coins des trous vifs"
 
 #: src/studio/dock.rs
 msgid "The rows go round inner corners in a curve, like at the top of a heart"
@@ -8259,6 +8303,18 @@ msgstr "Une nouvelle forme autour de chaque objet sélectionné (à l’intérie
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "Forme ajoutée autour de la sélection."
+
+#: src/studio/layout.rs
+msgid "Use “{shape}” as Shape Around"
+msgstr "Utiliser « {shape} » comme forme autour"
+
+#: src/studio/layout.rs
+msgid "It goes around the objects inside it now."
+msgstr "Elle entoure maintenant les objets qu’elle contient."
+
+#: src/studio/layout.rs
+msgid "Couldn't use it as a shape around: {error}"
+msgstr "Impossible de l’utiliser comme forme autour : {error}"
 
 #: src/studio/layout.rs
 msgid "Unlinked: it no longer follows its objects."

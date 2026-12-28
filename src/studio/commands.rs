@@ -140,6 +140,7 @@ pub enum Action {
     /// Object › Add Shape Around: a shape around the selection, linked to
     /// it, so it follows it.
     AddShapeAround,
+    UseAsShapeAround,
     /// Object › Unlink Shape: a shape put around a design stops following it.
     UnlinkShape,
     SewAppliqueTogether,
@@ -517,6 +518,7 @@ pub fn menus() -> Vec<(&'static str, Vec<Entry>)> {
                 Item(Action::CreatePattern, "Create Pattern…", None),
                 Sep,
                 Item(Action::AddShapeAround, "Add Shape Around", None),
+                Item(Action::UseAsShapeAround, "Use as Shape Around", None),
                 Item(Action::UnlinkShape, "Unlink Shape", None),
             ],
         ),
@@ -1124,6 +1126,7 @@ impl Studio {
             Action::BreakApartApplique => self.can_break_apart_applique(),
             Action::AddAppliqueAround | Action::AddShapeAround => has_objects,
             Action::UnlinkShape => self.can_unlink(),
+            Action::UseAsShapeAround => self.shape_around_edge().is_some(),
             Action::SewAppliqueTogether | Action::SewAppliqueEachPiece => self.can_sew_applique_together(),
             Action::EditStitches => self.can_edit_stitches(),
             Action::DiscardStitchEdits => self.has_stitch_edits(),
@@ -1270,6 +1273,7 @@ impl Studio {
             Action::BreakApartApplique => self.can_break_apart_applique(),
             Action::AddAppliqueAround | Action::AddShapeAround => has_objects,
             Action::UnlinkShape => self.can_unlink(),
+            Action::UseAsShapeAround => self.shape_around_edge().is_some(),
             Action::SewAppliqueTogether | Action::SewAppliqueEachPiece => self.can_sew_applique_together(),
             Action::EditStitches => self.can_edit_stitches(),
             Action::DiscardStitchEdits => self.has_stitch_edits(),
@@ -1644,6 +1648,7 @@ impl Studio {
             Action::BreakApartApplique => self.break_apart_applique_selected(Sewn::Apart),
             Action::AddAppliqueAround => self.add_applique_around_selected(),
             Action::AddShapeAround => self.add_shape_around_selected(),
+            Action::UseAsShapeAround => self.use_as_shape_around_selected(),
             Action::UnlinkShape => self.unlink_selected(),
             Action::SewAppliqueTogether => self.break_apart_applique_selected(Sewn::Together),
             Action::SewAppliqueEachPiece => self.break_apart_applique_selected(Sewn::EachPiece),
@@ -2140,7 +2145,8 @@ impl Studio {
                     // The check is drawn, not typed: the fallback UI fonts
                     // (Arial on Windows) have no ✓ and show a box instead.
                     let checked = self.action_checked(*a).unwrap_or(false);
-                    let mut b = egui::Button::new(row(checked, tr(*label).into()));
+                    let text = self.menu_label(*a).unwrap_or_else(|| tr(*label).to_string());
+                    let mut b = egui::Button::new(row(checked, text.into()));
                     if let Some(sc) = self.shortcut_for_action(*a, *sc) {
                         b = b.shortcut_text(ctx.format_shortcut(&sc.egui()));
                     }

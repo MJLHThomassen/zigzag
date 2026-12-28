@@ -1316,6 +1316,68 @@ impl Studio {
         }
     }
 
+    /// Object › Use as Shape Around: of the selected objects, the shape
+    /// that holds the others, and the others (see `Document::edge_for`).
+    pub fn shape_around_edge(&self) -> Option<(usize, Vec<usize>)> {
+        let idx = self.subjects();
+        if idx.len() < 2 {
+            return None;
+        }
+        let e = self.ed.doc.edge_for(&idx)?;
+        Some((e, idx.into_iter().filter(|&i| i != e).collect()))
+    }
+
+    /// The names of the objects the first of shapes `idx` that's linked
+    /// follows, each once.
+    pub fn linked_names(&self, idx: &[usize]) -> Vec<String> {
+        let mut seen = Vec::new();
+        if let Some((_, src)) = self.ed.doc.linked_to(idx).first() {
+            for &j in src {
+                let n = self.ed.names.get(j).cloned().unwrap_or_default();
+                let n = n.strip_suffix(" (outline)").unwrap_or(&n).to_string();
+                if !n.is_empty() && !seen.contains(&n) {
+                    seen.push(n);
+                }
+            }
+        }
+        seen
+    }
+
+    /// A menu row's words that name what it acts on: Object › Use as
+    /// Shape Around names the shape that goes around the others.
+    pub fn menu_label(&self, a: crate::commands::Action) -> Option<String> {
+        match a {
+            crate::commands::Action::UseAsShapeAround => {
+                let (e, _) = self.shape_around_edge()?;
+                let name = self.ed.names.get(e).cloned().unwrap_or_default();
+                let name = name.strip_suffix(" (outline)").unwrap_or(&name).to_string();
+                (!name.is_empty()).then(|| tr!("Use “{shape}” as Shape Around", shape = name))
+            }
+            _ => None,
+        }
+    }
+
+    /// Object › Use as Shape Around: the selected shape that holds the
+    /// others becomes a shape around them, keeping its own edge and cut
+    /// out round them. One undo step; it stays selected.
+    pub fn use_as_shape_around_selected(&mut self) {
+        use zigzag::editor::tools::around::GAP_MM;
+        let idx = self.subjects();
+        let mut at = 0;
+        match self.structural(|d| {
+            at = d.use_as_shape_around(&idx, GAP_MM * 10.0)?;
+            Ok(())
+        }) {
+            Ok(()) => {
+                self.set_selection(&[at]);
+                self.ws.status = tr("It goes around the objects inside it now.").to_string();
+            }
+            Err(e) => {
+                self.ws.status = tr!("Couldn't use it as a shape around: {error}", error = format!("{e:#}"))
+            }
+        }
+    }
+
     /// Whether a selected shape follows a design it was put around.
     pub fn can_unlink(&self) -> bool {
         let sel = self.sel_indices();

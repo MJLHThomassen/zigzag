@@ -436,6 +436,16 @@ mod tests {
         assert_eq!(h.state().ed.doc.arounds(&[shape])[0].gap, Some(10.0));
         assert_eq!(h.state().ed.undo.len(), undo + 1);
         assert!(h.query_all_by_label("Gap").count() > 0);
+        // Sewn as an appliqué, it's a shape around still: its rows stay.
+        let shape = named(&h, "around moon");
+        h.state_mut().ed.doc.shapes[shape].params.kind = Some(zigzag::params::Kind::Applique);
+        h.run_steps(3);
+        for row in ["Shape Around", "Distance", "Inside", "Gap"] {
+            assert!(h.query_all_by_label(row).count() > 0, "{row}, sewn as an appliqué");
+        }
+        assert!(h.query_by_label("Appliqué Around").is_none());
+        h.state_mut().ed.doc.shapes[shape].params.kind = Some(zigzag::params::Kind::Fill);
+        h.run_steps(3);
         // Its slider, dragged: all the way left is no gap; a little way
         // in, a little.
         let slider = |h: &Harness<'_, Studio>| {
@@ -493,6 +503,29 @@ mod tests {
         assert_eq!(distance(&h), Some(3.0));
         assert!(h.query_all_by_label("Distance").count() > 0, "in the Stitch panel");
         assert_eq!(h.query_all_by_label("Inside").count(), 0, "an appliqué's always filled");
+        assert!(h.query_by_label("Appliqué Around").is_some());
+        // Sewn as another stitch, it's an ordinary shape around.
+        h.state_mut().ed.doc.shapes[piece].params.kind = Some(zigzag::params::Kind::Fill);
+        h.run_steps(3);
+        assert!(h.query_by_label("Shape Around").is_some() && h.query_all_by_label("Inside").count() > 0);
+        h.state_mut().ed.doc.shapes[piece].params.kind = Some(zigzag::params::Kind::Applique);
+        h.run_steps(3);
+        assert!(h.query_by_label("Appliqué Around").is_some());
+        // Cut out as a fill, then an appliqué again: a shape's rows, so it
+        // can be filled again.
+        let piece = named(&h, "moon patch");
+        h.state_mut().ed.doc.set_around_gap(&[piece], Some(10.0)).unwrap();
+        planned(&mut h);
+        let piece = named(&h, "moon patch");
+        assert_eq!(h.state().ed.doc.shapes[piece].params.kind, Some(zigzag::params::Kind::Applique));
+        assert!(h.query_by_label("Shape Around").is_some() && h.query_all_by_label("Inside").count() > 0, "cut out");
+        h.get_by_label("Filled").click();
+        h.run_steps(2);
+        planned(&mut h);
+        assert_eq!(h.state().ed.doc.arounds(&[named(&h, "moon patch")])[0].gap, None);
+        assert!(h.query_by_label("Appliqué Around").is_some(), "filled again");
+        h.key_press_modifiers(eframe::egui::Modifiers::COMMAND, eframe::egui::Key::Z);
+        h.run_steps(3);
         h.key_press_modifiers(eframe::egui::Modifiers::COMMAND, eframe::egui::Key::Z);
         h.run_steps(3);
         assert_eq!(h.state().ed.doc.shapes.len(), 2);
@@ -672,5 +705,103 @@ mod tests {
             h.state_mut().run_action(Action::Undo);
             planned(&mut h);
         }
+    }
+
+    /// Object › Use as Shape Around: a drawn block round a dot goes around
+    /// it, named in the menu and the panel; one undo step; copied with the
+    /// dot, the copy follows the copy.
+    #[test]
+    fn a_drawn_shape_used_as_a_shape_around_names_what_it_goes_around() {
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400.0, 1000.0))
+            .with_step_dt(1.0 / 60.0)
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
+        h.run_steps(2);
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="80mm" viewBox="0 0 80 80">
+            <rect id="block" x="5" y="5" width="60" height="60" fill="#336699"/>
+            <rect id="dot" x="30" y="30" width="10" height="10" fill="#993333"/></svg>"##;
+        assert!(!h.state_mut().run_tool("add_svg", &json!({ "svg": svg, "replace": true })).is_error);
+        h.state_mut().request_fit();
+        planned(&mut h);
+        let (block, dot) = (named(&h, "block"), named(&h, "dot"));
+        h.state_mut().set_selection(&[dot]);
+        assert!(!h.state().action_enabled(Action::UseAsShapeAround), "one object: nothing to go around");
+        h.state_mut().set_selection(&[block, dot]);
+        assert!(h.state().action_enabled(Action::UseAsShapeAround));
+        assert_eq!(h.state().menu_label(Action::UseAsShapeAround).as_deref(), Some("Use “block” as Shape Around"));
+        let (count, undo) = (h.state().ed.doc.shapes.len(), h.state().ed.undo.len());
+        h.state_mut().run_action(Action::UseAsShapeAround);
+        planned(&mut h);
+        assert_eq!(h.state().ed.doc.shapes.len(), count, "no new object: {}", h.state().ws.status);
+        assert_eq!(h.state().ed.undo.len(), undo + 1, "{}", h.state().ws.status);
+        let block = named(&h, "block");
+        assert_eq!(h.state().sel_indices(), [block]);
+        assert!(h.state().ed.doc.drawn_around(block));
+        assert_eq!(h.state().ed.doc.arounds(&[block])[0].gap, Some(10.0));
+        // The panel says what it goes around, and has no distance.
+        h.run_steps(3);
+        assert!(h.query_by_label("Shape Around: dot").is_some());
+        assert_eq!(h.query_all_by_label("Distance").count(), 0);
+        assert!(h.query_all_by_label("Gap").count() > 0);
+        // (Always cut out: filled, it would go around nothing.)
+        assert!(h.query_by_label("Inside").is_none() && h.query_by_label("Filled").is_none());
+        // Its rows are at the top, above a Pattern Fill's pattern too, with
+        // a pattern chosen or not.
+        let top = |h: &Harness<'_, Studio>, l: &str| {
+            h.query_all_by_label(l).map(|n| n.rect().top()).fold(f32::INFINITY, f32::min)
+        };
+        h.state_mut().ed.doc.shapes[block].params.kind = Some(zigzag::params::Kind::Motif);
+        h.run_steps(3);
+        assert!(top(&h, "Shape Around: dot") < top(&h, "Pattern"), "above Pattern");
+        assert_eq!(h.query_all_by_label("Shape Around: dot").count(), 1, "once");
+        h.state_mut().ed.doc.shapes[block].params.motif = Some(vec![vec![(0.0, 0.0), (5.0, 0.0), (5.0, 5.0)]]);
+        h.run_steps(3);
+        assert!(top(&h, "Shape Around: dot") < top(&h, "Pattern") && top(&h, "Pattern") < top(&h, "Mode"));
+        assert!(h.query_all_by_label("Gap").count() > 0);
+        // Sewn as an appliqué, the same: a shape around, not an appliqué's.
+        h.state_mut().ed.doc.shapes[block].params.motif = None;
+        h.state_mut().ed.doc.shapes[block].params.kind = Some(zigzag::params::Kind::Applique);
+        h.run_steps(3);
+        assert!(h.query_by_label("Shape Around: dot").is_some());
+        assert!(h.query_by_label("Appliqué Around").is_none());
+        assert!(h.query_all_by_label("Gap").count() > 0);
+        assert_eq!(h.query_all_by_label("Distance").count(), 0);
+        h.state_mut().ed.doc.shapes[block].params.kind = None;
+        h.run_steps(3);
+        assert_eq!(h.state().linked_names(&[block]), ["dot"]);
+        // An agent sees it as one: a gap, no distance.
+        let r = h.state_mut().run_tool("set_object", &json!({ "object": "block", "around_distance_mm": 5 }));
+        assert!(r.is_error, "a drawn one has no distance");
+        // The dot moved: its hole comes with it.
+        let holes = |h: &Harness<'_, Studio>| {
+            let s = &h.state().ed.doc.shapes[named(h, "block")];
+            let zigzag::svg::Geometry::Fill { rings, .. } = &s.geometry else { panic!("a filled shape") };
+            rings.len()
+        };
+        assert_eq!(holes(&h), 2, "the block and the hole round the dot");
+        let dot = named(&h, "dot");
+        h.state_mut().set_selection(&[dot]);
+        h.state_mut().ed.doc.transform(&[dot], [1.0, 0.0, 0.0, 1.0, 50.0, 0.0]).unwrap();
+        planned(&mut h);
+        assert!(h.state().ed.doc.drawn_around(named(&h, "block")));
+        // Copied with the dot, the copy follows the copy.
+        let both = [named(&h, "block"), named(&h, "dot")];
+        h.state_mut().set_selection(&both);
+        h.state_mut().run_action(Action::Copy);
+        h.state_mut().run_action(Action::PasteInPlace);
+        planned(&mut h);
+        assert_eq!(h.state().ed.doc.shapes.len(), count * 2);
+        let pasted = h.state().sel_indices();
+        let linked: Vec<usize> = pasted.iter().copied().filter(|&i| h.state().ed.doc.drawn_around(i)).collect();
+        assert_eq!(linked.len(), 1, "{pasted:?}");
+        let to = &h.state().ed.doc.linked_to(&linked)[0].1;
+        assert!(!to.is_empty() && to.iter().all(|j| pasted.contains(j)), "{to:?} {pasted:?}");
+        // Undone (the paste, then this), it's the block it was.
+        for _ in 0..2 {
+            h.state_mut().run_action(Action::Undo);
+            planned(&mut h);
+        }
+        assert!(!h.state().ed.doc.drawn_around(named(&h, "block")));
+        assert_eq!(holes(&h), 1);
     }
 }

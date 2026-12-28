@@ -411,6 +411,10 @@ msgstr "Tạo hoa văn…"
 msgid "Add Shape Around"
 msgstr "Thêm hình bao quanh"
 
+#: src/studio/commands.rs
+msgid "Use as Shape Around"
+msgstr "Dùng làm hình bao quanh"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "Bỏ liên kết hình"
@@ -5927,6 +5931,10 @@ msgid "Appliqué Around"
 msgstr "Đắp vải bao quanh"
 
 #: src/studio/dock.rs
+msgid "Shape Around: {objects}"
+msgstr "Hình bao quanh: {objects}"
+
+#: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "Hình bao quanh"
 
@@ -6355,6 +6363,10 @@ msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr "Đã liên kết, nhưng các đối tượng nó bao không còn: nó giữ nguyên."
 
 #: src/studio/dock.rs
+msgid "Goes around {objects}"
+msgstr "Bao quanh {objects}"
+
+#: src/studio/dock.rs
 msgid "Follows {objects}"
 msgstr "Theo {objects}"
 
@@ -6674,12 +6686,20 @@ msgid "Shape"
 msgstr "Hình"
 
 #: src/studio/dock.rs
+msgid "Echo"
+msgstr "Vọng"
+
+#: src/studio/dock.rs
 msgid "Circle"
 msgstr "Hình tròn"
 
 #: src/studio/dock.rs
 msgid "The rows follow the shape's outline"
 msgstr "Các hàng đi theo đường viền của hình"
+
+#: src/studio/dock.rs
+msgid "The rows go round the holes in the shape, like the objects a Shape Around is cut out round, and grow outward to the outline, as in echo quilting"
+msgstr "Các hàng chạy quanh các lỗ trong hình, như các đối tượng mà hình bao quanh được cắt quanh, và lan ra ngoài tới đường viền, như chần bông vọng"
 
 #: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"
@@ -6714,6 +6734,10 @@ msgid "The rows are the same distance apart everywhere"
 msgstr "Các hàng cách đều nhau ở mọi nơi"
 
 #: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr "Mỗi hàng là một bản sao lớn hơn của lỗ. Quanh nhiều lỗ, hoặc một lỗ không có tâm rõ ràng, các hàng cách đều nhau."
+
+#: src/studio/dock.rs
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "Mỗi hàng là bản thu nhỏ của đường viền, sát nhau hơn ở chỗ hình hẹp. Hình không có tâm rõ ràng, như chữ H, sẽ có các hàng đều."
 
@@ -6722,8 +6746,20 @@ msgid "Start"
 msgstr "Bắt đầu"
 
 #: src/studio/dock.rs
+msgid "Holes"
+msgstr "Lỗ"
+
+#: src/studio/dock.rs
 msgid "Edge"
 msgstr "Mép"
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr "Bắt đầu quanh các lỗ và cuộn ra ngoài"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr "Bắt đầu ở đường viền và cuộn vào trong tới các lỗ"
 
 #: src/studio/dock.rs
 msgid "Starts in the middle and winds outward"
@@ -6769,6 +6805,14 @@ msgstr "Tròn"
 msgctxt "rows"
 msgid "Sharp"
 msgstr "Nhọn"
+
+#: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr "Các hàng đi vòng quanh góc của lỗ theo đường cong"
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr "Các hàng giữ góc của lỗ sắc nhọn"
 
 #: src/studio/dock.rs
 msgid "The rows go round inner corners in a curve, like at the top of a heart"
@@ -8153,6 +8197,18 @@ msgstr "Một hình mới quanh mỗi đối tượng đang chọn (nằm trong 
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "Đã thêm hình bao quanh vùng chọn."
+
+#: src/studio/layout.rs
+msgid "Use “{shape}” as Shape Around"
+msgstr "Dùng “{shape}” làm hình bao quanh"
+
+#: src/studio/layout.rs
+msgid "It goes around the objects inside it now."
+msgstr "Giờ nó bao quanh các đối tượng bên trong."
+
+#: src/studio/layout.rs
+msgid "Couldn't use it as a shape around: {error}"
+msgstr "Không dùng được làm hình bao quanh: {error}"
 
 #: src/studio/layout.rs
 msgid "Unlinked: it no longer follows its objects."

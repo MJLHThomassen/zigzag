@@ -567,6 +567,15 @@ impl Document {
                 // design, or the link to one (`around.rs`): a shape whose
                 // points are moved by hand is the path it is.
                 for a in n.attributes().filter(|a| [CORNERS, RADIAL, EFFECT, AROUND, LINK].contains(&a.name())) {
+                    // (A drawn shape used as a shape around: what's drawn
+                    // is its edge, and it stays around its design.)
+                    if a.name() == LINK
+                        && let Some(text) =
+                            super::around::drawn_again(a.value(), &d, &self.linked_rings(index, inv))
+                    {
+                        writes.push((a.range_value(), xml_escape(&text)));
+                        continue;
+                    }
                     let r = a.range();
                     let space = self.xml[..r.start].ends_with(|c: char| c.is_ascii_whitespace());
                     writes.push((r.start - usize::from(space)..r.end, String::new()));
@@ -1706,6 +1715,8 @@ impl Document {
             let (color, params, name) =
                 (self.shapes[i].color, self.fill_params(i), self.name_of(i));
             let id = self.insert_shape(&path, Some(i), &name)?;
+            // (A shape around the line is around its outline now.)
+            self.pass_keys(&[self.shapes[i].id.clone()], &id)?;
             made.push(self.stand_in(&id, uid, color, params)?);
         }
         Ok(self.uid_indices(&made))
@@ -1751,6 +1762,7 @@ impl Document {
             let (color, name) = (self.shapes[i].color, self.name_of(i));
             let paint = "fill=\"#000\" fill-rule=\"nonzero\" stroke=\"none\"";
             let id = self.insert_shape_painted(&path, Some(i), &name, paint, 3)?;
+            self.pass_keys(&[self.shapes[i].id.clone()], &id)?;
             made.push(self.stand_in(&id, uid, color, params)?);
         }
         Ok(self.uid_indices(&made))

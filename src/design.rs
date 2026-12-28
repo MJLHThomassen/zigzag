@@ -3243,6 +3243,8 @@ pub fn contour_bends(shape: &Shape) -> contour::Bends {
     let p = &shape.params;
     match (&shape.geometry, p.bends) {
         (_, Some(b)) => b,
+        // (An echo's go round the corners of what they go round.)
+        _ if p.contour_follow() == Follow::Echo => contour::Bends::Round,
         (Geometry::Fill { rings, rule }, None) if p.spiral == Some(true) || p.rings.is_some() => {
             contour::usual_bends(rings, *rule)
         }
@@ -3298,6 +3300,86 @@ fn circled(rings: &[Polyline], shape: &Shape) -> (P, f64) {
     (center, reach)
 }
 
+/// An echo contour's pieces, or a linked shape's ([`Shape::linked`]) that
+/// follow it with something on top cut out of it, as [`contour_fill`]
+/// sews them (None for a shape without a hole of its own that nothing's
+/// cut out of, or one that isn't linked: its rows are as ever). `shape_bends`: for rows that follow the shape. The rows
+/// are worked out round the holes of the shape as it's drawn (or cut out
+/// round what it goes round), and only then cut to `rings`, what of it is
+/// left to sew. A spiral is
+/// wound of a part's rings while they're whole; the ones the outline cuts
+/// into arcs stay arcs.
+#[allow(clippy::too_many_arguments)]
+fn echo_pieces(
+    rings: &[Polyline],
+    rule: FillRule,
+    shape: &Shape,
+    opt: &PlanOptions,
+    sp: f64,
+    len: f64,
+    join_at: Option<P>,
+    shape_bends: Option<contour::Bends>,
+) -> Option<Vec<Piece>> {
+    let p = &shape.params;
+    let (own, own_rule) = match &shape.geometry {
+        Geometry::Fill { rings, rule } => (&rings[..], *rule),
+        _ => (rings, rule),
+    };
+    let spiral = p.spiral == Some(true);
+    let echo = p.contour_follow() == Follow::Echo;
+    let mut parts = if echo {
+        contour::echo_parts(own, own_rule, sp, p.contour_flexible(), contour_bends(shape))
+    } else {
+        Vec::new()
+    };
+    if parts.is_empty() {
+        // (Rows that follow the shape, an echo's without holes too: as
+        // they are where nothing's cut out of it, and otherwise worked out
+        // round all of it and cut, as rings round its holes are.)
+        // (Unlinked, a shape's rows go round what's cut out of it for
+        // what's on top, as they always have.)
+        if own == rings || !(echo || shape.linked) {
+            return None;
+        }
+        parts = contour::parts(own, own_rule, sp, p.contour_flexible(), spiral, shape_bends);
+    }
+    let least = opt.min_stitch.max(1.0) * 2.0;
+    let long_enough = |line: &Polyline| crate::geom::polyline_length(line) >= least;
+    let arc = |line: &Polyline, whole: bool| {
+        let sewn = running(line, whole, len, 1);
+        if whole { Piece::ring(sewn) } else { Piece::reversible(sewn) }
+    };
+    let mut out = Vec::new();
+    for (k, part) in parts.into_iter().enumerate() {
+        let part = match join_at.filter(|_| !spiral) {
+            Some(at) => contour::lined_up(&part, sp, at),
+            None => part,
+        };
+        let cut: Vec<Vec<(Polyline, bool)>> = part.iter().map(|ring| contour::cut_ring(ring, rings, rule)).collect();
+        // (The rings still whole from the first: the innermost round a
+        // hole, the outermost of the shape's own.)
+        let whole = cut.iter().take_while(|c| matches!(&c[..], [(_, true)])).count();
+        let rest = if spiral && whole > 1 {
+            let mut line = contour::spiral(&part[..whole], sp, None);
+            if !p.contour_from_center() {
+                line.reverse();
+            }
+            out.push(Piece { part: k, ..Piece::fixed(running(&line, false, len, 1)) });
+            whole
+        } else {
+            0
+        };
+        out.extend(
+            cut[rest..]
+                .iter()
+                .flatten()
+                .filter(|(line, _)| long_enough(line))
+                .map(|(line, whole)| Piece { part: k, ..arc(line, *whole) }),
+        );
+    }
+    Some(out)
+}
+
 /// A contour fill's rows, whichever way they go, and how they're joined.
 fn contour_fill(rings: &[Polyline], rule: FillRule, shape: &Shape, opt: &PlanOptions) -> ShapeRuns {
     let p = &shape.params;
@@ -3314,12 +3396,33 @@ fn contour_fill(rings: &[Polyline], rule: FillRule, shape: &Shape, opt: &PlanOpt
         in_order: false,
         lined_up: false,
         begin: None,
-        on_edge: p.contour_follow() == Follow::Circle,
+        on_edge: p.contour_follow() != Follow::Shape,
         ends_inside: spiral && !p.contour_from_center(),
         starts_under: false,
         round_within: 0.0,
     };
     let join_at = p.join_at.filter(|_| !spiral).and_then(|t| outline_at(&shape.geometry, t));
+    // (Echo rows go round the shape's own holes, the nearest them first,
+    // as far as they reach into what's left of it to sew: they stop at
+    // the edge of an object on top that it isn't cut out round, rather
+    // than going round that too. Arcs cut off at the outline go on along
+    // it, as circles' do. With no holes, they follow the shape.)
+    // (So do a linked shape's rows that follow it, what's on top cut out
+    // of it.)
+    let plain = !spiral && !p.contour_flexible() && p.rings.is_none() && join_at.is_none() && p.bends.is_none();
+    let shape_bends = if plain { Some(contour::Bends::Sharp) } else { p.bends };
+    if p.contour_follow() != Follow::Circle
+        && let Some(pieces) = echo_pieces(rings, rule, shape, opt, sp, len, join_at, shape_bends)
+    {
+        links.round_within = if open { sp * 2.5 } else { f64::INFINITY };
+        links.apart = false;
+        let mut sr = ShapeRuns::new(vec![pieces], area);
+        sr.links = Some(links);
+        return sr;
+    }
+    if p.contour_follow() == Follow::Echo {
+        links.on_edge = false;
+    }
     if p.contour_follow() == Follow::Circle {
         if spiral {
             let groups = spiral_runs(rings, rule, shape, opt);
@@ -3387,7 +3490,6 @@ fn contour_fill(rings: &[Polyline], rule: FillRule, shape: &Shape, opt: &PlanOpt
         sr.links = Some(links);
         return sr;
     }
-    let plain = !spiral && !p.contour_flexible() && p.rings.is_none() && join_at.is_none() && p.bends.is_none();
     // (With an end point, the same rings, but in the order below.)
     if plain && p.end.is_none() {
         let rows = contour_runs(rings, rule, shape, opt);
@@ -3395,8 +3497,7 @@ fn contour_fill(rings: &[Polyline], rule: FillRule, shape: &Shape, opt: &PlanOpt
             return ShapeRuns::new(rows, area);
         }
     }
-    let bends = if plain { Some(contour::Bends::Sharp) } else { p.bends };
-    let parts = contour::parts(rings, rule, sp, p.contour_flexible(), spiral, bends);
+    let parts = contour::parts(rings, rule, sp, p.contour_flexible(), spiral, shape_bends);
     links.in_order = true;
     links.lined_up = join_at.is_some();
     let outward = p.contour_from_center();
@@ -5362,6 +5463,7 @@ fn joined_satin(shapes: &[Shape], order: &[usize], pos: usize, opt: &PlanOptions
             joined,
             stitches: None,
             photo: None,
+            linked: false,
             params,
             ..first.clone()
         },
@@ -6583,6 +6685,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
             shape.part.hash(&mut h);
             shape.stitches.as_ref().map(|s| s.key()).hash(&mut h);
             shape.photo.as_ref().map(|p| p.key()).hash(&mut h);
+            shape.linked.hash(&mut h);
             // A tartan's default sett comes from the thread color, and a
             // meander's seed from the uid.
             shape.color.hash(&mut h);
@@ -6708,7 +6811,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
         // those already sewn just as it does on a fill's rows.)
         let rows_show = is_tatami
             || (shape.params.kind == Some(Kind::Contour)
-                && (shape.params.spiral == Some(true) || shape.params.contour_follow() == Follow::Circle));
+                && (shape.params.spiral == Some(true) || shape.params.contour_follow() != Follow::Shape));
         let fill_sewn: std::cell::RefCell<Rows> = std::cell::RefCell::default();
         let mut fill_sewing: Option<Vec<(P, P)>> = None;
         // Likewise where travel is out of sight (and, for a satin, how
@@ -8661,7 +8764,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                     // (Circles begin at the nearest of them to it, unless
                     // they're to finish at an end point.)
                     && (shape.params.kind != Some(Kind::Contour)
-                        || shape.params.contour_follow() != Follow::Circle
+                        || shape.params.contour_follow() == Follow::Shape
                         || links.is_some_and(|l| l.starts_under))
                     && st.dist(pts[0]) > opt.min_stitch
                 {
@@ -12182,6 +12285,7 @@ mod tests {
             joined: Vec::new(),
             stitches: None,
             photo: None,
+            linked: false,
             satin_guides: None,
             layered: Vec::new(),
         }
@@ -12375,6 +12479,7 @@ mod tests {
             joined: Vec::new(),
             stitches: None,
             photo: None,
+            linked: false,
             satin_guides: None,
             layered: Vec::new(),
         };
@@ -12979,6 +13084,139 @@ mod tests {
         let cut = with(Some(RingJoin::Cut), Some(Follow::Circle));
         assert_eq!((whole(&cut), cut.trim_count()), (4, 7));
         assert_eq!(whole(&with(Some(RingJoin::Sewn), Some(Follow::Circle))), 0);
+    }
+
+    /// The stitches of the black blocks of `d`.
+    fn plain_points(d: &Design) -> Vec<P> {
+        d.blocks.iter().filter(|b| b.color == [0, 0, 0]).flat_map(|b| &b.runs).flat_map(|r| r.pts.iter().copied()).collect()
+    }
+
+    #[test]
+    fn echo_rows_go_round_the_shapes_holes_only() {
+        // A 60 mm square of open rows 5 mm apart with a 20 mm hole in its
+        // middle (as a Shape Around cut out round an object leaves), and a
+        // 10 mm square sewn on top of it, near a corner.
+        let holed = |follow: Follow, hole: bool| {
+            let mut rings = vec![sq(0.0, 0.0, 600.0)];
+            if hole {
+                rings.push(sq(200.0, 200.0, 200.0));
+            }
+            let mut s = shape(Geometry::Fill { rings, rule: FillRule::EvenOdd }, Kind::Contour, [0, 0, 0]);
+            (s.params.spacing, s.params.follow) = (Some(5.0), Some(follow));
+            s
+        };
+        let top = shape(fill(sq(450.0, 450.0, 100.0)), Kind::Fill, [9, 9, 9]);
+        let within = |d: &Design, x0: f64, x1: f64| {
+            d.blocks
+                .iter()
+                .filter(|b| b.color == [0, 0, 0])
+                .flat_map(|b| &b.runs)
+                .flat_map(|r| &r.pts)
+                .filter(|p| p.x > x0 && p.x < x1 && p.y > x0 && p.y < x1)
+                .count()
+        };
+        let opt = PlanOptions::default();
+        let echo = plan("t", &[holed(Follow::Echo, true), top.clone()], &opt);
+        // Nothing in the hole; the first row is round it, 2.5 mm out.
+        assert_eq!(within(&echo, 210.0, 390.0), 0);
+        let first = &echo.blocks.iter().find(|b| b.color == [0, 0, 0]).unwrap().runs;
+        assert!(first.iter().flat_map(|r| &r.pts).any(|p| p.x > 170.0 && p.x < 200.0 && p.y > 250.0 && p.y < 350.0));
+        // What merely lies on top of them isn't ringed: they go on under it.
+        assert!(within(&echo, 460.0, 540.0) > 0);
+        // They're another thing than rows that follow the shape.
+        let shaped = plan("t", &[holed(Follow::Shape, true), top.clone()], &opt);
+        assert_ne!(echo.stitch_count(), shaped.stitch_count());
+        // With no holes, echo rows follow the shape.
+        let alone = plan("t", &[holed(Follow::Echo, false)], &opt);
+        assert_eq!(alone.stitch_count(), plan("t", &[holed(Follow::Shape, false)], &opt).stitch_count());
+        // Close rows, which what's on top is cut out of, stop at its edge
+        // (a little under it) rather than going round it: each stitch
+        // near it is still on a row round the hole.
+        let close = |set: &dyn Fn(&mut Shape)| {
+            let mut s = holed(Follow::Echo, true);
+            s.params.spacing = Some(0.45);
+            set(&mut s);
+            plan("t", &[s, top.clone()], &opt)
+        };
+        let round_hole = |q: &P| {
+            let (dx, dy) = ((200.0 - q.x).max(q.x - 400.0).max(0.0), (200.0 - q.y).max(q.y - 400.0).max(0.0));
+            dx.hypot(dy)
+        };
+        let ringed = close(&|_| {});
+        assert_eq!(within(&ringed, 456.0, 544.0), 0);
+        let near: Vec<P> = ringed
+            .blocks
+            .iter()
+            .filter(|b| b.color == [0, 0, 0])
+            .flat_map(|b| &b.runs)
+            .flat_map(|r| r.pts.iter().copied())
+            .filter(|q| q.x > 425.0 && q.y > 425.0 && q.x < 575.0 && q.y < 575.0)
+            .filter(|q| q.x < 449.0 || q.y < 449.0 || q.x > 551.0 || q.y > 551.0)
+            .collect();
+        assert!(near.len() > 100);
+        // (Far out, the rings' arcs are drawn a little inside.)
+        let off = near.iter().filter(|q| ((round_hole(q) / 4.5 - 0.5) - (round_hole(q) / 4.5 - 0.5).round()).abs() > 0.3).count();
+        assert!(off * 50 < near.len(), "{off} of {}", near.len());
+        // Its other ways: a spiral, larger copies of the hole, sharp
+        // corners. Each another way, none in the hole or on top.
+        let ways = [
+            close(&|s| s.params.spiral = Some(true)),
+            close(&|s| s.params.rows = Some(crate::stitch::contour::Rows::Flexible)),
+            close(&|s| s.params.bends = Some(crate::stitch::contour::Bends::Sharp)),
+        ];
+        for d in &ways {
+            assert_eq!(within(d, 210.0, 390.0), 0);
+            assert_eq!(within(d, 456.0, 544.0), 0);
+            assert_ne!(d.stitch_count(), ringed.stitch_count());
+        }
+        // A spiral's way into a ring is gradual, not a step: fewer ends.
+        let ends = |d: &Design| d.blocks.iter().filter(|b| b.color == [0, 0, 0]).map(|b| b.runs.len()).sum::<usize>();
+        assert!(ends(&ways[0]) <= ends(&ringed));
+        // Without a hole of its own, close rows follow the shape and stop
+        // at what's on top just as well.
+        // So do a linked shape's rows that follow it (an unlinked one's go
+        // round what's on top, as they always have).
+        let edge = |q: &P| q.x.min(q.y).min(600.0 - q.x).min(600.0 - q.y);
+        let off_rows = |follow: Follow, linked: bool| {
+            let mut plain = holed(follow, false);
+            (plain.params.spacing, plain.linked) = (Some(0.45), linked);
+            let plain = plain_points(&plan("t", &[plain, top.clone()], &opt));
+            assert!(plain.iter().all(|q| !(q.x > 456.0 && q.x < 544.0 && q.y > 456.0 && q.y < 544.0)));
+            let near: Vec<&P> = plain
+                .iter()
+                .filter(|q| q.x > 425.0 && q.y > 425.0 && q.x < 575.0 && q.y < 575.0)
+                .filter(|q| q.x < 449.0 || q.y < 449.0 || q.x > 551.0 || q.y > 551.0)
+                .collect();
+            assert!(near.len() > 100);
+            let off = near.iter().filter(|q| ((edge(q) / 4.5 - 0.5) - (edge(q) / 4.5 - 0.5).round()).abs() > 0.2).count();
+            (off, near.len())
+        };
+        for (follow, linked) in [(Follow::Echo, false), (Follow::Shape, true)] {
+            let (off, of) = off_rows(follow, linked);
+            assert!(off * 50 < of, "{follow:?}: {off} of {of}");
+        }
+        let (off, of) = off_rows(Follow::Shape, false);
+        assert!(off * 5 > of, "{off} of {of}");
+        // Round a small round hole, the rows reach all the square's corners,
+        // in each of their ways.
+        let round: Polyline = (0..48).map(|k| {
+            let a = std::f64::consts::TAU * k as f64 / 48.0;
+            P::new(300.0 + 50.0 * a.cos(), 300.0 + 50.0 * a.sin())
+        }).collect();
+        for set in [
+            &(|_: &mut Shape| {}) as &dyn Fn(&mut Shape),
+            &|s: &mut Shape| s.params.spiral = Some(true),
+            &|s: &mut Shape| s.params.rows = Some(crate::stitch::contour::Rows::Flexible),
+            &|s: &mut Shape| s.params.bends = Some(crate::stitch::contour::Bends::Sharp),
+        ] {
+            let mut s = shape(Geometry::Fill { rings: vec![sq(0.0, 0.0, 600.0), round.clone()], rule: FillRule::EvenOdd }, Kind::Contour, [0, 0, 0]);
+            (s.params.spacing, s.params.follow) = (Some(4.0), Some(Follow::Echo));
+            set(&mut s);
+            let pts = plain_points(&plan("t", &[s], &opt));
+            for (cx, cy) in [(0.0, 0.0), (600.0, 0.0), (0.0, 600.0), (600.0, 600.0)] {
+                assert!(pts.iter().any(|q| (q.x - cx).abs() < 40.0 && (q.y - cy).abs() < 40.0), "corner {cx},{cy}");
+            }
+        }
     }
 
     #[test]
@@ -18733,6 +18971,7 @@ mod concave_fill_tests {
                 joined: Vec::new(),
                 stitches: None,
                 photo: None,
+                linked: false,
                 satin_guides: None,
                 layered: Vec::new(),
             };
@@ -18811,6 +19050,7 @@ mod concave_fill_tests {
             joined: Vec::new(),
             stitches: None,
             photo: None,
+            linked: false,
             satin_guides: None,
             layered: Vec::new(),
         };
@@ -18902,6 +19142,7 @@ mod concave_fill_tests {
                     joined: Vec::new(),
                     stitches: None,
                     photo: None,
+                    linked: false,
                     satin_guides: None,
                     layered: Vec::new(),
                 }
@@ -18963,6 +19204,7 @@ mod concave_fill_tests {
             joined: Vec::new(),
             stitches: None,
             photo: None,
+            linked: false,
             satin_guides: None,
             layered: Vec::new(),
         };
@@ -18989,6 +19231,7 @@ mod concave_fill_tests {
             joined: Vec::new(),
             stitches: None,
             photo: None,
+            linked: false,
             satin_guides: None,
             layered: Vec::new(),
         };

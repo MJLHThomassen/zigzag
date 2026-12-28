@@ -542,6 +542,7 @@ fn satin_sews(rings: &[crate::geom::Polyline], width: f64, length_mm: f64) -> bo
         joined: Vec::new(),
         stitches: None,
         photo: None,
+        linked: false,
         satin_guides: None,
         layered: Vec::new(),
     };

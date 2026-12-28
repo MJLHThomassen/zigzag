@@ -224,12 +224,14 @@ fn name_field(ui: &mut egui::Ui, field: Rect, text: &mut String, fresh: &mut boo
 /// reaches past the design (`around`, design units, one for each object),
 /// and for one linked to it (`gaps`, likewise) whether the design is cut
 /// out of it and with how much room. What's moved goes in `distance` and
-/// `gap_to`, in mm: shown until it's let go.
+/// `gap_to`, in mm: shown until it's let go. An `applique` made by Add
+/// Appliqué Around has the appliqué's rows: always filled.
 fn around_rows(
     fm: &mut Form,
-    kind: Kind,
+    applique: bool,
     around: &[f64],
     gaps: &[Option<f64>],
+    drawn: Option<&str>,
     distance: &mut Option<f64>,
     gap_to: &mut Option<Option<f64>>,
 ) {
@@ -245,7 +247,6 @@ fn around_rows(
     // 0.30000000000000004: that's no change, or the shape would be redrawn
     // on every frame.)
     let moved = |to: Option<f64>, was: f64| to.is_some_and(|to| ((to * 100.0).round() / 100.0 - was).abs() > 1e-9);
-    let applique = kind == Kind::Applique;
     let (usual, range, tip) = if applique {
         (USUAL_MM, RANGE_MM, tr("How far the fabric reaches past the design"))
     } else {
@@ -254,7 +255,13 @@ fn around_rows(
     // (A heading and a line under them: these are the shape's, not its
     // stitches'.)
     fm.wide(|ui| {
-        let title = if applique { tr("Appliqué Around") } else { tr("Shape Around") };
+        // (A drawn one names what it goes around: it has no Distance to
+        // show it's linked.)
+        let title = match drawn {
+            _ if applique => tr("Appliqué Around").to_string(),
+            Some(names) if !names.is_empty() => tr!("Shape Around: {objects}", objects = names),
+            _ => tr("Shape Around").to_string(),
+        };
         ui.label(egui::RichText::new(title).strong());
     });
     // (Cut out, it reaches 0.1 mm past its widest gap at least.)
@@ -263,12 +270,15 @@ fn around_rows(
         Some(g) => range.start().max(mm_of(g + zigzag::document::AROUND_BAND))..=*range.end(),
         None => range,
     };
-    let mut mm = Some(mm_of(first));
-    let many = around.iter().any(|d| (d - first).abs() > 1e-6);
-    let (r, set) = theme::spread_row_of(fm, tr("Distance"), &mut mm, usual, range, " mm", 0.1, tip, many);
-    // (Double-clicked back to its default: no value, written as that.)
-    if set || (r.changed() && (many || mm.is_none() || moved(mm, mm_of(first)))) {
-        *distance = Some(mm.unwrap_or(usual));
+    // (A drawn shape used as one has its own edge: no distance.)
+    if drawn.is_none() {
+        let mut mm = Some(mm_of(first));
+        let many = around.iter().any(|d| (d - first).abs() > 1e-6);
+        let (r, set) = theme::spread_row_of(fm, tr("Distance"), &mut mm, usual, range, " mm", 0.1, tip, many);
+        // (Double-clicked back to its default: no value, written as that.)
+        if set || (r.changed() && (many || mm.is_none() || moved(mm, mm_of(first)))) {
+            *distance = Some(mm.unwrap_or(usual));
+        }
     }
     // (An appliqué's fabric goes under the whole design: always filled.)
     let gap = match gaps.first() {
@@ -276,7 +286,11 @@ fn around_rows(
         _ => return fm.divider(),
     };
     let mixed_inside = gaps.iter().any(|g| g.is_some() != gap.is_some());
-    fm.row(tr("Inside"), |ui, _| {
+    // (A drawn one is always cut out: filled, it would go around nothing,
+    // its own outline the same as ever. Only one filled already can be
+    // set back.)
+    let inside = drawn.is_none() || gap.is_none() || mixed_inside;
+    inside.then(|| fm.row(tr("Inside"), |ui, _| {
         let mut cut = gap.is_some();
         if theme::segmented_tips_of(
             ui,
@@ -291,7 +305,7 @@ fn around_rows(
         ) {
             *gap_to = Some(cut.then_some(GAP_MM));
         }
-    });
+    }));
     if let (Some(g), false) = (gap, mixed_inside) {
         let mut mm = Some(mm_of(g));
         let many = gaps.iter().any(|x| x.is_some_and(|x| (x - g).abs() > 1e-6));
@@ -5291,23 +5305,11 @@ impl Studio {
                         let id = ui.scope_id().with(("link of", sequence, self.ed.doc.shapes[i].uid));
                         let mark = ui.interact(lr.expand2(Vec2::new(4.0, (ROW - lr.height()) / 2.0)), id, Sense::hover());
                         if mark.hovered() {
-                            let to = self.ed.doc.linked_to(&[i]);
-                            let names: Vec<String> = to
-                                .first()
-                                .map(|(_, src)| {
-                                    let mut seen = Vec::new();
-                                    for &j in src {
-                                        let n = self.ed.names.get(j).cloned().unwrap_or_default();
-                                        let n = n.strip_suffix(" (outline)").unwrap_or(&n).to_string();
-                                        if !seen.contains(&n) {
-                                            seen.push(n);
-                                        }
-                                    }
-                                    seen
-                                })
-                                .unwrap_or_default();
+                            let names = self.linked_names(&[i]);
                             mark.on_hover_text(if names.is_empty() {
                                 tr("Linked, but the objects it was around are gone: it stays as it is.").to_string()
+                            } else if self.ed.doc.drawn_around(i) {
+                                tr!("Goes around {objects}", objects = names.join(", "))
                             } else {
                                 tr!("Follows {objects}", objects = names.join(", "))
                             });
@@ -6336,6 +6338,13 @@ impl Studio {
                 return;
             }
         }
+        // A shape drawn round others: make it go around them.
+        if let Some(label) = self.menu_label(A::UseAsShapeAround) {
+            menu_separator(ui);
+            if self.action_row(ui, A::UseAsShapeAround, &label, RowIcon::Icon(Icon::Link)) {
+                return;
+            }
+        }
         // A shape put around a design: leave it as it is.
         if self.can_unlink() {
             menu_separator(ui);
@@ -6924,6 +6933,40 @@ impl Studio {
             theme::section_break(ui);
         }
 
+        // (How far a shape is from the design it was put around, and the
+        // gap it leaves round it. An appliqué's: on the whole appliqué.)
+        let around = if current != Kind::Applique || steps_alike == Some(None) {
+            self.ws.around_distances(&self.ed, &subjects)
+        } else {
+            Vec::new()
+        };
+        let gaps = if around.is_empty() { Vec::new() } else { self.ws.around_gaps() };
+        // (Only one made by Add Appliqué Around has the appliqué's rows: a
+        // shape put around otherwise keeps a shape's, whatever it's sewn as.)
+        // (Cut out all the same, as a fill, say: a shape's, so it can be
+        // filled again.)
+        let applique_around = current == Kind::Applique
+            && !around.is_empty()
+            && self.ws.around_applique()
+            && gaps.iter().all(Option::is_none);
+        let drawn = (!around.is_empty() && self.ws.around_drawn())
+            .then(|| self.linked_names(&subjects).join(", "));
+        // (Above everything else, a Pattern Fill's pattern too: the shape's
+        // own rows, before how it's sewn.)
+        let around_first = current == Kind::Motif && !around.is_empty();
+        if around_first {
+            let (mut distance, mut gap_to) = (None, None);
+            let of: Vec<usize> = subjects.iter().map(|&j| self.ed.doc.shapes[j].uid).collect();
+            theme::basic_form(ui, "around-form", (self.active_tab(), of), how, |fm| {
+                around_rows(fm, applique_around, &around, &gaps, drawn.as_deref(), &mut distance, &mut gap_to);
+            });
+            if let Some(mm) = distance {
+                self.ws.show_around(&mut self.ed, mm * 10.0);
+            }
+            if let Some(gap) = gap_to {
+                self.ws.show_around_gap(&mut self.ed, gap.map(|mm| mm * 10.0));
+            }
+        }
         if current == Kind::Motif && self.pattern_controls(ui, &subjects) {
             return;
         }
@@ -7012,14 +7055,8 @@ impl Studio {
         let bends = design::contour_bends(&self.ed.doc.shapes[i]);
         let joining = self.ws.view_tools.marker_pick == Some(crate::view_tools::Marker::Join);
         let mut place: Option<(crate::view_tools::Marker, bool)> = None;
-        // (How far a shape is from the design it was put around, and the
-        // gap it leaves round it. An appliqué's: on the whole appliqué.)
-        let around = if current != Kind::Applique || steps_alike == Some(None) {
-            self.ws.around_distances(&self.ed, &subjects)
-        } else {
-            Vec::new()
-        };
-        let gaps = if around.is_empty() { Vec::new() } else { self.ws.around_gaps() };
+        // (A Pattern Fill's are above its pattern: see there.)
+        let around_here = !around_first;
         let mut distance = None;
         let mut gap_to: Option<Option<f64>> = None;
         let pr = &mut self.ed.doc.shapes[i].params;
@@ -7052,7 +7089,9 @@ impl Studio {
             };
         }
         let mut rows = |fm: &mut Form| {
-        around_rows(fm, current, &around, &gaps, &mut distance, &mut gap_to);
+        if around_here {
+            around_rows(fm, applique_around, &around, &gaps, drawn.as_deref(), &mut distance, &mut gap_to);
+        }
         match current {
             Kind::Fill => {
                 if fm.basic() {
@@ -7373,15 +7412,17 @@ impl Studio {
                             ui,
                             "contour-follow",
                             &mut follow,
-                            &[(Follow::Shape, tr("Shape")), (Follow::Circle, tr("Circle"))],
+                            &[(Follow::Shape, tr("Shape")), (Follow::Echo, tr("Echo")), (Follow::Circle, tr("Circle"))],
                             &[
                                 tr("The rows follow the shape's outline"),
+                                tr("The rows go round the holes in the shape, like the objects a Shape Around is cut out round, and grow outward to the outline, as in echo quilting"),
                                 tr("The rows go round in circles, cut off at the outline"),
                             ],
                             many)) {
                             pr.follow = Some(follow);
                         }
                     });
+                    let echo = pr.contour_follow() == Follow::Echo;
                     let mut spiral = pr.spiral == Some(true);
                     fm.row(tr("Style"), |ui, _| {
                         if mixed_choice(&mixed, Setting::Spiral, |many| theme::segmented_of(
@@ -7392,7 +7433,7 @@ impl Studio {
                             pr.set_spiral(spiral);
                         }
                     });
-                    if pr.contour_follow() == Follow::Shape {
+                    if pr.contour_follow() != Follow::Circle {
                         fm.row(tr("Rows"), |ui, _| {
                             let mut rows = if pr.contour_flexible() { Rows::Flexible } else { Rows::Even };
                             if mixed_choice(&mixed, Setting::Rows, |many| theme::segmented_tips_of(
@@ -7400,10 +7441,17 @@ impl Studio {
                                 "contour-rows",
                                 &mut rows,
                                 &[(Rows::Even, tr("Even")), (Rows::Flexible, tr("Flexible"))],
-                                &[
-                                    tr("The rows are the same distance apart everywhere"),
-                                    tr("Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."),
-                                ],
+                                &if echo {
+                                    [
+                                        tr("The rows are the same distance apart everywhere"),
+                                        tr("Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."),
+                                    ]
+                                } else {
+                                    [
+                                        tr("The rows are the same distance apart everywhere"),
+                                        tr("Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."),
+                                    ]
+                                },
                                 many)) {
                                 pr.rows = Some(rows);
                             }
@@ -7416,11 +7464,18 @@ impl Studio {
                                 ui,
                                 "contour-from",
                                 &mut center,
-                                &[(true, tr("Center")), (false, tr("Edge"))],
-                                &[
-                                    tr("Starts in the middle and winds outward"),
-                                    tr("Starts at the outline and winds inward"),
-                                ],
+                                &[(true, if echo { tr("Holes") } else { tr("Center") }), (false, tr("Edge"))],
+                                &if echo {
+                                    [
+                                        tr("Starts round the holes and winds outward"),
+                                        tr("Starts at the outline and winds in to the holes"),
+                                    ]
+                                } else {
+                                    [
+                                        tr("Starts in the middle and winds outward"),
+                                        tr("Starts at the outline and winds inward"),
+                                    ]
+                                },
                                 many)) {
                                 pr.from = Some(if center { Start::Center } else { Start::Edge });
                             }
@@ -7459,11 +7514,12 @@ impl Studio {
                     }
                     mixed.set(Setting::Spacing, set);
                 }
-                if pr.contour_follow() == Follow::Shape
+                if pr.contour_follow() != Follow::Circle
                     && !pr.contour_flexible()
                     && fm.advanced(pr.bends.is_some() || mixed.has(Setting::Bends))
                 {
                     use zigzag::stitch::contour::Bends;
+                    let echo = pr.contour_follow() == Follow::Echo;
                     fm.row(tr("Corners"), |ui, _| {
                         let mut bends = bends;
                         if mixed_choice(&mixed, Setting::Bends, |many| theme::segmented_tips_of(
@@ -7471,10 +7527,17 @@ impl Studio {
                             "contour-bends",
                             &mut bends,
                             &[(Bends::Round, trc("rows", "Round")), (Bends::Sharp, trc("rows", "Sharp"))],
-                            &[
-                                tr("The rows go round inner corners in a curve, like at the top of a heart"),
-                                tr("The rows keep inner corners sharp. A spiral may divide there, a heart into two."),
-                            ],
+                            &if echo {
+                                [
+                                    tr("The rows go round the corners of the holes in a curve"),
+                                    tr("The rows keep the corners of the holes sharp"),
+                                ]
+                            } else {
+                                [
+                                    tr("The rows go round inner corners in a curve, like at the top of a heart"),
+                                    tr("The rows keep inner corners sharp. A spiral may divide there, a heart into two."),
+                                ]
+                            },
                             many)) {
                             pr.bends = Some(bends);
                         }
@@ -14924,6 +14987,20 @@ mod tests {
         assert_eq!(of(&h, 0).follow, Some(Follow::Circle));
         assert!(h.query_by_label("Flexible").is_none());
         assert_eq!(of(&h, 0).spacing, Some(3.0));
+        // Echo rows have the same choices, a spiral of them beginning at
+        // the holes or the edge.
+        pick(&mut h, "Echo");
+        assert_eq!((of(&h, 0).follow, of(&h, 0).spiral), (Some(Follow::Echo), Some(true)));
+        assert!(lit(&h, "Spiral") && lit(&h, "Edge") && h.query_by_label("Center").is_none());
+        pick(&mut h, "Holes");
+        assert!(of(&h, 0).contour_from_center());
+        assert!(h.query_by_label("Style").is_some() && lit(&h, "Flexible"));
+        pick(&mut h, "Rings");
+        assert!(lit(&h, "Sewn") || lit(&h, "Cut"));
+        pick(&mut h, "Sewn");
+        assert!(h.query_by_label("Join at").is_some());
+        pick(&mut h, "Circle");
+        pick(&mut h, "Spiral");
         // An older design's spiral goes round in circles, and as rings
         // still does.
         h.state_mut().select_index(Some(1));

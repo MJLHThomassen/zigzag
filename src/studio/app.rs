@@ -4497,7 +4497,7 @@ impl Setting {
             // (A contour's rows: as they're sewn, where both have them.)
             Setting::Follow => kind == Kind::Contour && p.contour_follow() != q.contour_follow(),
             Setting::Rows => {
-                let shape = |p: &Params| p.contour_follow() == zigzag::stitch::contour::Follow::Shape;
+                let shape = |p: &Params| p.contour_follow() != zigzag::stitch::contour::Follow::Circle;
                 kind == Kind::Contour && shape(p) && shape(q) && p.contour_flexible() != q.contour_flexible()
             }
             // (Unsaid, it's the shape's: what's said is all there is to go by.)

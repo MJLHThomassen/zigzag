@@ -409,6 +409,10 @@ msgstr "Muster erstellen…"
 msgid "Add Shape Around"
 msgstr "Form herum hinzufügen"
 
+#: src/studio/commands.rs
+msgid "Use as Shape Around"
+msgstr "Als Form herum verwenden"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "Form lösen"
@@ -6004,6 +6008,10 @@ msgid "Appliqué Around"
 msgstr "Applikation herum"
 
 #: src/studio/dock.rs
+msgid "Shape Around: {objects}"
+msgstr "Form herum: {objects}"
+
+#: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "Form herum"
 
@@ -6436,6 +6444,10 @@ msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr "Verknüpft, aber die Objekte, um die sie lag, sind weg: sie bleibt, wie sie ist."
 
 #: src/studio/dock.rs
+msgid "Goes around {objects}"
+msgstr "Liegt um {objects}"
+
+#: src/studio/dock.rs
 msgid "Follows {objects}"
 msgstr "Folgt {objects}"
 
@@ -6762,12 +6774,20 @@ msgid "Shape"
 msgstr "Form"
 
 #: src/studio/dock.rs
+msgid "Echo"
+msgstr "Echo"
+
+#: src/studio/dock.rs
 msgid "Circle"
 msgstr "Kreis"
 
 #: src/studio/dock.rs
 msgid "The rows follow the shape's outline"
 msgstr "Die Reihen folgen dem Umriss der Form"
+
+#: src/studio/dock.rs
+msgid "The rows go round the holes in the shape, like the objects a Shape Around is cut out round, and grow outward to the outline, as in echo quilting"
+msgstr "Die Reihen laufen um die Löcher der Form, etwa um die Objekte, um die eine Form herum ausgeschnitten ist, und wachsen nach außen bis zum Umriss, wie beim Echo-Quilten"
 
 #: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"
@@ -6802,6 +6822,10 @@ msgid "The rows are the same distance apart everywhere"
 msgstr "Die Reihen haben überall den gleichen Abstand"
 
 #: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr "Jede Reihe ist eine größere Kopie des Lochs. Um mehr als ein Loch oder um eines ohne klare Mitte sind die Reihen gleichmäßig."
+
+#: src/studio/dock.rs
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "Jede Reihe ist eine kleinere Kopie des Umrisses, dichter beisammen, wo die Form schmal ist. Eine Form ohne klare Mitte, etwa ein H, bekommt gleichmäßige Reihen."
 
@@ -6810,8 +6834,20 @@ msgid "Start"
 msgstr "Start"
 
 #: src/studio/dock.rs
+msgid "Holes"
+msgstr "Löcher"
+
+#: src/studio/dock.rs
 msgid "Edge"
 msgstr "Rand"
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr "Beginnt um die Löcher und windet sich nach außen"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr "Beginnt am Umriss und windet sich nach innen zu den Löchern"
 
 #: src/studio/dock.rs
 msgid "Starts in the middle and winds outward"
@@ -6857,6 +6893,14 @@ msgstr "Rund"
 msgctxt "rows"
 msgid "Sharp"
 msgstr "Spitz"
+
+#: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr "Die Reihen laufen in einem Bogen um die Ecken der Löcher"
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr "Die Reihen behalten die Ecken der Löcher spitz"
 
 #: src/studio/dock.rs
 msgid "The rows go round inner corners in a curve, like at the top of a heart"
@@ -8257,6 +8301,18 @@ msgstr "Eine neue Form um jedes ausgewählte Objekt (innen, wenn negativ), direk
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "Form um die Auswahl hinzugefügt."
+
+#: src/studio/layout.rs
+msgid "Use “{shape}” as Shape Around"
+msgstr "„{shape}“ als Form herum verwenden"
+
+#: src/studio/layout.rs
+msgid "It goes around the objects inside it now."
+msgstr "Sie liegt jetzt um die Objekte darin."
+
+#: src/studio/layout.rs
+msgid "Couldn't use it as a shape around: {error}"
+msgstr "Konnte nicht als Form herum verwendet werden: {error}"
 
 #: src/studio/layout.rs
 msgid "Unlinked: it no longer follows its objects."

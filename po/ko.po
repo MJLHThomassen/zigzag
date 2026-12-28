@@ -411,6 +411,10 @@ msgstr "패턴 만들기…"
 msgid "Add Shape Around"
 msgstr "주위에 도형 추가"
 
+#: src/studio/commands.rs
+msgid "Use as Shape Around"
+msgstr "주위 도형으로 사용"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "도형 연결 해제"
@@ -5927,6 +5931,10 @@ msgid "Appliqué Around"
 msgstr "주위 아플리케"
 
 #: src/studio/dock.rs
+msgid "Shape Around: {objects}"
+msgstr "주위 도형: {objects}"
+
+#: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "주위 도형"
 
@@ -6355,6 +6363,10 @@ msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr "연결되어 있지만 둘러싸던 개체가 없습니다: 그대로 둡니다."
 
 #: src/studio/dock.rs
+msgid "Goes around {objects}"
+msgstr "{objects} 주위를 둘러쌈"
+
+#: src/studio/dock.rs
 msgid "Follows {objects}"
 msgstr "{objects} 따라감"
 
@@ -6674,12 +6686,20 @@ msgid "Shape"
 msgstr "모양"
 
 #: src/studio/dock.rs
+msgid "Echo"
+msgstr "에코"
+
+#: src/studio/dock.rs
 msgid "Circle"
 msgstr "원"
 
 #: src/studio/dock.rs
 msgid "The rows follow the shape's outline"
 msgstr "줄이 도형의 윤곽을 따라갑니다"
+
+#: src/studio/dock.rs
+msgid "The rows go round the holes in the shape, like the objects a Shape Around is cut out round, and grow outward to the outline, as in echo quilting"
+msgstr "줄이 도형의 구멍(주위 도형이 잘라 낸 객체 주변 등)을 둘러싸고, 에코 퀼팅처럼 바깥쪽 윤곽선까지 퍼져 나갑니다"
 
 #: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"
@@ -6714,6 +6734,10 @@ msgid "The rows are the same distance apart everywhere"
 msgstr "줄 간격이 어디서나 같습니다"
 
 #: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr "각 줄은 구멍을 크게 한 복사본입니다. 구멍이 여러 개이거나 뚜렷한 중심이 없는 구멍이면 줄 간격이 고르게 됩니다."
+
+#: src/studio/dock.rs
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "각 줄은 윤곽을 줄인 모양이며 도형이 좁은 곳에서 더 촘촘합니다. H처럼 뚜렷한 가운데가 없는 도형은 균일한 줄이 됩니다."
 
@@ -6722,8 +6746,20 @@ msgid "Start"
 msgstr "시작"
 
 #: src/studio/dock.rs
+msgid "Holes"
+msgstr "구멍"
+
+#: src/studio/dock.rs
 msgid "Edge"
 msgstr "가장자리"
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr "구멍 둘레에서 시작해 바깥쪽으로 감깁니다"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr "윤곽선에서 시작해 구멍 쪽으로 안쪽으로 감깁니다"
 
 #: src/studio/dock.rs
 msgid "Starts in the middle and winds outward"
@@ -6769,6 +6805,14 @@ msgstr "둥글게"
 msgctxt "rows"
 msgid "Sharp"
 msgstr "뾰족하게"
+
+#: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr "줄이 구멍의 모서리를 곡선으로 돌아갑니다"
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr "줄이 구멍의 모서리를 뾰족하게 유지합니다"
 
 #: src/studio/dock.rs
 msgid "The rows go round inner corners in a curve, like at the top of a heart"
@@ -8153,6 +8197,18 @@ msgstr "선택한 각 오브젝트 둘레에 새 모양(음수면 안쪽)을 만
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "선택 항목 주위에 도형을 추가했습니다."
+
+#: src/studio/layout.rs
+msgid "Use “{shape}” as Shape Around"
+msgstr "“{shape}”을(를) 주위 도형으로 사용"
+
+#: src/studio/layout.rs
+msgid "It goes around the objects inside it now."
+msgstr "이제 안쪽 객체를 둘러쌉니다."
+
+#: src/studio/layout.rs
+msgid "Couldn't use it as a shape around: {error}"
+msgstr "주위 도형으로 사용할 수 없습니다: {error}"
 
 #: src/studio/layout.rs
 msgid "Unlinked: it no longer follows its objects."

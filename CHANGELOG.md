@@ -46,6 +46,32 @@
   changed. Pieces made before stay as they were.
 - Agents: `add_shape_around` and `unlink_shape`, and `around_distance_mm`
   and `around_gap_mm` in `set_object`.
+- **Object › Use as Shape Around**: select a shape you drew and the
+  objects inside it, and it goes around them. It keeps its own outline,
+  they're cut out of it with a 1 mm **Gap** round them, and the holes
+  follow them when they're moved or reshaped. The menu names the shape,
+  the **Stitch** panel's heading names what it goes around, and while it's
+  selected those objects are outlined in a light halo. It's always cut out
+  (no **Inside** row): filled, it would go around nothing.
+- A shape made by **Add Shape Around** or **Use as Shape Around** and
+  sewn as an appliqué keeps its **Shape Around** rows (Distance, Inside,
+  Gap). Only one made by **Add Appliqué Around** has the appliqué's.
+- **Contour Fill** can **Follow Echo** (between **Shape** and **Circle**):
+  rings go round the shape's holes only, such as those of a Shape Around
+  cut out round its objects, and grow outward, cut off at its edge, for
+  echo quilting. **Shape** follows the outline and the holes; objects that
+  merely lie over the shape aren't ringed: with rows close enough to be
+  cut out under them, they stop at their edge. Arcs cut off at the edge go
+  on along it, or with **Join: Cut** are each tied off. Echo has Shape's
+  rows too: **Style** Rings or Spiral (**Start** at the **Holes** or the
+  **Edge**; rings the outline cuts into arcs stay arcs), **Rows** Even or
+  **Flexible** (larger copies of the hole), **Corners** and **Join at**. A
+  shape without holes gets rows that follow its outline.
+  A linked shape's **Shape** rows stop at an object on top it isn't linked
+  to just the same; other shapes' rows still go round it.
+- **Unlink Shape** on a shape used as a Shape Around gives it back its
+  outline as drawn: its own holes stay, the ones cut round the objects go.
+- Agents: `use_as_shape_around`, and `contour_follow` takes `echo`.
 
 ## 0.1.28 — 2026-12-24
 

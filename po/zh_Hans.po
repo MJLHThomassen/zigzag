@@ -411,6 +411,10 @@ msgstr "创建图样…"
 msgid "Add Shape Around"
 msgstr "在周围添加形状"
 
+#: src/studio/commands.rs
+msgid "Use as Shape Around"
+msgstr "用作周围形状"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "取消形状链接"
@@ -5927,6 +5931,10 @@ msgid "Appliqué Around"
 msgstr "周围贴布"
 
 #: src/studio/dock.rs
+msgid "Shape Around: {objects}"
+msgstr "周围形状：{objects}"
+
+#: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "周围形状"
 
@@ -6355,6 +6363,10 @@ msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr "已链接，但所围对象已不存在：保持原样。"
 
 #: src/studio/dock.rs
+msgid "Goes around {objects}"
+msgstr "围绕 {objects}"
+
+#: src/studio/dock.rs
 msgid "Follows {objects}"
 msgstr "跟随 {objects}"
 
@@ -6674,12 +6686,20 @@ msgid "Shape"
 msgstr "形状"
 
 #: src/studio/dock.rs
+msgid "Echo"
+msgstr "回声"
+
+#: src/studio/dock.rs
 msgid "Circle"
 msgstr "圆形"
 
 #: src/studio/dock.rs
 msgid "The rows follow the shape's outline"
 msgstr "各行沿着形状的轮廓"
+
+#: src/studio/dock.rs
+msgid "The rows go round the holes in the shape, like the objects a Shape Around is cut out round, and grow outward to the outline, as in echo quilting"
+msgstr "各行绕着形状的孔（如周围形状所切出的对象）走，并向外扩展到轮廓，如回声绗缝"
 
 #: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"
@@ -6714,6 +6734,10 @@ msgid "The rows are the same distance apart everywhere"
 msgstr "各行之间的距离处处相同"
 
 #: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr "每一行都是孔的放大副本。绕多个孔，或绕没有明确中心的孔时，各行间距均匀。"
+
+#: src/studio/dock.rs
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "每一行都是缩小的轮廓，形状窄的地方更密。像 H 这样没有明确中心的形状会使用均匀的行。"
 
@@ -6722,8 +6746,20 @@ msgid "Start"
 msgstr "开始"
 
 #: src/studio/dock.rs
+msgid "Holes"
+msgstr "孔"
+
+#: src/studio/dock.rs
 msgid "Edge"
 msgstr "边缘"
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr "从孔的周围开始，向外盘绕"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr "从轮廓开始，向内盘绕到孔"
 
 #: src/studio/dock.rs
 msgid "Starts in the middle and winds outward"
@@ -6769,6 +6805,14 @@ msgstr "圆角"
 msgctxt "rows"
 msgid "Sharp"
 msgstr "尖角"
+
+#: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr "各行以弧线绕过孔的拐角"
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr "各行保持孔的拐角尖锐"
 
 #: src/studio/dock.rs
 msgid "The rows go round inner corners in a curve, like at the top of a heart"
@@ -8153,6 +8197,18 @@ msgstr "在每个所选对象周围生成一个新形状（为负值时在内侧
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "已在所选内容周围添加形状。"
+
+#: src/studio/layout.rs
+msgid "Use “{shape}” as Shape Around"
+msgstr "将“{shape}”用作周围形状"
+
+#: src/studio/layout.rs
+msgid "It goes around the objects inside it now."
+msgstr "它现在围绕着其中的对象。"
+
+#: src/studio/layout.rs
+msgid "Couldn't use it as a shape around: {error}"
+msgstr "无法用作周围形状：{error}"
 
 #: src/studio/layout.rs
 msgid "Unlinked: it no longer follows its objects."

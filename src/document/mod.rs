@@ -959,6 +959,11 @@ impl Document {
                 None => {}
             }
         }
+        // (What a linked shape's rows follow.)
+        let linked = self.linked_ids();
+        for s in &mut shapes {
+            s.linked = linked.contains(&s.id);
+        }
         translate(&mut shapes, -self.offset);
         self.shapes = shapes;
         Ok(())

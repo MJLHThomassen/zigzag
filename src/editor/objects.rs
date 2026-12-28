@@ -709,6 +709,7 @@ mod tests {
             origin: P::default(),
             joined: Vec::new(),
             photo: None,
+            linked: false,
             satin_guides: None,
             layered: Vec::new(),
             stitches: None,

@@ -411,6 +411,10 @@ msgstr "パターンを作成…"
 msgid "Add Shape Around"
 msgstr "周囲に図形を追加"
 
+#: src/studio/commands.rs
+msgid "Use as Shape Around"
+msgstr "周囲の図形として使う"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "図形のリンクを解除"
@@ -5927,6 +5931,10 @@ msgid "Appliqué Around"
 msgstr "周囲のアップリケ"
 
 #: src/studio/dock.rs
+msgid "Shape Around: {objects}"
+msgstr "周囲の図形：{objects}"
+
+#: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "周囲の図形"
 
@@ -6355,6 +6363,10 @@ msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr "リンクされていますが、囲んでいたオブジェクトがありません: そのまま残ります。"
 
 #: src/studio/dock.rs
+msgid "Goes around {objects}"
+msgstr "{objects} を囲む"
+
+#: src/studio/dock.rs
 msgid "Follows {objects}"
 msgstr "{objects} に追従"
 
@@ -6674,12 +6686,20 @@ msgid "Shape"
 msgstr "形状"
 
 #: src/studio/dock.rs
+msgid "Echo"
+msgstr "エコー"
+
+#: src/studio/dock.rs
 msgid "Circle"
 msgstr "円"
 
 #: src/studio/dock.rs
 msgid "The rows follow the shape's outline"
 msgstr "列が図形の輪郭に沿います"
+
+#: src/studio/dock.rs
+msgid "The rows go round the holes in the shape, like the objects a Shape Around is cut out round, and grow outward to the outline, as in echo quilting"
+msgstr "列は図形の穴（周囲の図形が切り抜かれた周りのオブジェクトなど）を囲み、エコーキルトのように輪郭まで外側へ広がります"
 
 #: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"
@@ -6714,6 +6734,10 @@ msgid "The rows are the same distance apart everywhere"
 msgstr "列の間隔がどこでも同じです"
 
 #: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr "各列は穴を大きくしたコピーです。穴が複数ある場合や、はっきりした中心のない穴では、列は等間隔になります。"
+
+#: src/studio/dock.rs
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "各列が輪郭を小さくした形になり、図形の細い所では間隔が狭くなります。H のようにはっきりした中心がない図形は均等な列になります。"
 
@@ -6722,8 +6746,20 @@ msgid "Start"
 msgstr "スタート"
 
 #: src/studio/dock.rs
+msgid "Holes"
+msgstr "穴"
+
+#: src/studio/dock.rs
 msgid "Edge"
 msgstr "外周"
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr "穴の周りから始まり、外側へ巻いていきます"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr "輪郭から始まり、穴に向かって内側へ巻いていきます"
 
 #: src/studio/dock.rs
 msgid "Starts in the middle and winds outward"
@@ -6769,6 +6805,14 @@ msgstr "丸く"
 msgctxt "rows"
 msgid "Sharp"
 msgstr "鋭く"
+
+#: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr "列は穴の角を曲線で回ります"
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr "列は穴の角をとがったまま保ちます"
 
 #: src/studio/dock.rs
 msgid "The rows go round inner corners in a curve, like at the top of a heart"
@@ -8153,6 +8197,18 @@ msgstr "選択した各オブジェクトの周りに新しいシェイプを作
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "選択範囲の周囲に図形を追加しました。"
+
+#: src/studio/layout.rs
+msgid "Use “{shape}” as Shape Around"
+msgstr "「{shape}」を周囲の図形として使う"
+
+#: src/studio/layout.rs
+msgid "It goes around the objects inside it now."
+msgstr "内側のオブジェクトを囲むようになりました。"
+
+#: src/studio/layout.rs
+msgid "Couldn't use it as a shape around: {error}"
+msgstr "周囲の図形として使えませんでした：{error}"
 
 #: src/studio/layout.rs
 msgid "Unlinked: it no longer follows its objects."

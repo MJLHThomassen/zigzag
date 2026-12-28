@@ -97,6 +97,10 @@ pub struct Shape {
     /// Only a document gives a shape one (see
     /// [`crate::document::Document::add_photo`]).
     pub photo: Option<crate::document::references::ReferenceSource>,
+    /// A shape linked to objects it goes around (`data-tl-link`): what's
+    /// cut out of it for them its rows follow, and nothing else that's on
+    /// top of it.
+    pub linked: bool,
 }
 
 impl Shape {
@@ -1678,6 +1682,7 @@ fn push<'a>(
         joined: Vec::new(),
         stitches: None,
         photo: None,
+        linked: false,
         satin_guides: None,
     });
     out.last_mut()

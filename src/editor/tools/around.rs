@@ -83,6 +83,21 @@ impl Workspace {
         pieces.iter().map(|a| a.gap).collect()
     }
 
+    /// Whether every one of the pieces last asked for was made by Add
+    /// Appliqué Around (see [`Around::applique`]): sewn as an appliqué, it
+    /// has the appliqué's rows, not a shape's.
+    ///
+    /// [`Around::applique`]: crate::document::Around::applique
+    pub fn around_applique(&self) -> bool {
+        self.around_found.pieces.as_ref().is_some_and(|p| !p.is_empty() && p.iter().all(|a| a.applique))
+    }
+
+    /// Whether any of the pieces last asked for is a drawn shape used as a
+    /// shape around (it has no distance).
+    pub fn around_drawn(&self) -> bool {
+        self.around_found.pieces.iter().flatten().any(|a| a.edge.is_some())
+    }
+
     /// Show the pieces last asked for `by` units from their designs,
     /// without writing it: see [`Workspace::take_around`].
     pub fn show_around(&mut self, ed: &mut Editor, by: f64) {
@@ -114,14 +129,7 @@ impl Workspace {
             return;
         }
         for a in pieces {
-            let path = match gap {
-                Some(g) if a.linked => {
-                    let band = crate::document::AROUND_BAND;
-                    crate::document::around_path(&a.outline, by.max(g.map_or(0.0, |g| g + band)), g)
-                }
-                _ if a.linked => crate::document::around_path(&a.outline, by.max(a.gap.map_or(0.0, |g| g + crate::document::AROUND_BAND)), a.gap),
-                _ => a.path(by),
-            };
+            let path = a.drawn(by, gap.unwrap_or(a.gap));
             ed.doc.preview_path(a.index, &path);
         }
         self.around = Some(Held { uids: uids.clone(), by, gap });

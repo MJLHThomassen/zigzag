@@ -411,6 +411,10 @@ msgstr "पैटर्न बनाएँ…"
 msgid "Add Shape Around"
 msgstr "चारों ओर आकार जोड़ें"
 
+#: src/studio/commands.rs
+msgid "Use as Shape Around"
+msgstr "चारों ओर आकार की तरह इस्तेमाल करें"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "आकार का लिंक हटाएँ"
@@ -6006,6 +6010,10 @@ msgid "Appliqué Around"
 msgstr "चारों ओर ऐप्लिके"
 
 #: src/studio/dock.rs
+msgid "Shape Around: {objects}"
+msgstr "चारों ओर आकार: {objects}"
+
+#: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "चारों ओर आकार"
 
@@ -6438,6 +6446,10 @@ msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr "लिंक है, पर जिन ऑब्जेक्ट को घेरता था वे नहीं रहे: जैसा है वैसा रहता है।"
 
 #: src/studio/dock.rs
+msgid "Goes around {objects}"
+msgstr "{objects} के चारों ओर है"
+
+#: src/studio/dock.rs
 msgid "Follows {objects}"
 msgstr "{objects} के साथ चलता है"
 
@@ -6764,12 +6776,20 @@ msgid "Shape"
 msgstr "शेप"
 
 #: src/studio/dock.rs
+msgid "Echo"
+msgstr "इको"
+
+#: src/studio/dock.rs
 msgid "Circle"
 msgstr "वृत्त"
 
 #: src/studio/dock.rs
 msgid "The rows follow the shape's outline"
 msgstr "पंक्तियाँ आकृति की रूपरेखा के साथ चलती हैं"
+
+#: src/studio/dock.rs
+msgid "The rows go round the holes in the shape, like the objects a Shape Around is cut out round, and grow outward to the outline, as in echo quilting"
+msgstr "पंक्तियाँ आकार के छेदों के चारों ओर चलती हैं, जैसे वे ऑब्जेक्ट जिनके चारों ओर चारों ओर आकार काटा जाता है, और बाहर की ओर रूपरेखा तक बढ़ती हैं, इको क्विल्टिंग की तरह"
 
 #: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"
@@ -6804,6 +6824,10 @@ msgid "The rows are the same distance apart everywhere"
 msgstr "पंक्तियों के बीच हर जगह समान दूरी रहती है"
 
 #: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr "हर पंक्ति छेद की एक बड़ी प्रति है। एक से ज़्यादा छेदों के चारों ओर, या बिना साफ़ बीच वाले छेद के चारों ओर, पंक्तियाँ बराबर दूरी पर होती हैं।"
+
+#: src/studio/dock.rs
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "हर पंक्ति रूपरेखा की छोटी प्रति है, जो आकृति के सँकरे हिस्से में पास-पास होती है। H जैसी आकृति, जिसका कोई साफ़ केंद्र नहीं, समान पंक्तियाँ पाती है।"
 
@@ -6812,8 +6836,20 @@ msgid "Start"
 msgstr "शुरू करें"
 
 #: src/studio/dock.rs
+msgid "Holes"
+msgstr "छेद"
+
+#: src/studio/dock.rs
 msgid "Edge"
 msgstr "किनारा"
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr "छेदों के चारों ओर से शुरू होकर बाहर की ओर घूमता है"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr "रूपरेखा से शुरू होकर अंदर छेदों तक घूमता है"
 
 #: src/studio/dock.rs
 msgid "Starts in the middle and winds outward"
@@ -6859,6 +6895,14 @@ msgstr "गोल"
 msgctxt "rows"
 msgid "Sharp"
 msgstr "नुकीले"
+
+#: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr "पंक्तियाँ छेदों के कोनों के चारों ओर गोलाई में घूमती हैं"
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr "पंक्तियाँ छेदों के कोनों को नुकीला रखती हैं"
 
 #: src/studio/dock.rs
 msgid "The rows go round inner corners in a curve, like at the top of a heart"
@@ -8259,6 +8303,18 @@ msgstr "हर चुने हुए ऑब्जेक्ट के चार�
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "चयन के चारों ओर आकार जोड़ा गया।"
+
+#: src/studio/layout.rs
+msgid "Use “{shape}” as Shape Around"
+msgstr "“{shape}” को चारों ओर आकार की तरह इस्तेमाल करें"
+
+#: src/studio/layout.rs
+msgid "It goes around the objects inside it now."
+msgstr "अब यह अपने अंदर के ऑब्जेक्ट के चारों ओर है।"
+
+#: src/studio/layout.rs
+msgid "Couldn't use it as a shape around: {error}"
+msgstr "चारों ओर आकार की तरह इस्तेमाल नहीं हो सका: {error}"
 
 #: src/studio/layout.rs
 msgid "Unlinked: it no longer follows its objects."
