@@ -77,7 +77,8 @@ flat out float v_len;
 // How far on a segment's end is at this side of the thread, where a curved
 // stitch goes on in the next segment: they meet edge to edge.
 float cut_on() {
-    return mix(a_cut.x, a_cut.y, a_corner.x) * a_corner.y * u_half * sign(determinant(u_lin));
+    float turned = sign(u_lin[0][0] * u_lin[1][1] - u_lin[0][1] * u_lin[1][0]);
+    return mix(a_cut.x, a_cut.y, a_corner.x) * a_corner.y * u_half * turned;
 }
 void main() {
     // The quad's corner: which end of the segment (0 or 1), which side (±1).
@@ -165,7 +166,8 @@ flat out float v_row;
 // How far on a segment's end is at this side of the thread, where a curved
 // stitch goes on in the next segment: they meet edge to edge.
 float cut_on() {
-    return mix(a_cut.x, a_cut.y, a_corner.x) * a_corner.y * u_half * sign(determinant(u_lin));
+    float turned = sign(u_lin[0][0] * u_lin[1][1] - u_lin[0][1] * u_lin[1][0]);
+    return mix(a_cut.x, a_cut.y, a_corner.x) * a_corner.y * u_half * turned;
 }
 void main() {
     // The quad's corner: which end of the segment (0 or 1), which side (±1).
