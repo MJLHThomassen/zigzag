@@ -6957,12 +6957,12 @@ msgid "Run passes"
 msgstr "Çizgi geçişi"
 
 #: src/studio/dock.rs
-msgid "How many times the line and its Vs are sewn"
-msgstr "Çizginin ve V’lerinin kaç kez dikildiği"
+msgid "How many times each stitch is sewn before the next, the Vs' too"
+msgstr "Her dikişin bir sonrakinden önce kaç kez dikildiği, V’lerinki de"
 
 #: src/studio/dock.rs
-msgid "How many times the line is sewn. The prongs are sewn once"
-msgstr "Çizginin kaç kez dikildiği. Dişler bir kez dikilir"
+msgid "How many times each stitch along the line is sewn before the next"
+msgstr "Çizgi boyunca her dikişin bir sonrakinden önce kaç kez dikildiği"
 
 #: src/studio/dock.rs
 msgid "Stroke passes"

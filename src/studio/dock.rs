@@ -7619,9 +7619,9 @@ impl Studio {
                     fm.row(tr("Run passes"), |ui, _| {
                         let mut n = pr.blanket_passes.unwrap_or(1);
                         let tip = if pr.blanket_stitch() == BlanketStitch::V {
-                            tr("How many times the line and its Vs are sewn")
+                            tr("How many times each stitch is sewn before the next, the Vs' too")
                         } else {
-                            tr("How many times the line is sewn. The prongs are sewn once")
+                            tr("How many times each stitch along the line is sewn before the next")
                         };
                         if mixed_choice(&mixed, Setting::BlanketPasses, |many| theme::segmented_tips_of(
                             ui,

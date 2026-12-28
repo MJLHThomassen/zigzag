@@ -7292,12 +7292,12 @@ msgid "Run passes"
 msgstr "Проходи лінії"
 
 #: src/studio/dock.rs
-msgid "How many times the line and its Vs are sewn"
-msgstr "Скільки разів прошивається лінія та її V"
+msgid "How many times each stitch is sewn before the next, the Vs' too"
+msgstr "Скільки разів прошивається кожен стібок перед наступним, і стібки V теж"
 
 #: src/studio/dock.rs
-msgid "How many times the line is sewn. The prongs are sewn once"
-msgstr "Скільки разів прошивається лінія. Зубці прошиваються один раз"
+msgid "How many times each stitch along the line is sewn before the next"
+msgstr "Скільки разів прошивається кожен стібок уздовж лінії перед наступним"
 
 #: src/studio/dock.rs
 msgid "Stroke passes"

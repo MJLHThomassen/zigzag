@@ -6867,12 +6867,12 @@ msgid "Run passes"
 msgstr "线条遍数"
 
 #: src/studio/dock.rs
-msgid "How many times the line and its Vs are sewn"
-msgstr "线条及其 V 形缝几遍"
+msgid "How many times each stitch is sewn before the next, the Vs' too"
+msgstr "每一针在下一针之前缝几遍，V 形的针也一样"
 
 #: src/studio/dock.rs
-msgid "How many times the line is sewn. The prongs are sewn once"
-msgstr "线条缝几遍。齿只缝一遍"
+msgid "How many times each stitch along the line is sewn before the next"
+msgstr "沿线条的每一针在下一针之前缝几遍"
 
 #: src/studio/dock.rs
 msgid "Stroke passes"

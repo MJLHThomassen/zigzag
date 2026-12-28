@@ -51,7 +51,8 @@
   objects stay an E stitch.
 - **Blanket** has more settings, for E and V stitch: **Prong side** puts
   the prongs inside the shape or outside it (or flips them to the other
-  side of an open line), **Run passes** sews the line 1, 3 or 5 times,
+  side of an open line), **Run passes** sews each stitch of the line
+  1, 3 or 5 times before the next,
   **Stitch length** sets the stitches along the line and how wide a V is,
   and **Spacing** goes up to 10 mm. For E stitch, **Stroke passes** sews
   each prong up to 3 times. In an id: `prongside=outside`, `passes=3`,

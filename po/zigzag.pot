@@ -6954,11 +6954,11 @@ msgid "Run passes"
 msgstr ""
 
 #: src/studio/dock.rs
-msgid "How many times the line and its Vs are sewn"
+msgid "How many times each stitch is sewn before the next, the Vs' too"
 msgstr ""
 
 #: src/studio/dock.rs
-msgid "How many times the line is sewn. The prongs are sewn once"
+msgid "How many times each stitch along the line is sewn before the next"
 msgstr ""
 
 #: src/studio/dock.rs

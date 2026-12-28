@@ -6955,12 +6955,12 @@ msgid "Run passes"
 msgstr "Linje gentaget"
 
 #: src/studio/dock.rs
-msgid "How many times the line and its Vs are sewn"
-msgstr "Hvor mange gange linjen og dens V’er sys"
+msgid "How many times each stitch is sewn before the next, the Vs' too"
+msgstr "Hvor mange gange hvert sting sys før det næste, også V’ernes"
 
 #: src/studio/dock.rs
-msgid "How many times the line is sewn. The prongs are sewn once"
-msgstr "Hvor mange gange linjen sys. Tænderne sys én gang"
+msgid "How many times each stitch along the line is sewn before the next"
+msgstr "Hvor mange gange hvert sting langs linjen sys før det næste"
 
 #: src/studio/dock.rs
 msgid "Stroke passes"

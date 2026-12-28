@@ -6957,12 +6957,12 @@ msgid "Run passes"
 msgstr "Lijn herhalen"
 
 #: src/studio/dock.rs
-msgid "How many times the line and its Vs are sewn"
-msgstr "Hoe vaak de lijn en de V’s worden genaaid"
+msgid "How many times each stitch is sewn before the next, the Vs' too"
+msgstr "Hoe vaak elke steek wordt genaaid vóór de volgende, ook die van de V’s"
 
 #: src/studio/dock.rs
-msgid "How many times the line is sewn. The prongs are sewn once"
-msgstr "Hoe vaak de lijn wordt genaaid. De tanden worden één keer genaaid"
+msgid "How many times each stitch along the line is sewn before the next"
+msgstr "Hoe vaak elke steek langs de lijn wordt genaaid vóór de volgende"
 
 #: src/studio/dock.rs
 msgid "Stroke passes"

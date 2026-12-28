@@ -6867,12 +6867,12 @@ msgid "Run passes"
 msgstr "선 횟수"
 
 #: src/studio/dock.rs
-msgid "How many times the line and its Vs are sewn"
-msgstr "선과 V를 박는 횟수"
+msgid "How many times each stitch is sewn before the next, the Vs' too"
+msgstr "다음 땀으로 넘어가기 전에 각 땀을 박는 횟수(V의 땀도 포함)"
 
 #: src/studio/dock.rs
-msgid "How many times the line is sewn. The prongs are sewn once"
-msgstr "선을 박는 횟수. 갈래는 한 번만 박음"
+msgid "How many times each stitch along the line is sewn before the next"
+msgstr "다음 땀으로 넘어가기 전에 선을 따라 각 땀을 박는 횟수"
 
 #: src/studio/dock.rs
 msgid "Stroke passes"

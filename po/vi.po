@@ -6867,12 +6867,12 @@ msgid "Run passes"
 msgstr "Lượt đường"
 
 #: src/studio/dock.rs
-msgid "How many times the line and its Vs are sewn"
-msgstr "Số lần may đường và các chữ V của nó"
+msgid "How many times each stitch is sewn before the next, the Vs' too"
+msgstr "Số lần may mỗi mũi trước khi sang mũi kế tiếp, kể cả các mũi của chữ V"
 
 #: src/studio/dock.rs
-msgid "How many times the line is sewn. The prongs are sewn once"
-msgstr "Số lần may đường. Các chân mũi được may một lần"
+msgid "How many times each stitch along the line is sewn before the next"
+msgstr "Số lần may mỗi mũi dọc theo đường trước khi sang mũi kế tiếp"
 
 #: src/studio/dock.rs
 msgid "Stroke passes"

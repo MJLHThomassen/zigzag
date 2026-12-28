@@ -31,7 +31,7 @@
 //!   prongside=S  the side of the edge a blanket's prongs are on: inside (the
 //!              default) or outside; on an open line, inside is the right of its way
 //!   strokes=N  blanket E stitch: times each prong is sewn, in and back (1 to 3)
-//!   passes=N   blanket: times the line is sewn (1, 3 or 5), a V stitch's Vs with it
+//!   passes=N   blanket: times each stitch of the line is sewn (1, 3 or 5), a V stitch's Vs too
 //!   pitch=MM   blanket: stitch length along the line, and how far apart a V's feet
 //!              are. Unset: one stitch from prong to prong
 //!   cover=C    appliqué cover: satin (the default), e or v (these hold the
@@ -768,7 +768,7 @@ pub struct Params {
     pub prong_side: Option<ProngSide>,
     /// Times each of an E stitch's prongs is sewn. `strokes=3`.
     pub prong_strokes: Option<u32>,
-    /// Times a blanket stitch's line is sewn: 1, 3 or 5. `passes=3`.
+    /// Times each stitch of a blanket's line is sewn before the next: 1, 3 or 5. `passes=3`.
     pub blanket_passes: Option<u32>,
     /// A blanket stitch's stitch length along its line, mm. `pitch=2`.
     pub blanket_pitch: Option<f64>,

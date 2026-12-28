@@ -6957,12 +6957,12 @@ msgid "Run passes"
 msgstr "রেখা কতবার"
 
 #: src/studio/dock.rs
-msgid "How many times the line and its Vs are sewn"
-msgstr "রেখা ও তার V কতবার সেলাই হয়"
+msgid "How many times each stitch is sewn before the next, the Vs' too"
+msgstr "পরের সেলাইয়ের আগে প্রতিটি সেলাই কতবার হয়, V-এর সেলাইও"
 
 #: src/studio/dock.rs
-msgid "How many times the line is sewn. The prongs are sewn once"
-msgstr "রেখা কতবার সেলাই হয়। দাঁত একবার সেলাই হয়"
+msgid "How many times each stitch along the line is sewn before the next"
+msgstr "পরের সেলাইয়ের আগে রেখা বরাবর প্রতিটি সেলাই কতবার হয়"
 
 #: src/studio/dock.rs
 msgid "Stroke passes"
