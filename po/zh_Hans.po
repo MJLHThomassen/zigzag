@@ -1431,7 +1431,7 @@ msgstr "十字绣"
 msgid "Manual"
 msgstr "手动"
 
-#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/bean.rs src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "关"
 
@@ -1629,6 +1629,10 @@ msgstr "看起来是小字（高度不到 {limit} mm）：用填充绣会看不�
 #: src/issue_text.rs
 msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
 msgstr "对填充来说太窄：宽 {size} mm。用缎纹更整洁。"
+
+#: src/issue_text.rs
+msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Lower Passes or Bean stitch."
+msgstr "线条过重：同一针孔中有 {n} 根线。可能割破布料或断线。请减少遍数或豆针。"
 
 #: src/issue_text.rs
 msgid "Gap under {limit} mm: thread will close it up."
@@ -4990,6 +4994,70 @@ msgstr "无法附加 {file}：{error}"
 #: src/studio/attach.rs
 msgid "Couldn't attach that: {error}"
 msgstr "无法附加：{error}"
+
+#: src/studio/bean.rs
+msgid "Bean stitch"
+msgstr "豆针"
+
+#: src/studio/bean.rs src/studio/patterns.rs
+msgid "Pattern"
+msgstr "图样"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn once"
+msgstr "每针绣一次"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
+msgstr "每针绣 3 次再绣下一针：前、后、前"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 5 times before the next"
+msgstr "每针绣 5 次再绣下一针"
+
+#: src/studio/bean.rs
+msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
+msgstr "选择每针绣几次，组成沿线重复的图样"
+
+#: src/studio/bean.rs
+msgid "Sewn once"
+msgstr "绣一次"
+
+#: src/studio/bean.rs
+msgid "3 times: forward, back, forward"
+msgstr "3 次：前、后、前"
+
+#: src/studio/bean.rs
+msgid "{n} times"
+msgstr "{n} 次"
+
+#: src/studio/bean.rs
+msgid "Stitch {n}"
+msgstr "第 {n} 针"
+
+#: src/studio/bean.rs
+msgid "Remove stitch {n}"
+msgstr "移除第 {n} 针"
+
+#: src/studio/bean.rs
+msgid "Remove this stitch"
+msgstr "移除这一针"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch before stitch {n}"
+msgstr "在第 {n} 针前插入一针"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch here"
+msgstr "在此插入一针"
+
+#: src/studio/bean.rs
+msgid "Repeats every {length}"
+msgstr "每 {length} 重复一次"
+
+#: src/studio/bean.rs
+msgid "Add a stitch"
+msgstr "添加一针"
 
 #: src/studio/browse.rs
 msgid "couldn't be read"
@@ -9235,10 +9303,6 @@ msgstr "我的图样"
 #: src/studio/patterns.rs
 msgid "All"
 msgstr "全部"
-
-#: src/studio/patterns.rs
-msgid "Pattern"
-msgstr "图样"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler drawing at least {size} across."

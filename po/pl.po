@@ -1431,7 +1431,7 @@ msgstr "Krzyżyk"
 msgid "Manual"
 msgstr "Ręczny"
 
-#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/bean.rs src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Wył."
 
@@ -1643,6 +1643,10 @@ msgstr "Wygląda na małe litery (poniżej {limit} mm wysokości): w wypełnieni
 #: src/issue_text.rs
 msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
 msgstr "Za wąskie na wypełnienie: {size} mm szerokości. Satyna wygląda czyściej."
+
+#: src/issue_text.rs
+msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Lower Passes or Bean stitch."
+msgstr "Ciężka linia: {n} nitek w tych samych otworach igły. Mogą przeciąć tkaninę albo zerwać nić. Zmniejsz Przejścia lub Ścieg bean."
 
 #: src/issue_text.rs
 msgid "Gap under {limit} mm: thread will close it up."
@@ -5126,6 +5130,70 @@ msgstr "Nie można dołączyć {file}: {error}"
 #: src/studio/attach.rs
 msgid "Couldn't attach that: {error}"
 msgstr "Nie można tego dołączyć: {error}"
+
+#: src/studio/bean.rs
+msgid "Bean stitch"
+msgstr "Ścieg bean"
+
+#: src/studio/bean.rs src/studio/patterns.rs
+msgid "Pattern"
+msgstr "Wzór"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn once"
+msgstr "Każdy ścieg jest szyty raz"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
+msgstr "Każdy ścieg jest szyty 3 razy przed następnym: w przód, w tył, w przód"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 5 times before the next"
+msgstr "Każdy ścieg jest szyty 5 razy przed następnym"
+
+#: src/studio/bean.rs
+msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
+msgstr "Wybierz, ile razy szyty jest każdy ścieg, we wzorze powtarzanym wzdłuż linii"
+
+#: src/studio/bean.rs
+msgid "Sewn once"
+msgstr "Szyty raz"
+
+#: src/studio/bean.rs
+msgid "3 times: forward, back, forward"
+msgstr "3 razy: w przód, w tył, w przód"
+
+#: src/studio/bean.rs
+msgid "{n} times"
+msgstr "{n} razy"
+
+#: src/studio/bean.rs
+msgid "Stitch {n}"
+msgstr "Ścieg {n}"
+
+#: src/studio/bean.rs
+msgid "Remove stitch {n}"
+msgstr "Usuń ścieg {n}"
+
+#: src/studio/bean.rs
+msgid "Remove this stitch"
+msgstr "Usuń ten ścieg"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch before stitch {n}"
+msgstr "Wstaw ścieg przed ściegiem {n}"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch here"
+msgstr "Wstaw ścieg tutaj"
+
+#: src/studio/bean.rs
+msgid "Repeats every {length}"
+msgstr "Powtarza się co {length}"
+
+#: src/studio/bean.rs
+msgid "Add a stitch"
+msgstr "Dodaj ścieg"
 
 #: src/studio/browse.rs
 msgid "couldn't be read"
@@ -9465,10 +9533,6 @@ msgstr "Moje wzory"
 #: src/studio/patterns.rs
 msgid "All"
 msgstr "Wszystkie"
-
-#: src/studio/patterns.rs
-msgid "Pattern"
-msgstr "Wzór"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler drawing at least {size} across."

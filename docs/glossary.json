@@ -22,7 +22,7 @@
       "name": "Run",
       "sample": "glossary/run.zzplan",
       "summary": "A single line of stitches along the outline.",
-      "use_for": "Outlines, fine details and lines. Choose Triple for a bolder line."
+      "use_for": "Outlines, fine details and lines. Choose Triple or a bean stitch for a bolder line."
     },
     {
       "id": "contour",

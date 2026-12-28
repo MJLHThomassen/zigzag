@@ -19,7 +19,9 @@
 //!   ui=MM      how far inside the edge the underlay runs (0 to 3; the stock 0.4 if not said)
 //!   ulen=MM    stitch length of underlay passes (1 to 7; default 3 fill rows, 2 edge walk, 2.5 satin)
 //!   ua=DEG     fill underlay row angle relative to the top fill (-90 to 90; default 90)
-//!   r=N        running-stitch passes (3 = bean)
+//!   r=N        running-stitch passes over the whole line (3 = triple run)
+//!   bean=LIST  running stitch: how many times each stitch is sewn before the next
+//!              (1, 3, 5, 7 or 9), over and over along the line: 1+1+3+1+1+5
 //!   w=MM       satin width (overrides stroke width)
 //!   nib=NAME   satin brush profile (round, flat, oval or tapered)
 //!   nibturn=A  how far a flat or an oval brush is turned from the way it's held
@@ -545,6 +547,11 @@ pub struct Params {
     /// `corner=mitre` in an id.
     pub satin_corner: Option<crate::stitch::satin::SatinCorner>,
     pub repeats: Option<u32>,
+    /// Bean stitch: how many times each stitch of a running stitch is sewn
+    /// (forward, back, forward) before the next, over and over along the
+    /// line. One number is all of them; `[1]` is off, said out loud. See
+    /// [`Params::run_bean`]. `bean=1+1+3` in an id.
+    pub bean: Option<Vec<u32>>,
     pub width: Option<f64>,
     pub border: Option<bool>,
     pub short_stitches: Option<bool>,
@@ -964,6 +971,18 @@ pub mod defaults {
 /// The most points a thread's way (`via=`) is read with.
 pub const MAX_VIA: usize = 2_000;
 
+/// The most stitches a bean stitch's pattern is made of in the Stitch panel
+/// and by agents. (A file's may be longer.)
+pub const MAX_BEAN: usize = 16;
+/// The most times a bean stitch sews one stitch.
+pub const MAX_BEAN_COUNT: u32 = 9;
+
+/// Whether `bean` can be a bean stitch's pattern: each stitch sewn an odd
+/// number of times, as an even one would end where the stitch began.
+pub fn bean_ok(bean: &[u32]) -> bool {
+    !bean.is_empty() && bean.len() <= 4 * MAX_BEAN && bean.iter().all(|n| n % 2 == 1 && *n <= MAX_BEAN_COUNT)
+}
+
 impl Params {
     /// The settings of one object made from several: a custom setting any of
     /// them has is kept, and where numbers disagree the smaller wins (shorter
@@ -993,7 +1012,7 @@ impl Params {
         min!(repeats, width, split, split_random, edge_a, edge_b, ripple_lines);
         min!(lean, cell, fade, stagger, randomness, feather, contrast);
         min!(tolerance, join_at, satin_underlay, fill_underlay);
-        keep!(kind, resume_fill, underlay, satin_brush, satin_corner, border);
+        keep!(kind, resume_fill, bean, underlay, satin_brush, satin_corner, border);
         keep!(short_stitches, thread, order, ripple_reverse, even, cut, mitred);
         keep!(overlap, rails, centerlines, start, end, spiral, follow, rows);
         keep!(open, rings, bends, middle, sequence, from, back, style, colors, sett);
@@ -1060,6 +1079,7 @@ impl Params {
             satin_brush_turn,
             satin_corner,
             repeats,
+            bean,
             width,
             border,
             short_stitches,
@@ -1143,6 +1163,7 @@ impl Params {
         hopt_f64(*satin_brush_turn, h);
         satin_corner.hash(h);
         repeats.hash(h);
+        bean.hash(h);
         hopt_f64(*width, h);
         border.hash(h);
         short_stitches.hash(h);
@@ -1409,6 +1430,16 @@ impl Params {
     }
     pub fn run_repeats(&self) -> u32 {
         self.repeats.unwrap_or(defaults::RUN_REPEATS)
+    }
+    /// How many times each stitch of a running stitch is sewn before the
+    /// next, over and over along its line: `[1]` where it's no bean stitch.
+    pub fn run_bean(&self) -> &[u32] {
+        self.bean.as_deref().filter(|b| !b.is_empty()).unwrap_or(&[1])
+    }
+    /// The most threads a running stitch leaves between two of its needle
+    /// points: its passes, each sewing every stitch as its bean stitch says.
+    pub fn run_threads(&self) -> u32 {
+        self.run_repeats().max(1) * self.run_bean().iter().copied().max().unwrap_or(1)
     }
     /// The underlay's inset in mm: what's said, or the stock 0.4.
     pub fn underlay_inset_mm(&self) -> f64 {
@@ -1842,6 +1873,7 @@ impl Params {
             satin_brush_turn: child.satin_brush_turn.or(self.satin_brush_turn),
             satin_corner: child.satin_corner.or(self.satin_corner),
             repeats: child.repeats.or(self.repeats),
+            bean: child.bean.clone().or_else(|| self.bean.clone()),
             width: child.width.or(self.width),
             border: child.border.or(self.border),
             short_stitches: child.short_stitches.or(self.short_stitches),
@@ -2020,6 +2052,10 @@ impl Params {
                 .map(|v| v.clamp(MIN_UNDERLAY_ANGLE_DEG, MAX_UNDERLAY_ANGLE_DEG)),
             "pos" => self.satin_position = num.map(|v| v.clamp(0.0, 100.0)),
             "r" | "repeats" => self.repeats = num.map(|v| v.clamp(1.0, 9.0) as u32),
+            "bean" => {
+                let each: Option<Vec<u32>> = v.split('+').map(|n| n.trim().parse().ok()).collect();
+                self.bean = each.filter(|b| bean_ok(b));
+            }
             "w" | "width" => self.width = num.filter(|v| *v > 0.0),
             "border" => self.border = flag,
             "ss" => self.short_stitches = flag,
@@ -2345,6 +2381,9 @@ impl Params {
                     .collect::<Vec<_>>()
                     .join("+")
             ));
+        }
+        if let Some(bean) = &self.bean {
+            t.push(format!("bean={}", bean.iter().map(u32::to_string).collect::<Vec<_>>().join("+")));
         }
         if let Some(sett) = &self.sett {
             t.push(format!(
@@ -2736,6 +2775,19 @@ mod tests {
     }
 
     #[test]
+    fn a_bean_stitch_is_a_list_of_odd_counts() {
+        let of = |id: &str| Params::parse(id).bean;
+        assert_eq!(of("run bean=3"), Some(vec![3]));
+        assert_eq!(of("run bean=1+1+3+1+1+5"), Some(vec![1, 1, 3, 1, 1, 5]));
+        // An even count would end where its stitch began.
+        for bad in ["bean=2", "bean=1+4", "bean=0", "bean=11", "bean=", "bean=1+x", "bean=-3"] {
+            assert_eq!(of(&format!("run {bad}")), None, "{bad}");
+        }
+        assert_eq!(Params::parse("run").run_bean(), [1]);
+        assert_eq!(Params::parse("run r=2 bean=1+3").run_threads(), 6);
+    }
+
+    #[test]
     fn tokens_round_trip() {
         let p = Params {
             kind: Some(Kind::Satin),
@@ -2749,6 +2801,7 @@ mod tests {
             thread: Some([0xe8, 0xa3, 0x3c]),
             order: Some(4),
             repeats: Some(3),
+            bean: Some(vec![1, 1, 3, 1, 1, 5]),
             split: Some(0.0),
             split_random: Some(25.0),
             edge_a: Some(16.), edge_b: Some(28.),

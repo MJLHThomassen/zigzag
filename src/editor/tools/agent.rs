@@ -874,6 +874,7 @@ pub fn with_more_props(mut tool: Value) -> Value {
         "around_distance_mm": { "type": ["number", "null"], "description": "How far a shape made by add_shape_around reaches past the objects it's around, mm (0.1 to 100, and at least 0.1 more than its gap; null: 3). For an appliqué made by add_applique_around it's the same as applique_distance_mm. Only for one that still follows its objects (get_design shows the setting then)." },
         "around_gap_mm": { "type": ["number", "null"], "description": "For a shape made by add_shape_around that follows its objects: they're cut out of it with this much room round them, mm (0 to 20: 0 cuts right along them; a gap within 0.1 mm of its distance takes the distance out with it). null: it's filled under them too." },
         "applique_distance_mm": { "type": ["number", "null"], "description": "How far an appliqué made by add_applique_around reaches past the design it's under, mm (0.5 to 30; null: 3, the usual). It's drawn again from the design's outline as it was then, so it can go in as well as out. Only for one whose own outline hasn't been changed since (get_design shows the setting then)." },
+        "bean_stitch": { "type": ["array", "null"], "items": { "type": "integer", "enum": [1, 3, 5, 7, 9] }, "minItems": 1, "maxItems": 16, "description": "Running stitch: how many times each stitch is sewn (forward, back, forward…) before the next, as a pattern repeated along the line from its start. [3] is a classic bean stitch, the same thread as a triple run but sewn stitch by stitch; [1, 1, 3, 1, 1, 5] sews two stitches once, one 3 times, two once, one 5 times, and again. Odd counts only. Multiplies with `repeats` (2 passes of [3] are 6 threads); more than 9 threads on a stitch is hard on the cloth. Null or [1]: off." },
         "satin_corner": { "type": ["string", "null"], "enum": ["auto", "hand", "mitre", "cap", null], "description": "How a satin stroke or border turns the sharp corners of its line (45 to 150 degrees of turn), as Pulse names them. Auto (the default; null puts it back): one column all the way round, its stitches fanning round the inside. Hand (Hand Sewn Corner): the column into the corner runs on square to the far side of the next, which starts square against it. Mitre (Mitered Corner): both columns end on the line from the inside of the corner to its outside point, their stitches square and meeting along it. Cap (Capped Corner): both end square where they meet inside, and a cap of its own covers the corner, its point cut off. A tapered brush always turns as Auto does." },
         "satin_brush_angle": { "type": ["number", "null"], "description": "The angle a flat or an oval satin_brush's edge is held at, degrees, like a calligraphy pen: 0 lying flat, 90 upright, anticlockwise as it's seen (45 leans like a slash). Lines across the edge sew at width_mm, lines along it thin. null: the brush's own (flat 45, oval 0). Choosing another satin_brush puts it back to that brush's own. Turning the object turns it too." },
         "satin_position_pct": { "type": ["number", "null"], "description": "Where a satin stroke or border sits on its line, 0 to 100: 0 all outside the edge, 50 centered on it (the default; null puts it back), 100 all inside. On a closed shape or a border, 100 is always inside. On an open line, 100 is left of the way it runs from its start to its end (a line drawn left to right goes up), and 100 − x puts it on the other side. An appliqué's cover takes it too, held to 25 to 75 (less on a cover under 3 mm wide) so it always covers the fabric's raw edge and the tack-down, which stay on the edge; get_design gives the position it's sewn at. A satin between two rails, and the columns of a filled shape, aren't moved by it." },
@@ -1307,6 +1308,7 @@ impl Workspace {
             Kind::Run => {
                 settings.insert("length_mm".into(), json!(p.run_len(&f)));
                 settings.insert("repeats".into(), json!(p.run_repeats()));
+                settings.insert("bean_stitch".into(), json!(p.run_bean()));
             }
             Kind::Contour => {
                 settings.insert("spacing_mm".into(), json!(p.contour_spacing()));
@@ -3997,6 +3999,18 @@ impl Workspace {
         }
         if let Some(v) = num("repeats")? {
             p.repeats = v.map(|x| x.clamp(1.0, 9.0) as u32);
+        }
+        if let Some(v) = args.get("bean_stitch") {
+            use crate::params::{MAX_BEAN, bean_ok};
+            p.bean = match v {
+                Value::Null => None,
+                _ => Some(
+                    v.as_array()
+                        .and_then(|a| a.iter().map(|n| n.as_u64().and_then(|n| u32::try_from(n).ok())).collect::<Option<Vec<u32>>>())
+                        .filter(|b| bean_ok(b) && b.len() <= MAX_BEAN)
+                        .ok_or("`bean_stitch` must be 1 to 16 numbers, each 1, 3, 5, 7 or 9")?,
+                ),
+            };
         }
         if let Some(v) = num("start")? {
             p.start = v.map(along);

@@ -1431,7 +1431,7 @@ msgstr "크로스 스티치"
 msgid "Manual"
 msgstr "수동"
 
-#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/bean.rs src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "끔"
 
@@ -1629,6 +1629,10 @@ msgstr "작은 글자로 보임(높이 {limit} mm 미만): 채우기로는 읽�
 #: src/issue_text.rs
 msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
 msgstr "채우기에는 좁음: 폭이 {size} mm입니다. 새틴이 더 깔끔합니다."
+
+#: src/issue_text.rs
+msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Lower Passes or Bean stitch."
+msgstr "무거운 선: 같은 바늘구멍에 실 {n}가닥. 천이 잘리거나 실이 끊어질 수 있습니다. 횟수나 빈 스티치를 줄이세요."
 
 #: src/issue_text.rs
 msgid "Gap under {limit} mm: thread will close it up."
@@ -4990,6 +4994,70 @@ msgstr "{file}을(를) 첨부할 수 없습니다: {error}"
 #: src/studio/attach.rs
 msgid "Couldn't attach that: {error}"
 msgstr "첨부할 수 없습니다: {error}"
+
+#: src/studio/bean.rs
+msgid "Bean stitch"
+msgstr "빈 스티치"
+
+#: src/studio/bean.rs src/studio/patterns.rs
+msgid "Pattern"
+msgstr "패턴"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn once"
+msgstr "각 스티치를 한 번 박습니다"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
+msgstr "다음으로 넘어가기 전에 각 스티치를 3번 박습니다: 앞, 뒤, 앞"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 5 times before the next"
+msgstr "다음으로 넘어가기 전에 각 스티치를 5번 박습니다"
+
+#: src/studio/bean.rs
+msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
+msgstr "선을 따라 반복되는 패턴으로 각 스티치를 몇 번 박을지 고릅니다"
+
+#: src/studio/bean.rs
+msgid "Sewn once"
+msgstr "한 번 박음"
+
+#: src/studio/bean.rs
+msgid "3 times: forward, back, forward"
+msgstr "3번: 앞, 뒤, 앞"
+
+#: src/studio/bean.rs
+msgid "{n} times"
+msgstr "{n}번"
+
+#: src/studio/bean.rs
+msgid "Stitch {n}"
+msgstr "스티치 {n}"
+
+#: src/studio/bean.rs
+msgid "Remove stitch {n}"
+msgstr "스티치 {n} 제거"
+
+#: src/studio/bean.rs
+msgid "Remove this stitch"
+msgstr "이 스티치 제거"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch before stitch {n}"
+msgstr "스티치 {n} 앞에 스티치 삽입"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch here"
+msgstr "여기에 스티치 삽입"
+
+#: src/studio/bean.rs
+msgid "Repeats every {length}"
+msgstr "{length}마다 반복"
+
+#: src/studio/bean.rs
+msgid "Add a stitch"
+msgstr "스티치 추가"
 
 #: src/studio/browse.rs
 msgid "couldn't be read"
@@ -9235,10 +9303,6 @@ msgstr "내 패턴"
 #: src/studio/patterns.rs
 msgid "All"
 msgstr "전체"
-
-#: src/studio/patterns.rs
-msgid "Pattern"
-msgstr "패턴"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler drawing at least {size} across."

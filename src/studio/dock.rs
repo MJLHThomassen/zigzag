@@ -704,7 +704,7 @@ impl PanelId {
 pub struct DockState {
     pub left: bool,
     pub right: bool,
-    hidden: [bool; N],
+    pub(crate) hidden: [bool; N],
     collapsed: [bool; N],
     /// The Threads panel shows a palette to click (its menu's Show Palette).
     /// Off by default: the thread picker has the same palettes.
@@ -8073,6 +8073,7 @@ impl Studio {
                             pr.repeats = Some(r);
                         }
                     });
+                    crate::bean::rows(fm, pr, &mixed, pr.run_len(&f), egui::Id::unique(("bean-of", &of)));
                 }
             }
             Kind::Skip => {

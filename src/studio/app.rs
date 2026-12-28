@@ -4316,6 +4316,7 @@ pub(crate) enum Setting {
     Len,
     Pull,
     Repeats,
+    Bean,
     ShortStitches,
     Split,
     SplitRandom,
@@ -4371,12 +4372,13 @@ pub(crate) enum Setting {
 }
 
 impl Setting {
-    pub(crate) const ALL: [Setting; 57] = [
+    pub(crate) const ALL: [Setting; 58] = [
         Setting::Angle,
         Setting::Spacing,
         Setting::Len,
         Setting::Pull,
         Setting::Repeats,
+        Setting::Bean,
         Setting::ShortStitches,
         Setting::Split,
         Setting::SplitRandom,
@@ -4484,6 +4486,7 @@ impl Setting {
             Setting::Len => p.len.unwrap_or(len) != q.len.unwrap_or(len),
             Setting::Pull => p.pull.unwrap_or(pull) != q.pull.unwrap_or(pull),
             Setting::Repeats => p.run_repeats() != q.run_repeats(),
+            Setting::Bean => p.run_bean() != q.run_bean(),
             Setting::ShortStitches => p.short_stitches_on() != q.short_stitches_on(),
             Setting::Split => p.satin_split() != q.satin_split(),
             Setting::EdgeA => p.satin_edges()[0] != q.satin_edges()[0],
@@ -4775,7 +4778,7 @@ pub(crate) fn share_changes_with(
     share!(
         angle: Angle, len: Len, pull: Pull, underlay_inset: UnderlayInset,
         underlay_spacing: UnderlaySpacing, underlay_len: UnderlayLen, underlay_angle: UnderlayAngle,
-        repeats: Repeats,
+        repeats: Repeats, bean: Bean,
         short_stitches: ShortStitches, split: Split, split_random: SplitRandom, lean: Lean, even: Even, rows: Rows, rings: Rings,
         edge_a: EdgeA, edge_b: EdgeB, ripple_lines: RippleRows, ripple_reverse: RippleReverse,
         sequence: Sequence, back: Back,
@@ -7409,6 +7412,7 @@ pub(crate) mod tests {
             (S::Rows, &of(Kind::Contour), Params { rows: Some(Rows::Flexible), ..of(Kind::Contour) }),
             (S::Rings, &of(Kind::Contour), Params { rings: Some(RingJoin::Cut), ..of(Kind::Contour) }),
             (S::Repeats, &of(Kind::Run), Params { repeats: Some(3), ..of(Kind::Run) }),
+            (S::Bean, &of(Kind::Run), Params { bean: Some(vec![1, 3]), ..of(Kind::Run) }),
             (S::Cell, &of(Kind::Cross), Params { cell: Some(4.5), ..of(Kind::Cross) }),
             (
                 S::Sett,
@@ -7452,7 +7456,7 @@ pub(crate) mod tests {
             (&fill, Params { pull: Some(f.fill_pull), len: Some(f.fill_len), ..fill.clone() }),
             (&satin, Params { short_stitches: Some(satin.short_stitches_on()), ..satin.clone() }),
             (&off, Params { underlay: None, fill_underlay: Some(0), ..off.clone() }),
-            (&of(Kind::Run), Params { repeats: Some(1), len: Some(f.run_len), ..of(Kind::Run) }),
+            (&of(Kind::Run), Params { repeats: Some(1), bean: Some(vec![1]), len: Some(f.run_len), ..of(Kind::Run) }),
         ] {
             assert!(Mixed::of(&shape(p), &[&shape(&q)], &f).settings.is_empty(), "{q:?}");
         }

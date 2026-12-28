@@ -1429,7 +1429,7 @@ msgstr "Korssting"
 msgid "Manual"
 msgstr "Manuel"
 
-#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/bean.rs src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Fra"
 
@@ -1634,6 +1634,10 @@ msgstr "Ligner lille tekst (under {limit} mm høj): fyld kan ikke læses. Brug s
 #: src/issue_text.rs
 msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
 msgstr "Smal til et fyld: {size} mm bred. Satin ser pænere ud."
+
+#: src/issue_text.rs
+msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Lower Passes or Bean stitch."
+msgstr "Tung linje: {n} tråde i de samme nålehuller. De kan skære stoffet over eller knække tråden. Sænk Gennemløb eller Bean-sting."
 
 #: src/issue_text.rs
 msgid "Gap under {limit} mm: thread will close it up."
@@ -5056,6 +5060,70 @@ msgstr "Kunne ikke vedhæfte {file}: {error}"
 #: src/studio/attach.rs
 msgid "Couldn't attach that: {error}"
 msgstr "Kunne ikke vedhæfte det: {error}"
+
+#: src/studio/bean.rs
+msgid "Bean stitch"
+msgstr "Bean-sting"
+
+#: src/studio/bean.rs src/studio/patterns.rs
+msgid "Pattern"
+msgstr "Mønster"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn once"
+msgstr "Hvert sting sys én gang"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
+msgstr "Hvert sting sys 3 gange før det næste: frem, tilbage, frem"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 5 times before the next"
+msgstr "Hvert sting sys 5 gange før det næste"
+
+#: src/studio/bean.rs
+msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
+msgstr "Vælg, hvor mange gange hvert sting sys, i et mønster, der gentages langs linjen"
+
+#: src/studio/bean.rs
+msgid "Sewn once"
+msgstr "Syet én gang"
+
+#: src/studio/bean.rs
+msgid "3 times: forward, back, forward"
+msgstr "3 gange: frem, tilbage, frem"
+
+#: src/studio/bean.rs
+msgid "{n} times"
+msgstr "{n} gange"
+
+#: src/studio/bean.rs
+msgid "Stitch {n}"
+msgstr "Sting {n}"
+
+#: src/studio/bean.rs
+msgid "Remove stitch {n}"
+msgstr "Fjern sting {n}"
+
+#: src/studio/bean.rs
+msgid "Remove this stitch"
+msgstr "Fjern dette sting"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch before stitch {n}"
+msgstr "Indsæt et sting før sting {n}"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch here"
+msgstr "Indsæt et sting her"
+
+#: src/studio/bean.rs
+msgid "Repeats every {length}"
+msgstr "Gentages for hver {length}"
+
+#: src/studio/bean.rs
+msgid "Add a stitch"
+msgstr "Tilføj et sting"
 
 #: src/studio/browse.rs
 msgid "couldn't be read"
@@ -9348,10 +9416,6 @@ msgstr "Mine mønstre"
 #: src/studio/patterns.rs
 msgid "All"
 msgstr "Alle"
-
-#: src/studio/patterns.rs
-msgid "Pattern"
-msgstr "Mønster"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler drawing at least {size} across."

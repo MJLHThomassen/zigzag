@@ -37,6 +37,7 @@ fn dp(v: f64, places: usize) -> String {
 /// pieces, in its messages and to find them by (the file checker does).
 pub(crate) const SAID_HOLES: &str = "Needle holes bunched";
 pub(crate) const SAID_THICK: &str = "Thread piles up";
+const SAID_RUN_THREADS: &str = "Heavy line";
 pub(crate) const SAID_PIECES: &str = "hard to trim";
 pub(crate) const SAID_TINY: &str = "Tiny stitches one after another";
 pub(crate) const SAID_JUMPS: &str = "Long jumps left uncut";
@@ -294,7 +295,7 @@ pub fn guide_for(issue: &Issue) -> Option<&'static str> {
         _ if m.contains(SAID_PIECES) => "hard-to-trim",
         _ if m.starts_with(SAID_TINY) => "tiny-stitches",
         _ if m.starts_with(SAID_HOLES) => "needle-holes",
-        _ if m.starts_with(SAID_THICK) => "thread-piles-up",
+        _ if m.starts_with(SAID_THICK) || m.starts_with(SAID_RUN_THREADS) => "thread-piles-up",
         _ if m.starts_with(SAID_JUMPS) => "long-jumps",
         _ if m.starts_with("Thread shows on top") => "thread-shows",
         _ if m.starts_with("Drawn thread route shows") => "route-shows",
@@ -2703,11 +2704,21 @@ fn object_issues(
                     );
                 }
             }
+            (_, Kind::Run) if s.params.run_threads() > MOST_RUN_THREADS => add(
+                Some(i),
+                None,
+                Level::Warning,
+                say!(RUN_THREADS, n = s.params.run_threads()),
+            ),
             _ => {}
         }
     }
     out
 }
+
+/// More threads than this between the same two needle points of a running
+/// stitch (its passes, each a bean stitch) is hard on the cloth.
+const MOST_RUN_THREADS: u32 = 9;
 
 /// Satin under the narrow width for this share of its length (or more):
 /// it's a line, and Run sews it better.
@@ -3103,6 +3114,23 @@ mod tests {
         assert_eq!(guide_url_in("too-big", "pt_BR"), "https://zigzag.diy/pt/guides/issues/#too-big");
         assert_eq!(guide_url_in("too-big", "hi"), "https://zigzag.diy/hi/guides/issues/#too-big");
         assert_eq!(guide_url_in("too-big", "en"), "https://zigzag.diy/guides/issues/#too-big");
+    }
+
+    #[test]
+    fn a_run_with_too_many_threads_in_a_hole_is_warned_about() {
+        for (repeats, bean, threads) in [(1, vec![9], None), (3, vec![1, 3], None), (2, vec![1, 5], Some(10)), (3, vec![9], Some(27))] {
+            let mut s = shape(
+                Geometry::Stroke { lines: vec![(vec![P::new(0.0, 0.0), P::new(300.0, 0.0)], false)], width: 4.0 },
+                Kind::Run,
+            );
+            (s.params.repeats, s.params.bean) = (Some(repeats), Some(bean));
+            let opt = PlanOptions::default();
+            let d = crate::design::plan("t", &[s.clone()], &opt);
+            let said = object_issues(&[s], &d, &opt, None, [255; 3]);
+            let said = said.iter().find(|i| i.message.starts_with(SAID_RUN_THREADS));
+            assert_eq!(said.map(|i| i.message.contains(&format!("{} threads", threads.unwrap_or(0)))), threads.map(|_| true));
+            assert!(said.is_none_or(|i| guide_for(i) == Some("thread-piles-up")));
+        }
     }
 
     #[test]

@@ -146,6 +146,7 @@ says! {
     TOO_SMALL = "Too small to fill: {size} mm across. Make it bigger, or use Run.";
     SMALL_TYPE = "Looks like small lettering (under {limit} mm tall): fill won't read. Use Satin, or make it taller.";
     NARROW_FILL = "Narrow for a fill: {size} mm wide. Satin looks cleaner.";
+    RUN_THREADS = "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Lower Passes or Bean stitch.";
     GAP = "Gap under {limit} mm: thread will close it up.";
 
     // Satin.

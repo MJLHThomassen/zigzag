@@ -1428,7 +1428,7 @@ msgstr ""
 msgid "Manual"
 msgstr ""
 
-#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/bean.rs src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr ""
 
@@ -1632,6 +1632,10 @@ msgstr ""
 
 #: src/issue_text.rs
 msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
+msgstr ""
+
+#: src/issue_text.rs
+msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Lower Passes or Bean stitch."
 msgstr ""
 
 #: src/issue_text.rs
@@ -5054,6 +5058,70 @@ msgstr ""
 
 #: src/studio/attach.rs
 msgid "Couldn't attach that: {error}"
+msgstr ""
+
+#: src/studio/bean.rs
+msgid "Bean stitch"
+msgstr ""
+
+#: src/studio/bean.rs src/studio/patterns.rs
+msgid "Pattern"
+msgstr ""
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn once"
+msgstr ""
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
+msgstr ""
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 5 times before the next"
+msgstr ""
+
+#: src/studio/bean.rs
+msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
+msgstr ""
+
+#: src/studio/bean.rs
+msgid "Sewn once"
+msgstr ""
+
+#: src/studio/bean.rs
+msgid "3 times: forward, back, forward"
+msgstr ""
+
+#: src/studio/bean.rs
+msgid "{n} times"
+msgstr ""
+
+#: src/studio/bean.rs
+msgid "Stitch {n}"
+msgstr ""
+
+#: src/studio/bean.rs
+msgid "Remove stitch {n}"
+msgstr ""
+
+#: src/studio/bean.rs
+msgid "Remove this stitch"
+msgstr ""
+
+#: src/studio/bean.rs
+msgid "Insert a stitch before stitch {n}"
+msgstr ""
+
+#: src/studio/bean.rs
+msgid "Insert a stitch here"
+msgstr ""
+
+#: src/studio/bean.rs
+msgid "Repeats every {length}"
+msgstr ""
+
+#: src/studio/bean.rs
+msgid "Add a stitch"
 msgstr ""
 
 #: src/studio/browse.rs
@@ -9346,10 +9414,6 @@ msgstr ""
 
 #: src/studio/patterns.rs
 msgid "All"
-msgstr ""
-
-#: src/studio/patterns.rs
-msgid "Pattern"
 msgstr ""
 
 #: src/studio/patterns.rs

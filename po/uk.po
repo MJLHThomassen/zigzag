@@ -1437,7 +1437,7 @@ msgstr "Хрестик"
 msgid "Manual"
 msgstr "Вручну"
 
-#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/bean.rs src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Вимкнено"
 
@@ -1649,6 +1649,10 @@ msgstr "Схоже на дрібний текст (нижчий за {limit} м�
 #: src/issue_text.rs
 msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
 msgstr "Вузький для заповнення: {size} мм завширшки. Сатин виглядатиме охайніше."
+
+#: src/issue_text.rs
+msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Lower Passes or Bean stitch."
+msgstr "Важка лінія: ниток у тих самих проколах голки: {n}. Вони можуть прорізати тканину або порвати нитку. Зменште Проходи або Стібок bean."
 
 #: src/issue_text.rs
 msgid "Gap under {limit} mm: thread will close it up."
@@ -5318,6 +5322,70 @@ msgstr "Не вдалося прикріпити {file}: {error}"
 #: src/studio/attach.rs
 msgid "Couldn't attach that: {error}"
 msgstr "Не вдалося прикріпити: {error}"
+
+#: src/studio/bean.rs
+msgid "Bean stitch"
+msgstr "Стібок bean"
+
+#: src/studio/bean.rs src/studio/patterns.rs
+msgid "Pattern"
+msgstr "Візерунок"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn once"
+msgstr "Кожен стібок шиється один раз"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
+msgstr "Кожен стібок шиється 3 рази перед наступним: вперед, назад, вперед"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 5 times before the next"
+msgstr "Кожен стібок шиється 5 разів перед наступним"
+
+#: src/studio/bean.rs
+msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
+msgstr "Виберіть, скільки разів шиється кожен стібок, у візерунку, що повторюється вздовж лінії"
+
+#: src/studio/bean.rs
+msgid "Sewn once"
+msgstr "Шиється один раз"
+
+#: src/studio/bean.rs
+msgid "3 times: forward, back, forward"
+msgstr "3 рази: вперед, назад, вперед"
+
+#: src/studio/bean.rs
+msgid "{n} times"
+msgstr "Разів: {n}"
+
+#: src/studio/bean.rs
+msgid "Stitch {n}"
+msgstr "Стібок {n}"
+
+#: src/studio/bean.rs
+msgid "Remove stitch {n}"
+msgstr "Вилучити стібок {n}"
+
+#: src/studio/bean.rs
+msgid "Remove this stitch"
+msgstr "Вилучити цей стібок"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch before stitch {n}"
+msgstr "Вставити стібок перед стібком {n}"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch here"
+msgstr "Вставити стібок тут"
+
+#: src/studio/bean.rs
+msgid "Repeats every {length}"
+msgstr "Повтор кожні {length}"
+
+#: src/studio/bean.rs
+msgid "Add a stitch"
+msgstr "Додати стібок"
 
 #: src/studio/browse.rs
 msgid "couldn't be read"
@@ -9821,10 +9889,6 @@ msgstr "Мої візерунки"
 #: src/studio/patterns.rs
 msgid "All"
 msgstr "Усі"
-
-#: src/studio/patterns.rs
-msgid "Pattern"
-msgstr "Візерунок"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler drawing at least {size} across."

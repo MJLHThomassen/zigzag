@@ -626,7 +626,7 @@ pub fn stitch(k: Kind) -> StitchEntry {
             "Run",
             "R",
             "A single line of stitches along the outline.",
-            "Outlines, fine details and lines. Choose Triple for a bolder line.",
+            "Outlines, fine details and lines. Choose Triple or a bean stitch for a bolder line.",
         ),
         Kind::Contour | Kind::Ripple => (
             "Contour Fill",

@@ -16,7 +16,7 @@ use crate::stitch::fill::{FeatherPosition, FillParams, Texture, tatami};
 use crate::stitch::near::{self, Boxes, Edges};
 use crate::stitch::satin::{self, Rails, SatinParams};
 use crate::stitch::satin_guides::GuideError;
-use crate::stitch::stroke::running;
+use crate::stitch::stroke::{bean_running, running};
 use crate::svg::{Geometry, Part, Shape};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -90,6 +90,11 @@ pub struct Design {
     /// by its place among the shape's columns that are columns, as
     /// [`satin_rails`] gives them, whether sewn from its end).
     pub satin_columns: Vec<(usize, usize, bool)>,
+    /// The input shapes whose stitches are sewn over again into the same
+    /// holes, in order: running stitch of more than one pass, or a bean
+    /// stitch. (They're drawn side by side: see
+    /// [`crate::editor::stitches::side_by_side`].)
+    pub over_again: Vec<usize>,
     /// Where the thread comes to a shape from another's stitches without
     /// a cut, as (block, run, from, to): `blocks[block].runs[run].pts`
     /// from point `from` up to point `to` are the way there, and the
@@ -4539,7 +4544,7 @@ fn shape_runs(
 /// the one the shape's end point is on finishing there (see [`run_to`]).
 fn run_pieces(lines: &[(Polyline, bool)], shape: &Shape, opt: &PlanOptions) -> Vec<Piece> {
     let p = &shape.params;
-    let (len, passes) = (mm(p.run_len(&opt.fabric)), p.run_repeats());
+    let (len, passes, bean) = (mm(p.run_len(&opt.fabric)), p.run_repeats(), p.run_bean());
     let ender = end_point(shape).and_then(|e| Some((nearest_line(lines, e)?, e)));
     // (Of several lines, the start point is where the first begins, and the
     // end point's is sewn last.)
@@ -4553,17 +4558,18 @@ fn run_pieces(lines: &[(Polyline, bool)], shape: &Shape, opt: &PlanOptions) -> V
         .map(|(k, (l, c))| {
             let to_end = ender
                 .filter(|&(last, _)| last == k)
-                .and_then(|(_, e)| run_to(l, *c, len, passes, start, e, opt.min_stitch));
+                .and_then(|(_, e)| run_to(l, *c, len, (passes, bean), start, e, opt.min_stitch));
             if let Some(run) = to_end {
                 return Piece::fixed(run);
             }
-            let run = running(l, *c, len, passes);
+            let run = bean_running(l, *c, len, passes, bean);
             if *c && passes == 1 { Piece::ring(run) } else { Piece::reversible(run) }
         })
         .collect()
 }
 
-/// Running stitch along `line`, `passes` times back and forth, that
+/// Running stitch along `line`, `passes` times back and forth (each stitch
+/// as many times as `bean` says; see [`crate::stitch::stroke::beaned`]), that
 /// finishes at the point of it nearest `to` by going on along the line,
 /// over its own stitches, rather than straight there: an open line from
 /// the end it leaves least to go back over, a closed one round the shorter
@@ -4572,7 +4578,7 @@ fn run_pieces(lines: &[(Polyline, bool)], shape: &Shape, opt: &PlanOptions) -> V
 /// and it'd go back over much more. `None` where a line that may be sewn
 /// either way, or begun anywhere, finishes there as it is. (At a point of
 /// the line's own within `least` of `to`.)
-fn run_to(line: &Polyline, closed: bool, len: f64, passes: u32, from: Option<P>, to: P, least: f64) -> Option<Polyline> {
+fn run_to(line: &Polyline, closed: bool, len: f64, (passes, bean): (u32, &[u32]), from: Option<P>, to: P, least: f64) -> Option<Polyline> {
     let passes = passes.max(1);
     let closed = closed && line.len() >= 3;
     if line.len() < 2 {
@@ -4590,7 +4596,7 @@ fn run_to(line: &Polyline, closed: bool, len: f64, passes: u32, from: Option<P>,
     // (All of it, and which way it's sewn first; then the way on to `to`.)
     let (whole, first, on) = if closed {
         let Some(from) = from else {
-            return (passes > 1).then(|| running(&begun_at(&[line], to, least)[0], true, len, passes));
+            return (passes > 1).then(|| bean_running(&begun_at(&[line], to, least)[0], true, len, passes, bean));
         };
         let line = closed_up(&begun_at(&[line], from, least)[0], true);
         let at = first_along(&line, to);
@@ -4627,6 +4633,7 @@ fn run_to(line: &Polyline, closed: bool, len: f64, passes: u32, from: Option<P>,
         let back = if ends_last { turn(&stitched(&turn(back))) } else { stitched(back) };
         (joined(&upto, &rest), turned, back)
     };
+    let whole = crate::stitch::stroke::beaned(whole, bean);
     let mut out: Polyline = Vec::with_capacity(whole.len() * passes as usize + on.len());
     for pass in 0..passes {
         let skip = usize::from(pass > 0);
@@ -6094,6 +6101,7 @@ impl Design {
             blocks: self.blocks.clone(),
             block_shapes: self.block_shapes.clone(),
             stitch_shapes: self.stitch_shapes.clone(),
+            over_again: self.over_again.clone(),
             ..Default::default()
         };
         let mut rank = vec![0; shapes.len()];
@@ -6512,6 +6520,9 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
         sample_jump_locks: Vec::new(),
         travels: Vec::new(),
         satin_columns: Vec::new(),
+        over_again: (0..shapes.len())
+            .filter(|&i| shapes[i].params.kind == Some(Kind::Run) && shapes[i].params.run_threads() > 1)
+            .collect(),
         arrivals: Vec::new(),
         marks: Vec::new(),
     };
@@ -14525,6 +14536,53 @@ mod tests {
                         assert!(near < if closed { 20.0 } else { 1.0 }, "{case}: a prong at {q:?}, {near:.0} from any before");
                     }
                     assert!(now.len().abs_diff(were.len()) <= if closed { 2 } else { 0 }, "{case}: {} prongs, not {}", now.len(), were.len());
+                }
+            }
+        }
+    }
+
+    /// Each stitch of a bean stitch is sewn as many times as the pattern
+    /// says for its place on the line, in every pass, whichever way that
+    /// goes; and however it's sewn the line moves on.
+    #[test]
+    fn a_bean_stitch_sews_each_stitch_as_its_pattern_says() {
+        let line = |closed: bool| {
+            let pts: Vec<P> = if closed { rect(0.0, 0.0, 200.0, 200.0) } else { vec![P::new(0.0, 0.0), P::new(400.0, 0.0)] };
+            shape(Geometry::Stroke { lines: vec![(pts, closed)], width: 4.0 }, Kind::Run, [0; 3])
+        };
+        let key = |p: P| ((p.x * 10.0).round() as i64, (p.y * 10.0).round() as i64);
+        for closed in [false, true] {
+            for passes in 1..=3 {
+                for bean in [vec![3], vec![1, 1, 3, 1, 1, 5], vec![1, 9]] {
+                    let mut sh = line(closed);
+                    sh.params.len = Some(2.5);
+                    let one = plan("p", &[sh.clone()], &PlanOptions::default()).blocks[0].runs[0].pts.clone();
+                    (sh.params.repeats, sh.params.bean) = (Some(passes), Some(bean.clone()));
+                    let d = plan("p", &[sh.clone()], &PlanOptions::default());
+                    let case = format!("closed {closed}, {passes} times {bean:?}");
+                    assert_eq!((d.blocks.len(), d.blocks[0].runs.len()), (1, 1), "{case}");
+                    let run = &d.blocks[0].runs[0].pts;
+                    let sewn = |a: P, b: P| {
+                        run.windows(2)
+                            .filter(|s| {
+                                let (s, e, a, b) = (key(s[0]), key(s[1]), key(a), key(b));
+                                (s, e) == (a, b) || (s, e) == (b, a)
+                            })
+                            .count() as u32
+                    };
+                    let mut all = 0;
+                    for (k, w) in one.windows(2).enumerate() {
+                        assert_eq!(sewn(w[0], w[1]), passes * bean[k % bean.len()], "{case}: stitch {k}");
+                        all += passes * bean[k % bean.len()];
+                    }
+                    // Nothing else: no stitch longer than one of the line's.
+                    assert_eq!(run.len() as u32 - 1, all, "{case}");
+                    assert_eq!(d.over_again, [0], "{case}");
+                    // To an end point it's all sewn still.
+                    sh.params.end = Some(0.4);
+                    let d = plan("p", &[sh.clone()], &PlanOptions::default());
+                    let end = end_point(&sh).unwrap();
+                    assert!(d.blocks[0].runs[0].pts.last().unwrap().dist(end) <= 6.0, "{case}");
                 }
             }
         }

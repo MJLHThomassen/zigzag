@@ -2,6 +2,17 @@
 
 ## 0.1.29 — unreleased
 
+- **Bean stitch**, under **Passes** in a Run's Stitch panel, sews each stitch
+  3 or 5 times (forward, back, forward) before the next. **Pattern** gives
+  each stitch its own count, repeated along the line, such as 1 1 3 1 1 5:
+  drag a stitch's bar to 1, 3, 5, 7 or 9 times, add, insert and remove
+  stitches, and see it sewn below. It multiplies with Passes. An Ink/Stitch
+  file's bean stitch comes in as one.
+- Running stitch sewn over again (Double, Triple or a bean stitch) is drawn
+  with its threads side by side, so it looks as thick as it sews.
+- **Issues** warns of a running stitch with more than 9 threads in the same
+  needle holes.
+- Agents: `bean_stitch` in `set_object`.
 - ZigZag is in Danish (Dansk).
 - The **Curvature** tool previews the curve a click will leave: it runs
   through the snapped point under the pointer, marks that pending point

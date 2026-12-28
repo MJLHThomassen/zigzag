@@ -11,17 +11,42 @@ pub const RUN_TOLERANCE: f64 = 1.0;
 /// Stitches of `len`, shorter round curves and up to corners (see
 /// [`stitch_along`]).
 pub fn running(line: &[P], closed: bool, len: f64, passes: u32) -> Polyline {
+    bean_running(line, closed, len, passes, &[1])
+}
+
+/// [`running`], each stitch sewn as many times as `bean` says (see
+/// [`beaned`]).
+pub fn bean_running(line: &[P], closed: bool, len: f64, passes: u32, bean: &[u32]) -> Polyline {
     let mut base: Polyline = line.to_vec();
     if closed && base.len() > 2 {
         base.push(base[0]);
     }
-    let one = stitch_along(&base, len, RUN_TOLERANCE);
+    let one = beaned(stitch_along(&base, len, RUN_TOLERANCE), bean);
     let mut out = one.clone();
     for pass in 1..passes.max(1) {
         if pass % 2 == 1 {
             out.extend(one.iter().rev().skip(1));
         } else {
             out.extend(one.iter().skip(1));
+        }
+    }
+    out
+}
+
+/// Bean stitch: the stitches of `one` pass, each sewn as many times as the
+/// next number of `bean` says, over and over from the first stitch: 3 is
+/// forward, back and forward again. Odd numbers all, so that each ends
+/// where the next begins (an even one is taken as one fewer). The same
+/// backwards, so another pass of it sews each stitch as many times.
+pub fn beaned(one: Polyline, bean: &[u32]) -> Polyline {
+    if one.is_empty() || bean.iter().all(|&n| n < 3) {
+        return one;
+    }
+    let mut out = vec![one[0]];
+    for (w, &n) in one.windows(2).zip(bean.iter().cycle()) {
+        out.push(w[1]);
+        for _ in 0..n.saturating_sub(1) / 2 {
+            out.extend([w[0], w[1]]);
         }
     }
     out

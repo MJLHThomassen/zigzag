@@ -363,6 +363,7 @@ fn running(pts: &[P]) -> Option<Object> {
     }
     let n = pts.len() - 1;
     let mut repeats = 1;
+    let mut bean = None;
     let each: Vec<P>;
     if n.is_multiple_of(3)
         && n >= 12
@@ -374,8 +375,8 @@ fn running(pts: &[P]) -> Option<Object> {
         && n >= 12
         && pts.windows(4).step_by(3).all(|w| same(w[0], w[2]) && same(w[1], w[3]))
     {
-        // Each stitch three times before the next: triple stitch.
-        repeats = 3;
+        // Each stitch three times before the next: a bean stitch.
+        bean = Some(vec![3]);
         each = pts.iter().step_by(3).copied().collect();
         pts = &each;
     } else if n.is_multiple_of(2) && n >= 10 && (0..n / 2).all(|i| same(pts[i], pts[n - i])) {
@@ -406,6 +407,7 @@ fn running(pts: &[P]) -> Option<Object> {
         params: Params {
             kind: Some(Kind::Run),
             repeats: Some(repeats),
+            bean,
             len: Some((len * 10.).round() / 10.),
             ..Default::default()
         },

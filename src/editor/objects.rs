@@ -791,6 +791,7 @@ impl Editor {
                 p.underlay_len = from.underlay_len;
                 p.underlay_angle = from.underlay_angle;
                 p.repeats = from.repeats;
+                p.bean = from.bean.clone();
                 p.width = from.width;
                 p.short_stitches = from.short_stitches;
                 p.split = from.split;

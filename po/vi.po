@@ -1431,7 +1431,7 @@ msgstr "Chữ thập"
 msgid "Manual"
 msgstr "Thủ công"
 
-#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/bean.rs src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Tắt"
 
@@ -1629,6 +1629,10 @@ msgstr "Có vẻ là chữ nhỏ (cao dưới {limit} mm): thêu bằng tatami s
 #: src/issue_text.rs
 msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
 msgstr "Hẹp so với tatami: rộng {size} mm. Satin trông gọn hơn."
+
+#: src/issue_text.rs
+msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Lower Passes or Bean stitch."
+msgstr "Đường nặng: {n} sợi chỉ trong cùng lỗ kim. Chúng có thể cắt vải hoặc làm đứt chỉ. Giảm Số lượt hoặc Mũi bean."
 
 #: src/issue_text.rs
 msgid "Gap under {limit} mm: thread will close it up."
@@ -4990,6 +4994,70 @@ msgstr "Không đính kèm được {file}: {error}"
 #: src/studio/attach.rs
 msgid "Couldn't attach that: {error}"
 msgstr "Không đính kèm được: {error}"
+
+#: src/studio/bean.rs
+msgid "Bean stitch"
+msgstr "Mũi bean"
+
+#: src/studio/bean.rs src/studio/patterns.rs
+msgid "Pattern"
+msgstr "Hoa văn"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn once"
+msgstr "Mỗi mũi được may một lần"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
+msgstr "Mỗi mũi được may 3 lần trước mũi kế tiếp: tới, lui, tới"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 5 times before the next"
+msgstr "Mỗi mũi được may 5 lần trước mũi kế tiếp"
+
+#: src/studio/bean.rs
+msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
+msgstr "Chọn số lần may mỗi mũi, theo một mẫu lặp lại dọc đường"
+
+#: src/studio/bean.rs
+msgid "Sewn once"
+msgstr "May một lần"
+
+#: src/studio/bean.rs
+msgid "3 times: forward, back, forward"
+msgstr "3 lần: tới, lui, tới"
+
+#: src/studio/bean.rs
+msgid "{n} times"
+msgstr "{n} lần"
+
+#: src/studio/bean.rs
+msgid "Stitch {n}"
+msgstr "Mũi {n}"
+
+#: src/studio/bean.rs
+msgid "Remove stitch {n}"
+msgstr "Xóa mũi {n}"
+
+#: src/studio/bean.rs
+msgid "Remove this stitch"
+msgstr "Xóa mũi này"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch before stitch {n}"
+msgstr "Chèn một mũi trước mũi {n}"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch here"
+msgstr "Chèn một mũi ở đây"
+
+#: src/studio/bean.rs
+msgid "Repeats every {length}"
+msgstr "Lặp lại mỗi {length}"
+
+#: src/studio/bean.rs
+msgid "Add a stitch"
+msgstr "Thêm một mũi"
 
 #: src/studio/browse.rs
 msgid "couldn't be read"
@@ -9235,10 +9303,6 @@ msgstr "Hoa văn của tôi"
 #: src/studio/patterns.rs
 msgid "All"
 msgstr "Tất cả"
-
-#: src/studio/patterns.rs
-msgid "Pattern"
-msgstr "Hoa văn"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler drawing at least {size} across."

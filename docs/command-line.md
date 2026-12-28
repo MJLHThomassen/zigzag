@@ -58,7 +58,8 @@ escapes are decoded, and group settings apply to everything inside the group.
 | `ul=center+contour+zigzag` | satin underlay passes (`ul=none`) |
 | `fu=walk+rows` | fill underlay passes: an edge walk, rows or both (`fu=none`; the fabric decides unless set) |
 | `ss=0` | short stitches off |
-| `r=3` | running passes (3 = bean) |
+| `r=3` | running passes over the whole line (3 = triple) |
+| `bean=3` | bean stitch: each stitch of a run sewn that many times before the next (1, 3, 5, 7 or 9); `bean=1+1+3` is a pattern repeated along the line |
 | `contour` `blanket` `couching` `applique` `manual` | the other stitch types |
 | `follow=circle` | what a contour's rows go round: the outline (`shape`) or circles (`circle`); unset, circles for a spiral |
 | `spiral` | a contour wound as a spiral instead of rings |

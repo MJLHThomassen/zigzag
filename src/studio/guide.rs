@@ -197,6 +197,7 @@ const SETTINGS: &[(&str, &str)] = &[
     ("underlay_angle_deg", "Expand [[Underlay]] in the **Stitch** panel to set [[Angle]] for fill underlay rows relative to the top fill (90° runs across it)."),
     ("short_stitches", "For satin, click … ([[Options]]) in the **Stitch** panel. The [[Curves]] row has the [[Short stitches]] box."),
     ("repeats", "**Stitch** panel, [[Passes]] row: [[Single]], [[Double]] (out and back), or [[Triple]] (run)."),
+    ("bean_stitch", "**Stitch** panel, [[Bean stitch]] row: [[Off]], 3×, 5× or [[Pattern]]. For a pattern, drag each stitch's bar to how many times it's sewn. Click + to add a stitch and × to remove one."),
     ("color", "To give an object a thread: select it (**Select** tool, click it) and keep it selected, then click the thread swatch under the tools in the tool strip (a lesson clicks it as \"Thread Color\"; the \"Thread color\" swatch in the bar under a selection is the same), which opens the thread picker for the selection, and click a thread there, by its name and number (Red (800)). Each object its own way: select the next one (the picker stays open) and click its thread. Not the **Threads** panel: clicking a row there selects every object already in that thread instead of the one you had, and a thread's swatch there changes that thread everywhere it's used (for recoloring the whole design, not one object). The **Eyedropper** tool takes another object's thread."),
     ("start", "**Stitch** panel, [[Sewing]] row, [[Start]] menu: [[Set Start Point]], then click on the object's outline where it should start sewing. [[Clear Start Point]] gives the choice back to the planner."),
     ("end", "**Stitch** panel, [[Sewing]] row, [[End]] menu: [[Set End Point]], then click on the object's outline where it should finish. [[Clear End Point]] gives the choice back to the planner."),
@@ -668,7 +669,7 @@ mod tests {
     /// the label has at least to be one the panels' code shows.
     #[test]
     fn every_panel_row_named_is_a_label_in_the_panels() {
-        let panels = include_str!("dock.rs");
+        let panels = concat!(include_str!("dock.rs"), include_str!("bean.rs"));
         let mut seen = 0;
         for text in written() {
             for label in marked(text, "[[", "]]") {

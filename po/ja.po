@@ -1431,7 +1431,7 @@ msgstr "クロスステッチ"
 msgid "Manual"
 msgstr "手動"
 
-#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/bean.rs src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "オフ"
 
@@ -1629,6 +1629,10 @@ msgstr "小さい文字のようです（高さ {limit} mm 未満）：タタミ
 #: src/issue_text.rs
 msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
 msgstr "タタミには細い：幅は {size} mm です。サテンのほうがきれいに仕上がります。"
+
+#: src/issue_text.rs
+msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Lower Passes or Bean stitch."
+msgstr "重い線：同じ針穴に糸が {n} 本。布が切れたり、糸が切れたりすることがあります。往復回数かビーンステッチを減らしてください。"
 
 #: src/issue_text.rs
 msgid "Gap under {limit} mm: thread will close it up."
@@ -4990,6 +4994,70 @@ msgstr "{file} を添付できませんでした：{error}"
 #: src/studio/attach.rs
 msgid "Couldn't attach that: {error}"
 msgstr "添付できませんでした：{error}"
+
+#: src/studio/bean.rs
+msgid "Bean stitch"
+msgstr "ビーンステッチ"
+
+#: src/studio/bean.rs src/studio/patterns.rs
+msgid "Pattern"
+msgstr "パターン"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn once"
+msgstr "各ステッチを 1 回縫います"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
+msgstr "次へ進む前に各ステッチを 3 回縫います：前、後ろ、前"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 5 times before the next"
+msgstr "次へ進む前に各ステッチを 5 回縫います"
+
+#: src/studio/bean.rs
+msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
+msgstr "各ステッチを縫う回数を、線に沿って繰り返すパターンで選びます"
+
+#: src/studio/bean.rs
+msgid "Sewn once"
+msgstr "1 回縫う"
+
+#: src/studio/bean.rs
+msgid "3 times: forward, back, forward"
+msgstr "3 回：前、後ろ、前"
+
+#: src/studio/bean.rs
+msgid "{n} times"
+msgstr "{n} 回"
+
+#: src/studio/bean.rs
+msgid "Stitch {n}"
+msgstr "ステッチ {n}"
+
+#: src/studio/bean.rs
+msgid "Remove stitch {n}"
+msgstr "ステッチ {n} を削除"
+
+#: src/studio/bean.rs
+msgid "Remove this stitch"
+msgstr "このステッチを削除"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch before stitch {n}"
+msgstr "ステッチ {n} の前にステッチを挿入"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch here"
+msgstr "ここにステッチを挿入"
+
+#: src/studio/bean.rs
+msgid "Repeats every {length}"
+msgstr "{length} ごとに繰り返し"
+
+#: src/studio/bean.rs
+msgid "Add a stitch"
+msgstr "ステッチを追加"
 
 #: src/studio/browse.rs
 msgid "couldn't be read"
@@ -9235,10 +9303,6 @@ msgstr "マイパターン"
 #: src/studio/patterns.rs
 msgid "All"
 msgstr "すべて"
-
-#: src/studio/patterns.rs
-msgid "Pattern"
-msgstr "パターン"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler drawing at least {size} across."

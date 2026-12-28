@@ -1431,7 +1431,7 @@ msgstr "ক্রস-স্টিচ"
 msgid "Manual"
 msgstr "ম্যানুয়াল"
 
-#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/bean.rs src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "বন্ধ"
 
@@ -1636,6 +1636,10 @@ msgstr "ছোট লেটারিং মনে হচ্ছে ({limit} mm-�
 #: src/issue_text.rs
 msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
 msgstr "ফিলের পক্ষে সরু: {size} mm চওড়া। সাটিন বেশি পরিষ্কার দেখায়।"
+
+#: src/issue_text.rs
+msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Lower Passes or Bean stitch."
+msgstr "ভারী রেখা: একই সুচের ছিদ্রে {n}টি সুতা। এগুলি কাপড় কেটে ফেলতে বা সুতা ছিঁড়তে পারে। পাস বা বিন সেলাই কমান।"
 
 #: src/issue_text.rs
 msgid "Gap under {limit} mm: thread will close it up."
@@ -5058,6 +5062,70 @@ msgstr "{file} যুক্ত করা যায়নি: {error}"
 #: src/studio/attach.rs
 msgid "Couldn't attach that: {error}"
 msgstr "যুক্ত করা যায়নি: {error}"
+
+#: src/studio/bean.rs
+msgid "Bean stitch"
+msgstr "বিন সেলাই"
+
+#: src/studio/bean.rs src/studio/patterns.rs
+msgid "Pattern"
+msgstr "প্যাটার্ন"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn once"
+msgstr "প্রতিটি স্টিচ একবার সেলাই হয়"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
+msgstr "পরেরটির আগে প্রতিটি স্টিচ 3 বার সেলাই হয়: সামনে, পিছনে, সামনে"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 5 times before the next"
+msgstr "পরেরটির আগে প্রতিটি স্টিচ 5 বার সেলাই হয়"
+
+#: src/studio/bean.rs
+msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
+msgstr "রেখা বরাবর পুনরাবৃত্ত প্যাটার্নে প্রতিটি স্টিচ কতবার সেলাই হবে তা বেছে নিন"
+
+#: src/studio/bean.rs
+msgid "Sewn once"
+msgstr "একবার সেলাই"
+
+#: src/studio/bean.rs
+msgid "3 times: forward, back, forward"
+msgstr "3 বার: সামনে, পিছনে, সামনে"
+
+#: src/studio/bean.rs
+msgid "{n} times"
+msgstr "{n} বার"
+
+#: src/studio/bean.rs
+msgid "Stitch {n}"
+msgstr "স্টিচ {n}"
+
+#: src/studio/bean.rs
+msgid "Remove stitch {n}"
+msgstr "স্টিচ {n} সরান"
+
+#: src/studio/bean.rs
+msgid "Remove this stitch"
+msgstr "এই স্টিচ সরান"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch before stitch {n}"
+msgstr "স্টিচ {n}-এর আগে একটি স্টিচ ঢোকান"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch here"
+msgstr "এখানে একটি স্টিচ ঢোকান"
+
+#: src/studio/bean.rs
+msgid "Repeats every {length}"
+msgstr "প্রতি {length} পরপর পুনরাবৃত্তি"
+
+#: src/studio/bean.rs
+msgid "Add a stitch"
+msgstr "একটি স্টিচ যোগ করুন"
 
 #: src/studio/browse.rs
 msgid "couldn't be read"
@@ -9350,10 +9418,6 @@ msgstr "আমার প্যাটার্ন"
 #: src/studio/patterns.rs
 msgid "All"
 msgstr "সব"
-
-#: src/studio/patterns.rs
-msgid "Pattern"
-msgstr "প্যাটার্ন"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler drawing at least {size} across."

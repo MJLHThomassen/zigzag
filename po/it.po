@@ -1431,7 +1431,7 @@ msgstr "Punto croce"
 msgid "Manual"
 msgstr "Manuale"
 
-#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/bean.rs src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "No"
 
@@ -1636,6 +1636,10 @@ msgstr "Sembrano scritte piccole (meno di {limit} mm di altezza): in riempimento
 #: src/issue_text.rs
 msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
 msgstr "Stretto per un riempimento: {size} mm di larghezza. Il punto piatto è più pulito."
+
+#: src/issue_text.rs
+msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Lower Passes or Bean stitch."
+msgstr "Linea pesante: {n} fili negli stessi fori dell’ago. Possono tagliare il tessuto o spezzare il filo. Riduci Passate o Punto bean."
 
 #: src/issue_text.rs
 msgid "Gap under {limit} mm: thread will close it up."
@@ -5058,6 +5062,70 @@ msgstr "Impossibile allegare {file}: {error}"
 #: src/studio/attach.rs
 msgid "Couldn't attach that: {error}"
 msgstr "Impossibile allegarlo: {error}"
+
+#: src/studio/bean.rs
+msgid "Bean stitch"
+msgstr "Punto bean"
+
+#: src/studio/bean.rs src/studio/patterns.rs
+msgid "Pattern"
+msgstr "Motivo"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn once"
+msgstr "Ogni punto è cucito una volta"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
+msgstr "Ogni punto è cucito 3 volte prima del successivo: avanti, indietro, avanti"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 5 times before the next"
+msgstr "Ogni punto è cucito 5 volte prima del successivo"
+
+#: src/studio/bean.rs
+msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
+msgstr "Scegli quante volte è cucito ogni punto, in un motivo che si ripete lungo la linea"
+
+#: src/studio/bean.rs
+msgid "Sewn once"
+msgstr "Cucito una volta"
+
+#: src/studio/bean.rs
+msgid "3 times: forward, back, forward"
+msgstr "3 volte: avanti, indietro, avanti"
+
+#: src/studio/bean.rs
+msgid "{n} times"
+msgstr "{n} volte"
+
+#: src/studio/bean.rs
+msgid "Stitch {n}"
+msgstr "Punto {n}"
+
+#: src/studio/bean.rs
+msgid "Remove stitch {n}"
+msgstr "Rimuovi il punto {n}"
+
+#: src/studio/bean.rs
+msgid "Remove this stitch"
+msgstr "Rimuovi questo punto"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch before stitch {n}"
+msgstr "Inserisci un punto prima del punto {n}"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch here"
+msgstr "Inserisci un punto qui"
+
+#: src/studio/bean.rs
+msgid "Repeats every {length}"
+msgstr "Si ripete ogni {length}"
+
+#: src/studio/bean.rs
+msgid "Add a stitch"
+msgstr "Aggiungi un punto"
 
 #: src/studio/browse.rs
 msgid "couldn't be read"
@@ -9350,10 +9418,6 @@ msgstr "I miei motivi"
 #: src/studio/patterns.rs
 msgid "All"
 msgstr "Tutti"
-
-#: src/studio/patterns.rs
-msgid "Pattern"
-msgstr "Motivo"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler drawing at least {size} across."
