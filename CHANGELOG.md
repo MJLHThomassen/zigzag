@@ -50,7 +50,7 @@
   (`prongs=v` in an id; `blanket_stitch` for agents). Existing Blanket
   objects stay an E stitch.
 - **Blanket** has more settings, for E and V stitch: **Side** puts the
-  prongs inside the shape or outside it (left or right of an open line),
+  prongs inside the shape or outside it (right or left of an open line),
   **Passes** sews the line once, three or five times, **Stitch length**
   sets the stitches along the line and how wide a V is, and **Spacing**
   goes up to 10 mm. For E stitch, **Strokes** sews each prong up to five

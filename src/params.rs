@@ -29,7 +29,7 @@
 //!   tack=T     appliqué tack-down: off, zigzag (the default), e, v or run
 //!   prongs=P   blanket stitch: e (straight prongs, the default) or v (a V each)
 //!   prongside=S  the side of the edge a blanket's prongs are on: inside (the
-//!              default) or outside; on an open line, left or right of its way
+//!              default) or outside; on an open line, right or left of its way
 //!   strokes=N  blanket E stitch: times each prong is sewn, in and back (1 to 5)
 //!   passes=N   blanket: times the line is sewn (1, 3 or 5), a V stitch's Vs with it
 //!   pitch=MM   blanket: stitch length along the line, and how far apart a V's feet
@@ -530,20 +530,21 @@ impl BlanketStitch {
 }
 
 /// Which side of its line a blanket stitch's prongs are on. Unset, inside
-/// a shape, and on the left of a line of its own the way it's drawn.
+/// a shape, and on the right of a line of its own the way it's drawn (as
+/// seen on the canvas).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ProngSide {
-    /// Into what the line goes round; left of an open line.
+    /// Into what the line goes round; right of an open line.
     Inside,
-    /// Away from it; right of an open line.
+    /// Away from it; left of an open line.
     Outside,
 }
 
 impl ProngSide {
     pub fn parse(s: &str) -> Option<ProngSide> {
         match s {
-            "inside" | "in" | "left" => Some(ProngSide::Inside),
-            "outside" | "out" | "right" => Some(ProngSide::Outside),
+            "inside" | "in" | "right" => Some(ProngSide::Inside),
+            "outside" | "out" | "left" => Some(ProngSide::Outside),
             _ => None,
         }
     }

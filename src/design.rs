@@ -3895,7 +3895,7 @@ fn blanket_to(
 }
 
 /// The side a blanket stitch's prongs are on, unsaid too: a closed line of
-/// its own has them on its left, inside or outside it as it was drawn.
+/// its own has them on its right as seen, inside or outside it as it was drawn.
 /// (Open lines: see [`ProngSide`].)
 pub fn prong_side(shape: &Shape) -> ProngSide {
     if let Some(side) = shape.params.prong_side {
@@ -14134,7 +14134,11 @@ mod tests {
                 assert!(sewn(&to).last().unwrap().dist(at) < 1.0, "{v}{how}");
             }
         }
-        // A closed line of its own: on its left till it's said, then in or
+        // Drawn to the right, inside is below it: its right, as it's seen.
+        let flat = stroke(&[(0.0, 0.0), (200.0, 0.0)], 4.0, Kind::Blanket);
+        assert!(sewn(&with(&flat, "prongside=right")).iter().any(|q| q.y > 20.0));
+        assert!(sewn(&with(&flat, "prongside=left")).iter().any(|q| q.y < -20.0));
+        // A closed line of its own: as it's drawn till it's said, then in or
         // out whichever way it's drawn.
         for turned in [false, true] {
             let mut l = ring[..4].to_vec();

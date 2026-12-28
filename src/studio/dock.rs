@@ -7590,19 +7590,20 @@ impl Studio {
                     );
                     let (open, mut side) = prongs;
                     fm.row(tr("Side"), |ui, _| {
-                        let (names, tips) = if open {
+                        let (sides, names, tips) = if open {
                             (
+                                [ProngSide::Outside, ProngSide::Inside],
                                 [tr("Left"), tr("Right")],
                                 [tr("Prongs on the left, going the way the line is drawn"), tr("Prongs on the right, going the way the line is drawn")],
                             )
                         } else {
-                            ([tr("Inside"), tr("Outside")], [tr("Prongs point into the shape"), tr("Prongs point out of the shape")])
+                            ([ProngSide::Inside, ProngSide::Outside], [tr("Inside"), tr("Outside")], [tr("Prongs point into the shape"), tr("Prongs point out of the shape")])
                         };
                         if mixed_choice(&mixed, Setting::ProngSide, |many| theme::segmented_tips_of(
                             ui,
                             "prong-side",
                             &mut side,
-                            &[(ProngSide::Inside, names[0]), (ProngSide::Outside, names[1])],
+                            &[(sides[0], names[0]), (sides[1], names[1])],
                             &tips,
                             many)) {
                             pr.prong_side = Some(side);
@@ -10820,7 +10821,7 @@ mod tests {
         let mut h = compact_harness(PanelId::Stitch, doc);
         h.state_mut().prefs.compact = false;
         h.state_mut().dock.heights[PanelId::Stitch.index()] = Some(800.);
-        for (i, sides) in [(0, ["Inside", "Outside"]), (1, ["Left", "Right"])] {
+        for (i, sides) in [(0, ["Inside", "Outside"]), (1, ["Right", "Left"])] {
             h.state_mut().set_selection(&[i]);
             h.run_steps(10);
             let mut click = |label: &str| {
