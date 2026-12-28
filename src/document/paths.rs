@@ -2078,9 +2078,10 @@ impl Document {
                 continue;
             }
             // Everything but the id and the path data goes onto each piece.
+            // (And what it's linked to: each would be drawn as all of it.)
             let mut attrs = String::new();
             for a in n.attributes() {
-                if a.namespace().is_none() && (a.name() == "id" || a.name() == "d") {
+                if a.namespace().is_none() && (matches!(a.name(), "id" | "d") || a.name() == super::around::LINK) {
                     continue;
                 }
                 attrs.push(' ');

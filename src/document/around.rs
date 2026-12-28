@@ -88,13 +88,13 @@ fn sewn(s: &svg::Shape) -> bool {
     s.params.kind != Some(Kind::Skip) && !s.params.hidden()
 }
 
-/// The elements with each key ([`KEY`]): one, unless the element was
-/// copied.
+/// The elements with each key ([`KEY`]): one, unless what had it is in
+/// pieces now.
 fn keyed<'a>(doc: &'a roxmltree::Document) -> HashMap<&'a str, Vec<&'a str>> {
     let mut out: HashMap<&str, Vec<&str>> = HashMap::new();
     for n in doc.descendants().filter(|n| n.is_element()) {
-        if let (Some(k), Some(id)) = (n.attribute(KEY), n.attribute("id")) {
-            out.entry(k).or_default().push(id);
+        if let (Some(keys), Some(id)) = (n.attribute(KEY), n.attribute("id")) {
+            keys.split_whitespace().for_each(|k| out.entry(k).or_default().push(id));
         }
     }
     out
@@ -150,7 +150,10 @@ impl Around {
 pub(super) const LINK: &str = "data-tl-link";
 
 /// What a shape linked to an object knows it by: a name of its own, which
-/// stays when the object is renamed, given a stitch type or moved.
+/// stays when the object is renamed, given a stitch type or moved. What an
+/// object is made into has its name too: every piece of one erased in two or
+/// broken into columns, and one made of several has all of theirs, space
+/// apart.
 pub(super) const KEY: &str = "data-tl-key";
 
 /// The most a linked shape reaches past its design, or leaves around it,
@@ -218,7 +221,8 @@ fn last_key(doc: &roxmltree::Document) -> u64 {
     doc.descendants()
         .flat_map(|n| {
             let named = n.attribute(LINK).and_then(|t| t.split(';').next()).unwrap_or("");
-            n.attribute(KEY).into_iter().chain(named.split_whitespace())
+            let own = n.attribute(KEY).unwrap_or("");
+            own.split_whitespace().chain(named.split_whitespace())
         })
         .filter_map(|k| k.strip_prefix('k')?.parse::<u64>().ok())
         .max()
@@ -235,6 +239,12 @@ pub(super) fn keep_key(el: String, was: Option<&str>) -> String {
     }
 }
 
+/// The keys `n` has, as an attribute (and the space before it) for each
+/// element made to replace it: what's around it is around those then.
+pub(super) fn keys_of(n: roxmltree::Node) -> String {
+    n.attribute(KEY).map_or_else(String::new, |k| format!(" {KEY}=\"{}\"", xml_escape(k)))
+}
+
 /// Pasted copies (`pieces`, each an element's XML) into a document whose
 /// XML is `here`: the objects among them that a shape was put around get
 /// keys of their own, and a copied shape follows the copies of its
@@ -247,7 +257,7 @@ pub(super) fn rekey(here: &str, pieces: &mut [String]) {
     let mut next = svg::parse_xml(here).map_or(0, |doc| last_key(&doc));
     let mut new: HashMap<String, String> = HashMap::new();
     for x in pieces.iter() {
-        for (_, k) in values_of(x, KEY) {
+        for k in values_of(x, KEY).into_iter().flat_map(|(_, keys)| keys.split_whitespace()) {
             if !new.contains_key(k) {
                 next += 1;
                 new.insert(k.to_string(), format!("k{next}"));
@@ -256,8 +266,9 @@ pub(super) fn rekey(here: &str, pieces: &mut [String]) {
     }
     for x in pieces.iter_mut() {
         let mut writes: Vec<(std::ops::Range<usize>, String)> = Vec::new();
-        for (r, k) in values_of(x, KEY) {
-            writes.push((r, new[k].clone()));
+        for (r, keys) in values_of(x, KEY) {
+            let keys: Vec<&str> = keys.split_whitespace().map(|k| new[k].as_str()).collect();
+            writes.push((r, keys.join(" ")));
         }
         for (r, v) in values_of(x, LINK) {
             let link = Link::read(v).map(|mut l| {
@@ -392,7 +403,15 @@ impl Document {
 
     /// The outline of all of `idx`, solid (design units).
     fn outline_of(&self, idx: &[usize]) -> BezPath {
-        let parts: Vec<(Vec<Polyline>, FillRule)> = idx.iter().map(|&i| self.area(i)).collect();
+        // (A satin column is what's between its rails: its rungs can reach
+        // past them, and its ends are open.)
+        let parts: Vec<(Vec<Polyline>, FillRule)> = idx
+            .iter()
+            .map(|&i| match super::cut::column_outline(&self.shapes[i]) {
+                Some(rings) => (rings, FillRule::NonZero),
+                None => self.area(i),
+            })
+            .collect();
         bezier::from_rings(&solid(boolean::union(&parts)), RESULT_TOL)
     }
 
@@ -411,21 +430,19 @@ impl Document {
         {
             let doc = svg::parse_xml(&self.xml).context("parsing document")?;
             let by_id = super::elements_by_id(&doc);
+            let keyed = keyed(&doc);
             let mut next = last_key(&doc);
             for id in &ids {
                 let n = *by_id.get(id.as_str()).ok_or_else(|| anyhow!("element {id} not found"))?;
-                match n.attribute(KEY) {
+                // (One of its own: a key it shares, as a piece of something
+                // in pieces, would bring the other pieces along.)
+                let had = n.attribute(KEY).unwrap_or("");
+                match had.split_whitespace().find(|k| keyed.get(k).is_some_and(|with| with.len() == 1)) {
                     Some(k) => keys.push(k.to_string()),
                     None => {
                         next += 1;
                         let key = format!("k{next}");
-                        // (Just after the tag's name.)
-                        let start = n.range().start + 1;
-                        let at = start
-                            + self.xml[start..]
-                                .find(|c: char| c.is_whitespace() || c == '/' || c == '>')
-                                .unwrap_or(0);
-                        writes.push((at..at, format!(" {KEY}=\"{key}\"")));
+                        writes.push(self.key_write(n, &format!("{had} {key}")));
                         keys.push(key);
                     }
                 }
@@ -437,6 +454,48 @@ impl Document {
             self.import(&map)?;
         }
         Ok(keys)
+    }
+
+    /// What to write for element `n` to have `keys` ([`KEY`]).
+    fn key_write(&self, n: roxmltree::Node, keys: &str) -> (std::ops::Range<usize>, String) {
+        let keys = xml_escape(keys.trim());
+        if let Some(a) = n.attributes().find(|a| a.name() == KEY) {
+            return (a.range_value(), keys);
+        }
+        // (Just after the tag's name.)
+        let start = n.range().start + 1;
+        let at = start
+            + self.xml[start..]
+                .find(|c: char| c.is_whitespace() || c == '/' || c == '>')
+                .unwrap_or(0);
+        (at..at, format!(" {KEY}=\"{keys}\""))
+    }
+
+    /// Have element `to` stand for the elements `from`, and those alone: a
+    /// shape around any of them is around it, once they're gone. (In the
+    /// file, which is to be read again after.)
+    pub(super) fn pass_keys(&mut self, from: &[String], to: &str) -> Result<()> {
+        if !self.xml.contains(KEY) {
+            return Ok(());
+        }
+        let write = {
+            let doc = svg::parse_xml(&self.xml).context("parsing document")?;
+            let by_id = super::elements_by_id(&doc);
+            let n = *by_id.get(to).ok_or_else(|| anyhow!("element {to} not found"))?;
+            let mut keys: Vec<&str> = Vec::new();
+            for n in from.iter().filter_map(|id| by_id.get(id.as_str())) {
+                for k in n.attribute(KEY).unwrap_or("").split_whitespace() {
+                    if !keys.contains(&k) {
+                        keys.push(k);
+                    }
+                }
+            }
+            (!keys.is_empty() || n.attribute(KEY).is_some()).then(|| self.key_write(n, &keys.join(" ")))
+        };
+        if let Some(write) = write {
+            self.xml = super::apply_edits(&self.xml, vec![write]);
+        }
+        Ok(())
     }
 
     /// Whether any shape in it follows a design it was put around.
@@ -836,6 +895,7 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::boolean::PathOp;
     use crate::document::TextSpec;
     use crate::geom::{Bounds, P};
     use crate::svg::Geometry;
@@ -1277,6 +1337,199 @@ mod tests {
             let i = named(&d, "text_Ann");
             d.transform(&[i], [1.5, 0.0, 0.0, 1.5, 0.0, 0.0]).unwrap();
             snug(&d, "resized");
+        }
+    }
+
+    /// The bounds of all but `piece`, which it's `mm` past on every side.
+    fn snug(d: &Document, piece: &str, mm: f64, what: &str) {
+        let mut n = Bounds::empty();
+        for i in (0..d.shapes.len()).filter(|&i| d.name_of(i) != piece) {
+            let rings = super::super::cut::column_outline(&d.shapes[i]).unwrap_or_else(|| d.area(i).0);
+            rings.iter().flatten().for_each(|&p| n.add(p));
+        }
+        let p = bounds(d, piece);
+        let past = [n.min.x - p.min.x, n.min.y - p.min.y, p.max.x - n.max.x, p.max.y - n.max.y].map(|v| v / 10.0);
+        assert!(past.iter().all(|v| (v - mm).abs() < 0.2), "{what}: {past:?}");
+    }
+
+    /// After an edit to what `piece` is around: as far past what there is
+    /// now as it was, still when one end of that's moved away, and in a
+    /// file saved and opened.
+    fn still_around(d: &Document, piece: &str, mm: f64, what: &str) {
+        assert_eq!(distance(d, piece), Some(mm), "{what}");
+        snug(d, piece, mm, what);
+        let i = named(d, piece);
+        let around = d.linked_to(&[i]).remove(0).1;
+        assert_eq!(around.len(), d.shapes.len() - 1, "{what}: {around:?} of {:?}", names(d));
+        for &j in &around {
+            let mut moved = d.clone();
+            moved.transform(&[j], [1.0, 0.0, 0.0, 1.0, 150.0, 40.0]).unwrap();
+            snug(&moved, piece, mm, &format!("{what}, {} moved", d.name_of(j)));
+        }
+        let again = Document::from_svg(&d.clone().to_svg().unwrap(), "t", None).unwrap();
+        snug(&again, piece, mm, &format!("{what}, opened again"));
+        assert_eq!(again.linked_to(&[named(&again, piece)])[0].1.len(), around.len(), "{what}, opened again");
+    }
+
+    fn band(x: f64) -> Polyline {
+        vec![P::new(x - 5.0, -900.0), P::new(x + 5.0, -900.0), P::new(x + 5.0, 900.0), P::new(x - 5.0, 900.0)]
+    }
+
+    const LEAF: &str = r##"<rect id="leaf_fill" x="22" y="22" width="30" height="8" fill="#336699"/>"##;
+
+    /// Erased in two, a shape's pieces have what was around it around them
+    /// both; a line's and a satin column's too, and the Knife's.
+    #[test]
+    fn a_shape_around_one_erased_in_two_is_around_both() {
+        let line = r##"<path id="leaf_run" d="M20 40H60" fill="none" stroke="#336699" stroke-width="0.4"/>"##;
+        let column = r##"<path id="leaf_satin_rails=1/2" d="M20 20H60M20 26H60M30 17V29M50 17V29" fill="none" stroke="#336699" stroke-width="0.2"/>"##;
+        for (what, body) in [("a fill", LEAF), ("a line", line), ("a column", column)] {
+            let mut d = doc(body);
+            d.add_shape_around(&[0], 30.0, None, None).unwrap();
+            snug(&d, "around_leaf", 3.0, what);
+            let leaf = named(&d, "leaf");
+            let mid = d.shapes.iter().find_map(|s| match &s.geometry {
+                Geometry::Stroke { lines, .. } => Some((lines[0].0[0].x + lines[0].0.last().unwrap().x) / 2.0),
+                _ => None,
+            });
+            let x = mid.unwrap_or_else(|| bounds(&d, "leaf").center().x);
+            let band = band(x);
+            let under = |p: P| (p.x - x).abs() <= 5.0;
+            let mut cut = d.clone();
+            let out = d.erase(&[leaf], &[band], &under, 5.0).unwrap();
+            // (A running stitch with a gap in it is one object still.)
+            let n = if what == "a line" { 1 } else { 2 };
+            assert_eq!((out.objects.len(), d.shapes.len()), (n, n + 1), "{what}: {:?}", names(&d));
+            still_around(&d, "around_leaf", 3.0, what);
+            if what == "a fill" {
+                cut.knife(&[leaf], &[P::new(x, -900.0), P::new(x, 900.0)]).unwrap();
+                still_around(&cut, "around_leaf", 3.0, "the Knife");
+            }
+        }
+    }
+
+    /// Broken into columns, its outline an object of its own by then: around
+    /// all of it, and no further out for the columns' rungs.
+    #[test]
+    fn a_shape_around_a_satin_broken_into_columns_is_around_them() {
+        let bent = r##"<path id="leaf_satin" d="M10 10H60V19H19V60H10Z" fill="#336699"/>"##;
+        let plain = LEAF.replace("leaf_fill", "leaf_satin");
+        let outlined = plain.replace("/>", " stroke=\"#aa0000\" stroke-width=\"1\"/>");
+        for (what, body) in [("bent", bent), ("plain", &plain), ("outlined", &outlined)] {
+            let mut d = doc(body);
+            d.add_shape_around(&[0], 30.0, None, None).unwrap();
+            let was = bounds(&d, "around_leaf");
+            let made = d.break_into_columns(&[named(&d, "leaf")]).unwrap();
+            assert!(!made.is_empty());
+            let now = bounds(&d, "around_leaf");
+            let off = (now.min - was.min).len().max((now.max - was.max).len());
+            assert!(off < 1.5, "{what}: {was:?} {now:?}");
+            still_around(&d, "around_leaf", 3.0, what);
+        }
+    }
+
+    /// Lettering made outlines, whole or a shape for each letter.
+    #[test]
+    fn a_shape_around_lettering_is_around_its_outlines() {
+        let mut d = doc("");
+        let spec = TextSpec { text: "Ann".into(), size_mm: 10.0, ..Default::default() };
+        let text = d.add_lettering(&spec, (40.0, 40.0)).unwrap();
+        d.add_applique_around(&[text], 30.0).unwrap();
+        let mut whole = d.clone();
+        whole.expand_lettering(named(&d, "text_Ann")).unwrap();
+        assert_eq!(whole.shapes.len(), 2);
+        still_around(&whole, "text_Ann_patch", 3.0, "whole");
+        d.separate_letters(named(&d, "text_Ann")).unwrap();
+        assert_eq!(d.shapes.len(), 4);
+        still_around(&d, "text_Ann_patch", 3.0, "by letter");
+    }
+
+    /// United, shapes have what was around any one of them around what
+    /// they've become; and in two again, around both parts of that. A shape
+    /// taken away from another leaves what was around it where it was.
+    #[test]
+    fn a_shape_around_one_united_with_another_is_around_the_result() {
+        let two = format!(r##"{LEAF}<rect id="dot_fill" x="48" y="20" width="12" height="14" fill="#aa0000"/>"##);
+        let mut d = doc(&two);
+        d.add_shape_around(&[named(&d, "leaf")], 30.0, None, None).unwrap();
+        d.add_shape_around(&[named(&d, "dot")], 20.0, None, None).unwrap();
+        let minus = d.clone();
+        let of = |d: &Document| [named(d, "leaf"), named(d, "dot")];
+        d.pathfinder(&of(&d), PathOp::Unite).unwrap();
+        let one = d.linked_to(&[named(&d, "around_leaf"), named(&d, "around_dot")]);
+        assert_eq!(one[0].1, one[1].1, "both around the one");
+        for (piece, other, mm) in [("around_leaf", "around_dot", 3.0), ("around_dot", "around_leaf", 2.0)] {
+            let mut d = d.clone();
+            d.delete_many(&[named(&d, other)]).unwrap();
+            still_around(&d, piece, mm, "united");
+            let i = (0..2).find(|&i| d.name_of(i) != piece).unwrap();
+            let x = bounds(&d, &d.name_of(i)).center().x;
+            d.erase(&[i], &[band(x)], &|_| false, 5.0).unwrap();
+            assert_eq!(d.shapes.len(), 3);
+            still_around(&d, piece, mm, "united, then in two");
+        }
+        for (op, left, gone, mm) in [
+            (PathOp::MinusFront, "around_leaf", "around_dot", 3.0),
+            (PathOp::MinusBack, "around_dot", "around_leaf", 2.0),
+        ] {
+            let mut d = minus.clone();
+            let was = bounds(&d, gone);
+            d.pathfinder(&of(&d), op).unwrap();
+            assert!(d.linked_to(&[named(&d, gone)])[0].1.is_empty(), "{op:?}");
+            assert!((bounds(&d, gone).min - was.min).len() < 0.1, "{op:?}");
+            d.delete_many(&[named(&d, gone)]).unwrap();
+            still_around(&d, left, mm, &format!("{op:?}"));
+        }
+    }
+
+    /// United with what's around it, a design is one plain shape, that
+    /// follows nothing.
+    #[test]
+    fn a_design_united_with_the_shape_around_it_follows_nothing() {
+        let mut d = doc(LEAF);
+        d.add_shape_around(&[0], 30.0, None, None).unwrap();
+        let was = bounds(&d, "around_leaf");
+        let i = d.pathfinder(&[0, 1], PathOp::Unite).unwrap();
+        assert_eq!((d.shapes.len(), d.has_links()), (1, false));
+        let name = d.name_of(i);
+        assert!((bounds(&d, &name).min - was.min).len() < 0.1);
+        d.transform(&[i], [1.0, 0.0, 0.0, 1.0, 50.0, 0.0]).unwrap();
+        assert!((bounds(&d, &name).max.x - was.max.x - 50.0).abs() < 0.1);
+    }
+
+    /// A shape put around one piece alone follows that one, not the others
+    /// it was in one with; copied with its shape, a piece has the copy
+    /// around it.
+    #[test]
+    fn a_shape_around_one_piece_leaves_the_others() {
+        let mut d = doc(LEAF);
+        d.add_shape_around(&[0], 30.0, None, None).unwrap();
+        let x = bounds(&d, "leaf").center().x;
+        let left = d.erase(&[named(&d, "leaf")], &[band(x)], &|_| false, 5.0).unwrap().objects[0];
+        let id = d.shapes[left].id.clone();
+        let made = d.add_shape_around(&[left], 10.0, None, None).unwrap();
+        let at = |d: &Document| d.shapes.iter().position(|s| s.id == id).unwrap();
+        assert_eq!(d.linked_to(&[made])[0].1, [at(&d)]);
+        assert_eq!(d.linked_to(&[named(&d, "around_leaf")])[0].1.len(), 2, "the first around both still");
+        let copied = d.copy(&[made, at(&d)]).unwrap();
+        let mut other = doc("");
+        other.paste(&copied, P::new(0.0, 0.0)).unwrap();
+        let i = (0..2).find(|&i| !other.linked_to(&[i]).is_empty()).unwrap();
+        assert_eq!(other.linked_to(&[i])[0].1, [1 - i]);
+    }
+
+    /// A linked shape in two parts made an object of each: each is its part,
+    /// not all of it over again.
+    #[test]
+    fn a_linked_shape_taken_apart_is_its_parts() {
+        let mut d = doc(r##"<rect id="leaf_fill" x="10" y="10" width="10" height="8" fill="#336699"/>
+          <rect id="dot_fill" x="60" y="60" width="5" height="5" fill="#aa0000"/>"##);
+        let i = d.add_shape_around(&[0, 1], 20.0, None, None).unwrap();
+        let whole = bounds(&d, &d.name_of(i));
+        let (parts, _) = d.release_compound(&[i]).unwrap();
+        assert_eq!((parts.len(), d.has_links()), (2, false));
+        for i in parts {
+            assert!(bounds(&d, &d.name_of(i)).width() < whole.width() / 2.0);
         }
     }
 

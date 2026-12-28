@@ -1831,6 +1831,8 @@ impl Document {
         // (Finely enough that they're sewn as the text was: moved by half
         // a thousandth of a millimeter, a point can cost or gain a stitch.)
         let id = self.insert_shape_painted(&path, Some(index), &name, &paint, 6)?;
+        // (A shape around the text is around its outlines.)
+        self.pass_keys(&[self.shapes[index].id.clone()], &id)?;
         let uid_old = self.shapes[index].uid;
         let map = self.uid_map(&HashMap::new());
         self.import(&map)?;

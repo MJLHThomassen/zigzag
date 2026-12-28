@@ -30,7 +30,9 @@
   with a link (pointing at it says what it follows). **Object › Unlink
   Shape**, also in the right-click menu, leaves it where it is, as an
   ordinary shape. A shape or an appliqué can go around another such shape,
-  and follows it. Copied with its objects, the copy follows the
+  and follows it. It follows what they're made into too: pieces left by
+  the Eraser, a satin's columns, lettering's outlines, or the one shape
+  several are united into. Copied with its objects, the copy follows the
   copies; copied alone, it isn't linked.
 - **Stitch › Appliqué › Add Appliqué Around** makes the same linked shape,
   filled, so the piece now follows its design when the design is moved or
