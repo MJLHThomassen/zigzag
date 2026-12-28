@@ -16,6 +16,8 @@ pub enum Follow {
     Shape,
     /// Circles, cut off where they meet the outline.
     Circle,
+    /// Nothing: they run out from the middle (see [`super::rays`]).
+    Rays,
     /// Round the shape's holes (such as a Shape Around's, cut out round the
     /// objects it follows), growing outward and cut off where they meet the
     /// outline: echo quilting.
@@ -27,6 +29,7 @@ impl Follow {
         match self {
             Follow::Shape => "shape",
             Follow::Circle => "circle",
+            Follow::Rays => "rays",
             Follow::Echo => "echo",
         }
     }
@@ -34,6 +37,7 @@ impl Follow {
         match s {
             "shape" => Some(Follow::Shape),
             "circle" => Some(Follow::Circle),
+            "rays" => Some(Follow::Rays),
             "echo" => Some(Follow::Echo),
             _ => None,
         }

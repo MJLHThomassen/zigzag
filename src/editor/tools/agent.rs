@@ -849,7 +849,7 @@ pub fn with_more_props(mut tool: Value) -> Value {
         "stagger": { "type": ["integer", "null"], "minimum": 1, "maximum": 8, "description": "Fill rows before the needle pattern repeats, usually 4. Use 1 to align." },
         "satin_edge_a_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 40, "description": "Vary the first edge by this percentage of the satin width, capped at 2 mm. Repeatable, independent of auto-split." },
         "satin_edge_b_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 40, "description": "Variation on the second satin edge, in percent." },
-        "contour_follow": { "type": ["string", "null"], "enum": ["shape", "echo", "circle", null], "description": "Contour: what its rows go round. Shape: the outline and any holes, inward. Echo: only the shape's holes, as rings growing outward and cut off at the outline, for echo quilting (holes such as those of a shape made by add_shape_around or use_as_shape_around with a gap, cut out round the objects it follows; objects that merely overlap it are not ringed); with no holes, as shape. Circle: round the middle (or the start point) in circles, cut off at the outline. Any of them as rings or, with spiral, wound as a spiral (an echo's while its rings are whole: those the outline cuts stay arcs). Null: circle for a spiral, shape for rings." },
+        "contour_follow": { "type": ["string", "null"], "enum": ["shape", "echo", "circle", "rays", null], "description": "Contour: what its rows go round. Shape: the outline and any holes, inward. Echo: only the shape's holes, as rings growing outward and cut off at the outline, for echo quilting (holes such as those of a shape made by add_shape_around or use_as_shape_around with a gap, cut out round the objects it follows; objects that merely overlap it are not ringed); with no holes, as shape. Circle: round the middle (or the start point) in circles, cut off at the outline. Any of these as rings or, with spiral, wound as a spiral (an echo's while its rings are whole: those the outline cuts stay arcs). Rays: out from the middle like a sunburst, spacing_mm apart at their widest. Null: circle for a spiral, shape for rings." },
         "contour_rows": { "type": ["string", "null"], "enum": ["even", "flexible", null], "description": "Contour that follows the shape or echoes: even rows (the default) are spacing_mm apart everywhere. Flexible ones are each a smaller copy of the outline (for echo, a larger copy of the hole), closer where it's narrow; a shape with no point that sees all of its outline (an H, one with a hole), or an echo round more than one hole, gets even ones." },
         "contour_rings": { "type": ["string", "null"], "enum": ["sewn", "cut", null], "description": "Contour as rings: sewn, a short stitch leads from each to the next; cut, each is tied off and the thread cut, so nothing shows between them. Null: sewn where they're near enough, about 4 mm apart at most." },
         "contour_start": { "type": ["string", "null"], "enum": ["center", "edge", null], "description": "Contour as a spiral: begins in the middle and winds outward (center, the default) or at the outline and winds inward. For echo, center begins at the holes." },
@@ -1313,21 +1313,17 @@ impl Workspace {
             Kind::Contour => {
                 settings.insert("spacing_mm".into(), json!(p.contour_spacing()));
                 settings.insert("length_mm".into(), json!(p.run_len(&f)));
-                settings.insert("spiral".into(), json!(p.spiral == Some(true)));
+                settings.insert("spiral".into(), json!(p.contour_spiral()));
                 settings.insert("contour_follow".into(), json!(p.contour_follow().name()));
-                {
-                    use crate::stitch::contour::Follow;
-                    let follow = p.contour_follow();
-                    if follow != Follow::Circle {
-                        settings.insert("contour_rows".into(), json!(if p.contour_flexible() { "flexible" } else { "even" }));
-                    }
-                    if follow != Follow::Circle && !p.contour_flexible() {
+                if p.contour_round_edges() {
+                    settings.insert("contour_rows".into(), json!(if p.contour_flexible() { "flexible" } else { "even" }));
+                    if !p.contour_flexible() {
                         settings.insert("contour_corners".into(), json!(crate::design::contour_bends(s).name()));
                     }
                 }
-                if p.spiral == Some(true) {
+                if p.contour_spiral() {
                     settings.insert("contour_start".into(), json!(if p.contour_from_center() { "center" } else { "edge" }));
-                } else {
+                } else if p.contour_has_rings() {
                     settings.insert("contour_rings".into(), json!(p.contour_rings().name()));
                 }
             }
@@ -1548,7 +1544,7 @@ impl Workspace {
                 }
             }
             if p.kind == Some(Kind::Contour)
-                && p.contour_follow() == crate::stitch::contour::Follow::Circle
+                && p.contour_has_middle()
                 && let Some(q) = crate::design::contour_middle(s)
             {
                 out["contour_center_mm"] = json!([mm(q.x / 10.0), mm(q.y / 10.0)]);
@@ -4335,7 +4331,7 @@ impl Workspace {
                 Some(v) => v.as_str().map(|s| Some(Some(s))).ok_or(format!("`{k}` must be a word or null")),
             };
             if let Some(v) = word("contour_follow")? {
-                p.follow = v.map(|s| Follow::parse(s).ok_or("`contour_follow` must be shape, echo, circle or null")).transpose()?;
+                p.follow = v.map(|s| Follow::parse(s).ok_or("`contour_follow` must be shape, echo, circle, rays or null")).transpose()?;
             }
             if let Some(v) = word("contour_rows")? {
                 p.rows = v.map(|s| Rows::parse(s).ok_or("`contour_rows` must be even, flexible or null")).transpose()?;
