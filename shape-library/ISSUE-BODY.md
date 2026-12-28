@@ -14,17 +14,18 @@ Patterns get their own half of the panel and are then kept for every design. The
 
 ![The panel's Patterns half, and the Pattern menu showing the same patterns](https://raw.githubusercontent.com/MJLHThomassen/zigzag/shape-library-screenshots/shape-library/patterns.png)
 
-- **For:** one place for shapes and patterns, with room for folders and search.
-- **Against:** it shares its space with Layers, so you switch tabs between them.
-
 ### Option B: in the Shapes button's menu
 
 Your shapes in a small grid under the five shape tools.
 
 ![Option B: the Shapes button's menu with a grid called My shapes under the tools](https://raw.githubusercontent.com/MJLHThomassen/zigzag/shape-library-screenshots/shape-library/shapes-menu.png)
 
-- **For:** a smaller change, and your shapes are where the other shapes are.
-- **Against:** patterns stay separate, and there's little room for a large collection.
+### Comparing the two
+
+| | Option A: Library panel | Option B: Shapes button's menu |
+|---|---|---|
+| **Pros** | <ul><li>One place for shapes and patterns</li><li>Other library-worthy items can be added later</li><li>Room for folders and search</li></ul> | <ul><li>A smaller change</li><li>Your shapes are where the other shapes are</li></ul> |
+| **Cons** | <ul><li>Shares its space with Layers, so you switch tabs between them</li></ul> | <ul><li>Patterns stay separate</li><li>Little room for a large collection</li></ul> |
 
 ### The same in both
 
