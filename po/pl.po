@@ -3047,7 +3047,7 @@ msgstr "Narysowano linię ściegiem prostym."
 msgid "Brush style"
 msgstr "Styl pędzla"
 
-#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
+#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/pads.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
 msgid "Angle"
 msgstr "Kąt"
 
@@ -9304,6 +9304,10 @@ msgstr "Jak duża jest każda warstwa względem tej nad nią"
 #: src/studio/pads.rs
 msgid "{n} of {all} layers fit: the next would be under {width} wide"
 msgstr "Mieszczą się {n} z {all} warstw: następna miałaby mniej niż {width} szerokości"
+
+#: src/studio/pads.rs
+msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
+msgstr "Jak bardzo warstwy są pochylone względem ściegów satyny, na przemian w jedną i w drugą stronę"
 
 #: src/studio/pads.rs
 msgid "Show layer outlines"

@@ -3029,7 +3029,7 @@ msgstr "Disegnata una linea a filza."
 msgid "Brush style"
 msgstr "Stile del pennello"
 
-#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
+#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/pads.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
 msgid "Angle"
 msgstr "Angolo"
 
@@ -9194,6 +9194,10 @@ msgstr "Quanto è grande ogni strato rispetto a quello sopra"
 #: src/studio/pads.rs
 msgid "{n} of {all} layers fit: the next would be under {width} wide"
 msgstr "Ci stanno {n} strati su {all}: il successivo sarebbe largo meno di {width}"
+
+#: src/studio/pads.rs
+msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
+msgstr "Di quanto gli strati sono inclinati rispetto ai punti del punto piatto, alternativamente da un lato e dall'altro"
 
 #: src/studio/pads.rs
 msgid "Show layer outlines"

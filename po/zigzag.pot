@@ -3026,7 +3026,7 @@ msgstr ""
 msgid "Brush style"
 msgstr ""
 
-#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
+#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/pads.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
 msgid "Angle"
 msgstr ""
 
@@ -9190,6 +9190,10 @@ msgstr ""
 
 #: src/studio/pads.rs
 msgid "{n} of {all} layers fit: the next would be under {width} wide"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
 msgstr ""
 
 #: src/studio/pads.rs

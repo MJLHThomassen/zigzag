@@ -3029,7 +3029,7 @@ msgstr "Linha de ponto corrido desenhada."
 msgid "Brush style"
 msgstr "Estilo do pincel"
 
-#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
+#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/pads.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
 msgid "Angle"
 msgstr "Ângulo"
 
@@ -9194,6 +9194,10 @@ msgstr "O tamanho de cada camada em relação à de cima"
 #: src/studio/pads.rs
 msgid "{n} of {all} layers fit: the next would be under {width} wide"
 msgstr "Cabem {n} de {all} camadas: a próxima teria menos de {width} de largura"
+
+#: src/studio/pads.rs
+msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
+msgstr "Quanto as camadas se inclinam em relação aos pontos do cetim, alternando para um lado e para o outro"
 
 #: src/studio/pads.rs
 msgid "Show layer outlines"

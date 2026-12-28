@@ -3029,7 +3029,7 @@ msgstr "Lijn in rechte steek getekend."
 msgid "Brush style"
 msgstr "Penseelstijl"
 
-#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
+#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/pads.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
 msgid "Angle"
 msgstr "Hoek"
 
@@ -9194,6 +9194,10 @@ msgstr "Hoe groot elke laag is vergeleken met de laag erboven"
 #: src/studio/pads.rs
 msgid "{n} of {all} layers fit: the next would be under {width} wide"
 msgstr "{n} van {all} lagen passen: de volgende zou smaller dan {width} zijn"
+
+#: src/studio/pads.rs
+msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
+msgstr "Hoe schuin de lagen liggen ten opzichte van de steken van de satijnsteek, om en om naar de ene en de andere kant"
 
 #: src/studio/pads.rs
 msgid "Show layer outlines"

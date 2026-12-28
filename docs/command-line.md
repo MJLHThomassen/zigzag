@@ -73,6 +73,7 @@ escapes are decoded, and group settings apply to everything inside the group.
 | `ends=start` | where its yarn ends: `opposite` its start (default) or back at the `start` |
 | `pads=2` | 3D satin: this many smaller satins (0–3) sewn under it, to raise it |
 | `padstep=70` | how big each of those is against the one above it (%, 50–85; 66 unless set) |
+| `padangle=30` | how far they slant from the satin's own stitches, to one side and the other in turn (degrees, 0–60; 45 unless set) |
 | `split=7` | satin auto-split length (mm); `split=0` off |
 | `splitrandom=25` | how much where those stitches are split varies (%; 0 by default, a regular stagger) |
 | `needles=pattern` | a fill with a pattern's texture: needle points only on the pattern, and where a stitch would be longer than its length (`all` by default) |

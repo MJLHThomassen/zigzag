@@ -7,7 +7,7 @@ use crate::dock::set_row;
 use crate::theme::{self, Form, pal_ui};
 use crate::units;
 use eframe::egui::{self, Color32, Pos2, Rect, Sense, Shape, Stroke, Vec2};
-use zigzag::params::{PAD_STEP, Params, defaults};
+use zigzag::params::{PAD_ANGLE, PAD_STEP, Params, defaults};
 use zigzag::stitch::satin::PAD_LEAST;
 use zigzag::{i18n::tr, tr};
 
@@ -101,6 +101,18 @@ pub(crate) fn rows(
             theme::caption(ui, sizes(sewn, step));
         }
     });
+    set_row(
+        fm,
+        mixed,
+        Setting::PadAngle,
+        tr("Angle"),
+        &mut pr.pad_angle,
+        defaults::PAD_ANGLE_DEG,
+        PAD_ANGLE,
+        "°",
+        1.0,
+        tr("How far the layers slant from the satin's stitches, to one side and the other in turn"),
+    );
     fm.wide(|ui| {
         ui.checkbox(outlines, tr("Show layer outlines"))
             .on_hover_text(tr("Outlines the layers under the satin on the canvas while it's selected"));

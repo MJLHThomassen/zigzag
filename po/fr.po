@@ -3029,7 +3029,7 @@ msgstr "Ligne en point droit dessinée."
 msgid "Brush style"
 msgstr "Style de pinceau"
 
-#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
+#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/pads.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
 msgid "Angle"
 msgstr "Angle"
 
@@ -9194,6 +9194,10 @@ msgstr "Taille de chaque couche par rapport à celle du dessus"
 #: src/studio/pads.rs
 msgid "{n} of {all} layers fit: the next would be under {width} wide"
 msgstr "{n} couches sur {all} tiennent : la suivante ferait moins de {width} de large"
+
+#: src/studio/pads.rs
+msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
+msgstr "De combien les couches sont inclinées par rapport aux points du satin, tantôt d'un côté, tantôt de l'autre"
 
 #: src/studio/pads.rs
 msgid "Show layer outlines"

@@ -3027,7 +3027,7 @@ msgstr "Geradstichlinie gezeichnet."
 msgid "Brush style"
 msgstr "Pinselstil"
 
-#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
+#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/pads.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
 msgid "Angle"
 msgstr "Winkel"
 
@@ -9192,6 +9192,10 @@ msgstr "Wie groß jede Lage im Vergleich zur Lage darüber ist"
 #: src/studio/pads.rs
 msgid "{n} of {all} layers fit: the next would be under {width} wide"
 msgstr "{n} von {all} Lagen passen: Die nächste wäre unter {width} breit"
+
+#: src/studio/pads.rs
+msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
+msgstr "Wie weit die Lagen gegenüber den Stichen des Satinstichs geneigt sind, abwechselnd zur einen und zur anderen Seite"
 
 #: src/studio/pads.rs
 msgid "Show layer outlines"

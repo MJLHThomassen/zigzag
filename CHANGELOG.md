@@ -9,7 +9,8 @@
   other, and are sewn in the same thread without cuts. **Step** is how
   big each is against the one above it, a small picture shows them from the
   side, and their outlines are on the canvas while the satin is selected.
-- Agents: `padding_layers` and `padding_step_percent` in `set_object`.
+  **Angle** is how far they slant.
+- Agents: `padding_layers`, `padding_step_percent` and `padding_angle` in `set_object`.
 - ZigZag is in Danish (Dansk).
 - The **Curvature** tool previews the curve a click will leave: it runs
   through the snapped point under the pointer, marks that pending point

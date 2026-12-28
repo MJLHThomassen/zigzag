@@ -3029,7 +3029,7 @@ msgstr "রানিং স্টিচের লাইন আঁকা হয�
 msgid "Brush style"
 msgstr "ব্রাশের ধরন"
 
-#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
+#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/pads.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
 msgid "Angle"
 msgstr "অ্যাঙ্গেল"
 
@@ -9194,6 +9194,10 @@ msgstr "উপরের স্তরের তুলনায় প্রতি
 #: src/studio/pads.rs
 msgid "{n} of {all} layers fit: the next would be under {width} wide"
 msgstr "{all}টির মধ্যে {n}টি স্তর ধরে: পরেরটি {width}-এর চেয়ে সরু হতো"
+
+#: src/studio/pads.rs
+msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
+msgstr "সাটিনের সেলাইয়ের তুলনায় স্তরগুলো কতটা হেলে থাকে, পালা করে এক দিকে ও অন্য দিকে"
 
 #: src/studio/pads.rs
 msgid "Show layer outlines"

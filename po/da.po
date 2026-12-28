@@ -3027,7 +3027,7 @@ msgstr "Tegnede en løbestingsstreg."
 msgid "Brush style"
 msgstr "Penselstil"
 
-#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
+#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/pads.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
 msgid "Angle"
 msgstr "Vinkel"
 
@@ -9192,6 +9192,10 @@ msgstr "Hvor stort hvert lag er i forhold til laget over"
 #: src/studio/pads.rs
 msgid "{n} of {all} layers fit: the next would be under {width} wide"
 msgstr "{n} af {all} lag er der plads til: det næste ville være under {width} bredt"
+
+#: src/studio/pads.rs
+msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
+msgstr "Hvor meget lagene hælder i forhold til satinens sting, skiftevis til den ene og den anden side"
 
 #: src/studio/pads.rs
 msgid "Show layer outlines"

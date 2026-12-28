@@ -74,6 +74,25 @@ fn it_says_how_big_they_are_and_when_one_does_not_fit() {
     h.get_by_label_contains("2 of 3 layers fit");
 }
 
+/// The angle is theirs alone: at 0 they lie as the satin does, and a file
+/// keeps what's set.
+#[test]
+fn the_angle_of_the_layers_can_be_set() {
+    let h = window(&["a_satin_pads=2"], false);
+    assert_eq!(h.state().ed.doc.shapes[0].params.pad_angle_deg(), 45.0);
+    assert!(h.query_all_by_label("Angle").count() > 0);
+    let points = |id: &str| -> Vec<zigzag::geom::P> {
+        window(&[id], false).state().ed.design.blocks.iter().flat_map(|b| &b.runs).flat_map(|r| r.pts.clone()).collect()
+    };
+    let (crossed, straight) = (points("a_satin_pads=2"), points("a_satin_pads=2_padangle=0"));
+    assert_ne!(crossed, straight);
+    // The satin itself, sewn last, is the same.
+    assert_eq!(crossed[crossed.len() - 40..], straight[straight.len() - 40..]);
+    let h = window(&["a_satin_pads=2_padangle=30"], false);
+    assert_eq!(h.state().ed.doc.shapes[0].params.pad_angle_deg(), 30.0);
+    assert!(h.state().ed.doc.to_svg().unwrap().contains("padangle=30"));
+}
+
 #[test]
 fn the_outlines_on_the_canvas_are_the_layers_sewn() {
     let mut h = window(&["a_satin_pads=2"], false);

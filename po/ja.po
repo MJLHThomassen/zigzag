@@ -3011,7 +3011,7 @@ msgstr "ランニングステッチの線を描きました。"
 msgid "Brush style"
 msgstr "ブラシの種類"
 
-#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
+#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/pads.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
 msgid "Angle"
 msgstr "角度"
 
@@ -9084,6 +9084,10 @@ msgstr "すぐ上の層に対する各層の大きさ"
 #: src/studio/pads.rs
 msgid "{n} of {all} layers fit: the next would be under {width} wide"
 msgstr "{all} 層のうち {n} 層が入ります。次の層は幅が {width} 未満になります"
+
+#: src/studio/pads.rs
+msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
+msgstr "サテンのステッチに対して各層をどれだけ傾けるか（左右交互）"
 
 #: src/studio/pads.rs
 msgid "Show layer outlines"

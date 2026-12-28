@@ -802,6 +802,7 @@ impl Editor {
                 p.lean = from.lean;
                 p.pads = from.pads;
                 p.pad_step = from.pad_step;
+                p.pad_angle = from.pad_angle;
                 p.even = from.even;
                 p.style = from.style.clone();
                 p.thread = from.thread;

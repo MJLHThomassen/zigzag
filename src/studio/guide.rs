@@ -177,6 +177,7 @@ const SETTINGS: &[(&str, &str)] = &[
     ("lean", "For satin, click … ([[Options]]) in the **Stitch** panel to reach [[Lean]]."),
     ("padding_layers", "**Stitch** panel, [[3D layers]] row (satin): [[Off]], 1, 2 or 3 smaller satins sewn under it to raise it. A picture of them from the side is below."),
     ("padding_step_percent", "**Stitch** panel, [[Step]] under [[3D layers]], once there are some (satin)."),
+    ("padding_angle", "**Stitch** panel, [[Angle]] under [[3D layers]], once there are some (satin)."),
     ("even", "For satin, click … ([[Options]]) in the **Stitch** panel. The [[Stitches]] row has the [[Even]] box."),
     ("rails", "Nothing to set by hand: a column drawn with the **Satin Column** tool, or made by **Stitch › Break into Columns**, has its two rails marked already."),
     ("border", "**Stitch** panel, [[Shape]] row: [[Column]] or [[Border]] (satin on a filled shape)."),

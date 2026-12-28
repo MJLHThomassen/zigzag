@@ -3149,7 +3149,7 @@ fn satin_pieces_strip(
                 };
                 let pads = if t0 <= 0.0 {
                     let layers = satin::paddings(own, p.satin_pads(), p.pad_step_pct() / 100.0);
-                    satin::crossed(own, layers, padded_as)
+                    satin::crossed(own, layers, p.pad_angle_deg(), padded_as)
                 } else {
                     Vec::new()
                 };

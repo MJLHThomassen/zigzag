@@ -4319,6 +4319,7 @@ pub(crate) enum Setting {
     ShortStitches,
     Pads,
     PadStep,
+    PadAngle,
     Split,
     SplitRandom,
     EdgeA,
@@ -4373,7 +4374,7 @@ pub(crate) enum Setting {
 }
 
 impl Setting {
-    pub(crate) const ALL: [Setting; 59] = [
+    pub(crate) const ALL: [Setting; 60] = [
         Setting::Angle,
         Setting::Spacing,
         Setting::Len,
@@ -4382,6 +4383,7 @@ impl Setting {
         Setting::ShortStitches,
         Setting::Pads,
         Setting::PadStep,
+        Setting::PadAngle,
         Setting::Split,
         Setting::SplitRandom,
         Setting::EdgeA,
@@ -4492,6 +4494,7 @@ impl Setting {
             Setting::Pads => p.satin_pads() != q.satin_pads(),
             // (Without layers there's no step to be different.)
             Setting::PadStep => p.satin_pads() > 0 && q.satin_pads() > 0 && p.pad_step_pct() != q.pad_step_pct(),
+            Setting::PadAngle => p.satin_pads() > 0 && q.satin_pads() > 0 && p.pad_angle_deg() != q.pad_angle_deg(),
             Setting::Split => p.satin_split() != q.satin_split(),
             Setting::EdgeA => p.satin_edges()[0] != q.satin_edges()[0],
             Setting::EdgeB => p.satin_edges()[1] != q.satin_edges()[1],
@@ -4782,7 +4785,7 @@ pub(crate) fn share_changes_with(
     share!(
         angle: Angle, len: Len, pull: Pull, underlay_inset: UnderlayInset,
         underlay_spacing: UnderlaySpacing, underlay_len: UnderlayLen, underlay_angle: UnderlayAngle,
-        repeats: Repeats, pads: Pads, pad_step: PadStep,
+        repeats: Repeats, pads: Pads, pad_step: PadStep, pad_angle: PadAngle,
         short_stitches: ShortStitches, split: Split, split_random: SplitRandom, lean: Lean, even: Even, rows: Rows, rings: Rings,
         edge_a: EdgeA, edge_b: EdgeB, ripple_lines: RippleRows, ripple_reverse: RippleReverse,
         sequence: Sequence, back: Back,
@@ -7403,6 +7406,7 @@ pub(crate) mod tests {
             (S::Lean, &satin, Params { lean: Some(9.0), ..satin.clone() }),
             (S::Pads, &satin, Params { pads: Some(2), ..satin.clone() }),
             (S::PadStep, &raised, Params { pad_step: Some(75.0), ..raised.clone() }),
+            (S::PadAngle, &raised, Params { pad_angle: Some(30.0), ..raised.clone() }),
             (S::Even, &satin, Params { even: Some(!satin.satin_even()), ..satin.clone() }),
             (
                 S::ShortStitches,

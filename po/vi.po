@@ -3011,7 +3011,7 @@ msgstr "Đã vẽ một nét mũi chạy."
 msgid "Brush style"
 msgstr "Kiểu cọ"
 
-#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
+#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/pads.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
 msgid "Angle"
 msgstr "Góc"
 
@@ -9084,6 +9084,10 @@ msgstr "Kích thước mỗi lớp so với lớp ngay trên nó"
 #: src/studio/pads.rs
 msgid "{n} of {all} layers fit: the next would be under {width} wide"
 msgstr "Vừa {n} trong {all} lớp: lớp tiếp theo sẽ hẹp hơn {width}"
+
+#: src/studio/pads.rs
+msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
+msgstr "Các lớp nghiêng bao nhiêu so với mũi satin, lần lượt sang bên này rồi bên kia"
 
 #: src/studio/pads.rs
 msgid "Show layer outlines"
