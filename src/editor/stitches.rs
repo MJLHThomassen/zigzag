@@ -613,13 +613,17 @@ fn block_info(blk: &crate::design::Block, beside: Option<&[P]>) -> BlockInfo {
     BlockInfo { key: h.finish(), bounds, materials: None, ends }
 }
 
-/// How many numbers a segment is to the GPU: where it's from and to, and
-/// how much of its thread there is before and after it.
-pub const SEGMENT: usize = 6;
+/// How many numbers a segment is to the GPU: where it's from and to, how
+/// much of its thread there is before and after it (so a curved stitch is
+/// shaded as one thread, and only its own ends as ends), and how far on its
+/// two ends are cut at the side, for its half width, so it meets the
+/// segments around it edge to edge.
+pub const SEGMENT: usize = 8;
 
-/// How far apart threads sewn into the same holes are drawn, units: near
-/// enough to be one thick stitch, each thread's edge still showing.
-const BESIDE: f64 = 3.0;
+/// How far apart threads sewn into the same holes are drawn, units: a quarter
+/// of a thread's width, as they bed into one another. One thick stitch,
+/// each thread's edge still showing.
+const BESIDE: f64 = 1.0;
 /// The most places side by side threads are drawn in: any more than these
 /// share them, or they'd be all edges.
 const MOST_BESIDE: u32 = 9;
@@ -673,7 +677,11 @@ pub fn side_by_side(d: &Design, k: usize) -> Option<Vec<P>> {
             return P::default();
         }
         let places = (*all).min(MOST_BESIDE);
-        let by = (f64::from(*drawn * places / *all) - f64::from(places - 1) / 2.0) * BESIDE;
+        // The outermost first, one side and the other, and the middle one
+        // over them all: alike on both sides.
+        let nth = *drawn * places / *all;
+        let out = (f64::from(places - 1) / 2.0 - f64::from(nth / 2)) * BESIDE;
+        let by = if nth % 2 == 0 { out } else { -out };
         *drawn += 1;
         let [a, b] = end.1.map(|(x, y)| P::new(x as f64, y as f64));
         let along = (b - a).norm();
@@ -683,40 +691,45 @@ pub fn side_by_side(d: &Design, k: usize) -> Option<Vec<P>> {
 }
 
 /// The way a stitch from `a` to `b` is drawn, `by` to the side (see
-/// [`side_by_side`]): out from its needle point in a bend, straight on, and
+/// [`side_by_side`]): out from its needle point in a curve, straight on, and
 /// in again to the next, as threads that share two holes lie. Straight
 /// from one to the other where it's not to the side.
 pub fn drawn(a: P, b: P, by: P) -> impl ExactSizeIterator<Item = P> {
-    /// A bend's points past the one it starts at, a quarter turn in all.
-    const STEPS: usize = 3;
+    /// The lines each curve is drawn in: a curve still where zoomed all in.
+    const STEPS: usize = 8;
+    /// The shortest curve, units: no tighter than a thread bends.
+    const SHORTEST: f64 = 3.0;
     let straight = by == P::default();
     let along = (b - a).norm();
-    let bend = by.dist(P::default()).min(0.25 * a.dist(b));
+    let curve = (1.5 * by.dist(P::default())).max(SHORTEST).min(0.35 * a.dist(b));
     let points = if straight { 2 } else { 2 * STEPS + 2 };
     (0..points).map(move |k| {
         let (end, on, step) = if k < points / 2 { (a, along, k) } else { (b, along * -1.0, points - 1 - k) };
-        let (out, round) = (step as f64 / STEPS as f64 * std::f64::consts::FRAC_PI_2).sin_cos();
-        end + on * (bend * (1.0 - round)) + by * out
+        let t = step as f64 / STEPS as f64;
+        end + on * (curve * t) + by * (t * std::f64::consts::FRAC_PI_2).sin()
     })
 }
 
-/// [`drawn`] as segments for the GPU: each one's ends, and how much of the
-/// thread there is before and after it (so a bent stitch is shaded as one
-/// thread, and only its own ends as ends).
-fn segments(a: P, b: P, by: P) -> impl Iterator<Item = [f32; 6]> {
-    /// How far each segment runs on into the next, units, to leave no gap
-    /// on the outside of the bend.
-    const INTO: f64 = 0.5;
-    let whole: f64 = drawn(a, b, by).zip(drawn(a, b, by).skip(1)).map(|(p, q)| p.dist(q)).sum();
-    let last = drawn(a, b, by).len() - 2;
-    let mut along = 0.0;
-    drawn(a, b, by).zip(drawn(a, b, by).skip(1)).enumerate().map(move |(k, (p, q))| {
-        let (on, long) = ((q - p).norm(), p.dist(q));
-        let (from, to) = (if k > 0 { INTO } else { 0.0 }, if k < last { INTO } else { 0.0 });
-        let (before, after) = ((along - from).max(0.0), (whole - along - long - to).max(0.0));
-        along += long;
-        let (p, q) = (p - on * from, q + on * to);
-        [p.x, p.y, q.x, q.y, before, if k < last { after } else { 0.0 }].map(|v| v as f32)
+/// [`drawn`] as segments for the GPU, [`SEGMENT`] numbers each.
+fn segments(a: P, b: P, by: P) -> impl Iterator<Item = [f32; SEGMENT]> {
+    let way: Vec<P> = drawn(a, b, by).collect();
+    let whole: f64 = way.windows(2).map(|s| s[0].dist(s[1])).sum();
+    // How the thread turns at point `k`: the tangent of half the angle.
+    let turn = |way: &[P], k: usize| {
+        if k == 0 || k + 1 == way.len() {
+            return 0.0;
+        }
+        let (u, v) = ((way[k] - way[k - 1]).norm(), (way[k + 1] - way[k]).norm());
+        (u.x * v.y - u.y * v.x) / (1.0 + u.x * v.x + u.y * v.y)
+    };
+    let mut before = 0.0;
+    (0..way.len() - 1).map(move |k| {
+        let (p, q) = (way[k], way[k + 1]);
+        let long = p.dist(q);
+        let after = if k + 2 == way.len() { 0.0 } else { whole - before - long };
+        let seg = [p.x, p.y, q.x, q.y, before, after, turn(&way, k), -turn(&way, k + 1)];
+        before += long;
+        seg.map(|v| v as f32)
     })
 }
 
@@ -1082,7 +1095,7 @@ mod material_tests {
                 at.sort_by(f64::total_cmp);
                 assert_eq!(at.len(), counts[k % 2], "{id}: stitch {k}");
                 let places = counts[k % 2].min(MOST_BESIDE as usize);
-                assert_eq!(1 + at.windows(2).filter(|w| w[1] - w[0] > 1.0).count(), places, "{id}: {at:?}");
+                assert_eq!(1 + at.windows(2).filter(|w| w[1] - w[0] > 0.5 * BESIDE).count(), places, "{id}: {at:?}");
                 assert!(at.iter().sum::<f64>().abs() < 1e-9, "{id}: {at:?}");
             }
         }
@@ -1092,7 +1105,7 @@ mod material_tests {
     fn threads_beside_each_other_meet_at_the_needle_points() {
         let (a, b) = (P::new(10., 5.), P::new(40., 45.));
         assert_eq!(drawn(a, b, P::default()).collect::<Vec<_>>(), [a, b]);
-        assert_eq!(segments(a, b, P::default()).collect::<Vec<_>>(), [[10., 5., 40., 45., 0., 0.]]);
+        assert_eq!(segments(a, b, P::default()).collect::<Vec<_>>(), [[10., 5., 40., 45., 0., 0., 0., 0.]]);
         let by = P::new(-4.8, 3.6);
         let way: Vec<P> = drawn(a, b, by).collect();
         assert!(way[0].dist(a) < 1e-9 && way[way.len() - 1].dist(b) < 1e-9, "{way:?}");
@@ -1101,13 +1114,18 @@ mod material_tests {
         let (p, q) = (way[way.len() / 2 - 1], way[way.len() / 2]);
         assert!(off(p) < 1e-6 && off(q) < 1e-6, "{way:?}");
         // One thread to the GPU: each segment knows how much is around it.
-        let segs: Vec<[f32; 6]> = segments(a, b, by).collect();
+        let segs: Vec<[f32; SEGMENT]> = segments(a, b, by).collect();
         assert_eq!((segs.len(), segs[0][4], segs[segs.len() - 1][5]), (way.len() - 1, 0., 0.));
         let whole: f32 = way.windows(2).map(|s| s[0].dist(s[1]) as f32).sum();
         for s in &segs {
             let long = (s[2] - s[0]).hypot(s[3] - s[1]);
             assert!((s[4] + long + s[5] - whole).abs() < 1e-3, "{s:?} of {whole}");
         }
+        // And is cut as the next one is, on a curve with no corners.
+        for s in segs.windows(2) {
+            assert!(s[0][7] == -s[1][6] && s[1][6].abs() < 0.12, "{s:?}");
+        }
+        assert_eq!((segs[0][6], segs[segs.len() - 1][7]), (0., 0.));
 
         // The player's count is of stitches, whatever they're drawn in.
         let d = line("a_run_bean=1+3");

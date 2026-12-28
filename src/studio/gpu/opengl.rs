@@ -46,6 +46,7 @@ struct Program {
     attr: u32,
     attr_b: u32,
     attr_rest: u32,
+    attr_cut: u32,
     u_lin: Option<glow::UniformLocation>,
     u_origin: Option<glow::UniformLocation>,
     u_size: Option<glow::UniformLocation>,
@@ -69,9 +70,15 @@ in vec2 a_corner;
 in vec2 a_a;
 in vec2 a_b;
 in vec2 a_rest;
+in vec2 a_cut;
 out float v_t;
 out float v_s;
 flat out float v_len;
+// How far on a segment's end is at this side of the thread, where a curved
+// stitch goes on in the next segment: they meet edge to edge.
+float cut_on() {
+    return mix(a_cut.x, a_cut.y, a_corner.x) * a_corner.y * u_half * sign(determinant(u_lin));
+}
 void main() {
     // The quad's corner: which end of the segment (0 or 1), which side (±1).
     float end = a_corner.x;
@@ -91,9 +98,8 @@ void main() {
     float whole = more.x + len + more.y;
     float inset = u_shade * min((u_half - 0.5 * u_px) * 0.6, whole * 0.2);
     float along = end * 2.0 - 1.0;
-    float cut = mix(a_rest.x, a_rest.y, end) == 0.0 ? inset : 0.0;
-    float past = along * (0.5 * u_px - cut);
-    vec2 p = mix(sa, sb, end) + dir * past + n * (u_half * side);
+    float past = along * (mix(a_rest.x, a_rest.y, end) == 0.0 ? 0.5 * u_px - inset : 0.1 * u_px);
+    vec2 p = mix(sa, sb, end) + dir * (past + cut_on()) + n * (u_half * side);
     gl_Position = vec4(p.x / u_size.x * 2.0 - 1.0, 1.0 - p.y / u_size.y * 2.0, 0.0, 1.0);
     v_t = side;
     v_len = whole - 2.0 * inset;
@@ -149,12 +155,18 @@ in vec2 a_corner;
 in vec2 a_a;
 in vec2 a_b;
 in vec2 a_rest;
+in vec2 a_cut;
 out float v_t;
 out float v_s;
 flat out float v_len;
 flat out float v_seed;
 flat out float v_light;
 flat out float v_row;
+// How far on a segment's end is at this side of the thread, where a curved
+// stitch goes on in the next segment: they meet edge to edge.
+float cut_on() {
+    return mix(a_cut.x, a_cut.y, a_corner.x) * a_corner.y * u_half * sign(determinant(u_lin));
+}
 void main() {
     // The quad's corner: which end of the segment (0 or 1), which side (±1).
     float end = a_corner.x;
@@ -174,8 +186,9 @@ void main() {
     vec2 dir = len > 1e-5 ? d / len : vec2(1.0, 0.0);
     vec2 n = vec2(-dir.y, dir.x);
     float pad = u_half;
-    float along = mix(-0.5*u_px,len+0.5*u_px,end);
-    vec2 p = sa + dir * along + n * (pad * side);
+    float past = u_px * (mix(a_rest.x, a_rest.y, end) == 0.0 ? 0.5 : 0.1);
+    float along = mix(-past,len+past,end);
+    vec2 p = sa + dir * (along + cut_on()) + n * (pad * side);
     gl_Position = vec4(p.x / u_size.x * 2.0 - 1.0, 1.0 - p.y / u_size.y * 2.0, 0.0, 1.0);
     v_t = pad * side / max(u_half - 0.5 * u_px, 1e-4);
     vec2 more = a_rest * len / max(distance(a_a, a_b), 1e-5);
@@ -341,6 +354,7 @@ unsafe fn compile(gl: &glow::Context, vert: &str, frag: &str) -> Result<Program,
             .ok_or("no a_a attribute")?;
         let attr_b = gl.get_attrib_location(program, "a_b").unwrap_or(attr);
         let attr_rest = gl.get_attrib_location(program, "a_rest").unwrap_or(attr);
+        let attr_cut = gl.get_attrib_location(program, "a_cut").unwrap_or(attr);
         let attr_corner = gl
             .get_attrib_location(program, "a_corner")
             .ok_or("no a_corner attribute")?;
@@ -351,6 +365,7 @@ unsafe fn compile(gl: &glow::Context, vert: &str, frag: &str) -> Result<Program,
             attr,
             attr_b,
             attr_rest,
+            attr_cut,
             u_lin: u("u_lin"),
             u_origin: u("u_origin"),
             u_size: u("u_size"),
@@ -567,9 +582,11 @@ impl GlState {
             gl.enable_vertex_attrib_array(p.attr);
             gl.enable_vertex_attrib_array(p.attr_b);
             gl.enable_vertex_attrib_array(p.attr_rest);
+            gl.enable_vertex_attrib_array(p.attr_cut);
             gl.vertex_attrib_divisor(p.attr, 1);
             gl.vertex_attrib_divisor(p.attr_b, 1);
             gl.vertex_attrib_divisor(p.attr_rest, 1);
+            gl.vertex_attrib_divisor(p.attr_cut, 1);
             let mut satin = false;
             for _ in 0..repeat {
                 for c in &draw.cmds {
@@ -601,6 +618,7 @@ impl GlState {
                         gl.vertex_attrib_pointer_f32(p.attr, 2, glow::FLOAT, false, STRIDE, offset);
                         gl.vertex_attrib_pointer_f32(p.attr_b, 2, glow::FLOAT, false, STRIDE, offset + 8);
                         gl.vertex_attrib_pointer_f32(p.attr_rest, 2, glow::FLOAT, false, STRIDE, offset + 16);
+                        gl.vertex_attrib_pointer_f32(p.attr_cut, 2, glow::FLOAT, false, STRIDE, offset + 24);
                         gl.draw_arrays_instanced(glow::TRIANGLE_STRIP, 0, 4, range.len() as i32);
                     }
                     drawn += n;
@@ -609,9 +627,11 @@ impl GlState {
             gl.vertex_attrib_divisor(p.attr, 0);
             gl.vertex_attrib_divisor(p.attr_b, 0);
             gl.vertex_attrib_divisor(p.attr_rest, 0);
+            gl.vertex_attrib_divisor(p.attr_cut, 0);
             gl.disable_vertex_attrib_array(p.attr);
             gl.disable_vertex_attrib_array(p.attr_b);
             gl.disable_vertex_attrib_array(p.attr_rest);
+            gl.disable_vertex_attrib_array(p.attr_cut);
             gl.disable_vertex_attrib_array(p.attr_corner);
 
             if real.is_some() {
