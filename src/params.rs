@@ -27,6 +27,7 @@
 //!              line as that's turned, or by the Angle it's given
 //!   corner=C   how a satin line turns sharp corners: auto, hand, mitre or cap
 //!   tack=T     appliqué tack-down: off, zigzag (the default), e, v or run
+//!   prongs=P   blanket stitch: e (straight prongs, the default) or v (a V each)
 //!   cover=C    appliqué cover: satin (the default), e or v (these hold the
 //!              piece down themselves: no tack-down is sewn with them)
 //!   material=1 appliqué: sew the outline on the appliqué fabric first, then
@@ -492,6 +493,36 @@ impl AppliqueCover {
     }
 }
 
+/// What a blanket stitch's line does into the shape every so often.
+/// `prongs=v` in an id; unset, an E stitch.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum BlanketStitch {
+    /// E stitch: a straight prong, in and back out the same way.
+    #[default]
+    E,
+    /// V stitch: in to the V's point, and back to the line further on.
+    V,
+}
+
+impl BlanketStitch {
+    pub const ALL: [BlanketStitch; 2] = [BlanketStitch::E, BlanketStitch::V];
+
+    pub fn parse(s: &str) -> Option<BlanketStitch> {
+        match s {
+            "e" | "estitch" => Some(BlanketStitch::E),
+            "v" | "vstitch" => Some(BlanketStitch::V),
+            _ => None,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            BlanketStitch::E => "e",
+            BlanketStitch::V => "v",
+        }
+    }
+}
+
 /// The most an underlay may be set back from the edge, mm.
 pub const MAX_UNDERLAY_INSET_MM: f64 = 3.0;
 pub const MIN_UNDERLAY_SPACING_MM: f64 = 0.5;
@@ -697,6 +728,8 @@ pub struct Params {
     /// An appliqué sewing one of its steps alone (see [`AppliqueStep`]):
     /// `None`, all three, with a stop after the first two.
     pub step: Option<AppliqueStep>,
+    /// A blanket stitch's prongs (see [`BlanketStitch`]). `prongs=v`.
+    pub blanket_stitch: Option<BlanketStitch>,
     /// An appliqué's tack-down stitch (see [`AppliqueTack`]). `tack=run`.
     pub applique_tack: Option<AppliqueTack>,
     /// An appliqué's cover stitch (see [`AppliqueCover`]). `cover=e`.
@@ -927,6 +960,10 @@ pub mod defaults {
     pub const CONTOUR_JOINED: f64 = 4.0;
     pub const BLANKET_SPACING: f64 = 2.5;
     pub const BLANKET_WIDTH: f64 = 2.5;
+    /// A V stitch's, as an appliqué's V stitch cover's: each V is open at
+    /// the line, so they're further apart than straight prongs.
+    pub const BLANKET_V_SPACING: f64 = APPLIQUE_V_SPACING;
+    pub const BLANKET_V_WIDTH: f64 = APPLIQUE_V_WIDTH;
     /// Couching: a triangle every 3 mm, 1.8 mm across, as Brother's
     /// built-in couching designs are sewn.
     pub const COUCHING_SPACING: f64 = 3.0;
@@ -999,7 +1036,7 @@ impl Params {
         keep!(open, rings, bends, middle, sequence, from, back, style, colors, sett);
         keep!(stops, feather_side, feather_position, motif, pattern_id, guide);
         keep!(tile, layout, only_pattern, dark, no_background, via, trim, join);
-        keep!(step, applique_tack, applique_cover, applique_material);
+        keep!(blanket_stitch, step, applique_tack, applique_cover, applique_material);
         keep!(applique_place_twice, agent_set, letters, trim_before, hide);
         keep!(lock, stop, keep);
         out
@@ -1112,6 +1149,7 @@ impl Params {
             trim,
             join,
             step,
+            blanket_stitch,
             applique_tack,
             applique_cover,
             applique_material,
@@ -1220,6 +1258,7 @@ impl Params {
         trim.hash(h);
         join.hash(h);
         step.hash(h);
+        blanket_stitch.hash(h);
         applique_tack.hash(h);
         applique_cover.hash(h);
         applique_material.hash(h);
@@ -1511,6 +1550,24 @@ impl Params {
                 Some(step) => step == AppliqueStep::Material,
                 None => self.applique_material == Some(true),
             }
+    }
+    /// The prongs a blanket stitch is sewn with.
+    pub fn blanket_stitch(&self) -> BlanketStitch {
+        self.blanket_stitch.unwrap_or_default()
+    }
+    /// How far apart a blanket stitch's prongs are unless it's said, mm.
+    pub fn blanket_default_spacing(&self) -> f64 {
+        match self.blanket_stitch() {
+            BlanketStitch::E => defaults::BLANKET_SPACING,
+            BlanketStitch::V => defaults::BLANKET_V_SPACING,
+        }
+    }
+    /// How long a blanket stitch's prongs are unless it's said, mm.
+    pub fn blanket_default_width(&self) -> f64 {
+        match self.blanket_stitch() {
+            BlanketStitch::E => defaults::BLANKET_WIDTH,
+            BlanketStitch::V => defaults::BLANKET_V_WIDTH,
+        }
     }
     /// The stitch an appliqué's raw edge is covered with.
     pub fn applique_cover(&self) -> AppliqueCover {
@@ -1905,6 +1962,7 @@ impl Params {
             join: child.join.or(self.join),
             // (An object's own: which step of its appliqué it is.)
             step: child.step,
+            blanket_stitch: child.blanket_stitch.or(self.blanket_stitch),
             applique_tack: child.applique_tack.or(self.applique_tack),
             applique_cover: child.applique_cover.or(self.applique_cover),
             applique_material: child.applique_material.or(self.applique_material),
@@ -2134,6 +2192,7 @@ impl Params {
             "tol" => self.tolerance = num.map(|v| v.clamp(0.0, 1.0)),
             "join" => self.join = Join::parse(v),
             "step" => self.step = AppliqueStep::parse(v),
+            "prongs" => self.blanket_stitch = BlanketStitch::parse(v),
             "tack" => self.applique_tack = AppliqueTack::parse(v),
             "cover" => self.applique_cover = AppliqueCover::parse(v),
             "material" => self.applique_material = flag.filter(|&on| on),
@@ -2221,6 +2280,9 @@ impl Params {
         }
         if let Some(st) = self.step {
             t.push(format!("step={}", st.name()));
+        }
+        if let Some(prongs) = self.blanket_stitch {
+            t.push(format!("prongs={}", prongs.name()));
         }
         if let Some(tack) = self.applique_tack {
             t.push(format!("tack={}", tack.name()));
@@ -2794,6 +2856,7 @@ mod tests {
             tile: Some((3.0, 2.75)),
             layout: Some(crate::stitch::motif::Layout::HexColumn),
             only_pattern: Some(true),
+            blanket_stitch: Some(BlanketStitch::V),
             ..Params::default()
         };
         assert_eq!(Params::parse(&p.tokens().join(" ")), p);

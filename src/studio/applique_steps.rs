@@ -378,6 +378,20 @@ mod tests {
         assert_eq!(set(json!({ "object": 0, "applique_cover": null })), (None, Some(2.0)));
     }
 
+    /// A blanket stitch is E or V, and says which.
+    #[test]
+    fn an_agent_makes_a_blanket_a_v_stitch() {
+        let mut h = studio();
+        let mut set = |args: serde_json::Value| {
+            let r = h.state_mut().run_tool("set_object", &args);
+            (r.is_error, h.state().ed.doc.shapes[0].params.blanket_stitch)
+        };
+        let v = Some(zigzag::params::BlanketStitch::V);
+        assert_eq!(set(json!({ "object": 0, "kind": "blanket", "blanket_stitch": "v" })), (false, v));
+        assert_eq!(set(json!({ "object": 0, "blanket_stitch": "w" })), (true, v));
+        assert_eq!(set(json!({ "object": 0, "blanket_stitch": null })), (false, None));
+    }
+
     /// A design that isn't an appliqué, and a piece put around it.
     fn around() -> Harness<'static, Studio> {
         let mut h = studio();

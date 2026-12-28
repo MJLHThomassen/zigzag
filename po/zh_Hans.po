@@ -6803,6 +6803,22 @@ msgid "Drag the marker in the shape to where the circles should have their cente
 msgstr "将形状内的标记拖到圆心应在的位置"
 
 #: src/studio/dock.rs
+msgid "E stitch"
+msgstr "E 字针"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "V 字针"
+
+#: src/studio/dock.rs
+msgid "Straight prongs, square to the line"
+msgstr "直齿，与线条垂直"
+
+#: src/studio/dock.rs
+msgid "A V every so often, open at the line"
+msgstr "每隔一段一个 V 形，开口朝向线条"
+
+#: src/studio/dock.rs
 msgid "Distance between prongs"
 msgstr "齿之间的距离"
 
@@ -6901,14 +6917,6 @@ msgstr "使用钉线绣压脚“Y”并将毛线穿过其中，以每分钟 350 
 #: src/studio/dock.rs
 msgid "Cover stitch"
 msgstr "包边针法"
-
-#: src/studio/dock.rs
-msgid "E stitch"
-msgstr "E 字针"
-
-#: src/studio/dock.rs
-msgid "V stitch"
-msgstr "V 字针"
 
 #: src/studio/dock.rs
 msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."

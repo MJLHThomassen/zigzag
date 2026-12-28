@@ -785,6 +785,9 @@ impl Editor {
                     p.satin_brush = from.satin_brush;
                     p.satin_brush_turn = from.satin_brush_turn;
                 }
+                if p.kind == Some(Kind::Blanket) && from.kind == Some(Kind::Blanket) {
+                    p.blanket_stitch = from.blanket_stitch;
+                }
                 p.pull = from.pull;
                 p.underlay_inset = from.underlay_inset;
                 p.underlay_spacing = from.underlay_spacing;

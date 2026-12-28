@@ -7538,14 +7538,31 @@ impl Studio {
                 }
             }
             Kind::Blanket => {
+                use zigzag::params::BlanketStitch;
                 if fm.basic() {
+                    fm.row(tr("Stitch"), |ui, _| {
+                        let mut stitch = pr.blanket_stitch();
+                        if mixed_choice(&mixed, Setting::BlanketStitch, |many| theme::segmented_tips_of(
+                            ui,
+                            "blanket-stitch",
+                            &mut stitch,
+                            &[(BlanketStitch::E, tr("E stitch")), (BlanketStitch::V, tr("V stitch"))],
+                            &[
+                                tr("Straight prongs, square to the line"),
+                                tr("A V every so often, open at the line"),
+                            ],
+                            many)) {
+                            pr.blanket_stitch = (stitch != BlanketStitch::E).then_some(stitch);
+                        }
+                    });
+                    let (spacing, width) = (pr.blanket_default_spacing(), pr.blanket_default_width());
                     set_row(
                         fm,
                         &mixed,
                         Setting::Spacing,
                         tr("Spacing"),
                         &mut pr.spacing,
-                        defaults::BLANKET_SPACING,
+                        spacing,
                         1.0..=6.0,
                         " mm",
                         0.1,
@@ -7557,7 +7574,7 @@ impl Studio {
                         Setting::Width,
                         tr("Prong"),
                         &mut pr.width,
-                        defaults::BLANKET_WIDTH,
+                        width,
                         0.8..=6.0,
                         " mm",
                         0.1,
@@ -10707,6 +10724,41 @@ mod tests {
             h.state_mut().set_selection(&[0]);
             h.run_steps(10);
             assert!(brush(&h), "compact={compact}");
+        }
+    }
+
+    /// E stitch or V stitch, for every blanket stitch selected: what's set
+    /// of its spacing stays, what isn't is that stitch's own.
+    #[test]
+    fn a_blankets_stitch_row_makes_it_a_v_stitch_and_back() {
+        use egui::accesskit::Role;
+        use zigzag::params::BlanketStitch;
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="40mm" viewBox="0 0 60 40">
+            <rect id="a_blanket" x="5" y="5" width="20" height="20" fill="#198874"/>
+            <rect id="b_blanket_s=3" x="35" y="5" width="20" height="20" fill="#198874"/>
+        </svg>"##;
+        for compact in [false, true] {
+            let doc = zigzag::document::Document::from_svg(svg, "blankets", None).unwrap();
+            let mut h = compact_harness(PanelId::Stitch, doc);
+            h.state_mut().prefs.compact = compact;
+            h.state_mut().set_selection(&[0, 1]);
+            h.run_steps(10);
+            let set = |h: &Harness<'_, Studio>| [0, 1].map(|i| {
+                let p = &h.state().ed.doc.shapes[i].params;
+                (p.blanket_stitch, p.spacing)
+            });
+            let before = set(&h);
+            assert_eq!(before, [(None, None), (None, Some(3.0))]);
+            for (label, stitch) in [("V stitch", Some(BlanketStitch::V)), ("E stitch", None)] {
+                h.get_by_role_and_label(Role::Tab, label).click();
+                h.run_steps(6);
+                assert_eq!(set(&h), [(stitch, None), (stitch, Some(3.0))], "compact={compact}");
+            }
+            for _ in 0..2 {
+                h.state_mut().run_action(crate::commands::Action::Undo);
+                h.run_steps(4);
+            }
+            assert_eq!(set(&h), before);
         }
     }
 

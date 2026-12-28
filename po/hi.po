@@ -6893,6 +6893,22 @@ msgid "Drag the marker in the shape to where the circles should have their cente
 msgstr "आकृति में निशान को वहाँ खींचें जहाँ वृत्तों का केंद्र होना चाहिए"
 
 #: src/studio/dock.rs
+msgid "E stitch"
+msgstr "E स्टिच"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "V स्टिच"
+
+#: src/studio/dock.rs
+msgid "Straight prongs, square to the line"
+msgstr "सीधे काँटे, रेखा से समकोण पर"
+
+#: src/studio/dock.rs
+msgid "A V every so often, open at the line"
+msgstr "थोड़ी-थोड़ी दूरी पर एक V, रेखा की ओर खुला"
+
+#: src/studio/dock.rs
 msgid "Distance between prongs"
 msgstr "काँटों के बीच की दूरी"
 
@@ -6991,14 +7007,6 @@ msgstr "काउचिंग फ़ुट \"Y\" से, उसमें सू�
 #: src/studio/dock.rs
 msgid "Cover stitch"
 msgstr "कवर स्टिच"
-
-#: src/studio/dock.rs
-msgid "E stitch"
-msgstr "E स्टिच"
-
-#: src/studio/dock.rs
-msgid "V stitch"
-msgstr "V स्टिच"
 
 #: src/studio/dock.rs
 msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."

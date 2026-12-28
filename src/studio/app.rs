@@ -4356,6 +4356,7 @@ pub(crate) enum Setting {
     Brush,
     BrushAngle,
     CornerStyle,
+    BlanketStitch,
     AppliqueTack,
     AppliqueCover,
     AppliqueMaterial,
@@ -4371,7 +4372,7 @@ pub(crate) enum Setting {
 }
 
 impl Setting {
-    pub(crate) const ALL: [Setting; 57] = [
+    pub(crate) const ALL: [Setting; 58] = [
         Setting::Angle,
         Setting::Spacing,
         Setting::Len,
@@ -4417,6 +4418,7 @@ impl Setting {
         Setting::Brush,
         Setting::BrushAngle,
         Setting::CornerStyle,
+        Setting::BlanketStitch,
         Setting::AppliqueTack,
         Setting::AppliqueCover,
         Setting::AppliqueMaterial,
@@ -4444,7 +4446,6 @@ impl Setting {
         let spacing = match kind {
             Kind::Fill | Kind::Tartan => Some(f.fill_spacing),
             Kind::Contour => Some(defaults::CONTOUR_SPACING),
-            Kind::Blanket => Some(defaults::BLANKET_SPACING),
             Kind::Meander => Some(defaults::MEANDER_SPACING),
             Kind::Ripple => Some(defaults::RIPPLE_SPACING),
             Kind::Photo => Some(zigzag::photo::FlashOptions::default().spacing_mm),
@@ -4454,7 +4455,7 @@ impl Setting {
         let (flash, other) = (zigzag::photo::FlashOptions::of(p), zigzag::photo::FlashOptions::of(q));
         let width = |s: &Shape| {
             s.params.width.unwrap_or(match kind {
-                Kind::Blanket => defaults::BLANKET_WIDTH,
+                Kind::Blanket => s.params.blanket_default_width(),
                 Kind::Applique => defaults::APPLIQUE_WIDTH,
                 _ => design::default_satin_width(s),
             })
@@ -4478,6 +4479,11 @@ impl Setting {
             Setting::Width if kind == Kind::Couching => p.couching_width() != q.couching_width(),
             Setting::Border if kind == Kind::Couching => {
                 both(&filled) && p.couching_fills() != q.couching_fills()
+            }
+            // (A V stitch's unless it's said is wider than an E stitch's.)
+            Setting::Spacing if kind == Kind::Blanket => {
+                let set = |p: &Params| p.spacing.unwrap_or(p.blanket_default_spacing());
+                set(p) != set(q)
             }
             Setting::Spacing => p.spacing.or(spacing) != q.spacing.or(spacing),
             Setting::Len if kind == Kind::Fill => p.fill_len(f) != q.fill_len(f),
@@ -4582,6 +4588,9 @@ impl Setting {
             Setting::Brush => {
                 kind == Kind::Satin && both(&satin_on_its_line)
                     && p.satin_brush.unwrap_or_default() != q.satin_brush.unwrap_or_default()
+            }
+            Setting::BlanketStitch => {
+                kind == Kind::Blanket && p.blanket_stitch() != q.blanket_stitch()
             }
             Setting::AppliqueTack => {
                 kind == Kind::Applique
@@ -4783,7 +4792,7 @@ pub(crate) fn share_changes_with(
         stagger: Stagger, randomness: Randomness, feather: Feather, feather_side: FeatherSide,
         feather_position: FeatherPosition,
         contrast: Contrast, dark: Sews, no_background: Background, tolerance: Tolerance,
-        applique_tack: AppliqueTack, applique_cover: AppliqueCover,
+        blanket_stitch: BlanketStitch, applique_tack: AppliqueTack, applique_cover: AppliqueCover,
         applique_material: AppliqueMaterial, applique_place_twice: AppliquePlaceTwice
     );
     // (Made a spiral or rings, each goes round what it did.)

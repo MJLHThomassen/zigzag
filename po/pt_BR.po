@@ -6893,6 +6893,22 @@ msgid "Drag the marker in the shape to where the circles should have their cente
 msgstr "Arraste o marcador na forma até onde deve ficar o centro dos círculos"
 
 #: src/studio/dock.rs
+msgid "E stitch"
+msgstr "Ponto E"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "Ponto V"
+
+#: src/studio/dock.rs
+msgid "Straight prongs, square to the line"
+msgstr "Pontas retas, perpendiculares à linha"
+
+#: src/studio/dock.rs
+msgid "A V every so often, open at the line"
+msgstr "Um V a cada intervalo, aberto para a linha"
+
+#: src/studio/dock.rs
 msgid "Distance between prongs"
 msgstr "Distância entre as pontas"
 
@@ -6991,14 +7007,6 @@ msgstr "Borde com o calcador de couching \"Y\" e a lã passada por ele, a 350 po
 #: src/studio/dock.rs
 msgid "Cover stitch"
 msgstr "Ponto de cobertura"
-
-#: src/studio/dock.rs
-msgid "E stitch"
-msgstr "Ponto E"
-
-#: src/studio/dock.rs
-msgid "V stitch"
-msgstr "Ponto V"
 
 #: src/studio/dock.rs
 msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."

@@ -249,7 +249,7 @@ impl Studio {
                             )
                         } else {
                             (
-                                zigzag::params::defaults::BLANKET_WIDTH,
+                                s.params.blanket_default_width(),
                                 (1.0, 6.0),
                                 tr("How far the prongs reach into the shape"),
                             )

@@ -6891,6 +6891,22 @@ msgid "Drag the marker in the shape to where the circles should have their cente
 msgstr "Træk mærket i formen derhen, hvor cirklerne skal have deres centrum"
 
 #: src/studio/dock.rs
+msgid "E stitch"
+msgstr "E-sting"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "V-sting"
+
+#: src/studio/dock.rs
+msgid "Straight prongs, square to the line"
+msgstr "Lige tænder, vinkelret på linjen"
+
+#: src/studio/dock.rs
+msgid "A V every so often, open at the line"
+msgstr "Et V med jævne mellemrum, åbent mod linjen"
+
+#: src/studio/dock.rs
 msgid "Distance between prongs"
 msgstr "Afstand mellem tænderne"
 
@@ -6989,14 +7005,6 @@ msgstr "Sy med couchingfoden \"Y\" og garnet trukket igennem den, med 350 sting 
 #: src/studio/dock.rs
 msgid "Cover stitch"
 msgstr "Dæksting"
-
-#: src/studio/dock.rs
-msgid "E stitch"
-msgstr "E-sting"
-
-#: src/studio/dock.rs
-msgid "V stitch"
-msgstr "V-sting"
 
 #: src/studio/dock.rs
 msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."

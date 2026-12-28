@@ -6803,6 +6803,22 @@ msgid "Drag the marker in the shape to where the circles should have their cente
 msgstr "Kéo điểm đánh dấu trong hình đến nơi đặt tâm các vòng tròn"
 
 #: src/studio/dock.rs
+msgid "E stitch"
+msgstr "Mũi E"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "Mũi V"
+
+#: src/studio/dock.rs
+msgid "Straight prongs, square to the line"
+msgstr "Chân mũi thẳng, vuông góc với đường"
+
+#: src/studio/dock.rs
+msgid "A V every so often, open at the line"
+msgstr "Cứ một quãng lại có một chữ V, mở về phía đường"
+
+#: src/studio/dock.rs
 msgid "Distance between prongs"
 msgstr "Khoảng cách giữa các chân mũi"
 
@@ -6901,14 +6917,6 @@ msgstr "May bằng chân vịt đính sợi \"Y\", sợi len luồn qua chân v�
 #: src/studio/dock.rs
 msgid "Cover stitch"
 msgstr "Mũi viền phủ"
-
-#: src/studio/dock.rs
-msgid "E stitch"
-msgstr "Mũi E"
-
-#: src/studio/dock.rs
-msgid "V stitch"
-msgstr "Mũi V"
 
 #: src/studio/dock.rs
 msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."

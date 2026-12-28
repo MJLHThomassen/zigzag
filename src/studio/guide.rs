@@ -160,6 +160,7 @@ const SETTINGS: &[(&str, &str)] = &[
     ("satin_threads", "**Stitch** panel, a satin's [[Threads]] row, under More: a thread for each strip across the column."),
     ("satin_brush", "**Stitch** panel, [[Brush]] row (a satin stroke or border): Round, Flat, Oval or Tapered. For new strokes, the **Brush** tool's bar."),
     ("satin_corner", "For a satin stroke or border, click … ([[Options]]) beside [[Stitch]] and choose Auto, Hand sewn, Mitred or Capped under [[Corner]]."),
+    ("blanket_stitch", "**Stitch** panel, [[Stitch]] row (a blanket stitch): [[E stitch]] or [[V stitch]]."),
     ("applique_cover", "**Stitch** panel, [[Cover stitch]] row (an appliqué): Satin, E stitch or V stitch. For E and V, [[Reach]] and [[Spacing]] are under it."),
     ("applique_tack", "**Stitch** panel, [[Tack-down]] row (an appliqué with a Satin cover): Off, Zigzag, E stitch, V stitch or Run."),
     ("applique_material", "**Stitch** panel, [[Cutting guide]] row (an appliqué)."),

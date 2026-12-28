@@ -867,6 +867,7 @@ pub fn with_more_props(mut tool: Value) -> Value {
         "underlay_length_mm": { "type": ["number", "null"], "description": "One length in mm (1 to 7) for all active fill passes or satin center and contour. Null restores each default (2 mm edge walk, 3 mm rows, 2.5 mm satin). When the two fill lengths differ, settings reports null and lists both in underlay_lengths_mm." },
         "underlay_angle_deg": { "type": ["number", "null"], "description": "Fill underlay row angle relative to the top fill direction in degrees (-90 to 90; null restores 90, perpendicular to the top fill)." },
         "satin_brush": { "type": ["string", "null"], "enum": ["round", "flat", "oval", "tapered", null], "description": "The brush a satin stroke or border is drawn with; width_mm is its widest. Round (the default; null puts it back): one width all along. Flat: a nib held at 45 degrees, as in calligraphy, wide one way and half as wide the other. Oval: the same, softer, widest on upright lines. Tapered: thin at both ends. The nib turns with the object. A satin between two rails, and the columns of a filled shape, aren't changed by it." },
+        "blanket_stitch": { "type": ["string", "null"], "enum": ["e", "v", null], "description": "A blanket stitch's prongs. E (the default; null puts it back): E stitch, straight prongs from the line. V: V stitch, a V every so often, open at the line and its point into the shape. Unless they're set, spacing_mm and width_mm (how far in they reach) are 2.5 and 2.5 for E, 4 and 3 for V." },
         "applique_cover": { "type": ["string", "null"], "enum": ["satin", "e", "v", null], "description": "An appliqué's cover stitch, over the fabric's raw edge (PE-Design's covering stitch). Satin (the default; null puts it back): a satin column, width_mm wide. E: E stitch (blanket stitch), a running line on the edge with straight prongs into the piece. V: V stitch, the same line with a V into the piece every so often. For E and V, width_mm is how far the prongs reach in (1 to 6) and spacing_mm how far apart they are (1.5 to 10). E and V hold the piece down themselves, so no tack-down is sewn with them. Choosing another cover puts width_mm and spacing_mm back to that cover's own." },
         "applique_tack": { "type": ["string", "null"], "enum": ["off", "zigzag", "e", "v", "run", null], "description": "An appliqué's tack-down, which holds the piece before it's trimmed (with a satin cover only: an E or V cover has none). Zigzag (the default; null puts it back): a narrow zigzag on the edge. E or V: E or V stitch on the edge, prongs into the piece. Run: a running line 1 mm inside the edge, so it catches the piece even if it shifted. Off: no tack-down and no stop for it; the piece is cut to shape before it's laid down." },
         "applique_material": { "type": ["boolean", "null"], "description": "An appliqué first sews its outline on the appliqué fabric, then stops so the piece can be cut out on that line (PE-Design's Appliqué material step). false or null: not sewn (the default)." },
@@ -1330,13 +1331,14 @@ impl Workspace {
                     "spacing_mm".into(),
                     json!(
                         p.spacing
-                            .unwrap_or(crate::params::defaults::BLANKET_SPACING)
+                            .unwrap_or(p.blanket_default_spacing())
                     ),
                 );
                 settings.insert(
                     "width_mm".into(),
-                    json!(p.width.unwrap_or(crate::params::defaults::BLANKET_WIDTH)),
+                    json!(p.width.unwrap_or(p.blanket_default_width())),
                 );
+                settings.insert("blanket_stitch".into(), json!(p.blanket_stitch().name()));
             }
             Kind::Couching => {
                 settings.insert("spacing_mm".into(), json!(p.couching_spacing()));
@@ -3811,6 +3813,18 @@ impl Workspace {
                 _ => Some(v.as_str().and_then(crate::stitch::satin::SatinBrush::parse)
                     .ok_or("`satin_brush` must be round, flat, oval or tapered")?),
             });
+        }
+        if let Some(v) = args.get("blanket_stitch") {
+            use crate::params::BlanketStitch;
+            p.blanket_stitch = match v {
+                Value::Null => None,
+                _ => Some(
+                    v.as_str()
+                        .and_then(BlanketStitch::parse)
+                        .ok_or("`blanket_stitch` must be e or v")?,
+                ),
+            }
+            .filter(|b| *b != BlanketStitch::E);
         }
         if let Some(v) = args.get("applique_tack") {
             use crate::params::AppliqueTack;

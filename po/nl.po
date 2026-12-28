@@ -6893,6 +6893,22 @@ msgid "Drag the marker in the shape to where the circles should have their cente
 msgstr "Sleep de markering in de vorm naar waar het midden van de cirkels moet liggen"
 
 #: src/studio/dock.rs
+msgid "E stitch"
+msgstr "E-steek"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "V-steek"
+
+#: src/studio/dock.rs
+msgid "Straight prongs, square to the line"
+msgstr "Rechte tanden, haaks op de lijn"
+
+#: src/studio/dock.rs
+msgid "A V every so often, open at the line"
+msgstr "Om de zoveel afstand een V, open aan de kant van de lijn"
+
+#: src/studio/dock.rs
 msgid "Distance between prongs"
 msgstr "Afstand tussen tanden"
 
@@ -6991,14 +7007,6 @@ msgstr "Borduur met de couchingvoet \"Y\" en het garen erdoor geregen, op 350 st
 #: src/studio/dock.rs
 msgid "Cover stitch"
 msgstr "Dekrandsteek"
-
-#: src/studio/dock.rs
-msgid "E stitch"
-msgstr "E-steek"
-
-#: src/studio/dock.rs
-msgid "V stitch"
-msgstr "V-steek"
 
 #: src/studio/dock.rs
 msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."
