@@ -576,7 +576,7 @@ impl Document {
                     // is its edge, and it stays around its design.)
                     if a.name() == LINK
                         && let Some(text) =
-                            super::around::drawn_again(a.value(), &d, &self.linked_rings(index, inv))
+                            super::around::drawn_again(a.value(), &d, m, &self.linked_rings(index))
                     {
                         writes.push((a.range_value(), xml_escape(&text)));
                         continue;

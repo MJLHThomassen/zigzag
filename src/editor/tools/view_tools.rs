@@ -6,7 +6,7 @@ use crate::geom::P;
 use crate::editor::Editor;
 use crate::editor::overlay::{Mark, Overlay};
 use crate::editor::workspace::Workspace;
-use crate::stitch::contour::{Follow, RingJoin};
+use crate::stitch::contour::RingJoin;
 use crate::i18n::tr;
 use crate::tr;
 use epaint::{Color32, Stroke};
@@ -172,8 +172,8 @@ impl Workspace {
         let s = &ed.doc.shapes[i];
         let p = &s.params;
         let contour = p.kind == Some(crate::params::Kind::Contour) && matches!(s.geometry, crate::svg::Geometry::Fill { .. });
-        let joined = contour && p.spiral != Some(true) && p.contour_rings() == RingJoin::Sewn;
-        let middle = (contour && p.contour_follow() == Follow::Circle && (p.middle.is_some() || s.background))
+        let joined = contour && p.contour_has_rings() && p.contour_rings() == RingJoin::Sewn;
+        let middle = (contour && p.contour_has_middle() && (p.middle.is_some() || s.background))
             .then(|| crate::design::contour_middle(s))
             .flatten()
             .map(|at| (Marker::Middle, self.view.to_screen(rect, at)));

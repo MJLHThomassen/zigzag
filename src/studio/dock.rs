@@ -7442,28 +7442,37 @@ impl Studio {
                             ui,
                             "contour-follow",
                             &mut follow,
-                            &[(Follow::Shape, tr("Shape")), (Follow::Echo, tr("Echo")), (Follow::Circle, tr("Circle"))],
+                            &[
+                                (Follow::Shape, tr("Shape")),
+                                (Follow::Echo, tr("Echo")),
+                                (Follow::Circle, tr("Circle")),
+                                (Follow::Rays, tr("Rays")),
+                            ],
                             &[
                                 tr("The rows follow the shape's outline"),
-                                tr("The rows go round the holes in the shape, like the objects a Shape Around is cut out round, and grow outward to the outline, as in echo quilting"),
+                                tr("The rows go round the holes in the shape"),
                                 tr("The rows go round in circles, cut off at the outline"),
+                                tr("The rows run out from the middle, like rays of the sun"),
                             ],
                             many)) {
                             pr.follow = Some(follow);
                         }
                     });
+                    let rays = pr.contour_follow() == Follow::Rays;
                     let echo = pr.contour_follow() == Follow::Echo;
-                    let mut spiral = pr.spiral == Some(true);
-                    fm.row(tr("Style"), |ui, _| {
-                        if mixed_choice(&mixed, Setting::Spiral, |many| theme::segmented_of(
-                            ui,
-                            "contour-style",
-                            &mut spiral,
-                            &[(false, tr("Rings")), (true, tr("Spiral"))], many)) {
-                            pr.set_spiral(spiral);
-                        }
-                    });
-                    if pr.contour_follow() != Follow::Circle {
+                    let mut spiral = pr.contour_spiral();
+                    if !rays {
+                        fm.row(tr("Style"), |ui, _| {
+                            if mixed_choice(&mixed, Setting::Spiral, |many| theme::segmented_of(
+                                ui,
+                                "contour-style",
+                                &mut spiral,
+                                &[(false, tr("Rings")), (true, tr("Spiral"))], many)) {
+                                pr.set_spiral(spiral);
+                            }
+                        });
+                    }
+                    if pr.contour_round_edges() {
                         fm.row(tr("Rows"), |ui, _| {
                             let mut rows = if pr.contour_flexible() { Rows::Flexible } else { Rows::Even };
                             if mixed_choice(&mixed, Setting::Rows, |many| theme::segmented_tips_of(
@@ -7510,7 +7519,7 @@ impl Studio {
                                 pr.from = Some(if center { Start::Center } else { Start::Edge });
                             }
                         });
-                    } else {
+                    } else if !rays {
                         fm.row(trc("rings", "Join"), |ui, _| {
                             let mut join = pr.contour_rings();
                             if mixed_choice(&mixed, Setting::Rings, |many| theme::segmented_tips_of(
@@ -7544,7 +7553,7 @@ impl Studio {
                     }
                     mixed.set(Setting::Spacing, set);
                 }
-                if pr.contour_follow() != Follow::Circle
+                if pr.contour_round_edges()
                     && !pr.contour_flexible()
                     && fm.advanced(pr.bends.is_some() || mixed.has(Setting::Bends))
                 {
@@ -7574,7 +7583,7 @@ impl Studio {
                     });
                 }
                 if placed
-                    && pr.spiral != Some(true)
+                    && pr.contour_has_rings()
                     && pr.contour_rings() == RingJoin::Sewn
                     && fm.advanced(pr.join_at.is_some() || joining)
                 {
@@ -7596,18 +7605,26 @@ impl Studio {
                         }
                     });
                 }
-                if placed && pr.contour_follow() == Follow::Circle && fm.advanced(pr.middle.is_some()) {
+                if placed && pr.contour_has_middle() && fm.advanced(pr.middle.is_some()) {
                     fm.row(tr("Center"), |ui, _| {
                         let mut set = pr.middle.is_some();
+                        let tips = if pr.contour_follow() == Follow::Rays {
+                            [
+                                tr("The rays start in the middle of the shape"),
+                                tr("Drag the marker in the shape to where the rays should start"),
+                            ]
+                        } else {
+                            [
+                                tr("The circles go round the middle of the shape"),
+                                tr("Drag the marker in the shape to where the circles should have their center"),
+                            ]
+                        };
                         if theme::segmented_tips_of(
                             ui,
                             "contour-middle",
                             &mut set,
                             &[(false, tr("Auto")), (true, tr("Custom"))],
-                            &[
-                                tr("The circles go round the middle of the shape"),
-                                tr("Drag the marker in the shape to where the circles should have their center"),
-                            ],
+                            &tips,
                             false,
                         ) {
                             pr.middle = middle.filter(|_| set);
@@ -15022,6 +15039,12 @@ mod tests {
         assert_eq!(of(&h, 0).follow, Some(Follow::Circle));
         assert!(h.query_by_label("Flexible").is_none());
         assert_eq!(of(&h, 0).spacing, Some(3.0));
+        // Rays are neither rings nor a spiral, and leave which it was.
+        pick(&mut h, "Rays");
+        assert_eq!((of(&h, 0).follow, of(&h, 0).spiral), (Some(Follow::Rays), Some(true)));
+        assert!(["Rings", "Spiral", "Edge", "Sewn"].iter().all(|l| h.query_by_label(l).is_none()));
+        pick(&mut h, "Circle");
+        assert!(lit(&h, "Spiral"));
         // Echo rows have the same choices, a spiral of them beginning at
         // the holes or the edge.
         pick(&mut h, "Echo");

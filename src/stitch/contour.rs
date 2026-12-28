@@ -16,6 +16,8 @@ pub enum Follow {
     Shape,
     /// Circles, cut off where they meet the outline.
     Circle,
+    /// Nothing: they run out from the middle (see [`super::rays`]).
+    Rays,
     /// Round the shape's holes (such as a Shape Around's, cut out round the
     /// objects it follows), growing outward and cut off where they meet the
     /// outline: echo quilting.
@@ -27,6 +29,7 @@ impl Follow {
         match self {
             Follow::Shape => "shape",
             Follow::Circle => "circle",
+            Follow::Rays => "rays",
             Follow::Echo => "echo",
         }
     }
@@ -34,6 +37,7 @@ impl Follow {
         match s {
             "shape" => Some(Follow::Shape),
             "circle" => Some(Follow::Circle),
+            "rays" => Some(Follow::Rays),
             "echo" => Some(Follow::Echo),
             _ => None,
         }
@@ -683,6 +687,28 @@ pub fn echoes(rings: &[Polyline], rule: FillRule, spacing: f64) -> Vec<(Polyline
         .flatten()
         .flat_map(|ring| cut_ring(ring, rings, rule))
         .collect()
+}
+
+/// `rings` sorted for echo rows: the shape itself, then each separate piece
+/// of it that's inside one of its holes, which rows growing outward from
+/// that hole never reach. Each has its own holes with it.
+pub fn echo_groups(rings: &[Polyline], rule: FillRule) -> Vec<Vec<Polyline>> {
+    let pieces = boolean::parts(rings, rule);
+    let holes = |k: usize| pieces[k].iter().skip(1);
+    let within = |k: usize| {
+        let at = pieces[k].first().and_then(|r| r.first());
+        at.is_some_and(|&at| {
+            (0..pieces.len())
+                .filter(|&j| j != k)
+                .any(|j| holes(j).any(|h| point_inside(std::slice::from_ref(h), FillRule::NonZero, at)))
+        })
+    };
+    let inner: Vec<bool> = (0..pieces.len()).map(within).collect();
+    let mut out: Vec<Vec<Polyline>> = vec![Vec::new()];
+    for (piece, inner) in pieces.into_iter().zip(inner) {
+        if inner { out.push(piece) } else { out[0].extend(piece) }
+    }
+    out
 }
 
 /// The holes of `rings`: what echo rows go round.
