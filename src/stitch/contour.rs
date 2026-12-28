@@ -689,6 +689,28 @@ pub fn echoes(rings: &[Polyline], rule: FillRule, spacing: f64) -> Vec<(Polyline
         .collect()
 }
 
+/// `rings` sorted for echo rows: the shape itself, then each separate piece
+/// of it that's inside one of its holes, which rows growing outward from
+/// that hole never reach. Each has its own holes with it.
+pub fn echo_groups(rings: &[Polyline], rule: FillRule) -> Vec<Vec<Polyline>> {
+    let pieces = boolean::parts(rings, rule);
+    let holes = |k: usize| pieces[k].iter().skip(1);
+    let within = |k: usize| {
+        let at = pieces[k].first().and_then(|r| r.first());
+        at.is_some_and(|&at| {
+            (0..pieces.len())
+                .filter(|&j| j != k)
+                .any(|j| holes(j).any(|h| point_inside(std::slice::from_ref(h), FillRule::NonZero, at)))
+        })
+    };
+    let inner: Vec<bool> = (0..pieces.len()).map(within).collect();
+    let mut out: Vec<Vec<Polyline>> = vec![Vec::new()];
+    for (piece, inner) in pieces.into_iter().zip(inner) {
+        if inner { out.push(piece) } else { out[0].extend(piece) }
+    }
+    out
+}
+
 /// The holes of `rings`: what echo rows go round.
 fn holes_of(rings: &[Polyline], rule: FillRule) -> Vec<Polyline> {
     boolean::parts(rings, rule)

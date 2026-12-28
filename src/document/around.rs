@@ -19,7 +19,7 @@ use super::effects::{EFFECT, frame_scale, frame_text, nums, same_path};
 use super::paths::RESULT_TOL;
 use super::{Document, xml_escape};
 use crate::bezier::{self, BezPath};
-use crate::boolean;
+use crate::boolean::{self, PathOp};
 use crate::geom::{Affine, FillRule, IDENTITY, Polyline, affine_inv, affine_mul};
 use crate::params::{Kind, Params};
 use crate::svg;
@@ -372,14 +372,31 @@ pub fn cut_from(edge: &BezPath, outline: &BezPath, gap: Option<f64>) -> BezPath 
 }
 
 /// A drawn outline as path data, for a drawn shape's edge: its own holes
-/// kept, but not those round `objects` (rings, in the same coordinates as
-/// `d`), which are the ones cut out round its design.
-pub(super) fn edge_text(d: &str, objects: &[Polyline]) -> String {
-    let rings = rings_of(&bezier::from_svg_d(d));
+/// kept, but not those round `objects`, which are the ones cut out round its
+/// design. `bite`: what the design has cut out of it by now, put back (a
+/// hole that reaches the edge is a notch in the outline, not a ring of its
+/// own). `objects` and `bite` are in design units, `d` in the element's own,
+/// which `m` takes there.
+///
+/// It's worked out in design units, where a tolerance is the same whatever
+/// the file's units, and a curve that isn't changed is written as it was.
+pub(super) fn edge_text(d: &str, m: Affine, objects: &[Polyline], bite: &[Polyline]) -> String {
+    let own = bezier::from_svg_d(d);
+    let subs: Vec<(BezPath, Polyline)> = own
+        .into_iter()
+        .filter_map(|sub| {
+            let sub = vec![sub];
+            let ring = rings_of(&bezier::transform(&sub, m)).pop()?;
+            Some((sub, ring))
+        })
+        .collect();
     let inside = |r: &Polyline, j: usize| {
         let others: Vec<Polyline> =
-            rings.iter().enumerate().filter(|&(k, _)| k != j).map(|(_, o)| o.clone()).collect();
+            subs.iter().enumerate().filter(|&(k, _)| k != j).map(|(_, (_, o))| o.clone()).collect();
         r.first().is_some_and(|&p| crate::geom::point_inside(&others, FillRule::EvenOdd, p))
+    };
+    let area = |rings: &[Polyline], rule: FillRule| -> f64 {
+        boolean::parts(rings, rule).iter().map(|part| super::build::area_of(part)).sum()
     };
     // (Much of the hole is the objects': it was cut round them.)
     let overlaps = |r: &Polyline| {
@@ -387,35 +404,54 @@ pub(super) fn edge_text(d: &str, objects: &[Polyline]) -> String {
             return false;
         }
         let whole = boolean::ring_area(r).abs();
-        let left: f64 = boolean::parts(&boolean::difference(std::slice::from_ref(r), FillRule::NonZero, objects), FillRule::EvenOdd)
-            .iter()
-            .map(|piece| {
-                let mut a = piece.iter().map(|o| boolean::ring_area(o).abs());
-                a.next().unwrap_or(0.0) - a.sum::<f64>()
-            })
-            .sum();
+        let left = area(&boolean::difference(std::slice::from_ref(r), FillRule::NonZero, objects), FillRule::EvenOdd);
         whole - left > (whole * 0.01).max(1.0)
     };
-    let kept: Vec<Polyline> = rings
+    // (A hole with something it goes around in it is the design's.)
+    let (kept, rings): (Vec<BezPath>, Vec<Polyline>) = subs
         .iter()
         .enumerate()
-        .filter(|&(j, r)| {
-            // (A hole with something it goes around in it is the design's.)
-            !(inside(r, j) && overlaps(r))
-        })
-        .map(|(_, r)| r.clone())
-        .collect();
-    let rings = boolean::union(&[(kept, FillRule::EvenOdd)]);
-    bezier::to_svg_d_to(&bezier::from_rings(&rings, RESULT_TOL), 3)
+        .filter(|&(j, (_, r))| !(inside(r, j) && overlaps(r)))
+        .map(|(_, (sub, r))| (sub.clone(), r.clone()))
+        .unzip();
+    let drawn = boolean::union(&[(rings.clone(), FillRule::EvenOdd)]);
+    let edge = if bite.is_empty() {
+        drawn
+    } else {
+        // (Not where the shape no longer is: a piece of its own.)
+        boolean::parts(&boolean::union(&[(drawn.clone(), FillRule::EvenOdd), (bite.to_vec(), FillRule::EvenOdd)]), FillRule::EvenOdd)
+            .into_iter()
+            .filter(|part| !super::build::op(part, &drawn, PathOp::Intersect).is_empty())
+            .flatten()
+            .collect()
+    };
+    // (Read back, an edge's area is what any of its rings goes round.)
+    let as_drawn = (area(&edge, FillRule::EvenOdd) - area(&rings, FillRule::NonZero)).abs() < 1.0;
+    match affine_inv(m) {
+        Some(back) if !as_drawn => {
+            bezier::to_svg_d_to(&bezier::transform(&bezier::from_rings(&edge, RESULT_TOL), back), 3)
+        }
+        _ => bezier::to_svg_d_to(&kept.into_iter().flatten().collect(), 3),
+    }
 }
 
-/// A drawn shape's link (its [`LINK`]'s text) with `d`, its path data
-/// now, as its edge, the holes round `objects` (its design, in the
-/// element's coordinates) left out. None for a shape that isn't drawn.
-pub(super) fn drawn_again(text: &str, d: &str, objects: &[Polyline]) -> Option<String> {
+/// A drawn shape's link (its [`LINK`]'s text) with `d`, its path data now,
+/// as its edge, what's cut out of it round `objects` (its design, in design
+/// units) put back: `m` takes the element's coordinates there. None for a
+/// shape that isn't drawn.
+pub(super) fn drawn_again(text: &str, d: &str, m: Affine, objects: &[Polyline]) -> Option<String> {
     let mut link = Link::read(text)?;
-    link.edge.as_ref()?;
-    link.edge = Some(edge_text(d, objects));
+    let was = bezier::transform(&bezier::from_svg_d(link.edge.as_ref()?), m);
+    // (A little more than was cut out, so that no sliver's left between.)
+    let bite = match link.gap {
+        Some(gap) if !objects.is_empty() => {
+            let cut = solid(boolean::offset_round(objects, FillRule::NonZero, gap + RESULT_TOL * 2.0));
+            let edge = boolean::normalize(&rings_of(&was), FillRule::NonZero);
+            super::build::op(&edge, &cut, PathOp::Intersect)
+        }
+        _ => Vec::new(),
+    };
+    link.edge = Some(edge_text(d, m, objects, &bite));
     Some(link.text())
 }
 
@@ -611,19 +647,23 @@ impl Document {
         let keys = self.give_keys(&idx)?;
         // (What's around them already, cut out by hand, is the hole this
         // makes: it moves with them.)
-        let objects = {
+        let (objects, m) = {
             let at = self.uid_indices(&[edge_uid]).first().copied().ok_or_else(|| anyhow!("the shape went away"))?;
             let tree = self.parsed()?;
             let (_, m) = self.usvg_path(&tree, at)?;
-            let inv = crate::geom::affine_inv(m).ok_or_else(|| anyhow!("the shape is squashed flat"))?;
-            rings_of(&bezier::transform(&self.outline_of(&idx), inv))
+            affine_inv(m).ok_or_else(|| anyhow!("the shape is squashed flat"))?;
+            (rings_of(&self.outline_of(&idx)), m)
         };
         let write = {
             let doc = svg::parse_xml(&self.xml).context("parsing document")?;
             let by_id = super::elements_by_id(&doc);
             let n = *by_id.get(edge_id.as_str()).ok_or_else(|| anyhow!("element {edge_id} not found"))?;
             let d = n.attribute("d").ok_or_else(|| anyhow!("{edge_id} has no path data"))?;
-            let link = Link { keys, by: 0.0, gap, edge: Some(edge_text(d, &objects)), applique: None };
+            // (Around something already: from the outline it was drawn with,
+            // not what's left of it round that.)
+            let was = n.attribute(LINK).and_then(Link::read).and_then(|l| l.edge);
+            let edge = edge_text(was.as_deref().unwrap_or(d), m, &objects, &[]);
+            let link = Link { keys, by: 0.0, gap, edge: Some(edge), applique: None };
             match n.attributes().find(|a| a.name() == LINK) {
                 Some(a) => (a.range_value(), xml_escape(&link.text())),
                 None => {
@@ -641,14 +681,13 @@ impl Document {
         self.uid_indices(&[edge_uid]).first().copied().ok_or_else(|| anyhow!("the result has no area"))
     }
 
-    /// The rings of what shape `i` is linked to, as `inv` (from the
-    /// design's coordinates to its element's) has them.
-    pub(super) fn linked_rings(&self, i: usize, inv: [f64; 6]) -> Vec<Polyline> {
+    /// The rings of what shape `i` is linked to (design units).
+    pub(super) fn linked_rings(&self, i: usize) -> Vec<Polyline> {
         let src = self.linked_to(&[i]).into_iter().next().map(|(_, s)| s).unwrap_or_default();
         if src.is_empty() {
             return Vec::new();
         }
-        rings_of(&bezier::transform(&self.outline_of(&src), inv))
+        rings_of(&self.outline_of(&src))
     }
 
     /// The outline of all of `idx`, solid (design units).
@@ -1515,7 +1554,7 @@ mod tests {
         assert!(d.add_shape_around(&[2], 30.0, Some(-1.0), None).is_err());
         assert!(d.add_shape_around(&[2], f64::INFINITY, None, None).is_err());
         // Around a shape that's around something: it follows that one.
-        let outer = d.add_shape_around(&[named(&d, "around_leaf")], 30.0, None, Some(Kind::Applique)).unwrap();
+        d.add_shape_around(&[named(&d, "around_leaf")], 30.0, None, Some(Kind::Applique)).unwrap();
         let s = named(&d, "around_leaf");
         let outer = named(&d, "around_leaf_patch");
         assert_eq!(d.linked_to(&[outer]), [(outer, vec![s])]);
@@ -1978,6 +2017,92 @@ mod tests {
         let block = named(&d, "block");
         d.unlink(&[block]).unwrap();
         assert_eq!(rings(&d, "block").len(), 2);
+    }
+
+    /// Its design over its edge, and a corner of it moved by hand: what was
+    /// cut out of the edge isn't part of how it's drawn.
+    #[test]
+    fn a_bite_out_of_a_drawn_shapes_edge_isnt_kept_when_its_reshaped() {
+        for unit in [1.0, 10.0] {
+            // (In mm, and in a file drawn ten times the size.)
+            let body = format!(
+                r##"<g transform="scale({})"><rect id="block_fill" x="{}" y="{}" width="{}" height="{}" fill="#336699"/>
+                <rect id="dot_fill" x="{}" y="{}" width="{}" height="{}" fill="#aa0000"/></g>"##,
+                1.0 / unit, 10.0 * unit, 10.0 * unit, 40.0 * unit, 40.0 * unit, 25.0 * unit, 25.0 * unit, 10.0 * unit, 10.0 * unit,
+            );
+            let mut d = doc(&body);
+            let all = [named(&d, "block"), named(&d, "dot")];
+            d.use_as_shape_around(&all, 10.0).unwrap();
+            let by = |d: &mut Document, x: f64| {
+                let dot = named(d, "dot");
+                d.transform(&[dot], [1.0, 0.0, 0.0, 1.0, x, 0.0]).unwrap();
+            };
+            // The dot half over the right edge: a notch in it.
+            by(&mut d, 200.0);
+            let notched = d.edit_path(named(&d, "block")).unwrap();
+            assert_eq!((notched.len(), rings(&d, "block").len()), (1, 1), "one outline");
+            assert!(notched[0].anchors.len() > 4);
+            // Its bottom left corner pulled 5 mm out.
+            let b = bounds(&d, "block");
+            let mut path = notched.clone();
+            let corner = path[0].anchors.iter_mut().find(|a| a.p.dist(P::new(b.min.x, b.max.y)) < 1.0).unwrap();
+            *corner = crate::bezier::Anchor::corner(corner.p + P::new(-50.0, 50.0));
+            let block = named(&d, "block");
+            d.set_path(block, &path).unwrap();
+            assert_eq!(d.linked_ids().len(), 1);
+            // The dot back in the middle: the edge is whole.
+            by(&mut d, -200.0);
+            let r = rings(&d, "block");
+            assert_eq!(r.len(), 2, "the edge and the dot's hole");
+            let outer = r.iter().max_by(|a, b| boolean::ring_area(a).abs().total_cmp(&boolean::ring_area(b).abs())).unwrap();
+            // (40 × 40 mm, and two triangles 5 mm high on its left and its
+            // bottom.)
+            let area = boolean::ring_area(outer).abs() / 100.0;
+            assert!((area - 1800.0).abs() < 4.0, "{unit}: {area}");
+            assert!((bounds(&d, "block").max.x - b.max.x).abs() < 0.5);
+        }
+    }
+
+    /// The edge of a drawn shape is as it was drawn, whatever the file's
+    /// units: a circle's a circle.
+    #[test]
+    fn a_drawn_circle_used_as_a_shape_around_stays_round() {
+        let mut d = doc(r##"<circle id="block_fill" cx="40" cy="40" r="30" fill="#336699"/>
+          <rect id="dot_fill" x="35" y="35" width="10" height="10" fill="#aa0000"/>"##);
+        let round = |d: &Document| {
+            let r = rings(d, "block");
+            let outer = r.iter().max_by(|a, b| boolean::ring_area(a).abs().total_cmp(&boolean::ring_area(b).abs())).unwrap();
+            let mut b = Bounds::empty();
+            outer.iter().for_each(|&p| b.add(p));
+            let (lo, hi) = outer.iter().map(|p| p.dist(b.center()) / 10.0).fold((f64::MAX, 0.0f64), |(lo, hi), r| (lo.min(r), hi.max(r)));
+            assert!(lo > 29.9 && hi < 30.1, "{lo} to {hi} mm");
+        };
+        let all = [named(&d, "block"), named(&d, "dot")];
+        d.use_as_shape_around(&all, 10.0).unwrap();
+        round(&d);
+        // Written again by hand, as it is.
+        for _ in 0..5 {
+            let block = named(&d, "block");
+            let path = d.edit_path(block).unwrap();
+            d.set_path(block, &path).unwrap();
+        }
+        assert_eq!(rings(&d, "block").len(), 2);
+        round(&d);
+    }
+
+    /// Used around something else, it's from its own outline, not from what
+    /// was left of it round the first.
+    #[test]
+    fn a_drawn_shape_used_again_goes_round_the_other_object_only() {
+        let mut d = doc(r##"<rect id="block_fill" x="5" y="5" width="60" height="60" fill="#336699"/>
+          <rect id="dot_fill" x="15" y="15" width="10" height="10" fill="#aa0000"/>
+          <rect id="far_fill" x="45" y="45" width="10" height="10" fill="#00aa00"/>"##);
+        for name in ["dot", "far"] {
+            let both = [named(&d, "block"), named(&d, name)];
+            d.use_as_shape_around(&both, 10.0).unwrap();
+            assert_eq!(rings(&d, "block").len(), 2, "round {name}");
+        }
+        assert_eq!(d.linked_to(&[named(&d, "block")])[0].1, [named(&d, "far")]);
     }
 
     #[test]

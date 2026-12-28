@@ -3328,6 +3328,29 @@ fn echo_pieces(
     };
     let spiral = p.spiral == Some(true);
     let echo = p.contour_follow() == Follow::Echo;
+    // (A piece inside a hole has rows of its own: those round the hole go
+    // the other way.)
+    if echo {
+        let groups = contour::echo_groups(own, own_rule);
+        if groups.len() > 1 {
+            let mut out: Vec<Piece> = Vec::new();
+            let mut from = 0;
+            for group in groups {
+                let left = boolean::pathfinder(
+                    &[(rings.to_vec(), rule), (group.clone(), FillRule::EvenOdd)],
+                    boolean::PathOp::Intersect,
+                );
+                let mut parts = contour::echo_parts(&group, FillRule::EvenOdd, sp, p.contour_flexible(), contour_bends(shape));
+                if parts.is_empty() {
+                    parts = contour::parts(&group, FillRule::EvenOdd, sp, p.contour_flexible(), spiral, shape_bends);
+                }
+                let many = parts.len();
+                out.extend(cut_rows(parts, from, &left, FillRule::EvenOdd, shape, opt, sp, len, join_at));
+                from += many;
+            }
+            return Some(out);
+        }
+    }
     let mut parts = if echo {
         contour::echo_parts(own, own_rule, sp, p.contour_flexible(), contour_bends(shape))
     } else {
@@ -3344,6 +3367,25 @@ fn echo_pieces(
         }
         parts = contour::parts(own, own_rule, sp, p.contour_flexible(), spiral, shape_bends);
     }
+    Some(cut_rows(parts, 0, rings, rule, shape, opt, sp, len, join_at))
+}
+
+/// Rows worked out whole (`parts`, numbered on from `from`), cut to what's
+/// left to sew of the shape they're in and sewn as [`echo_pieces`] says.
+#[allow(clippy::too_many_arguments)]
+fn cut_rows(
+    parts: Vec<contour::Part>,
+    from: usize,
+    rings: &[Polyline],
+    rule: FillRule,
+    shape: &Shape,
+    opt: &PlanOptions,
+    sp: f64,
+    len: f64,
+    join_at: Option<P>,
+) -> Vec<Piece> {
+    let p = &shape.params;
+    let spiral = p.spiral == Some(true);
     let least = opt.min_stitch.max(1.0) * 2.0;
     let long_enough = |line: &Polyline| crate::geom::polyline_length(line) >= least;
     let arc = |line: &Polyline, whole: bool| {
@@ -3351,7 +3393,7 @@ fn echo_pieces(
         if whole { Piece::ring(sewn) } else { Piece::reversible(sewn) }
     };
     let mut out = Vec::new();
-    for (k, part) in parts.into_iter().enumerate() {
+    for (k, part) in (from..).zip(parts) {
         let part = match join_at.filter(|_| !spiral) {
             Some(at) => contour::lined_up(&part, sp, at),
             None => part,
@@ -3378,7 +3420,7 @@ fn echo_pieces(
                 .map(|(line, whole)| Piece { part: k, ..arc(line, *whole) }),
         );
     }
-    Some(out)
+    out
 }
 
 /// A contour fill's rows, whichever way they go, and how they're joined.
@@ -13127,6 +13169,33 @@ mod tests {
     /// The stitches of the black blocks of `d`.
     fn plain_points(d: &Design) -> Vec<P> {
         d.blocks.iter().filter(|b| b.color == [0, 0, 0]).flat_map(|b| &b.runs).flat_map(|r| r.pts.iter().copied()).collect()
+    }
+
+    /// A piece of the shape inside one of its holes is sewn too: it follows
+    /// its own edge, or its own hole.
+    #[test]
+    fn echo_sews_a_piece_inside_a_hole() {
+        let square = |half: f64| -> Polyline {
+            [(-half, -half), (half, -half), (half, half), (-half, half)].iter().map(|&(x, y)| P::new(x, y)).collect()
+        };
+        let opt = PlanOptions::default();
+        for (what, extra) in [("a square", vec![100.0]), ("one with a hole", vec![140.0, 60.0])] {
+            for (spiral, flexible) in [(None, false), (Some(true), false), (None, true)] {
+                let halves = [vec![400.0, 200.0], extra.clone()].concat();
+                let rings = halves.iter().map(|&h| square(h)).collect();
+                let mut s = shape(Geometry::Fill { rings, rule: FillRule::EvenOdd }, Kind::Contour, [0, 0, 0]);
+                (s.params.spacing, s.params.follow, s.params.spiral) = (Some(3.0), Some(Follow::Echo), spiral);
+                s.params.rows = flexible.then_some(contour::Rows::Flexible);
+                let pts = plain_points(&plan("t", &[s], &opt));
+                let far = |p: &P| p.x.abs().max(p.y.abs());
+                let island = pts.iter().filter(|p| far(p) < extra[0] + 1.0).count();
+                assert!(island > 20, "{what}, {spiral:?} {flexible}: {island} in it");
+                assert!(pts.iter().filter(|p| far(p) > 199.0).count() > 200, "{what}: and round the hole");
+                if let Some(hole) = extra.get(1) {
+                    assert!(pts.iter().all(|p| far(p) > hole - 1.0), "{what}: nothing in its hole");
+                }
+            }
+        }
     }
 
     #[test]

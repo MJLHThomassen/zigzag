@@ -6702,8 +6702,8 @@ msgid "The rows follow the shape's outline"
 msgstr "Các hàng đi theo đường viền của hình"
 
 #: src/studio/dock.rs
-msgid "The rows go round the holes in the shape, like the objects a Shape Around is cut out round, and grow outward to the outline, as in echo quilting"
-msgstr "Các hàng chạy quanh các lỗ trong hình, như các đối tượng mà hình bao quanh được cắt quanh, và lan ra ngoài tới đường viền, như chần bông vọng"
+msgid "The rows go round the holes in the shape"
+msgstr "Các hàng chạy quanh các lỗ trong hình"
 
 #: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"

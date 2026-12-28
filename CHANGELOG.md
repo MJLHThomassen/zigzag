@@ -70,7 +70,8 @@
   rows too: **Style** Rings or Spiral (**Start** at the **Holes** or the
   **Edge**; rings the outline cuts into arcs stay arcs), **Rows** Even or
   **Flexible** (larger copies of the hole), **Corners** and **Join at**. A
-  shape without holes gets rows that follow its outline.
+  shape without holes gets rows that follow its outline, and so does a
+  separate piece of the shape inside one of its holes.
   A linked shape's **Shape** rows stop at an object on top it isn't linked
   to just the same; other shapes' rows still go round it.
 - **Unlink Shape** on a shape used as a Shape Around gives it back its

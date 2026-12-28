@@ -7420,7 +7420,7 @@ impl Studio {
                             ],
                             &[
                                 tr("The rows follow the shape's outline"),
-                                tr("The rows go round the holes in the shape, like the objects a Shape Around is cut out round, and grow outward to the outline, as in echo quilting"),
+                                tr("The rows go round the holes in the shape"),
                                 tr("The rows go round in circles, cut off at the outline"),
                                 tr("The rows run out from the middle, like rays of the sun"),
                             ],

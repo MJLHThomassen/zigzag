@@ -6702,8 +6702,8 @@ msgid "The rows follow the shape's outline"
 msgstr "各行沿着形状的轮廓"
 
 #: src/studio/dock.rs
-msgid "The rows go round the holes in the shape, like the objects a Shape Around is cut out round, and grow outward to the outline, as in echo quilting"
-msgstr "各行绕着形状的孔（如周围形状所切出的对象）走，并向外扩展到轮廓，如回声绗缝"
+msgid "The rows go round the holes in the shape"
+msgstr "各行绕着形状的孔走"
 
 #: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"

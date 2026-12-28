@@ -6792,8 +6792,8 @@ msgid "The rows follow the shape's outline"
 msgstr "Les rangs suivent le contour de la forme"
 
 #: src/studio/dock.rs
-msgid "The rows go round the holes in the shape, like the objects a Shape Around is cut out round, and grow outward to the outline, as in echo quilting"
-msgstr "Les rangs entourent les trous de la forme, comme les objets autour desquels une forme autour est découpée, et s’étendent vers l’extérieur jusqu’au contour, comme en quilting en écho"
+msgid "The rows go round the holes in the shape"
+msgstr "Les rangs entourent les trous de la forme"
 
 #: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"
