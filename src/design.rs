@@ -3330,7 +3330,7 @@ fn echo_pieces(
     let echo = p.contour_follow() == Follow::Echo;
     // (A piece inside a hole has rows of its own: those round the hole go
     // the other way.)
-    if echo {
+    if echo && shape.echo_holes.is_none() {
         let groups = contour::echo_groups(own, own_rule);
         if groups.len() > 1 {
             let mut out: Vec<Piece> = Vec::new();

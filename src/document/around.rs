@@ -25,6 +25,7 @@ use crate::params::{Kind, Params};
 use crate::svg;
 use anyhow::{Context, Result, anyhow, bail};
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 /// Where a piece put around a design keeps its distance:
 /// `distance;frame;outline`.
@@ -215,6 +216,14 @@ const EVERYTHING: &str = "*";
 /// A Background's edge margin and gap where none is said (design units).
 pub const BACKGROUND_MARGIN: f64 = 50.0;
 pub const BACKGROUND_GAP: f64 = 30.0;
+/// A Background worked out: its outline (design units), and what its Echo
+/// rows go round ([`svg::Shape::echo_holes`]). `key` is what it was made of.
+#[derive(Debug)]
+pub(super) struct Made {
+    key: u64,
+    path: BezPath,
+    pub(super) holes: Arc<Vec<Polyline>>,
+}
 /// Why a Background isn't moved or shaped by hand.
 pub(super) const BACKGROUND_HELD: &str = "a Background follows the hoop: set its edge margin and gap instead, or unlink it first";
 
@@ -732,7 +741,7 @@ impl Document {
         }
         let edge = self.hoop_edge(margin).ok_or_else(|| anyhow!("the edge margin leaves nothing of the hoop"))?;
         self.sync()?;
-        let sources: Vec<usize> = (0..self.shapes.len()).filter(|&i| sewn(&self.shapes[i])).collect();
+        let sources = self.on_background();
         let path = cut_from(&edge, &self.outline_of(&sources), Some(gap));
         if path.is_empty() {
             bail!("there's no room left on the hoop for a background");
@@ -786,6 +795,25 @@ impl Document {
         })
     }
 
+    /// What a Background goes round: every object that's sewn.
+    fn on_background(&self) -> Vec<usize> {
+        (0..self.shapes.len()).filter(|&i| !self.shapes[i].background && sewn(&self.shapes[i])).collect()
+    }
+
+    /// The objects (by uid) sewn with a Background, which it's drawn again
+    /// for when there are others.
+    fn sewn_on_background(&self) -> impl Iterator<Item = usize> + '_ {
+        self.shapes.iter().filter(|s| !s.background && sewn(s)).map(|s| s.uid)
+    }
+
+    /// Have the Background come `by` units further in from the hoop's edge.
+    pub(super) fn inset_background(&mut self, by: f64) -> Result<()> {
+        let Some(at) = self.background() else { return Ok(()) };
+        let margin = self.arounds(&[at]).first().and_then(|a| a.background).unwrap_or(BACKGROUND_MARGIN);
+        self.set_background_margin(&[at], margin + by)?;
+        Ok(())
+    }
+
     /// The Background, if the design has one.
     pub fn background(&self) -> Option<usize> {
         self.shapes.iter().position(|s| s.background)
@@ -814,14 +842,58 @@ impl Document {
         Ok(rest)
     }
 
-    /// Draw a Background again if the hoop's changed since it was last
-    /// drawn. Whether it was.
-    pub fn follow_hoop(&mut self) -> Result<bool> {
-        if !self.bg_hoop.is_some_and(|h| h != self.settings.hoop()) {
+    /// The Background round `sources`: worked out again only if what it's
+    /// drawn from isn't what it last was, as it's asked for each time the
+    /// design is read in, after every change. None: the margin leaves
+    /// nothing of the hoop.
+    fn background_made(&self, sources: &[usize], margin: f64, gap: Option<f64>) -> Option<Arc<Made>> {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        let hoop = self.settings.hoop();
+        [hoop.w, hoop.h, margin, gap.unwrap_or(-1.0)].map(f64::to_bits).hash(&mut h);
+        std::mem::discriminant(&hoop.shape).hash(&mut h);
+        for &i in sources {
+            let s = &self.shapes[i];
+            crate::design::geometry_key(&s.geometry).hash(&mut h);
+            s.params.hash_canonical(&mut h);
+        }
+        let key = h.finish();
+        if let Some(made) = self.bg_made.as_ref().filter(|made| made.key == key) {
+            return Some(made.clone());
+        }
+        let edge = self.hoop_edge(margin)?;
+        let outline = self.outline_of(sources);
+        // (Its Echo goes round each object, also one so near the edge that
+        // what's cut out for it reaches it.)
+        let holes = Arc::new(cut_out_round(&outline, gap));
+        Some(Arc::new(Made { key, path: cut_from(&edge, &outline, gap), holes }))
+    }
+
+    /// Whether a Background is drawn for another hoop, or round other objects,
+    /// than there are now: one deleted, say, or hidden. (What's only moved or
+    /// reshaped is followed as it's read in.)
+    pub fn background_behind(&self) -> bool {
+        self.background().is_some()
+            && !self.bg_from.as_ref().is_some_and(|(hoop, of)| {
+                *hoop == self.settings.hoop() && self.sewn_on_background().eq(of.iter().copied())
+            })
+    }
+
+    /// What it's drawn from now.
+    fn background_from(&self) -> (crate::hoop::Hoop, Vec<usize>) {
+        (self.settings.hoop(), self.sewn_on_background().collect())
+    }
+
+    /// Draw a Background again if it's [behind](Self::background_behind).
+    /// Whether it was.
+    pub fn follow_background(&mut self) -> Result<bool> {
+        if !self.background_behind() {
             return Ok(false);
         }
         // (What's been set since is written first, or it would be lost.)
         self.sync()?;
+        self.refresh_all_links()?;
+        self.bg_from = Some(self.background_from());
         Ok(true)
     }
 
@@ -989,9 +1061,8 @@ impl Document {
     /// The objects (by index) a link is around: the parts of the elements
     /// with its keys, an element's outline only where it's sewn.
     fn sources(&self, link: &Link, keyed: &HashMap<&str, Vec<&str>>) -> Vec<usize> {
-        // (A Background's: every object that's sewn, but another Background.)
         if link.background.is_some() {
-            return (0..self.shapes.len()).filter(|&i| !self.shapes[i].background && sewn(&self.shapes[i])).collect();
+            return self.on_background();
         }
         let ids: HashSet<&str> =
             link.keys.iter().filter_map(|k| keyed.get(k.as_str())).flatten().copied().collect();
@@ -1063,20 +1134,21 @@ impl Document {
             let Some(back) = affine_inv(m) else {
                 continue;
             };
-            let outline = self.outline_of(&sources);
             let path = match (&link.edge, link.background) {
                 (_, Some(margin)) => {
-                    self.bg_hoop = Some(self.settings.hoop());
-                    let Some(edge) = self.hoop_edge(margin) else {
+                    self.bg_from = Some(self.background_from());
+                    let Some(made) = self.background_made(&sources, margin, link.gap) else {
                         continue;
                     };
-                    // (Its Echo goes round each object, also one so near
-                    // the edge that what's cut out for it reaches it.)
-                    self.bg_echo = Some(std::sync::Arc::new(cut_out_round(&outline, link.gap)));
-                    cut_from(&edge, &outline, link.gap)
+                    let path = made.path.clone();
+                    self.bg_made = Some(made);
+                    path
                 }
-                (Some(edge), _) => cut_from(&bezier::transform(&bezier::from_svg_d(edge), m), &outline, link.gap),
-                (None, _) => around_path(&outline, link.by, link.gap),
+                (Some(edge), _) => {
+                    let edge = bezier::transform(&bezier::from_svg_d(edge), m);
+                    cut_from(&edge, &self.outline_of(&sources), link.gap)
+                }
+                (None, _) => around_path(&self.outline_of(&sources), link.by, link.gap),
             };
             if path.is_empty() {
                 continue;
@@ -2380,6 +2452,38 @@ mod tests {
     }
 
 
+    /// An object deleted, hidden or not sewn leaves no hole in a Background;
+    /// with the Background gone there's nothing to draw again.
+    #[test]
+    fn a_background_closes_over_what_isnt_sewn() {
+        use crate::hoop::Hoop;
+        let mut d = doc(ART);
+        d.settings.set_hoop(Hoop::rect(100.0, 100.0), None);
+        let leaf = named(&d, "leaf");
+        d.transform(&[leaf], [1.0, 0.0, 0.0, 1.0, -250.0, 0.0]).unwrap();
+        d.add_background(BACKGROUND_MARGIN, BACKGROUND_GAP).unwrap();
+        assert!(!d.follow_background().unwrap(), "as it was drawn");
+        let holes = |d: &Document| rings(d, "Background").len() - 1;
+        assert_eq!(holes(&d), 2);
+        let leaf = named(&d, "leaf");
+        for hidden in [Some(true), None] {
+            d.shapes[leaf].params.hide = hidden;
+            assert!(d.background_behind() && d.follow_background().unwrap());
+            assert_eq!(holes(&d), if hidden.is_some() { 1 } else { 2 });
+            assert!(!d.follow_background().unwrap(), "once");
+        }
+        d.shapes[leaf].params.kind = Some(Kind::Skip);
+        assert!(d.follow_background().unwrap());
+        assert_eq!(holes(&d), 1, "not sewn");
+        d.delete(named(&d, "dot")).unwrap();
+        assert!(d.follow_background().unwrap());
+        assert_eq!(holes(&d), 0, "all of the hoop");
+        // The Background deleted, and another hoop: nothing to do.
+        d.delete(named(&d, "Background")).unwrap();
+        d.settings.set_hoop(Hoop::rect(200.0, 100.0), None);
+        assert!(!d.background_behind() && !d.follow_background().unwrap());
+    }
+
     /// Object › Add Background: the hoop's field 5 mm in, everything on it
     /// cut out with 3 mm round it, sewn first; drawn again when an object
     /// moves or the hoop changes; one a design.
@@ -2422,11 +2526,11 @@ mod tests {
         d.shapes[leaf].params.kind = Some(Kind::Contour);
         d.shapes[leaf].color = [1, 2, 3];
         d.settings.set_hoop(Hoop::rect(200.0, 100.0), None);
-        assert!(d.follow_hoop().unwrap());
+        assert!(d.follow_background().unwrap());
         assert_eq!(d.shapes[named(&d, "Background")].params.kind, Some(Kind::Contour));
         let leaf = &d.shapes[named(&d, "leaf")];
         assert_eq!((leaf.params.kind, leaf.color), (Some(Kind::Contour), [1, 2, 3]));
-        assert!(!d.follow_hoop().unwrap(), "once");
+        assert!(!d.follow_background().unwrap(), "once");
         let b = bounds(&d, "Background");
         assert!((b.min.x + 950.0).abs() < 0.5, "{b:?}");
         // Its margin and gap set.

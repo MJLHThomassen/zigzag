@@ -616,12 +616,11 @@ pub struct Document {
     /// Imported stitch geometry; native image edits keep this revision.
     /// In-place params/colors/settings are compared separately by Studio.
     plan_rev: u64,
-    /// The hoop a Background was last drawn in: another, and it's drawn
-    /// again (see [`Document::follow_hoop`]).
-    bg_hoop: Option<crate::hoop::Hoop>,
-    /// What the Background's Echo rows go round (see
-    /// [`svg::Shape::echo_holes`]), as it was last drawn.
-    bg_echo: Option<std::sync::Arc<Vec<crate::geom::Polyline>>>,
+    /// The hoop a Background was last drawn in and the objects it was drawn
+    /// round (see [`Document::follow_background`]).
+    bg_from: Option<(crate::hoop::Hoop, Vec<usize>)>,
+    /// The Background as it was last worked out, and from what.
+    bg_made: Option<std::sync::Arc<around::Made>>,
 }
 
 /// A root transform measured at a revision, shared by a document's copies.
@@ -749,8 +748,8 @@ impl Document {
             renaming: None,
             rev: next_rev(),
             plan_rev: next_rev(),
-            bg_hoop: None,
-            bg_echo: None,
+            bg_from: None,
+            bg_made: None,
             hoop_to_fit: false,
             incomplete: false,
             file: None,
@@ -838,7 +837,7 @@ impl Document {
     fn refresh_all_links(&mut self) -> Result<()> {
         self.redraw_links()?;
         // (Drawn as it was, the Background still learns what it goes round.)
-        let holes = self.bg_echo.clone();
+        let holes = self.bg_made.as_ref().map(|made| made.holes.clone());
         for s in self.shapes.iter_mut().filter(|s| s.background) {
             s.echo_holes = holes.clone();
         }
@@ -995,7 +994,7 @@ impl Document {
         for s in &mut shapes {
             s.linked = linked.contains(&s.id);
             s.background = backgrounds.contains(&s.id);
-            s.echo_holes = if s.background { self.bg_echo.clone() } else { None };
+            s.echo_holes = if s.background { self.bg_made.as_ref().map(|made| made.holes.clone()) } else { None };
         }
         translate(&mut shapes, -self.offset);
         self.shapes = shapes;

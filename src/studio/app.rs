@@ -2759,9 +2759,15 @@ impl Studio {
         self.apply_limits();
         // (A Background fills the hoop: changed from wherever, from the
         // Hoop menu, a machine or an agent, it's drawn again in it.)
-        if !self.mid_gesture() && self.ed.doc.follow_hoop().unwrap_or(false) {
-            self.ed.stable = self.ed.doc.clone();
-            self.ed.dirty = true;
+        // (And when an object is hidden or shown. Once the step to undo
+        // that has been kept.)
+        if !self.mid_gesture() && self.ed.doc.background_behind() {
+            if self.ed.editing {
+                ctx.request_repaint();
+            } else if self.ed.doc.follow_background().unwrap_or(false) {
+                self.ed.stable = self.ed.doc.clone();
+                self.ed.dirty = true;
+            }
         }
         // (What's drawn without the studio to hand asks the frame's layout.)
         crate::theme::set_compact(&ctx, self.prefs.compact);

@@ -84,15 +84,15 @@
   heading. It's sewn first, as a Meander, and takes any stitch type: a
   Contour that follows **Echo** rings the whole design, its arcs cut off at
   the edge margin going on along it, or with **Join: Cut** each tied off.
-  It's drawn again when an object is added, moved or changed, and when the
-  hoop changes. One a design. On the canvas a click or a selection box
-  goes through it, and **Select All** leaves it out: select it in
-  **Layers**. The hoop decides its outline, so there it has no box,
-  corners or points to drag, only the handles for how it's sewn (a circle
-  contour's center, its start and end, its stitch direction): **Object ›
-  Unlink Shape** makes it an ordinary shape. **Fit to Hoop**, **Export
-  Sizes** and the design's size in the status bar leave it out too.
-  Agents: `add_background`, and `set_object`'s `background_margin_mm`.
+  It's drawn again when an object is added, moved, changed or deleted, and
+  when the hoop changes. One a design. On the canvas a click or a selection
+  box goes through it, and **Select All** leaves it out: select it in
+  **Layers**. The hoop decides its outline, so there it has no box, corners
+  or points to drag, only the handles for how it's sewn (a circle contour's
+  center, its start and end, its stitch direction): **Object › Unlink
+  Shape** makes it an ordinary shape. **Fit to Hoop**, **Export Sizes** and
+  the design's size in the status bar leave it out too. Agents:
+  `add_background`, and `set_object`'s `background_margin_mm`.
 
 ## 0.1.28 — 2026-12-24
 

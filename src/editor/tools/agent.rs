@@ -5117,8 +5117,6 @@ impl Workspace {
         let machine = args.get("machine").map(|_| s.machine.clone());
         self.structural(ed, |d| {
             d.settings = s;
-            // (A Background follows the hoop: drawn again for the new one.)
-            d.follow_hoop()?;
             Ok(())
         })
         .map_err(|e| e.to_string())?;
