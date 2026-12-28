@@ -549,6 +549,10 @@ msgid "Break into Columns"
 msgstr ""
 
 #: src/studio/commands.rs
+msgid "3D Layers"
+msgstr ""
+
+#: src/studio/commands.rs
 msgid "Add Appliqué Around"
 msgstr ""
 
@@ -7947,6 +7951,10 @@ msgstr ""
 
 #: src/studio/issue_spot.rs
 msgid "Remove Overlaps"
+msgstr ""
+
+#: src/studio/issue_spot.rs
+msgid "Remove Layer"
 msgstr ""
 
 #: src/studio/issue_spot.rs

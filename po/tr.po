@@ -552,6 +552,10 @@ msgid "Break into Columns"
 msgstr "Sütunlara Böl"
 
 #: src/studio/commands.rs
+msgid "3D Layers"
+msgstr "3D Katmanlar"
+
+#: src/studio/commands.rs
 msgid "Add Appliqué Around"
 msgstr "Etrafına Aplike Ekle"
 
@@ -7951,6 +7955,10 @@ msgstr "Kısa dikişler"
 #: src/studio/issue_spot.rs
 msgid "Remove Overlaps"
 msgstr "Örtüşmeleri kaldır"
+
+#: src/studio/issue_spot.rs
+msgid "Remove Layer"
+msgstr "Katmanı kaldır"
 
 #: src/studio/issue_spot.rs
 msgid "Cut Thread"

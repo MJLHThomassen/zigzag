@@ -552,6 +552,10 @@ msgid "Break into Columns"
 msgstr "열로 나누기"
 
 #: src/studio/commands.rs
+msgid "3D Layers"
+msgstr "3D 층"
+
+#: src/studio/commands.rs
 msgid "Add Appliqué Around"
 msgstr "주위에 아플리케 추가"
 
@@ -7857,6 +7861,10 @@ msgstr "짧은 스티치"
 #: src/studio/issue_spot.rs
 msgid "Remove Overlaps"
 msgstr "겹침 제거"
+
+#: src/studio/issue_spot.rs
+msgid "Remove Layer"
+msgstr "층 제거"
 
 #: src/studio/issue_spot.rs
 msgid "Cut Thread"

@@ -3149,7 +3149,19 @@ fn satin_pieces_strip(
                 };
                 let pads = if t0 <= 0.0 {
                     let layers = satin::paddings(own, p.satin_pads(), p.pad_step_pct() / 100.0);
-                    satin::crossed(own, layers, p.pad_angle_deg(), padded_as)
+                    let mut layers = satin::crossed(own, layers, p.pad_angle_deg(), padded_as);
+                    // (Further apart than the satin's own stitches, more so
+                    // the more there are, or they pile up in its middle.)
+                    let open = satin::pad_opening(layers.len());
+                    let lowest = layers.len().saturating_sub(1);
+                    for (k, (_, layer)) in layers.iter_mut().enumerate() {
+                        layer.spacing *= open;
+                        // (The lowest is underlay enough for those on it.)
+                        if k < lowest && p.satin_underlay.is_none() {
+                            layer.underlay = 0;
+                        }
+                    }
+                    layers
                 } else {
                     Vec::new()
                 };

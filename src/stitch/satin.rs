@@ -1773,6 +1773,16 @@ pub const PAD_LEAST: f64 = 10.0;
 /// The most a layer slants from square across, degrees: more of one lies
 /// along the column than across it.
 const PAD_MOST: f64 = 60.0;
+/// How much further apart the stitches of `layers` layers of padding are
+/// than the satin's on top of them: as close as doesn't pile up under a
+/// small circle, and each layer more still raises the middle.
+pub fn pad_opening(layers: usize) -> f64 {
+    match layers {
+        0 | 1 => 1.25,
+        2 => 1.6,
+        _ => 1.8,
+    }
+}
 /// The longest stitch in padding, units.
 const PAD_LONGEST: f64 = 70.0;
 
@@ -5524,6 +5534,65 @@ mod tests {
         }
     }
 
+    /// Two layers as they come don't pile thread up under a circle or an
+    /// oval of any size that suits them; where it does pile up, what helps
+    /// is a layer less, and only for a satin that has them.
+    #[test]
+    fn two_layers_do_not_pile_up_thread() {
+        use crate::checks::{Fix, Issue, Level, SAID_THICK, check, fix_for, fix_of};
+        let issues = |fabric: &str, rx: f64, ry: f64, id: &str| {
+            let svg = format!(
+                r##"<svg data-zigzag="fabric={fabric}" xmlns="http://www.w3.org/2000/svg" width="40mm" height="40mm" viewBox="0 0 40 40"><ellipse id="{id}" fill="#222" cx="20" cy="20" rx="{rx}" ry="{ry}"/></svg>"##
+            );
+            let doc = crate::document::Document::from_svg(&svg, "t", None).unwrap();
+            let opt = doc.plan_options();
+            let design = crate::design::plan("t", &doc.shapes, &opt);
+            let found: Vec<Issue> = check(&doc.shapes, &design, &opt, None, [255; 3])
+                .into_iter()
+                .filter(|i| i.message.starts_with(SAID_THICK))
+                .collect();
+            (found, doc.shapes)
+        };
+        for fabric in ["standard", "knit", "pile", "light-woven"] {
+            for (rx, ry) in [(1.5, 1.5), (2.0, 2.0), (2.5, 2.5), (3.0, 3.0), (3.5, 3.5), (2.0, 3.0), (3.0, 4.5), (3.5, 5.0)] {
+                if fabric == "pile" && rx == 3.5 && ry == 3.5 {
+                    continue; // (A plush's satins are closer: one this big has a small spot.)
+                }
+                let (found, _) = issues(fabric, rx, ry, "a_satin_pads=2");
+                assert!(found.is_empty(), "{fabric}, {rx} by {ry}: {found:?}");
+            }
+        }
+        let (found, shapes) = issues("standard", 3.5, 3.5, "a_satin_pads=3_padstep=85_s=0.25");
+        assert_eq!(fix_of(&found[0], &shapes), Some(Fix::RemoveLayer));
+        let flat = Issue { shape: None, level: Level::Info, message: found[0].message.clone(), at: None };
+        assert_eq!((fix_of(&flat, &shapes), fix_for(&flat)), (Some(Fix::RemoveOverlaps), Some(Fix::RemoveOverlaps)));
+    }
+
+    /// Each layer more puts clearly more thread in the middle, where it
+    /// bulges, though its stitches are further apart.
+    #[test]
+    fn every_layer_raises_the_middle_more() {
+        for (rx, ry) in [(3.0, 4.5), (2.5, 2.5), (3.5, 3.5)] {
+            let middle = |n: u8| -> f64 {
+                let svg = format!(
+                    r##"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="40mm" viewBox="0 0 40 40"><ellipse id="a_satin_pads={n}" fill="#222" cx="20" cy="20" rx="{rx}" ry="{ry}"/></svg>"##
+                );
+                let d = crate::design::plan("t", &crate::svg::load(svg.as_bytes()).unwrap(), &Default::default());
+                let at = d.bounds().min.lerp(d.bounds().max, 0.5);
+                let near = |a: P, b: P| (0..40).filter(|k| a.lerp(b, (*k as f64 + 0.5) / 40.0).dist(at) < 10.0).count();
+                d.blocks
+                    .iter()
+                    .flat_map(|b| &b.runs)
+                    .flat_map(|r| r.pts.windows(2))
+                    .map(|w| w[0].dist(w[1]) * near(w[0], w[1]) as f64 / 40.0)
+                    .sum()
+            };
+            let all = [0, 1, 2, 3].map(middle);
+            let layer = all[1] - all[0];
+            assert!(all[2] > all[1] + 0.4 * layer && all[3] > all[2] + 0.2 * layer, "{rx} by {ry}: {all:?}");
+        }
+    }
+
     /// 3D satin as it's planned: more stitches and no more cuts, its
     /// padding under it and inside it, whatever shape it is.
     #[test]
@@ -5545,12 +5614,10 @@ mod tests {
             r##"<path id="ID" fill="#222" d="M8 8h5v10h10v-10h5v25h-5v-10h-10v10h-5z"/>"##,
         ] {
             let flat = sew(shape, "a_satin");
-            let mut before = flat.1;
             for n in 1..=2 {
                 let raised = sew(shape, &format!("a_satin_pads={n}"));
                 assert_eq!(raised.0, flat.0, "{shape} with {n}: cuts");
-                assert!(raised.1 > before + 20, "{shape} with {n}: {} stitches after {before}", raised.1);
-                before = raised.1;
+                assert!(raised.1 > flat.1 + 20, "{shape} with {n}: {} stitches, {} flat", raised.1, flat.1);
                 let same = |a: P, b: P| a.dist(b) < 2.0;
                 assert!(same(flat.2[0], raised.2[0]) && same(flat.2[1], raised.2[1]), "{shape} with {n}");
             }

@@ -552,6 +552,10 @@ msgid "Break into Columns"
 msgstr "কলামে ভাগ করুন"
 
 #: src/studio/commands.rs
+msgid "3D Layers"
+msgstr "3D স্তর"
+
+#: src/studio/commands.rs
 msgid "Add Appliqué Around"
 msgstr "চারপাশে অ্যাপ্লিক যোগ করুন"
 
@@ -7951,6 +7955,10 @@ msgstr "ছোট স্টিচ"
 #: src/studio/issue_spot.rs
 msgid "Remove Overlaps"
 msgstr "ওভারল্যাপ বাদ দিন"
+
+#: src/studio/issue_spot.rs
+msgid "Remove Layer"
+msgstr "স্তর বাদ দিন"
 
 #: src/studio/issue_spot.rs
 msgid "Cut Thread"

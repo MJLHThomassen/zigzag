@@ -6955,6 +6955,8 @@ impl Studio {
         .flatten()
         .filter(|info| !info.rails.is_empty())
         .map(|info| info.pads_fit);
+        // (Sewn as a fill, it has none, whatever it's set to.)
+        let raisable = current == Kind::Satin && !self.raisable().is_empty();
         let mut pad_outlines = self.ws.view_tools.pad_outlines;
         // (What the settings are of, for where their rows are.)
         let uids: Vec<usize> = subjects.iter().map(|&j| self.ed.doc.shapes[j].uid).collect();
@@ -7282,7 +7284,7 @@ impl Studio {
                     satin_brush_rows(fm, pr, &mixed, satin.show_brushes);
                 }
                 satin_stitch_rows(fm, pr, &mixed, satin_id.with("stitch"), &mut satin);
-                if fm.basic() {
+                if fm.basic() && raisable {
                     crate::pads::rows(fm, pr, &mixed, pads_fit, &mut pad_outlines, satin_id.with("pads"));
                 }
                 if fm.advanced(pr.colors.is_some() || mixed.has(Setting::Colors)) {

@@ -552,6 +552,10 @@ msgid "Break into Columns"
 msgstr "コラムに分割"
 
 #: src/studio/commands.rs
+msgid "3D Layers"
+msgstr "3D の層"
+
+#: src/studio/commands.rs
 msgid "Add Appliqué Around"
 msgstr "周りにアップリケを追加"
 
@@ -7857,6 +7861,10 @@ msgstr "ショートステッチ"
 #: src/studio/issue_spot.rs
 msgid "Remove Overlaps"
 msgstr "重なりを取り除く"
+
+#: src/studio/issue_spot.rs
+msgid "Remove Layer"
+msgstr "層を削除"
 
 #: src/studio/issue_spot.rs
 msgid "Cut Thread"

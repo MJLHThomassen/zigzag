@@ -552,6 +552,10 @@ msgid "Break into Columns"
 msgstr "拆分为列"
 
 #: src/studio/commands.rs
+msgid "3D Layers"
+msgstr "3D 层"
+
+#: src/studio/commands.rs
 msgid "Add Appliqué Around"
 msgstr "在周围添加贴布绣"
 
@@ -7857,6 +7861,10 @@ msgstr "短针"
 #: src/studio/issue_spot.rs
 msgid "Remove Overlaps"
 msgstr "去除重叠"
+
+#: src/studio/issue_spot.rs
+msgid "Remove Layer"
+msgstr "移除一层"
 
 #: src/studio/issue_spot.rs
 msgid "Cut Thread"

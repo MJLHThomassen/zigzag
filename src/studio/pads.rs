@@ -34,7 +34,15 @@ pub(crate) fn rows(
     outlines: &mut bool,
     id: egui::Id,
 ) {
-    let mut opened = false;
+    // (Off, they take no room here: Stitch › 3D Layers turns them on.)
+    let several = mixed.has(Setting::Pads) && mixed.was_set() != Some(Setting::Pads);
+    let shown = pr.satin_pads() > 0 || several;
+    let was = fm.ui.data_mut(|d| d.get_temp_mut_or(id.with("shown"), shown).to_owned());
+    fm.ui.data_mut(|d| d.insert_temp(id.with("shown"), shown));
+    if !shown {
+        return;
+    }
+    let opened = !was;
     fm.row(tr("3D layers"), |ui, _| {
         let mut now = pr.satin_pads();
         let options = [(0, tr("Off")), (1, "1"), (2, "2"), (3, "3")];
@@ -47,7 +55,6 @@ pub(crate) fn rows(
         let chosen = theme::segmented_tips_of(ui, "satin-pads", &mut now, &options, &tips, mixed.has(Setting::Pads));
         mixed.set(Setting::Pads, chosen);
         if chosen {
-            opened = pr.satin_pads() == 0 && now > 0;
             pr.pads = (now > 0).then_some(now);
         }
     });
@@ -92,15 +99,13 @@ pub(crate) fn rows(
         1.0,
         tr("How big each layer is, against the one above it"),
     );
-    fm.wide(|ui| {
-        if sewn < pads {
+    if sewn < pads {
+        fm.wide(|ui| {
             let least = format!("{} {}", units::field_text(PAD_LEAST / 10.0), units::current().suffix().trim());
             let said = tr!("{n} of {all} layers fit: the next would be under {width} wide", n = sewn, all = pads, width = least);
             ui.label(egui::RichText::new(said).size(11.0).color(pal_ui(ui).warning));
-        } else {
-            theme::caption(ui, sizes(sewn, step));
-        }
-    });
+        });
+    }
     set_row(
         fm,
         mixed,

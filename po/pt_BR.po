@@ -552,6 +552,10 @@ msgid "Break into Columns"
 msgstr "Dividir em colunas"
 
 #: src/studio/commands.rs
+msgid "3D Layers"
+msgstr "Camadas 3D"
+
+#: src/studio/commands.rs
 msgid "Add Appliqué Around"
 msgstr "Adicionar aplicação ao redor"
 
@@ -7951,6 +7955,10 @@ msgstr "Pontos curtos"
 #: src/studio/issue_spot.rs
 msgid "Remove Overlaps"
 msgstr "Remover sobreposições"
+
+#: src/studio/issue_spot.rs
+msgid "Remove Layer"
+msgstr "Remover camada"
 
 #: src/studio/issue_spot.rs
 msgid "Cut Thread"

@@ -552,6 +552,10 @@ msgid "Break into Columns"
 msgstr "Tách thành cột"
 
 #: src/studio/commands.rs
+msgid "3D Layers"
+msgstr "Lớp 3D"
+
+#: src/studio/commands.rs
 msgid "Add Appliqué Around"
 msgstr "Thêm đắp vải xung quanh"
 
@@ -7857,6 +7861,10 @@ msgstr "Mũi ngắn"
 #: src/studio/issue_spot.rs
 msgid "Remove Overlaps"
 msgstr "Bỏ phần chồng"
+
+#: src/studio/issue_spot.rs
+msgid "Remove Layer"
+msgstr "Bỏ một lớp"
 
 #: src/studio/issue_spot.rs
 msgid "Cut Thread"

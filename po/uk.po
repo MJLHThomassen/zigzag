@@ -558,6 +558,10 @@ msgid "Break into Columns"
 msgstr "Розділити на колонки"
 
 #: src/studio/commands.rs
+msgid "3D Layers"
+msgstr "3D-шари"
+
+#: src/studio/commands.rs
 msgid "Add Appliqué Around"
 msgstr "Додати аплікацію навколо"
 
@@ -8316,6 +8320,10 @@ msgstr "Короткі стібки"
 #: src/studio/issue_spot.rs
 msgid "Remove Overlaps"
 msgstr "Видалити перекриття"
+
+#: src/studio/issue_spot.rs
+msgid "Remove Layer"
+msgstr "Видалити шар"
 
 #: src/studio/issue_spot.rs
 msgid "Cut Thread"

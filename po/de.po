@@ -550,6 +550,10 @@ msgid "Break into Columns"
 msgstr "In Säulen zerlegen"
 
 #: src/studio/commands.rs
+msgid "3D Layers"
+msgstr "3D-Lagen"
+
+#: src/studio/commands.rs
 msgid "Add Appliqué Around"
 msgstr "Applikation herum hinzufügen"
 
@@ -7949,6 +7953,10 @@ msgstr "Kurzstiche"
 #: src/studio/issue_spot.rs
 msgid "Remove Overlaps"
 msgstr "Überlappung entfernen"
+
+#: src/studio/issue_spot.rs
+msgid "Remove Layer"
+msgstr "Lage entfernen"
 
 #: src/studio/issue_spot.rs
 msgid "Cut Thread"

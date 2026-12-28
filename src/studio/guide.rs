@@ -175,7 +175,7 @@ const SETTINGS: &[(&str, &str)] = &[
     ("ripple_reverse", "For a ripple between lines, use the right arrow for [[Forward]] or the left arrow for [[Reverse]] under [[Direction]] in **Stitch**."),
     ("split_randomness", "For satin, click … ([[Options]]) in the **Stitch** panel and adjust the [[Vary split]] percentage beside the [[Auto split]] length."),
     ("lean", "For satin, click … ([[Options]]) in the **Stitch** panel to reach [[Lean]]."),
-    ("padding_layers", "**Stitch** panel, [[3D layers]] row (satin): [[Off]], 1, 2 or 3 smaller satins sewn under it to raise it. A picture of them from the side is below."),
+    ("padding_layers", "**Stitch › 3D Layers**, with the satin selected, turns them on (and off). Then the **Stitch** panel has a [[3D layers]] row: [[Off]], 1, 2 or 3 smaller satins sewn under it to raise it, with a picture of them from the side below."),
     ("padding_step_percent", "**Stitch** panel, [[Step]] under [[3D layers]], once there are some (satin)."),
     ("padding_angle", "**Stitch** panel, [[Angle]] under [[3D layers]], once there are some (satin)."),
     ("even", "For satin, click … ([[Options]]) in the **Stitch** panel. The [[Stitches]] row has the [[Even]] box."),

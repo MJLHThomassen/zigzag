@@ -550,6 +550,10 @@ msgid "Break into Columns"
 msgstr "Opdel i søjler"
 
 #: src/studio/commands.rs
+msgid "3D Layers"
+msgstr "3D-lag"
+
+#: src/studio/commands.rs
 msgid "Add Appliqué Around"
 msgstr "Tilføj applikation omkring"
 
@@ -7949,6 +7953,10 @@ msgstr "Korte sting"
 #: src/studio/issue_spot.rs
 msgid "Remove Overlaps"
 msgstr "Fjern overlap"
+
+#: src/studio/issue_spot.rs
+msgid "Remove Layer"
+msgstr "Fjern lag"
 
 #: src/studio/issue_spot.rs
 msgid "Cut Thread"
