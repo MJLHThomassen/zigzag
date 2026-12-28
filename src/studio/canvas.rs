@@ -7,7 +7,7 @@ use zigzag::svg::Shape;
 pub use zigzag::editor::tools::canvas::{StitchView};
 pub use zigzag::editor::stitches::{
     DrawOptions, color32, contrasting, dashed_within, mix, needle_points, shaded,
-    side_by_side,
+    drawn, side_by_side,
 };
 
 pub use zigzag::editor::view::View;
@@ -67,6 +67,14 @@ fn thread_segment(out: &mut Vec<egui::Shape>, a: Pos2, b: Pos2, w: f32, shade: &
         [ha, hb],
         Stroke::new((w * 0.22).max(0.8), shade[2]),
     ));
+}
+
+/// [`thread_segment`] of a stitch drawn bent (see [`drawn`]).
+fn bent_thread(out: &mut Vec<egui::Shape>, way: &[Pos2], w: f32, shade: &[Color32; 3]) {
+    let middle = &way[way.len() / 2 - 1..=way.len() / 2];
+    for (way, w, color) in [(way, w, shade[0]), (way, w * 0.72, shade[1]), (middle, (w * 0.22).max(0.8), shade[2])] {
+        out.push(egui::Shape::line(way.to_vec(), Stroke::new(w, color)));
+    }
 }
 
 /// A tessellated stitch plan, kept between frames (see [`draw_design_cached`]).
@@ -563,9 +571,10 @@ fn design_shapes(
             let n = run.pts.len().min(remaining);
             remaining -= n;
             let place = |p: P| view.to_screen(rect, moved.map_or(p, |m| zigzag::geom::affine_apply(m, p)));
-            // (Each stitch where it's drawn, if any aren't where they're sewn.)
-            let apart: Option<Vec<[Pos2; 2]>> = shifts.and_then(|s| s.get(segments..)).map(|by| {
-                run.pts[..n].windows(2).zip(by).map(|(s, &by)| [place(s[0] + by), place(s[1] + by)]).collect()
+            // (The way each stitch is drawn, if any aren't where they're sewn.)
+            let apart: Option<Vec<Vec<Pos2>>> = shifts.and_then(|s| s.get(segments..)).map(|by| {
+                let stitches = run.pts[..n].windows(2).zip(by);
+                stitches.map(|(s, &by)| drawn(s[0], s[1], by).map(place).collect()).collect()
             });
             segments += run.pts.len().saturating_sub(1);
             let pts: Vec<Pos2> = match moved {
@@ -590,7 +599,7 @@ fn design_shapes(
             match opt.view {
                 StitchView::Lines => {
                     if let Some(apart) = &apart {
-                        out.extend(apart.iter().map(|&s| egui::Shape::line_segment(s, Stroke::new(1.0, line))));
+                        out.extend(apart.iter().map(|s| egui::Shape::line(s.clone(), Stroke::new(1.0, line))));
                     } else if pts.len() >= 2 {
                         out.push(egui::Shape::line(pts.clone(), Stroke::new(1.0, line)));
                     }
@@ -606,16 +615,16 @@ fn design_shapes(
                 }
                 // (Shapes aren't drawn here: see `of_stitches`.)
                 StitchView::Thread | StitchView::Shapes if shaded(detail, w) => {
-                    let whole = pts.windows(2).map(|s| [s[0], s[1]]).filter(|_| apart.is_none());
-                    for [a, b] in apart.iter().flatten().copied().chain(whole) {
-                        if seen(a) || seen(b) {
-                            thread_segment(out, a, b, w, &shade);
+                    for (k, s) in pts.windows(2).enumerate().filter(|(_, s)| seen(s[0]) || seen(s[1])) {
+                        match apart.as_ref().and_then(|a| a.get(k)).filter(|way| way.len() > 2) {
+                            Some(way) => bent_thread(out, way, w, &shade),
+                            None => thread_segment(out, s[0], s[1], w, &shade),
                         }
                     }
                 }
                 StitchView::Thread | StitchView::Shapes => {
                     if let Some(apart) = &apart {
-                        out.extend(apart.iter().map(|&s| egui::Shape::line_segment(s, Stroke::new(w, base))));
+                        out.extend(apart.iter().map(|s| egui::Shape::line(s.clone(), Stroke::new(w, base))));
                     } else if pts.len() >= 2 {
                         out.push(egui::Shape::line(pts.clone(), Stroke::new(w, base)));
                     }
