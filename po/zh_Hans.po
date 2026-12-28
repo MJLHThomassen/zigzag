@@ -415,6 +415,10 @@ msgstr "在周围添加形状"
 msgid "Use as Shape Around"
 msgstr "用作周围形状"
 
+#: src/studio/commands.rs
+msgid "Add Background"
+msgstr "添加背景"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "取消形状链接"
@@ -3467,7 +3471,7 @@ msgstr "已经是角点：从它拖出即可拉出手柄。"
 msgid "Took the handle in."
 msgstr "已收回手柄。"
 
-#: src/editor/tools/path_edit.rs
+#: src/editor/tools/path_edit.rs src/studio/app.rs
 msgid "This object has no points to edit."
 msgstr "此对象没有可编辑的锚点。"
 
@@ -5927,6 +5931,10 @@ msgid "How far it reaches past the objects it's around"
 msgstr "超出所围对象的距离"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "背景"
+
+#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "周围贴布"
 
@@ -5937,6 +5945,14 @@ msgstr "周围形状：{objects}"
 #: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "周围形状"
+
+#: src/studio/dock.rs
+msgid "Edge margin"
+msgstr "边缘留白"
+
+#: src/studio/dock.rs
+msgid "How far in from the hoop's edge it stops"
+msgstr "在离绣框边缘多远处停止"
 
 #: src/studio/dock.rs
 msgid "Distance"
@@ -8197,6 +8213,14 @@ msgstr "在每个所选对象周围生成一个新形状（为负值时在内侧
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "已在所选内容周围添加形状。"
+
+#: src/studio/layout.rs
+msgid "Background added: select it in Layers."
+msgstr "已添加背景：在图层中选择它。"
+
+#: src/studio/layout.rs
+msgid "Couldn't add the background: {error}"
+msgstr "无法添加背景：{error}"
 
 #: src/studio/layout.rs
 msgid "Use “{shape}” as Shape Around"

@@ -415,6 +415,10 @@ msgstr "Dodaj kształt wokół"
 msgid "Use as Shape Around"
 msgstr "Użyj jako kształt wokół"
 
+#: src/studio/commands.rs
+msgid "Add Background"
+msgstr "Dodaj tło"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "Odłącz kształt"
@@ -3535,7 +3539,7 @@ msgstr "To już narożnik: przeciągnij z niego, aby wyciągnąć uchwyty."
 msgid "Took the handle in."
 msgstr "Schowano uchwyt."
 
-#: src/editor/tools/path_edit.rs
+#: src/editor/tools/path_edit.rs src/studio/app.rs
 msgid "This object has no points to edit."
 msgstr "Ten obiekt nie ma punktów do edycji."
 
@@ -6085,6 +6089,10 @@ msgid "How far it reaches past the objects it's around"
 msgstr "Jak daleko wychodzi poza obiekty, które otacza"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "Tło"
+
+#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "Aplikacja wokół"
 
@@ -6095,6 +6103,14 @@ msgstr "Kształt wokół: {objects}"
 #: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "Kształt wokół"
+
+#: src/studio/dock.rs
+msgid "Edge margin"
+msgstr "Margines od krawędzi"
+
+#: src/studio/dock.rs
+msgid "How far in from the hoop's edge it stops"
+msgstr "Jak daleko od krawędzi tamborka się kończy"
 
 #: src/studio/dock.rs
 msgid "Distance"
@@ -8409,6 +8425,14 @@ msgstr "Nowy kształt wokół każdego zaznaczonego obiektu (do środka, jeśli 
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "Dodano kształt wokół zaznaczenia."
+
+#: src/studio/layout.rs
+msgid "Background added: select it in Layers."
+msgstr "Dodano tło: zaznacz je w Warstwach."
+
+#: src/studio/layout.rs
+msgid "Couldn't add the background: {error}"
+msgstr "Nie udało się dodać tła: {error}"
 
 #: src/studio/layout.rs
 msgid "Use “{shape}” as Shape Around"

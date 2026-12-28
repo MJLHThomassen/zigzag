@@ -703,7 +703,20 @@ fn holes_of(rings: &[Polyline], rule: FillRule) -> Vec<Polyline> {
 /// apart where it's usually as far; otherwise even. `bends`: how the
 /// rings go round its corners.
 pub fn echo_parts(rings: &[Polyline], rule: FillRule, spacing: f64, flexible: bool, bends: Bends) -> Vec<Part> {
-    let holes = holes_of(rings, rule);
+    echo_parts_round(holes_of(rings, rule), rings, rule, spacing, flexible, bends)
+}
+
+/// [`echo_parts`] round `holes`, given: rows round them inside `rings`.
+/// (A Background's, round each object also where the edge margin cuts
+/// off what's cut out for it.)
+pub fn echo_parts_round(
+    holes: Vec<Polyline>,
+    rings: &[Polyline],
+    rule: FillRule,
+    spacing: f64,
+    flexible: bool,
+    bends: Bends,
+) -> Vec<Part> {
     if holes.is_empty() {
         return Vec::new();
     }

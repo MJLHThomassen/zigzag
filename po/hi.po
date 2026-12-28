@@ -415,6 +415,10 @@ msgstr "चारों ओर आकार जोड़ें"
 msgid "Use as Shape Around"
 msgstr "चारों ओर आकार की तरह इस्तेमाल करें"
 
+#: src/studio/commands.rs
+msgid "Add Background"
+msgstr "पृष्ठभूमि जोड़ें"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "आकार का लिंक हटाएँ"
@@ -3501,7 +3505,7 @@ msgstr "यह पहले से कोना है: हैंडल नि�
 msgid "Took the handle in."
 msgstr "हैंडल अंदर किया गया।"
 
-#: src/editor/tools/path_edit.rs
+#: src/editor/tools/path_edit.rs src/studio/app.rs
 msgid "This object has no points to edit."
 msgstr "इस ऑब्जेक्ट में एडिट करने के लिए पॉइंट नहीं हैं।"
 
@@ -6006,6 +6010,10 @@ msgid "How far it reaches past the objects it's around"
 msgstr "जिन ऑब्जेक्ट को घेरता है उनसे कितना बाहर जाता है"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "पृष्ठभूमि"
+
+#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "चारों ओर ऐप्लिके"
 
@@ -6016,6 +6024,14 @@ msgstr "चारों ओर आकार: {objects}"
 #: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "चारों ओर आकार"
+
+#: src/studio/dock.rs
+msgid "Edge margin"
+msgstr "किनारे से दूरी"
+
+#: src/studio/dock.rs
+msgid "How far in from the hoop's edge it stops"
+msgstr "घेरे के किनारे से कितना अंदर यह रुकता है"
 
 #: src/studio/dock.rs
 msgid "Distance"
@@ -8303,6 +8319,14 @@ msgstr "हर चुने हुए ऑब्जेक्ट के चार�
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "चयन के चारों ओर आकार जोड़ा गया।"
+
+#: src/studio/layout.rs
+msgid "Background added: select it in Layers."
+msgstr "पृष्ठभूमि जोड़ी गई: इसे लेयर में चुनें।"
+
+#: src/studio/layout.rs
+msgid "Couldn't add the background: {error}"
+msgstr "पृष्ठभूमि नहीं जोड़ी जा सकी: {error}"
 
 #: src/studio/layout.rs
 msgid "Use “{shape}” as Shape Around"

@@ -415,6 +415,10 @@ msgstr "Añadir forma alrededor"
 msgid "Use as Shape Around"
 msgstr "Usar como forma alrededor"
 
+#: src/studio/commands.rs
+msgid "Add Background"
+msgstr "Añadir fondo"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "Desvincular forma"
@@ -3501,7 +3505,7 @@ msgstr "Ya es una esquina: arrastra desde ella para sacar manejadores."
 msgid "Took the handle in."
 msgstr "Manejador recogido."
 
-#: src/editor/tools/path_edit.rs
+#: src/editor/tools/path_edit.rs src/studio/app.rs
 msgid "This object has no points to edit."
 msgstr "Este objeto no tiene puntos que editar."
 
@@ -6006,6 +6010,10 @@ msgid "How far it reaches past the objects it's around"
 msgstr "Cuánto sobresale de los objetos que rodea"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "Fondo"
+
+#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "Aplique alrededor"
 
@@ -6016,6 +6024,14 @@ msgstr "Forma alrededor: {objects}"
 #: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "Forma alrededor"
+
+#: src/studio/dock.rs
+msgid "Edge margin"
+msgstr "Margen del borde"
+
+#: src/studio/dock.rs
+msgid "How far in from the hoop's edge it stops"
+msgstr "A qué distancia del borde del bastidor se detiene"
 
 #: src/studio/dock.rs
 msgid "Distance"
@@ -8303,6 +8319,14 @@ msgstr "Una forma nueva alrededor de cada objeto seleccionado (por dentro, si es
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "Forma añadida alrededor de la selección."
+
+#: src/studio/layout.rs
+msgid "Background added: select it in Layers."
+msgstr "Fondo añadido: selecciónalo en Capas."
+
+#: src/studio/layout.rs
+msgid "Couldn't add the background: {error}"
+msgstr "No se pudo añadir el fondo: {error}"
 
 #: src/studio/layout.rs
 msgid "Use “{shape}” as Shape Around"

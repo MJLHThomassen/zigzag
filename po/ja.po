@@ -415,6 +415,10 @@ msgstr "周囲に図形を追加"
 msgid "Use as Shape Around"
 msgstr "周囲の図形として使う"
 
+#: src/studio/commands.rs
+msgid "Add Background"
+msgstr "背景を追加"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "図形のリンクを解除"
@@ -3467,7 +3471,7 @@ msgstr "すでにコーナーです：ドラッグしてハンドルを引き出
 msgid "Took the handle in."
 msgstr "ハンドルを格納しました。"
 
-#: src/editor/tools/path_edit.rs
+#: src/editor/tools/path_edit.rs src/studio/app.rs
 msgid "This object has no points to edit."
 msgstr "このオブジェクトには編集できるポイントがありません。"
 
@@ -5927,6 +5931,10 @@ msgid "How far it reaches past the objects it's around"
 msgstr "囲んでいるオブジェクトからはみ出す距離"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "背景"
+
+#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "周囲のアップリケ"
 
@@ -5937,6 +5945,14 @@ msgstr "周囲の図形：{objects}"
 #: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "周囲の図形"
+
+#: src/studio/dock.rs
+msgid "Edge margin"
+msgstr "縁からの余白"
+
+#: src/studio/dock.rs
+msgid "How far in from the hoop's edge it stops"
+msgstr "枠の縁からどれだけ内側で止まるか"
 
 #: src/studio/dock.rs
 msgid "Distance"
@@ -8197,6 +8213,14 @@ msgstr "選択した各オブジェクトの周りに新しいシェイプを作
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "選択範囲の周囲に図形を追加しました。"
+
+#: src/studio/layout.rs
+msgid "Background added: select it in Layers."
+msgstr "背景を追加しました。レイヤーで選択できます。"
+
+#: src/studio/layout.rs
+msgid "Couldn't add the background: {error}"
+msgstr "背景を追加できませんでした: {error}"
 
 #: src/studio/layout.rs
 msgid "Use “{shape}” as Shape Around"

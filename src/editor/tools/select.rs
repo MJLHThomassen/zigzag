@@ -40,7 +40,10 @@ impl Workspace {
         );
         (0..ed.doc.shapes.len())
             .filter(|&i| {
-                ed.in_scope(i) && ed.free(i) && crate::editor::objects::touches_box(&ed.doc.shapes[i], lo, hi)
+                ed.in_scope(i)
+                    && ed.free(i)
+                    && !ed.doc.shapes[i].background
+                    && crate::editor::objects::touches_box(&ed.doc.shapes[i], lo, hi)
             })
             .collect()
     }
@@ -214,8 +217,12 @@ impl Workspace {
 
 
 impl Workspace {
-    /// Screen rect of the selection box (with a little margin).
+    /// Screen rect of the selection box (with a little margin). A
+    /// Background has none: it isn't moved or resized by hand.
     pub fn selection_screen_rect(&self, ed: &Editor, rect: Rect) -> Option<Rect> {
+        if ed.background_alone() {
+            return None;
+        }
         let b = self.selection_bounds(ed);
         if b.is_empty() {
             return None;

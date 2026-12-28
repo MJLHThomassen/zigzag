@@ -2774,6 +2774,8 @@ mod tests {
             stitches: None,
             photo: None,
             linked: false,
+            background: false,
+            echo_holes: None,
             satin_guides: None,
             layered: Vec::new(),
         }

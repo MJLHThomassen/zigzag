@@ -415,6 +415,10 @@ msgstr "চারপাশে আকৃতি যোগ করুন"
 msgid "Use as Shape Around"
 msgstr "চারপাশে আকৃতি হিসেবে ব্যবহার করুন"
 
+#: src/studio/commands.rs
+msgid "Add Background"
+msgstr "পটভূমি যোগ করুন"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "আকৃতির লিংক সরান"
@@ -3501,7 +3505,7 @@ msgstr "এটি আগে থেকেই কোনা: হ্যান্ড�
 msgid "Took the handle in."
 msgstr "হ্যান্ডেল গুটিয়ে নেওয়া হয়েছে।"
 
-#: src/editor/tools/path_edit.rs
+#: src/editor/tools/path_edit.rs src/studio/app.rs
 msgid "This object has no points to edit."
 msgstr "এই অবজেক্টে এডিট করার মতো পয়েন্ট নেই।"
 
@@ -6006,6 +6010,10 @@ msgid "How far it reaches past the objects it's around"
 msgstr "যে অবজেক্টগুলো ঘিরে আছে তার বাইরে কতদূর যায়"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "পটভূমি"
+
+#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "চারপাশে অ্যাপ্লিক"
 
@@ -6016,6 +6024,14 @@ msgstr "চারপাশে আকৃতি: {objects}"
 #: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "চারপাশে আকৃতি"
+
+#: src/studio/dock.rs
+msgid "Edge margin"
+msgstr "প্রান্তের দূরত্ব"
+
+#: src/studio/dock.rs
+msgid "How far in from the hoop's edge it stops"
+msgstr "ফ্রেমের প্রান্ত থেকে কতটা ভেতরে এটি থামে"
 
 #: src/studio/dock.rs
 msgid "Distance"
@@ -8303,6 +8319,14 @@ msgstr "সিলেক্ট করা প্রতিটি অবজেক্
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "নির্বাচনের চারপাশে আকৃতি যোগ হয়েছে।"
+
+#: src/studio/layout.rs
+msgid "Background added: select it in Layers."
+msgstr "পটভূমি যোগ হয়েছে: লেয়ার থেকে এটি নির্বাচন করুন।"
+
+#: src/studio/layout.rs
+msgid "Couldn't add the background: {error}"
+msgstr "পটভূমি যোগ করা যায়নি: {error}"
 
 #: src/studio/layout.rs
 msgid "Use “{shape}” as Shape Around"

@@ -241,6 +241,11 @@ impl Document {
     /// into plain paths first, so text is a shape like any other.
     pub fn edit_path(&self, index: usize) -> Result<BezPath> {
         self.require_editable_paths([index])?;
+        self.drawn_path(index)
+    }
+
+    /// [`Self::edit_path`], also of one that isn't edited by hand.
+    pub(super) fn drawn_path(&self, index: usize) -> Result<BezPath> {
         if self.lettering(index).is_some() {
             return Ok(self.glyph_path(index));
         }
@@ -1454,7 +1459,7 @@ impl Document {
     /// one. (Not lettering, whose letters are its font's; nor a shape
     /// with no ends for a line to run between: a ring.)
     pub fn follow_shape(&mut self, indices: &[usize]) -> Result<usize> {
-        self.require_editable_paths(indices.iter().copied())?;
+        self.require_untraced(indices.iter().copied())?;
         let mut n = 0;
         for &i in indices {
             let Some(path) = self.follow_line(i) else { continue };
@@ -1502,7 +1507,7 @@ impl Document {
     /// hand. How many were given one. (Not lettering, whose letters are
     /// its font's.)
     pub fn lay_rows(&mut self, indices: &[usize], shape: RowShape) -> Result<usize> {
-        self.require_editable_paths(indices.iter().copied())?;
+        self.require_untraced(indices.iter().copied())?;
         let mut n = 0;
         for &i in indices {
             let Some((rings, angle)) = self.row_frame(i) else {
@@ -1861,7 +1866,7 @@ impl Document {
         width_mm: f64,
         color: Option<[u8; 3]>,
     ) -> Result<Vec<usize>> {
-        self.require_editable_paths(indices.iter().copied())?;
+        self.require_untraced(indices.iter().copied())?;
         if !matches!(kind, Kind::Run | Kind::Satin) {
             bail!("an outline is a running stitch or satin");
         }

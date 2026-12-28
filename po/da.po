@@ -413,6 +413,10 @@ msgstr "Tilføj form omkring"
 msgid "Use as Shape Around"
 msgstr "Brug som form omkring"
 
+#: src/studio/commands.rs
+msgid "Add Background"
+msgstr "Tilføj baggrund"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "Frakobl form"
@@ -3499,7 +3503,7 @@ msgstr "Allerede et hjørne: træk fra det for at trække håndtag ud."
 msgid "Took the handle in."
 msgstr "Trak håndtaget ind."
 
-#: src/editor/tools/path_edit.rs
+#: src/editor/tools/path_edit.rs src/studio/app.rs
 msgid "This object has no points to edit."
 msgstr "Dette objekt har ingen punkter at redigere."
 
@@ -6004,6 +6008,10 @@ msgid "How far it reaches past the objects it's around"
 msgstr "Hvor langt den rækker ud over objekterne, den ligger omkring"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "Baggrund"
+
+#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "Applikation omkring"
 
@@ -6014,6 +6022,14 @@ msgstr "Form omkring: {objects}"
 #: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "Form omkring"
+
+#: src/studio/dock.rs
+msgid "Edge margin"
+msgstr "Kantmargen"
+
+#: src/studio/dock.rs
+msgid "How far in from the hoop's edge it stops"
+msgstr "Hvor langt inde fra rammens kant den stopper"
 
 #: src/studio/dock.rs
 msgid "Distance"
@@ -8301,6 +8317,14 @@ msgstr "En ny form omkring hvert markeret objekt (indeni, hvis negativ), syet li
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "Form tilføjet omkring markeringen."
+
+#: src/studio/layout.rs
+msgid "Background added: select it in Layers."
+msgstr "Baggrund tilføjet: vælg den under Lag."
+
+#: src/studio/layout.rs
+msgid "Couldn't add the background: {error}"
+msgstr "Kunne ikke tilføje baggrunden: {error}"
 
 #: src/studio/layout.rs
 msgid "Use “{shape}” as Shape Around"

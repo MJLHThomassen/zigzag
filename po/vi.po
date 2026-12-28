@@ -415,6 +415,10 @@ msgstr "Thêm hình bao quanh"
 msgid "Use as Shape Around"
 msgstr "Dùng làm hình bao quanh"
 
+#: src/studio/commands.rs
+msgid "Add Background"
+msgstr "Thêm nền"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "Bỏ liên kết hình"
@@ -3467,7 +3471,7 @@ msgstr "Đã là góc: kéo từ điểm này để lấy tay nắm ra."
 msgid "Took the handle in."
 msgstr "Đã thu tay nắm vào."
 
-#: src/editor/tools/path_edit.rs
+#: src/editor/tools/path_edit.rs src/studio/app.rs
 msgid "This object has no points to edit."
 msgstr "Đối tượng này không có điểm để sửa."
 
@@ -5927,6 +5931,10 @@ msgid "How far it reaches past the objects it's around"
 msgstr "Hình vượt ra ngoài các đối tượng nó bao bao xa"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "Nền"
+
+#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "Đắp vải bao quanh"
 
@@ -5937,6 +5945,14 @@ msgstr "Hình bao quanh: {objects}"
 #: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "Hình bao quanh"
+
+#: src/studio/dock.rs
+msgid "Edge margin"
+msgstr "Lề mép"
+
+#: src/studio/dock.rs
+msgid "How far in from the hoop's edge it stops"
+msgstr "Dừng cách mép khung bao xa"
 
 #: src/studio/dock.rs
 msgid "Distance"
@@ -8197,6 +8213,14 @@ msgstr "Một hình mới quanh mỗi đối tượng đang chọn (nằm trong 
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "Đã thêm hình bao quanh vùng chọn."
+
+#: src/studio/layout.rs
+msgid "Background added: select it in Layers."
+msgstr "Đã thêm nền: chọn nó trong Lớp."
+
+#: src/studio/layout.rs
+msgid "Couldn't add the background: {error}"
+msgstr "Không thể thêm nền: {error}"
 
 #: src/studio/layout.rs
 msgid "Use “{shape}” as Shape Around"

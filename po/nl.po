@@ -415,6 +415,10 @@ msgstr "Vorm eromheen toevoegen"
 msgid "Use as Shape Around"
 msgstr "Gebruiken als vorm eromheen"
 
+#: src/studio/commands.rs
+msgid "Add Background"
+msgstr "Achtergrond toevoegen"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "Vorm ontkoppelen"
@@ -3501,7 +3505,7 @@ msgstr "Al een hoek: sleep ervandaan om grepen uit te trekken."
 msgid "Took the handle in."
 msgstr "Greep ingetrokken."
 
-#: src/editor/tools/path_edit.rs
+#: src/editor/tools/path_edit.rs src/studio/app.rs
 msgid "This object has no points to edit."
 msgstr "Dit object heeft geen punten om te wijzigen."
 
@@ -6006,6 +6010,10 @@ msgid "How far it reaches past the objects it's around"
 msgstr "Hoe ver hij buiten de objecten reikt waar hij omheen ligt"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "Achtergrond"
+
+#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "Applicatie eromheen"
 
@@ -6016,6 +6024,14 @@ msgstr "Vorm eromheen: {objects}"
 #: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "Vorm eromheen"
+
+#: src/studio/dock.rs
+msgid "Edge margin"
+msgstr "Randmarge"
+
+#: src/studio/dock.rs
+msgid "How far in from the hoop's edge it stops"
+msgstr "Hoe ver binnen de rand van het borduurraam het stopt"
 
 #: src/studio/dock.rs
 msgid "Distance"
@@ -8303,6 +8319,14 @@ msgstr "Een nieuwe vorm rond elk geselecteerd object (erbinnen, bij een negatiev
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "Vorm rond de selectie toegevoegd."
+
+#: src/studio/layout.rs
+msgid "Background added: select it in Layers."
+msgstr "Achtergrond toegevoegd: selecteer hem in Lagen."
+
+#: src/studio/layout.rs
+msgid "Couldn't add the background: {error}"
+msgstr "Kan de achtergrond niet toevoegen: {error}"
 
 #: src/studio/layout.rs
 msgid "Use “{shape}” as Shape Around"

@@ -415,6 +415,10 @@ msgstr "Etrafına şekil ekle"
 msgid "Use as Shape Around"
 msgstr "Etrafında şekil olarak kullan"
 
+#: src/studio/commands.rs
+msgid "Add Background"
+msgstr "Arka plan ekle"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "Şeklin bağını kopar"
@@ -3501,7 +3505,7 @@ msgstr "Zaten köşe: tutamaç çıkarmak için ondan sürükleyin."
 msgid "Took the handle in."
 msgstr "Tutamaç geri alındı."
 
-#: src/editor/tools/path_edit.rs
+#: src/editor/tools/path_edit.rs src/studio/app.rs
 msgid "This object has no points to edit."
 msgstr "Bu nesnenin düzenlenecek noktası yok."
 
@@ -6006,6 +6010,10 @@ msgid "How far it reaches past the objects it's around"
 msgstr "Çevrelediği nesnelerin ne kadar dışına taştığı"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "Arka plan"
+
+#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "Etrafında aplike"
 
@@ -6016,6 +6024,14 @@ msgstr "Etrafında şekil: {objects}"
 #: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "Etrafında şekil"
+
+#: src/studio/dock.rs
+msgid "Edge margin"
+msgstr "Kenar payı"
+
+#: src/studio/dock.rs
+msgid "How far in from the hoop's edge it stops"
+msgstr "Kasnak kenarından ne kadar içeride durduğu"
 
 #: src/studio/dock.rs
 msgid "Distance"
@@ -8303,6 +8319,14 @@ msgstr "Seçili her nesnenin çevresinde (negatifse içinde) yeni bir şekil, ne
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "Seçimin etrafına şekil eklendi."
+
+#: src/studio/layout.rs
+msgid "Background added: select it in Layers."
+msgstr "Arka plan eklendi: Katmanlar'dan seçin."
+
+#: src/studio/layout.rs
+msgid "Couldn't add the background: {error}"
+msgstr "Arka plan eklenemedi: {error}"
 
 #: src/studio/layout.rs
 msgid "Use “{shape}” as Shape Around"

@@ -548,7 +548,8 @@ impl Studio {
     pub fn fit_to_hoop(&mut self, only_shrink: bool) -> Option<f64> {
         let had_sel = self.has_selection();
         if !had_sel {
-            let all: Vec<usize> = (0..self.ed.doc.shapes.len()).collect();
+            // (The Background's the hoop's size, whatever the design's.)
+            let all: Vec<usize> = (0..self.ed.doc.shapes.len()).filter(|&i| !self.ed.doc.shapes[i].background).collect();
             self.set_selection(&all);
         }
         let idx = self.sel_indices();
@@ -1316,6 +1317,25 @@ impl Studio {
         }
     }
 
+    /// Object › Add Background: one undo step; the Background is selected,
+    /// its Edge margin and Gap the first things in the Stitch panel.
+    pub fn add_background(&mut self) {
+        use zigzag::document::{BACKGROUND_GAP, BACKGROUND_MARGIN};
+        let mut new = 0;
+        match self.structural(|d| {
+            new = d.add_background(BACKGROUND_MARGIN, BACKGROUND_GAP)?;
+            Ok(())
+        }) {
+            Ok(()) => {
+                self.set_selection(&[new]);
+                self.ws.status = tr("Background added: select it in Layers.").to_string();
+            }
+            Err(e) => {
+                self.ws.status = tr!("Couldn't add the background: {error}", error = format!("{e:#}"))
+            }
+        }
+    }
+
     /// Object › Use as Shape Around: of the selected objects, the shape
     /// that holds the others, and the others (see `Document::edge_for`).
     pub fn shape_around_edge(&self) -> Option<(usize, Vec<usize>)> {
@@ -1419,7 +1439,7 @@ impl Studio {
     /// The distance of a shape put around a design, or the gap it leaves
     /// round it, let go in the Stitch panel: written, as one undo step.
     pub(crate) fn keep_around(&mut self) {
-        let Some(zigzag::editor::tools::around::Chosen { uids, by, gap }) = self.ws.take_around(&mut self.ed) else {
+        let Some(zigzag::editor::tools::around::Chosen { uids, by, gap, margin }) = self.ws.take_around(&mut self.ed) else {
             return;
         };
         let indices: Vec<usize> = (0..self.ed.doc.shapes.len())
@@ -1438,6 +1458,9 @@ impl Studio {
                 (None, Some(gap)) => d.set_around_gap(&indices, gap)?,
                 (None, None) => 0,
             };
+            if let Some(margin) = margin {
+                d.set_background_margin(&indices, margin)?;
+            }
             Ok(())
         });
         match (first, &done) {

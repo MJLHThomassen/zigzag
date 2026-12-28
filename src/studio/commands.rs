@@ -140,6 +140,7 @@ pub enum Action {
     /// Object › Add Shape Around: a shape around the selection, linked to
     /// it, so it follows it.
     AddShapeAround,
+    AddBackground,
     UseAsShapeAround,
     /// Object › Unlink Shape: a shape put around a design stops following it.
     UnlinkShape,
@@ -519,6 +520,7 @@ pub fn menus() -> Vec<(&'static str, Vec<Entry>)> {
                 Sep,
                 Item(Action::AddShapeAround, "Add Shape Around", None),
                 Item(Action::UseAsShapeAround, "Use as Shape Around", None),
+                Item(Action::AddBackground, "Add Background", None),
                 Item(Action::UnlinkShape, "Unlink Shape", None),
             ],
         ),
@@ -980,6 +982,25 @@ pub struct MenuState {
     run_selected: usize,
 }
 
+/// Whether `a` moves the selection or changes its outline, which a
+/// Background's isn't: it's where the hoop is.
+fn moves_or_shapes(a: Action) -> bool {
+    matches!(
+        a,
+        Action::FlipH
+            | Action::FlipV
+            | Action::RotateLeft
+            | Action::RotateRight
+            | Action::CenterInHoop
+            | Action::TransformAgain
+            | Action::RotateDialog
+            | Action::OffsetPath
+            | Action::SimplifyPath
+            | Action::Distort(_)
+            | Action::RoundCorners
+    )
+}
+
 impl Studio {
     pub fn menu_state(&self) -> MenuState {
         let sel = self.sel_indices();
@@ -1062,7 +1083,7 @@ impl Studio {
         if self.library.open && matches!(a, Action::SelectAll | Action::Deselect) {
             return self.browse_can_select();
         }
-        if !offered(a) || (of_ai(a) && !self.ai()) {
+        if !offered(a) || (of_ai(a) && !self.ai()) || (moves_or_shapes(a) && self.ed.background_alone()) {
             return false;
         }
         let has_sel = ms.has_sel;
@@ -1127,6 +1148,7 @@ impl Studio {
             Action::AddAppliqueAround | Action::AddShapeAround => has_objects,
             Action::UnlinkShape => self.can_unlink(),
             Action::UseAsShapeAround => self.shape_around_edge().is_some(),
+            Action::AddBackground => self.ed.doc.background().is_none(),
             Action::SewAppliqueTogether | Action::SewAppliqueEachPiece => self.can_sew_applique_together(),
             Action::EditStitches => self.can_edit_stitches(),
             Action::DiscardStitchEdits => self.has_stitch_edits(),
@@ -1181,7 +1203,7 @@ impl Studio {
         if self.library.open && matches!(a, Action::SelectAll | Action::Deselect) {
             return self.browse_can_select();
         }
-        if !offered(a) || (of_ai(a) && !self.ai()) {
+        if !offered(a) || (of_ai(a) && !self.ai()) || (moves_or_shapes(a) && self.ed.background_alone()) {
             return false;
         }
         let has_sel = !self.sel_indices().is_empty();
@@ -1274,6 +1296,7 @@ impl Studio {
             Action::AddAppliqueAround | Action::AddShapeAround => has_objects,
             Action::UnlinkShape => self.can_unlink(),
             Action::UseAsShapeAround => self.shape_around_edge().is_some(),
+            Action::AddBackground => self.ed.doc.background().is_none(),
             Action::SewAppliqueTogether | Action::SewAppliqueEachPiece => self.can_sew_applique_together(),
             Action::EditStitches => self.can_edit_stitches(),
             Action::DiscardStitchEdits => self.has_stitch_edits(),
@@ -1541,9 +1564,10 @@ impl Studio {
             Action::Deselect if self.library.open => self.browse_deselect_all(),
             Action::SelectAll => {
                 // Inside a group, Select All means everything in it.
-                // (Not what's locked or hidden.)
+                // (Not what's locked or hidden, nor the Background, which
+                // is picked in Layers.)
                 let idx: Vec<usize> = (0..self.ed.doc.shapes.len())
-                    .filter(|&i| self.in_scope(i) && self.free(i))
+                    .filter(|&i| self.in_scope(i) && self.free(i) && !self.ed.doc.shapes[i].background)
                     .collect();
                 self.set_selection(&idx);
                 self.ed.images = self
@@ -1649,6 +1673,7 @@ impl Studio {
             Action::AddAppliqueAround => self.add_applique_around_selected(),
             Action::AddShapeAround => self.add_shape_around_selected(),
             Action::UseAsShapeAround => self.use_as_shape_around_selected(),
+            Action::AddBackground => self.add_background(),
             Action::UnlinkShape => self.unlink_selected(),
             Action::SewAppliqueTogether => self.break_apart_applique_selected(Sewn::Together),
             Action::SewAppliqueEachPiece => self.break_apart_applique_selected(Sewn::EachPiece),

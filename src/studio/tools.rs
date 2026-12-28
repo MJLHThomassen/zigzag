@@ -259,6 +259,7 @@ pub fn remote_tool(scope: Scope, name: &str) -> bool {
             | "add_applique_around"
             | "add_shape_around"
             | "use_as_shape_around"
+            | "add_background"
             | "unlink_shape"
             | "create_outlines"
             | "convert_trace"
@@ -986,6 +987,17 @@ pub fn tool_specs() -> Value {
                     "gap_mm": { "type": "number", "description": "With cut_out, the room left round them, mm (0 to 20, 0 cuts right along them; at least 0.1 less than distance_mm; default 1)." }
                 },
                 "required": ["objects"]
+            }
+        }),
+        json!({
+            "name": "add_background",
+            "description": "Fill the hoop around the design (Object › Add Background): one new shape, the hoop's sewing field `edge_margin_mm` in from its edge, with every object on the hoop cut out of it with `gap_mm` of room round it. It's linked to them all: whatever's added, moved or changed, and the hoop too, it's drawn again. It's sewn first, as a Meander; give it any stitch type with set_object (contour_follow echo rings everything, for echo quilting; arcs cut off at the hoop's edge go along it, or with a Contour's join Cut are each tied off). One a design. It's left out of the design's size (Fit to Hoop, export sizes), and on the canvas it's picked only in Layers. set_object's background_margin_mm and around_gap_mm change it afterwards.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "edge_margin_mm": { "type": "number", "description": "How far in from the hoop's edge it stops, mm (0 to 50; default 5)." },
+                    "gap_mm": { "type": "number", "description": "The room left round each object, mm (0 to 50; default 3)." }
+                }
             }
         }),
         json!({
@@ -5883,7 +5895,7 @@ mod tests {
         };
         let read = names(&remote_specs(&all, Scope::Read));
         let edit = names(&remote_specs(&all, Scope::Edit));
-        assert_eq!((read.len(), edit.len()), (16, 60), "{read:?} {edit:?}");
+        assert_eq!((read.len(), edit.len()), (16, 61), "{read:?} {edit:?}");
         assert!(read.iter().all(|n| edit.contains(n)));
         for n in [
             "open_file", "save", "export", "export_names", "export_sizes", "place_file", "trace_image",

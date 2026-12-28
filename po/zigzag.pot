@@ -412,6 +412,10 @@ msgstr ""
 msgid "Use as Shape Around"
 msgstr ""
 
+#: src/studio/commands.rs
+msgid "Add Background"
+msgstr ""
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr ""
@@ -3498,7 +3502,7 @@ msgstr ""
 msgid "Took the handle in."
 msgstr ""
 
-#: src/editor/tools/path_edit.rs
+#: src/editor/tools/path_edit.rs src/studio/app.rs
 msgid "This object has no points to edit."
 msgstr ""
 
@@ -6003,6 +6007,10 @@ msgid "How far it reaches past the objects it's around"
 msgstr ""
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr ""
+
+#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr ""
 
@@ -6012,6 +6020,14 @@ msgstr ""
 
 #: src/studio/dock.rs
 msgid "Shape Around"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Edge margin"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "How far in from the hoop's edge it stops"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -8299,6 +8315,14 @@ msgstr ""
 
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
+msgstr ""
+
+#: src/studio/layout.rs
+msgid "Background added: select it in Layers."
+msgstr ""
+
+#: src/studio/layout.rs
+msgid "Couldn't add the background: {error}"
 msgstr ""
 
 #: src/studio/layout.rs

@@ -225,15 +225,20 @@ fn name_field(ui: &mut egui::Ui, field: Rect, text: &mut String, fresh: &mut boo
 /// and for one linked to it (`gaps`, likewise) whether the design is cut
 /// out of it and with how much room. What's moved goes in `distance` and
 /// `gap_to`, in mm: shown until it's let go. An `applique` made by Add
-/// Appliqué Around has the appliqué's rows: always filled.
+/// Appliqué Around has the appliqué's rows: always filled. A
+/// `background`'s (its edge margin, design units) are its Edge margin and
+/// Gap, chosen in `margin_to` (mm) and `gap_to`.
+#[allow(clippy::too_many_arguments)]
 fn around_rows(
     fm: &mut Form,
     applique: bool,
     around: &[f64],
     gaps: &[Option<f64>],
     drawn: Option<&str>,
+    background: Option<f64>,
     distance: &mut Option<f64>,
     gap_to: &mut Option<Option<f64>>,
+    margin_to: &mut Option<f64>,
 ) {
     use zigzag::editor::tools::around::{GAP_MM, GAP_SLIDER_MM, RANGE_MM, SHAPE_MM, SHAPE_RANGE_MM, USUAL_MM};
     let Some(&first) = around.first() else {
@@ -258,6 +263,7 @@ fn around_rows(
         // (A drawn one names what it goes around: it has no Distance to
         // show it's linked.)
         let title = match drawn {
+            _ if background.is_some() => tr("Background").to_string(),
             _ if applique => tr("Appliqué Around").to_string(),
             Some(names) if !names.is_empty() => tr!("Shape Around: {objects}", objects = names),
             _ => tr("Shape Around").to_string(),
@@ -270,8 +276,27 @@ fn around_rows(
         Some(g) => range.start().max(mm_of(g + zigzag::document::AROUND_BAND))..=*range.end(),
         None => range,
     };
+    // (A Background: the hoop, this far in from its edge.)
+    if let Some(margin) = background {
+        let mut mm = Some(mm_of(margin));
+        let (r, set) = theme::value_row_of(
+            fm,
+            tr("Edge margin"),
+            &mut mm,
+            zigzag::document::BACKGROUND_MARGIN / 10.0,
+            0.0..=20.0,
+            " mm",
+            0.1,
+            tr("How far in from the hoop's edge it stops"),
+            false,
+        );
+        // (Double-clicked back to its default: no value.)
+        if set || (r.changed() && (mm.is_none() || moved(mm, mm_of(margin)))) {
+            *margin_to = Some(mm.unwrap_or(zigzag::document::BACKGROUND_MARGIN / 10.0));
+        }
+    }
     // (A drawn shape used as one has its own edge: no distance.)
-    if drawn.is_none() {
+    if drawn.is_none() && background.is_none() {
         let mut mm = Some(mm_of(first));
         let many = around.iter().any(|d| (d - first).abs() > 1e-6);
         let (r, set) = theme::spread_row_of(fm, tr("Distance"), &mut mm, usual, range, " mm", 0.1, tip, many);
@@ -289,7 +314,7 @@ fn around_rows(
     // (A drawn one is always cut out: filled, it would go around nothing,
     // its own outline the same as ever. Only one filled already can be
     // set back.)
-    let inside = drawn.is_none() || gap.is_none() || mixed_inside;
+    let inside = (drawn.is_none() && background.is_none()) || gap.is_none() || mixed_inside;
     inside.then(|| fm.row(tr("Inside"), |ui, _| {
         let mut cut = gap.is_some();
         if theme::segmented_tips_of(
@@ -6949,17 +6974,21 @@ impl Studio {
             && !around.is_empty()
             && self.ws.around_applique()
             && gaps.iter().all(Option::is_none);
-        let drawn = (!around.is_empty() && self.ws.around_drawn())
+        let background = if around.is_empty() { None } else { self.ws.around_background() };
+        let drawn = (!around.is_empty() && self.ws.around_drawn() && background.is_none())
             .then(|| self.linked_names(&subjects).join(", "));
         // (Above everything else, a Pattern Fill's pattern too: the shape's
         // own rows, before how it's sewn.)
         let around_first = current == Kind::Motif && !around.is_empty();
         if around_first {
-            let (mut distance, mut gap_to) = (None, None);
+            let (mut distance, mut gap_to, mut margin_to) = (None, None, None);
             let of: Vec<usize> = subjects.iter().map(|&j| self.ed.doc.shapes[j].uid).collect();
             theme::basic_form(ui, "around-form", (self.active_tab(), of), how, |fm| {
-                around_rows(fm, applique_around, &around, &gaps, drawn.as_deref(), &mut distance, &mut gap_to);
+                around_rows(fm, applique_around, &around, &gaps, drawn.as_deref(), background, &mut distance, &mut gap_to, &mut margin_to);
             });
+            if let Some(mm) = margin_to {
+                self.ws.show_background_margin(&mut self.ed, mm * 10.0);
+            }
             if let Some(mm) = distance {
                 self.ws.show_around(&mut self.ed, mm * 10.0);
             }
@@ -7059,6 +7088,7 @@ impl Studio {
         let around_here = !around_first;
         let mut distance = None;
         let mut gap_to: Option<Option<f64>> = None;
+        let mut margin_to: Option<f64> = None;
         let pr = &mut self.ed.doc.shapes[i].params;
         let warnings = if matches!(current, Kind::Fill | Kind::Motif) && !mixed.has(Setting::Motif) {
             design::shape_motif(pr).map(|m| {
@@ -7090,7 +7120,7 @@ impl Studio {
         }
         let mut rows = |fm: &mut Form| {
         if around_here {
-            around_rows(fm, applique_around, &around, &gaps, drawn.as_deref(), &mut distance, &mut gap_to);
+            around_rows(fm, applique_around, &around, &gaps, drawn.as_deref(), background, &mut distance, &mut gap_to, &mut margin_to);
         }
         match current {
             Kind::Fill => {
@@ -8205,6 +8235,9 @@ impl Studio {
         if let Some(gap) = gap_to {
             self.ws.show_around_gap(&mut self.ed, gap.map(|mm| mm * 10.0));
         }
+        if let Some(mm) = margin_to {
+            self.ws.show_background_margin(&mut self.ed, mm * 10.0);
+        }
         if let Some((m, set)) = place {
             use crate::view_tools::Marker;
             self.ws.view_tools.marker_pick = (set && m == Marker::Join).then_some(m);
@@ -8880,8 +8913,10 @@ impl Studio {
             caption(ui, tr("Nothing selected."));
             return;
         }
+        // (A Background's place and size are the hoop's: to read, not set.)
+        let movable = !self.ed.background_alone();
         let how = self.advanced_rows("transform");
-        let more = self.layout_panel(ui, how);
+        let more = ui.add_enabled_ui(movable, |ui| self.layout_panel(ui, how)).inner;
         self.show_more(ui, "transform", how, more);
     }
 }

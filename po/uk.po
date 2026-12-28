@@ -421,6 +421,10 @@ msgstr "Додати форму навколо"
 msgid "Use as Shape Around"
 msgstr "Використати як форму навколо"
 
+#: src/studio/commands.rs
+msgid "Add Background"
+msgstr "Додати тло"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "Від'єднати форму"
@@ -3611,7 +3615,7 @@ msgstr "Це вже кутова точка: перетягніть від не�
 msgid "Took the handle in."
 msgstr "Напрямну прибрано."
 
-#: src/editor/tools/path_edit.rs
+#: src/editor/tools/path_edit.rs src/studio/app.rs
 msgid "This object has no points to edit."
 msgstr "Цей об’єкт не має точок для редагування."
 
@@ -6306,6 +6310,10 @@ msgid "How far it reaches past the objects it's around"
 msgstr "Наскільки вона виходить за об'єкти, які оточує"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "Тло"
+
+#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "Аплікація навколо"
 
@@ -6316,6 +6324,14 @@ msgstr "Форма навколо: {objects}"
 #: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "Форма навколо"
+
+#: src/studio/dock.rs
+msgid "Edge margin"
+msgstr "Відступ від краю"
+
+#: src/studio/dock.rs
+msgid "How far in from the hoop's edge it stops"
+msgstr "Як далеко від краю п’яльців воно закінчується"
 
 #: src/studio/dock.rs
 msgid "Distance"
@@ -8708,6 +8724,14 @@ msgstr "Створює нову фігуру навколо кожного ви�
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "Форму додано навколо виділення."
+
+#: src/studio/layout.rs
+msgid "Background added: select it in Layers."
+msgstr "Тло додано: виберіть його в Шарах."
+
+#: src/studio/layout.rs
+msgid "Couldn't add the background: {error}"
+msgstr "Не вдалося додати тло: {error}"
 
 #: src/studio/layout.rs
 msgid "Use “{shape}” as Shape Around"

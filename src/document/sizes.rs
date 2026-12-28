@@ -196,7 +196,9 @@ impl Document {
         let mut parts = std::collections::BTreeMap::new();
         let mut kept = std::collections::HashSet::new();
         for s in &self.shapes {
-            if s.params.kind == Some(Kind::Skip) || s.params.hidden() {
+            // (A Background is drawn again in each hoop: it's no part of
+            // the design's size.)
+            if s.params.kind == Some(Kind::Skip) || s.params.hidden() || s.background {
                 continue;
             }
             let b = crate::svg::shapes_bounds(std::slice::from_ref(s));
@@ -257,7 +259,7 @@ impl Document {
         if hoop != m.current {
             doc.settings.set_hoop(hoop, None);
         }
-        let all: Vec<usize> = (0..doc.shapes.len()).collect();
+        let all: Vec<usize> = (0..doc.shapes.len()).filter(|&i| !doc.shapes[i].background).collect();
         let to = affine_mul(
             translation(P::default() - m.extent(scale).center()),
             scale_about(P::default(), scale, scale),

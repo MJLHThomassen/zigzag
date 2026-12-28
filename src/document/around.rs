@@ -20,7 +20,7 @@ use super::paths::RESULT_TOL;
 use super::{Document, xml_escape};
 use crate::bezier::{self, BezPath};
 use crate::boolean;
-use crate::geom::{Affine, FillRule, IDENTITY, Polyline, affine_inv, affine_mul};
+use crate::geom::{Affine, FillRule, IDENTITY, P, Polyline, affine_inv, affine_mul};
 use crate::params::{Kind, Params};
 use crate::svg;
 use anyhow::{Context, Result, anyhow, bail};
@@ -140,6 +140,9 @@ pub struct Around {
     /// a shape around all the same. (One saved before that was written:
     /// an appliqué that's filled, as Add Appliqué Around made them.)
     pub applique: bool,
+    /// A Background: its edge margin (design units). Its `edge` is the
+    /// hoop that far in.
+    pub background: Option<f64>,
 }
 
 impl Around {
@@ -201,12 +204,27 @@ pub struct Link {
     /// Add Shape Around (`;shape`). None: said neither, as before there
     /// was a choice (see [`Around::applique`]).
     pub applique: Option<bool>,
+    /// A Background (Object › Add Background): the hoop's sewing field
+    /// this far in from its edge (design units) is its outline, with every
+    /// other object on the hoop cut out of it (`*;hoop;gap;margin`).
+    pub background: Option<f64>,
 }
+
+/// What a Background's link names in place of keys: everything else.
+const EVERYTHING: &str = "*";
+/// A Background's edge margin and gap where none is said (design units).
+pub const BACKGROUND_MARGIN: f64 = 50.0;
+pub const BACKGROUND_GAP: f64 = 30.0;
+/// Why a Background isn't moved or shaped by hand.
+pub(super) const BACKGROUND_HELD: &str = "a Background follows the hoop: set its edge margin and gap instead, or unlink it first";
 
 impl Link {
     fn text(&self) -> String {
         let n = |v: f64| format!("{}", (v * 1000.0).round() / 1000.0);
         let gap = self.gap.map_or("-".to_string(), n);
+        if let Some(margin) = self.background {
+            return format!("{EVERYTHING};hoop;{gap};{}", n(margin));
+        }
         match &self.edge {
             Some(edge) => format!("{};edge;{gap};{edge}", self.keys.join(" ")),
             None => {
@@ -233,9 +251,15 @@ impl Link {
             // (None at all: cut right along the design.)
             g => g.parse::<f64>().ok().filter(|v| v.is_finite() && *v >= 0.0 && *v < most).map(Some),
         };
+        if by.trim() == "hoop" {
+            let margin = parts.next()?.trim().parse::<f64>().ok().filter(|v| v.is_finite() && *v >= 0.0 && *v <= MOST)?;
+            // (Always cut out: filled, it would be the whole hoop.)
+            let gap = gap_of(gap, MOST)?.or(Some(BACKGROUND_GAP));
+            return Some(Link { keys, by: 0.0, gap, edge: None, applique: None, background: Some(margin) });
+        }
         if by.trim() == "edge" {
             let edge = parts.next().map(str::trim).filter(|e| !e.is_empty())?;
-            return Some(Link { keys, by: 0.0, gap: gap_of(gap, MOST)?, edge: Some(edge.to_string()), applique: None });
+            return Some(Link { keys, by: 0.0, gap: gap_of(gap, MOST)?, edge: Some(edge.to_string()), applique: None, background: None });
         }
         let by = size(by)?;
         let applique = match parts.next().map(str::trim) {
@@ -243,7 +267,7 @@ impl Link {
             Some("shape") => Some(false),
             _ => None,
         };
-        Some(Link { keys, by, gap: gap_of(gap, by)?, edge: None, applique })
+        Some(Link { keys, by, gap: gap_of(gap, by)?, edge: None, applique, background: None })
     }
 }
 
@@ -359,14 +383,22 @@ pub fn around_path(outline: &BezPath, by: f64, gap: Option<f64>) -> BezPath {
     bezier::from_rings(&rings, RESULT_TOL)
 }
 
+/// `outline` grown by `gap` (none: as it is), solid.
+fn cut_out_round(outline: &BezPath, gap: Option<f64>) -> Vec<Polyline> {
+    let rings = rings_of(outline);
+    match gap {
+        Some(gap) if gap > 0.0 => solid(boolean::offset_round(&rings, FillRule::NonZero, gap)),
+        _ => solid(rings),
+    }
+}
+
 /// A drawn shape's own outline (`edge`), with `gap` units round `outline`
 /// cut out of it (None: as it is).
 pub fn cut_from(edge: &BezPath, outline: &BezPath, gap: Option<f64>) -> BezPath {
-    let Some(gap) = gap else {
+    if gap.is_none() {
         return edge.clone();
-    };
-    let rings = rings_of(outline);
-    let inner = if gap > 0.0 { solid(boolean::offset_round(&rings, FillRule::NonZero, gap)) } else { solid(rings) };
+    }
+    let inner = cut_out_round(outline, gap);
     let out = boolean::difference(&rings_of(edge), FillRule::NonZero, &inner);
     bezier::from_rings(&out, RESULT_TOL)
 }
@@ -484,7 +516,7 @@ impl Document {
         if path.is_empty() {
             bail!("nothing to put {what} around");
         }
-        let link = Link { keys, by: d, gap, edge: None, applique: Some(kind == Some(Kind::Applique)) };
+        let link = Link { keys, by: d, gap, edge: None, applique: Some(kind == Some(Kind::Applique)), background: None };
         let color = self.shapes[first].color;
         let name = match kind {
             Some(Kind::Applique) => format!("{}_patch", self.name_of(first)),
@@ -623,7 +655,7 @@ impl Document {
             let by_id = super::elements_by_id(&doc);
             let n = *by_id.get(edge_id.as_str()).ok_or_else(|| anyhow!("element {edge_id} not found"))?;
             let d = n.attribute("d").ok_or_else(|| anyhow!("{edge_id} has no path data"))?;
-            let link = Link { keys, by: 0.0, gap, edge: Some(edge_text(d, &objects)), applique: None };
+            let link = Link { keys, by: 0.0, gap, edge: Some(edge_text(d, &objects)), applique: None, background: None };
             match n.attributes().find(|a| a.name() == LINK) {
                 Some(a) => (a.range_value(), xml_escape(&link.text())),
                 None => {
@@ -639,6 +671,118 @@ impl Document {
         self.import(&map)?;
         self.sync()?;
         self.uid_indices(&[edge_uid]).first().copied().ok_or_else(|| anyhow!("the result has no area"))
+    }
+
+    /// Object › Add Background: one shape filling the hoop's sewing field
+    /// `margin` units in from its edge, with every object on the hoop cut
+    /// out of it with `gap` units of room round it. It's linked to them
+    /// all ([`Link::background`]): whatever's added, moved or changed, and
+    /// the hoop too, it's drawn again. Sewn first, as a Meander, and in
+    /// the thread of the first object. One a design: there's an error if
+    /// there's one already. Returns its index.
+    pub fn add_background(&mut self, margin: f64, gap: f64) -> Result<usize> {
+        if !(margin.is_finite() && (0.0..=MOST).contains(&margin)) {
+            bail!("the edge margin can't be less than 0");
+        }
+        if !(gap.is_finite() && (0.0..=MOST).contains(&gap)) {
+            bail!("the gap can't be less than 0");
+        }
+        if self.shapes.iter().any(|s| s.background) {
+            bail!("there's a Background already: select it in Layers");
+        }
+        let edge = self.hoop_edge(margin).ok_or_else(|| anyhow!("the edge margin leaves nothing of the hoop"))?;
+        self.sync()?;
+        let sources: Vec<usize> = (0..self.shapes.len()).filter(|&i| sewn(&self.shapes[i])).collect();
+        let path = cut_from(&edge, &self.outline_of(&sources), Some(gap));
+        if path.is_empty() {
+            bail!("there's no room left on the hoop for a background");
+        }
+        let link = Link {
+            keys: vec![EVERYTHING.to_string()],
+            by: 0.0,
+            gap: Some(gap),
+            edge: None,
+            applique: None,
+            background: Some(margin),
+        };
+        let color = self.shapes.first().map_or([0x8a, 0x86, 0x7c], |s| s.color);
+        let first = self.shapes.first().map(|s| s.uid);
+        let paint = format!(
+            "fill=\"#000\" fill-rule=\"evenodd\" stroke=\"none\" {LINK}=\"{}\"",
+            xml_escape(&link.text())
+        );
+        let id = self.insert_shape_in(&path, None, None, "Background", &paint, 3)?;
+        let map = self.uid_map(&HashMap::new());
+        self.import(&map)?;
+        let at = match first {
+            Some(first) => self.sew_before(&id, first)?,
+            None => self.shapes.iter().position(|s| s.id == id).ok_or_else(|| anyhow!("the result has no area"))?,
+        };
+        let params = Params { kind: Some(Kind::Meander), ..Default::default() };
+        Self::give_look(&mut self.shapes[at], color, params);
+        let uid = self.shapes[at].uid;
+        self.sync()?;
+        self.shapes.iter().position(|s| s.uid == uid).ok_or_else(|| anyhow!("the result has no area"))
+    }
+
+    /// The hoop's sewing field `margin` units in from its edge (design
+    /// units), as a Background's outline. None if nothing's left.
+    pub fn hoop_edge(&self, margin: f64) -> Option<BezPath> {
+        let hoop = self.settings.hoop().inset(margin / 10.0)?;
+        let ring: Polyline = hoop.outline(16).into_iter().map(|(x, y)| P::new(x * 10.0, y * 10.0)).collect();
+        Some(bezier::from_rings(&[ring], RESULT_TOL))
+    }
+
+    /// Have the Backgrounds among `indices` come `margin` units in from the
+    /// hoop's edge. Returns how many there were.
+    pub fn set_background_margin(&mut self, indices: &[usize], margin: f64) -> Result<usize> {
+        if !(margin.is_finite() && (0.0..=MOST).contains(&margin)) {
+            bail!("the edge margin can't be less than 0");
+        }
+        self.edit_links(indices, |link| {
+            if link.background.is_some() {
+                link.background = Some(margin);
+            }
+        })
+    }
+
+    /// The Background, if the design has one.
+    pub fn background(&self) -> Option<usize> {
+        self.shapes.iter().position(|s| s.background)
+    }
+
+    /// A Background's ids ([`Link::background`]).
+    pub(super) fn background_ids(&self) -> HashSet<String> {
+        if !self.xml.contains(";hoop;") {
+            return HashSet::new();
+        }
+        let Ok(doc) = svg::parse_xml(&self.xml) else {
+            return HashSet::new();
+        };
+        doc.descendants()
+            .filter(|n| n.attribute(LINK).and_then(Link::read).is_some_and(|l| l.background.is_some()))
+            .filter_map(|n| n.attribute("id").map(str::to_string))
+            .collect()
+    }
+
+    /// Those of `indices` that are moved and shaped by hand: a Background
+    /// isn't, it's where the hoop is. An error if there's nothing else.
+    pub(super) fn but_background(&self, indices: &[usize]) -> Result<Vec<usize>> {
+        let rest: Vec<usize> =
+            indices.iter().copied().filter(|&i| !self.shapes.get(i).is_some_and(|s| s.background)).collect();
+        anyhow::ensure!(indices.is_empty() || !rest.is_empty(), BACKGROUND_HELD);
+        Ok(rest)
+    }
+
+    /// Draw a Background again if the hoop's changed since it was last
+    /// drawn. Whether it was.
+    pub fn follow_hoop(&mut self) -> Result<bool> {
+        if !self.bg_hoop.is_some_and(|h| h != self.settings.hoop()) {
+            return Ok(false);
+        }
+        // (What's been set since is written first, or it would be lost.)
+        self.sync()?;
+        Ok(true)
     }
 
     /// The rings of what shape `i` is linked to, as `inv` (from the
@@ -806,6 +950,10 @@ impl Document {
     /// The objects (by index) a link is around: the parts of the elements
     /// with its keys, an element's outline only where it's sewn.
     fn sources(&self, link: &Link, keyed: &HashMap<&str, Vec<&str>>) -> Vec<usize> {
+        // (A Background's: every object that's sewn, but another Background.)
+        if link.background.is_some() {
+            return (0..self.shapes.len()).filter(|&i| !self.shapes[i].background && sewn(&self.shapes[i])).collect();
+        }
         let ids: HashSet<&str> =
             link.keys.iter().filter_map(|k| keyed.get(k.as_str())).flatten().copied().collect();
         (0..self.shapes.len())
@@ -865,8 +1013,9 @@ impl Document {
                 .into_iter()
                 .filter(|&i| self.shapes[i].id != id)
                 .collect();
-            // (Its design gone, it stays as it last was.)
-            if sources.is_empty() {
+            // (Its design gone, it stays as it last was. A Background with
+            // nothing on the hoop is all of it.)
+            if sources.is_empty() && link.background.is_none() {
                 continue;
             }
             let Ok((_, m)) = self.usvg_path(&tree, index) else {
@@ -876,9 +1025,19 @@ impl Document {
                 continue;
             };
             let outline = self.outline_of(&sources);
-            let path = match &link.edge {
-                Some(edge) => cut_from(&bezier::transform(&bezier::from_svg_d(edge), m), &outline, link.gap),
-                None => around_path(&outline, link.by, link.gap),
+            let path = match (&link.edge, link.background) {
+                (_, Some(margin)) => {
+                    self.bg_hoop = Some(self.settings.hoop());
+                    let Some(edge) = self.hoop_edge(margin) else {
+                        continue;
+                    };
+                    // (Its Echo goes round each object, also one so near
+                    // the edge that what's cut out for it reaches it.)
+                    self.bg_echo = Some(std::sync::Arc::new(cut_out_round(&outline, link.gap)));
+                    cut_from(&edge, &outline, link.gap)
+                }
+                (Some(edge), _) => cut_from(&bezier::transform(&bezier::from_svg_d(edge), m), &outline, link.gap),
+                (None, _) => around_path(&outline, link.by, link.gap),
             };
             if path.is_empty() {
                 continue;
@@ -908,14 +1067,14 @@ impl Document {
         self.edit_links(indices, |link| {
             // (A drawn one stays cut out: filled, it would go around
             // nothing. One filled already, from before, is cut out again.)
-            if link.edge.is_some() && gap.is_none() {
-                link.gap = link.gap.or(Some(DRAWN_GAP));
+            if (link.edge.is_some() || link.background.is_some()) && gap.is_none() {
+                link.gap = link.gap.or(Some(if link.background.is_some() { BACKGROUND_GAP } else { DRAWN_GAP }));
                 return;
             }
             // (Never as far as the edge: something's left between them.)
             // (A gap past the edge takes the edge out with it: see BAND.)
             link.gap = gap.map(|g| g.min(MOST - BAND));
-            if link.edge.is_none() {
+            if link.edge.is_none() && link.background.is_none() {
                 link.by = link.by.max(link.gap.map_or(0.0, |g| g + BAND));
             }
         })
@@ -934,7 +1093,7 @@ impl Document {
         self.edit_links(indices, |link| {
             // (A drawn one has no distance, and stays cut out: filled, it
             // would go around nothing.)
-            if link.edge.is_some() {
+            if link.edge.is_some() || link.background.is_some() {
                 link.gap = gap.map(|g| g.min(MOST - BAND)).or(link.gap).or(Some(DRAWN_GAP));
                 return;
             }
@@ -1097,15 +1256,16 @@ impl Document {
                     }
                     let sources: Vec<usize> =
                         self.sources(&link, &keyed).into_iter().filter(|&i| self.shapes[i].id != id).collect();
-                    if sources.is_empty() {
+                    if sources.is_empty() && link.background.is_none() {
                         return None;
                     }
-                    let edge = match &link.edge {
-                        Some(e) => {
+                    let edge = match (&link.edge, link.background) {
+                        (_, Some(margin)) => Some(self.hoop_edge(margin)?),
+                        (Some(e), _) => {
                             let (_, m) = self.usvg_path(&tree, index).ok()?;
                             Some(bezier::transform(&bezier::from_svg_d(e), m))
                         }
-                        None => None,
+                        (None, _) => None,
                     };
                     let sewn_as = self.shapes[index].params.kind == Some(Kind::Applique);
                     return Some(Around {
@@ -1115,7 +1275,10 @@ impl Document {
                         gap: link.gap,
                         linked: true,
                         edge,
-                        applique: link.edge.is_none() && link.applique.unwrap_or(sewn_as && link.gap.is_none()),
+                        applique: link.edge.is_none()
+                            && link.background.is_none()
+                            && link.applique.unwrap_or(sewn_as && link.gap.is_none()),
+                        background: link.background,
                     });
                 }
                 let kept = kept_in(&by_id, id)?;
@@ -1128,6 +1291,7 @@ impl Document {
                     linked: false,
                     edge: None,
                     applique: self.shapes[index].params.kind == Some(Kind::Applique),
+                    background: None,
                 })
             })
             .collect()
@@ -1144,7 +1308,7 @@ impl Document {
         let linked = self.edit_links(indices, |link| {
             // (Never less than its gap and a little: see BAND. A drawn one
             // has no distance.)
-            if link.edge.is_none() {
+            if link.edge.is_none() && link.background.is_none() {
                 link.by = d.min(MOST).max(link.gap.map_or(0.0, |g| g + BAND));
             }
         })?;
@@ -1203,7 +1367,7 @@ mod tests {
     use super::*;
     use crate::boolean::PathOp;
     use crate::document::TextSpec;
-    use crate::geom::{Bounds, P};
+    use crate::geom::Bounds;
     use crate::svg::Geometry;
 
     const ART: &str = r##"<rect id="leaf_fill" x="22" y="22" width="20" height="16" fill="#336699"/>
@@ -2087,6 +2251,89 @@ mod tests {
             assert!(!svg.contains(";applique"));
             let old = Document::from_svg(&svg, "t", None).unwrap();
             assert_eq!(applique(&old, "leaf_patch"), was, "{gap}");
+        }
+    }
+
+
+    /// Object › Add Background: the hoop's field 5 mm in, everything on it
+    /// cut out with 3 mm round it, sewn first; drawn again when an object
+    /// moves or the hoop changes; one a design.
+    #[test]
+    fn a_background_fills_the_hoop_round_the_design_and_follows_it() {
+        use crate::hoop::Hoop;
+        let mut d = doc(LEAF);
+        d.settings.set_hoop(Hoop::rect(100.0, 100.0), None);
+        let at = d.add_background(BACKGROUND_MARGIN, BACKGROUND_GAP).unwrap();
+        assert_eq!(at, 0, "sewn first");
+        assert!(d.shapes[at].background && !d.shapes[named(&d, "leaf")].background);
+        assert_eq!(d.shapes[at].params.kind, Some(Kind::Meander));
+        assert_eq!(d.background(), Some(at));
+        let b = bounds(&d, "Background");
+        assert!((b.min.x + 450.0).abs() < 0.5 && (b.max.y - 450.0).abs() < 0.5, "5 mm in: {b:?}");
+        let r = rings(&d, "Background");
+        assert_eq!(r.len(), 2, "the hoop and the hole round the leaf");
+        let hole = |d: &Document| {
+            let r = rings(d, "Background");
+            let mut b = Bounds::empty();
+            r.iter().min_by(|a, b| boolean::ring_area(a).abs().total_cmp(&boolean::ring_area(b).abs())).unwrap().iter().for_each(|&p| b.add(p));
+            b
+        };
+        let leaf = bounds(&d, "leaf");
+        let h = hole(&d);
+        assert!((h.min.x - (leaf.min.x - 30.0)).abs() < 0.5 && (h.max.y - (leaf.max.y + 30.0)).abs() < 0.5, "{h:?} {leaf:?}");
+        assert!(d.add_background(10.0, 10.0).is_err(), "one a design");
+        // The leaf moved: the hole goes with it.
+        let leaf = named(&d, "leaf");
+        d.transform(&[leaf], [1.0, 0.0, 0.0, 1.0, -100.0, 50.0]).unwrap();
+        assert!((hole(&d).min.x - (bounds(&d, "leaf").min.x - 30.0)).abs() < 0.5);
+        // Another object: cut out too.
+        let at = named(&d, "Background");
+        let (margin, gap) = (d.arounds(&[at])[0].background, d.arounds(&[at])[0].gap);
+        assert_eq!((margin, gap), (Some(50.0), Some(30.0)));
+        // The hoop changed: drawn again in it, once asked.
+        // (What was set just before, on any object, stays.)
+        let (at, leaf) = (named(&d, "Background"), named(&d, "leaf"));
+        d.shapes[at].params.kind = Some(Kind::Contour);
+        d.shapes[leaf].params.kind = Some(Kind::Contour);
+        d.shapes[leaf].color = [1, 2, 3];
+        d.settings.set_hoop(Hoop::rect(200.0, 100.0), None);
+        assert!(d.follow_hoop().unwrap());
+        assert_eq!(d.shapes[named(&d, "Background")].params.kind, Some(Kind::Contour));
+        let leaf = &d.shapes[named(&d, "leaf")];
+        assert_eq!((leaf.params.kind, leaf.color), (Some(Kind::Contour), [1, 2, 3]));
+        assert!(!d.follow_hoop().unwrap(), "once");
+        let b = bounds(&d, "Background");
+        assert!((b.min.x + 950.0).abs() < 0.5, "{b:?}");
+        // Its margin and gap set.
+        let at = named(&d, "Background");
+        d.set_background_margin(&[at], 100.0).unwrap();
+        assert!((bounds(&d, "Background").min.x + 900.0).abs() < 0.5);
+        let at = named(&d, "Background");
+        d.set_around_gap(&[at], None).unwrap();
+        assert_eq!(rings(&d, "Background").len(), 2, "always cut out");
+        let at = named(&d, "Background");
+        assert_eq!(d.set_around(&[at], 500.0).unwrap(), 1);
+        assert!((bounds(&d, "Background").min.x + 900.0).abs() < 0.5, "no distance");
+        // Saved and opened again: the same.
+        let again = Document::from_svg(&d.to_svg().unwrap(), "t", None).unwrap();
+        let at = named(&again, "Background");
+        assert!(again.shapes[at].background);
+        assert_eq!(rings(&again, "Background").len(), 2);
+        // (Its Echo knows what it goes round: the leaf, grown by the gap.)
+        let holes = again.shapes[at].echo_holes.clone().expect("told");
+        let mut hb = Bounds::empty();
+        holes.iter().flatten().for_each(|&p| hb.add(p));
+        let leaf = bounds(&again, "leaf");
+        assert!((hb.min.x - (leaf.min.x - 30.0)).abs() < 0.5 && (hb.max.y - (leaf.max.y + 30.0)).abs() < 0.5, "{hb:?} {leaf:?}");
+        // ...where it was: the leaf (off the middle) and the Background.
+        let near = |a: Bounds, b: Bounds| a.min.dist(b.min) < 0.5 && a.max.dist(b.max) < 0.5;
+        for name in ["leaf", "Background"] {
+            assert!(near(bounds(&again, name), bounds(&d, name)), "{name}: {:?} {:?}", bounds(&again, name), bounds(&d, name));
+        }
+        // And once more, saved from what was opened.
+        let third = Document::from_svg(&again.to_svg().unwrap(), "t", None).unwrap();
+        for name in ["leaf", "Background"] {
+            assert!(near(bounds(&third, name), bounds(&d, name)), "{name}");
         }
     }
 

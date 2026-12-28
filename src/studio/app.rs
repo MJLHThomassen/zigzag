@@ -1395,6 +1395,29 @@ impl Studio {
         b
     }
 
+    /// The design's size as the status bar gives it: its stitches', or with
+    /// a Background, which is as big as the hoop, the other objects'.
+    pub(crate) fn shown_bounds(&self) -> Bounds {
+        if self.ed.doc.background().is_none() {
+            return self.design_bounds();
+        }
+        // (Each object's outline, and as far as its stitches reach past it.)
+        let mut b = Bounds::empty();
+        for s in &self.ed.doc.shapes {
+            if s.background || s.params.kind == Some(zigzag::params::Kind::Skip) || s.params.hidden() {
+                continue;
+            }
+            let own = zigzag::svg::shapes_bounds(std::slice::from_ref(s));
+            if own.is_empty() {
+                continue;
+            }
+            let r = zigzag::design::line_reach(s);
+            b.add(own.min - P::new(r, r));
+            b.add(own.max + P::new(r, r));
+        }
+        b
+    }
+
     /// Keep `doc` as an undo step (see `Editor::push_undo`), saying if
     /// stitches edited by hand had to go.
     pub(crate) fn push_undo(&mut self, doc: Document) {
@@ -2734,6 +2757,12 @@ impl Studio {
         // are now: the machine can change from anywhere.)
         self.settle_limits(&ctx);
         self.apply_limits();
+        // (A Background fills the hoop: changed from wherever, from the
+        // Hoop menu, a machine or an agent, it's drawn again in it.)
+        if !self.mid_gesture() && self.ed.doc.follow_hoop().unwrap_or(false) {
+            self.ed.stable = self.ed.doc.clone();
+            self.ed.dirty = true;
+        }
         // (What's drawn without the studio to hand asks the frame's layout.)
         crate::theme::set_compact(&ctx, self.prefs.compact);
         if self.prefs.appearance == crate::settings::Appearance::System
@@ -4111,6 +4140,11 @@ impl Studio {
             // Lettering can't be edited point by point: say so (no hint otherwise).
             if self.sel_index().is_some_and(|i| self.ed.doc.traced_path(i)) {
                 self.hud(&painter, rect, live_trace_hint());
+            } else if self.ed.background_alone() {
+                // (Its stitch direction may have.)
+                if self.editable_path().is_none() {
+                    self.hud(&painter, rect, tr("This object has no points to edit."));
+                }
             } else if self.sel_index().is_some() && !self.has_editable_path() {
                 self.hud(
                     &painter,
