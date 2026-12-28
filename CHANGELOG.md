@@ -17,6 +17,11 @@
   and points — on the two newest stretches; they go once the point is
   placed. Pointing at the first point shows the closed shape, and going on
   from an open end previews the next point and closing too.
+- **Pattern Fill** in **Motif** mode fills its shape edge to edge: the
+  pattern starts at the shape's top-left corner and is cut exactly where it
+  meets the outline, instead of leaving out every piece that crosses it.
+  Thread between rows follows the outline. Motif fills in designs you've
+  already made are laid out again the same way.
 - Agents can connect on Windows PCs where another program was damaging
   ZigZag's replies on their way.
 - The **Brush** and **Pencil** now turn a hand-drawn line, rectangle,

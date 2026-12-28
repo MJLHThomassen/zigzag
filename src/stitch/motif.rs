@@ -16,7 +16,7 @@
 
 use crate::issue_text::say;
 use crate::geom::{FillRule, P, Polyline};
-use crate::stitch::patterns::clip_inside;
+use crate::stitch::patterns::cut_at_outline;
 use crate::stitch::stroke::running;
 
 /// How the tiles are laid out: VectorCraft's (and Illustrator's) tile types.
@@ -260,8 +260,8 @@ fn bounds(rings: &[Polyline]) -> Option<(P, P)> {
 }
 
 /// Motif fill: copies of the motif chained along each row of tiles (one
-/// copy's end straight to the next one's start), cut to the shape, sewn as
-/// running stitch at most `len` long. Rows go back and forth. Bits shorter
+/// copy's end straight to the next one's start), cut where they cross the
+/// outline (so the copies reach it all the way round), sewn as running stitch at most `len` long. Rows go back and forth. Bits shorter
 /// than `min_run` are left out.
 pub fn motif_fill(
     rings: &[Polyline],
@@ -296,7 +296,7 @@ pub fn motif_fill(
         if (j - j0) % 2 == 1 {
             row.reverse();
         }
-        for run in clip_inside(&row, rings, rule) {
+        for run in cut_at_outline(&row, rings, rule) {
             let length: f64 = run.windows(2).map(|w| w[0].dist(w[1])).sum();
             if length >= min_run {
                 out.push(running(&run, false, len, 1));
