@@ -3148,7 +3148,8 @@ fn satin_pieces_strip(
                     SatinParams { style, edges: [0.; 2], ..sp }
                 };
                 let pads = if t0 <= 0.0 {
-                    satin::paddings(own, p.satin_pads(), p.pad_step_pct() / 100.0)
+                    let layers = satin::paddings(own, p.satin_pads(), p.pad_step_pct() / 100.0);
+                    satin::crossed(own, layers, padded_as)
                 } else {
                     Vec::new()
                 };
@@ -3157,7 +3158,7 @@ fn satin_pieces_strip(
                     let Some(&next) = plain.first().filter(|_| !pads.is_empty()) else {
                         return (plain, lapped, under);
                     };
-                    let below = satin::sew_paddings(&pads, padded_as, next);
+                    let below = satin::sew_paddings(&pads, next);
                     let over = |top: Polyline| satin::joined(below.clone(), top, &sp);
                     let (n, plain) = (plain.len(), over(plain));
                     let under = plain.len() - n + under;

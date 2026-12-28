@@ -1770,6 +1770,29 @@ pub fn strip(r: &Rails, t0: f64, t1: f64) -> Rails {
 /// The narrowest a padding layer is sewn, units: a narrower satin is ragged.
 pub const PAD_LEAST: f64 = 10.0;
 
+/// How far each layer of padding slants from the one over it, degrees: the
+/// first from the satin itself. (Those under it slant to either side in
+/// turn, so they cross each other at twice this, square.)
+pub const PAD_SLANT: f64 = 45.0;
+/// The most a layer slants from square across, degrees: more of one lies
+/// along the column than across it.
+const PAD_MOST: f64 = 60.0;
+/// The longest stitch in padding, units.
+const PAD_LONGEST: f64 = 70.0;
+
+/// A column whose rows go from each point of `a` to the one of `b`.
+fn row_by_row(a: Polyline, b: Polyline, closed: bool) -> Rails {
+    let mut sync = Vec::with_capacity(a.len() / 10);
+    let mut at = (0.0, 0.0);
+    for i in 1..a.len().saturating_sub(1) {
+        at = (at.0 + a[i - 1].dist(a[i]), at.1 + b[i - 1].dist(b[i]));
+        if i % 10 == 0 {
+            sync.push(at);
+        }
+    }
+    Rails { a, b, closed, sync }
+}
+
 /// A smaller column inside `r`, to be sewn under it and raise it: `size` of
 /// its width along the same middle line, and of its length, though an end
 /// comes in by no more than what `size` takes off the width (so the padding
@@ -1784,21 +1807,9 @@ pub fn padding(r: &Rails, size: f64) -> Option<Rails> {
     if ps.len() < 3 || widest * size < PAD_LEAST {
         return None;
     }
-    let of = |a: Polyline, b: Polyline| {
-        // (In step row by row, as the pairs it's made of are.)
-        let mut sync = Vec::with_capacity(a.len());
-        let mut at = (0.0, 0.0);
-        for i in 1..a.len().saturating_sub(1) {
-            at = (at.0 + a[i - 1].dist(a[i]), at.1 + b[i - 1].dist(b[i]));
-            if i % 10 == 0 {
-                sync.push(at);
-            }
-        }
-        Rails { a, b, closed: r.closed, sync }
-    };
     if r.closed {
         let (a, b) = ps.iter().map(|&(a, b)| (a.lerp(b, (1.0 - size) / 2.0), b.lerp(a, (1.0 - size) / 2.0))).unzip();
-        return Some(of(a, b));
+        return Some(row_by_row(a, b, true));
     }
     // How far along the middle line each pair is.
     let mut far = Vec::with_capacity(ps.len());
@@ -1838,7 +1849,7 @@ pub fn padding(r: &Rails, size: f64) -> Option<Rails> {
         b.push(pb.lerp(pa, (1.0 - part) / 2.0));
     }
     // (Too short to be more than a stitch or two.)
-    (polyline_length(&a).max(polyline_length(&b)) >= PAD_LEAST).then(|| of(a, b))
+    (polyline_length(&a).max(polyline_length(&b)) >= PAD_LEAST).then(|| row_by_row(a, b, false))
 }
 
 /// The padding layers under `r`, the one right under it first: up to
@@ -1848,36 +1859,182 @@ pub fn paddings(r: &Rails, count: u8, step: f64) -> Vec<Rails> {
     (1..=i32::from(count)).map_while(|k| padding(r, step.powi(k))).collect()
 }
 
-/// `layers` ([`paddings`]) sewn in one go, smallest first, for a column whose
+/// How far `r`'s rows slant from square across it, on average, radians: more
+/// than 0 where their ends on rail b are the further along.
+fn slant(r: &Rails) -> f64 {
+    let ps = pairs(r, 5.0);
+    let mid = |k: usize| ps[k].0.lerp(ps[k].1, 0.5);
+    let (mut along, mut across) = (0.0, 0.0);
+    for k in 1..ps.len().saturating_sub(1) {
+        let way = (mid(k + 1) - mid(k - 1)).norm();
+        let row = ps[k].1 - ps[k].0;
+        along += row.dot(way);
+        across += row.dot(way.perp()).abs();
+    }
+    along.atan2(across.max(1e-9))
+}
+
+/// How much thread `r` takes for its size, its rows a unit apart along its
+/// longer rail.
+fn thread_in(r: &Rails) -> f64 {
+    let (mut thread, mut area) = (0.0, 0.0);
+    for w in pairs(r, 2.0).windows(2) {
+        let [(a, b), (c, d)] = [w[0], w[1]];
+        thread += (a.dist(b) + c.dist(d)) / 2.0 * a.dist(c).max(b.dist(d));
+        let (p, q) = (d - a, c - b);
+        area += (p.x * q.y - p.y * q.x).abs() / 2.0;
+    }
+    if area > 1e-9 { thread / area } else { 1.0 }
+}
+
+/// The open column `r` with its rows turned by `by` radians, their ends on
+/// rail b further along for more than 0: the same outline, sewn across at a
+/// slant from end to end, corners too. `None` where hardly any of it can be.
+fn turned(r: &Rails, by: f64) -> Option<Rails> {
+    let ps = &pairs(r, 1.0);
+    let n = ps.len();
+    if n < 3 {
+        return None;
+    }
+    let widest = ps.iter().map(|(a, b)| a.dist(*b)).fold(0.0, f64::max);
+    let mid = |k: usize| ps[k].0.lerp(ps[k].1, 0.5);
+    // The outline near a row: each edge and how far round from rail a's
+    // start its ends are, counted in rows (back round the start: under 0).
+    let near = (2.0 * widest * (1.0 + by.tan().abs())).ceil() as usize + 2;
+    let last = n - 1;
+    let edges = |k: usize| {
+        let (from, to) = (k.saturating_sub(near), (k + near).min(last));
+        let sides = (from..to).flat_map(|i| {
+            [(ps[i].0, ps[i + 1].0, true, i as f64, 1.0), (ps[i].1, ps[i + 1].1, false, i as f64, 1.0)]
+        });
+        let ends = [(from == 0, 0), (to == last, last)]
+            .into_iter()
+            .filter_map(move |(on, i)| on.then_some((ps[i].0, ps[i].1, true, if i == 0 { -0.5 } else { last as f64 + 0.5 }, 0.0)));
+        sides.chain(ends).collect::<Vec<_>>()
+    };
+    // Rows past either end, whose slanting stitches still reach a corner.
+    let over = (widest * by.tan().abs()).ceil() as i64;
+    let (mut a, mut b) = (Polyline::new(), Polyline::new());
+    let mut reached = (f64::MIN, f64::MIN);
+    for k in -over..=last as i64 + over {
+        let i = k.clamp(0, last as i64) as usize;
+        let way = (mid((i + 2).min(last)) - mid(i.saturating_sub(2))).norm();
+        let row = (ps[i].1 - ps[i].0).norm();
+        if row.len() < 0.5 || way.len() < 0.5 {
+            continue;
+        }
+        let side = if row.x * way.y - row.y * way.x >= 0.0 { 1.0 } else { -1.0 };
+        let row = row.rotate(by.cos(), side * by.sin());
+        let m = mid(i) + way * (k - i as i64) as f64;
+        // Where the line through it crosses the outline, either way.
+        let mut hits: Vec<(f64, P, bool, f64)> = edges(i)
+            .into_iter()
+            .filter_map(|(p, q, on_a, at, part)| {
+                let e = q - p;
+                let across = row.x * e.y - row.y * e.x;
+                if across.abs() < 1e-9 {
+                    return None;
+                }
+                let d = p - m;
+                let t = (d.x * e.y - d.y * e.x) / across;
+                let u = (d.x * row.y - d.y * row.x) / across;
+                (0.0..=1.0).contains(&u).then(|| (t, p.lerp(q, u), on_a, at + part * u))
+            })
+            .collect();
+        hits.sort_by(|x, y| x.0.total_cmp(&y.0));
+        let split = hits.partition_point(|h| h.0 < 0.0);
+        let (from, to) = if k == i as i64 {
+            match (split.checked_sub(1).and_then(|j| hits.get(j)), hits.get(split)) {
+                (Some(x), Some(y)) => (*x, *y),
+                _ => continue,
+            }
+        } else {
+            // (Past the end: the corner it crosses is all to one side.)
+            let one = |x: usize, y: usize| Some((*hits.get(x)?, *hits.get(y)?));
+            let sides = [split.checked_sub(2).and_then(|j| one(j, j + 1)), one(split, split + 1)];
+            let Some(both) = sides.into_iter().flatten().min_by(|x, y| {
+                let off = |h: &((f64, P, bool, f64), (f64, P, bool, f64))| h.0.0.abs().min(h.1.0.abs());
+                off(x).total_cmp(&off(y))
+            }) else {
+                continue;
+            };
+            both
+        };
+        // Round each end of the column from its own rail to the other.
+        let far = |on_own: bool, at: f64| match on_own {
+            true => at,
+            false if at < last as f64 / 2.0 => -1.0 - at,
+            false => 2.0 * last as f64 + 1.0 - at,
+        };
+        let at = (far(from.2, from.3), far(!to.2 || to.3 < 0.0 || to.3 > last as f64, to.3));
+        if from.1.dist(to.1) < PAD_LEAST || at.0 < reached.0 || at.1 < reached.1 {
+            continue;
+        }
+        reached = at;
+        a.push(from.1);
+        b.push(to.1);
+    }
+    (polyline_length(&a).max(polyline_length(&b)) >= PAD_LEAST).then(|| row_by_row(a, b, false))
+}
+
+/// `layers` ([`paddings`] of `top`, nearest first), each with how it's sewn:
+/// as `sewn` says, but its rows slanting to one side of `top`'s (which lean
+/// as they're set) and the next layer's to the other, by [`PAD_SLANT`], so
+/// none sinks in between those under it. As much thread as straight across.
+pub fn crossed(top: &Rails, layers: Vec<Rails>, sewn: impl Fn(&Rails) -> SatinParams) -> Vec<(Rails, SatinParams)> {
+    let as_drawn = slant(top);
+    layers
+        .into_iter()
+        .enumerate()
+        .map(|(k, r)| {
+            let p = sewn(&r);
+            let over = as_drawn + p.lean;
+            let side = if (over > 1e-6) == (k % 2 == 0) { -1.0 } else { 1.0 };
+            let most = PAD_MOST.to_radians();
+            let by = (over + side * PAD_SLANT.to_radians()).clamp(-most, most) - as_drawn;
+            let split = Some(p.split.unwrap_or(PAD_LONGEST).min(PAD_LONGEST));
+            if r.closed {
+                return (r, SatinParams { lean: by, spacing: p.spacing / by.cos().max(0.5), split, ..p });
+            }
+            match turned(&r, by) {
+                Some(t) => {
+                    let more = (thread_in(&t) / thread_in(&r)).max(1.0);
+                    (t, SatinParams { lean: 0.0, spacing: p.spacing * more, split, ..p })
+                }
+                None => (r, SatinParams { split, ..p }),
+            }
+        })
+        .collect()
+}
+
+/// `layers` ([`crossed`]) sewn in one go, smallest first, for a column whose
 /// own stitches begin at `next`, from the end of the column they begin at:
 /// each layer ends near where the one over it begins.
-pub fn sew_paddings(layers: &[Rails], sewn: impl Fn(&Rails) -> SatinParams, next: P) -> Polyline {
+pub fn sew_paddings(layers: &[(Rails, SatinParams)], next: P) -> Polyline {
     let mut out = Polyline::new();
     let mut to = next;
-    for r in layers {
-        let p = sewn(r);
-        let mut pts = column(r, &p);
+    for (r, p) in layers {
+        let mut pts = column(r, p);
         if !r.closed {
-            let back = column(&reversed(r), &p);
+            let back = column(&reversed(r), p);
             let gap = |pts: &Polyline| pts.last().map_or(f64::MAX, |q| q.dist(to));
             if gap(&back) < gap(&pts) {
                 pts = back;
             }
         }
-        out = if out.is_empty() { pts } else { joined(pts, out, &p) };
+        out = if out.is_empty() { pts } else { joined(pts, out, p) };
         to = out.first().copied().unwrap_or(to);
     }
     // An odd layer begins at the column's far end: a run down the middle
     // first, so the whole of it is still sewn from the end it's told to.
-    if let (Some(low), Some(&from)) = (layers.last().filter(|r| !r.closed), out.first()) {
-        let p = sewn(low);
+    if let (Some((low, p)), Some(&from)) = (layers.last().filter(|(r, _)| !r.closed), out.first()) {
         let mut run: Polyline = pairs(low, p.run_len).iter().map(|(a, b)| a.lerp(*b, 0.5)).collect();
         let (Some(&s), Some(&e)) = (run.first(), run.last()) else { return out };
         if (from.dist(s) < from.dist(e)) != (next.dist(s) < next.dist(e)) {
             if next.dist(e) < next.dist(s) {
                 run.reverse();
             }
-            out = joined(run, out, &p);
+            out = joined(run, out, p);
         }
     }
     out
@@ -5241,7 +5398,8 @@ mod tests {
             for n in 1..=3 {
                 let layers = paddings(&r, n, 0.66);
                 assert_eq!(layers.len(), usize::from(n));
-                let pts = sew_paddings(&layers, |_| params(underlay::CONTOUR), next);
+                let layers = crossed(&r, layers, |_| params(underlay::CONTOUR));
+                let pts = sew_paddings(&layers, next);
                 for p in [pts[0], *pts.last().unwrap()] {
                     assert!((p.x - x).abs() < 60.0, "{n} layers from {x}: {p:?}");
                 }
@@ -5249,7 +5407,77 @@ mod tests {
                 assert!(longest <= 70.0, "{n} layers: a stitch {:.1} mm long", longest / 10.0);
             }
         }
-        assert!(sew_paddings(&[], |_| params(0), P::new(0.0, 0.0)).is_empty());
+        assert!(sew_paddings(&[], P::new(0.0, 0.0)).is_empty());
+    }
+
+    /// The angle most of the thread in `pts` lies at, degrees, 0 to 180.
+    fn lies_at(pts: &[P]) -> f64 {
+        let (x, y) = pts.windows(2).fold((0.0, 0.0), |(x, y), w| {
+            let d = w[1] - w[0];
+            let twice = 2.0 * d.y.atan2(d.x);
+            (x + d.len() * twice.cos(), y + d.len() * twice.sin())
+        });
+        (f64::atan2(y, x).to_degrees() / 2.0).rem_euclid(180.0)
+    }
+
+    /// How far apart two such angles are, 0 to 90.
+    fn crossing(a: f64, b: f64) -> f64 {
+        let d = (a - b).rem_euclid(180.0);
+        d.min(180.0 - d)
+    }
+
+    /// The stitches as they're sewn: each layer of padding square across the
+    /// one under it, the first at a slant to the column's own, whichever way
+    /// that leans and whichever end it's sewn from.
+    #[test]
+    fn layers_of_padding_cross_each_other() {
+        let bar = rails_from_centerline(&[P::new(0.0, 0.0), P::new(400.0, 0.0)], false, 60.0);
+        for (r, lean) in [(&bar, 0.0f64), (&bar, 15.0), (&bar, -15.0), (&oval(60.0, 90.0), 0.0), (&reversed(&bar), 15.0)] {
+            let sewn = SatinParams { lean: lean.to_radians(), ..params(0) };
+            let top = lies_at(&column(r, &sewn));
+            let layers = crossed(r, paddings(r, 3, 0.8), |_| sewn.clone());
+            assert_eq!(layers.len(), 3);
+            let at: Vec<f64> = layers.iter().map(|(r, p)| lies_at(&column(r, p))).collect();
+            let back: Vec<f64> = layers.iter().map(|(r, p)| lies_at(&column(&reversed(r), p))).collect();
+            for (a, b) in at.iter().zip(&back) {
+                // (Each row steps on a little, the other way from there.)
+                assert!(crossing(*a, *b) < 8.0, "lean {lean}: {at:?}, from the other end {back:?}");
+            }
+            assert!((crossing(top, at[0]) - 45.0).abs() < 8.0, "lean {lean}: {top} over {at:?}");
+            for w in at.windows(2) {
+                // (With a lean one of them's held to 60 degrees at most.)
+                assert!(crossing(w[0], w[1]) > 80.0, "lean {lean}: {at:?}");
+            }
+        }
+    }
+
+    /// Turned rows stay in the outline they had, reach its corners and take
+    /// no more thread for it; none is made of next to nothing.
+    #[test]
+    fn a_turned_column_keeps_its_outline() {
+        let bar = rails_from_centerline(&[P::new(0.0, 0.0), P::new(200.0, 0.0)], false, 40.0);
+        let whole = oval(60.0, 90.0);
+        for by in [-60.0f64, -45.0, 30.0, 45.0, 60.0] {
+            let t = turned(&bar, by.to_radians()).unwrap();
+            for p in t.a.iter().chain(&t.b) {
+                assert!(p.x > -0.1 && p.x < 200.1 && p.y.abs() < 20.1, "{by}: {p:?}");
+            }
+            for corner in [P::new(0.0, 20.0), P::new(0.0, -20.0), P::new(200.0, 20.0), P::new(200.0, -20.0)] {
+                let near = t.a.iter().chain(&t.b).map(|p| p.dist(corner)).fold(f64::MAX, f64::min);
+                assert!(near < 12.0, "{by}: {near} from {corner:?}");
+            }
+            for p in turned(&whole, by.to_radians()).unwrap().a {
+                assert!((p.x / 30.0).hypot(p.y / 45.0) < 1.01, "{by}: {p:?}");
+            }
+        }
+        for r in [paddings(&bar, 1, 0.66).remove(0), paddings(&whole, 1, 0.66).remove(0)] {
+            let thread = |r: &Rails, p: &SatinParams| polyline_length(&column(r, p));
+            let p = params(0);
+            let (t, q) = crossed(&r, vec![r.clone()], |_| p.clone()).remove(0);
+            let ratio = thread(&t, &q) / thread(&r, &p);
+            assert!((0.8..1.15).contains(&ratio), "{ratio} times the thread");
+        }
+        assert!(turned(&rails_from_centerline(&[P::new(0.0, 0.0), P::new(0.5, 0.0)], false, 40.0), 0.8).is_none());
     }
 
     /// 3D satin as it's planned: more stitches and no more cuts, its
