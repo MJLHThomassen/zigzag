@@ -411,6 +411,14 @@ msgstr "Utwórz wzór…"
 msgid "Add Shape Around"
 msgstr "Dodaj kształt wokół"
 
+#: src/studio/commands.rs
+msgid "Use as Shape Around"
+msgstr "Użyj jako kształt wokół"
+
+#: src/studio/commands.rs
+msgid "Add Background"
+msgstr "Dodaj tło"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "Odłącz kształt"
@@ -3531,7 +3539,7 @@ msgstr "To już narożnik: przeciągnij z niego, aby wyciągnąć uchwyty."
 msgid "Took the handle in."
 msgstr "Schowano uchwyt."
 
-#: src/editor/tools/path_edit.rs
+#: src/editor/tools/path_edit.rs src/studio/app.rs
 msgid "This object has no points to edit."
 msgstr "Ten obiekt nie ma punktów do edycji."
 
@@ -6081,12 +6089,28 @@ msgid "How far it reaches past the objects it's around"
 msgstr "Jak daleko wychodzi poza obiekty, które otacza"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "Tło"
+
+#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "Aplikacja wokół"
 
 #: src/studio/dock.rs
+msgid "Shape Around: {objects}"
+msgstr "Kształt wokół: {objects}"
+
+#: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "Kształt wokół"
+
+#: src/studio/dock.rs
+msgid "Edge margin"
+msgstr "Margines od krawędzi"
+
+#: src/studio/dock.rs
+msgid "How far in from the hoop's edge it stops"
+msgstr "Jak daleko od krawędzi tamborka się kończy"
 
 #: src/studio/dock.rs
 msgid "Distance"
@@ -6521,6 +6545,10 @@ msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr "Połączony, ale obiekty, które otaczał, zniknęły: zostaje bez zmian."
 
 #: src/studio/dock.rs
+msgid "Goes around {objects}"
+msgstr "Otacza: {objects}"
+
+#: src/studio/dock.rs
 msgid "Follows {objects}"
 msgstr "Podąża za: {objects}"
 
@@ -6854,16 +6882,32 @@ msgid "Shape"
 msgstr "Kształt"
 
 #: src/studio/dock.rs
+msgid "Echo"
+msgstr "Echo"
+
+#: src/studio/dock.rs
 msgid "Circle"
 msgstr "Okrąg"
+
+#: src/studio/dock.rs
+msgid "Rays"
+msgstr "Promienie"
 
 #: src/studio/dock.rs
 msgid "The rows follow the shape's outline"
 msgstr "Rzędy biegną wzdłuż konturu kształtu"
 
 #: src/studio/dock.rs
+msgid "The rows go round the holes in the shape"
+msgstr "Rzędy biegną wokół otworów w kształcie"
+
+#: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"
 msgstr "Rzędy biegną po okręgach, uciętych na konturze"
+
+#: src/studio/dock.rs
+msgid "The rows run out from the middle, like rays of the sun"
+msgstr "Rzędy rozchodzą się od środka jak promienie słońca"
 
 #: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
@@ -6894,6 +6938,10 @@ msgid "The rows are the same distance apart everywhere"
 msgstr "Rzędy są wszędzie w tej samej odległości"
 
 #: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr "Każdy rząd to większa kopia otworu. Wokół kilku otworów lub otworu bez wyraźnego środka rzędy są równe."
+
+#: src/studio/dock.rs
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "Każdy rząd to mniejsza kopia konturu, gęściej tam, gdzie kształt jest wąski. Kształt bez wyraźnego środka, jak H, dostaje równe rzędy."
 
@@ -6902,8 +6950,20 @@ msgid "Start"
 msgstr "Start"
 
 #: src/studio/dock.rs
+msgid "Holes"
+msgstr "Otwory"
+
+#: src/studio/dock.rs
 msgid "Edge"
 msgstr "Krawędź"
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr "Zaczyna się wokół otworów i zwija na zewnątrz"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr "Zaczyna się przy obrysie i zwija do środka, do otworów"
 
 #: src/studio/dock.rs
 msgid "Starts in the middle and winds outward"
@@ -6951,6 +7011,14 @@ msgid "Sharp"
 msgstr "Ostre"
 
 #: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr "Rzędy obchodzą narożniki otworów łukiem"
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr "Rzędy zachowują ostre narożniki otworów"
+
+#: src/studio/dock.rs
 msgid "The rows go round inner corners in a curve, like at the top of a heart"
 msgstr "Rzędy omijają wewnętrzne narożniki łukiem, jak u góry serca"
 
@@ -6973,6 +7041,14 @@ msgstr "Każdy pierścień łączy się z następnym tam, gdzie są blisko siebi
 #: src/studio/dock.rs
 msgid "Click on the outline where the rings should be joined (drag the marker to move it)"
 msgstr "Kliknij kontur w miejscu, gdzie pierścienie mają się łączyć (przeciągnij znacznik, aby go przesunąć)"
+
+#: src/studio/dock.rs
+msgid "The rays start in the middle of the shape"
+msgstr "Promienie zaczynają się w środku kształtu"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the rays should start"
+msgstr "Przeciągnij znacznik w kształcie tam, gdzie mają się zaczynać promienie"
 
 #: src/studio/dock.rs
 msgid "The circles go round the middle of the shape"
@@ -8429,6 +8505,26 @@ msgstr "Nowy kształt wokół każdego zaznaczonego obiektu (do środka, jeśli 
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "Dodano kształt wokół zaznaczenia."
+
+#: src/studio/layout.rs
+msgid "Background added: select it in Layers."
+msgstr "Dodano tło: zaznacz je w Warstwach."
+
+#: src/studio/layout.rs
+msgid "Couldn't add the background: {error}"
+msgstr "Nie udało się dodać tła: {error}"
+
+#: src/studio/layout.rs
+msgid "Use “{shape}” as Shape Around"
+msgstr "Użyj „{shape}” jako kształt wokół"
+
+#: src/studio/layout.rs
+msgid "It goes around the objects inside it now."
+msgstr "Teraz otacza obiekty w swoim wnętrzu."
+
+#: src/studio/layout.rs
+msgid "Couldn't use it as a shape around: {error}"
+msgstr "Nie można użyć jako kształtu wokół: {error}"
 
 #: src/studio/layout.rs
 msgid "Unlinked: it no longer follows its objects."

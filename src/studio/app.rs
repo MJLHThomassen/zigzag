@@ -1395,6 +1395,29 @@ impl Studio {
         b
     }
 
+    /// The design's size as the status bar gives it: its stitches', or with
+    /// a Background, which is as big as the hoop, the other objects'.
+    pub(crate) fn shown_bounds(&self) -> Bounds {
+        if self.ed.doc.background().is_none() {
+            return self.design_bounds();
+        }
+        // (Each object's outline, and as far as its stitches reach past it.)
+        let mut b = Bounds::empty();
+        for s in &self.ed.doc.shapes {
+            if s.background || s.params.kind == Some(zigzag::params::Kind::Skip) || s.params.hidden() {
+                continue;
+            }
+            let own = zigzag::svg::shapes_bounds(std::slice::from_ref(s));
+            if own.is_empty() {
+                continue;
+            }
+            let r = zigzag::design::line_reach(s);
+            b.add(own.min - P::new(r, r));
+            b.add(own.max + P::new(r, r));
+        }
+        b
+    }
+
     /// Keep `doc` as an undo step (see `Editor::push_undo`), saying if
     /// stitches edited by hand had to go.
     pub(crate) fn push_undo(&mut self, doc: Document) {
@@ -2734,6 +2757,18 @@ impl Studio {
         // are now: the machine can change from anywhere.)
         self.settle_limits(&ctx);
         self.apply_limits();
+        // (A Background fills the hoop: changed from wherever, from the
+        // Hoop menu, a machine or an agent, it's drawn again in it.)
+        // (And when an object is hidden or shown. Once the step to undo
+        // that has been kept.)
+        if !self.mid_gesture() && self.ed.doc.background_behind() {
+            if self.ed.editing {
+                ctx.request_repaint();
+            } else if self.ed.doc.follow_background().unwrap_or(false) {
+                self.ed.stable = self.ed.doc.clone();
+                self.ed.dirty = true;
+            }
+        }
         // (What's drawn without the studio to hand asks the frame's layout.)
         crate::theme::set_compact(&ctx, self.prefs.compact);
         if self.prefs.appearance == crate::settings::Appearance::System
@@ -4111,6 +4146,11 @@ impl Studio {
             // Lettering can't be edited point by point: say so (no hint otherwise).
             if self.sel_index().is_some_and(|i| self.ed.doc.traced_path(i)) {
                 self.hud(&painter, rect, live_trace_hint());
+            } else if self.ed.background_alone() {
+                // (Its stitch direction may have.)
+                if self.editable_path().is_none() {
+                    self.hud(&painter, rect, tr("This object has no points to edit."));
+                }
             } else if self.sel_index().is_some() && !self.has_editable_path() {
                 self.hud(
                     &painter,
@@ -4511,20 +4551,20 @@ impl Setting {
             // (A contour's rows: as they're sewn, where both have them.)
             Setting::Follow => kind == Kind::Contour && p.contour_follow() != q.contour_follow(),
             Setting::Rows => {
-                let shape = |p: &Params| p.contour_follow() == zigzag::stitch::contour::Follow::Shape;
+                let shape = |p: &Params| p.contour_round_edges();
                 kind == Kind::Contour && shape(p) && shape(q) && p.contour_flexible() != q.contour_flexible()
             }
             // (Unsaid, it's the shape's: what's said is all there is to go by.)
             Setting::Bends => kind == Kind::Contour && p.bends != q.bends,
             Setting::Rings => {
                 kind == Kind::Contour
-                    && p.spiral != Some(true)
-                    && q.spiral != Some(true)
+                    && p.contour_has_rings()
+                    && q.contour_has_rings()
                     && p.contour_rings() != q.contour_rings()
             }
             Setting::From if kind == Kind::Contour => {
-                p.spiral == Some(true)
-                    && q.spiral == Some(true)
+                p.contour_spiral()
+                    && q.contour_spiral()
                     && p.contour_from_center() != q.contour_from_center()
             }
             // (Couching's way of filling a shape: as it's sewn.)

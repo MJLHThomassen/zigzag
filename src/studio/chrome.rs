@@ -745,7 +745,7 @@ impl Studio {
             if chosen {
                 self.set_stitch_view(shown);
             }
-            let b = self.design_bounds();
+            let b = self.shown_bounds();
             let stats = [
                 crate::units::fmt_size(b.width(), b.height()),
                 trn!("{n} color", "{n} colors", n = self.ed.design.blocks.len()),

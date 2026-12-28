@@ -258,6 +258,8 @@ pub fn remote_tool(scope: Scope, name: &str) -> bool {
             | "break_apart_applique"
             | "add_applique_around"
             | "add_shape_around"
+            | "use_as_shape_around"
+            | "add_background"
             | "unlink_shape"
             | "create_outlines"
             | "convert_trace"
@@ -983,6 +985,29 @@ pub fn tool_specs() -> Value {
                     "distance_mm": { "type": "number", "description": "How far it reaches past them, mm (0.1 to 100, at least 0.1 more than gap_mm; default 3)." },
                     "cut_out": { "type": "boolean", "description": "Whether they're cut out of it (default false: filled under them too)." },
                     "gap_mm": { "type": "number", "description": "With cut_out, the room left round them, mm (0 to 20, 0 cuts right along them; at least 0.1 less than distance_mm; default 1)." }
+                },
+                "required": ["objects"]
+            }
+        }),
+        json!({
+            "name": "add_background",
+            "description": "Fill the hoop around the design (Object › Add Background): one new shape, the hoop's sewing field `edge_margin_mm` in from its edge, with every object on the hoop cut out of it with `gap_mm` of room round it. It's linked to them all: whatever's added, moved or changed, and the hoop too, it's drawn again. It's sewn first, as a Meander; give it any stitch type with set_object (contour_follow echo rings everything, for echo quilting; arcs cut off at the hoop's edge go along it, or with a Contour's join Cut are each tied off). One a design. It's left out of the design's size (Fit to Hoop, export sizes), and on the canvas it's picked only in Layers. set_object's background_margin_mm and around_gap_mm change it afterwards.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "edge_margin_mm": { "type": "number", "description": "How far in from the hoop's edge it stops, mm (0 to 50; default 5)." },
+                    "gap_mm": { "type": "number", "description": "The room left round each object, mm (0 to 50; default 3)." }
+                }
+            }
+        }),
+        json!({
+            "name": "use_as_shape_around",
+            "description": "Make a shape already drawn go around the other objects given, which lie inside it (Object › Use as Shape Around): of the objects, the filled shape that holds all the others keeps its own outline and is linked to them; they're cut out of it with `gap_mm` of room round them, and the holes follow them when they're moved, turned, sized or reshaped. Reshaping the shape itself keeps the link. No new object is made. With contour_follow echo, its rows ring the holes: echo quilting round a design inside a drawn block. unlink_shape stops it following them; set_object's around_gap_mm changes the gap.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "objects": { "description": "The shape and the objects inside it: a list of indexes or names. The one that holds the others is the one that goes around them.", "oneOf": [{ "type": "integer" }, { "type": "string" }, { "type": "array", "items": { "oneOf": [{ "type": "integer" }, { "type": "string" }] } }] },
+                    "gap_mm": { "type": ["number", "null"], "description": "The room left round them, mm (0 to 20, 0 cuts right along them; default 1, as for null). They're always cut out: filled, it would go around nothing." }
                 },
                 "required": ["objects"]
             }
@@ -5870,7 +5895,7 @@ mod tests {
         };
         let read = names(&remote_specs(&all, Scope::Read));
         let edit = names(&remote_specs(&all, Scope::Edit));
-        assert_eq!((read.len(), edit.len()), (16, 59), "{read:?} {edit:?}");
+        assert_eq!((read.len(), edit.len()), (16, 61), "{read:?} {edit:?}");
         assert!(read.iter().all(|n| edit.contains(n)));
         for n in [
             "open_file", "save", "export", "export_names", "export_sizes", "place_file", "trace_image",

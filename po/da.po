@@ -409,6 +409,14 @@ msgstr "Opret mønster …"
 msgid "Add Shape Around"
 msgstr "Tilføj form omkring"
 
+#: src/studio/commands.rs
+msgid "Use as Shape Around"
+msgstr "Brug som form omkring"
+
+#: src/studio/commands.rs
+msgid "Add Background"
+msgstr "Tilføj baggrund"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "Frakobl form"
@@ -3495,7 +3503,7 @@ msgstr "Allerede et hjørne: træk fra det for at trække håndtag ud."
 msgid "Took the handle in."
 msgstr "Trak håndtaget ind."
 
-#: src/editor/tools/path_edit.rs
+#: src/editor/tools/path_edit.rs src/studio/app.rs
 msgid "This object has no points to edit."
 msgstr "Dette objekt har ingen punkter at redigere."
 
@@ -6000,12 +6008,28 @@ msgid "How far it reaches past the objects it's around"
 msgstr "Hvor langt den rækker ud over objekterne, den ligger omkring"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "Baggrund"
+
+#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "Applikation omkring"
 
 #: src/studio/dock.rs
+msgid "Shape Around: {objects}"
+msgstr "Form omkring: {objects}"
+
+#: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "Form omkring"
+
+#: src/studio/dock.rs
+msgid "Edge margin"
+msgstr "Kantmargen"
+
+#: src/studio/dock.rs
+msgid "How far in from the hoop's edge it stops"
+msgstr "Hvor langt inde fra rammens kant den stopper"
 
 #: src/studio/dock.rs
 msgid "Distance"
@@ -6436,6 +6460,10 @@ msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr "Forbundet, men objekterne, den lå omkring, er væk: den bliver, som den er."
 
 #: src/studio/dock.rs
+msgid "Goes around {objects}"
+msgstr "Går omkring {objects}"
+
+#: src/studio/dock.rs
 msgid "Follows {objects}"
 msgstr "Følger {objects}"
 
@@ -6762,16 +6790,32 @@ msgid "Shape"
 msgstr "Form"
 
 #: src/studio/dock.rs
+msgid "Echo"
+msgstr "Ekko"
+
+#: src/studio/dock.rs
 msgid "Circle"
 msgstr "Cirkel"
+
+#: src/studio/dock.rs
+msgid "Rays"
+msgstr "Stråler"
 
 #: src/studio/dock.rs
 msgid "The rows follow the shape's outline"
 msgstr "Rækkerne følger formens kontur"
 
 #: src/studio/dock.rs
+msgid "The rows go round the holes in the shape"
+msgstr "Rækkerne går rundt om hullerne i formen"
+
+#: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"
 msgstr "Rækkerne går rundt i cirkler, afskåret ved konturen"
+
+#: src/studio/dock.rs
+msgid "The rows run out from the middle, like rays of the sun"
+msgstr "Rækkerne løber ud fra midten som solstråler"
 
 #: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
@@ -6802,6 +6846,10 @@ msgid "The rows are the same distance apart everywhere"
 msgstr "Rækkerne har samme afstand overalt"
 
 #: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr "Hver række er en større kopi af hullet. Omkring mere end ét hul, eller et hul uden en tydelig midte, er rækkerne jævne."
+
+#: src/studio/dock.rs
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "Hver række er en mindre kopi af konturen, tættere hvor formen er smal. En form uden en tydelig midte, som et H, får jævne rækker."
 
@@ -6810,8 +6858,20 @@ msgid "Start"
 msgstr "Start"
 
 #: src/studio/dock.rs
+msgid "Holes"
+msgstr "Huller"
+
+#: src/studio/dock.rs
 msgid "Edge"
 msgstr "Kant"
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr "Begynder omkring hullerne og snor sig udad"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr "Begynder ved kanten og snor sig ind til hullerne"
 
 #: src/studio/dock.rs
 msgid "Starts in the middle and winds outward"
@@ -6859,6 +6919,14 @@ msgid "Sharp"
 msgstr "Skarpe"
 
 #: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr "Rækkerne går i en bue rundt om hullernes hjørner"
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr "Rækkerne holder hullernes hjørner skarpe"
+
+#: src/studio/dock.rs
 msgid "The rows go round inner corners in a curve, like at the top of a heart"
 msgstr "Rækkerne går rundt om indvendige hjørner i en kurve, som øverst på et hjerte"
 
@@ -6881,6 +6949,14 @@ msgstr "Hver ring forbindes til den næste, hvor de er tæt på hinanden"
 #: src/studio/dock.rs
 msgid "Click on the outline where the rings should be joined (drag the marker to move it)"
 msgstr "Klik på konturen, hvor ringene skal samles (træk i mærket for at flytte det)"
+
+#: src/studio/dock.rs
+msgid "The rays start in the middle of the shape"
+msgstr "Strålerne starter i midten af formen"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the rays should start"
+msgstr "Træk markøren i formen hen til det sted, hvor strålerne skal starte"
 
 #: src/studio/dock.rs
 msgid "The circles go round the middle of the shape"
@@ -8321,6 +8397,26 @@ msgstr "En ny form omkring hvert markeret objekt (indeni, hvis negativ), syet li
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "Form tilføjet omkring markeringen."
+
+#: src/studio/layout.rs
+msgid "Background added: select it in Layers."
+msgstr "Baggrund tilføjet: vælg den under Lag."
+
+#: src/studio/layout.rs
+msgid "Couldn't add the background: {error}"
+msgstr "Kunne ikke tilføje baggrunden: {error}"
+
+#: src/studio/layout.rs
+msgid "Use “{shape}” as Shape Around"
+msgstr "Brug “{shape}” som form omkring"
+
+#: src/studio/layout.rs
+msgid "It goes around the objects inside it now."
+msgstr "Den går nu omkring objekterne inden i den."
+
+#: src/studio/layout.rs
+msgid "Couldn't use it as a shape around: {error}"
+msgstr "Kunne ikke bruge den som form omkring: {error}"
 
 #: src/studio/layout.rs
 msgid "Unlinked: it no longer follows its objects."

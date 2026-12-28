@@ -850,10 +850,10 @@ pub fn with_more_props(mut tool: Value) -> Value {
         "stagger": { "type": ["integer", "null"], "minimum": 1, "maximum": 8, "description": "Fill rows before the needle pattern repeats, usually 4. Use 1 to align." },
         "satin_edge_a_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 40, "description": "Vary the first edge by this percentage of the satin width, capped at 2 mm. Repeatable, independent of auto-split." },
         "satin_edge_b_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 40, "description": "Variation on the second satin edge, in percent." },
-        "contour_follow": { "type": ["string", "null"], "enum": ["shape", "circle", null], "description": "Contour: what its rows go round. Shape: the outline, inward. Circle: round the middle (or the start point) in circles, cut off at the outline. Each as rings or, with spiral, wound as a spiral. Null: circle for a spiral, shape for rings." },
-        "contour_rows": { "type": ["string", "null"], "enum": ["even", "flexible", null], "description": "Contour that follows the shape: even rows (the default) are spacing_mm apart everywhere. Flexible ones are each a smaller copy of the outline, closer where it's narrow; a shape with no point that sees all of its outline (an H, one with a hole) gets even ones." },
+        "contour_follow": { "type": ["string", "null"], "enum": ["shape", "echo", "circle", "rays", null], "description": "Contour: what its rows go round. Shape: the outline and any holes, inward. Echo: only the shape's holes, as rings growing outward and cut off at the outline, for echo quilting (holes such as those of a shape made by add_shape_around or use_as_shape_around with a gap, cut out round the objects it follows; objects that merely overlap it are not ringed); with no holes, as shape. Circle: round the middle (or the start point) in circles, cut off at the outline. Any of these as rings or, with spiral, wound as a spiral (an echo's while its rings are whole: those the outline cuts stay arcs). Rays: out from the middle like a sunburst, spacing_mm apart at their widest. Null: circle for a spiral, shape for rings." },
+        "contour_rows": { "type": ["string", "null"], "enum": ["even", "flexible", null], "description": "Contour that follows the shape or echoes: even rows (the default) are spacing_mm apart everywhere. Flexible ones are each a smaller copy of the outline (for echo, a larger copy of the hole), closer where it's narrow; a shape with no point that sees all of its outline (an H, one with a hole), or an echo round more than one hole, gets even ones." },
         "contour_rings": { "type": ["string", "null"], "enum": ["sewn", "cut", null], "description": "Contour as rings: sewn, a short stitch leads from each to the next; cut, each is tied off and the thread cut, so nothing shows between them. Null: sewn where they're near enough, about 4 mm apart at most." },
-        "contour_start": { "type": ["string", "null"], "enum": ["center", "edge", null], "description": "Contour as a spiral: begins in the middle and winds outward (center, the default) or at the outline and winds inward." },
+        "contour_start": { "type": ["string", "null"], "enum": ["center", "edge", null], "description": "Contour as a spiral: begins in the middle and winds outward (center, the default) or at the outline and winds inward. For echo, center begins at the holes." },
         "ripple_rows": { "type": ["integer", "null"], "minimum": 2, "maximum": 100, "description": "On a two-rail ripple, total running stitch rows including both edges." },
         "ripple_reverse": { "type": ["boolean", "null"], "description": "Sew the two-rail ripple in reverse order." },
         "split_randomness": { "type": ["number", "null"], "minimum": 0, "maximum": 100, "description": "Satin: how much where long stitches are split varies from stitch to stitch, percent (default 0: a regular stagger). About 25 or more breaks up a moire or lines down a wide satin; no stitch gets longer than split_mm, and there can be a few more of them. Needs auto-split on." },
@@ -878,7 +878,8 @@ pub fn with_more_props(mut tool: Value) -> Value {
         "applique_material": { "type": ["boolean", "null"], "description": "An appliqué first sews its outline on the appliqué fabric, then stops so the piece can be cut out on that line (PE-Design's Appliqué material step). false or null: not sewn (the default)." },
         "applique_place_twice": { "type": ["boolean", "null"], "description": "An appliqué's placement line is sewn there and back, so it's easier to see. false or null: once (the default)." },
         "around_distance_mm": { "type": ["number", "null"], "description": "How far a shape made by add_shape_around reaches past the objects it's around, mm (0.1 to 100, and at least 0.1 more than its gap; null: 3). For an appliqué made by add_applique_around it's the same as applique_distance_mm. Only for one that still follows its objects (get_design shows the setting then)." },
-        "around_gap_mm": { "type": ["number", "null"], "description": "For a shape made by add_shape_around that follows its objects: they're cut out of it with this much room round them, mm (0 to 20: 0 cuts right along them; a gap within 0.1 mm of its distance takes the distance out with it). null: it's filled under them too." },
+        "background_margin_mm": { "type": "number", "description": "For the Background (add_background): how far in from the hoop's edge it stops, mm (0 to 50)." },
+        "around_gap_mm": { "type": ["number", "null"], "description": "For a shape made by add_shape_around (or use_as_shape_around, or the Background) that follows its objects: they're cut out of it with this much room round them, mm (0 to 20: 0 cuts right along them; a gap within 0.1 mm of its distance takes the distance out with it). null: it's filled under them too (not for use_as_shape_around's, which would then go around nothing)." },
         "applique_distance_mm": { "type": ["number", "null"], "description": "How far an appliqué made by add_applique_around reaches past the design it's under, mm (0.5 to 30; null: 3, the usual). It's drawn again from the design's outline as it was then, so it can go in as well as out. Only for one whose own outline hasn't been changed since (get_design shows the setting then)." },
         "satin_corner": { "type": ["string", "null"], "enum": ["auto", "hand", "mitre", "cap", null], "description": "How a satin stroke or border turns the sharp corners of its line (45 to 150 degrees of turn), as Pulse names them. Auto (the default; null puts it back): one column all the way round, its stitches fanning round the inside. Hand (Hand Sewn Corner): the column into the corner runs on square to the far side of the next, which starts square against it. Mitre (Mitered Corner): both columns end on the line from the inside of the corner to its outside point, their stitches square and meeting along it. Cap (Capped Corner): both end square where they meet inside, and a cap of its own covers the corner, its point cut off. A tapered brush always turns as Auto does." },
         "satin_brush_angle": { "type": ["number", "null"], "description": "The angle a flat or an oval satin_brush's edge is held at, degrees, like a calligraphy pen: 0 lying flat, 90 upright, anticlockwise as it's seen (45 leans like a slash). Lines across the edge sew at width_mm, lines along it thin. null: the brush's own (flat 45, oval 0). Choosing another satin_brush puts it back to that brush's own. Turning the object turns it too." },
@@ -887,7 +888,7 @@ pub fn with_more_props(mut tool: Value) -> Value {
         "layout": { "type": ["string", "null"], "enum": ["grid", "brick", "brickcol", "hex", "hexcol", null], "description": "How the motif's tiles are laid out: grid, brick (every other row shifted half a tile; the default), brickcol (columns shifted), hex or hexcol." },
         "pattern_only": { "type": ["boolean", "null"], "description": "On a fill with a motif: needle points only where the motif is, and where a stitch would be longer than length_mm without one (12 unless it's set, the longest machines take). The motif shows clearly, in long loose stitches that can snag: lower length_mm to shorten them. Off (the default): the fill's own needle points too." },
         "direction_mm": { "description": "Fill: a direction line its rows follow instead of one angle (along a leaf, round a bend, in waves): the points [[x, y], …] (mm from the hoop center) of a line laid across or along the fill, two to 64 of them; a point it curves through is [x, y, in_x, in_y, out_x, out_y], its two handles each from the point. The rows lie along the line where it passes and turn with it. Two plain points are just an angle. \"follow\": the line is laid down the middle of the shape, end to end, so the rows run the way the shape does (Follow Shape; not for a ring, which has no ends). \"arc\", \"peak\" or \"wave\": a line of that shape laid across the fill at its angle, from side to side through its middle, so its rows run in arcs (an arc of a circle, as far round as its rows follow, up to half a circle), chevrons or an S; the same again on that fill lays it the other way (the Stitch panel's Arc, Peak and Wave). [] or null: no line, rows straight at the fill's angle (Straight there). get_design gives a fill's line back as `direction_mm`.", "oneOf": [{ "type": "array", "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 6 }, "maxItems": 64 }, { "type": "string", "enum": ["follow", "arc", "peak", "wave"] }, { "type": "null" }] },
-        "contour_corners": { "type": ["string", "null"], "enum": ["round", "sharp", null], "description": "Contour that follows the shape in even rows: how they pass a corner into the shape, as at the top of a heart: round it in a curve, or with a sharp corner of their own (which may divide a spiral, a heart into two). Null: round where the corner is sharper than square." },
+        "contour_corners": { "type": ["string", "null"], "enum": ["round", "sharp", null], "description": "Contour that follows the shape or echoes, in even rows: how they pass a corner into the shape, as at the top of a heart (for echo, a corner of the hole they go round): round it in a curve, or with a sharp corner of their own (which may divide a spiral, a heart into two). Null: round where the corner is sharper than square; for echo, round." },
         "contour_center_mm": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "Contour in circles: what they go round, as a point [x, y] in mm from the hoop center. It moves with the object. Null: the middle of the shape." },
         "contour_join_mm": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "Contour as rings: where they're joined, as a point [x, y] in mm from the hoop center, moved to the nearest point of the object's outline. The joins go as near it as they can without leaving the shape. Null: where the rings are close together." },
         "start_mm": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "Where sewing starts, as a point [x, y] in mm from the hoop center: moved to the nearest point of the object's outline, and kept as start. Null: the planner chooses." },
@@ -1156,11 +1157,16 @@ impl Workspace {
                 .collect();
             settings.insert("route_mm".into(), Value::Array(via));
         }
-        if kind != Kind::Applique
-            && ed.doc.has_links()
-            && let Some(a) = ed.doc.arounds(&[i]).first()
+        if ed.doc.has_links()
+            && let Some(a) = ed.doc.arounds(&[i]).first().filter(|a| !(a.applique && kind == Kind::Applique))
         {
-            settings.insert("around_distance_mm".into(), json!((a.by * 10.0).round() / 100.0));
+            // (A drawn one keeps its own edge: no distance. A Background
+            // is the hoop, this far in.)
+            if let Some(margin) = a.background {
+                settings.insert("background_margin_mm".into(), json!((margin * 10.0).round() / 100.0));
+            } else if a.edge.is_none() {
+                settings.insert("around_distance_mm".into(), json!((a.by * 10.0).round() / 100.0));
+            }
             settings.insert("around_gap_mm".into(), json!(a.gap.map(|g| (g * 10.0).round() / 100.0)));
         }
         match kind {
@@ -1317,17 +1323,17 @@ impl Workspace {
             Kind::Contour => {
                 settings.insert("spacing_mm".into(), json!(p.contour_spacing()));
                 settings.insert("length_mm".into(), json!(p.run_len(&f)));
-                settings.insert("spiral".into(), json!(p.spiral == Some(true)));
+                settings.insert("spiral".into(), json!(p.contour_spiral()));
                 settings.insert("contour_follow".into(), json!(p.contour_follow().name()));
-                if p.contour_follow() == crate::stitch::contour::Follow::Shape {
+                if p.contour_round_edges() {
                     settings.insert("contour_rows".into(), json!(if p.contour_flexible() { "flexible" } else { "even" }));
                     if !p.contour_flexible() {
                         settings.insert("contour_corners".into(), json!(crate::design::contour_bends(s).name()));
                     }
                 }
-                if p.spiral == Some(true) {
+                if p.contour_spiral() {
                     settings.insert("contour_start".into(), json!(if p.contour_from_center() { "center" } else { "edge" }));
-                } else {
+                } else if p.contour_has_rings() {
                     settings.insert("contour_rings".into(), json!(p.contour_rings().name()));
                 }
             }
@@ -1371,7 +1377,7 @@ impl Workspace {
                 settings.insert("applique_cover".into(), json!(cover.name()));
                 settings.insert("applique_material".into(), json!(p.applique_material == Some(true)));
                 settings.insert("applique_place_twice".into(), json!(p.applique_place_twice == Some(true)));
-                if let Some(a) = ed.doc.arounds(&[i]).first() {
+                if let Some(a) = ed.doc.arounds(&[i]).first().filter(|a| a.applique) {
                     settings.insert("applique_distance_mm".into(), json!((a.by * 10.0).round() / 100.0));
                     if a.linked && a.gap.is_some() {
                         settings.insert("around_gap_mm".into(), json!(a.gap.map(|g| (g * 10.0).round() / 100.0)));
@@ -1557,7 +1563,7 @@ impl Workspace {
                 }
             }
             if p.kind == Some(Kind::Contour)
-                && p.contour_follow() == crate::stitch::contour::Follow::Circle
+                && p.contour_has_middle()
                 && let Some(q) = crate::design::contour_middle(s)
             {
                 out["contour_center_mm"] = json!([mm(q.x / 10.0), mm(q.y / 10.0)]);
@@ -2631,6 +2637,39 @@ impl Workspace {
         let mut new = 0;
         self.structural(ed, |d| {
             new = d.add_shape_around(&idx, mm * 10.0, cut.then_some(gap * 10.0), None)?;
+            Ok(())
+        })
+        .map_err(|e| format!("{e:#}"))?;
+        self.replan_soon(ed);
+        ed.set_selection(&[new]);
+        Ok(ToolResult::json(&json!({ "made": self.object_json(ed, new) })))
+    }
+
+    pub fn tool_use_as_shape_around(&mut self, ed: &mut Editor, args: &Value) -> Result<ToolResult, String> {
+        let idx = self.resolve_many(ed, args.get("objects"))?;
+        // (Always cut out: null is the usual gap.)
+        let gap = gap_mm(args, "gap_mm")?.flatten().unwrap_or(super::around::GAP_MM);
+        let mut at = 0;
+        self.structural(ed, |d| {
+            at = d.use_as_shape_around(&idx, gap * 10.0)?;
+            Ok(())
+        })
+        .map_err(|e| format!("{e:#}"))?;
+        self.replan_soon(ed);
+        ed.set_selection(&[at]);
+        Ok(ToolResult::json(&json!({ "linked": self.object_json(ed, at) })))
+    }
+
+    pub fn tool_add_background(&mut self, ed: &mut Editor, args: &Value) -> Result<ToolResult, String> {
+        let mm = |key: &str, usual: f64| match args.get(key) {
+            None | Some(Value::Null) => Ok(usual),
+            Some(v) => v.as_f64().filter(|mm| (0.0..=50.0).contains(mm)).ok_or(format!("`{key}` must be a number from 0 to 50")),
+        };
+        let margin = mm("edge_margin_mm", crate::document::BACKGROUND_MARGIN / 10.0)?;
+        let gap = mm("gap_mm", crate::document::BACKGROUND_GAP / 10.0)?;
+        let mut new = 0;
+        self.structural(ed, |d| {
+            new = d.add_background(margin * 10.0, gap * 10.0)?;
             Ok(())
         })
         .map_err(|e| format!("{e:#}"))?;
@@ -3986,11 +4025,27 @@ impl Workspace {
             None => around_mm(args, "applique_distance_mm", true)?,
         };
         let gap = gap_mm(args, "around_gap_mm")?;
+        let margin = match args.get("background_margin_mm") {
+            None => None,
+            Some(v) => Some(v.as_f64().filter(|mm| (0.0..=50.0).contains(mm)).ok_or("`background_margin_mm` must be a number from 0 to 50")?),
+        };
+        if margin.is_some() && !ed.doc.shapes[i].background {
+            return Err(format!("{} isn't the Background (add_background): it has no edge margin to set", ed.names[i]));
+        }
+        if distance.is_some() && ed.doc.shapes[i].background {
+            return Err(format!("{} is the Background: it fills the hoop, and has an edge margin (background_margin_mm), not a distance", ed.names[i]));
+        }
         if (distance.is_some() || gap.is_some()) && ed.doc.arounds(&[i]).is_empty() {
             return Err(format!(
                 "{} isn't a shape that add_shape_around or add_applique_around made, or its outline has been changed since: it has no distance to set",
                 ed.names[i]
             ));
+        }
+        if distance.is_some() && ed.doc.arounds(&[i]).iter().any(|a| a.edge.is_some()) {
+            return Err(format!("{} keeps its own outline (use_as_shape_around): it has no distance to set", ed.names[i]));
+        }
+        if gap == Some(None) && ed.doc.arounds(&[i]).iter().any(|a| a.edge.is_some()) {
+            return Err(format!("{} keeps its own outline (use_as_shape_around): filled, it wouldn't go around anything, so it stays cut out", ed.names[i]));
         }
         if gap.is_some() && !ed.doc.arounds(&[i]).iter().any(|a| a.linked) {
             return Err(format!("{} doesn't follow a design (unlinked or made before): it has no gap to set", ed.names[i]));
@@ -4357,7 +4412,7 @@ impl Workspace {
                 Some(v) => v.as_str().map(|s| Some(Some(s))).ok_or(format!("`{k}` must be a word or null")),
             };
             if let Some(v) = word("contour_follow")? {
-                p.follow = v.map(|s| Follow::parse(s).ok_or("`contour_follow` must be shape, circle or null")).transpose()?;
+                p.follow = v.map(|s| Follow::parse(s).ok_or("`contour_follow` must be shape, echo, circle, rays or null")).transpose()?;
             }
             if let Some(v) = word("contour_rows")? {
                 p.rows = v.map(|s| Rows::parse(s).ok_or("`contour_rows` must be even, flexible or null")).transpose()?;
@@ -4509,6 +4564,9 @@ impl Workspace {
                 (None, Some(gap)) => d.set_around_gap(&[idx], gap)?,
                 (None, None) => 0,
             };
+            if let Some(mm) = margin {
+                d.set_background_margin(&[idx], mm * 10.0)?;
+            }
             if let Some(pin) = &pin {
                 pin.apply(d);
             }
@@ -6999,6 +7057,8 @@ impl Workspace {
             "break_apart_applique" => self.tool_break_apart_applique(ed, args),
             "add_applique_around" => self.tool_add_applique_around(ed, args),
             "add_shape_around" => self.tool_add_shape_around(ed, args),
+            "use_as_shape_around" => self.tool_use_as_shape_around(ed, args),
+            "add_background" => self.tool_add_background(ed, args),
             "unlink_shape" => self.tool_unlink_shape(ed, args),
             "create_outlines" => self.tool_create_outlines(ed, args),
             "convert_trace" => self.tool_convert_trace(ed, args),

@@ -411,6 +411,14 @@ msgstr "প্যাটার্ন তৈরি করুন…"
 msgid "Add Shape Around"
 msgstr "চারপাশে আকৃতি যোগ করুন"
 
+#: src/studio/commands.rs
+msgid "Use as Shape Around"
+msgstr "চারপাশে আকৃতি হিসেবে ব্যবহার করুন"
+
+#: src/studio/commands.rs
+msgid "Add Background"
+msgstr "পটভূমি যোগ করুন"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "আকৃতির লিংক সরান"
@@ -3497,7 +3505,7 @@ msgstr "এটি আগে থেকেই কোনা: হ্যান্ড�
 msgid "Took the handle in."
 msgstr "হ্যান্ডেল গুটিয়ে নেওয়া হয়েছে।"
 
-#: src/editor/tools/path_edit.rs
+#: src/editor/tools/path_edit.rs src/studio/app.rs
 msgid "This object has no points to edit."
 msgstr "এই অবজেক্টে এডিট করার মতো পয়েন্ট নেই।"
 
@@ -6002,12 +6010,28 @@ msgid "How far it reaches past the objects it's around"
 msgstr "যে অবজেক্টগুলো ঘিরে আছে তার বাইরে কতদূর যায়"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "পটভূমি"
+
+#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "চারপাশে অ্যাপ্লিক"
 
 #: src/studio/dock.rs
+msgid "Shape Around: {objects}"
+msgstr "চারপাশে আকৃতি: {objects}"
+
+#: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "চারপাশে আকৃতি"
+
+#: src/studio/dock.rs
+msgid "Edge margin"
+msgstr "প্রান্তের দূরত্ব"
+
+#: src/studio/dock.rs
+msgid "How far in from the hoop's edge it stops"
+msgstr "ফ্রেমের প্রান্ত থেকে কতটা ভেতরে এটি থামে"
 
 #: src/studio/dock.rs
 msgid "Distance"
@@ -6438,6 +6462,10 @@ msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr "লিংক আছে, কিন্তু যে অবজেক্টগুলো ঘিরে ছিল সেগুলো নেই: যেমন আছে তেমন থাকে।"
 
 #: src/studio/dock.rs
+msgid "Goes around {objects}"
+msgstr "{objects}-এর চারপাশে থাকে"
+
+#: src/studio/dock.rs
 msgid "Follows {objects}"
 msgstr "{objects} অনুসরণ করে"
 
@@ -6764,16 +6792,32 @@ msgid "Shape"
 msgstr "শেপ"
 
 #: src/studio/dock.rs
+msgid "Echo"
+msgstr "ইকো"
+
+#: src/studio/dock.rs
 msgid "Circle"
 msgstr "বৃত্ত"
+
+#: src/studio/dock.rs
+msgid "Rays"
+msgstr "রশ্মি"
 
 #: src/studio/dock.rs
 msgid "The rows follow the shape's outline"
 msgstr "সারিগুলো আকৃতির রূপরেখা অনুসরণ করে"
 
 #: src/studio/dock.rs
+msgid "The rows go round the holes in the shape"
+msgstr "সারিগুলো আকৃতির ফাঁকাগুলোর চারপাশে ঘোরে"
+
+#: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"
 msgstr "সারিগুলো বৃত্তাকারে ঘোরে এবং রূপরেখায় কাটা পড়ে"
+
+#: src/studio/dock.rs
+msgid "The rows run out from the middle, like rays of the sun"
+msgstr "সারিগুলো সূর্যের রশ্মির মতো মাঝখান থেকে বাইরে ছড়ায়"
 
 #: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
@@ -6804,6 +6848,10 @@ msgid "The rows are the same distance apart everywhere"
 msgstr "সারিগুলোর মধ্যে সব জায়গায় সমান দূরত্ব থাকে"
 
 #: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr "প্রতিটি সারি ফাঁকার একটি বড় প্রতিরূপ। একাধিক ফাঁকার চারপাশে, বা স্পষ্ট মাঝখান নেই এমন ফাঁকার চারপাশে, সারিগুলো সমান দূরত্বে থাকে।"
+
+#: src/studio/dock.rs
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "প্রতিটি সারি রূপরেখার ছোট অনুলিপি, আকৃতি যেখানে সরু সেখানে কাছাকাছি। H-এর মতো স্পষ্ট কেন্দ্রহীন আকৃতি সমান সারি পায়।"
 
@@ -6812,8 +6860,20 @@ msgid "Start"
 msgstr "শুরু"
 
 #: src/studio/dock.rs
+msgid "Holes"
+msgstr "ফাঁকা"
+
+#: src/studio/dock.rs
 msgid "Edge"
 msgstr "কিনারা"
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr "ফাঁকাগুলোর চারপাশ থেকে শুরু হয়ে বাইরের দিকে ঘোরে"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr "রেখা থেকে শুরু হয়ে ফাঁকাগুলোর দিকে ভেতরে ঘোরে"
 
 #: src/studio/dock.rs
 msgid "Starts in the middle and winds outward"
@@ -6861,6 +6921,14 @@ msgid "Sharp"
 msgstr "তীক্ষ্ণ"
 
 #: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr "সারিগুলো ফাঁকার কোণগুলো বাঁকা পথে ঘুরে যায়"
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr "সারিগুলো ফাঁকার কোণগুলো তীক্ষ্ণ রাখে"
+
+#: src/studio/dock.rs
 msgid "The rows go round inner corners in a curve, like at the top of a heart"
 msgstr "সারিগুলো ভেতরের কোণ বাঁক নিয়ে ঘোরে, যেমন হৃদয়ের ওপরে"
 
@@ -6883,6 +6951,14 @@ msgstr "প্রতিটি বলয় পরেরটির সঙ্গে
 #: src/studio/dock.rs
 msgid "Click on the outline where the rings should be joined (drag the marker to move it)"
 msgstr "রূপরেখার যেখানে বলয়গুলো যুক্ত হবে সেখানে ক্লিক করুন (সরাতে চিহ্নটি টানুন)"
+
+#: src/studio/dock.rs
+msgid "The rays start in the middle of the shape"
+msgstr "রশ্মিগুলো আকৃতির মাঝখান থেকে শুরু হয়"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the rays should start"
+msgstr "আকৃতির চিহ্নটি টেনে রশ্মিগুলো যেখান থেকে শুরু হবে সেখানে নিন"
 
 #: src/studio/dock.rs
 msgid "The circles go round the middle of the shape"
@@ -8323,6 +8399,26 @@ msgstr "সিলেক্ট করা প্রতিটি অবজেক্
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "নির্বাচনের চারপাশে আকৃতি যোগ হয়েছে।"
+
+#: src/studio/layout.rs
+msgid "Background added: select it in Layers."
+msgstr "পটভূমি যোগ হয়েছে: লেয়ার থেকে এটি নির্বাচন করুন।"
+
+#: src/studio/layout.rs
+msgid "Couldn't add the background: {error}"
+msgstr "পটভূমি যোগ করা যায়নি: {error}"
+
+#: src/studio/layout.rs
+msgid "Use “{shape}” as Shape Around"
+msgstr "“{shape}” চারপাশে আকৃতি হিসেবে ব্যবহার করুন"
+
+#: src/studio/layout.rs
+msgid "It goes around the objects inside it now."
+msgstr "এটি এখন এর ভেতরের বস্তুগুলোর চারপাশে থাকে।"
+
+#: src/studio/layout.rs
+msgid "Couldn't use it as a shape around: {error}"
+msgstr "চারপাশে আকৃতি হিসেবে ব্যবহার করা যায়নি: {error}"
 
 #: src/studio/layout.rs
 msgid "Unlinked: it no longer follows its objects."

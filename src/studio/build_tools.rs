@@ -527,6 +527,27 @@ mod tests {
         assert!((lo - -180.0).abs() < 2.0, "cut at the box's edge: {lo}");
     }
 
+    /// With nothing selected, the Eraser is for what's sewn on a
+    /// Background, not for it; and what's rubbed out, it closes over.
+    #[test]
+    fn the_eraser_leaves_the_background_alone() {
+        let mut h = studio(&[(-300.0, -200.0, 100.0), (100.0, -200.0, 100.0)]);
+        h.state_mut().structural(|d| d.add_background(50.0, 30.0).map(|_| ())).unwrap();
+        h.state_mut().set_selection(&[]);
+        h.state_mut().set_tool(Tool::Eraser);
+        h.run_steps(2);
+        let holes = |h: &Harness<'_, Studio>| {
+            let doc = &h.state().ed.doc;
+            let Geometry::Fill { rings, .. } = &doc.shapes[doc.background().unwrap()].geometry else { panic!("filled") };
+            rings.len() - 1
+        };
+        assert_eq!(holes(&h), 2);
+        with_alt(&mut h, |h| drag(h, &[P::new(-320.0, -220.0), P::new(-180.0, -80.0)]));
+        h.run_steps(2);
+        assert_eq!(h.state().ed.doc.shapes.len(), 2, "one square gone: {}", h.state().ws.status);
+        assert_eq!(holes(&h), 1, "its hole too");
+    }
+
     #[test]
     fn cut_lines_pen_curves_and_curvature_arcs_in_the_editor() {
         use crate::commands::Action;
