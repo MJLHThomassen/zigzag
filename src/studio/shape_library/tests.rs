@@ -92,6 +92,19 @@ fn the_built_in_patterns_are_in_the_library() {
     assert_eq!(l.list(None, "").len(), 69 + patterns.len());
 }
 
+/// Two points almost on top of each other are a kink that satin piles up
+/// at, most of all where an outline closes.
+#[test]
+fn no_shape_has_two_points_in_one_place() {
+    for s in STARTERS.iter().filter(|s| s.id == 0) {
+        let a = &s.path[0].anchors;
+        for (k, p) in a.iter().enumerate() {
+            let gap = (a[(k + 1) % a.len()].p - p.p).len();
+            assert!(gap > STARTER_SCALE, "{} has a gap of {gap} at {:?}", s.name, p.p);
+        }
+    }
+}
+
 /// All at one scale, a piece's body (a square between its tabs) is the
 /// same size in each.
 #[test]
