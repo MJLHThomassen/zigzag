@@ -2,6 +2,7 @@ pub mod cat;
 pub mod columns;
 pub mod contour;
 pub mod couching;
+pub mod crosses;
 pub mod fill;
 pub mod motif;
 pub(crate) mod near;

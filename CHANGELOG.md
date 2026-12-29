@@ -11,8 +11,10 @@
   `cross_stitch` in `trace_image`.
 - Cross-stitch goes on over a corner that two crosses share, instead of
   cutting the thread there or sewing a straight line across, on every
-  object: it did only with a **Start** or an **End** point. Existing designs
-  sew the same crosses, with fewer trims.
+  object: it did only with a **Start** or an **End** point. Each part
+  finishes beside what's sewn next in the same thread, so objects that touch
+  (a row or a square each, as in pixel art) are sewn on from one to the
+  next. Existing designs sew the same crosses, with fewer trims.
 - **Sewn** in the Stitch panel sews a cross-stitch object's crosses once,
   twice or three times. Agents: `cross_times` in `set_object`.
 - **Stitch › 3D Layers** sews smaller satins under the satins selected, so
