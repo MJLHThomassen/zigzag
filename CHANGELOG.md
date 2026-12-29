@@ -4,10 +4,10 @@
 
 - **Bean stitch**, under **Passes** in a Run's Stitch panel, sews each stitch
   3 or 5 times (forward, back, forward) before the next. **Pattern** gives
-  each stitch its own count, repeated along the line, such as 1 1 3 1 1 5:
-  drag a stitch's bar to 1, 3, 5, 7 or 9 times, add, insert and remove
-  stitches, and see it sewn below. It multiplies with Passes. An Ink/Stitch
-  file's bean stitch comes in as one.
+  each stitch its own count, repeated along the line: type it, such as
+  1 1 3 1 1 5, or click **…** beside it to drag a bar for each stitch and see
+  the pattern sewn. It multiplies with Passes. An Ink/Stitch file's bean
+  stitch comes in as one; a design already saved in ZigZag sews as it did.
 - Running stitch sewn over again (Double, Triple or a bean stitch) is drawn
   with its threads side by side, so it looks as thick as it sews.
 - **Issues** warns of a running stitch with more than 9 threads in the same

@@ -1,7 +1,8 @@
 //! Bean stitch, in the Stitch panel's Run: how many times each stitch is
 //! sewn before the next. One number for all of them, or a pattern sewn over
-//! and over along the line: a bar for each of its stitches, dragged to how
-//! many times it's sewn, and what it looks like sewn below them.
+//! and over along the line, typed as numbers. Folded away beside those, a
+//! bar for each of its stitches, dragged to how many times it's sewn, and
+//! what it looks like sewn below them.
 
 use crate::app::{Mixed, Setting};
 use crate::icons::{self, Icon};
@@ -9,7 +10,7 @@ use crate::theme::{self, Form, Pal, pal_ui};
 use crate::units;
 use eframe::egui::{self, Color32, Pos2, Rect, Sense, Shape, Stroke, Vec2};
 use zigzag::{i18n::tr, tr};
-use zigzag::params::{MAX_BEAN, MAX_BEAN_COUNT, Params};
+use zigzag::params::{MAX_BEAN, MAX_BEAN_COUNT, Params, bean_ok};
 
 /// Around what's in the box.
 const PAD: f32 = 12.0;
@@ -59,8 +60,9 @@ impl Default for Kept {
     }
 }
 
-/// The row, and the pattern's editor under it. `len`: the stitches'
-/// length, mm; `of`: the objects it's for.
+/// The row, and for a pattern its numbers under it, with its editor folded
+/// away beside them. `len`: the stitches' length, mm; `of`: the objects
+/// it's for.
 pub(crate) fn rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, len: f64, of: egui::Id) {
     let id = egui::Id::unique("bean-stitch");
     let mut kept: Kept = fm.ui.data(|d| d.get_temp(id)).unwrap_or_default();
@@ -71,7 +73,6 @@ pub(crate) fn rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, len: f64, of: 
         [5] => Sewn::Five,
         _ => Sewn::Pattern,
     };
-    let mut opened = false;
     fm.row(tr("Bean stitch"), |ui, _| {
         let options =
             [(Sewn::Off, tr("Off")), (Sewn::Three, "3×"), (Sewn::Five, "5×"), (Sewn::Pattern, tr("Pattern"))];
@@ -84,8 +85,7 @@ pub(crate) fn rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, len: f64, of: 
         let chosen = theme::segmented_tips_of(ui, "bean-stitch", &mut now, &options, &tips, mixed.has(Setting::Bean));
         mixed.set(Setting::Bean, chosen);
         if chosen {
-            opened = now == Sewn::Pattern;
-            kept.chosen = opened.then_some(of);
+            kept.chosen = (now == Sewn::Pattern).then_some(of);
             pr.bean = Some(match now {
                 Sewn::Off => vec![1],
                 Sewn::Three => vec![3],
@@ -96,17 +96,33 @@ pub(crate) fn rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, len: f64, of: 
     });
     if now == Sewn::Pattern && (!mixed.has(Setting::Bean) || mixed.was_set() == Some(Setting::Bean)) {
         let mut pattern = pr.run_bean().to_vec();
-        let left = fm.ui.max_rect().left();
-        fm.wide(|ui| {
-            // (Under the labels too: the whole width of the panel.)
-            let (cell, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), HEIGHT), Sense::hover());
-            let rect = Rect::from_min_max(Pos2::new(left.min(cell.left()), cell.top()), cell.max);
-            if opened {
-                // (In a short panel, all of it into view.)
-                ui.scroll_to_rect(rect, None);
-            }
-            editor(ui, rect, &mut pattern, len);
+        // (Folded until it's asked for, whatever the pattern: the numbers
+        // say all of it.)
+        let bars = id.with("bars");
+        let was_open = fm.ui.data(|d| d.get_temp(bars)).unwrap_or(false);
+        let (wrong, open) = fm.disclosure_row(tr("Pattern"), bars, Some(false), Some(tr("Options")), |ui, lid| {
+            numbers(ui, lid, of, &mut pattern)
         });
+        if wrong {
+            fm.wide(|ui| {
+                let text = tr!("Type 1, 3, 5, 7 or 9 for each stitch, up to {n} of them", n = MAX_BEAN);
+                let color = pal_ui(ui).error;
+                ui.add(egui::Label::new(egui::RichText::new(text).size(12.0).color(color)).wrap());
+            });
+        }
+        if open {
+            let left = fm.ui.max_rect().left();
+            fm.wide(|ui| {
+                // (Under the labels too: the whole width of the panel.)
+                let (cell, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), HEIGHT), Sense::hover());
+                let rect = Rect::from_min_max(Pos2::new(left.min(cell.left()), cell.top()), cell.max);
+                if !was_open {
+                    // (In a short panel, all of it into view.)
+                    ui.scroll_to_rect(rect, None);
+                }
+                editor(ui, rect, &mut pattern, len);
+            });
+        }
         if pattern != pr.run_bean() {
             kept.chosen = Some(of);
             pr.bean = Some(pattern.clone());
@@ -114,6 +130,51 @@ pub(crate) fn rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, len: f64, of: 
         kept.pattern = pattern;
     }
     fm.ui.data_mut(|d| d.insert_temp(id, kept));
+}
+
+/// A pattern as it's typed: `1 1 3`.
+fn written(pattern: &[u32]) -> String {
+    pattern.iter().map(u32::to_string).collect::<Vec<_>>().join(" ")
+}
+
+/// The pattern typed as `text`, with spaces, commas or + between its
+/// numbers. None where it isn't one: an even number would end a stitch
+/// back where it started.
+fn read(text: &str) -> Option<Vec<u32>> {
+    let each = text.split(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | '+' | '-')).filter(|n| !n.is_empty());
+    let pattern = each.map(|n| n.parse().ok()).collect::<Option<Vec<u32>>>()?;
+    (bean_ok(&pattern) && pattern.len() <= MAX_BEAN).then_some(pattern)
+}
+
+/// The field the pattern is typed in. It's sewn as soon as what's typed is
+/// a pattern; until then the last one stands. Whether what's typed isn't one.
+fn numbers(ui: &mut egui::Ui, lid: egui::Id, of: egui::Id, pattern: &mut Vec<u32>) -> bool {
+    let id = of.with("bean-numbers");
+    // (As it's being typed. Otherwise the pattern there is.)
+    let typed: Option<String> = ui.data(|d| d.get_temp(id)).filter(|_| ui.memory(|m| m.has_focus(id)));
+    let mut text = typed.unwrap_or_else(|| written(pattern));
+    let wrong = |text: &str| !text.trim().is_empty() && read(text).is_none();
+    let color = if wrong(&text) { pal_ui(ui).error } else { pal_ui(ui).text };
+    let width = (ui.available_width() - theme::DISCLOSURE_WIDTH - ui.spacing().item_spacing.x).max(40.0);
+    let r = ui
+        .add(egui::TextEdit::singleline(&mut text).id(id).desired_width(width).min_size(Vec2::new(width, 0.0)).text_color(color))
+        .labelled_by(lid)
+        .on_hover_text(tr("How many times each stitch is sewn, one number for each: 1 1 3 sews two stitches once and the next 3 times, over and over along the line"));
+    if r.changed()
+        && let Some(now) = read(&text)
+    {
+        *pattern = now;
+    }
+    let typing = r.has_focus();
+    let wrong = typing && wrong(&text);
+    ui.data_mut(|d| {
+        if typing {
+            d.insert_temp(id, text);
+        } else {
+            d.remove::<String>(id);
+        }
+    });
+    wrong
 }
 
 /// What sewing a stitch `n` times is.

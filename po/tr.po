@@ -1443,7 +1443,7 @@ msgstr "Kanaviçe"
 msgid "Manual"
 msgstr "Elle"
 
-#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/bean.rs src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Kapalı"
 
@@ -1648,6 +1648,10 @@ msgstr "Küçük yazıya benziyor (yüksekliği {limit} mm’nin altında): dolg
 #: src/issue_text.rs
 msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
 msgstr "Dolgu için dar: {size} mm genişliğinde. Saten daha temiz durur."
+
+#: src/issue_text.rs
+msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Lower Passes or Bean stitch."
+msgstr "Ağır çizgi: aynı iğne deliklerinde {n} iplik. Kumaşı kesebilir veya ipliği koparabilirler. Geçiş veya Bean dikişi değerini düşürün."
 
 #: src/issue_text.rs
 msgid "Gap under {limit} mm: thread will close it up."
@@ -5071,6 +5075,82 @@ msgstr "{file} eklenemedi: {error}"
 msgid "Couldn't attach that: {error}"
 msgstr "Bu eklenemedi: {error}"
 
+#: src/studio/bean.rs
+msgid "Bean stitch"
+msgstr "Bean dikişi"
+
+#: src/studio/bean.rs src/studio/patterns.rs
+msgid "Pattern"
+msgstr "Desen"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn once"
+msgstr "Her dikiş bir kez dikilir"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
+msgstr "Her dikiş, sonrakinden önce 3 kez dikilir: ileri, geri, ileri"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 5 times before the next"
+msgstr "Her dikiş, sonrakinden önce 5 kez dikilir"
+
+#: src/studio/bean.rs
+msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
+msgstr "Çizgi boyunca yinelenen bir desende her dikişin kaç kez dikileceğini seçin"
+
+#: src/studio/bean.rs src/studio/dock.rs
+msgid "Options"
+msgstr "Seçenekler"
+
+#: src/studio/bean.rs
+msgid "Type 1, 3, 5, 7 or 9 for each stitch, up to {n} of them"
+msgstr "Her dikiş için 1, 3, 5, 7 veya 9 yazın, en çok {n} sayı"
+
+#: src/studio/bean.rs
+msgid "How many times each stitch is sewn, one number for each: 1 1 3 sews two stitches once and the next 3 times, over and over along the line"
+msgstr "Her dikişin kaç kez dikileceği, her biri için bir sayı: 1 1 3 iki dikişi birer kez, sonrakini 3 kez diker ve çizgi boyunca yineler"
+
+#: src/studio/bean.rs
+msgid "Sewn once"
+msgstr "Bir kez dikilir"
+
+#: src/studio/bean.rs
+msgid "3 times: forward, back, forward"
+msgstr "3 kez: ileri, geri, ileri"
+
+#: src/studio/bean.rs
+msgid "{n} times"
+msgstr "{n} kez"
+
+#: src/studio/bean.rs
+msgid "Stitch {n}"
+msgstr "Dikiş {n}"
+
+#: src/studio/bean.rs
+msgid "Remove stitch {n}"
+msgstr "{n}. dikişi kaldır"
+
+#: src/studio/bean.rs
+msgid "Remove this stitch"
+msgstr "Bu dikişi kaldır"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch before stitch {n}"
+msgstr "{n}. dikişten önce dikiş ekle"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch here"
+msgstr "Buraya dikiş ekle"
+
+#: src/studio/bean.rs
+msgid "Repeats every {length}"
+msgstr "Her {length} yinelenir"
+
+#: src/studio/bean.rs
+msgid "Add a stitch"
+msgstr "Dikiş ekle"
+
 #: src/studio/browse.rs
 msgid "couldn't be read"
 msgstr "okunamadı"
@@ -7520,10 +7600,6 @@ msgid "Reverse"
 msgstr "Geri"
 
 #: src/studio/dock.rs
-msgid "Options"
-msgstr "Seçenekler"
-
-#: src/studio/dock.rs
 msgid "S-stitch"
 msgstr "S dikişi"
 
@@ -9586,10 +9662,6 @@ msgstr "Desenlerim"
 #: src/studio/patterns.rs
 msgid "All"
 msgstr "Tümü"
-
-#: src/studio/patterns.rs
-msgid "Pattern"
-msgstr "Desen"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler drawing at least {size} across."

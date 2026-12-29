@@ -42,6 +42,13 @@ fn bar(h: &Harness<'_, Studio>, n: usize) -> Rect {
     h.get_by_role_and_label(Role::Slider, &format!("Stitch {n}")).rect()
 }
 
+/// Open the bars, folded away beside the pattern's numbers.
+fn unfold(h: &mut Harness<'_, Studio>) {
+    assert!(h.query_by_label("Stitch 1").is_none(), "folded to begin with");
+    h.get_by_role_and_label(Role::Button, "Options").click();
+    h.run_steps(6);
+}
+
 fn click(h: &mut Harness<'_, Studio>, at: Pos2) {
     h.hover_at(at);
     h.run_steps(2);
@@ -63,6 +70,8 @@ fn the_row_chooses_how_every_stitch_is_sewn() {
     assert!(h.query_by_label("Stitch 1").is_none(), "no bars while it's off");
     h.get_by_role_and_label(Role::Tab, "Pattern").click();
     h.run_steps(6);
+    unfold(&mut h);
+    assert!(h.query_by_label("Stitch 1").is_some());
     h.get_by_label("Reset to Defaults").click();
     h.run_steps(6);
     assert_eq!(bean(&h, 0), [1]);
@@ -73,6 +82,7 @@ fn the_row_chooses_how_every_stitch_is_sewn() {
 fn bars_are_clicked_dragged_added_inserted_and_removed() {
     for compact in [false, true] {
         let mut h = window(&["a_run_bean=1+1+3"], compact);
+        unfold(&mut h);
         // The third block up is 5 times.
         let b = bar(&h, 1);
         click(&mut h, Pos2::new(b.center().x, b.bottom() - 2.0 * (BLOCK + BLOCK_GAP) - 5.0));
@@ -113,6 +123,47 @@ fn bars_are_clicked_dragged_added_inserted_and_removed() {
         }
         assert_eq!(bean(&h, 0).len(), MAX_BEAN);
         assert!(bar(&h, 1).width() >= 4.0, "{:?}", bar(&h, 1));
+    }
+}
+
+#[test]
+fn a_pattern_is_typed() {
+    let field = |h: &Harness<'_, Studio>| h.get_by_role_and_label(Role::TextInput, "Pattern").rect();
+    for compact in [false, true] {
+        let mut h = window(&["a_run_bean=1+5", "b_run_bean=1+5"], compact);
+        let type_it = |h: &mut Harness<'_, Studio>, text: &str| {
+            click(h, field(h).center());
+            h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+            h.run_steps(2);
+            h.event(egui::Event::Text(text.into()));
+            h.run_steps(4);
+        };
+        type_it(&mut h, "1 1 3 5 1");
+        assert_eq!([bean(&h, 0), bean(&h, 1)], [vec![1, 1, 3, 5, 1], vec![1, 1, 3, 5, 1]], "compact={compact}");
+        assert!(h.query_by_label_contains("for each stitch, up to").is_none());
+        // Not one: it says so, and the last one stands.
+        type_it(&mut h, "1 2");
+        assert_eq!(bean(&h, 0), [1, 1, 3, 5, 1]);
+        assert!(h.query_by_label_contains("for each stitch, up to").is_some());
+        h.key_press(egui::Key::Enter);
+        h.run_steps(4);
+        assert!(h.query_by_label_contains("for each stitch, up to").is_none());
+        // One that has a button of its own is still typed on.
+        type_it(&mut h, "3");
+        assert_eq!(bean(&h, 0), [3]);
+        assert!(h.query_by_role_and_label(Role::TextInput, "Pattern").is_some());
+    }
+}
+
+#[test]
+fn a_pattern_is_read_as_it_is_written() {
+    for text in ["1 1 3", " 1,1, 3", "1+1+3", "1-1-3"] {
+        assert_eq!(read(text), Some(vec![1, 1, 3]), "{text}");
+    }
+    let most = vec![1; MAX_BEAN];
+    assert_eq!(read(&written(&most)), Some(most));
+    for text in ["", "2", "1 0 1", "11", "one", "1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1"] {
+        assert_eq!(read(text), None, "{text}");
     }
 }
 

@@ -2289,7 +2289,7 @@ fn row_of(
     })
 }
 
-const DISCLOSURE_WIDTH: f32 = 42.0;
+pub const DISCLOSURE_WIDTH: f32 = 42.0;
 
 pub fn disclosure_button(
     ui: &mut egui::Ui,

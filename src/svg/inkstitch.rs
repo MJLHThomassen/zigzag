@@ -32,7 +32,12 @@ pub(crate) fn needs_run_defaults(n: roxmltree::Node, current: &Params) -> bool {
 
 /// The settings Ink/Stitch gives each element's line, by element id: only
 /// elements it says something about that ZigZag reads.
+///
+/// Its bean stitch only in a file ZigZag hasn't saved: one saved before it
+/// read them sews as it did then, and one saved since says it in the ids.
 pub(super) fn stroke_settings(doc: &roxmltree::Document) -> HashMap<String, Params> {
+    use crate::document::{OLD_SETTINGS_ATTR, SETTINGS_ATTR};
+    let saved = [SETTINGS_ATTR, OLD_SETTINGS_ATTR].iter().any(|&a| doc.root_element().has_attribute(a));
     doc.descendants()
         .filter(|n| n.is_element())
         .filter_map(|n| {
@@ -44,6 +49,8 @@ pub(super) fn stroke_settings(doc: &roxmltree::Document) -> HashMap<String, Para
             if n.has_attribute(RUN_DEFAULTS) {
                 p.len = None;
                 p.repeats = None;
+            }
+            if saved || n.has_attribute(RUN_DEFAULTS) {
                 p.bean = None;
             }
             (p != Params::default()).then(|| (id.to_string(), p))
@@ -151,6 +158,42 @@ mod tests {
         assert_eq!(of("0 0 1 0 0 2"), Some(vec![1, 1, 3, 1, 1, 5]));
         assert_eq!(of("0"), None);
         assert_eq!(of("some"), None);
+    }
+
+    #[test]
+    fn a_design_already_saved_keeps_its_stitches() {
+        use crate::document::Document;
+        let svg = |root: &str, id: &str| format!(
+            r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkstitch="{NS}" width="60mm" height="20mm" viewBox="0 0 60 20" {root}><path id="{id}" fill="none" stroke="#00d66c" inkstitch:stroke_method="running_stitch" inkstitch:running_stitch_length_mm="3" inkstitch:bean_stitch_repeats="1" d="M5 5H50"/></svg>"##
+        );
+        let read = |xml: &str| Document::from_svg(xml, "run", None).unwrap();
+        let sewn = |d: &Document| d.plan().blocks.iter().flat_map(|b| &b.runs).map(|r| r.pts.len()).sum::<usize>();
+        let again = |d: &Document| read(&d.to_svg().unwrap());
+
+        // Straight from Ink/Stitch: its bean stitch, saved as ZigZag's own.
+        let new = read(&svg("", "line"));
+        assert_eq!(new.shapes[0].params.bean, Some(vec![3]));
+        let back = again(&new);
+        assert_eq!((&back.shapes[0].params.bean, sewn(&back)), (&Some(vec![3]), sewn(&new)));
+        // Turned off, it stays off.
+        let mut off = read(&svg("", "line"));
+        off.shapes[0].params.bean = None;
+        assert_eq!(again(&off).shapes[0].params.bean, None);
+
+        // One ZigZag saved before it read them (or Threadline did): as it was.
+        for root in [r#"data-zigzag="fabric=standard overlaps=1""#, r#"data-threadline="fabric=standard overlaps=1""#] {
+            let mut old = read(&svg(root, "line_run_len=3"));
+            assert_eq!((&old.shapes[0].params.bean, old.shapes[0].params.len), (&None, Some(3.0)), "{root}");
+            assert_eq!(sewn(&old), sewn(&off));
+            assert_eq!(again(&old).shapes[0].params.bean, None);
+            // And copied from there into another design.
+            let copied = old.copy(&[0]).unwrap();
+            assert_eq!(read(&old.fragments_svg(&copied)).shapes[0].params.bean, None, "{root}");
+            let mut other = read(&svg("", "other"));
+            let at = other.paste(&copied, Default::default()).unwrap();
+            assert_eq!(other.shapes[at[0]].params.bean, None, "{root}");
+            assert_eq!(other.shapes[1 - at[0]].params.bean, Some(vec![3]), "{root}");
+        }
     }
 
     #[test]

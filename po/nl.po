@@ -1443,7 +1443,7 @@ msgstr "Kruissteek"
 msgid "Manual"
 msgstr "Handmatig"
 
-#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/bean.rs src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Uit"
 
@@ -1648,6 +1648,10 @@ msgstr "Lijkt op kleine letters (minder dan {limit} mm hoog): in vulsteek zijn z
 #: src/issue_text.rs
 msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
 msgstr "Smal voor een vulsteek: {size} mm breed. Satijnsteek ziet er netter uit."
+
+#: src/issue_text.rs
+msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Lower Passes or Bean stitch."
+msgstr "Zware lijn: {n} draden in dezelfde naaldgaatjes. Ze kunnen de stof doorsnijden of de draad laten breken. Verlaag Doorgangen of Bean stitch."
 
 #: src/issue_text.rs
 msgid "Gap under {limit} mm: thread will close it up."
@@ -5071,6 +5075,82 @@ msgstr "Kan {file} niet bijvoegen: {error}"
 msgid "Couldn't attach that: {error}"
 msgstr "Kan dat niet bijvoegen: {error}"
 
+#: src/studio/bean.rs
+msgid "Bean stitch"
+msgstr "Bean stitch"
+
+#: src/studio/bean.rs src/studio/patterns.rs
+msgid "Pattern"
+msgstr "Patroon"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn once"
+msgstr "Elke steek wordt één keer genaaid"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
+msgstr "Elke steek wordt 3 keer genaaid voor de volgende: heen, terug, heen"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 5 times before the next"
+msgstr "Elke steek wordt 5 keer genaaid voor de volgende"
+
+#: src/studio/bean.rs
+msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
+msgstr "Kies hoe vaak elke steek wordt genaaid, in een patroon dat zich langs de lijn herhaalt"
+
+#: src/studio/bean.rs src/studio/dock.rs
+msgid "Options"
+msgstr "Opties"
+
+#: src/studio/bean.rs
+msgid "Type 1, 3, 5, 7 or 9 for each stitch, up to {n} of them"
+msgstr "Typ 1, 3, 5, 7 of 9 voor elke steek, hoogstens {n} getallen"
+
+#: src/studio/bean.rs
+msgid "How many times each stitch is sewn, one number for each: 1 1 3 sews two stitches once and the next 3 times, over and over along the line"
+msgstr "Hoe vaak elke steek wordt genaaid, één getal per steek: 1 1 3 naait twee steken één keer en de volgende 3 keer, steeds opnieuw langs de lijn"
+
+#: src/studio/bean.rs
+msgid "Sewn once"
+msgstr "Eén keer genaaid"
+
+#: src/studio/bean.rs
+msgid "3 times: forward, back, forward"
+msgstr "3 keer: heen, terug, heen"
+
+#: src/studio/bean.rs
+msgid "{n} times"
+msgstr "{n} keer"
+
+#: src/studio/bean.rs
+msgid "Stitch {n}"
+msgstr "Steek {n}"
+
+#: src/studio/bean.rs
+msgid "Remove stitch {n}"
+msgstr "Steek {n} verwijderen"
+
+#: src/studio/bean.rs
+msgid "Remove this stitch"
+msgstr "Deze steek verwijderen"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch before stitch {n}"
+msgstr "Een steek invoegen voor steek {n}"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch here"
+msgstr "Hier een steek invoegen"
+
+#: src/studio/bean.rs
+msgid "Repeats every {length}"
+msgstr "Herhaalt elke {length}"
+
+#: src/studio/bean.rs
+msgid "Add a stitch"
+msgstr "Een steek toevoegen"
+
 #: src/studio/browse.rs
 msgid "couldn't be read"
 msgstr "kon niet worden gelezen"
@@ -7520,10 +7600,6 @@ msgid "Reverse"
 msgstr "Achteruit"
 
 #: src/studio/dock.rs
-msgid "Options"
-msgstr "Opties"
-
-#: src/studio/dock.rs
 msgid "S-stitch"
 msgstr "S-steek"
 
@@ -9586,10 +9662,6 @@ msgstr "Mijn patronen"
 #: src/studio/patterns.rs
 msgid "All"
 msgstr "Alle"
-
-#: src/studio/patterns.rs
-msgid "Pattern"
-msgstr "Patroon"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler drawing at least {size} across."
