@@ -908,6 +908,10 @@ struct RowLinks {
     /// Rows that end at the outline are joined along the outline itself,
     /// not just inside it: that'd be a small hook at both ends.
     on_edge: bool,
+    /// The cloth shows between the rows, too far apart to hide a stitch:
+    /// from one to the next is along the outline, never straight across
+    /// what's bare, where it would be a line that's not the pattern's.
+    bare: bool,
     /// A spiral set to go from the edge in: it finishes in the middle, and
     /// not at an end point, which is on the outline.
     ends_inside: bool,
@@ -3520,6 +3524,7 @@ fn contour_fill(rings: &[Polyline], rule: FillRule, shape: &Shape, opt: &PlanOpt
         in_order: false,
         lined_up: false,
         begin: None,
+        bare: false,
         on_edge: p.contour_follow() != Follow::Shape,
         ends_inside: spiral && !p.contour_from_center(),
         starts_under: false,
@@ -3681,6 +3686,7 @@ fn ray_runs(rings: &[Polyline], rule: FillRule, shape: &Shape, opt: &PlanOptions
         lined_up: false,
         begin: None,
         on_edge: true,
+        bare: false,
         ends_inside: false,
         starts_under: false,
         round_within: 0.0,
@@ -4814,6 +4820,7 @@ fn shape_runs(
                 origin,
                 mm(p.run_len(f)),
                 mm(1.0),
+                opt.min_stitch,
             );
             let mut sr = ShapeRuns::new(
                 vec![rows.into_iter().map(Piece::reversible).collect()],
@@ -4829,6 +4836,7 @@ fn shape_runs(
                 lined_up: false,
                 begin: None,
                 on_edge: true,
+                bare: true,
                 ends_inside: false,
                 starts_under: false,
                 round_within: 0.0,
@@ -7439,7 +7447,10 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                     return (None, false);
                 }
                 let short = gap <= opt.max_jump_no_trim && (!feathered || gap <= opt.min_stitch);
-                if (short || inside) && (!same_shape || clear_of_gap(prev, start)) {
+                // (Over bare cloth the outline is tried first, but for a
+                // step too small for a stitch.)
+                let bare = same_shape && gap > opt.min_stitch && sr.links.is_some_and(|l| l.bare);
+                if (short || inside) && !bare && (!same_shape || clear_of_gap(prev, start)) {
                     // Too short to matter, or straight across the fill.
                     return (Some(straight()), false);
                 }
@@ -7489,6 +7500,10 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                     {
                         across = None;
                     }
+                }
+                if bare && short && across.is_none() && clear_of_gap(prev, start) {
+                    how.set(TravelHow::Across);
+                    return (Some(straight()), false);
                 }
                 // Or any way that's out of sight: through the fill (round its
                 // holes, through its necks), under a satin's own columns and
@@ -14313,6 +14328,27 @@ mod tests {
         }
         // And none of it is outside.
         assert!(pts.iter().all(|p| p.x >= x - 0.5 && p.x <= x + 400.5));
+    }
+
+    #[test]
+    fn a_motif_fill_sews_only_its_pattern_and_its_outline() {
+        // Bricks that end anywhere on a square: every stitch is along one or
+        // along an edge, none across a corner or slanting to a tail's end.
+        for step in 0..25 {
+            let (ox, oy) = (step as f64 * 0.2, step as f64 * 1.4);
+            let mut s = shape(fill(sq(0.0, 0.0, 210.0)), Kind::Motif, [0, 0, 0]);
+            s.params.motif = Some(vec![vec![
+                (0.0, 2.5), (0.0, 0.0), (5.0, 0.0), (0.0, 0.0), (0.0, 2.5),
+                (2.5, 2.5), (2.5, 5.0), (2.5, 2.5), (5.0, 2.5),
+            ]]);
+            s.params.layout = Some(crate::stitch::motif::Layout::Grid);
+            s.params.offset = Some((ox, oy));
+            let d = plan("t", &[s], &PlanOptions::default());
+            for w in d.blocks.iter().flat_map(|b| &b.runs).flat_map(|r| r.pts.windows(2)) {
+                let by = w[1] - w[0];
+                assert!(by.x.abs().min(by.y.abs()) < 3.0, "offset {ox}, {oy}: {:?} to {:?}", w[0], w[1]);
+            }
+        }
     }
 
     #[test]

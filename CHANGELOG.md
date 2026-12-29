@@ -30,7 +30,7 @@
 - **Pattern Fill** in **Motif** mode reaches its shape's edge all the way
   round: the pattern is cut exactly where it meets the outline, instead of
   leaving out every piece that crosses it, and the thread between rows
-  follows the outline. Motif fills in designs you've already made gain the
+  follows the outline, round its corners too. Motif fills in designs you've already made gain the
   same pieces along their edges; their pattern stays where it was.
 - **Pattern Fill** has **Align to**, in Texture and in Motif. **Shape**
   starts the pattern at the shape's top-left corner, and is what a new

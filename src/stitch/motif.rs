@@ -303,7 +303,9 @@ fn bounds(rings: &[Polyline]) -> Option<(P, P)> {
 /// copy's end straight to the next one's start), cut where they cross the
 /// outline (so the copies reach it all the way round), sewn as running stitch
 /// at most `len` long. Rows go back and forth. Bits shorter than `min_run`
-/// are left out.
+/// are left out, and a tail past a line's last corner too short for a stitch
+/// (`min_stitch`): sewn, it'd take the corner's needle point away and leave a
+/// slanted stitch in its place.
 pub fn motif_fill(
     rings: &[Polyline],
     rule: FillRule,
@@ -311,6 +313,7 @@ pub fn motif_fill(
     origin: P,
     len: f64,
     min_run: f64,
+    min_stitch: f64,
 ) -> Vec<Polyline> {
     let chain = motif.chain();
     if chain.len() < 2 {
@@ -340,7 +343,14 @@ pub fn motif_fill(
         for run in cut_at_outline(&row, rings, rule) {
             let length: f64 = run.windows(2).map(|w| w[0].dist(w[1])).sum();
             if length >= min_run {
-                out.push(running(&run, false, len, 1));
+                let mut line = running(&run, false, len, 1);
+                for _ in 0..2 {
+                    while line.len() > 2 && line[line.len() - 1].dist(line[line.len() - 2]) < min_stitch {
+                        line.pop();
+                    }
+                    line.reverse();
+                }
+                out.push(line);
             }
         }
     }
@@ -489,7 +499,7 @@ mod tests {
     fn motif_fill_rows_stay_inside_and_stitch_short() {
         let m = zig(60.0, 30.0);
         let rings = square(300.0);
-        let rows = motif_fill(&rings, FillRule::NonZero, &m, P::new(0.0, 0.0), 25.0, 10.0);
+        let rows = motif_fill(&rings, FillRule::NonZero, &m, P::new(0.0, 0.0), 25.0, 10.0, 3.0);
         assert!(rows.len() >= 8, "{} rows", rows.len());
         for r in &rows {
             for w in r.windows(2) {
