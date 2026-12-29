@@ -1,0 +1,106 @@
+//! What an agent does with the shape library.
+use super::{Key, ShapeLibrary, folder_label, folder_typed};
+use crate::app::Studio;
+use crate::mcp::ToolResult;
+use serde_json::{Value, json};
+use zigzag::geom::P;
+
+const NO_SHAPE: &str = "there's no such shape in the library: list_library has their names";
+
+impl ShapeLibrary {
+    /// The shape an agent names: by its name as it's shown, or in English;
+    /// one of the person's own first.
+    fn named(&self, name: Option<&Value>) -> Result<Key, String> {
+        let name = name.and_then(Value::as_str).ok_or("shape is required: its name")?.trim();
+        let same = |a: &str| a.to_lowercase() == name.to_lowercase();
+        self.list(None, "")
+            .into_iter()
+            .find(|&k| same(self.name(k)) || self.get(k).is_some_and(|s| same(&s.name)))
+            .ok_or_else(|| NO_SHAPE.to_string())
+    }
+
+    fn mine_named(&self, name: Option<&Value>) -> Result<u64, String> {
+        match self.named(name)? {
+            Key::Mine(id) => Ok(id),
+            Key::Starter(_) => {
+                Err("that one comes with ZigZag: only the person's own shapes can be changed".into())
+            }
+        }
+    }
+
+    fn json(&self, key: Key) -> Value {
+        let Some(s) = self.get(key) else { return Value::Null };
+        let b = s.drawn().bounds;
+        let mm = |v: f64| (v * 10.0).round() / 100.0;
+        json!({
+            "name": self.name(key),
+            "folder": folder_label(&s.folder),
+            "mine": matches!(key, Key::Mine(_)),
+            "width_mm": mm(b.width()),
+            "height_mm": mm(b.height()),
+        })
+    }
+}
+
+impl Studio {
+    pub(crate) fn tool_list_library(&self, args: &Value) -> Result<ToolResult, String> {
+        let search = args.get("search").and_then(Value::as_str).unwrap_or("");
+        let shapes: Vec<Value> =
+            self.shapes.list(None, search).into_iter().map(|k| self.shapes.json(k)).collect();
+        Ok(ToolResult::json(&json!({ "shapes": shapes })))
+    }
+
+    pub(crate) fn tool_add_from_library(&mut self, args: &Value) -> Result<ToolResult, String> {
+        let key = self.shapes.named(args.get("shape"))?;
+        let mm = |k: &str| match args.get(k).filter(|v| !v.is_null()) {
+            None => Ok(None),
+            Some(v) => match v.as_f64().filter(|v| v.is_finite() && v.abs() <= 2000.0) {
+                Some(v) => Ok(Some(v)),
+                None => Err(format!("{k} must be a number of mm, 2000 at most")),
+            },
+        };
+        let at = P::new(mm("x_mm")?.unwrap_or(0.0) * 10.0, mm("y_mm")?.unwrap_or(0.0) * 10.0);
+        let b = self.shapes.get(key).ok_or(NO_SHAPE)?.drawn().bounds;
+        let scale = match (mm("width_mm")?, mm("height_mm")?) {
+            (Some(_), Some(_)) => return Err("give width_mm or height_mm, not both: it keeps its proportions".into()),
+            (Some(w), None) => w * 10.0 / b.width().max(1.0),
+            (None, Some(h)) => h * 10.0 / b.height().max(1.0),
+            (None, None) => 1.0,
+        };
+        if b.width().max(b.height()) * scale < 2.0 {
+            return Err("a shape is at least 0.2 mm across".into());
+        }
+        let outline = args.get("outline").and_then(Value::as_bool).unwrap_or(false);
+        let i = self.place_from_library(key, at, scale, outline).map_err(|e| format!("{e:#}"))?;
+        self.replan_soon();
+        Ok(ToolResult::json(&self.object_json(i)))
+    }
+
+    pub(crate) fn tool_save_to_library(&mut self, args: &Value) -> Result<ToolResult, String> {
+        let objects = self.resolve_many(args.get("objects"))?;
+        let name = args.get("name").and_then(Value::as_str);
+        let folder = folder_typed(args.get("folder").and_then(Value::as_str).unwrap_or(""));
+        let key = self.keep_in_library(&objects, name, &folder).map_err(|e| format!("{e:#}"))?;
+        Ok(ToolResult::json(&self.shapes.json(key)))
+    }
+
+    pub(crate) fn tool_edit_library(&mut self, args: &Value) -> Result<ToolResult, String> {
+        let id = self.shapes.mine_named(args.get("shape"))?;
+        let text = |k: &str| args.get(k).and_then(Value::as_str);
+        let failed = |e: anyhow::Error| format!("couldn't save the library: {e:#}");
+        if args.get("delete").and_then(Value::as_bool) == Some(true) {
+            self.shapes.delete(id).map_err(failed)?;
+            return Ok(ToolResult::text("Deleted from the library. Designs it's in keep theirs."));
+        }
+        if text("name").is_none() && text("folder").is_none() {
+            return Err("give a name, a folder, or delete: true".into());
+        }
+        if let Some(name) = text("name") {
+            self.shapes.rename(id, name).map_err(failed)?;
+        }
+        if let Some(folder) = text("folder") {
+            self.shapes.move_to(id, folder_typed(folder)).map_err(failed)?;
+        }
+        Ok(ToolResult::json(&self.shapes.json(Key::Mine(id))))
+    }
+}

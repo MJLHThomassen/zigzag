@@ -177,7 +177,7 @@ msgstr "Вставити тут"
 msgid "Duplicate"
 msgstr "Дублювати"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/share.rs src/studio/wlan/connect/files.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/shape_library/panel.rs src/studio/share.rs src/studio/wlan/connect/files.rs
 msgid "Delete"
 msgstr "Видалити"
 
@@ -249,7 +249,7 @@ msgstr "Згрупувати"
 msgid "Ungroup"
 msgstr "Розгрупувати"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs src/studio/shape_library/panel.rs
 msgid "Rename"
 msgstr "Перейменувати"
 
@@ -361,7 +361,7 @@ msgstr "Злити"
 msgid "Crop"
 msgstr "Кадрувати"
 
-#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/shape_library/panel.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "Outline"
 msgstr "Контур"
 
@@ -413,9 +413,21 @@ msgstr "Видалити ефект"
 msgid "Create Pattern…"
 msgstr "Створити візерунок…"
 
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Add to Library"
+msgstr "Додати до бібліотеки"
+
 #: src/studio/commands.rs
 msgid "Add Shape Around"
 msgstr "Додати форму навколо"
+
+#: src/studio/commands.rs
+msgid "Use as Shape Around"
+msgstr "Використати як форму навколо"
+
+#: src/studio/commands.rs
+msgid "Add Background"
+msgstr "Додати тло"
 
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
@@ -556,6 +568,10 @@ msgstr "Скасувати зміни стібків"
 #: src/studio/commands.rs
 msgid "Break into Columns"
 msgstr "Розділити на колонки"
+
+#: src/studio/commands.rs
+msgid "3D Layers"
+msgstr "3D-шари"
 
 #: src/studio/commands.rs
 msgid "Add Appliqué Around"
@@ -792,6 +808,10 @@ msgstr "Шари"
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Sequence"
 msgstr "Послідовність"
+
+#: src/studio/commands.rs src/studio/dock.rs src/studio/patterns.rs
+msgid "Library"
+msgstr "Бібліотека"
 
 #: src/studio/chrome.rs src/studio/commands.rs
 msgid "Issues"
@@ -1245,7 +1265,7 @@ msgstr "Зірки"
 msgid "Daisies"
 msgstr "Ромашки"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Floral"
 msgstr "Квіткові"
 
@@ -1253,7 +1273,7 @@ msgstr "Квіткові"
 msgid "Leaves"
 msgstr "Листя"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Nature"
 msgstr "Природа"
 
@@ -1281,7 +1301,7 @@ msgstr "Іскорки"
 msgid "Rosebud"
 msgstr "Бутон троянди"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Lotus"
 msgstr "Лотос"
 
@@ -1297,7 +1317,7 @@ msgstr "Лаванда"
 msgid "Poppy"
 msgstr "Мак"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Clover"
 msgstr "Конюшина"
 
@@ -1421,6 +1441,294 @@ msgstr "Місяці"
 msgid "Ribbons"
 msgstr "Стрічки"
 
+#: shapes/starter.json
+msgid "Heart"
+msgstr "Серце"
+
+#: shapes/starter.json
+msgid "Symbols"
+msgstr "Символи"
+
+#: shapes/starter.json
+msgid "Folk Heart"
+msgstr "Народне серце"
+
+#: shapes/starter.json src/studio/shapes.rs
+msgid "Star"
+msgstr "Зірка"
+
+#: shapes/starter.json
+msgid "Sparkle"
+msgstr "Блиск"
+
+#: shapes/starter.json
+msgid "Cross"
+msgstr "Хрест"
+
+#: shapes/starter.json
+msgid "Club"
+msgstr "Трефа"
+
+#: shapes/starter.json
+msgid "Spade"
+msgstr "Піка"
+
+#: shapes/starter.json
+msgid "Diamond"
+msgstr "Ромб"
+
+#: shapes/starter.json
+msgid "Flower"
+msgstr "Квітка"
+
+#: shapes/starter.json
+msgid "Tulip"
+msgstr "Тюльпан"
+
+#: shapes/starter.json
+msgid "Leaf"
+msgstr "Листок"
+
+#: shapes/starter.json
+msgid "Sprig"
+msgstr "Гілочка"
+
+#: shapes/starter.json
+msgid "Butterfly"
+msgstr "Метелик"
+
+#: shapes/starter.json
+msgid "Animals"
+msgstr "Тварини"
+
+#: shapes/starter.json
+msgid "Bird"
+msgstr "Птах"
+
+#: shapes/starter.json
+msgid "Duck"
+msgstr "Качка"
+
+#: shapes/starter.json
+msgid "Fish"
+msgstr "Риба"
+
+#: shapes/starter.json
+msgid "Bone"
+msgstr "Кістка"
+
+#: shapes/starter.json
+msgid "Egg"
+msgstr "Яйце"
+
+#: shapes/starter.json
+msgid "Tree"
+msgstr "Дерево"
+
+#: shapes/starter.json
+msgid "Pine Tree"
+msgstr "Сосна"
+
+#: shapes/starter.json
+msgid "Palm Tree"
+msgstr "Пальма"
+
+#: shapes/starter.json
+msgid "Cactus"
+msgstr "Кактус"
+
+#: shapes/starter.json
+msgid "Acorn"
+msgstr "Жолудь"
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr "Морква"
+
+#: shapes/starter.json
+msgid "Moon"
+msgstr "Місяць"
+
+#: shapes/starter.json
+msgid "Cloud"
+msgstr "Хмара"
+
+#: shapes/starter.json
+msgid "Raindrop"
+msgstr "Крапля дощу"
+
+#: shapes/starter.json
+msgid "Snowflake"
+msgstr "Сніжинка"
+
+#: shapes/starter.json
+msgid "Lightning"
+msgstr "Блискавка"
+
+#: shapes/starter.json
+msgid "Flame"
+msgstr "Полум’я"
+
+#: shapes/starter.json
+msgid "Balloon"
+msgstr "Кулька"
+
+#: shapes/starter.json
+msgid "Objects"
+msgstr "Предмети"
+
+#: shapes/starter.json
+msgid "Crown"
+msgstr "Корона"
+
+#: shapes/starter.json
+msgid "House"
+msgstr "Будинок"
+
+#: shapes/starter.json
+msgid "Umbrella"
+msgstr "Парасолька"
+
+#: shapes/starter.json
+msgid "Anchor"
+msgstr "Якір"
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr "Літак"
+
+#: shapes/starter.json
+msgid "Music Note"
+msgstr "Нота"
+
+#: shapes/starter.json
+msgid "Flag"
+msgstr "Прапор"
+
+#: shapes/starter.json
+msgid "Shield"
+msgstr "Щит"
+
+#: shapes/starter.json
+msgid "Badges"
+msgstr "Нашивки"
+
+#: shapes/starter.json
+msgid "Crest"
+msgstr "Герб"
+
+#: shapes/starter.json
+msgid "Arch"
+msgstr "Арка"
+
+#: shapes/starter.json
+msgid "Bookmark"
+msgstr "Закладка"
+
+#: shapes/starter.json
+msgid "Plaque"
+msgstr "Табличка"
+
+#: shapes/starter.json
+msgid "Bracket"
+msgstr "Фігурна рамка"
+
+#: shapes/starter.json
+msgid "Ticket"
+msgstr "Квиток"
+
+#: shapes/starter.json
+msgid "Tag"
+msgstr "Бирка"
+
+#: shapes/starter.json
+msgid "Ribbon"
+msgstr "Стрічка"
+
+#: shapes/starter.json
+msgid "Rocker"
+msgstr "Вигнута смуга"
+
+#: shapes/starter.json
+msgid "Scallop"
+msgstr "Фестон"
+
+#: shapes/starter.json
+msgid "Scalloped Oval"
+msgstr "Овал із фестонами"
+
+#: shapes/starter.json
+msgid "Seal"
+msgstr "Печатка"
+
+#: shapes/starter.json
+msgid "Quatrefoil"
+msgstr "Чотирилисник"
+
+#: shapes/starter.json
+msgid "Corner 1"
+msgstr "Кут 1"
+
+#: shapes/starter.json
+msgid "Puzzle"
+msgstr "Пазл"
+
+#: shapes/starter.json
+msgid "Corner 2"
+msgstr "Кут 2"
+
+#: shapes/starter.json
+msgid "Corner 3"
+msgstr "Кут 3"
+
+#: shapes/starter.json
+msgid "Edge 1"
+msgstr "Край 1"
+
+#: shapes/starter.json
+msgid "Edge 2"
+msgstr "Край 2"
+
+#: shapes/starter.json
+msgid "Edge 3"
+msgstr "Край 3"
+
+#: shapes/starter.json
+msgid "Edge 4"
+msgstr "Край 4"
+
+#: shapes/starter.json
+msgid "Edge 5"
+msgstr "Край 5"
+
+#: shapes/starter.json
+msgid "Edge 6"
+msgstr "Край 6"
+
+#: shapes/starter.json
+msgid "Middle 1"
+msgstr "Середина 1"
+
+#: shapes/starter.json
+msgid "Middle 2"
+msgstr "Середина 2"
+
+#: shapes/starter.json
+msgid "Middle 3"
+msgstr "Середина 3"
+
+#: shapes/starter.json
+msgid "Middle 4"
+msgstr "Середина 4"
+
+#: shapes/starter.json
+msgid "Middle 5"
+msgstr "Середина 5"
+
+#: shapes/starter.json
+msgid "Middle 6"
+msgstr "Середина 6"
+
 #: src/studio/dock.rs src/studio/template_ui.rs src/studio/widgets.rs
 msgid "Contour"
 msgstr "Контур"
@@ -1437,7 +1745,7 @@ msgstr "Хрестик"
 msgid "Manual"
 msgstr "Вручну"
 
-#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Вимкнено"
 
@@ -1454,108 +1762,8 @@ msgid "Polygon"
 msgstr "Багатокутник"
 
 #: src/studio/shapes.rs
-msgid "Star"
-msgstr "Зірка"
-
-#: src/studio/shapes.rs
 msgid "Line"
 msgstr "Лінія"
-
-#: src/studio/shapes.rs
-msgid "Heart"
-msgstr "Серце"
-
-#: src/studio/shapes.rs
-msgid "Folk Heart"
-msgstr "Народне серце"
-
-#: src/studio/shapes.rs
-msgid "Diamond"
-msgstr "Бубна"
-
-#: src/studio/shapes.rs
-msgid "Club"
-msgstr "Трефа"
-
-#: src/studio/shapes.rs
-msgid "Spade"
-msgstr "Піка"
-
-#: src/studio/shapes.rs
-msgid "Crescent"
-msgstr "Півмісяць"
-
-#: src/studio/shapes.rs
-msgid "Egg"
-msgstr "Яйце"
-
-#: src/studio/shapes.rs
-msgid "Teardrop"
-msgstr "Крапля"
-
-#: src/studio/shapes.rs
-msgid "Leaf"
-msgstr "Листок"
-
-#: src/studio/shapes.rs
-msgid "Flower"
-msgstr "Квітка"
-
-#: src/studio/shapes.rs
-msgid "Scallop"
-msgstr "Фестон"
-
-#: src/studio/shapes.rs
-msgid "Cloud"
-msgstr "Хмара"
-
-#: src/studio/shapes.rs
-msgid "Plaque"
-msgstr "Табличка"
-
-#: src/studio/shapes.rs
-msgid "Shield"
-msgstr "Щит"
-
-#: src/studio/shapes.rs
-msgid "Pennant"
-msgstr "Вимпел"
-
-#: src/studio/shapes.rs
-msgid "Flag"
-msgstr "Прапор"
-
-#: src/studio/shapes.rs
-msgid "Pie"
-msgstr "Сектор"
-
-#: src/studio/shapes.rs
-msgid "Half Circle"
-msgstr "Півколо"
-
-#: src/studio/shapes.rs
-msgid "Rabbit"
-msgstr "Кролик"
-
-#: src/studio/shapes.rs
-msgid "Bear"
-msgstr "Ведмідь"
-
-#: src/studio/shapes.rs
-msgid "Duck"
-msgstr "Качка"
-
-#: src/studio/shapes.rs
-msgid "Person"
-msgstr "Людина"
-
-#: src/studio/shapes.rs
-msgid "Plane"
-msgstr "Літак"
-
-#: src/studio/shapes.rs
-msgid "Car"
-msgstr "Автомобіль"
 
 #: src/limits.rs
 msgid "Narrowest satin"
@@ -3174,7 +3382,7 @@ msgstr "Намальовано лінію строчки."
 msgid "Brush style"
 msgstr "Стиль пензля"
 
-#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
+#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/pads.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
 msgid "Angle"
 msgstr "Кут"
 
@@ -3703,7 +3911,7 @@ msgstr "Це вже кутова точка: перетягніть від не�
 msgid "Took the handle in."
 msgstr "Напрямну прибрано."
 
-#: src/editor/tools/path_edit.rs
+#: src/editor/tools/path_edit.rs src/studio/app.rs
 msgid "This object has no points to edit."
 msgstr "Цей об’єкт не має точок для редагування."
 
@@ -3943,10 +4151,6 @@ msgstr[1] "Ширина: {size} · Вершин: {n}"
 msgstr[2] "Ширина: {size} · Вершин: {n}"
 
 #: src/editor/tools/shapes.rs
-msgid "Drag to draw · Option: from the center · Shift: keep its proportions · click to type a size"
-msgstr "Перетягніть для малювання · Option: від центра · Shift: зберегти пропорції · клацніть для введення розміру"
-
-#: src/editor/tools/shapes.rs
 msgid "Drag to draw · Option: from the center · Shift: square, circle, upright or 45° · arrow keys while dragging: sides or points · click to type a size"
 msgstr "Перетягніть для малювання · Option: від центра · Shift: квадрат, коло, вертикаль або 45° · клавіші зі стрілками під час перетягування: кількість сторін або вершин · клацніть для введення розміру"
 
@@ -3975,18 +4179,10 @@ msgstr "Створено зірку ({what})."
 msgid "Drew a line ({what})."
 msgstr "Створено лінію ({what})."
 
-#: src/editor/tools/shapes.rs
-msgid "Drew {shape} ({what})."
-msgstr "Намальовано: {shape} ({what})."
-
 #, python-brace-format
-#: src/editor/tools/shapes.rs src/studio/layout.rs
+#: src/editor/tools/shapes.rs src/studio/layout.rs src/studio/shape_library/panel.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "Не вдалося додати фігуру: {error}"
-
-#: src/editor/tools/shapes.rs
-msgid "More Shapes"
-msgstr "Більше фігур"
 
 #: src/editor/tools/shapes.rs src/studio/distort.rs src/studio/dock.rs src/studio/layout.rs
 msgid "Corners"
@@ -4212,7 +4408,7 @@ msgstr "Обліковий запис"
 msgid "Screen name"
 msgstr "Публічне ім’я"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shape_library/panel.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
 msgid "Cancel"
 msgstr "Скасувати"
 
@@ -4593,6 +4789,14 @@ msgid "Combining shapes"
 msgstr "Об’єднання фігур"
 
 #: src/studio/agent.rs
+msgid "Saving"
+msgstr "Збереження"
+
+#: src/studio/agent.rs
+msgid "Reading"
+msgstr "Читання"
+
+#: src/studio/agent.rs
 msgid "Naming"
 msgstr "Присвоєння назв"
 
@@ -4639,10 +4843,6 @@ msgstr "Заокруглення кутів"
 #: src/studio/agent.rs
 msgid "Breaking into parts"
 msgstr "Поділ на частини"
-
-#: src/studio/agent.rs
-msgid "Reading"
-msgstr "Читання"
 
 #: src/studio/agent.rs
 msgid "Reshaping"
@@ -4719,10 +4919,6 @@ msgstr "Збереження версії"
 #: src/studio/agent.rs
 msgid "Comparing"
 msgstr "Порівняння"
-
-#: src/studio/agent.rs
-msgid "Saving"
-msgstr "Збереження"
 
 #: src/studio/agent.rs
 msgid "Waiting for the stitches, then asking the agent…"
@@ -5049,6 +5245,10 @@ msgstr "Функції ШІ вимкнено. Щоб увімкнути їх, п
 #: src/studio/ai.rs
 msgid "MCP server couldn't start on port {port}: {error}"
 msgstr "Помилка запуску MCP-сервера на порту {port}: {error}"
+
+#: src/studio/app.rs
+msgid "Couldn't read the library: {error}"
+msgstr "Не вдалося прочитати бібліотеку: {error}"
 
 #, python-brace-format
 #: src/studio/app.rs
@@ -5660,6 +5860,22 @@ msgstr "Обмеження експортовано у {file}."
 msgid "Couldn't write {file}: {error}."
 msgstr "Не вдалося записати {file}: {error}."
 
+#: src/studio/chrome.rs
+msgid "Minimize Window"
+msgstr "Згорнути вікно"
+
+#: src/studio/chrome.rs
+msgid "Restore Window"
+msgstr "Відновити вікно"
+
+#: src/studio/chrome.rs
+msgid "Maximize Window"
+msgstr "Розгорнути вікно"
+
+#: src/studio/chrome.rs
+msgid "Close Window"
+msgstr "Закрити вікно"
+
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "Віртуальні поділи"
@@ -5724,7 +5940,7 @@ msgstr "Товщина нитки"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "Лише для перегляду. Відстань між стібками й машинні файли не змінюються."
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "Скинути"
 
@@ -5987,7 +6203,7 @@ msgstr "Клацніть, щоб додати колір. Перетягніть
 msgid "Gradient"
 msgstr "Градієнт"
 
-#: src/studio/color_stops.rs
+#: src/studio/color_stops.rs src/studio/shape_library/panel.rs
 msgctxt "one color"
 msgid "Solid"
 msgstr "Суцільний"
@@ -6398,10 +6614,6 @@ msgstr[1] "{effect} (контурів: {n})."
 msgstr[2] "{effect} (контурів: {n})."
 
 #: src/studio/dock.rs
-msgid "Layer name"
-msgstr "Назва шару"
-
-#: src/studio/dock.rs
 msgid "How far the fabric reaches past the design"
 msgstr "Наскільки тканина виступає за межі дизайну"
 
@@ -6410,12 +6622,28 @@ msgid "How far it reaches past the objects it's around"
 msgstr "Наскільки вона виходить за об'єкти, які оточує"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "Тло"
+
+#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "Аплікація навколо"
 
 #: src/studio/dock.rs
+msgid "Shape Around: {objects}"
+msgstr "Форма навколо: {objects}"
+
+#: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "Форма навколо"
+
+#: src/studio/dock.rs
+msgid "Edge margin"
+msgstr "Відступ від краю"
+
+#: src/studio/dock.rs
+msgid "How far in from the hoop's edge it stops"
+msgstr "Як далеко від краю п’яльців воно закінчується"
 
 #: src/studio/dock.rs
 msgid "Distance"
@@ -6741,6 +6969,10 @@ msgstr "Змінити нитку цього блоку"
 msgid "Thread of block {n}"
 msgstr "Нитка блоку {n}"
 
+#: src/studio/dock.rs
+msgid "Layer name"
+msgstr "Назва шару"
+
 #, python-brace-format
 #: src/studio/dock.rs
 msgid "{label}: {n} layer, {stitches} stitches. Click to select what this thread sews here."
@@ -6861,6 +7093,10 @@ msgstr "Після цього об’єкта"
 #: src/studio/dock.rs
 msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr "Пов'язана, але об'єктів, які вона оточувала, немає: лишається як є."
+
+#: src/studio/dock.rs
+msgid "Goes around {objects}"
+msgstr "Оточує {objects}"
 
 #: src/studio/dock.rs
 msgid "Follows {objects}"
@@ -7202,21 +7438,37 @@ msgstr "Додаткова ширина з кожного боку; сатин �
 msgid "Follow"
 msgstr "Форма"
 
-#: src/studio/dock.rs src/studio/template_ui.rs
+#: src/studio/dock.rs src/studio/shape_library.rs src/studio/template_ui.rs
 msgid "Shape"
 msgstr "Фігура"
+
+#: src/studio/dock.rs
+msgid "Echo"
+msgstr "Відлуння"
 
 #: src/studio/dock.rs
 msgid "Circle"
 msgstr "Коло"
 
 #: src/studio/dock.rs
+msgid "Rays"
+msgstr "Промені"
+
+#: src/studio/dock.rs
 msgid "The rows follow the shape's outline"
 msgstr "Ряди йдуть за контуром фігури"
 
 #: src/studio/dock.rs
+msgid "The rows go round the holes in the shape"
+msgstr "Ряди йдуть навколо отворів у формі"
+
+#: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"
 msgstr "Ряди йдуть колами, обрізаними по контуру"
+
+#: src/studio/dock.rs
+msgid "The rows run out from the middle, like rays of the sun"
+msgstr "Ряди розходяться від середини, як промені сонця"
 
 #: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
@@ -7247,6 +7499,10 @@ msgid "The rows are the same distance apart everywhere"
 msgstr "Відстань між рядами всюди однакова"
 
 #: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr "Кожен ряд — це більша копія отвору. Навколо кількох отворів або отвору без чіткого центру ряди рівномірні."
+
+#: src/studio/dock.rs
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "Кожен ряд — менша копія контуру, щільніше там, де фігура вузька. Фігура без чіткої середини, як-от H, має рівномірні ряди."
 
@@ -7255,8 +7511,20 @@ msgid "Start"
 msgstr "Почати"
 
 #: src/studio/dock.rs
+msgid "Holes"
+msgstr "Отвори"
+
+#: src/studio/dock.rs
 msgid "Edge"
 msgstr "Край"
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr "Починається навколо отворів і закручується назовні"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr "Починається з контуру і закручується всередину до отворів"
 
 #: src/studio/dock.rs
 msgid "Starts in the middle and winds outward"
@@ -7304,6 +7572,14 @@ msgid "Sharp"
 msgstr "Гострі"
 
 #: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr "Ряди огинають кути отворів дугою"
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr "Ряди зберігають кути отворів гострими"
+
+#: src/studio/dock.rs
 msgid "The rows go round inner corners in a curve, like at the top of a heart"
 msgstr "Ряди огинають внутрішні кути дугою, як угорі серця"
 
@@ -7328,12 +7604,36 @@ msgid "Click on the outline where the rings should be joined (drag the marker to
 msgstr "Клацніть контур там, де кільця мають з’єднуватися (перетягніть позначку, щоб перемістити її)"
 
 #: src/studio/dock.rs
+msgid "The rays start in the middle of the shape"
+msgstr "Промені починаються в середині фігури"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the rays should start"
+msgstr "Перетягніть позначку у фігурі туди, де мають починатися промені"
+
+#: src/studio/dock.rs
 msgid "The circles go round the middle of the shape"
 msgstr "Кола йдуть навколо середини фігури"
 
 #: src/studio/dock.rs
 msgid "Drag the marker in the shape to where the circles should have their center"
 msgstr "Перетягніть позначку у фігурі туди, де має бути центр кіл"
+
+#: src/studio/dock.rs
+msgid "E stitch"
+msgstr "E-стібок"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "V-стібок"
+
+#: src/studio/dock.rs
+msgid "Straight prongs, square to the line"
+msgstr "Прямі зубці, перпендикулярні до лінії"
+
+#: src/studio/dock.rs
+msgid "A V every so often, open at the line"
+msgstr "V через рівні проміжки, розкрита до лінії"
 
 #: src/studio/dock.rs
 msgid "Distance between prongs"
@@ -7346,6 +7646,66 @@ msgstr "Зубець"
 #: src/studio/dock.rs
 msgid "Prong length"
 msgstr "Довжина зубця"
+
+#: src/studio/dock.rs
+msgid "Prong side"
+msgstr "Бік зубців"
+
+#: src/studio/dock.rs
+msgid "Normal"
+msgstr "Звичайний"
+
+#: src/studio/dock.rs
+msgid "Flipped"
+msgstr "Навпаки"
+
+#: src/studio/dock.rs
+msgid "Prongs on their usual side of the line"
+msgstr "Зубці на звичайному боці лінії"
+
+#: src/studio/dock.rs
+msgid "Prongs on the other side of the line"
+msgstr "Зубці на іншому боці лінії"
+
+#: src/studio/dock.rs
+msgid "Outside"
+msgstr "Ззовні"
+
+#: src/studio/dock.rs
+msgid "Prongs point into the shape"
+msgstr "Зубці спрямовані всередину фігури"
+
+#: src/studio/dock.rs
+msgid "Prongs point out of the shape"
+msgstr "Зубці спрямовані назовні фігури"
+
+#: src/studio/dock.rs
+msgid "Run passes"
+msgstr "Проходи лінії"
+
+#: src/studio/dock.rs
+msgid "How many times each stitch is sewn before the next, the Vs' too"
+msgstr "Скільки разів прошивається кожен стібок перед наступним, і стібки V теж"
+
+#: src/studio/dock.rs
+msgid "How many times each stitch along the line is sewn before the next"
+msgstr "Скільки разів прошивається кожен стібок уздовж лінії перед наступним"
+
+#: src/studio/dock.rs
+msgid "Stroke passes"
+msgstr "Проходи зубця"
+
+#: src/studio/dock.rs
+msgid "How many times each prong is sewn, in and back"
+msgstr "Скільки разів прошивається кожен зубець, туди й назад"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, and how wide each V is at the line"
+msgstr "Стібки вздовж лінії та ширина кожної V біля лінії"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, between the prongs"
+msgstr "Стібки вздовж лінії, між зубцями"
 
 #: src/studio/dock.rs
 msgid "Couches one line of yarn round the shape's outline"
@@ -7434,14 +7794,6 @@ msgstr "Вишивайте з лапкою для пришивання пряж�
 #: src/studio/dock.rs
 msgid "Cover stitch"
 msgstr "Стібок покриття"
-
-#: src/studio/dock.rs
-msgid "E stitch"
-msgstr "E-стібок"
-
-#: src/studio/dock.rs
-msgid "V stitch"
-msgstr "V-стібок"
 
 #: src/studio/dock.rs
 msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."
@@ -8096,10 +8448,6 @@ msgid "Start and end follow the fill direction"
 msgstr "Початок і кінець відповідають напрямку заповнення"
 
 #: src/studio/dock.rs
-msgid "Outside"
-msgstr "Ззовні"
-
-#: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."
 msgstr "Збільште «Розмір» або «Крок повтору» щонайменше до {size} в обох напрямках."
 
@@ -8424,6 +8772,10 @@ msgstr "Короткі стібки"
 #: src/studio/issue_spot.rs
 msgid "Remove Overlaps"
 msgstr "Видалити перекриття"
+
+#: src/studio/issue_spot.rs
+msgid "Remove Layer"
+msgstr "Видалити шар"
 
 #: src/studio/issue_spot.rs
 msgid "Cut Thread"
@@ -8774,6 +9126,26 @@ msgid "Shape added around the selection."
 msgstr "Форму додано навколо виділення."
 
 #: src/studio/layout.rs
+msgid "Background added: select it in Layers."
+msgstr "Тло додано: виберіть його в Шарах."
+
+#: src/studio/layout.rs
+msgid "Couldn't add the background: {error}"
+msgstr "Не вдалося додати тло: {error}"
+
+#: src/studio/layout.rs
+msgid "Use “{shape}” as Shape Around"
+msgstr "Використати «{shape}» як форму навколо"
+
+#: src/studio/layout.rs
+msgid "It goes around the objects inside it now."
+msgstr "Тепер вона оточує об’єкти всередині."
+
+#: src/studio/layout.rs
+msgid "Couldn't use it as a shape around: {error}"
+msgstr "Не вдалося використати як форму навколо: {error}"
+
+#: src/studio/layout.rs
 msgid "Unlinked: it no longer follows its objects."
 msgstr "Від'єднано: вона більше не слідує за своїми об'єктами."
 
@@ -9112,7 +9484,7 @@ msgstr "Готово. Натисніть T і клацніть, щоб дода�
 msgid "Add Text"
 msgstr "Додати текст"
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/shape_library/panel.rs
 msgid "Add to Design"
 msgstr "Додати до дизайну"
 
@@ -9662,7 +10034,7 @@ msgstr "Сховати інші"
 msgid "Minimize"
 msgstr "Згорнути"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "Масштабувати"
 
@@ -9721,6 +10093,58 @@ msgstr "Перевірте Панель агента в ZigZag"
 #: src/studio/notify.rs
 msgid "{agent} ran out of time"
 msgstr "{agent}: час вичерпано"
+
+#: src/studio/pads.rs
+msgid "3D layers"
+msgstr "3D-шари"
+
+#: src/studio/pads.rs
+msgid "The satin is sewn flat"
+msgstr "Сатин вишивається пласким"
+
+#: src/studio/pads.rs
+msgid "A smaller satin is sewn under it, to raise it"
+msgstr "Під ним вишивається менший сатин, щоб його підняти"
+
+#: src/studio/pads.rs
+msgid "Two smaller satins are sewn under it, to raise it more"
+msgstr "Під ним вишиваються два менші сатини, щоб підняти його ще більше"
+
+#: src/studio/pads.rs
+msgid "Three smaller satins are sewn under it: a lot of thread, for a wide satin"
+msgstr "Під ним вишиваються три менші сатини: багато нитки, для широкого сатину"
+
+#: src/studio/pads.rs
+msgid "The satin and its padding from the side, drawn thicker than they are"
+msgstr "Сатин і шари під ним збоку, намальовані товщими, ніж насправді"
+
+#: src/studio/pads.rs
+msgid "Step"
+msgstr "Крок"
+
+#: src/studio/pads.rs
+msgid "How big each layer is, against the one above it"
+msgstr "Розмір кожного шару відносно того, що над ним"
+
+#: src/studio/pads.rs
+msgid "{n} of {all} layers fit: the next would be under {width} wide"
+msgstr "Вміщується шарів: {n} з {all}. Наступний був би вужчим за {width}"
+
+#: src/studio/pads.rs
+msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
+msgstr "Наскільки шари нахилені відносно стібків сатину, почергово в один і в інший бік"
+
+#: src/studio/pads.rs
+msgid "Show layer outlines"
+msgstr "Показувати контури шарів"
+
+#: src/studio/pads.rs
+msgid "Outlines the layers under the satin on the canvas while it's selected"
+msgstr "Показує на полотні контури шарів під сатином, поки його вибрано"
+
+#: src/studio/pads.rs
+msgid "Layers: {sizes} of its size"
+msgstr "Шари: {sizes} його розміру"
 
 #, python-brace-format
 #: src/studio/palettes.rs
@@ -9926,9 +10350,21 @@ msgstr "Не вдалося очистити: {error}"
 msgid "My patterns"
 msgstr "Мої візерунки"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "All"
 msgstr "Усі"
+
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "No matches"
+msgstr "Нічого не знайдено"
+
+#: src/studio/patterns.rs
+msgid "In This Design"
+msgstr "У цьому дизайні"
+
+#: src/studio/patterns.rs
+msgid "Built In"
+msgstr "Вбудовані"
 
 #: src/studio/patterns.rs
 msgid "Pattern"
@@ -9957,6 +10393,10 @@ msgstr "Режим"
 #: src/studio/patterns.rs
 msgid "Motif"
 msgstr "Мотив"
+
+#: src/studio/patterns.rs
+msgid "This drawing is too detailed for a pattern."
+msgstr "Цей малюнок надто детальний для візерунка."
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler SVG with visible lines or shapes."
@@ -10034,11 +10474,11 @@ msgstr "Оригінальний візерунок змінився. Скори
 msgid "Pattern updated in {design}."
 msgstr "Візерунок оновлено в {design}."
 
-#: src/studio/patterns.rs src/studio/personalise.rs
+#: src/studio/patterns.rs src/studio/personalise.rs src/studio/shape_library/panel.rs
 msgid "Folder"
 msgstr "Папка"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "Folder name"
 msgstr "Назва папки"
 
@@ -10046,7 +10486,7 @@ msgstr "Назва папки"
 msgid "Choose a folder"
 msgstr "Вибрати папку"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "New Folder…"
 msgstr "Нова папка…"
 
@@ -10365,7 +10805,7 @@ msgstr "Зображення-зразок додано й заблоковано
 msgid "Wi-Fi (experimental)"
 msgstr "Wi-Fi (експериментально)"
 
-#: src/studio/rehearse/live.rs src/studio/shortcuts.rs
+#: src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
 msgid "Search"
 msgstr "Пошук"
 
@@ -11137,10 +11577,6 @@ msgstr "Тема"
 msgid "Shortcuts"
 msgstr "Клавіатурні скорочення"
 
-#: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "Клавіші масштабування"
-
 #, python-brace-format
 #: src/studio/settings.rs
 msgid "Key {key}"
@@ -11236,6 +11672,14 @@ msgstr "Поточна версія"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Перевірити зараз"
+
+#: src/studio/settings.rs
+msgid "Screen size"
+msgstr "Розмір екрана"
+
+#: src/studio/settings.rs
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "Діагональ цього монітора, використовується для Реального розміру (100%)"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -11921,6 +12365,42 @@ msgstr "Показати вікно Skitch"
 #: src/studio/sew.rs
 msgid "{description} (error {code})"
 msgstr "{description} (помилка {code})"
+
+#: src/studio/shape_library/panel.rs
+msgid "Move to Folder"
+msgstr "Перемістити до папки"
+
+#: src/studio/shape_library/panel.rs
+msgid "Shape name"
+msgstr "Назва форми"
+
+#: src/studio/shape_library/panel.rs
+msgid "Delete “{name}” from the library?"
+msgstr "Видалити «{name}» з бібліотеки?"
+
+#: src/studio/shape_library.rs
+msgid "My Shapes"
+msgstr "Мої форми"
+
+#: src/studio/shape_library.rs
+msgid "Choose a simpler drawing."
+msgstr "Виберіть простіший малюнок."
+
+#: src/studio/shape_library.rs
+msgid "Couldn't save the library: {error}"
+msgstr "Не вдалося зберегти бібліотеку: {error}"
+
+#: src/studio/shape_library.rs
+msgid "There's no outline to keep."
+msgstr "Немає контуру, щоб зберегти."
+
+#: src/studio/shape_library.rs
+msgid "Couldn't add it: {error}"
+msgstr "Не вдалося додати: {error}"
+
+#: src/studio/shape_library.rs
+msgid "Added {name}."
+msgstr "Додано: {name}."
 
 #: src/studio/share.rs
 msgid "This copy of ZigZag was built from source, so it doesn't connect to zigzag.diy. Sharing, signing in and Cloud Designs are in ZigZag's own releases."
@@ -15288,6 +15768,10 @@ msgid "Connect {name}"
 msgstr "Підключити {name}"
 
 #: src/studio/zoom.rs
+msgid "Zoom: 100% is your design's real size on this screen (calibrated)"
+msgstr "Масштабування: 100% відповідає фактичному розміру дизайну на цьому екрані (відкалібровано)"
+
+#: src/studio/zoom.rs
 msgid "Zoom: 100% is your design's real size on this screen"
 msgstr "Масштабування: 100% відповідає фактичному розміру дизайну на цьому екрані"
 
@@ -15298,6 +15782,10 @@ msgstr "Масштабування: фізичний розмір цього е�
 #: src/studio/zoom.rs
 msgid "Zoom %"
 msgstr "Масштаб, %"
+
+#: src/studio/zoom.rs
+msgid "Screen Size…"
+msgstr "Розмір екрана…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

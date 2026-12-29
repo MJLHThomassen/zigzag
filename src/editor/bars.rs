@@ -29,17 +29,6 @@ pub enum Item {
         options: Vec<IconOption>,
         chosen: usize,
     },
-    /// One of many pictures in a grid that opens from its button, which
-    /// shows the one last chosen.
-    Gallery {
-        id: &'static str,
-        /// What it holds ("More Shapes").
-        name: String,
-        options: Vec<IconOption>,
-        chosen: usize,
-        /// Whether that one's in use, and not something beside the button.
-        on: bool,
-    },
     /// A number typed or dragged.
     Number(Number),
     /// A number from little to much, with no figure shown.
@@ -118,7 +107,6 @@ impl Item {
         match self {
             Item::Words { id, .. }
             | Item::Icons { id, .. }
-            | Item::Gallery { id, .. }
             | Item::Slider { id, .. }
             | Item::Menu { id, .. }
             | Item::Kinds { id, .. }

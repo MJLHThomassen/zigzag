@@ -171,7 +171,7 @@ msgstr "同じ位置にペースト"
 msgid "Duplicate"
 msgstr "複製"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/share.rs src/studio/wlan/connect/files.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/shape_library/panel.rs src/studio/share.rs src/studio/wlan/connect/files.rs
 msgid "Delete"
 msgstr "削除"
 
@@ -243,7 +243,7 @@ msgstr "グループ"
 msgid "Ungroup"
 msgstr "グループ解除"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs src/studio/shape_library/panel.rs
 msgid "Rename"
 msgstr "名前を変更"
 
@@ -355,7 +355,7 @@ msgstr "合流"
 msgid "Crop"
 msgstr "切り抜き"
 
-#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/shape_library/panel.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "Outline"
 msgstr "アウトライン"
 
@@ -407,9 +407,21 @@ msgstr "効果を削除"
 msgid "Create Pattern…"
 msgstr "パターンを作成…"
 
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Add to Library"
+msgstr "ライブラリに追加"
+
 #: src/studio/commands.rs
 msgid "Add Shape Around"
 msgstr "周囲に図形を追加"
+
+#: src/studio/commands.rs
+msgid "Use as Shape Around"
+msgstr "周囲の図形として使う"
+
+#: src/studio/commands.rs
+msgid "Add Background"
+msgstr "背景を追加"
 
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
@@ -550,6 +562,10 @@ msgstr "ステッチの編集を破棄"
 #: src/studio/commands.rs
 msgid "Break into Columns"
 msgstr "コラムに分割"
+
+#: src/studio/commands.rs
+msgid "3D Layers"
+msgstr "3D の層"
 
 #: src/studio/commands.rs
 msgid "Add Appliqué Around"
@@ -786,6 +802,10 @@ msgstr "レイヤー"
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Sequence"
 msgstr "シーケンス"
+
+#: src/studio/commands.rs src/studio/dock.rs src/studio/patterns.rs
+msgid "Library"
+msgstr "ライブラリ"
 
 #: src/studio/chrome.rs src/studio/commands.rs
 msgid "Issues"
@@ -1239,7 +1259,7 @@ msgstr "星"
 msgid "Daisies"
 msgstr "デイジー"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Floral"
 msgstr "花"
 
@@ -1247,7 +1267,7 @@ msgstr "花"
 msgid "Leaves"
 msgstr "葉"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Nature"
 msgstr "自然"
 
@@ -1275,7 +1295,7 @@ msgstr "きらめき"
 msgid "Rosebud"
 msgstr "バラのつぼみ"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Lotus"
 msgstr "ハス"
 
@@ -1291,7 +1311,7 @@ msgstr "ラベンダー"
 msgid "Poppy"
 msgstr "ポピー"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Clover"
 msgstr "クローバー"
 
@@ -1415,6 +1435,294 @@ msgstr "月"
 msgid "Ribbons"
 msgstr "リボン飾り"
 
+#: shapes/starter.json
+msgid "Heart"
+msgstr "ハート"
+
+#: shapes/starter.json
+msgid "Symbols"
+msgstr "シンボル"
+
+#: shapes/starter.json
+msgid "Folk Heart"
+msgstr "フォークハート"
+
+#: shapes/starter.json src/studio/shapes.rs
+msgid "Star"
+msgstr "スター"
+
+#: shapes/starter.json
+msgid "Sparkle"
+msgstr "きらめき"
+
+#: shapes/starter.json
+msgid "Cross"
+msgstr "十字"
+
+#: shapes/starter.json
+msgid "Club"
+msgstr "クラブ"
+
+#: shapes/starter.json
+msgid "Spade"
+msgstr "スペード"
+
+#: shapes/starter.json
+msgid "Diamond"
+msgstr "ひし形"
+
+#: shapes/starter.json
+msgid "Flower"
+msgstr "花"
+
+#: shapes/starter.json
+msgid "Tulip"
+msgstr "チューリップ"
+
+#: shapes/starter.json
+msgid "Leaf"
+msgstr "葉"
+
+#: shapes/starter.json
+msgid "Sprig"
+msgstr "小枝"
+
+#: shapes/starter.json
+msgid "Butterfly"
+msgstr "ちょう"
+
+#: shapes/starter.json
+msgid "Animals"
+msgstr "動物"
+
+#: shapes/starter.json
+msgid "Bird"
+msgstr "鳥"
+
+#: shapes/starter.json
+msgid "Duck"
+msgstr "アヒル"
+
+#: shapes/starter.json
+msgid "Fish"
+msgstr "魚"
+
+#: shapes/starter.json
+msgid "Bone"
+msgstr "骨"
+
+#: shapes/starter.json
+msgid "Egg"
+msgstr "卵"
+
+#: shapes/starter.json
+msgid "Tree"
+msgstr "木"
+
+#: shapes/starter.json
+msgid "Pine Tree"
+msgstr "松の木"
+
+#: shapes/starter.json
+msgid "Palm Tree"
+msgstr "ヤシの木"
+
+#: shapes/starter.json
+msgid "Cactus"
+msgstr "サボテン"
+
+#: shapes/starter.json
+msgid "Acorn"
+msgstr "どんぐり"
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr "にんじん"
+
+#: shapes/starter.json
+msgid "Moon"
+msgstr "月"
+
+#: shapes/starter.json
+msgid "Cloud"
+msgstr "雲"
+
+#: shapes/starter.json
+msgid "Raindrop"
+msgstr "雨粒"
+
+#: shapes/starter.json
+msgid "Snowflake"
+msgstr "雪の結晶"
+
+#: shapes/starter.json
+msgid "Lightning"
+msgstr "稲妻"
+
+#: shapes/starter.json
+msgid "Flame"
+msgstr "炎"
+
+#: shapes/starter.json
+msgid "Balloon"
+msgstr "風船"
+
+#: shapes/starter.json
+msgid "Objects"
+msgstr "もの"
+
+#: shapes/starter.json
+msgid "Crown"
+msgstr "王冠"
+
+#: shapes/starter.json
+msgid "House"
+msgstr "家"
+
+#: shapes/starter.json
+msgid "Umbrella"
+msgstr "傘"
+
+#: shapes/starter.json
+msgid "Anchor"
+msgstr "いかり"
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr "飛行機"
+
+#: shapes/starter.json
+msgid "Music Note"
+msgstr "音符"
+
+#: shapes/starter.json
+msgid "Flag"
+msgstr "旗"
+
+#: shapes/starter.json
+msgid "Shield"
+msgstr "盾"
+
+#: shapes/starter.json
+msgid "Badges"
+msgstr "ワッペン"
+
+#: shapes/starter.json
+msgid "Crest"
+msgstr "紋章"
+
+#: shapes/starter.json
+msgid "Arch"
+msgstr "アーチ"
+
+#: shapes/starter.json
+msgid "Bookmark"
+msgstr "しおり"
+
+#: shapes/starter.json
+msgid "Plaque"
+msgstr "プレート"
+
+#: shapes/starter.json
+msgid "Bracket"
+msgstr "かっこ形"
+
+#: shapes/starter.json
+msgid "Ticket"
+msgstr "チケット"
+
+#: shapes/starter.json
+msgid "Tag"
+msgstr "タグ"
+
+#: shapes/starter.json
+msgid "Ribbon"
+msgstr "リボン"
+
+#: shapes/starter.json
+msgid "Rocker"
+msgstr "弓形の帯"
+
+#: shapes/starter.json
+msgid "Scallop"
+msgstr "スカラップ"
+
+#: shapes/starter.json
+msgid "Scalloped Oval"
+msgstr "スカラップの楕円"
+
+#: shapes/starter.json
+msgid "Seal"
+msgstr "シール"
+
+#: shapes/starter.json
+msgid "Quatrefoil"
+msgstr "四つ葉飾り"
+
+#: shapes/starter.json
+msgid "Corner 1"
+msgstr "角 1"
+
+#: shapes/starter.json
+msgid "Puzzle"
+msgstr "パズル"
+
+#: shapes/starter.json
+msgid "Corner 2"
+msgstr "角 2"
+
+#: shapes/starter.json
+msgid "Corner 3"
+msgstr "角 3"
+
+#: shapes/starter.json
+msgid "Edge 1"
+msgstr "端 1"
+
+#: shapes/starter.json
+msgid "Edge 2"
+msgstr "端 2"
+
+#: shapes/starter.json
+msgid "Edge 3"
+msgstr "端 3"
+
+#: shapes/starter.json
+msgid "Edge 4"
+msgstr "端 4"
+
+#: shapes/starter.json
+msgid "Edge 5"
+msgstr "端 5"
+
+#: shapes/starter.json
+msgid "Edge 6"
+msgstr "端 6"
+
+#: shapes/starter.json
+msgid "Middle 1"
+msgstr "中央 1"
+
+#: shapes/starter.json
+msgid "Middle 2"
+msgstr "中央 2"
+
+#: shapes/starter.json
+msgid "Middle 3"
+msgstr "中央 3"
+
+#: shapes/starter.json
+msgid "Middle 4"
+msgstr "中央 4"
+
+#: shapes/starter.json
+msgid "Middle 5"
+msgstr "中央 5"
+
+#: shapes/starter.json
+msgid "Middle 6"
+msgstr "中央 6"
+
 #: src/studio/dock.rs src/studio/template_ui.rs src/studio/widgets.rs
 msgid "Contour"
 msgstr "輪郭"
@@ -1431,7 +1739,7 @@ msgstr "クロスステッチ"
 msgid "Manual"
 msgstr "手動"
 
-#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "オフ"
 
@@ -1448,108 +1756,8 @@ msgid "Polygon"
 msgstr "多角形"
 
 #: src/studio/shapes.rs
-msgid "Star"
-msgstr "スター"
-
-#: src/studio/shapes.rs
 msgid "Line"
 msgstr "直線"
-
-#: src/studio/shapes.rs
-msgid "Heart"
-msgstr "ハート"
-
-#: src/studio/shapes.rs
-msgid "Folk Heart"
-msgstr "フォークハート"
-
-#: src/studio/shapes.rs
-msgid "Diamond"
-msgstr "ダイヤ"
-
-#: src/studio/shapes.rs
-msgid "Club"
-msgstr "クラブ"
-
-#: src/studio/shapes.rs
-msgid "Spade"
-msgstr "スペード"
-
-#: src/studio/shapes.rs
-msgid "Crescent"
-msgstr "三日月"
-
-#: src/studio/shapes.rs
-msgid "Egg"
-msgstr "卵"
-
-#: src/studio/shapes.rs
-msgid "Teardrop"
-msgstr "しずく"
-
-#: src/studio/shapes.rs
-msgid "Leaf"
-msgstr "葉"
-
-#: src/studio/shapes.rs
-msgid "Flower"
-msgstr "花"
-
-#: src/studio/shapes.rs
-msgid "Scallop"
-msgstr "スカラップ"
-
-#: src/studio/shapes.rs
-msgid "Cloud"
-msgstr "雲"
-
-#: src/studio/shapes.rs
-msgid "Plaque"
-msgstr "プレート"
-
-#: src/studio/shapes.rs
-msgid "Shield"
-msgstr "盾"
-
-#: src/studio/shapes.rs
-msgid "Pennant"
-msgstr "ペナント"
-
-#: src/studio/shapes.rs
-msgid "Flag"
-msgstr "旗"
-
-#: src/studio/shapes.rs
-msgid "Pie"
-msgstr "扇形"
-
-#: src/studio/shapes.rs
-msgid "Half Circle"
-msgstr "半円"
-
-#: src/studio/shapes.rs
-msgid "Rabbit"
-msgstr "うさぎ"
-
-#: src/studio/shapes.rs
-msgid "Bear"
-msgstr "くま"
-
-#: src/studio/shapes.rs
-msgid "Duck"
-msgstr "あひる"
-
-#: src/studio/shapes.rs
-msgid "Person"
-msgstr "人"
-
-#: src/studio/shapes.rs
-msgid "Plane"
-msgstr "飛行機"
-
-#: src/studio/shapes.rs
-msgid "Car"
-msgstr "車"
 
 #: src/limits.rs
 msgid "Narrowest satin"
@@ -3107,7 +3315,7 @@ msgstr "ランニングステッチの線を描きました。"
 msgid "Brush style"
 msgstr "ブラシの種類"
 
-#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
+#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/pads.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
 msgid "Angle"
 msgstr "角度"
 
@@ -3559,7 +3767,7 @@ msgstr "すでにコーナーです：ドラッグしてハンドルを引き出
 msgid "Took the handle in."
 msgstr "ハンドルを格納しました。"
 
-#: src/editor/tools/path_edit.rs
+#: src/editor/tools/path_edit.rs src/studio/app.rs
 msgid "This object has no points to edit."
 msgstr "このオブジェクトには編集できるポイントがありません。"
 
@@ -3756,10 +3964,6 @@ msgid_plural "{size} across · {n} points"
 msgstr[0] "直径 {size} · {n} 点"
 
 #: src/editor/tools/shapes.rs
-msgid "Drag to draw · Option: from the center · Shift: keep its proportions · click to type a size"
-msgstr "ドラッグで描画 · Option：中心から · Shift：縦横比を保つ · クリックでサイズを入力"
-
-#: src/editor/tools/shapes.rs
 msgid "Drag to draw · Option: from the center · Shift: square, circle, upright or 45° · arrow keys while dragging: sides or points · click to type a size"
 msgstr "ドラッグで描画 · Option：中心から · Shift：正方形、正円、垂直、45° · ドラッグ中に矢印キー：辺または点の数 · クリックでサイズを入力"
 
@@ -3783,17 +3987,9 @@ msgstr "スターを描きました（{what}）。"
 msgid "Drew a line ({what})."
 msgstr "直線を描きました（{what}）。"
 
-#: src/editor/tools/shapes.rs
-msgid "Drew {shape} ({what})."
-msgstr "{shape}を描きました（{what}）。"
-
-#: src/editor/tools/shapes.rs src/studio/layout.rs
+#: src/editor/tools/shapes.rs src/studio/layout.rs src/studio/shape_library/panel.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "シェイプを追加できませんでした：{error}"
-
-#: src/editor/tools/shapes.rs
-msgid "More Shapes"
-msgstr "その他の図形"
 
 #: src/editor/tools/shapes.rs src/studio/distort.rs src/studio/dock.rs src/studio/layout.rs
 msgid "Corners"
@@ -4003,7 +4199,7 @@ msgstr "アカウント"
 msgid "Screen name"
 msgstr "表示名"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shape_library/panel.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
 msgid "Cancel"
 msgstr "キャンセル"
 
@@ -4352,6 +4548,14 @@ msgid "Combining shapes"
 msgstr "シェイプを結合中"
 
 #: src/studio/agent.rs
+msgid "Saving"
+msgstr "保存中"
+
+#: src/studio/agent.rs
+msgid "Reading"
+msgstr "読み込み中"
+
+#: src/studio/agent.rs
 msgid "Naming"
 msgstr "名前を付けています"
 
@@ -4398,10 +4602,6 @@ msgstr "角を丸めています"
 #: src/studio/agent.rs
 msgid "Breaking into parts"
 msgstr "パーツに分割中"
-
-#: src/studio/agent.rs
-msgid "Reading"
-msgstr "読み込み中"
 
 #: src/studio/agent.rs
 msgid "Reshaping"
@@ -4478,10 +4678,6 @@ msgstr "バージョンを保持中"
 #: src/studio/agent.rs
 msgid "Comparing"
 msgstr "比較中"
-
-#: src/studio/agent.rs
-msgid "Saving"
-msgstr "保存中"
 
 #: src/studio/agent.rs
 msgid "Waiting for the stitches, then asking the agent…"
@@ -4783,6 +4979,10 @@ msgstr "AI 機能はオフです。設定 › 一般でオンにできます。"
 #: src/studio/ai.rs
 msgid "MCP server couldn't start on port {port}: {error}"
 msgstr "MCP サーバーをポート {port} で開始できませんでした：{error}"
+
+#: src/studio/app.rs
+msgid "Couldn't read the library: {error}"
+msgstr "ライブラリを読み込めませんでした: {error}"
 
 #: src/studio/app.rs
 msgid "Stitches drawn by the CPU ({error})."
@@ -5308,6 +5508,22 @@ msgstr "制限を {file} に書き出しました。"
 msgid "Couldn't write {file}: {error}."
 msgstr "{file} を書き込めませんでした：{error}。"
 
+#: src/studio/chrome.rs
+msgid "Minimize Window"
+msgstr "ウィンドウを最小化"
+
+#: src/studio/chrome.rs
+msgid "Restore Window"
+msgstr "ウィンドウを元のサイズに戻す"
+
+#: src/studio/chrome.rs
+msgid "Maximize Window"
+msgstr "ウィンドウを最大化"
+
+#: src/studio/chrome.rs
+msgid "Close Window"
+msgstr "ウィンドウを閉じる"
+
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "仮想分割"
@@ -5372,7 +5588,7 @@ msgstr "糸の太さ"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "プレビューのみ。ステッチの間隔やミシン用ファイルは変わりません。"
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "リセット"
 
@@ -5624,7 +5840,7 @@ msgstr "クリックで色を追加。ドラッグで移動、バーの外へド
 msgid "Gradient"
 msgstr "グラデーション"
 
-#: src/studio/color_stops.rs
+#: src/studio/color_stops.rs src/studio/shape_library/panel.rs
 msgctxt "one color"
 msgid "Solid"
 msgstr "単色"
@@ -6019,10 +6235,6 @@ msgid_plural "{effect} on {n} paths."
 msgstr[0] "{effect}：{n} 個のパス。"
 
 #: src/studio/dock.rs
-msgid "Layer name"
-msgstr "レイヤー名"
-
-#: src/studio/dock.rs
 msgid "How far the fabric reaches past the design"
 msgstr "布がデザインの外側にどれだけ出るか"
 
@@ -6031,12 +6243,28 @@ msgid "How far it reaches past the objects it's around"
 msgstr "囲んでいるオブジェクトからはみ出す距離"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "背景"
+
+#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "周囲のアップリケ"
 
 #: src/studio/dock.rs
+msgid "Shape Around: {objects}"
+msgstr "周囲の図形：{objects}"
+
+#: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "周囲の図形"
+
+#: src/studio/dock.rs
+msgid "Edge margin"
+msgstr "縁からの余白"
+
+#: src/studio/dock.rs
+msgid "How far in from the hoop's edge it stops"
+msgstr "枠の縁からどれだけ内側で止まるか"
 
 #: src/studio/dock.rs
 msgid "Distance"
@@ -6352,6 +6580,10 @@ msgid "Thread of block {n}"
 msgstr "ブロック {n} の糸"
 
 #: src/studio/dock.rs
+msgid "Layer name"
+msgstr "レイヤー名"
+
+#: src/studio/dock.rs
 msgid "{label}: {n} layer, {stitches} stitches. Click to select what this thread sews here."
 msgid_plural "{label}: {n} layers, {stitches} stitches. Click to select what this thread sews here."
 msgstr[0] "{label}：{n} 個のレイヤー、{stitches} 針。クリックして、この糸がここで縫うものを選択します。"
@@ -6461,6 +6693,10 @@ msgstr "このオブジェクトの後"
 #: src/studio/dock.rs
 msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr "リンクされていますが、囲んでいたオブジェクトがありません: そのまま残ります。"
+
+#: src/studio/dock.rs
+msgid "Goes around {objects}"
+msgstr "{objects} を囲む"
 
 #: src/studio/dock.rs
 msgid "Follows {objects}"
@@ -6777,21 +7013,37 @@ msgstr "片側ごとの追加幅。サテンは描いたより細く縮みます
 msgid "Follow"
 msgstr "沿う形"
 
-#: src/studio/dock.rs src/studio/template_ui.rs
+#: src/studio/dock.rs src/studio/shape_library.rs src/studio/template_ui.rs
 msgid "Shape"
 msgstr "形状"
+
+#: src/studio/dock.rs
+msgid "Echo"
+msgstr "エコー"
 
 #: src/studio/dock.rs
 msgid "Circle"
 msgstr "円"
 
 #: src/studio/dock.rs
+msgid "Rays"
+msgstr "放射"
+
+#: src/studio/dock.rs
 msgid "The rows follow the shape's outline"
 msgstr "列が図形の輪郭に沿います"
 
 #: src/studio/dock.rs
+msgid "The rows go round the holes in the shape"
+msgstr "列が図形の穴の周りに沿います"
+
+#: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"
 msgstr "列が円を描き、輪郭で切れます"
+
+#: src/studio/dock.rs
+msgid "The rows run out from the middle, like rays of the sun"
+msgstr "列が太陽の光のように中央から外へ広がります"
 
 #: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
@@ -6822,6 +7074,10 @@ msgid "The rows are the same distance apart everywhere"
 msgstr "列の間隔がどこでも同じです"
 
 #: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr "各列は穴を大きくしたコピーです。穴が複数ある場合や、はっきりした中心のない穴では、列は等間隔になります。"
+
+#: src/studio/dock.rs
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "各列が輪郭を小さくした形になり、図形の細い所では間隔が狭くなります。H のようにはっきりした中心がない図形は均等な列になります。"
 
@@ -6830,8 +7086,20 @@ msgid "Start"
 msgstr "スタート"
 
 #: src/studio/dock.rs
+msgid "Holes"
+msgstr "穴"
+
+#: src/studio/dock.rs
 msgid "Edge"
 msgstr "外周"
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr "穴の周りから始まり、外側へ巻いていきます"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr "輪郭から始まり、穴に向かって内側へ巻いていきます"
 
 #: src/studio/dock.rs
 msgid "Starts in the middle and winds outward"
@@ -6879,6 +7147,14 @@ msgid "Sharp"
 msgstr "鋭く"
 
 #: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr "列は穴の角を曲線で回ります"
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr "列は穴の角をとがったまま保ちます"
+
+#: src/studio/dock.rs
 msgid "The rows go round inner corners in a curve, like at the top of a heart"
 msgstr "ハートの上部のような内側の角を、列が曲線で回ります"
 
@@ -6903,12 +7179,36 @@ msgid "Click on the outline where the rings should be joined (drag the marker to
 msgstr "リングをつなぐ位置を輪郭上でクリックします（マーカーをドラッグして移動）"
 
 #: src/studio/dock.rs
+msgid "The rays start in the middle of the shape"
+msgstr "放射は図形の中央から始まります"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the rays should start"
+msgstr "図形内のマーカーを放射の始点にしたい位置へドラッグします"
+
+#: src/studio/dock.rs
 msgid "The circles go round the middle of the shape"
 msgstr "円は図形の中央を中心に回ります"
 
 #: src/studio/dock.rs
 msgid "Drag the marker in the shape to where the circles should have their center"
 msgstr "図形内のマーカーを円の中心にしたい位置へドラッグします"
+
+#: src/studio/dock.rs
+msgid "E stitch"
+msgstr "Eステッチ"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "Vステッチ"
+
+#: src/studio/dock.rs
+msgid "Straight prongs, square to the line"
+msgstr "線に直角な、まっすぐな突起"
+
+#: src/studio/dock.rs
+msgid "A V every so often, open at the line"
+msgstr "一定の間隔でV字、線の側が開く"
 
 #: src/studio/dock.rs
 msgid "Distance between prongs"
@@ -6921,6 +7221,66 @@ msgstr "突起"
 #: src/studio/dock.rs
 msgid "Prong length"
 msgstr "突起の長さ"
+
+#: src/studio/dock.rs
+msgid "Prong side"
+msgstr "突起の側"
+
+#: src/studio/dock.rs
+msgid "Normal"
+msgstr "標準"
+
+#: src/studio/dock.rs
+msgid "Flipped"
+msgstr "反転"
+
+#: src/studio/dock.rs
+msgid "Prongs on their usual side of the line"
+msgstr "線の通常の側に突起"
+
+#: src/studio/dock.rs
+msgid "Prongs on the other side of the line"
+msgstr "線の反対側に突起"
+
+#: src/studio/dock.rs
+msgid "Outside"
+msgstr "外側"
+
+#: src/studio/dock.rs
+msgid "Prongs point into the shape"
+msgstr "突起が図形の内側を向く"
+
+#: src/studio/dock.rs
+msgid "Prongs point out of the shape"
+msgstr "突起が図形の外側を向く"
+
+#: src/studio/dock.rs
+msgid "Run passes"
+msgstr "線の回数"
+
+#: src/studio/dock.rs
+msgid "How many times each stitch is sewn before the next, the Vs' too"
+msgstr "次の針目に進む前に各針目を縫う回数（V字も含む）"
+
+#: src/studio/dock.rs
+msgid "How many times each stitch along the line is sewn before the next"
+msgstr "次の針目に進む前に線に沿った各針目を縫う回数"
+
+#: src/studio/dock.rs
+msgid "Stroke passes"
+msgstr "突起の回数"
+
+#: src/studio/dock.rs
+msgid "How many times each prong is sewn, in and back"
+msgstr "各突起を往復で縫う回数"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, and how wide each V is at the line"
+msgstr "線に沿ったステッチの長さと、線の位置でのV字の幅"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, between the prongs"
+msgstr "突起の間の、線に沿ったステッチの長さ"
 
 #: src/studio/dock.rs
 msgid "Couches one line of yarn round the shape's outline"
@@ -7009,14 +7369,6 @@ msgstr "カウチング押さえ「Y」に毛糸を通し、毎分350針で刺�
 #: src/studio/dock.rs
 msgid "Cover stitch"
 msgstr "カバーステッチ"
-
-#: src/studio/dock.rs
-msgid "E stitch"
-msgstr "Eステッチ"
-
-#: src/studio/dock.rs
-msgid "V stitch"
-msgstr "Vステッチ"
 
 #: src/studio/dock.rs
 msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."
@@ -7662,10 +8014,6 @@ msgid "Start and end follow the fill direction"
 msgstr "始点と終点は面縫いの方向に従います"
 
 #: src/studio/dock.rs
-msgid "Outside"
-msgstr "外側"
-
-#: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."
 msgstr "「サイズ」または「繰り返し間隔」を縦横ともに{size}以上にしてください。"
 
@@ -7967,6 +8315,10 @@ msgid "Remove Overlaps"
 msgstr "重なりを取り除く"
 
 #: src/studio/issue_spot.rs
+msgid "Remove Layer"
+msgstr "層を削除"
+
+#: src/studio/issue_spot.rs
 msgid "Cut Thread"
 msgstr "糸を切る"
 
@@ -8261,6 +8613,26 @@ msgstr "選択した各オブジェクトの周りに新しいシェイプを作
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "選択範囲の周囲に図形を追加しました。"
+
+#: src/studio/layout.rs
+msgid "Background added: select it in Layers."
+msgstr "背景を追加しました。レイヤーで選択できます。"
+
+#: src/studio/layout.rs
+msgid "Couldn't add the background: {error}"
+msgstr "背景を追加できませんでした: {error}"
+
+#: src/studio/layout.rs
+msgid "Use “{shape}” as Shape Around"
+msgstr "「{shape}」を周囲の図形として使う"
+
+#: src/studio/layout.rs
+msgid "It goes around the objects inside it now."
+msgstr "内側のオブジェクトを囲むようになりました。"
+
+#: src/studio/layout.rs
+msgid "Couldn't use it as a shape around: {error}"
+msgstr "周囲の図形として使えませんでした：{error}"
 
 #: src/studio/layout.rs
 msgid "Unlinked: it no longer follows its objects."
@@ -8585,7 +8957,7 @@ msgstr "完了。T を押してクリックするとさらにテキストを追�
 msgid "Add Text"
 msgstr "テキストを追加"
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/shape_library/panel.rs
 msgid "Add to Design"
 msgstr "デザインに追加"
 
@@ -9097,7 +9469,7 @@ msgstr "ほかを隠す"
 msgid "Minimize"
 msgstr "しまう"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "拡大/縮小"
 
@@ -9156,6 +9528,58 @@ msgstr "ZigZag のエージェントパネルを確認してください"
 #: src/studio/notify.rs
 msgid "{agent} ran out of time"
 msgstr "{agent} が時間切れになりました"
+
+#: src/studio/pads.rs
+msgid "3D layers"
+msgstr "3D の層"
+
+#: src/studio/pads.rs
+msgid "The satin is sewn flat"
+msgstr "サテンを平らに縫います"
+
+#: src/studio/pads.rs
+msgid "A smaller satin is sewn under it, to raise it"
+msgstr "下に小さいサテンを 1 つ縫って盛り上げます"
+
+#: src/studio/pads.rs
+msgid "Two smaller satins are sewn under it, to raise it more"
+msgstr "下に小さいサテンを 2 つ縫って、さらに盛り上げます"
+
+#: src/studio/pads.rs
+msgid "Three smaller satins are sewn under it: a lot of thread, for a wide satin"
+msgstr "下に小さいサテンを 3 つ縫います。糸が多くなるので、幅の広いサテン向きです"
+
+#: src/studio/pads.rs
+msgid "The satin and its padding from the side, drawn thicker than they are"
+msgstr "サテンと下の層を横から見た図。実際より厚く描いています"
+
+#: src/studio/pads.rs
+msgid "Step"
+msgstr "縮小率"
+
+#: src/studio/pads.rs
+msgid "How big each layer is, against the one above it"
+msgstr "すぐ上の層に対する各層の大きさ"
+
+#: src/studio/pads.rs
+msgid "{n} of {all} layers fit: the next would be under {width} wide"
+msgstr "{all} 層のうち {n} 層が入ります。次の層は幅が {width} 未満になります"
+
+#: src/studio/pads.rs
+msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
+msgstr "サテンのステッチに対して各層をどれだけ傾けるか（左右交互）"
+
+#: src/studio/pads.rs
+msgid "Show layer outlines"
+msgstr "層の輪郭を表示"
+
+#: src/studio/pads.rs
+msgid "Outlines the layers under the satin on the canvas while it's selected"
+msgstr "サテンの選択中、下の層の輪郭をキャンバスに表示します"
+
+#: src/studio/pads.rs
+msgid "Layers: {sizes} of its size"
+msgstr "層: 元の大きさの {sizes}"
 
 #: src/studio/palettes.rs
 msgid "{brand} Colors"
@@ -9340,9 +9764,21 @@ msgstr "クリーンアップできませんでした：{error}"
 msgid "My patterns"
 msgstr "マイパターン"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "All"
 msgstr "すべて"
+
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "No matches"
+msgstr "見つかりません"
+
+#: src/studio/patterns.rs
+msgid "In This Design"
+msgstr "このデザイン内"
+
+#: src/studio/patterns.rs
+msgid "Built In"
+msgstr "内蔵"
 
 #: src/studio/patterns.rs
 msgid "Pattern"
@@ -9371,6 +9807,10 @@ msgstr "モード"
 #: src/studio/patterns.rs
 msgid "Motif"
 msgstr "モチーフ"
+
+#: src/studio/patterns.rs
+msgid "This drawing is too detailed for a pattern."
+msgstr "この図は模様にするには細かすぎます。"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler SVG with visible lines or shapes."
@@ -9448,11 +9888,11 @@ msgstr "元のパターンが変更されました。この図を残すには「
 msgid "Pattern updated in {design}."
 msgstr "{design} のパターンを更新しました。"
 
-#: src/studio/patterns.rs src/studio/personalise.rs
+#: src/studio/patterns.rs src/studio/personalise.rs src/studio/shape_library/panel.rs
 msgid "Folder"
 msgstr "フォルダ"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "Folder name"
 msgstr "フォルダ名"
 
@@ -9460,7 +9900,7 @@ msgstr "フォルダ名"
 msgid "Choose a folder"
 msgstr "フォルダを選択"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "New Folder…"
 msgstr "新規フォルダ…"
 
@@ -9742,7 +10182,7 @@ msgstr "参照画像を追加してロックしました。ロックの解除や
 msgid "Wi-Fi (experimental)"
 msgstr "Wi-Fi（試験機能）"
 
-#: src/studio/rehearse/live.rs src/studio/shortcuts.rs
+#: src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
 msgid "Search"
 msgstr "検索"
 
@@ -10468,10 +10908,6 @@ msgid "Shortcuts"
 msgstr "ショートカット"
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "ズームキー"
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr "キー {key}"
 
@@ -10562,6 +10998,14 @@ msgstr "このバージョン"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "今すぐ確認"
+
+#: src/studio/settings.rs
+msgid "Screen size"
+msgstr "画面サイズ"
+
+#: src/studio/settings.rs
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "このモニターの対角サイズ（実寸大 100% に使用）"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -11229,6 +11673,42 @@ msgstr "Skitch ウインドウを表示"
 #: src/studio/sew.rs
 msgid "{description} (error {code})"
 msgstr "{description}（エラー {code}）"
+
+#: src/studio/shape_library/panel.rs
+msgid "Move to Folder"
+msgstr "フォルダに移動"
+
+#: src/studio/shape_library/panel.rs
+msgid "Shape name"
+msgstr "図形の名前"
+
+#: src/studio/shape_library/panel.rs
+msgid "Delete “{name}” from the library?"
+msgstr "「{name}」をライブラリから削除しますか？"
+
+#: src/studio/shape_library.rs
+msgid "My Shapes"
+msgstr "マイ図形"
+
+#: src/studio/shape_library.rs
+msgid "Choose a simpler drawing."
+msgstr "もっと簡単な図を選んでください。"
+
+#: src/studio/shape_library.rs
+msgid "Couldn't save the library: {error}"
+msgstr "ライブラリを保存できませんでした: {error}"
+
+#: src/studio/shape_library.rs
+msgid "There's no outline to keep."
+msgstr "保存できる輪郭がありません。"
+
+#: src/studio/shape_library.rs
+msgid "Couldn't add it: {error}"
+msgstr "追加できませんでした: {error}"
+
+#: src/studio/shape_library.rs
+msgid "Added {name}."
+msgstr "{name}を追加しました。"
 
 #: src/studio/share.rs
 msgid "This copy of ZigZag was built from source, so it doesn't connect to zigzag.diy. Sharing, signing in and Cloud Designs are in ZigZag's own releases."
@@ -14422,6 +14902,10 @@ msgid "Connect {name}"
 msgstr "{name} を接続"
 
 #: src/studio/zoom.rs
+msgid "Zoom: 100% is your design's real size on this screen (calibrated)"
+msgstr "ズーム：100% はこの画面でのデザインの実寸です（調整済み）"
+
+#: src/studio/zoom.rs
 msgid "Zoom: 100% is your design's real size on this screen"
 msgstr "ズーム：100% はこの画面でのデザインの実寸です"
 
@@ -14432,6 +14916,10 @@ msgstr "ズーム：このディスプレイはサイズを報告しないため
 #: src/studio/zoom.rs
 msgid "Zoom %"
 msgstr "ズーム %"
+
+#: src/studio/zoom.rs
+msgid "Screen Size…"
+msgstr "画面サイズ…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

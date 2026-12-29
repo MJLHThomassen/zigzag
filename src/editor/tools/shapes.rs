@@ -3,10 +3,8 @@
 //! center; Shift makes a square or circle (or keeps a polygon upright, a line
 //! at 45°). While dragging a polygon or star, ↑/↓ add or remove sides or
 //! points. Click without dragging to type an exact size. Right-click the tool
-//! (or use the bar at the top of the canvas) to pick the shape, or one of the
-//! ready-made ones ([`presets`](super::presets)), drawn as a rectangle is.
+//! (or use the bar at the top of the canvas) to pick the shape.
 
-use super::presets::{PRESETS, Preset};
 use crate::bezier::{self, BezPath};
 use crate::editor::Editor;
 use crate::editor::bars::{Bar, Change};
@@ -31,11 +29,8 @@ pub enum ShapeKind {
     Polygon,
     Star,
     Line,
-    /// A ready-made one.
-    Preset(Preset),
 }
 
-/// The tools of their own. (The ready-made shapes: [`PRESETS`].)
 pub const KINDS: [ShapeKind; 5] = [
     ShapeKind::Rect,
     ShapeKind::Ellipse,
@@ -45,15 +40,6 @@ pub const KINDS: [ShapeKind; 5] = [
 ];
 
 impl ShapeKind {
-    /// Every one there is: the tools, then the ready-made shapes.
-    pub fn all() -> impl Iterator<Item = ShapeKind> {
-        KINDS.into_iter().chain(PRESETS.map(ShapeKind::Preset))
-    }
-    /// Whether it's drawn in the box that's dragged, so it has a width and
-    /// a height.
-    pub fn boxed(self) -> bool {
-        matches!(self, ShapeKind::Rect | ShapeKind::Ellipse | ShapeKind::Preset(_))
-    }
     /// Its name, in English: also a key (translated where it's shown,
     /// `tr(kind.name())`).
     pub fn name(self) -> &'static str {
@@ -63,7 +49,6 @@ impl ShapeKind {
             ShapeKind::Polygon => "Polygon",
             ShapeKind::Star => "Star",
             ShapeKind::Line => "Line",
-            ShapeKind::Preset(p) => p.name(),
         }
     }
     pub fn icon(self) -> Icon {
@@ -73,7 +58,6 @@ impl ShapeKind {
             ShapeKind::Polygon => Icon::ShapePolygon,
             ShapeKind::Star => Icon::ShapeStar,
             ShapeKind::Line => Icon::ShapeLine,
-            ShapeKind::Preset(p) => Icon::Preset(p),
         }
     }
     pub fn key(self) -> &'static str {
@@ -97,8 +81,6 @@ pub struct ShapeDialog {
 
 pub struct ShapeState {
     pub kind: ShapeKind,
-    /// The ready-made shape last picked.
-    pub preset: Preset,
     /// Rectangle corner radius (mm).
     pub corner_mm: f64,
     pub sides: usize,
@@ -117,7 +99,6 @@ impl Default for ShapeState {
     fn default() -> Self {
         ShapeState {
             kind: ShapeKind::Rect,
-            preset: Preset::Heart,
             corner_mm: 0.0,
             sides: 6,
             points: 5,
@@ -131,14 +112,6 @@ impl Default for ShapeState {
 }
 
 impl ShapeState {
-    /// Draw this kind from now on.
-    pub fn take(&mut self, kind: ShapeKind) {
-        self.kind = kind;
-        if let ShapeKind::Preset(p) = kind {
-            self.preset = p;
-        }
-    }
-
     pub fn cancel(&mut self) {
         self.drag = None;
         self.dialog = None;
@@ -148,22 +121,17 @@ impl ShapeState {
     pub fn build(&self, a: P, b: P, shift: bool, alt: bool) -> BezPath {
         let up = -std::f64::consts::FRAC_PI_2;
         match self.kind {
-            ShapeKind::Rect | ShapeKind::Ellipse | ShapeKind::Preset(_) => {
+            ShapeKind::Rect | ShapeKind::Ellipse => {
                 let mut d = b - a;
                 if shift {
-                    // A square, or the box a ready-made shape is meant for.
-                    let aspect = match self.kind {
-                        ShapeKind::Preset(p) => p.aspect(),
-                        _ => 1.0,
-                    };
-                    let h = (d.x.abs() / aspect).max(d.y.abs());
-                    d = P::new(h * aspect * d.x.signum(), h * d.y.signum());
+                    let s = d.x.abs().max(d.y.abs());
+                    d = P::new(s * d.x.signum(), s * d.y.signum());
                 }
                 let (p0, p1) = if alt { (a - d, a + d) } else { (a, a + d) };
-                match self.kind {
-                    ShapeKind::Rect => bezier::rect(p0, p1, self.corner_mm * 10.0),
-                    ShapeKind::Preset(p) => p.path(p0, p1),
-                    _ => bezier::ellipse(p0, p1),
+                if self.kind == ShapeKind::Rect {
+                    bezier::rect(p0, p1, self.corner_mm * 10.0)
+                } else {
+                    bezier::ellipse(p0, p1)
                 }
             }
             ShapeKind::Polygon | ShapeKind::Star => {
@@ -204,7 +172,6 @@ impl ShapeState {
             ShapeKind::Ellipse => {
                 bezier::ellipse(c - P::new(a / 2.0, b / 2.0), c + P::new(a / 2.0, b / 2.0))
             }
-            ShapeKind::Preset(p) => p.path(c - P::new(a / 2.0, b / 2.0), c + P::new(a / 2.0, b / 2.0)),
             ShapeKind::Polygon => bezier::polygon(c, a, self.sides, up),
             ShapeKind::Star => bezier::star(c, a, a * self.inner, self.points, up),
             ShapeKind::Line => {
@@ -219,9 +186,7 @@ impl ShapeState {
 fn describe(kind: ShapeKind, path: &BezPath, s: &ShapeState) -> String {
     let b = bezier::bounds(path);
     match kind {
-        ShapeKind::Rect | ShapeKind::Ellipse | ShapeKind::Preset(_) => {
-            crate::editor::units::fmt_size(b.width(), b.height())
-        }
+        ShapeKind::Rect | ShapeKind::Ellipse => crate::editor::units::fmt_size(b.width(), b.height()),
         ShapeKind::Polygon => trn!(
             "{size} across · {n} side",
             "{size} across · {n} sides",
@@ -325,7 +290,6 @@ impl Workspace {
             let (a, b) = match self.shapes.kind {
                 ShapeKind::Polygon | ShapeKind::Star => (self.shapes.last.0 / 2.0, 0.0),
                 ShapeKind::Line => (self.shapes.last.0, 0.0),
-                ShapeKind::Preset(p) => p.sized(self.shapes.last.0.max(self.shapes.last.1)),
                 _ => self.shapes.last,
             };
             self.shapes.dialog = Some(ShapeDialog {
@@ -335,11 +299,9 @@ impl Workspace {
                 b,
             });
         }
-        self.hint(if let ShapeKind::Preset(_) = self.shapes.kind {
-            tr("Drag to draw · Option: from the center · Shift: keep its proportions · click to type a size")
-        } else {
-            tr("Drag to draw · Option: from the center · Shift: square, circle, upright or 45° · arrow keys while dragging: sides or points · click to type a size")
-        });
+        self.hint(tr(
+            "Drag to draw · Option: from the center · Shift: square, circle, upright or 45° · arrow keys while dragging: sides or points · click to type a size",
+        ));
     }
 
     /// Up/Down while dragging a polygon or star: `step` more (or fewer)
@@ -382,7 +344,6 @@ impl Workspace {
                     ShapeKind::Polygon => tr!("Drew a polygon ({what}).", what = what),
                     ShapeKind::Star => tr!("Drew a star ({what}).", what = what),
                     ShapeKind::Line => tr!("Drew a line ({what}).", what = what),
-                    ShapeKind::Preset(p) => tr!("Drew {shape} ({what}).", shape = tr(p.name()), what = what),
                 };
             }
             Err(e) => self.status = tr!("Couldn't add the shape: {error}", error = format!("{e:#}")),
@@ -407,19 +368,8 @@ impl Workspace {
                     IconOption { icon: k.icon(), name: name.into(), tip: Some(tip) }
                 })
                 .collect(),
-            // (Past the last: one of the ready-made shapes is.)
-            chosen: KINDS.iter().position(|&k| k == s.kind).unwrap_or(KINDS.len()),
+            chosen: KINDS.iter().position(|&k| k == s.kind).unwrap_or(0),
         }];
-        items.push(Item::Gallery {
-            id: "preset",
-            name: tr("More Shapes").into(),
-            options: PRESETS
-                .iter()
-                .map(|p| IconOption { icon: Icon::Preset(*p), name: tr(p.name()).into(), tip: None })
-                .collect(),
-            chosen: s.preset as usize,
-            on: matches!(s.kind, ShapeKind::Preset(_)),
-        });
         let number = |id, label: &str, value, range, speed, unit| {
             Item::Number(Number::new(id, label, value, range, speed, unit))
         };
@@ -451,12 +401,7 @@ impl Workspace {
         match *change {
             Change::Choose("kind", k) => {
                 if let Some(&kind) = KINDS.get(k) {
-                    s.take(kind);
-                }
-            }
-            Change::Choose("preset", k) => {
-                if let Some(&p) = PRESETS.get(k) {
-                    s.take(ShapeKind::Preset(p));
+                    s.kind = kind;
                 }
             }
             Change::Set("corners", v) if v.is_finite() => s.corner_mm = v.clamp(0.0, 50.0),

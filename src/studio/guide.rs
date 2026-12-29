@@ -44,6 +44,9 @@ fn panel_holds(p: PanelId) -> &'static str {
         PanelId::Sequence => {
             "The design as it's sewn: a numbered bar for each color block with its thread, and the objects it sews under it. A tab beside **Layers**."
         }
+        PanelId::Library => {
+            "Shapes kept between designs: the person's own, and a set to start with. Drag one onto the canvas, or double-click it, to add it; choose Solid or Outline first. The folder menu and the search field narrow the list. A right-click on one of the person's own renames it, moves it to a folder or deletes it. **Object › Add to Library** keeps what's selected there. Hidden until it's opened from the Window menu."
+        }
         PanelId::Stitch => {
             "The selected object's stitch type, as a tile for each type, and under it that type's settings ([[Angle]], [[Spacing]], [[Length]], [[Underlay]] and so on: see the settings topic). Below those, its [[Sewing]] row: a [[Start]] menu (where its sewing starts, and a cut before it) and an [[End]] menu (where it finishes, how the thread connects to the next object and whether to stop the machine), each showing the marks of what's set."
         }
@@ -83,6 +86,10 @@ const BY_HAND: &[(&str, &str)] = &[
     ("add_text", "The **Type** tool: click on the canvas and type. (**Type › Add Text…** asks for the words in a window instead.)"),
     ("edit_text", "Click the text with the **Type** tool to change its letters. Its font, height, spacing, case and baseline are in the **Lettering** panel."),
     ("list_fonts", "The font menu at the top of the **Lettering** panel."),
+    ("list_library", "The **Library** panel (**Window › Library**): its folder menu and search field."),
+    ("add_from_library", "Drag the shape from the **Library** panel (**Window › Library**) onto the canvas, or double-click it, with Solid or Outline chosen at the top of the panel."),
+    ("save_to_library", "Select the objects, then **Object › Add to Library**, and type a name."),
+    ("edit_library", "Right-click one of your own shapes in the **Library** panel: Rename, Move to Folder or Delete."),
     ("open_file", "**File › Open…**, or drop the file on the window. A machine file opens as manual stitches; an image opens the Trace Image window."),
     ("list_documents", "The tabs over the canvas, one for each open document."),
     ("switch_document", "Click the document's tab over the canvas, or **Window › Next Document**."),
@@ -118,6 +125,8 @@ const BY_HAND: &[(&str, &str)] = &[
     ("trace_image", "Open, drop or place an image (**File › Open…**, **File › Import…**): the Trace Image window traces it into shapes, with the number of colors, the detail and the thread chart to choose there."),
     ("add_outline", "**Object › Path › Add Outline**; **Object › Path › Remove Outline** takes it off."),
     ("break_into_columns", "**Stitch › Break into Columns**, with the satin shape selected. Afterwards **Direct Selection** moves a rung's ends or a rail's points. A new column is drawn with the **Satin Column** tool, each pair of clicks a rung."),
+    ("add_background", "**Object › Add Background**; its [[Edge margin]] and [[Gap]] are at the top of the **Stitch** panel."),
+    ("use_as_shape_around", "**Object › Use as Shape Around**, with a shape and the objects inside it selected; its [[Gap]] is at the top of the **Stitch** panel."),
     ("add_shape_around", "**Object › Add Shape Around**, with the objects selected; its [[Distance]], [[Inside]] and [[Gap]] are at the top of the **Stitch** panel."),
     ("unlink_shape", "**Object › Unlink Shape**, with the shape selected."),
     ("add_applique_around", "**Stitch › Appliqué › Add Appliqué Around**, with the design selected; how far it goes is [[Distance]], in the **Stitch** panel."),
@@ -160,12 +169,18 @@ const SETTINGS: &[(&str, &str)] = &[
     ("satin_threads", "**Stitch** panel, a satin's [[Threads]] row, under More: a thread for each strip across the column."),
     ("satin_brush", "**Stitch** panel, [[Brush]] row (a satin stroke or border): Round, Flat, Oval or Tapered. For new strokes, the **Brush** tool's bar."),
     ("satin_corner", "For a satin stroke or border, click … ([[Options]]) beside [[Stitch]] and choose Auto, Hand sewn, Mitred or Capped under [[Corner]]."),
+    ("blanket_stitch", "**Stitch** panel, [[Stitch]] row (a blanket stitch): [[E stitch]] or [[V stitch]]."),
+    ("prong_side", "**Stitch** panel, [[Prong side]] row (a blanket stitch): [[Inside]] or [[Outside]], or for an open line [[Normal]] or [[Flipped]]."),
+    ("blanket_passes", "**Stitch** panel, [[Run passes]] (a blanket stitch; one of the advanced settings): 1×, 3× or 5×."),
+    ("prong_strokes", "**Stitch** panel, [[Stroke passes]] (a blanket E stitch; one of the advanced settings): 1×, 2× or 3×."),
+    ("blanket_pitch_mm", "**Stitch** panel, [[Stitch length]] (a blanket stitch; one of the advanced settings)."),
     ("applique_cover", "**Stitch** panel, [[Cover stitch]] row (an appliqué): Satin, E stitch or V stitch. For E and V, [[Reach]] and [[Spacing]] are under it."),
     ("applique_tack", "**Stitch** panel, [[Tack-down]] row (an appliqué with a Satin cover): Off, Zigzag, E stitch, V stitch or Run."),
     ("applique_material", "**Stitch** panel, [[Cutting guide]] row (an appliqué)."),
     ("applique_place_twice", "**Stitch** panel, [[Placement line]] row (an appliqué): the [[Sew twice]] box."),
     ("around_distance_mm", "**Stitch** panel, [[Distance]] row (a shape put around objects)."),
     ("around_gap_mm", "**Stitch** panel, [[Inside]] and [[Gap]] rows (a shape put around objects)."),
+    ("background_margin_mm", "**Stitch** panel, [[Edge margin]] row (the Background)."),
     ("applique_distance_mm", "**Stitch** panel, [[Distance]] row (an appliqué put around a design)."),
     ("satin_brush_angle", "**Stitch** panel, the [[Angle]] row under [[Brush]], once Flat or Oval is chosen there: a calligraphy pen's angle. For new strokes, Angle in the **Brush** tool's bar."),
     ("split_mm", "For satin, click … ([[Options]]) in the **Stitch** panel to reach [[Auto split]]."),
@@ -175,15 +190,18 @@ const SETTINGS: &[(&str, &str)] = &[
     ("ripple_reverse", "For a ripple between lines, use the right arrow for [[Forward]] or the left arrow for [[Reverse]] under [[Direction]] in **Stitch**."),
     ("split_randomness", "For satin, click … ([[Options]]) in the **Stitch** panel and adjust the [[Vary split]] percentage beside the [[Auto split]] length."),
     ("lean", "For satin, click … ([[Options]]) in the **Stitch** panel to reach [[Lean]]."),
+    ("padding_layers", "**Stitch › 3D Layers**, with the satin selected, turns them on (and off). Then the **Stitch** panel has a [[3D layers]] row: [[Off]], 1, 2 or 3 smaller satins sewn under it to raise it, with a picture of them from the side below."),
+    ("padding_step_percent", "**Stitch** panel, [[Step]] under [[3D layers]], once there are some (satin)."),
+    ("padding_angle", "**Stitch** panel, [[Angle]] under [[3D layers]], once there are some (satin)."),
     ("even", "For satin, click … ([[Options]]) in the **Stitch** panel. The [[Stitches]] row has the [[Even]] box."),
     ("rails", "Nothing to set by hand: a column drawn with the **Satin Column** tool, or made by **Stitch › Break into Columns**, has its two rails marked already."),
     ("border", "**Stitch** panel, [[Shape]] row: [[Column]] or [[Border]] (satin on a filled shape)."),
     ("cut", "For satin columns on a filled shape, expand [[Shape]] in the **Stitch** panel. Choose [[Cut]], [[Auto]] or [[Mitred]] under [[Corners]]."),
     ("mitred", "In the **Stitch** panel, expand [[Shape]] and choose [[Mitred]] under [[Corners]]."),
     ("spiral", "**Stitch** panel, [[Style]] row: [[Rings]] or [[Spiral]] (contour fills)."),
-    ("contour_follow", "**Stitch** panel, [[Follow]] row: [[Shape]] or [[Circle]] (contour fills)."),
-    ("contour_rows", "**Stitch** panel, [[Rows]] row: [[Even]] or [[Flexible]] (contour fills with [[Follow]] set to [[Shape]])."),
-    ("contour_corners", "**Stitch** panel, [[Corners]] row: [[Round]] or [[Sharp]] (contour fills with [[Follow]] set to [[Shape]] and [[Rows]] to [[Even]])."),
+    ("contour_follow", "**Stitch** panel, [[Follow]] row: [[Shape]], [[Echo]], [[Circle]] or [[Rays]] (contour fills)."),
+    ("contour_rows", "**Stitch** panel, [[Rows]] row: [[Even]] or [[Flexible]] (contour fills with [[Follow]] set to [[Shape]] or [[Echo]])."),
+    ("contour_corners", "**Stitch** panel, [[Corners]] row: [[Round]] or [[Sharp]] (contour fills with [[Follow]] set to [[Shape]] or [[Echo]] and [[Rows]] to [[Even]])."),
     ("contour_rings", "**Stitch** panel, [[Join]] row: [[Sewn]] or [[Cut]] (contour fills with [[Style]] set to [[Rings]])."),
     ("contour_start", "**Stitch** panel, [[Start]] row: [[Center]] or [[Edge]] (contour fills with [[Style]] set to [[Spiral]])."),
     ("contour_center_mm", "**Stitch** panel, [[Center]] row: [[Custom]], then drag the marker (contour fills with [[Follow]] set to [[Circle]])."),
@@ -209,7 +227,7 @@ const SETTINGS: &[(&str, &str)] = &[
     ("route_mm", "With **Select**, click the green connection the thread arrives by, then drag one of its points, or a stretch of it for a new point (there is one only where the thread is sewn to the object in the open; where it's cut, a route is given with a drawn line). **Stitch › Thread Route › Route Thread Along Path** uses a path drawn for it, and **Stitch › Thread Route › Clear Thread Route** takes the route off."),
     ("hidden", "**Object › Hide**; **Object › Show All** brings everything back."),
     ("locked", "**Object › Lock**; **Object › Unlock All** undoes it."),
-    ("motif", "Select a shape and choose **Pattern Fill** in **Stitch**. Choose a swatch, then Texture or Motif. Click the pencil beside the pattern to rename it, put it in a folder or change its drawing. Choose Edit on Canvas to use the drawing tools in a new tab. Click Save Pattern in the bar at the top of the canvas to update the pattern and go back to the design, then save the design to keep the change. Cancel leaves the pattern as it was. Save As makes the pattern tab a separate file. The gallery opens with All selected. Use the folder dropdown at the top left to filter patterns. To move a swatch, drag it over the dropdown and drop it on a folder. Drag one swatch onto another to reorder them. You can also reorder folders in the dropdown. Use + to make a pattern: Create on Canvas to draw it, or Import SVG. Choose New Folder… in the Folder menu to create a folder. For artwork on the canvas, choose **Object › Create Pattern…** to add a swatch."),
+    ("motif", "Select a shape and choose **Pattern Fill** in **Stitch**. Choose a swatch, then Texture or Motif. Click the pencil beside the pattern to rename it, put it in a folder or change its drawing. Choose Edit on Canvas to use the drawing tools in a new tab. Click Save Pattern in the bar at the top of the canvas to update the pattern and go back to the design, then save the design to keep the change. Cancel leaves the pattern as it was. Save As makes the pattern tab a separate file. The gallery opens with All selected. Use the folder dropdown at the top left to filter patterns. To move a swatch, drag it over the dropdown and drop it on a folder. Drag one swatch onto another to reorder them. You can also reorder folders in the dropdown. Use + to make a pattern: Create on Canvas to draw it, or Import SVG. Choose New Folder… in the Folder menu to create a folder. For artwork on the canvas, choose **Object › Create Pattern…** to add a swatch. A new pattern is kept in the shape library too, and every shape in the library is in the gallery, under Library: choosing one saves it in the design as a pattern. Type in Search to find one by its name."),
     ("tile_mm", "**Stitch** panel, [[Repeat spacing]]. Set the horizontal and vertical distances between repeats. Click the diagonal arrows ([[Fit spacing to motif]]) to make copies touch."),
     ("layout", "**Stitch** panel, [[Layout]], once the shape has a motif."),
     ("pattern_only", "**Stitch** panel, [[Pattern only]], once the shape has a pattern sewn as [[Texture]]. [[Length]] is then the longest stitch between its needle points."),
@@ -347,12 +365,12 @@ fn tools_json(full: bool, studio: Option<&Studio>) -> Vec<Value> {
                 v["key"] = json!(key);
             }
             if t == Tool::Shape {
-                v["shapes"] = json!(crate::shapes::ShapeKind::all().map(|shape| {
+                v["shapes"] = json!(crate::shapes::KINDS.map(|shape| {
                     let mut item = with_shown(json!({"tool": shape.name()}), shape.name(), tr(shape.name()));
                     let key = studio.map_or_else(|| shape.key().to_string(), |s| s.shortcut_label(Target::Shape(shape)));
                     if !key.is_empty() { item["key"] = json!(key); }
                     item
-                }).collect::<Vec<_>>());
+                }));
             }
             if let Some(g) = e.group {
                 v["in_group"] = json!(g);
@@ -668,7 +686,12 @@ mod tests {
     /// the label has at least to be one the panels' code shows.
     #[test]
     fn every_panel_row_named_is_a_label_in_the_panels() {
-        let panels = include_str!("dock.rs");
+        let panels = concat!(
+            include_str!("dock.rs"),
+            include_str!("pads.rs"),
+            include_str!("patterns.rs"),
+            include_str!("widgets.rs")
+        );
         let mut seen = 0;
         for text in written() {
             for label in marked(text, "[[", "]]") {

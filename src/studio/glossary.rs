@@ -261,12 +261,12 @@ pub fn tool(t: Tool) -> ToolEntry {
             "Shapes",
             "M",
             None,
-            "Draw a rectangle, ellipse, polygon, star or line, or a ready-made shape such as a heart, moon or rabbit.",
+            "Draw a rectangle, ellipse, polygon, star or line.",
             &[
-                "Drag to draw from a corner; hold {alt} to draw from the centre, {Shift} for a square or circle, or to keep a ready-made shape's proportions.",
+                "Drag to draw from a corner; hold {alt} to draw from the centre, {Shift} for a square or circle.",
                 "While drawing a polygon or star, {↑} and {↓} add or take away sides or points.",
                 "Click without dragging to type an exact size.",
-                "Press and hold the tool, or right-click it, to pick another shape: Rectangle ({M}), Ellipse ({L}), Polygon, Star or Line ({\\}), or one of the ready-made shapes under them.",
+                "Press and hold the tool, or right-click it, to pick another shape: Rectangle ({M}), Ellipse ({L}), Polygon, Star or Line ({\\}).",
             ],
         ),
         Tool::Rotate => (

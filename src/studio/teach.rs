@@ -325,18 +325,14 @@ fn tool_named(name: &str) -> Option<Tool> {
 /// ("Ellipse", "Ellipse Tool"), or what a person might call it.
 fn shape_named(name: &str) -> Option<crate::shapes::ShapeKind> {
     use crate::shapes::ShapeKind;
-    use zigzag::editor::tools::presets::Preset;
     let want = plain(name);
     let want = want.strip_suffix(" tool").unwrap_or(&want).to_string();
-    ShapeKind::all()
+    crate::shapes::KINDS
+        .into_iter()
         .find(|k| plain(k.name()) == want || plain(tr(k.name())) == want)
         .or(match want.as_str() {
             "rect" | "square" => Some(ShapeKind::Rect),
             "circle" | "oval" => Some(ShapeKind::Ellipse),
-            "moon" => Some(ShapeKind::Preset(Preset::Crescent)),
-            "drop" => Some(ShapeKind::Preset(Preset::Teardrop)),
-            "bunny" => Some(ShapeKind::Preset(Preset::Rabbit)),
-            "airplane" | "aeroplane" => Some(ShapeKind::Preset(Preset::Plane)),
             _ => None,
         })
 }
@@ -708,7 +704,7 @@ impl Act {
                     (None, None) => {
                         // (The Shapes tool's shapes are named with it:
                         // each is taken by its own name.)
-                        let shapes = crate::shapes::ShapeKind::all().map(|k| k.name()).collect::<Vec<_>>().join(", ");
+                        let shapes = crate::shapes::KINDS.map(|k| k.name()).join(", ");
                         let tools = crate::glossary::TOOLS.map(|t| match t {
                             Tool::Shape => format!("Shapes (or one of its shapes: {shapes})"),
                             t => crate::glossary::tool(t).name.to_string(),
@@ -3382,7 +3378,11 @@ impl Studio {
                 // the menu has come down over, which is under it there.)
                 let in_menu = |s: &Seen| {
                     let c = s.rect.center();
-                    let front = |l: egui::LayerId| l.order == egui::Order::Foreground && l.id != bar_layer();
+                    let front = |l: egui::LayerId| {
+                        l.order == egui::Order::Foreground
+                            && l.id != bar_layer()
+                            && !crate::chrome::is_window_chrome_layer(l.id)
+                    };
                     screen.contains(c) && layer_of(ctx, s).or_else(|| ctx.layer_id_at(c)).is_some_and(front) && ctx.layer_id_at(c).is_some_and(front)
                 };
                 let row = self.teach.seen().into_iter().find(|s| {
@@ -4498,7 +4498,7 @@ impl Studio {
     /// What's open over the window: each window by its title, a dialog
     /// that has to be answered, and whatever else is open in front (a
     /// popup, an open menu, a mode's bar), with its place and its layer.
-    fn teach_windows(&self, ctx: Option<&egui::Context>) -> Vec<(String, Rect, Option<egui::LayerId>)> {
+    pub(crate) fn teach_windows(&self, ctx: Option<&egui::Context>) -> Vec<(String, Rect, Option<egui::LayerId>)> {
         // (Not the one everything is in.)
         let canvas = self.ws.canvas_rect;
         let seen = self.teach.seen();
@@ -4514,7 +4514,12 @@ impl Studio {
                 .areas()
                 .visible_layer_ids()
                 .into_iter()
-                .filter(|l| l.order == egui::Order::Foreground && l.id != bar_layer() && l.id != bar_menu())
+                .filter(|l| {
+                    l.order == egui::Order::Foreground
+                        && l.id != bar_layer()
+                        && l.id != bar_menu()
+                        && !crate::chrome::is_window_chrome_layer(l.id)
+                })
                 .filter_map(|l| m.area_rect(l.id).map(|r| (l, r)))
                 .collect();
             let modal = m.top_modal_layer();
@@ -6574,7 +6579,11 @@ impl Studio {
                             // (From one thing open in front to another:
                             // a menu to its submenu.)
                             let front = |at: Pos2| {
-                                ctx.layer_id_at(at).filter(|l| l.order == egui::Order::Foreground && l.id != bar_layer())
+                                ctx.layer_id_at(at).filter(|l| {
+                                    l.order == egui::Order::Foreground
+                                        && l.id != bar_layer()
+                                        && !crate::chrome::is_window_chrome_layer(l.id)
+                                })
                             };
                             if let (Some(from), Some(into)) = (front(run.pointer), front(to))
                                 && from != into
@@ -9147,7 +9156,7 @@ mod tests {
         bad(json!({ "steps": [] }), "at least one step");
         bad(json!({ "steps": [{ "do": [] }] }), "step 1: `say`");
         bad(json!({ "steps": [{ "say": "x", "do": [{ "tool": "Wand" }] }] }), "no tool \"Wand\"");
-        bad(json!({ "steps": [{ "say": "x", "do": [{ "tool": "Wand" }] }] }), "Shapes (or one of its shapes: Rectangle, Ellipse, Polygon, Star, Line, Heart, ");
+        bad(json!({ "steps": [{ "say": "x", "do": [{ "tool": "Wand" }] }] }), "Shapes (or one of its shapes: Rectangle, Ellipse, Polygon, Star, Line)");
         let many: Vec<Value> = (0..31).map(|_| json!({ "key": "Escape" })).collect();
         bad(json!({ "steps": [{ "say": "x", "do": many }] }), "step 1 has 31 actions: at most 30 in a step, so make two steps of it");
         let fair: Vec<Value> = (0..30).map(|_| json!({ "key": "Escape" })).collect();
@@ -9216,13 +9225,6 @@ mod tests {
         play(&mut h, 3000);
         assert_eq!(h.state().teach.failure(), None);
         assert_eq!((h.state().ws.tool, h.state().ws.shapes.kind), (Tool::Shape, ShapeKind::Star));
-        // A ready-made shape, from the grid in the flyout.
-        teach(&mut h, json!({ "steps": [{ "say": "A heart.", "do": [{ "tool": "Heart" }] }] }));
-        play(&mut h, 3000);
-        assert_eq!(h.state().teach.failure(), None);
-        let heart = ShapeKind::Preset(zigzag::editor::tools::presets::Preset::Heart);
-        assert_eq!((h.state().ws.tool, h.state().ws.shapes.kind), (Tool::Shape, heart));
-        assert_eq!(shape_named("Heart Tool"), Some(heart));
         assert_eq!(shape_named("Circle"), Some(ShapeKind::Ellipse));
         assert_eq!(shape_named("square"), Some(ShapeKind::Rect));
         // ("Shapes" is still the tool with whichever shape its slot shows.)

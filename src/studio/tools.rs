@@ -21,7 +21,7 @@ Where a tool takes `objects` as one name or a list, \"all\" is every object; set
 The person may want to learn to do a thing themselves, not only have it done: when they ask how, or where something is, gui_guide says which tool, menu command, panel row and key does it by hand (and what each of these tools is by hand), so tell them that, and do it for them only if they ask. \
 To show them rather than tell them, teach carries the steps out in the window with a pointer of its own, as a lesson they can play, pause and step through; when their message says teaching mode is on, answer what they ask with a lesson (teach) instead of making the change with the editing tools. \
 Stitch types: fill (tatami rows; areas wider than ~7 mm), satin (glossy zigzag columns 1–7 mm wide; works on strokes, and on narrow filled shapes like letters, bars and rings), run (thin running stitch for details), \
-contour (rows following the outline inward), blanket (E-stitch edge), couching (yarn held down by small triangles, sewn with Brother's couching foot \"Y\"; a machine stop before each line), applique (placement line, stop, tack-down, stop, satin cover) and manual (every path point is a needle point). \
+contour (rows following the outline inward), blanket (E-stitch or V-stitch edge), couching (yarn held down by small triangles, sewn with Brother's couching foot \"Y\"; a machine stop before each line), applique (placement line, stop, tack-down, stop, satin cover) and manual (every path point is a needle point). \
 Settings can also be preset in SVG element ids, e.g. id=\"logo_fill_a=45\" or id=\"border_satin_w=2\". \
 Groups are how the person selects and moves a part of the design as one thing (a click takes the whole group), and how the Layers list reads: put together only the objects that make one thing (a flower's petals, a bridge's towers and cables, the two waves of a wave mark), each in a <g> with an id that names it (id=\"bridge\"); leave everything else out of groups, and never wrap a whole drawing, or a background with what's drawn on it, in one. get_design gives each object's `group` (its name, or its id where it has none); group_objects and ungroup_objects change them afterwards. \
 An object is named for its id without the settings (id=\"Face_mask_fill\" is \"Face mask\"); name it to a tool by that name, by the id, or by its index. \
@@ -130,6 +130,7 @@ pub fn teacher_tool(name: &str) -> bool {
             | "review_design"
             | "measure_stitching"
             | "list_fonts"
+            | "list_library"
             | "list_machines"
             | "list_documents"
             | "gui_guide"
@@ -219,6 +220,7 @@ pub fn remote_tool(scope: Scope, name: &str) -> bool {
             | "measure_stitching"
             | "compare_original"
             | "list_fonts"
+            | "list_library"
             | "list_machines"
             | "list_documents"
             | "gui_guide"
@@ -258,6 +260,9 @@ pub fn remote_tool(scope: Scope, name: &str) -> bool {
             | "break_apart_applique"
             | "add_applique_around"
             | "add_shape_around"
+            | "add_from_library"
+            | "use_as_shape_around"
+            | "add_background"
             | "unlink_shape"
             | "create_outlines"
             | "convert_trace"
@@ -548,6 +553,43 @@ pub fn tool_specs() -> Value {
             "description": "Font families installed on this computer, for add_text.",
             "inputSchema": { "type": "object", "properties": { "search": { "type": "string" } } },
             "annotations": { "readOnlyHint": true }
+        }),
+        json!({
+            "name": "list_library",
+            "description": "The shape library (Window › Library): the person's own shapes, kept between designs, and a set that comes with ZigZag (hearts, flowers, animals, badges, a jigsaw puzzle's pieces, …). Each has its name, folder and size; `mine` is one of the person's own.",
+            "inputSchema": { "type": "object", "properties": { "search": { "type": "string", "description": "Only those with these words in their name or folder." } } },
+            "annotations": { "readOnlyHint": true }
+        }),
+        json!({
+            "name": "add_from_library",
+            "description": "Put a shape from the library in the design, as a new object: a fill, or its outline in running stitch. It takes the selected object's thread, or the last one used; set its thread and stitches with set_object. The puzzle's pieces fit each other as long as all of them are the same scale: leave their size out, and place their bodies 25 mm apart.",
+            "inputSchema": { "type": "object", "properties": {
+                "shape": { "type": "string", "description": "Its name, as list_library gives it." },
+                "x_mm": { "type": "number", "description": "Where its middle goes, mm from the hoop's center (right is positive; default 0)." },
+                "y_mm": { "type": "number", "description": "Down is positive; default 0." },
+                "width_mm": { "type": "number", "description": "How wide it is, in proportion. Default: its own size." },
+                "height_mm": { "type": "number", "description": "Or how tall." },
+                "outline": { "type": "boolean", "description": "Its outline in running stitch, not a fill. Default false." }
+            }, "required": ["shape"] }
+        }),
+        json!({
+            "name": "save_to_library",
+            "description": "Keep objects of the design in the person's shape library, for other designs (Object › Add to Library): their outlines together, as one shape, without threads or stitch settings. Only when the person asks for it.",
+            "inputSchema": { "type": "object", "properties": {
+                "objects": { "description": "The objects: one (index or name) or a list of them.", "oneOf": [{ "type": "integer" }, { "type": "string" }, { "type": "array", "items": { "oneOf": [{ "type": "integer" }, { "type": "string" }] } }] },
+                "name": { "type": "string", "description": "Default: the first object's name." },
+                "folder": { "type": "string", "description": "A folder of the library, or a new one's name. Default: My Shapes." }
+            }, "required": ["objects"] }
+        }),
+        json!({
+            "name": "edit_library",
+            "description": "Rename one of the person's own shapes in the library, move it to another folder, or delete it (this can't be undone; ask first). The shapes that come with ZigZag can't be changed. Designs a shape was used in stay as they are.",
+            "inputSchema": { "type": "object", "properties": {
+                "shape": { "type": "string", "description": "Its name now." },
+                "name": { "type": "string", "description": "Its new name." },
+                "folder": { "type": "string", "description": "The folder to put it in: one there is, or a new one's name." },
+                "delete": { "type": "boolean", "description": "Take it out of the library for good." }
+            }, "required": ["shape"] }
         }),
         json!({
             "name": "open_file",
@@ -988,6 +1030,29 @@ pub fn tool_specs() -> Value {
             }
         }),
         json!({
+            "name": "add_background",
+            "description": "Fill the hoop around the design (Object › Add Background): one new shape, the hoop's sewing field `edge_margin_mm` in from its edge, with every object on the hoop cut out of it with `gap_mm` of room round it. It's linked to them all: whatever's added, moved or changed, and the hoop too, it's drawn again. It's sewn first, as a Meander; give it any stitch type with set_object (contour_follow echo rings everything, for echo quilting; arcs cut off at the hoop's edge go along it, or with a Contour's join Cut are each tied off). One a design. It's left out of the design's size (Fit to Hoop, export sizes), and on the canvas it's picked only in Layers. set_object's background_margin_mm and around_gap_mm change it afterwards.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "edge_margin_mm": { "type": "number", "description": "How far in from the hoop's edge it stops, mm (0 to 50; default 5)." },
+                    "gap_mm": { "type": "number", "description": "The room left round each object, mm (0 to 50; default 3)." }
+                }
+            }
+        }),
+        json!({
+            "name": "use_as_shape_around",
+            "description": "Make a shape already drawn go around the other objects given, which lie inside it (Object › Use as Shape Around): of the objects, the filled shape that holds all the others keeps its own outline and is linked to them; they're cut out of it with `gap_mm` of room round them, and the holes follow them when they're moved, turned, sized or reshaped. Reshaping the shape itself keeps the link. No new object is made. With contour_follow echo, its rows ring the holes: echo quilting round a design inside a drawn block. unlink_shape stops it following them; set_object's around_gap_mm changes the gap.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "objects": { "description": "The shape and the objects inside it: a list of indexes or names. The one that holds the others is the one that goes around them.", "oneOf": [{ "type": "integer" }, { "type": "string" }, { "type": "array", "items": { "oneOf": [{ "type": "integer" }, { "type": "string" }] } }] },
+                    "gap_mm": { "type": ["number", "null"], "description": "The room left round them, mm (0 to 20, 0 cuts right along them; default 1, as for null). They're always cut out: filled, it would go around nothing." }
+                },
+                "required": ["objects"]
+            }
+        }),
+        json!({
             "name": "unlink_shape",
             "description": "Stop shapes made by add_shape_around or add_applique_around following the objects they're around (Object › Unlink Shape): they stay where they are, as ordinary shapes.",
             "inputSchema": {
@@ -1247,7 +1312,7 @@ pub fn tool_specs() -> Value {
         }
         let destructive = matches!(
             name.as_str(),
-            "delete_object" | "open_file" | "export" | "export_names" | "export_sizes" | "save"
+            "delete_object" | "edit_library" | "open_file" | "export" | "export_names" | "export_sizes" | "save"
         );
         if t.get("annotations").is_none() {
             t["annotations"] = if read_only {
@@ -1872,7 +1937,7 @@ impl Studio {
     }
 
     /// `Workspace::object_json` (in `zigzag::editor::tools::agent`), with the window told and answered.
-    fn object_json(&self, i: usize) -> Value {
+    pub(crate) fn object_json(&self, i: usize) -> Value {
         self.tell_ws();
         self.ws.object_json(&self.ed, i)
     }
@@ -2416,6 +2481,10 @@ impl Studio {
                 }
             }
             "export_names" => self.tool_export_names(args),
+            "list_library" => self.tool_list_library(args),
+            "add_from_library" => self.tool_add_from_library(args),
+            "save_to_library" => self.tool_save_to_library(args),
+            "edit_library" => self.tool_edit_library(args),
             "export_sizes" => self.tool_export_sizes(args),
             "send_to_skitch" => self.tool_send_to_skitch(),
             "send_to_machine" => self.tool_send_to_machine(args),
@@ -5870,12 +5939,13 @@ mod tests {
         };
         let read = names(&remote_specs(&all, Scope::Read));
         let edit = names(&remote_specs(&all, Scope::Edit));
-        assert_eq!((read.len(), edit.len()), (16, 59), "{read:?} {edit:?}");
+        assert_eq!((read.len(), edit.len()), (17, 63), "{read:?} {edit:?}");
         assert!(read.iter().all(|n| edit.contains(n)));
         for n in [
             "open_file", "save", "export", "export_names", "export_sizes", "place_file", "trace_image",
             "reference_shapes", "send_to_machine", "send_to_skitch", "machine_status",
             "offer_choices", "ask_teach_or_do", "teach", "make_picture",
+            "save_to_library", "edit_library",
         ] {
             assert!(names(&all).iter().any(|t| t == n), "{n} is a tool");
             assert!(!edit.iter().any(|t| t == n), "{n}");
@@ -5904,7 +5974,7 @@ mod tests {
         let every = names(&all);
         // The teacher: what reads, the guide and teach. Nothing that edits.
         let teacher = names(&specs_for(&all, Some(Role::Teacher)));
-        assert!(teacher.iter().all(|n| teacher_tool(n)) && teacher.len() == 17, "{teacher:?}");
+        assert!(teacher.iter().all(|n| teacher_tool(n)) && teacher.len() == 18, "{teacher:?}");
         for n in ["teach", "gui_guide", "get_design", "render_preview"] {
             assert!(teacher.iter().any(|t| t == n), "{n}");
         }

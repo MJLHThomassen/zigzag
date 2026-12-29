@@ -87,10 +87,6 @@ pub(crate) fn options(s: &Studio) -> Vec<Value> {
             let names: Vec<_> = options.iter().map(|o| &o.name).collect();
             json!({"choices":names, "selected":names.get(chosen)})
         }
-        Item::Gallery { name, options, chosen, on, .. } => {
-            let names: Vec<_> = options.iter().map(|o| &o.name).collect();
-            json!({"menu":name, "choices":names, "selected":names.get(chosen).filter(|_| on)})
-        }
         Item::Number(n) => json!({"field":n.name.as_ref().unwrap_or(&n.label),"value":n.value,"range":n.range,"unit":format!("{:?}",n.unit)}),
         Item::Slider {label,value,range,..} => json!({"slider":label,"value":value,"range":range}),
         Item::Menu {name,label,options,..} => json!({"menu":name,"value":label,"choices":options.iter().map(|o| &o.name).collect::<Vec<_>>()}),

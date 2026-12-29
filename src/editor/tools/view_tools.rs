@@ -6,7 +6,7 @@ use crate::geom::P;
 use crate::editor::Editor;
 use crate::editor::overlay::{Mark, Overlay};
 use crate::editor::workspace::Workspace;
-use crate::stitch::contour::{Follow, RingJoin};
+use crate::stitch::contour::RingJoin;
 use crate::i18n::tr;
 use crate::tr;
 use epaint::{Color32, Stroke};
@@ -34,7 +34,8 @@ pub enum Marker {
     /// (`Params::join_at`).
     Join,
     /// What a contour's circles go round (`Params::middle`): shown once
-    /// it's set, so an object is still dragged by its middle otherwise.
+    /// it's set, so an object is still dragged by its middle otherwise (a
+    /// Background isn't dragged: always).
     Middle,
 }
 
@@ -65,6 +66,9 @@ pub struct ViewTools {
     /// View › Density Map and View › Sewing Order.
     pub density: bool,
     pub order_labels: bool,
+    /// The padding layers of a selected 3D satin are outlined (Show layer
+    /// outlines in the Stitch panel).
+    pub pad_outlines: bool,
     /// The next click on the canvas places this marker on the selected
     /// object (the Stitch panel's Start and End buttons).
     pub marker_pick: Option<Marker>,
@@ -130,6 +134,7 @@ impl Default for ViewTools {
             lock_guides: false,
             density: false,
             order_labels: false,
+            pad_outlines: true,
             marker_pick: None,
             marker_drag: None,
             points: false,
@@ -171,8 +176,8 @@ impl Workspace {
         let s = &ed.doc.shapes[i];
         let p = &s.params;
         let contour = p.kind == Some(crate::params::Kind::Contour) && matches!(s.geometry, crate::svg::Geometry::Fill { .. });
-        let joined = contour && p.spiral != Some(true) && p.contour_rings() == RingJoin::Sewn;
-        let middle = (contour && p.contour_follow() == Follow::Circle && p.middle.is_some())
+        let joined = contour && p.contour_has_rings() && p.contour_rings() == RingJoin::Sewn;
+        let middle = (contour && p.contour_has_middle() && (p.middle.is_some() || s.background))
             .then(|| crate::design::contour_middle(s))
             .flatten()
             .map(|at| (Marker::Middle, self.view.to_screen(rect, at)));
@@ -230,7 +235,7 @@ impl Workspace {
             return false;
         }
         let mut positions = self.marker_positions(ed, rect);
-        if self.tool == Tool::Direct {
+        if self.tool == Tool::Direct && !ed.doc.shapes[i].background {
             // (A start or end may lie on a point of the outline, which that
             // tool is there to move.)
             positions.retain(|(m, _)| matches!(m, Marker::Join | Marker::Middle));

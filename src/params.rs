@@ -27,6 +27,13 @@
 //!              line as that's turned, or by the Angle it's given
 //!   corner=C   how a satin line turns sharp corners: auto, hand, mitre or cap
 //!   tack=T     appliqué tack-down: off, zigzag (the default), e, v or run
+//!   prongs=P   blanket stitch: e (straight prongs, the default) or v (a V each)
+//!   prongside=S  the side of the edge a blanket's prongs are on: inside (the
+//!              default) or outside; on an open line, inside is the right of its way
+//!   strokes=N  blanket E stitch: times each prong is sewn, in and back (1 to 3)
+//!   passes=N   blanket: times each stitch of the line is sewn (1, 3 or 5), a V stitch's Vs too
+//!   pitch=MM   blanket: stitch length along the line, and how far apart a V's feet
+//!              are. Unset: one stitch from prong to prong
 //!   cover=C    appliqué cover: satin (the default), e or v (these hold the
 //!              piece down themselves: no tack-down is sewn with them)
 //!   material=1 appliqué: sew the outline on the appliqué fabric first, then
@@ -34,7 +41,8 @@
 //!   place2=1   appliqué: sew the placement line twice
 //!   border     satin on a filled shape follows its outline instead of filling it
 //!              (couching: border=0 fills the shape with rows of yarn)
-//!   follow=F   contour fill's rows go round the outline (shape) or in circles (circle).
+//!   follow=F   contour fill's rows go round the outline (shape), in circles (circle),
+//!              round its holes, growing outward (echo), or out from the middle (rays).
 //!              Unset: circles for a spiral, the outline for rings
 //!   spiral     contour fill wound as a spiral rather than rings
 //!   rows=R     contour rows that follow the shape: even, or flexible (each a
@@ -75,6 +83,12 @@
 //!   split=MM splitrandom=PCT   satin: split stitches longer than this (0: off),
 //!              and how much where they're split varies
 //!   lean=DEG   satin stitches lean this far from square across (−60 to 60)
+//!   pads=N     3D satin: this many smaller satins (0 to 3) sewn under it, which
+//!              raise it
+//!   padstep=PCT   how big each of those is against the one above it, percent
+//!              (50 to 85; 66 if not said)
+//!   padangle=DEG  how far they slant from the satin's own stitches, to one side
+//!              and the other in turn (0 to 60; 45 if not said)
 //!   even=0|1   satin zigzag: 1 shares each step between the stitch over and the
 //!              stitch back (the default); 0 sews one straight across and the
 //!              other the whole step
@@ -251,6 +265,13 @@ pub mod fill_underlay {
         if names.is_empty() { "none".into() } else { names.join("+") }
     }
 }
+
+/// The most padding layers a satin has under it.
+pub const MAX_PADS: u8 = 3;
+/// How big a padding layer can be against the one above it, percent.
+pub const PAD_STEP: std::ops::RangeInclusive<f64> = 50.0..=85.0;
+/// How far the padding layers can slant from the satin's own stitches, degrees.
+pub const PAD_ANGLE: std::ops::RangeInclusive<f64> = 0.0..=60.0;
 
 /// The most a satin's stitches can lean from square across, degrees.
 pub const MAX_LEAN: f64 = 60.0;
@@ -492,6 +513,64 @@ impl AppliqueCover {
     }
 }
 
+/// What a blanket stitch's line does into the shape every so often.
+/// `prongs=v` in an id; unset, an E stitch.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum BlanketStitch {
+    /// E stitch: a straight prong, in and back out the same way.
+    #[default]
+    E,
+    /// V stitch: in to the V's point, and back to the line further on.
+    V,
+}
+
+impl BlanketStitch {
+    pub const ALL: [BlanketStitch; 2] = [BlanketStitch::E, BlanketStitch::V];
+
+    pub fn parse(s: &str) -> Option<BlanketStitch> {
+        match s {
+            "e" | "estitch" => Some(BlanketStitch::E),
+            "v" | "vstitch" => Some(BlanketStitch::V),
+            _ => None,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            BlanketStitch::E => "e",
+            BlanketStitch::V => "v",
+        }
+    }
+}
+
+/// Which side of its line a blanket stitch's prongs are on. Unset, inside
+/// a shape, and on the right of a line of its own the way it's drawn (as
+/// seen on the canvas).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ProngSide {
+    /// Into what the line goes round; right of an open line.
+    Inside,
+    /// Away from it; left of an open line.
+    Outside,
+}
+
+impl ProngSide {
+    pub fn parse(s: &str) -> Option<ProngSide> {
+        match s {
+            "inside" | "in" => Some(ProngSide::Inside),
+            "outside" | "out" => Some(ProngSide::Outside),
+            _ => None,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            ProngSide::Inside => "inside",
+            ProngSide::Outside => "outside",
+        }
+    }
+}
+
 /// The most an underlay may be set back from the edge, mm.
 pub const MAX_UNDERLAY_INSET_MM: f64 = 3.0;
 pub const MIN_UNDERLAY_SPACING_MM: f64 = 0.5;
@@ -563,6 +642,17 @@ pub struct Params {
     /// How far a satin's stitches lean from square across the column,
     /// degrees (−60 to 60).
     pub lean: Option<f64>,
+    /// 3D satin: how many smaller satins are sewn under it to raise it (see
+    /// [`crate::stitch::satin::padding`]), up to [`MAX_PADS`]. Unset or 0:
+    /// none. `pads=2` in an id.
+    pub pads: Option<u8>,
+    /// How big each padding layer is against the one above it, percent.
+    /// Unset: [`defaults::PAD_STEP_PCT`]. `padstep=70` in an id.
+    pub pad_step: Option<f64>,
+    /// How far the padding layers slant from the satin's own stitches, to
+    /// one side and the other in turn, degrees. Unset:
+    /// [`defaults::PAD_ANGLE_DEG`]. `padangle=30` in an id.
+    pub pad_angle: Option<f64>,
     /// Satin zigzag: each step along the column shared evenly between the
     /// stitch over and the stitch back (see [`defaults::SATIN_EVEN`]).
     pub even: Option<bool>,
@@ -697,6 +787,16 @@ pub struct Params {
     /// An appliqué sewing one of its steps alone (see [`AppliqueStep`]):
     /// `None`, all three, with a stop after the first two.
     pub step: Option<AppliqueStep>,
+    /// A blanket stitch's prongs (see [`BlanketStitch`]). `prongs=v`.
+    pub blanket_stitch: Option<BlanketStitch>,
+    /// The side of the line they're on (see [`ProngSide`]). `prongside=outside`.
+    pub prong_side: Option<ProngSide>,
+    /// Times each of an E stitch's prongs is sewn. `strokes=3`.
+    pub prong_strokes: Option<u32>,
+    /// Times each stitch of a blanket's line is sewn before the next: 1, 3 or 5. `passes=3`.
+    pub blanket_passes: Option<u32>,
+    /// A blanket stitch's stitch length along its line, mm. `pitch=2`.
+    pub blanket_pitch: Option<f64>,
     /// An appliqué's tack-down stitch (see [`AppliqueTack`]). `tack=run`.
     pub applique_tack: Option<AppliqueTack>,
     /// An appliqué's cover stitch (see [`AppliqueCover`]). `cover=e`.
@@ -890,6 +990,12 @@ pub const MIN_LEN: f64 = 0.3;
 
 /// Fixed defaults that don't depend on fabric (mm / degrees).
 pub mod defaults {
+    /// Each padding layer under a satin is this big against the one above it,
+    /// percent.
+    pub const PAD_STEP_PCT: f64 = 66.0;
+    /// The padding layers slant this far to either side in turn, degrees:
+    /// they cross each other square.
+    pub const PAD_ANGLE_DEG: f64 = 45.0;
     /// How far inside the edge an underlay runs, mm (the satin's; a fill's
     /// rows too, its edge walk 0.5).
     pub const UNDERLAY_INSET_MM: f64 = 0.4;
@@ -927,6 +1033,16 @@ pub mod defaults {
     pub const CONTOUR_JOINED: f64 = 4.0;
     pub const BLANKET_SPACING: f64 = 2.5;
     pub const BLANKET_WIDTH: f64 = 2.5;
+    /// A V stitch's, as an appliqué's V stitch cover's: each V is open at
+    /// the line, so they're further apart than straight prongs.
+    pub const BLANKET_V_SPACING: f64 = APPLIQUE_V_SPACING;
+    pub const BLANKET_V_WIDTH: f64 = APPLIQUE_V_WIDTH;
+    /// How far apart a blanket stitch's prongs can be set.
+    pub const BLANKET_SPACING_MM: std::ops::RangeInclusive<f64> = 1.0..=10.0;
+    /// The stitches along its line. Unless it's said, one goes from prong to
+    /// prong; prongs further apart than the longest have more between them.
+    pub const BLANKET_PITCH_MM: std::ops::RangeInclusive<f64> = 1.0..=6.0;
+    pub const PRONG_STROKES: std::ops::RangeInclusive<u32> = 1..=3;
     /// Couching: a triangle every 3 mm, 1.8 mm across, as Brother's
     /// built-in couching designs are sewn.
     pub const COUCHING_SPACING: f64 = 3.0;
@@ -961,6 +1077,30 @@ pub mod defaults {
     pub const RIPPLE_SPACING: f64 = 2.5;
 }
 
+impl Kind {
+    /// The stitch whose spacing means what this one's does. A fill's is how
+    /// far apart its rows are; a couching's triangles and a blanket stitch's
+    /// prongs are a few times as far.
+    pub fn spaced_as(self) -> Kind {
+        match self {
+            Kind::Couching | Kind::Blanket => self,
+            _ => Kind::Fill,
+        }
+    }
+}
+
+/// How far each foot of a V stitch's V is from its middle, of a V `width`
+/// long every `spacing` (in their unit).
+pub fn v_foot(width: f64, spacing: f64) -> f64 {
+    (width * 0.35).min(spacing * 0.3)
+}
+
+/// Times a blanket stitch's line can be sewn: an odd number, so it ends
+/// where it would sewn once.
+pub fn odd_passes(n: f64) -> u32 {
+    (n.clamp(1.0, 5.0) as u32) | 1
+}
+
 /// The most points a thread's way (`via=`) is read with.
 pub const MAX_VIA: usize = 2_000;
 
@@ -991,7 +1131,7 @@ impl Params {
         min!(angle, spacing, len, pull, underlay_inset, underlay_spacing);
         min!(underlay_len, underlay_angle, satin_position, satin_brush_turn);
         min!(repeats, width, split, split_random, edge_a, edge_b, ripple_lines);
-        min!(lean, cell, fade, stagger, randomness, feather, contrast);
+        min!(pads, pad_step, pad_angle, lean, cell, fade, stagger, randomness, feather, contrast);
         min!(tolerance, join_at, satin_underlay, fill_underlay);
         keep!(kind, resume_fill, underlay, satin_brush, satin_corner, border);
         keep!(short_stitches, thread, order, ripple_reverse, even, cut, mitred);
@@ -999,6 +1139,7 @@ impl Params {
         keep!(open, rings, bends, middle, sequence, from, back, style, colors, sett);
         keep!(stops, feather_side, feather_position, motif, pattern_id, guide);
         keep!(tile, layout, only_pattern, dark, no_background, via, trim, join);
+        keep!(blanket_stitch, prong_side, prong_strokes, blanket_passes, blanket_pitch);
         keep!(step, applique_tack, applique_cover, applique_material);
         keep!(applique_place_twice, agent_set, letters, trim_before, hide);
         keep!(lock, stop, keep);
@@ -1069,6 +1210,9 @@ impl Params {
             split_random,
             edge_a, edge_b, ripple_lines, ripple_reverse,
             lean,
+            pads,
+            pad_step,
+            pad_angle,
             even,
             cut,
             mitred,
@@ -1112,6 +1256,11 @@ impl Params {
             trim,
             join,
             step,
+            blanket_stitch,
+            prong_side,
+            prong_strokes,
+            blanket_passes,
+            blanket_pitch,
             applique_tack,
             applique_cover,
             applique_material,
@@ -1155,6 +1304,9 @@ impl Params {
         hopt_f64(*ripple_lines, h);
         ripple_reverse.hash(h);
         hopt_f64(*lean, h);
+        pads.hash(h);
+        hopt_f64(*pad_step, h);
+        hopt_f64(*pad_angle, h);
         even.hash(h);
         cut.hash(h);
         mitred.hash(h);
@@ -1220,6 +1372,11 @@ impl Params {
         trim.hash(h);
         join.hash(h);
         step.hash(h);
+        blanket_stitch.hash(h);
+        prong_side.hash(h);
+        prong_strokes.hash(h);
+        blanket_passes.hash(h);
+        blanket_pitch.map(f64::to_bits).hash(h);
         applique_tack.hash(h);
         applique_cover.hash(h);
         applique_material.hash(h);
@@ -1298,6 +1455,18 @@ impl Params {
     pub fn satin_lean(&self) -> f64 {
         self.lean.unwrap_or(0.0).clamp(-MAX_LEAN, MAX_LEAN)
     }
+    /// How many padding layers are sewn under a satin to raise it.
+    pub fn satin_pads(&self) -> u8 {
+        self.pads.unwrap_or(0).min(MAX_PADS)
+    }
+    /// How big each padding layer is against the one above it, percent.
+    pub fn pad_step_pct(&self) -> f64 {
+        self.pad_step.unwrap_or(defaults::PAD_STEP_PCT).clamp(*PAD_STEP.start(), *PAD_STEP.end())
+    }
+    /// How far the padding layers slant from the satin's own stitches, degrees.
+    pub fn pad_angle_deg(&self) -> f64 {
+        self.pad_angle.unwrap_or(defaults::PAD_ANGLE_DEG).clamp(*PAD_ANGLE.start(), *PAD_ANGLE.end())
+    }
     /// Whether a satin's zigzag shares each step evenly between the stitch
     /// over and the stitch back.
     pub fn satin_even(&self) -> bool {
@@ -1338,8 +1507,25 @@ impl Params {
     pub fn contour_follow(&self) -> Follow {
         self.follow.unwrap_or(if self.spiral == Some(true) { Follow::Circle } else { Follow::Shape })
     }
+    /// Contour as a spiral. (Rays aren't, whatever was set before.)
+    pub fn contour_spiral(&self) -> bool {
+        self.spiral == Some(true) && self.contour_follow() != Follow::Rays
+    }
+    /// Contour as rings, which are joined one way or another.
+    pub fn contour_has_rings(&self) -> bool {
+        self.spiral != Some(true) && self.contour_follow() != Follow::Rays
+    }
+    /// Whether a contour's rows are laid out from a middle of their own.
+    pub fn contour_has_middle(&self) -> bool {
+        matches!(self.contour_follow(), Follow::Circle | Follow::Rays)
+    }
+    /// Whether a contour's rows go round its edges (the outline, or its
+    /// holes) rather than a middle of their own.
+    pub fn contour_round_edges(&self) -> bool {
+        !self.contour_has_middle()
+    }
     pub fn contour_flexible(&self) -> bool {
-        self.contour_follow() == Follow::Shape && self.rows == Some(Rows::Flexible)
+        self.contour_round_edges() && self.rows == Some(Rows::Flexible)
     }
     /// Contour as a spiral or as rings. What its rows go round stays as it
     /// is, unsaid or not, and a new spiral winds outward.
@@ -1511,6 +1697,48 @@ impl Params {
                 Some(step) => step == AppliqueStep::Material,
                 None => self.applique_material == Some(true),
             }
+    }
+    /// The prongs a blanket stitch is sewn with.
+    pub fn blanket_stitch(&self) -> BlanketStitch {
+        self.blanket_stitch.unwrap_or_default()
+    }
+    /// How far apart a blanket stitch's prongs are unless it's said, mm.
+    pub fn blanket_default_spacing(&self) -> f64 {
+        match self.blanket_stitch() {
+            BlanketStitch::E => defaults::BLANKET_SPACING,
+            BlanketStitch::V => defaults::BLANKET_V_SPACING,
+        }
+    }
+    /// How long a blanket stitch's prongs are unless it's said, mm.
+    pub fn blanket_default_width(&self) -> f64 {
+        match self.blanket_stitch() {
+            BlanketStitch::E => defaults::BLANKET_WIDTH,
+            BlanketStitch::V => defaults::BLANKET_V_WIDTH,
+        }
+    }
+    /// The stitches along a blanket stitch's line, mm, if it's said: how
+    /// wide a V stitch's Vs are there too.
+    pub fn blanket_pitch(&self) -> Option<f64> {
+        self.blanket_pitch.map(|v| v.clamp(*defaults::BLANKET_PITCH_MM.start(), *defaults::BLANKET_PITCH_MM.end()))
+    }
+    /// The longest a stitch along that line may be, mm, if it isn't one from
+    /// prong to prong: as it's said, or where they're too far apart for one.
+    /// (A V stays as wide as it is, however far it is to the next.)
+    pub fn blanket_line_pitch(&self) -> Option<f64> {
+        let most = *defaults::BLANKET_PITCH_MM.end();
+        let apart = self.spacing_set().unwrap_or(self.blanket_default_spacing());
+        self.blanket_pitch().or((apart > most).then_some(most))
+    }
+    /// What that comes to unless it's said, mm: as far as the prongs are
+    /// apart, or for a V stitch as its feet are.
+    pub fn blanket_default_pitch(&self) -> f64 {
+        let apart = self.spacing_set().unwrap_or(self.blanket_default_spacing());
+        let width = self.width.unwrap_or(self.blanket_default_width());
+        let feet = match self.blanket_stitch() {
+            BlanketStitch::E => apart,
+            BlanketStitch::V => 2.0 * v_foot(width, apart),
+        };
+        feet.clamp(*defaults::BLANKET_PITCH_MM.start(), *defaults::BLANKET_PITCH_MM.end())
     }
     /// The stitch an appliqué's raw edge is covered with.
     pub fn applique_cover(&self) -> AppliqueCover {
@@ -1806,7 +2034,8 @@ impl Params {
     }
     /// Satin underlay passes for a column of `width_mm`: explicit setting, or
     /// none under the fabric's narrowest (1.5 mm; 1 mm on knit), center
-    /// walk up to 4 mm, contour + zigzag above.
+    /// walk up to 4 mm, contour + zigzag above. One raised by padding layers
+    /// has the contour alone, as they have: they're underlay enough.
     pub fn satin_underlay_for(&self, f: &Fabric, width_mm: f64) -> u8 {
         if !self.underlay_on() {
             return 0;
@@ -1814,6 +2043,8 @@ impl Params {
         self.satin_underlay
             .unwrap_or(if width_mm < f.satin_underlay_from {
                 0
+            } else if self.satin_pads() > 0 {
+                underlay::CONTOUR
             } else if width_mm <= 4.0 {
                 underlay::CENTER
             } else {
@@ -1854,6 +2085,9 @@ impl Params {
             ripple_lines: child.ripple_lines.or(self.ripple_lines),
             ripple_reverse: child.ripple_reverse.or(self.ripple_reverse),
             lean: child.lean.or(self.lean),
+            pads: child.pads.or(self.pads),
+            pad_step: child.pad_step.or(self.pad_step),
+            pad_angle: child.pad_angle.or(self.pad_angle),
             even: child.even.or(self.even),
             cut: child.cut.or(self.cut),
             mitred: child.mitred.or(self.mitred),
@@ -1905,6 +2139,11 @@ impl Params {
             join: child.join.or(self.join),
             // (An object's own: which step of its appliqué it is.)
             step: child.step,
+            blanket_stitch: child.blanket_stitch.or(self.blanket_stitch),
+            prong_side: child.prong_side.or(self.prong_side),
+            prong_strokes: child.prong_strokes.or(self.prong_strokes),
+            blanket_passes: child.blanket_passes.or(self.blanket_passes),
+            blanket_pitch: child.blanket_pitch.or(self.blanket_pitch),
             applique_tack: child.applique_tack.or(self.applique_tack),
             applique_cover: child.applique_cover.or(self.applique_cover),
             applique_material: child.applique_material.or(self.applique_material),
@@ -2033,6 +2272,9 @@ impl Params {
             "ripplereverse" => self.ripple_reverse = num.map(|v| v != 0.),
             "splitrandom" => self.split_random = num.map(|v| v.clamp(0.0, 100.0)),
             "lean" => self.lean = num.map(|v| v.clamp(-MAX_LEAN, MAX_LEAN)),
+            "pads" => self.pads = num.map(|v| v.round().clamp(0.0, f64::from(MAX_PADS)) as u8),
+            "padstep" => self.pad_step = num.map(|v| v.clamp(*PAD_STEP.start(), *PAD_STEP.end())),
+            "padangle" => self.pad_angle = num.map(|v| v.clamp(*PAD_ANGLE.start(), *PAD_ANGLE.end())),
             "even" => self.even = flag,
             "overlap" => self.overlap = flag,
             "cut" => self.cut = flag,
@@ -2134,6 +2376,14 @@ impl Params {
             "tol" => self.tolerance = num.map(|v| v.clamp(0.0, 1.0)),
             "join" => self.join = Join::parse(v),
             "step" => self.step = AppliqueStep::parse(v),
+            "prongs" => self.blanket_stitch = BlanketStitch::parse(v),
+            "prongside" => self.prong_side = ProngSide::parse(v),
+            "strokes" => {
+                let r = defaults::PRONG_STROKES;
+                self.prong_strokes = num.map(|v| (v as u32).clamp(*r.start(), *r.end()));
+            }
+            "passes" => self.blanket_passes = num.map(odd_passes),
+            "pitch" => self.blanket_pitch = num.filter(|v| v.is_finite() && *v > 0.0),
             "tack" => self.applique_tack = AppliqueTack::parse(v),
             "cover" => self.applique_cover = AppliqueCover::parse(v),
             "material" => self.applique_material = flag.filter(|&on| on),
@@ -2222,6 +2472,21 @@ impl Params {
         if let Some(st) = self.step {
             t.push(format!("step={}", st.name()));
         }
+        if let Some(prongs) = self.blanket_stitch {
+            t.push(format!("prongs={}", prongs.name()));
+        }
+        if let Some(side) = self.prong_side {
+            t.push(format!("prongside={}", side.name()));
+        }
+        if let Some(n) = self.prong_strokes {
+            t.push(format!("strokes={n}"));
+        }
+        if let Some(n) = self.blanket_passes {
+            t.push(format!("passes={n}"));
+        }
+        if let Some(mm) = self.blanket_pitch {
+            t.push(format!("pitch={mm}"));
+        }
         if let Some(tack) = self.applique_tack {
             t.push(format!("tack={}", tack.name()));
         }
@@ -2280,6 +2545,9 @@ impl Params {
         num("ripplerows", self.ripple_lines);
         num("ripplereverse", self.ripple_reverse.map(|b| u8::from(b) as f64));
         num("lean", self.lean.filter(|l| *l != 0.0));
+        num("pads", self.pads.map(f64::from));
+        num("padstep", self.pad_step);
+        num("padangle", self.pad_angle);
         num("st", self.start);
         num("joinat", self.join_at);
         num("en", self.end);
@@ -2754,6 +3022,9 @@ mod tests {
             edge_a: Some(16.), edge_b: Some(28.),
             ripple_lines: Some(12.), ripple_reverse: Some(true),
             lean: Some(-8.0),
+            pads: Some(2),
+            pad_step: Some(70.0),
+            pad_angle: Some(30.0),
             even: Some(false),
             overlap: Some(true),
             cut: Some(true),
@@ -2794,6 +3065,11 @@ mod tests {
             tile: Some((3.0, 2.75)),
             layout: Some(crate::stitch::motif::Layout::HexColumn),
             only_pattern: Some(true),
+            blanket_stitch: Some(BlanketStitch::V),
+            prong_side: Some(ProngSide::Outside),
+            prong_strokes: Some(3),
+            blanket_passes: Some(5),
+            blanket_pitch: Some(1.75),
             ..Params::default()
         };
         assert_eq!(Params::parse(&p.tokens().join(" ")), p);

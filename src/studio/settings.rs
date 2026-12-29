@@ -270,6 +270,10 @@ pub struct Prefs {
     /// The zooms the keys 2 and 3 go to, in percent of the design's real
     /// size (1 is the real size: see `zoom`).
     pub zoom_keys: [u32; 2],
+    /// Manual diagonal screen size overrides (in inches) keyed by hardware
+    /// monitor identifier (EDID or macOS display UUID), so Actual Size (100%)
+    /// matches physical dimensions on each monitor.
+    pub display_inches: std::collections::BTreeMap<String, f32>,
     /// Where the checks draw the line (Settings › Checks), and the name
     /// they were given (a shop's, say, when read from its file). Kept in a
     /// file of their own, `stitch-limits.json` beside this one, in the
@@ -338,6 +342,7 @@ impl Default for Prefs {
             view: KeptView::default(),
             fabric_list: false,
             zoom_keys: crate::zoom::FIRST_KEYS,
+            display_inches: Default::default(),
             limits: Default::default(),
             limits_name: None,
             template_margin_mm: zigzag::formats::template::MARGIN_DEFAULT_MM,
@@ -551,6 +556,17 @@ impl Prefs {
         if let Some(on) = v["snap_to_grid"].as_bool() {
             p.snap_to_grid = on;
         }
+        if let Some(map) = v["display_inches"].as_object() {
+            for (k, val) in map {
+                if let Some(inches) = val
+                    .as_f64()
+                    .map(|n| n as f32)
+                    .filter(|n| n.is_finite() && crate::zoom::DIAGONAL_IN_RANGE.contains(n))
+                {
+                    p.display_inches.insert(k.clone(), inches);
+                }
+            }
+        }
         if let Some(on) = v["smart_guides"].as_bool() {
             p.smart_guides = on;
         }
@@ -761,6 +777,12 @@ impl Prefs {
         v["font_preview_share"] = self.font_preview_share.into();
         v["pen_smart_guides"] = self.pen_smart_guides.into();
         v["pen_grid"] = self.pen_grid.into();
+        v["display_inches"] = serde_json::Value::Object(
+            self.display_inches
+                .iter()
+                .map(|(k, inches)| (k.clone(), serde_json::json!(inches)))
+                .collect(),
+        );
         v["view"] = self.view.to_json();
         if let Some(dir) = path.parent() {
             let _ = std::fs::create_dir_all(dir);
@@ -874,6 +896,12 @@ pub struct SettingsUi {
     /// Scroll to the machine's Connections when next drawn (opened from
     /// Send to Machine).
     pub to_connections: bool,
+    /// Scroll to General › Screen size when next drawn (opened from the
+    /// status bar's Screen Size… menu item).
+    pub to_screen_size: bool,
+    /// General › Screen size while it's typed: whose it is (the monitor),
+    /// and the text.
+    pub screen_size: Option<(String, String)>,
     /// The part of a machine being changed (its id), if any.
     pub edit: Option<(String, MachinePart)>,
     /// The machine being renamed in its row (its id), and the name typed.
@@ -1274,6 +1302,20 @@ pub(crate) fn note(ui: &mut egui::Ui, text: &str) {
         ui.allocate_exact_size(Vec2::new(LABEL_W, 0.0), egui::Sense::hover());
         ui.vertical(|ui| caption(ui, text));
     });
+}
+
+/// Screen size as typed for `monitor`: how large it is, or, left empty,
+/// what it says itself (`reported`). What can't be read changes nothing.
+fn set_screen_inches(prefs: &mut Prefs, monitor: &str, typed: &str, reported: Option<f32>) {
+    if typed.trim().is_empty() {
+        prefs.display_inches.remove(monitor);
+    } else if let Some(inches) = crate::zoom::parse_screen_inches(typed) {
+        let as_reported = !prefs.display_inches.contains_key(monitor)
+            && reported.is_some_and(|r| (r - inches).abs() < 0.05);
+        if !as_reported {
+            prefs.display_inches.insert(monitor.to_string(), inches);
+        }
+    }
 }
 
 /// Where the limits are kept, beside the settings file at `settings`.
@@ -1711,6 +1753,10 @@ impl Studio {
         );
         if done || (modal.should_close() && !renaming) {
             self.settings_ui.open = false;
+        }
+        // (Its field isn't there to say it was left.)
+        if !self.settings_ui.open || self.settings_ui.section != Section::General {
+            self.keep_screen_size_typed();
         }
     }
 
@@ -2350,7 +2396,7 @@ impl Studio {
             open_keys = true;
         }
 
-        group(ui, tr("Zoom Keys"), false);
+        group(ui, tr("Zoom"), false);
         for n in 0..2 {
             row(ui, &tr!("Key {key}", key = n + 2), |ui, lid| {
                 ui.add(
@@ -2363,6 +2409,7 @@ impl Studio {
                 .on_hover_text(tr("The zoom this key goes to, in percent of your design's real size"));
             });
         }
+        self.settings_screen_size(ui, &mut prefs);
         note(
             ui,
             tr("1 shows your design at its real size on this screen (View › Actual Size). 2 and 3 go to these zooms, about the pointer. The same key again goes back to where you were."),
@@ -2472,11 +2519,84 @@ impl Studio {
             self.prefs = prefs;
             self.prefs.save();
             self.apply_prefs();
+            self.sync_display_calibration();
             if ai {
                 self.apply_ai(&ui.ctx().clone());
             }
             // (The interface size is taken up at the start of a frame.)
             ui.ctx().request_repaint();
+        }
+    }
+
+    /// A Screen size that was typed, and then left for another section or
+    /// by closing Settings, is kept as if Return had been pressed.
+    fn keep_screen_size_typed(&mut self) {
+        let Some((monitor, typed)) = self.settings_ui.screen_size.take() else {
+            return;
+        };
+        let mut prefs = self.prefs.clone();
+        set_screen_inches(&mut prefs, &monitor, &typed, self.reported_screen_inches());
+        if prefs != self.prefs {
+            self.prefs = prefs;
+            self.prefs.save();
+            self.apply_prefs();
+            self.sync_display_calibration();
+        }
+    }
+
+    fn settings_screen_size(&mut self, ui: &mut egui::Ui, prefs: &mut Prefs) {
+        if std::mem::take(&mut self.settings_ui.to_screen_size) {
+            ui.scroll_to_cursor(Some(egui::Align::Center));
+        }
+        let mon_key = self.monitor_key().to_string();
+        let manual = prefs.display_inches.get(&mon_key).copied();
+        let reported = self.reported_screen_inches();
+        let shown = manual
+            .or(reported)
+            .map(crate::zoom::fmt_screen_inches)
+            .unwrap_or_default();
+        let draft_id = ui.make_persistent_id(("display-screen-inches", &mon_key));
+        let typing = self.settings_ui.screen_size.take().filter(|(monitor, _)| *monitor == mon_key);
+        let mut draft = typing.as_ref().map_or(shown, |(_, typed)| typed.clone());
+        let mut typing = typing.is_some();
+
+        row(ui, tr("Screen size"), |ui, lid| {
+            let resp = ui
+                .add(
+                    egui::TextEdit::singleline(&mut draft)
+                        .id(draft_id)
+                        .desired_width(96.0)
+                        .hint_text(tr("Automatic")),
+                )
+                .labelled_by(lid)
+                .on_hover_text(tr(
+                    "Diagonal size of this monitor, used for Actual Size (100%)",
+                ));
+            ui.label(crate::units::Unit::In.suffix());
+            typing |= resp.changed();
+            if resp.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                typing = false;
+            } else if resp.lost_focus() {
+                set_screen_inches(prefs, &mon_key, &draft, reported);
+                typing = false;
+            }
+            if manual.is_some() && ui.button(tr("Reset")).clicked() {
+                prefs.display_inches.remove(&mon_key);
+                typing = false;
+            }
+            if let Some(name) = self.monitor_display_name() {
+                ui.add(
+                    egui::Label::new(
+                        egui::RichText::new(name)
+                            .small()
+                            .color(pal_ui(ui).secondary),
+                    )
+                    .truncate(),
+                );
+            }
+        });
+        if typing {
+            self.settings_ui.screen_size = Some((mon_key, draft));
         }
     }
 
@@ -3635,6 +3755,9 @@ mod tests {
         p.pen_smart_guides = false;
         assert!(p.pen_grid, "pen grid snapping on unless it's turned off");
         p.pen_grid = false;
+        p.display_inches
+            .insert("edid:DEL-41d2-ABC1234".to_string(), 27.0);
+        p.display_inches.insert("default".to_string(), 15.6);
         assert!(p.edit_connections && p.edit_direction, "editable unless they're turned off");
         p.edit_connections = false;
         p.edit_direction = false;
@@ -3937,5 +4060,53 @@ mod tests {
         h.get_by_role_and_label(egui::accesskit::Role::Tab, "Off").click();
         h.run_steps(4);
         assert_eq!(h.state().prefs.agent_notify, AgentNotify::Off);
+    }
+
+    #[test]
+    fn screen_size_row_saves_and_resets_diagonal_inches_in_settings() {
+        use egui_kittest::kittest::Queryable;
+        let mut s = Studio::with_file(None, None);
+        s.open_settings(Section::General);
+        s.settings_ui.to_screen_size = true;
+        let mut h = egui_kittest::Harness::builder()
+            .with_size(egui::vec2(1360.0, 860.0))
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), s);
+        h.run_steps(6);
+        let field = h.get_by_label("Screen size");
+        field.focus();
+        h.run_steps(1);
+        h.get_by_label("Screen size").type_text("27");
+        h.run_steps(1);
+        h.key_press(egui::Key::Enter);
+        h.run_steps(4);
+        let key = h.state().monitor_key().to_string();
+        assert_eq!(h.state().prefs.display_inches.get(&key).copied(), Some(27.0));
+        h.get_by_label("Reset").click();
+        h.run_steps(4);
+        assert_eq!(h.state().prefs.display_inches.get(&key), None);
+    }
+
+    /// Typed and left without Return: for another section, or with Done.
+    #[test]
+    fn a_screen_size_typed_is_kept_when_another_section_is_chosen() {
+        use egui_kittest::kittest::Queryable;
+        for leave in ["Checks", "Done"] {
+            let mut s = Studio::with_file(None, None);
+            s.open_settings(Section::General);
+            s.settings_ui.to_screen_size = true;
+            let mut h = egui_kittest::Harness::builder()
+                .with_size(egui::vec2(1360.0, 860.0))
+                .build_ui_state(|ui, s: &mut Studio| s.frame(ui), s);
+            h.run_steps(6);
+            h.get_by_label("Screen size").focus();
+            h.run_steps(1);
+            h.get_by_label("Screen size").type_text("27");
+            h.run_steps(1);
+            h.get_by_label(leave).click();
+            h.run_steps(4);
+            let key = h.state().monitor_key().to_string();
+            assert_eq!(h.state().prefs.display_inches.get(&key).copied(), Some(27.0), "{leave}");
+            assert_eq!(h.state().settings_ui.screen_size, None, "{leave}");
+        }
     }
 }

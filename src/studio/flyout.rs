@@ -16,7 +16,6 @@ use crate::theme::pal_ui;
 use eframe::egui::{self, Color32, Pos2, Rect, Sense, Stroke, Vec2};
 use zigzag::i18n::{tr, trc};
 use zigzag::tr;
-use zigzag::editor::tools::presets;
 
 /// One tool in a group's flyout.
 struct Item {
@@ -48,9 +47,9 @@ impl Studio {
     fn group_items(&self, g: Group) -> Vec<Item> {
         let in_slot = slot_tool(&self.ws.view_tools, g);
         match g {
-            // The tools, then the ready-made shapes (drawn as a grid).
-            Group::Shape => crate::shapes::ShapeKind::all()
-                .map(|k| Item {
+            Group::Shape => crate::shapes::KINDS
+                .iter()
+                .map(|&k| Item {
                     icon: k.icon(),
                     // (`ShapeKind::name` is also a key: translated here.)
                     name: tr!("{tool} Tool", tool = tr(k.name())),
@@ -81,9 +80,7 @@ impl Studio {
     fn choose(&mut self, g: Group, k: usize) {
         match g {
             Group::Shape => {
-                if let Some(kind) = crate::shapes::ShapeKind::all().nth(k) {
-                    self.ws.shapes.take(kind);
-                }
+                self.ws.shapes.kind = crate::shapes::KINDS[k];
                 self.set_tool(Tool::Shape);
             }
             _ => self.set_tool(g.tools()[k].0),
@@ -120,7 +117,7 @@ impl Studio {
     /// where the slot shows another.
     pub(crate) fn shape_route(&self, kind: crate::shapes::ShapeKind) -> Option<(String, Option<String>)> {
         let items = self.group_items(Group::Shape);
-        let k = crate::shapes::ShapeKind::all().position(|x| x == kind)?;
+        let k = crate::shapes::KINDS.iter().position(|x| *x == kind)?;
         let slot = items.iter().find(|i| i.in_slot)?;
         let row = (!items[k].in_slot).then(|| items[k].name.clone());
         Some((slot.label.to_string(), row))
@@ -162,17 +159,8 @@ impl Studio {
             };
         } else if r.clicked() && !open_here {
             if alt {
-                // Option-click: the next tool in the group (of the
-                // ready-made shapes, only the one last picked).
-                let rows = rows(g, items.len());
-                let next = if k + 1 < rows {
-                    k + 1
-                } else if k < rows && rows < items.len() {
-                    rows + self.ws.shapes.preset as usize
-                } else {
-                    0
-                };
-                self.choose(g, next);
+                // Option-click: the next tool in the group.
+                self.choose(g, (k + 1) % items.len());
             } else {
                 self.choose(g, k);
             }
@@ -216,7 +204,7 @@ impl Studio {
                             // The tools, one a row.
                             let rows = ui
                                 .vertical(|ui| {
-                                    for (k, it) in items[..rows(g, items.len())].iter().enumerate() {
+                                    for (k, it) in items.iter().enumerate() {
                                         let (r, resp) = ui.allocate_exact_size(
                                             Vec2::new(250.0, ROW),
                                             Sense::click(),
@@ -283,20 +271,6 @@ impl Studio {
                                         // Clicked, or (held open) the button let go over it.
                                         if resp.clicked() || (by_hold && released && over) {
                                             chosen = Some(k);
-                                        }
-                                    }
-                                    let grid = &items[rows(g, items.len())..];
-                                    if !grid.is_empty() {
-                                        menu_separator(ui);
-                                        let cells = grid.iter().map(|it| Cell {
-                                            icon: it.icon,
-                                            name: &it.name,
-                                            tip: it.label,
-                                            chosen: it.in_slot,
-                                            active: it.active,
-                                        });
-                                        if let Some(k) = shape_grid(ui, cells, by_hold && released) {
-                                            chosen = Some(rows(g, items.len()) + k);
                                         }
                                     }
                                 })
@@ -386,10 +360,7 @@ impl Studio {
                         .corner_radius(6)
                         .show(ui, |ui| {
                             ui.spacing_mut().item_spacing = Vec2::new(2.0, 2.0);
-                            // (The ready-made shapes in rows, under the tools.)
-                            let tools = rows(g, items.len());
-                            let columns = if tools < items.len() { presets::COLUMNS } else { tools };
-                            let w = columns as f32 * 32.0 - 2.0;
+                            let w = items.len() as f32 * 32.0 - 2.0;
                             // The bar to drag it by, and × to put it away.
                             let (bar, resp) =
                                 ui.allocate_exact_size(Vec2::new(w, 12.0), Sense::click_and_drag());
@@ -443,27 +414,22 @@ impl Studio {
                             if xr.clicked() {
                                 close = Some(n);
                             }
-                            let (first, rest) = items.split_at(tools);
-                            let mut k = 0;
-                            for row in std::iter::once(first).chain(rest.chunks(columns)) {
-                                ui.horizontal(|ui| {
-                                    for it in row {
-                                        let label = it.label;
-                                        let tip = if it.key.is_empty() {
-                                            it.name.clone()
-                                        } else {
-                                            format!("{} ({})", it.name, it.key)
-                                        };
-                                        if crate::theme::icon_control(ui, it.icon, label, it.active, 30.0)
-                                            .on_hover_text(tip)
-                                            .clicked()
-                                        {
-                                            take = Some((g, k));
-                                        }
-                                        k += 1;
+                            ui.horizontal(|ui| {
+                                for (k, it) in items.iter().enumerate() {
+                                    let label = it.label;
+                                    let tip = if it.key.is_empty() {
+                                        it.name.clone()
+                                    } else {
+                                        format!("{} ({})", it.name, it.key)
+                                    };
+                                    if crate::theme::icon_control(ui, it.icon, label, it.active, 30.0)
+                                        .on_hover_text(tip)
+                                        .clicked()
+                                    {
+                                        take = Some((g, k));
                                     }
-                                });
-                            }
+                                }
+                            });
                         });
                 });
             let _ = area;
@@ -475,116 +441,6 @@ impl Studio {
             self.choose(g, k);
         }
     }
-}
-
-/// How many of group `g`'s `n` tools have a row of their own in its flyout.
-/// (The rest are the ready-made shapes, in a grid under them.)
-fn rows(g: Group, n: usize) -> usize {
-    if g == Group::Shape { crate::shapes::KINDS.len() } else { n }
-}
-
-/// One shape in a [`shape_grid`].
-struct Cell<'a> {
-    icon: Icon,
-    /// What it's called, and what's said when it's pointed at.
-    name: &'a str,
-    tip: &'a str,
-    /// The one last picked, and whether it's in use.
-    chosen: bool,
-    active: bool,
-}
-
-/// A grid of shapes to pick from, as wide as menu rows: which was clicked,
-/// or (`let_go`) had the held button let go over it.
-fn shape_grid<'a>(ui: &mut egui::Ui, cells: impl Iterator<Item = Cell<'a>>, let_go: bool) -> Option<usize> {
-    const HEIGHT: f32 = 38.0;
-    let p = pal_ui(ui);
-    let cells: Vec<Cell> = cells.collect();
-    let columns = presets::COLUMNS;
-    let size = Vec2::new(MENU_W / columns as f32, HEIGHT);
-    let (area, _) = ui.allocate_exact_size(
-        Vec2::new(MENU_W, HEIGHT * cells.len().div_ceil(columns) as f32),
-        Sense::hover(),
-    );
-    let pointer = ui.input(|i| i.pointer.latest_pos());
-    let mut picked = None;
-    for (k, cell) in cells.iter().enumerate() {
-        let at = Vec2::new((k % columns) as f32, (k / columns) as f32) * size;
-        let r = Rect::from_min_size(area.min + at, size);
-        let resp = ui.interact(r, ui.scope_id().with(("shape", k)), Sense::click());
-        resp.widget_info(|| {
-            egui::WidgetInfo::selected(egui::Role::MenuItem, true, cell.chosen, cell.name)
-        });
-        let over = pointer.is_some_and(|q| r.contains(q));
-        if over {
-            ui.painter().rect_filled(r.shrink(0.5), 4.0, p.accent);
-        } else if cell.chosen {
-            ui.painter().rect_filled(r.shrink(0.5), 4.0, crate::theme::selected_bg(p));
-        }
-        let ink = if over {
-            p.on_accent()
-        } else if cell.active {
-            p.accent
-        } else {
-            p.text
-        };
-        icons::paint(ui.painter(), Rect::from_center_size(r.center(), Vec2::splat(23.0)), cell.icon, ink);
-        if resp.on_hover_text(cell.tip).clicked() || (let_go && over) {
-            picked = Some(k);
-        }
-    }
-    picked
-}
-
-/// The button of a bar's grid of shapes: the one last picked and a menu's
-/// arrow, opening the grid under it. The button, and which was picked.
-pub(crate) fn gallery_button(
-    ui: &mut egui::Ui,
-    name: &str,
-    options: &[crate::tool_options::IconOption],
-    chosen: usize,
-    on: bool,
-    height: f32,
-) -> (egui::Response, Option<usize>) {
-    let p = pal_ui(ui);
-    let (r, resp) = ui.allocate_exact_size(Vec2::new(height + 14.0, height), Sense::click());
-    let id = ui.scope_id().with("shape-gallery");
-    let open = egui::Popup::is_id_open(ui.ctx(), id);
-    if on {
-        ui.painter().rect_filled(r, 6.0, crate::theme::selected_bg(p));
-    } else if resp.hovered() || open {
-        ui.painter().rect_filled(r, 6.0, p.hover);
-    }
-    let ink = if on { p.accent } else { p.secondary };
-    if let Some(o) = options.get(chosen) {
-        let at = Pos2::new(r.left() + height / 2.0, r.center().y);
-        icons::paint(ui.painter(), Rect::from_center_size(at, Vec2::splat(16.0)), o.icon, ink);
-    }
-    let at = Pos2::new(r.right() - 9.0, r.center().y);
-    crate::theme::menu_arrow(ui.painter(), Rect::from_center_size(at, Vec2::splat(9.0)), ink);
-    let resp = resp.on_hover_text(name);
-    let mut picked = None;
-    egui::Popup::from_toggle_button_response(&resp)
-        .id(id)
-        .align(egui::RectAlign::BOTTOM_END)
-        // (Clear of the bar the button is in.)
-        .gap(9.0)
-        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-        .frame(egui::Frame::popup(ui.style()).inner_margin(egui::Margin::same(4)).corner_radius(6))
-        .show(|ui| {
-            let cells = options.iter().enumerate().map(|(k, o)| Cell {
-                icon: o.icon,
-                name: &o.name,
-                tip: &o.name,
-                chosen: on && k == chosen,
-                active: on && k == chosen,
-            });
-            picked = shape_grid(ui, cells, false);
-            if picked.is_some() {
-                ui.close();
-            }
-        });
-    (resp, picked)
 }
 
 /// How wide menu rows are.
