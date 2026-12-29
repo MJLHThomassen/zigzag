@@ -4,7 +4,7 @@
 
 - **Window › Library** opens a new panel with shapes to keep between designs.
   Drag one onto the canvas, or double-click it: it's added like a shape just
-  drawn, as a fill or, with **Outline** chosen, a running stitch. **Object ›
+  drawn, as a fill or, with **Outline** chosen, a line along its edge. **Object ›
   Add to Library** keeps the selected drawing there (its outline, not its
   thread or stitches), to rename, put in folders and search for. It starts
   with 69 shapes: hearts, flowers, animals, badges for appliqué, the pieces of

@@ -562,7 +562,7 @@ pub fn tool_specs() -> Value {
         }),
         json!({
             "name": "add_from_library",
-            "description": "Put a shape from the library in the design, as a new object: a fill, or its outline in running stitch. It takes the selected object's thread, or the last one used; set its thread and stitches with set_object. The puzzle's pieces fit each other as long as all of them are the same scale: leave their size out, and place their bodies 25 mm apart.",
+            "description": "Put a shape from the library in the design, as a new object: a fill, or its outline as a line in running stitch (which satin then follows). It takes the selected object's thread, or the last one used; set its thread and stitches with set_object. The puzzle's pieces fit each other as long as all of them are the same scale: leave their size out, and place their bodies 25 mm apart.",
             "inputSchema": { "type": "object", "properties": {
                 "shape": { "type": "string", "description": "Its name, as list_library gives it." },
                 "x_mm": { "type": "number", "description": "Where its middle goes, mm from the hoop's center (right is positive; default 0)." },

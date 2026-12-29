@@ -17,7 +17,7 @@ use zigzag::document::Document;
 use zigzag::document::patterns::Pattern;
 use zigzag::geom::{Bounds, FillRule, P, Polyline};
 use zigzag::i18n::tr;
-use zigzag::params::Kind;
+use zigzag::params::{Kind, defaults::OUTLINE_SATIN_WIDTH};
 use zigzag::tr;
 
 /// The most letters a name, and a folder's, has (as a pattern's do).
@@ -563,12 +563,17 @@ impl Studio {
     ) -> anyhow::Result<usize> {
         let item = self.shapes.get(key).ok_or_else(|| anyhow::anyhow!("no such shape"))?;
         let path = bezier::transform(&item.path, [scale, 0.0, 0.0, scale, at.x, at.y]);
-        let kind = if item.fills() && !outline { Kind::Fill } else { Kind::Run };
+        let fill = item.fills() && !outline;
         let name = self.shapes.name(key).to_owned();
         let color = self.ed.new_shape_color();
         let mut placed = 0;
         self.structural(|d| {
-            let i = d.add_drawing_path(&path, color, kind)?;
+            // (An outline is a line, so satin goes along it, not across.)
+            let i = if fill {
+                d.add_drawing_path(&path, color, Kind::Fill)?
+            } else {
+                d.add_drawing_line(&path, color, Kind::Run, OUTLINE_SATIN_WIDTH)?
+            };
             let uid = d.shapes[i].uid;
             // (A name with a word in it that's a stitch setting can't be
             // an object's: it keeps the one it was given.)
