@@ -34,15 +34,18 @@ pub enum Layout {
     Hex,
     /// Hexagonal tiles in columns.
     HexColumn,
+    /// One copy, in the middle of the shape.
+    Single,
 }
 
 impl Layout {
-    pub const ALL: [Layout; 5] = [
+    pub const ALL: [Layout; 6] = [
         Layout::Grid,
         Layout::Brick,
         Layout::BrickColumn,
         Layout::Hex,
         Layout::HexColumn,
+        Layout::Single,
     ];
     pub fn name(self) -> &'static str {
         match self {
@@ -51,6 +54,7 @@ impl Layout {
             Layout::BrickColumn => "brickcol",
             Layout::Hex => "hex",
             Layout::HexColumn => "hexcol",
+            Layout::Single => "single",
         }
     }
     pub fn label(self) -> &'static str {
@@ -60,6 +64,7 @@ impl Layout {
             Layout::BrickColumn => "Brick (columns)",
             Layout::Hex => "Hex",
             Layout::HexColumn => "Hex (columns)",
+            Layout::Single => "Single",
         }
     }
     pub fn parse(s: &str) -> Option<Layout> {
@@ -68,6 +73,7 @@ impl Layout {
             "brick" | "brickrow" | "brickbyrow" => Layout::Brick,
             "brickcol" | "brickcolumn" | "brickbycolumn" => Layout::BrickColumn,
             "hex" | "hexrow" | "hexbyrow" => Layout::Hex,
+            "single" => Layout::Single,
             "hexcol" | "hexcolumn" | "hexbycolumn" => Layout::HexColumn,
             _ => return None,
         })
@@ -84,6 +90,7 @@ impl Layout {
             Layout::BrickColumn => P::new(fi * w, (fj + odd(i)) * h),
             Layout::Hex => P::new((fi + odd(j)) * w, fj * h * 0.75),
             Layout::HexColumn => P::new(fi * w * 0.75, (fj + odd(i)) * h),
+            Layout::Single => P::default(),
         }
     }
 
@@ -153,7 +160,7 @@ impl Motif {
     /// (Every layout repeats after two columns and two rows.)
     pub fn moved(mut self, by: P) -> Motif {
         let (sx, sy) = self.layout.steps(self.w, self.h);
-        let by = P::new(by.x.rem_euclid(2.0 * sx), by.y.rem_euclid(2.0 * sy));
+        let by = if self.layout == Layout::Single { by } else { P::new(by.x.rem_euclid(2.0 * sx), by.y.rem_euclid(2.0 * sy)) };
         if by != P::default() {
             for q in self.lines.iter_mut().flatten() {
                 *q = *q + by;
@@ -178,6 +185,9 @@ impl Motif {
     fn covering(&self, lo: P, hi: P) -> Option<(i64, i64, i64, i64)> {
         if !self.usable() {
             return None;
+        }
+        if self.layout == Layout::Single {
+            return Some((0, 0, 0, 0));
         }
         let (sx, sy) = self.layout.steps(self.w, self.h);
         let (alo, ahi) = self.line_bounds();
