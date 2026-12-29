@@ -26,6 +26,28 @@ fn a_small_tile_warns_once_by_size_or_the_explicit_tile() {
     assert!(h.query_by_label(warning).is_none());
 }
 
+/// A built-in pattern's swatch, under the library's in the gallery, which
+/// can have a drawing of the same name.
+fn built_in<'h>(h: &'h Harness<'_, Studio>, name: &'h str) -> Option<egui_kittest::Node<'h>> {
+    let heading = h.get_by_label("Built In").rect().top();
+    h.query_all_by_label(name).find(|n| n.rect().top() > heading)
+}
+
+/// Bring the gallery's built-in patterns into view.
+fn scroll_to_built_in(h: &mut Harness<'_, Studio>) {
+    let over = h.get_by_label("Folk Heart").rect().center();
+    h.hover_at(over);
+    h.run_steps(2);
+    h.event(egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: Vec2::new(0., -230.),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: egui::Modifiers::NONE,
+    });
+    h.run_steps(25);
+}
+
 #[test]
 fn pattern_fill_starters_are_pickable_and_edit_as_copies() {
     let mut h = compact_harness(PanelId::Stitch, three_squares());
@@ -42,8 +64,9 @@ fn pattern_fill_starters_are_pickable_and_edit_as_copies() {
         .expect("pattern gallery").click();
     h.run_steps(5);
     for p in zigzag::document::patterns::STARTERS.iter().skip(1) {
-        assert!(h.query_by_label(&p.name).is_some(), "missing {}", p.name);
+        assert!(built_in(&h, &p.name).is_some(), "missing {}", p.name);
     }
+    scroll_to_built_in(&mut h);
     h.get_by_label("Hearts").click();
     h.run_steps(5);
     assert_eq!(h.state().ed.doc.shapes[0].params.pattern_id, Some(5));
@@ -357,7 +380,8 @@ fn pattern_fill_gallery_draws_without_changing_mode_and_scrolls_under_its_header
 
     open(&mut h, "Pattern 1");
     let add = h.get_by_label("Create Pattern…").rect();
-    let first = h.get_by_label("Pattern 1").rect();
+    // (Saved in the design, and kept in the library.)
+    let first = h.query_all_by_label("Pattern 1").next().unwrap().rect();
     let last = h.get_by_label("Ribbons").rect();
     h.hover_at(first.center());
     h.run_steps(2);
@@ -601,6 +625,7 @@ fn pattern_fill_gallery_moves_designs_and_folders_without_applying_them() {
     h.run_steps(6);
     h.get_by_label("All").click();
     h.run_steps(6);
+    scroll_to_built_in(&mut h);
     move_onto(&mut h, "Hearts", "Chevrons");
     assert_eq!(h.state().ed.doc.settings.swatches()[1].name, "Hearts");
     let at = h.get_by_label("Hearts").rect().center();
@@ -656,7 +681,7 @@ fn pattern_fill_browses_folders_and_imports_one_svg_as_one_swatch() {
     h.get_by_label("Floral").click();
     h.run_steps(6);
     assert!(h.query_by_label("Daisies").is_some());
-    assert!(h.query_by_label("Clover").is_some());
+    assert!(built_in(&h, "Clover").is_some());
     assert!(h.query_by_label("Pebbles").is_none());
     h.get_by_label("Create Pattern…").click();
     h.run_steps(5);

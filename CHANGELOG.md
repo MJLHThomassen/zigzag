@@ -2,6 +2,17 @@
 
 ## 0.1.29 — unreleased
 
+- **Window › Library** opens a new panel with shapes to keep between designs.
+  Drag one onto the canvas, or double-click it: it's added like a shape just
+  drawn, as a fill or, with **Outline** chosen, a running stitch. **Object ›
+  Add to Library** keeps the selected drawing there (its outline, not its
+  thread or stitches), to rename, put in folders and search for. It starts
+  with 69 shapes: hearts, flowers, animals, badges for appliqué, the pieces of
+  a jigsaw puzzle and more. The panel is hidden until you open it.
+- The Pattern menu has a search field and the library's shapes, to fill with.
+  One you choose is saved in the design too, and a pattern you make is kept
+  in the library.
+- Agents: `list_library`, `add_from_library`, `save_to_library` and `edit_library`.
 - **Stitch › 3D Layers** sews smaller satins under the satins selected, so
   they bulge (one, two or three, set in the Stitch panel once it's on): for
   a teddy bear's eyes, nose or mouth. The layers follow the satin when it's

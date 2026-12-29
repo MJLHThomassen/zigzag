@@ -208,6 +208,9 @@ mod tests {
             add(None, &p.name, None, "src/document/patterns.rs");
             add(None, &p.folder, None, "src/document/patterns.rs");
         }
+        for s in crate::shape_library::words() {
+            add(None, s, None, "shapes/starter.json");
+        }
         for k in crate::widgets::ALL_KINDS {
             add(None, crate::widgets::kind_name(k), None, "src/studio/widgets.rs");
         }

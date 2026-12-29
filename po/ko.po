@@ -171,7 +171,7 @@ msgstr "제자리에 붙여넣기"
 msgid "Duplicate"
 msgstr "복제"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/share.rs src/studio/wlan/connect/files.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/shape_library/panel.rs src/studio/share.rs src/studio/wlan/connect/files.rs
 msgid "Delete"
 msgstr "삭제"
 
@@ -243,7 +243,7 @@ msgstr "그룹"
 msgid "Ungroup"
 msgstr "그룹 해제"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs src/studio/shape_library/panel.rs
 msgid "Rename"
 msgstr "이름 변경"
 
@@ -355,7 +355,7 @@ msgstr "병합"
 msgid "Crop"
 msgstr "자르기"
 
-#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/shape_library/panel.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "Outline"
 msgstr "윤곽선"
 
@@ -406,6 +406,10 @@ msgstr "효과 제거"
 #: src/studio/commands.rs src/studio/patterns.rs
 msgid "Create Pattern…"
 msgstr "패턴 만들기…"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Add to Library"
+msgstr "라이브러리에 추가"
 
 #: src/studio/commands.rs
 msgid "Add Shape Around"
@@ -798,6 +802,10 @@ msgstr "레이어"
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Sequence"
 msgstr "시퀀스"
+
+#: src/studio/commands.rs src/studio/dock.rs src/studio/patterns.rs
+msgid "Library"
+msgstr "라이브러리"
 
 #: src/studio/chrome.rs src/studio/commands.rs
 msgid "Issues"
@@ -1251,7 +1259,7 @@ msgstr "별"
 msgid "Daisies"
 msgstr "데이지"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Floral"
 msgstr "꽃무늬"
 
@@ -1259,7 +1267,7 @@ msgstr "꽃무늬"
 msgid "Leaves"
 msgstr "나뭇잎"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Nature"
 msgstr "자연"
 
@@ -1287,7 +1295,7 @@ msgstr "반짝임"
 msgid "Rosebud"
 msgstr "장미 봉오리"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Lotus"
 msgstr "연꽃"
 
@@ -1303,7 +1311,7 @@ msgstr "라벤더"
 msgid "Poppy"
 msgstr "양귀비"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Clover"
 msgstr "클로버"
 
@@ -1427,6 +1435,294 @@ msgstr "달"
 msgid "Ribbons"
 msgstr "리본 끈"
 
+#: shapes/starter.json
+msgid "Heart"
+msgstr "하트"
+
+#: shapes/starter.json
+msgid "Symbols"
+msgstr "기호"
+
+#: shapes/starter.json
+msgid "Folk Heart"
+msgstr "민속풍 하트"
+
+#: shapes/starter.json src/studio/shapes.rs
+msgid "Star"
+msgstr "별"
+
+#: shapes/starter.json
+msgid "Sparkle"
+msgstr "반짝임"
+
+#: shapes/starter.json
+msgid "Cross"
+msgstr "십자가"
+
+#: shapes/starter.json
+msgid "Club"
+msgstr "클로버 카드"
+
+#: shapes/starter.json
+msgid "Spade"
+msgstr "스페이드"
+
+#: shapes/starter.json
+msgid "Diamond"
+msgstr "마름모"
+
+#: shapes/starter.json
+msgid "Flower"
+msgstr "꽃"
+
+#: shapes/starter.json
+msgid "Tulip"
+msgstr "튤립"
+
+#: shapes/starter.json
+msgid "Leaf"
+msgstr "잎"
+
+#: shapes/starter.json
+msgid "Sprig"
+msgstr "잔가지"
+
+#: shapes/starter.json
+msgid "Butterfly"
+msgstr "나비"
+
+#: shapes/starter.json
+msgid "Animals"
+msgstr "동물"
+
+#: shapes/starter.json
+msgid "Bird"
+msgstr "새"
+
+#: shapes/starter.json
+msgid "Duck"
+msgstr "오리"
+
+#: shapes/starter.json
+msgid "Fish"
+msgstr "물고기"
+
+#: shapes/starter.json
+msgid "Bone"
+msgstr "뼈"
+
+#: shapes/starter.json
+msgid "Egg"
+msgstr "달걀"
+
+#: shapes/starter.json
+msgid "Tree"
+msgstr "나무"
+
+#: shapes/starter.json
+msgid "Pine Tree"
+msgstr "소나무"
+
+#: shapes/starter.json
+msgid "Palm Tree"
+msgstr "야자나무"
+
+#: shapes/starter.json
+msgid "Cactus"
+msgstr "선인장"
+
+#: shapes/starter.json
+msgid "Acorn"
+msgstr "도토리"
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr "당근"
+
+#: shapes/starter.json
+msgid "Moon"
+msgstr "달"
+
+#: shapes/starter.json
+msgid "Cloud"
+msgstr "구름"
+
+#: shapes/starter.json
+msgid "Raindrop"
+msgstr "빗방울"
+
+#: shapes/starter.json
+msgid "Snowflake"
+msgstr "눈송이"
+
+#: shapes/starter.json
+msgid "Lightning"
+msgstr "번개"
+
+#: shapes/starter.json
+msgid "Flame"
+msgstr "불꽃"
+
+#: shapes/starter.json
+msgid "Balloon"
+msgstr "풍선"
+
+#: shapes/starter.json
+msgid "Objects"
+msgstr "사물"
+
+#: shapes/starter.json
+msgid "Crown"
+msgstr "왕관"
+
+#: shapes/starter.json
+msgid "House"
+msgstr "집"
+
+#: shapes/starter.json
+msgid "Umbrella"
+msgstr "우산"
+
+#: shapes/starter.json
+msgid "Anchor"
+msgstr "닻"
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr "비행기"
+
+#: shapes/starter.json
+msgid "Music Note"
+msgstr "음표"
+
+#: shapes/starter.json
+msgid "Flag"
+msgstr "깃발"
+
+#: shapes/starter.json
+msgid "Shield"
+msgstr "방패"
+
+#: shapes/starter.json
+msgid "Badges"
+msgstr "배지"
+
+#: shapes/starter.json
+msgid "Crest"
+msgstr "문장"
+
+#: shapes/starter.json
+msgid "Arch"
+msgstr "아치"
+
+#: shapes/starter.json
+msgid "Bookmark"
+msgstr "책갈피"
+
+#: shapes/starter.json
+msgid "Plaque"
+msgstr "명판"
+
+#: shapes/starter.json
+msgid "Bracket"
+msgstr "괄호 모양"
+
+#: shapes/starter.json
+msgid "Ticket"
+msgstr "티켓"
+
+#: shapes/starter.json
+msgid "Tag"
+msgstr "태그"
+
+#: shapes/starter.json
+msgid "Ribbon"
+msgstr "리본"
+
+#: shapes/starter.json
+msgid "Rocker"
+msgstr "둥근 띠"
+
+#: shapes/starter.json
+msgid "Scallop"
+msgstr "스캘럽"
+
+#: shapes/starter.json
+msgid "Scalloped Oval"
+msgstr "스캘럽 타원"
+
+#: shapes/starter.json
+msgid "Seal"
+msgstr "인장"
+
+#: shapes/starter.json
+msgid "Quatrefoil"
+msgstr "네잎 무늬"
+
+#: shapes/starter.json
+msgid "Corner 1"
+msgstr "모서리 1"
+
+#: shapes/starter.json
+msgid "Puzzle"
+msgstr "퍼즐"
+
+#: shapes/starter.json
+msgid "Corner 2"
+msgstr "모서리 2"
+
+#: shapes/starter.json
+msgid "Corner 3"
+msgstr "모서리 3"
+
+#: shapes/starter.json
+msgid "Edge 1"
+msgstr "가장자리 1"
+
+#: shapes/starter.json
+msgid "Edge 2"
+msgstr "가장자리 2"
+
+#: shapes/starter.json
+msgid "Edge 3"
+msgstr "가장자리 3"
+
+#: shapes/starter.json
+msgid "Edge 4"
+msgstr "가장자리 4"
+
+#: shapes/starter.json
+msgid "Edge 5"
+msgstr "가장자리 5"
+
+#: shapes/starter.json
+msgid "Edge 6"
+msgstr "가장자리 6"
+
+#: shapes/starter.json
+msgid "Middle 1"
+msgstr "가운데 1"
+
+#: shapes/starter.json
+msgid "Middle 2"
+msgstr "가운데 2"
+
+#: shapes/starter.json
+msgid "Middle 3"
+msgstr "가운데 3"
+
+#: shapes/starter.json
+msgid "Middle 4"
+msgstr "가운데 4"
+
+#: shapes/starter.json
+msgid "Middle 5"
+msgstr "가운데 5"
+
+#: shapes/starter.json
+msgid "Middle 6"
+msgstr "가운데 6"
+
 #: src/studio/dock.rs src/studio/template_ui.rs src/studio/widgets.rs
 msgid "Contour"
 msgstr "윤곽"
@@ -1458,10 +1754,6 @@ msgstr "타원"
 #: src/studio/shapes.rs
 msgid "Polygon"
 msgstr "다각형"
-
-#: src/studio/shapes.rs
-msgid "Star"
-msgstr "별"
 
 #: src/studio/shapes.rs
 msgid "Line"
@@ -3695,7 +3987,7 @@ msgstr "별을 그렸습니다({what})."
 msgid "Drew a line ({what})."
 msgstr "선을 그렸습니다({what})."
 
-#: src/editor/tools/shapes.rs src/studio/layout.rs
+#: src/editor/tools/shapes.rs src/studio/layout.rs src/studio/shape_library/panel.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "모양을 추가할 수 없습니다: {error}"
 
@@ -3907,7 +4199,7 @@ msgstr "계정"
 msgid "Screen name"
 msgstr "표시 이름"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shape_library/panel.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
 msgid "Cancel"
 msgstr "취소"
 
@@ -4256,6 +4548,14 @@ msgid "Combining shapes"
 msgstr "모양 결합 중"
 
 #: src/studio/agent.rs
+msgid "Saving"
+msgstr "저장 중"
+
+#: src/studio/agent.rs
+msgid "Reading"
+msgstr "읽는 중"
+
+#: src/studio/agent.rs
 msgid "Naming"
 msgstr "이름 지정 중"
 
@@ -4302,10 +4602,6 @@ msgstr "모퉁이 둥글게 하는 중"
 #: src/studio/agent.rs
 msgid "Breaking into parts"
 msgstr "부분으로 나누는 중"
-
-#: src/studio/agent.rs
-msgid "Reading"
-msgstr "읽는 중"
 
 #: src/studio/agent.rs
 msgid "Reshaping"
@@ -4382,10 +4678,6 @@ msgstr "버전 보관 중"
 #: src/studio/agent.rs
 msgid "Comparing"
 msgstr "비교 중"
-
-#: src/studio/agent.rs
-msgid "Saving"
-msgstr "저장 중"
 
 #: src/studio/agent.rs
 msgid "Waiting for the stitches, then asking the agent…"
@@ -4687,6 +4979,10 @@ msgstr "AI 기능이 꺼져 있습니다. 설정 › 일반에서 켤 수 있습
 #: src/studio/ai.rs
 msgid "MCP server couldn't start on port {port}: {error}"
 msgstr "MCP 서버를 포트 {port}에서 시작할 수 없습니다: {error}"
+
+#: src/studio/app.rs
+msgid "Couldn't read the library: {error}"
+msgstr "라이브러리를 읽을 수 없습니다: {error}"
 
 #: src/studio/app.rs
 msgid "Stitches drawn by the CPU ({error})."
@@ -5544,7 +5840,7 @@ msgstr "클릭하여 색을 추가합니다. 끌어서 옮기고, 막대 밖으�
 msgid "Gradient"
 msgstr "그라데이션"
 
-#: src/studio/color_stops.rs
+#: src/studio/color_stops.rs src/studio/shape_library/panel.rs
 msgctxt "one color"
 msgid "Solid"
 msgstr "단색"
@@ -5939,10 +6235,6 @@ msgid_plural "{effect} on {n} paths."
 msgstr[0] "{effect}: 패스 {n}개."
 
 #: src/studio/dock.rs
-msgid "Layer name"
-msgstr "레이어 이름"
-
-#: src/studio/dock.rs
 msgid "How far the fabric reaches past the design"
 msgstr "원단이 디자인 밖으로 나오는 정도"
 
@@ -6286,6 +6578,10 @@ msgstr "이 블록의 실 변경"
 #: src/studio/dock.rs
 msgid "Thread of block {n}"
 msgstr "블록 {n}의 실"
+
+#: src/studio/dock.rs
+msgid "Layer name"
+msgstr "레이어 이름"
 
 #: src/studio/dock.rs
 msgid "{label}: {n} layer, {stitches} stitches. Click to select what this thread sews here."
@@ -6717,7 +7013,7 @@ msgstr "한쪽당 추가 폭. 새틴은 그린 것보다 좁게 당겨집니다"
 msgid "Follow"
 msgstr "따라가기"
 
-#: src/studio/dock.rs src/studio/template_ui.rs
+#: src/studio/dock.rs src/studio/shape_library.rs src/studio/template_ui.rs
 msgid "Shape"
 msgstr "모양"
 
@@ -8661,7 +8957,7 @@ msgstr "완료. T를 누르고 클릭하여 텍스트를 더 추가하거나, V�
 msgid "Add Text"
 msgstr "텍스트 추가"
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/shape_library/panel.rs
 msgid "Add to Design"
 msgstr "디자인에 추가"
 
@@ -9468,9 +9764,21 @@ msgstr "정리할 수 없습니다: {error}"
 msgid "My patterns"
 msgstr "내 패턴"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "All"
 msgstr "전체"
+
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "No matches"
+msgstr "결과 없음"
+
+#: src/studio/patterns.rs
+msgid "In This Design"
+msgstr "이 디자인"
+
+#: src/studio/patterns.rs
+msgid "Built In"
+msgstr "기본 제공"
 
 #: src/studio/patterns.rs
 msgid "Pattern"
@@ -9499,6 +9807,10 @@ msgstr "모드"
 #: src/studio/patterns.rs
 msgid "Motif"
 msgstr "모티프"
+
+#: src/studio/patterns.rs
+msgid "This drawing is too detailed for a pattern."
+msgstr "이 그림은 패턴으로 쓰기에 너무 세밀합니다."
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler SVG with visible lines or shapes."
@@ -9576,11 +9888,11 @@ msgstr "원본 패턴이 변경되었습니다. 이 그림을 보관하려면 �
 msgid "Pattern updated in {design}."
 msgstr "{design}의 패턴을 업데이트했습니다."
 
-#: src/studio/patterns.rs src/studio/personalise.rs
+#: src/studio/patterns.rs src/studio/personalise.rs src/studio/shape_library/panel.rs
 msgid "Folder"
 msgstr "폴더"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "Folder name"
 msgstr "폴더 이름"
 
@@ -9588,7 +9900,7 @@ msgstr "폴더 이름"
 msgid "Choose a folder"
 msgstr "폴더 선택"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "New Folder…"
 msgstr "새 폴더…"
 
@@ -9870,7 +10182,7 @@ msgstr "참조 이미지를 추가하고 잠갔습니다. 잠금을 해제하거
 msgid "Wi-Fi (experimental)"
 msgstr "Wi-Fi(실험용)"
 
-#: src/studio/rehearse/live.rs src/studio/shortcuts.rs
+#: src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
 msgid "Search"
 msgstr "검색"
 
@@ -11361,6 +11673,42 @@ msgstr "Skitch 윈도우 보기"
 #: src/studio/sew.rs
 msgid "{description} (error {code})"
 msgstr "{description}(오류 {code})"
+
+#: src/studio/shape_library/panel.rs
+msgid "Move to Folder"
+msgstr "폴더로 이동"
+
+#: src/studio/shape_library/panel.rs
+msgid "Shape name"
+msgstr "도형 이름"
+
+#: src/studio/shape_library/panel.rs
+msgid "Delete “{name}” from the library?"
+msgstr "라이브러리에서 “{name}”을(를) 삭제할까요?"
+
+#: src/studio/shape_library.rs
+msgid "My Shapes"
+msgstr "내 도형"
+
+#: src/studio/shape_library.rs
+msgid "Choose a simpler drawing."
+msgstr "더 단순한 그림을 선택하세요."
+
+#: src/studio/shape_library.rs
+msgid "Couldn't save the library: {error}"
+msgstr "라이브러리를 저장할 수 없습니다: {error}"
+
+#: src/studio/shape_library.rs
+msgid "There's no outline to keep."
+msgstr "보관할 윤곽선이 없습니다."
+
+#: src/studio/shape_library.rs
+msgid "Couldn't add it: {error}"
+msgstr "추가할 수 없습니다: {error}"
+
+#: src/studio/shape_library.rs
+msgid "Added {name}."
+msgstr "{name} 추가됨."
 
 #: src/studio/share.rs
 msgid "This copy of ZigZag was built from source, so it doesn't connect to zigzag.diy. Sharing, signing in and Cloud Designs are in ZigZag's own releases."

@@ -62,6 +62,22 @@ pyembroidery (https://github.com/EmbroidePy/pyembroidery)
   Ported: PES/PEC/DST file layouts, PEC thread palette and thumbnail template
   (src/formats/pes.rs, src/formats/dst.rs, src/formats/pec_data.rs).
 
+Phosphor Icons (https://github.com/phosphor-icons/core)
+  Copyright (c) 2023 Phosphor Icons
+  Licensed under the MIT License:
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions: The above copyright
+    notice and this permission notice shall be included in all copies or
+    substantial portions of the Software.
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+  Used: the outlines of many of the shapes that come with the shape library,
+  some with their holes filled in (shapes/starter.json). The Folk Heart, the
+  Duck, the puzzle's pieces and most of the badges are ZigZag's own.
+
 VectorCraft (https://github.com/storytold/vectorcraft)
   Copyright the VectorCraft contributors (the ArtCraft team)
   Licensed under the MIT License or the Apache License, Version 2.0, at your option.
