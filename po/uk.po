@@ -3114,7 +3114,7 @@ msgstr "Подвійний"
 msgid "Triple"
 msgstr "Потрійний"
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr "Згладжування"
 
@@ -6384,6 +6384,30 @@ msgstr "Проміжок"
 #: src/studio/dock.rs
 msgid "Room left round the objects it's around"
 msgstr "Місце навколо об'єктів, які вона оточує"
+
+#: src/studio/dock.rs
+msgid "Pieces"
+msgstr "Частини"
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr "Окремо"
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr "З’єднані"
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr "Віддаленіші об’єкти мають кожен свою частину"
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr "Одна форма навколо всіх, з містками між віддаленішими"
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
+msgstr "Наскільки край оминає западини між об’єктами: при 100% — як гумка навколо них"
 
 #: src/studio/dock.rs
 msgid "Setup"

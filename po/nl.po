@@ -3065,7 +3065,7 @@ msgstr "Dubbel"
 msgid "Triple"
 msgstr "Drievoudig"
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr "Gladheid"
 
@@ -6084,6 +6084,30 @@ msgstr "Tussenruimte"
 #: src/studio/dock.rs
 msgid "Room left round the objects it's around"
 msgstr "Ruimte rond de objecten waar hij omheen ligt"
+
+#: src/studio/dock.rs
+msgid "Pieces"
+msgstr "Delen"
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr "Los"
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr "Verbonden"
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr "Objecten die verder uit elkaar liggen krijgen elk een eigen deel"
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr "Eén vorm om alles heen, met bruggen tussen wat verder uit elkaar ligt"
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
+msgstr "Hoe ver de rand langs de holtes tussen objecten loopt: bij 100% als een elastiek eromheen"
 
 #: src/studio/dock.rs
 msgid "Setup"

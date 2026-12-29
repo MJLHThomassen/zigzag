@@ -27,6 +27,9 @@ use anyhow::{Context, Result, anyhow, bail};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
+mod fit;
+pub use fit::Fit;
+
 /// Where a piece put around a design keeps its distance:
 /// `distance;frame;outline`.
 ///
@@ -114,7 +117,7 @@ fn solid(rings: Vec<Polyline>) -> Vec<Polyline> {
 /// The outline of a piece reaching `by` units past `outline` all round, its
 /// corners rounded and its holes filled.
 pub fn grown(outline: &BezPath, by: f64) -> BezPath {
-    around_path(outline, by, None)
+    around_path(outline, by, None, Fit::default())
 }
 
 /// A piece put around a design, whose distance can be changed.
@@ -144,21 +147,30 @@ pub struct Around {
     /// A Background: its edge margin (design units). Its `edge` is the
     /// hoop that far in.
     pub background: Option<f64>,
+    /// How closely a linked shape follows the design.
+    pub fit: Fit,
 }
 
 impl Around {
     /// Its outline `by` units past the design, as it would be (design
     /// units).
     pub fn path(&self, by: f64) -> BezPath {
-        self.drawn(by, self.gap)
+        self.drawn(by, self.gap, self.fit)
+    }
+
+    /// Whether it can follow the design more loosely ([`Fit`]): it's linked
+    /// to it, and its outline is the design's.
+    pub fn fits(&self) -> bool {
+        self.linked && self.edge.is_none() && self.background.is_none()
     }
 
     /// Its outline `by` units past the design (a drawn one: its own) with
-    /// `gap` round the design cut out of it, as it would be (design units).
-    pub fn drawn(&self, by: f64, gap: Option<f64>) -> BezPath {
+    /// `gap` round the design cut out of it, following it as `fit` says, as
+    /// it would be (design units).
+    pub fn drawn(&self, by: f64, gap: Option<f64>, fit: Fit) -> BezPath {
         match (&self.edge, gap) {
             (Some(edge), _) => cut_from(edge, &self.outline, gap),
-            (None, Some(gap)) if self.linked => around_path(&self.outline, by.max(gap + BAND), Some(gap)),
+            _ if self.linked => around_path(&self.outline, gap.map_or(by, |g| by.max(g + BAND)), gap, fit),
             _ => grown(&self.outline, by),
         }
     }
@@ -167,7 +179,9 @@ impl Around {
 /// Where a shape linked to a design keeps what it's around:
 /// `keys;distance;gap`, the keys of the objects it's around ([`KEY`]),
 /// space apart, then its distance and the gap cut out around them in
-/// design units, the gap `-` when it's filled.
+/// design units, the gap `-` when it's filled. Then what made it
+/// ([`Link::applique`]), and how closely it follows them where that isn't
+/// exactly ([`Fit`]): `;joined` or `;separate`, and its smoothness.
 pub(super) const LINK: &str = "data-tl-link";
 /// A drawn shape's gap round its objects where none is said (design units).
 const DRAWN_GAP: f64 = 10.0;
@@ -209,6 +223,9 @@ pub struct Link {
     /// this far in from its edge (design units) is its outline, with every
     /// other object on the hoop cut out of it (`*;hoop;gap;margin`).
     pub background: Option<f64>,
+    /// How closely it follows them
+    /// (`keys;distance;gap;shape;joined;60`).
+    pub fit: Fit,
 }
 
 /// What a Background's link names in place of keys: everything else.
@@ -242,7 +259,16 @@ impl Link {
                     Some(false) => ";shape",
                     None => "",
                 };
-                format!("{};{};{gap}{made}", self.keys.join(" "), n(self.by))
+                let fit = match self.fit {
+                    f if f.is_exact() => String::new(),
+                    f => format!(
+                        "{};{};{}",
+                        if made.is_empty() { ";" } else { "" },
+                        if f.joined { "joined" } else { "separate" },
+                        n(f.smooth)
+                    ),
+                };
+                format!("{};{};{gap}{made}{fit}", self.keys.join(" "), n(self.by))
             }
         }
     }
@@ -264,19 +290,24 @@ impl Link {
             let margin = parts.next()?.trim().parse::<f64>().ok().filter(|v| v.is_finite() && *v >= 0.0 && *v <= MOST)?;
             // (Always cut out: filled, it would be the whole hoop.)
             let gap = gap_of(gap, MOST)?.or(Some(BACKGROUND_GAP));
-            return Some(Link { keys, by: 0.0, gap, edge: None, applique: None, background: Some(margin) });
+            return Some(Link { keys, by: 0.0, gap, edge: None, applique: None, background: Some(margin), fit: Fit::default() });
         }
         if by.trim() == "edge" {
             let edge = parts.next().map(str::trim).filter(|e| !e.is_empty())?;
-            return Some(Link { keys, by: 0.0, gap: gap_of(gap, MOST)?, edge: Some(edge.to_string()), applique: None, background: None });
+            return Some(Link { keys, by: 0.0, gap: gap_of(gap, MOST)?, edge: Some(edge.to_string()), applique: None, background: None, fit: Fit::default() });
         }
         let by = size(by)?;
-        let applique = match parts.next().map(str::trim) {
+        let mut more = parts.next().unwrap_or("").split(';').map(str::trim);
+        let applique = match more.next() {
             Some("applique") => Some(true),
             Some("shape") => Some(false),
             _ => None,
         };
-        Some(Link { keys, by, gap: gap_of(gap, by)?, edge: None, applique, background: None })
+        let fit = Fit {
+            joined: more.next() == Some("joined"),
+            smooth: more.next().and_then(|v| v.parse::<f64>().ok()).filter(|v| v.is_finite()).unwrap_or(0.0).clamp(0.0, 100.0),
+        };
+        Some(Link { keys, by, gap: gap_of(gap, by)?, edge: None, applique, background: None, fit })
     }
 }
 
@@ -372,10 +403,10 @@ pub(super) fn rekey(here: &str, pieces: &mut [String]) {
 
 /// The shape reaching `by` units past `outline` all round, its corners
 /// rounded, with `gap` units round `outline` cut out of it (None: filled,
-/// no holes).
-pub fn around_path(outline: &BezPath, by: f64, gap: Option<f64>) -> BezPath {
+/// no holes). `fit`: how closely it follows it, its outer edge alone.
+pub fn around_path(outline: &BezPath, by: f64, gap: Option<f64>, fit: Fit) -> BezPath {
     let rings = rings_of(outline);
-    let out = solid(boolean::offset_round(&rings, FillRule::NonZero, by));
+    let out = fit::fitted(solid(boolean::offset_round(&rings, FillRule::NonZero, by)), fit);
     let rings = match gap {
         Some(gap) if gap < by => {
             let inner = if gap > 0.0 {
@@ -557,11 +588,11 @@ impl Document {
         let idx: Vec<usize> =
             (0..self.shapes.len()).filter(|&i| uids.contains(&self.shapes[i].uid)).collect();
         let outline = self.outline_of(&idx);
-        let path = around_path(&outline, d, gap);
+        let path = around_path(&outline, d, gap, Fit::default());
         if path.is_empty() {
             bail!("nothing to put {what} around");
         }
-        let link = Link { keys, by: d, gap, edge: None, applique: Some(kind == Some(Kind::Applique)), background: None };
+        let link = Link { keys, by: d, gap, edge: None, applique: Some(kind == Some(Kind::Applique)), background: None, fit: Fit::default() };
         let color = self.shapes[first].color;
         let name = match kind {
             Some(Kind::Applique) => format!("{}_patch", self.name_of(first)),
@@ -704,7 +735,7 @@ impl Document {
             // not what's left of it round that.)
             let was = n.attribute(LINK).and_then(Link::read).and_then(|l| l.edge);
             let edge = edge_text(was.as_deref().unwrap_or(d), m, &objects, &[]);
-            let link = Link { keys, by: 0.0, gap, edge: Some(edge), applique: None, background: None };
+            let link = Link { keys, by: 0.0, gap, edge: Some(edge), applique: None, background: None, fit: Fit::default() };
             match n.attributes().find(|a| a.name() == LINK) {
                 Some(a) => (a.range_value(), xml_escape(&link.text())),
                 None => {
@@ -753,6 +784,7 @@ impl Document {
             edge: None,
             applique: None,
             background: Some(margin),
+            fit: Fit::default(),
         };
         let color = self.shapes.first().map_or([0x8a, 0x86, 0x7c], |s| s.color);
         let first = self.shapes.first().map(|s| s.uid);
@@ -1148,7 +1180,7 @@ impl Document {
                     let edge = bezier::transform(&bezier::from_svg_d(edge), m);
                     cut_from(&edge, &self.outline_of(&sources), link.gap)
                 }
-                (None, _) => around_path(&self.outline_of(&sources), link.by, link.gap),
+                (None, _) => around_path(&self.outline_of(&sources), link.by, link.gap, link.fit),
             };
             if path.is_empty() {
                 continue;
@@ -1210,6 +1242,23 @@ impl Document {
             }
             link.gap = gap.map(|g| g.min(MOST - BAND));
             link.by = d.min(MOST).max(link.gap.map_or(0.0, |g| g + BAND));
+        })
+    }
+
+    /// Have the linked shapes among `indices` follow the design they're
+    /// around with their pieces `joined` or not, and as `smooth` as that
+    /// (percent), each only where it's given ([`Fit`]). Not a drawn one or a
+    /// Background, which have edges of their own. Returns how many linked
+    /// ones there were.
+    pub fn set_around_fit(&mut self, indices: &[usize], joined: Option<bool>, smooth: Option<f64>) -> Result<usize> {
+        if smooth.is_some_and(|s| !(0.0..=100.0).contains(&s)) {
+            bail!("the smoothness must be from 0 to 100");
+        }
+        self.edit_links(indices, |link| {
+            if link.edge.is_none() && link.background.is_none() {
+                link.fit.joined = joined.unwrap_or(link.fit.joined);
+                link.fit.smooth = smooth.unwrap_or(link.fit.smooth);
+            }
         })
     }
 
@@ -1390,6 +1439,7 @@ impl Document {
                             && link.background.is_none()
                             && link.applique.unwrap_or(sewn_as && link.gap.is_none()),
                         background: link.background,
+                        fit: link.fit,
                     });
                 }
                 let kept = kept_in(&by_id, id)?;
@@ -1403,6 +1453,7 @@ impl Document {
                     edge: None,
                     applique: self.shapes[index].params.kind == Some(Kind::Applique),
                     background: None,
+                    fit: Fit::default(),
                 })
             })
             .collect()

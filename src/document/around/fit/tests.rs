@@ -1,0 +1,188 @@
+use super::*;
+use crate::document::Document;
+use crate::geom::winding;
+
+fn circle(x: f64, y: f64, r: f64) -> Polyline {
+    (0..96).map(|i| std::f64::consts::TAU * i as f64 / 96.0).map(|t| P::new(x + r * t.cos(), y + r * t.sin())).collect()
+}
+
+fn star(x: f64, y: f64, r: f64) -> Polyline {
+    (0..10)
+        .map(|k| (if k % 2 == 0 { r } else { r * 0.45 }, k as f64 * std::f64::consts::PI / 5.0))
+        .map(|(r, t)| P::new(x + r * t.sin(), y - r * t.cos()))
+        .collect()
+}
+
+/// `shapes`, `by` units out.
+fn around(shapes: &[Polyline], by: f64) -> Vec<Polyline> {
+    solid(boolean::offset_round(shapes, FillRule::NonZero, by))
+}
+
+fn area(rings: &[Polyline]) -> f64 {
+    rings.iter().map(|r| boolean::ring_area(r)).sum()
+}
+
+fn fit(joined: bool, smooth: f64) -> Fit {
+    Fit { joined, smooth }
+}
+
+fn row() -> Vec<Polyline> {
+    vec![circle(-340.0, 20.0, 120.0), star(0.0, 0.0, 130.0), circle(330.0, -30.0, 80.0)]
+}
+
+/// All of `was` is still in `now`.
+fn covers(now: &[Polyline], was: &[Polyline]) -> bool {
+    area(&boolean::difference(was, FillRule::NonZero, now)) < 1.0 + area(was) * 1e-4
+}
+
+/// The least it's across between x `from` and `to`.
+fn waist(rings: &[Polyline], from: f64, to: f64) -> f64 {
+    (0..=100)
+        .map(|i| from + (to - from) * i as f64 / 100.0)
+        .map(|x| (-600..600).filter(|&y| winding(rings, P::new(x, y as f64 * 0.2)) != 0).count() as f64 * 0.2)
+        .fold(f64::INFINITY, f64::min)
+}
+
+#[test]
+fn joined_is_one_piece_and_only_ever_adds() {
+    let sets = [
+        ("row", row()),
+        ("triangle", vec![circle(-190.0, 140.0, 110.0), circle(190.0, 140.0, 110.0), star(0.0, -200.0, 130.0)]),
+        ("five", vec![star(-40.0, 20.0, 170.0), circle(-330.0, -160.0, 30.0), circle(-300.0, 180.0, 70.0), circle(270.0, -190.0, 80.0), circle(320.0, 140.0, 40.0)]),
+        ("far", vec![circle(0.0, 0.0, 20.0), circle(900.0, 0.0, 20.0)]),
+        ("bars", vec![
+            vec![P::new(0.0, 0.0), P::new(400.0, 0.0), P::new(400.0, 10.0), P::new(0.0, 10.0)],
+            vec![P::new(0.0, 100.0), P::new(400.0, 100.0), P::new(400.0, 110.0), P::new(0.0, 110.0)],
+        ]),
+        ("grid", (0..100).map(|i| circle((i % 10) as f64 * 100.0, (i / 10) as f64 * 100.0, 15.0)).collect()),
+    ];
+    for (name, shapes) in sets {
+        for by in [1.0, 30.0] {
+            let was = around(&shapes, by);
+            assert!(was.len() > 1, "{name}: apart");
+            for smooth in [0.0, 50.0, 100.0] {
+                let now = fitted(was.clone(), fit(true, smooth));
+                assert_eq!(now.len(), 1, "{name} at {by}, {smooth}%");
+                assert!(covers(&now, &was), "{name} at {by}, {smooth}%");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_bridge_is_half_as_wide_as_the_narrower_piece() {
+    // 200 and 100 across.
+    let was = vec![circle(0.0, 0.0, 100.0), circle(250.0, 0.0, 50.0)];
+    let now = fitted(was.clone(), fit(true, 0.0));
+    let across = waist(&now, 100.0, 200.0);
+    assert!((across - 50.0).abs() < 3.0, "{across}");
+    // Nothing added on the far sides.
+    let added = boolean::difference(&now, FillRule::NonZero, &was);
+    let added = boolean::offset(&added, FillRule::EvenOdd, -0.3);
+    assert!(added.iter().flatten().all(|p| p.x > -5.0 && p.x < 260.0), "{:?}", added.iter().flatten().map(|p| p.x).fold((0.0f64, 0.0f64), |a, x| (a.0.min(x), a.1.max(x))));
+}
+
+#[test]
+fn a_piece_is_as_wide_as_the_largest_circle_in_it() {
+    let bar = |w: f64, h: f64| vec![P::new(0.0, 0.0), P::new(w, 0.0), P::new(w, h), P::new(0.0, h)];
+    for (ring, want) in [(circle(50.0, 9.0, 40.0), 80.0), (bar(400.0, 10.0), 10.0), (bar(3.0, 9000.0), 3.0), (bar(0.0, 5.0), 0.0)] {
+        let got = width_of(&ring);
+        assert!((got - want).abs() < 0.3 + want * 0.02, "{got} for {want}");
+    }
+}
+
+#[test]
+fn smoother_fills_more_up_to_a_rubber_band() {
+    let was = around(&row(), 30.0);
+    let mut last = 0.0;
+    for smooth in [0.0, 10.0, 25.0, 40.0, 60.0, 75.0, 90.0, 95.0, 97.0, 99.0, 100.0] {
+        let now = fitted(was.clone(), fit(true, smooth));
+        assert_eq!(now.len(), 1, "{smooth}%");
+        assert!(area(&now) >= last - 5.0, "{smooth}%: {} was {last}", area(&now));
+        last = area(&now);
+        // As far out as ever at the ends, and no further.
+        let x = |f: fn(f64, f64) -> f64, from: f64, r: &[Polyline]| r.iter().flatten().map(|p| p.x).fold(from, f);
+        assert!((x(f64::min, f64::MAX, &now) + 490.0).abs() < 0.5, "{smooth}%");
+        assert!((x(f64::max, f64::MIN, &now) - 440.0).abs() < 0.5, "{smooth}%");
+    }
+    let hull = boolean::ring_area(&convex_hull(&was.concat()));
+    assert!((last - hull).abs() < 1.0, "{last} for {hull}");
+}
+
+#[test]
+fn separate_pieces_are_smoothed_on_their_own() {
+    let was = around(&row(), 30.0);
+    let now = fitted(was.clone(), fit(false, 60.0));
+    assert_eq!(now.len(), 3);
+    assert!(covers(&now, &was) && area(&now) > area(&was) + 100.0, "the star's nooks are filled");
+    assert_eq!(fitted(was.clone(), Fit::default()), was, "exactly as it was");
+}
+
+#[test]
+fn it_stays_with_the_shape_saved_followed_and_unlinked() {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="80mm" viewBox="0 0 80 80">
+      <circle id="a_fill" cx="20" cy="40" r="6" fill="#336699"/><circle id="b_fill" cx="50" cy="40" r="6" fill="#aa0000"/></svg>"##;
+    let mut d = Document::from_svg(svg, "t", None).unwrap();
+    let subs = |d: &Document, i: usize| match &d.shapes[i].geometry {
+        crate::svg::Geometry::Fill { rings, .. } => rings.len(),
+        _ => 0,
+    };
+    let at = d.add_shape_around(&[0, 1], 30.0, None, None).unwrap();
+    assert!(!d.xml.contains("separate") && !d.xml.contains("joined"), "written as it always was");
+    assert_eq!((subs(&d, at), d.arounds(&[at])[0].fit), (2, Fit::default()));
+    assert_eq!(d.set_around_fit(&[at], Some(true), None).unwrap(), 1);
+    assert_eq!(subs(&d, at), 1);
+    d.set_around_fit(&[at], None, Some(60.0)).unwrap();
+    assert!(d.xml.contains(";shape;joined;60\""), "{}", d.xml);
+    // A distance, a gap and a new place keep it.
+    d.set_around(&[at], 40.0).unwrap();
+    d.set_around_gap(&[at], Some(10.0)).unwrap();
+    assert_eq!(d.arounds(&[at])[0].fit, fit(true, 60.0));
+    assert_eq!(subs(&d, at), 3, "one edge, a hole round each");
+    let xml = d.to_svg().unwrap();
+    let mut again = Document::from_svg(&xml, "t", None).unwrap();
+    let at = (0..again.shapes.len()).find(|&i| !again.arounds(&[i]).is_empty()).unwrap();
+    assert_eq!((again.arounds(&[at])[0].fit, subs(&again, at)), (fit(true, 60.0), 3));
+    // What the panel shows while it's dragged is what's written.
+    let shown = again.arounds(&[at])[0].drawn(40.0, None, fit(true, 20.0));
+    again.set_around_gap(&[at], None).unwrap();
+    again.set_around_fit(&[at], None, Some(20.0)).unwrap();
+    let a = &again.arounds(&[at])[0];
+    assert!(super::super::same_path(&crate::bezier::to_svg_d(&a.path(a.by)), &shown));
+    assert!(again.set_around_fit(&[at], None, Some(f64::NAN)).is_err());
+    assert_eq!(again.unlink(&[at]).unwrap(), 1);
+    assert_eq!(subs(&again, at), 1, "joined still, as a shape of its own");
+}
+
+#[test]
+fn a_link_that_makes_no_sense_is_as_it_always_was() {
+    use super::super::Link;
+    for (text, want) in [
+        ("k1;30;-", Fit::default()),
+        ("k1;30;-;shape", Fit::default()),
+        ("k1;30;-;;joined;40", fit(true, 40.0)),
+        ("k1;30;-;applique;separate;1e99", fit(false, 100.0)),
+        ("k1;30;-;shape;joined;NaN", fit(true, 0.0)),
+        ("k1;30;-;shape;what", Fit::default()),
+    ] {
+        let link = Link::read(text).unwrap();
+        assert_eq!(link.fit, want, "{text}");
+        assert_eq!(Link::read(&link.text()).unwrap(), link, "{text}");
+    }
+}
+
+#[test]
+#[ignore = "how long it takes: run with --release or --profile trial --nocapture"]
+fn how_long_joining_takes() {
+    for n in [2usize, 5, 20, 50, 100, 300] {
+        let shapes: Vec<Polyline> =
+            (0..n).map(|i| star((i % 20) as f64 * 210.0, (i / 20) as f64 * 190.0 + (i * 7 % 5) as f64, 80.0 + (i * 13 % 9) as f64)).collect();
+        let was = around(&shapes, 10.0);
+        let t = std::time::Instant::now();
+        let r = fitted(was.clone(), fit(true, 0.0));
+        let join = t.elapsed();
+        let t = std::time::Instant::now();
+        let r2 = fitted(was.clone(), fit(true, 60.0));
+        println!("{n} pieces ({}): joined in {join:?} ({}), smoothed in {:?} ({})", was.len(), r.len(), t.elapsed(), r2.len());
+    }
+}

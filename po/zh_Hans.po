@@ -3047,7 +3047,7 @@ msgstr "双遍"
 msgid "Triple"
 msgstr "三遍"
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr "平滑度"
 
@@ -6005,6 +6005,30 @@ msgstr "间隙"
 #: src/studio/dock.rs
 msgid "Room left round the objects it's around"
 msgstr "所围对象周围留出的空间"
+
+#: src/studio/dock.rs
+msgid "Pieces"
+msgstr "部分"
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr "分开"
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr "相连"
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr "相距较远的对象各有自己的部分"
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr "一个形状围住所有对象,相距较远的之间以桥相连"
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
+msgstr "边缘越过对象之间凹处的程度:100% 时如同橡皮筋套在外面"
 
 #: src/studio/dock.rs
 msgid "Setup"

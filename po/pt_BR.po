@@ -3065,7 +3065,7 @@ msgstr "Duplo"
 msgid "Triple"
 msgstr "Triplo"
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr "Suavidade"
 
@@ -6084,6 +6084,30 @@ msgstr "Folga"
 #: src/studio/dock.rs
 msgid "Room left round the objects it's around"
 msgstr "Espaço deixado ao redor dos objetos que ela contorna"
+
+#: src/studio/dock.rs
+msgid "Pieces"
+msgstr "Partes"
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr "Separadas"
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr "Unidas"
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr "Objetos mais afastados têm cada um a sua própria parte"
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr "Uma só forma em volta de todos, com pontes entre os mais afastados"
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
+msgstr "Quanto a borda passa por cima dos vãos entre objetos: em 100%, como um elástico em volta deles"
 
 #: src/studio/dock.rs
 msgid "Setup"

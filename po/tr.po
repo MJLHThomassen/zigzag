@@ -3065,7 +3065,7 @@ msgstr "Çift"
 msgid "Triple"
 msgstr "Üçlü"
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr "Düzgünlük"
 
@@ -6084,6 +6084,30 @@ msgstr "Boşluk"
 #: src/studio/dock.rs
 msgid "Room left round the objects it's around"
 msgstr "Çevrelediği nesnelerin etrafında bırakılan boşluk"
+
+#: src/studio/dock.rs
+msgid "Pieces"
+msgstr "Parçalar"
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr "Ayrı"
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr "Birleşik"
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr "Birbirinden uzak nesnelerin her birinin kendi parçası olur"
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr "Hepsinin çevresinde tek şekil, uzak olanların arasında köprülerle"
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
+msgstr "Kenarın nesneler arasındaki girintileri ne kadar aştığı: %100’de çevrelerindeki bir lastik gibi"
 
 #: src/studio/dock.rs
 msgid "Setup"
