@@ -417,6 +417,68 @@ mod tests {
         x().fold(f64::MIN, f64::max) - x().fold(f64::MAX, f64::min)
     }
 
+    /// The Pieces and Smoothness rows of a shape around two objects apart:
+    /// each change one undo step, drawn as it's dragged, and saved with it.
+    #[test]
+    fn a_shape_around_two_apart_is_joined_and_smoothed_in_the_panel() {
+        use zigzag::document::Fit;
+        for applique in [false, true] {
+            let mut h = studio();
+            for name in ["moon", "leaf"] {
+                assert!(!h.state_mut().run_tool("set_object", &json!({ "object": name, "kind": "fill" })).is_error);
+            }
+            let moon = named(&h, "moon");
+            h.state_mut().ed.doc.transform(&[moon], [0.3, 0.0, 0.0, 0.3, -300.0, -300.0]).unwrap();
+            planned(&mut h);
+            let both = [named(&h, "moon"), named(&h, "leaf")];
+            h.state_mut().set_selection(&both);
+            h.state_mut().run_action(if applique { Action::AddAppliqueAround } else { Action::AddShapeAround });
+            planned(&mut h);
+            let at = |h: &Harness<'_, Studio>| h.state().sel_indices()[0];
+            let fit = |h: &Harness<'_, Studio>| h.state().ed.doc.arounds(&[at(h)])[0].fit;
+            let pieces = |h: &Harness<'_, Studio>| match &h.state().ed.doc.shapes[at(h)].geometry {
+                zigzag::svg::Geometry::Fill { rings, .. } => rings.len(),
+                _ => 0,
+            };
+            assert_eq!((fit(&h), pieces(&h)), (Fit::default(), 2), "as it always was");
+            let undo = h.state().ed.undo.len();
+            h.get_by_label("Joined").click();
+            h.run_steps(2);
+            planned(&mut h);
+            assert_eq!((fit(&h), pieces(&h)), (Fit { joined: true, smooth: 0.0 }, 1));
+            assert_eq!(h.state().ed.undo.len(), undo + 1);
+            // Dragged: drawn on the way, one step once it's let go.
+            let r = h
+                .get_all_by_label("Smoothness")
+                .find(|n| n.accesskit_node().role() == eframe::egui::accesskit::Role::Slider)
+                .expect("a Smoothness slider")
+                .rect();
+            let on = |t: f32| eframe::egui::pos2(r.left() + 4.0 + (r.width() - 8.0) * t, r.center().y);
+            h.hover_at(on(0.0));
+            h.run_steps(2);
+            h.drag_at(on(0.0));
+            h.run_steps(2);
+            h.drag_at(on(0.6));
+            h.run_steps(2);
+            assert!(h.state().ws.around_fits()[0].smooth > 40.0, "shown");
+            h.drop_at(on(0.6));
+            planned(&mut h);
+            assert!(fit(&h).joined && (fit(&h).smooth - 60.0).abs() < 6.0, "{:?}", fit(&h));
+            assert_eq!(h.state().ed.undo.len(), undo + 2);
+            // A distance keeps it, and undo takes back one at a time.
+            let i = at(&h);
+            h.state_mut().ed.doc.set_around(&[i], 50.0).unwrap();
+            assert!(fit(&h).joined && fit(&h).smooth > 40.0);
+            h.state_mut().run_action(Action::Undo);
+            planned(&mut h);
+            h.state_mut().run_action(Action::Undo);
+            planned(&mut h);
+            let doc = &h.state().ed.doc;
+            let shape = (0..doc.shapes.len()).find(|&i| !doc.arounds(&[i]).is_empty()).unwrap();
+            assert!(doc.arounds(&[shape])[0].fit.smooth < 40.0);
+        }
+    }
+
     /// Object › Add Shape Around: a shape cut out round the design, its
     /// rows first in the Stitch panel; it follows the design until it's
     /// unlinked.
@@ -652,6 +714,13 @@ mod tests {
         let a = h.state().ed.doc.arounds(&[named(&h, "around leaf")])[0].clone();
         assert_eq!((a.by, a.gap), (200.0, None));
         let mut run = |tool: &str, args: serde_json::Value| h.state_mut().run_tool(tool, &args);
+        // One calm outline: only for what follows objects at a distance.
+        let r = run("set_object", json!({ "object": "around leaf", "around_joined": true, "around_smoothness_pct": 60 }));
+        assert!(!r.is_error && format!("{r:?}").contains("around_smoothness_pct"), "{r:?}");
+        for bad in [json!(101), json!(-1), json!("very")] {
+            assert!(run("set_object", json!({ "object": "around leaf", "around_smoothness_pct": bad })).is_error);
+        }
+        assert!(run("set_object", json!({ "object": "leaf", "around_joined": true })).is_error, "around nothing");
         // Both at once, less than the gap it had.
         assert!(!run("set_object", json!({ "object": "around leaf", "around_gap_mm": 8 })).is_error);
         assert!(!run("set_object", json!({ "object": "around leaf", "around_distance_mm": 3, "around_gap_mm": 1 })).is_error);

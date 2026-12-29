@@ -322,9 +322,16 @@ impl Settings {
         all
     }
 
-    /// Whether the folders were put in an order of the design's own.
-    pub fn folders_arranged(&self) -> bool {
-        !self.gallery.folders.is_empty()
+    /// Where a folder is in the order the design has put them in, if it's
+    /// in that.
+    pub fn folder_place(&self, name: &str) -> Option<usize> {
+        self.gallery.folders.iter().position(|f| f == name)
+    }
+
+    /// Put the folders in this order. One that isn't in it can be there all
+    /// the same: the design has no patterns in it.
+    pub fn arrange_folders(&mut self, order: Vec<String>) {
+        self.gallery.folders = order;
     }
 
     pub fn pattern_folders(&self) -> Vec<String> {

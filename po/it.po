@@ -1367,7 +1367,7 @@ msgstr "Cubi"
 msgid "Kites"
 msgstr "Aquiloni"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Mountains"
 msgstr "Montagne"
 
@@ -1456,10 +1456,6 @@ msgid "Sparkle"
 msgstr "Scintilla"
 
 #: shapes/starter.json
-msgid "Cross"
-msgstr "Croce"
-
-#: shapes/starter.json
 msgid "Club"
 msgstr "Fiori (carta)"
 
@@ -1470,6 +1466,14 @@ msgstr "Picche"
 #: shapes/starter.json
 msgid "Diamond"
 msgstr "Rombo"
+
+#: shapes/starter.json
+msgid "Peace"
+msgstr "Pace"
+
+#: shapes/starter.json
+msgid "Heart in Hand"
+msgstr "Cuore in mano"
 
 #: shapes/starter.json
 msgid "Flower"
@@ -1516,6 +1520,42 @@ msgid "Egg"
 msgstr "Uovo"
 
 #: shapes/starter.json
+msgid "Cat"
+msgstr "Gatto"
+
+#: shapes/starter.json
+msgid "Dog"
+msgstr "Cane"
+
+#: shapes/starter.json
+msgid "Rabbit"
+msgstr "Coniglio"
+
+#: shapes/starter.json
+msgid "Horse"
+msgstr "Cavallo"
+
+#: shapes/starter.json
+msgid "Cow"
+msgstr "Mucca"
+
+#: shapes/starter.json
+msgid "Paw Print"
+msgstr "Impronta di zampa"
+
+#: shapes/starter.json
+msgid "Beetle"
+msgstr "Scarabeo"
+
+#: shapes/starter.json
+msgid "Shrimp"
+msgstr "Gambero"
+
+#: shapes/starter.json
+msgid "Plume"
+msgstr "Piuma"
+
+#: shapes/starter.json
 msgid "Tree"
 msgstr "Albero"
 
@@ -1534,10 +1574,6 @@ msgstr "Cactus"
 #: shapes/starter.json
 msgid "Acorn"
 msgstr "Ghianda"
-
-#: shapes/starter.json
-msgid "Carrot"
-msgstr "Carota"
 
 #: shapes/starter.json
 msgid "Moon"
@@ -1564,6 +1600,278 @@ msgid "Flame"
 msgstr "Fiamma"
 
 #: shapes/starter.json
+msgid "Potted Plant"
+msgstr "Pianta in vaso"
+
+#: shapes/starter.json
+msgid "Wheat"
+msgstr "Grano"
+
+#: shapes/starter.json
+msgid "Sun"
+msgstr "Sole"
+
+#: shapes/starter.json
+msgid "Sun and Cloud"
+msgstr "Sole e nuvola"
+
+#: shapes/starter.json
+msgid "Rainbow"
+msgstr "Arcobaleno"
+
+#: shapes/starter.json
+msgid "Planet"
+msgstr "Pianeta"
+
+#: shapes/starter.json
+msgid "Campfire"
+msgstr "Falò"
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr "Carota"
+
+#: shapes/starter.json
+msgid "Food"
+msgstr "Cibo"
+
+#: shapes/starter.json
+msgid "Ice Cream"
+msgstr "Gelato"
+
+#: shapes/starter.json
+msgid "Popsicle"
+msgstr "Ghiacciolo"
+
+#: shapes/starter.json
+msgid "Cookie"
+msgstr "Biscotto"
+
+#: shapes/starter.json
+msgid "Cake"
+msgstr "Torta"
+
+#: shapes/starter.json
+msgid "Cherries"
+msgstr "Ciliegie"
+
+#: shapes/starter.json
+msgid "Tangerine"
+msgstr "Mandarino"
+
+#: shapes/starter.json
+msgid "Avocado"
+msgstr "Avocado"
+
+#: shapes/starter.json
+msgid "Chili Pepper"
+msgstr "Peperoncino"
+
+#: shapes/starter.json
+msgid "Pizza"
+msgstr "Pizza"
+
+#: shapes/starter.json
+msgid "Burger"
+msgstr "Hamburger"
+
+#: shapes/starter.json
+msgid "Cheese"
+msgstr "Formaggio"
+
+#: shapes/starter.json
+msgid "Coffee Cup"
+msgstr "Tazza di caffè"
+
+#: shapes/starter.json
+msgid "Wine Glass"
+msgstr "Calice di vino"
+
+#: shapes/starter.json
+msgid "Beer Mug"
+msgstr "Boccale di birra"
+
+#: shapes/starter.json
+msgid "Chef Hat"
+msgstr "Cappello da chef"
+
+#: shapes/starter.json
+msgid "Soccer Ball"
+msgstr "Pallone da calcio"
+
+#: shapes/starter.json
+msgid "Sports"
+msgstr "Sport"
+
+#: shapes/starter.json
+msgid "Football"
+msgstr "Football americano"
+
+#: shapes/starter.json
+msgid "Baseball"
+msgstr "Baseball"
+
+#: shapes/starter.json
+msgid "Basketball"
+msgstr "Pallacanestro"
+
+#: shapes/starter.json
+msgid "Volleyball"
+msgstr "Pallavolo"
+
+#: shapes/starter.json
+msgid "Tennis Ball"
+msgstr "Pallina da tennis"
+
+#: shapes/starter.json
+msgid "Dumbbell"
+msgstr "Manubrio"
+
+#: shapes/starter.json
+msgid "Sneaker"
+msgstr "Scarpa da ginnastica"
+
+#: shapes/starter.json
+msgid "Trophy"
+msgstr "Trofeo"
+
+#: shapes/starter.json
+msgid "Medal"
+msgstr "Medaglia"
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr "Aereo"
+
+#: shapes/starter.json
+msgid "Vehicles"
+msgstr "Veicoli"
+
+#: shapes/starter.json
+msgid "Car"
+msgstr "Auto"
+
+#: shapes/starter.json
+msgid "Truck"
+msgstr "Camion"
+
+#: shapes/starter.json
+msgid "Tractor"
+msgstr "Trattore"
+
+#: shapes/starter.json
+msgid "Train"
+msgstr "Treno"
+
+#: shapes/starter.json
+msgid "Bicycle"
+msgstr "Bicicletta"
+
+#: shapes/starter.json
+msgid "Sailboat"
+msgstr "Barca a vela"
+
+#: shapes/starter.json
+msgid "Rocket"
+msgstr "Razzo"
+
+#: shapes/starter.json
+msgid "Smiley"
+msgstr "Faccina"
+
+#: shapes/starter.json
+msgid "Fun"
+msgstr "Divertimento"
+
+#: shapes/starter.json
+msgid "Ghost"
+msgstr "Fantasma"
+
+#: shapes/starter.json
+msgid "Robot"
+msgstr "Robot"
+
+#: shapes/starter.json
+msgid "Alien"
+msgstr "Alieno"
+
+#: shapes/starter.json
+msgid "UFO"
+msgstr "UFO"
+
+#: shapes/starter.json
+msgid "Skull"
+msgstr "Teschio"
+
+#: shapes/starter.json
+msgid "Gift"
+msgstr "Regalo"
+
+#: shapes/starter.json
+msgid "Gamepad"
+msgstr "Controller"
+
+#: shapes/starter.json
+msgid "Pinwheel"
+msgstr "Girandola"
+
+#: shapes/starter.json
+msgid "Castle"
+msgstr "Castello"
+
+#: shapes/starter.json
+msgid "Scissors"
+msgstr "Forbici"
+
+#: shapes/starter.json
+msgid "Hobbies"
+msgstr "Hobby"
+
+#: shapes/starter.json
+msgid "Yarn"
+msgstr "Lana"
+
+#: shapes/starter.json src/studio/sew.rs
+msgid "Needle"
+msgstr "Ago"
+
+#: shapes/starter.json
+msgid "Paintbrush"
+msgstr "Pennello"
+
+#: shapes/starter.json src/studio/palettes.rs
+msgid "Palette"
+msgstr "Palette"
+
+#: shapes/starter.json
+msgid "Camera"
+msgstr "Fotocamera"
+
+#: shapes/starter.json
+msgid "Open Book"
+msgstr "Libro aperto"
+
+#: shapes/starter.json
+msgid "Guitar"
+msgstr "Chitarra"
+
+#: shapes/starter.json
+msgid "Headphones"
+msgstr "Cuffie"
+
+#: shapes/starter.json
+msgid "Microphone"
+msgstr "Microfono"
+
+#: shapes/starter.json
+msgid "Music Notes"
+msgstr "Note musicali"
+
+#: shapes/starter.json
+msgid "Hammer"
+msgstr "Martello"
+
+#: shapes/starter.json
 msgid "Balloon"
 msgstr "Palloncino"
 
@@ -1588,16 +1896,48 @@ msgid "Anchor"
 msgstr "Ancora"
 
 #: shapes/starter.json
-msgid "Airplane"
-msgstr "Aereo"
-
-#: shapes/starter.json
 msgid "Music Note"
 msgstr "Nota musicale"
 
 #: shapes/starter.json
 msgid "Flag"
 msgstr "Bandiera"
+
+#: shapes/starter.json
+msgid "Barn"
+msgstr "Fienile"
+
+#: shapes/starter.json
+msgid "Windmill"
+msgstr "Mulino a vento"
+
+#: shapes/starter.json
+msgid "Cowboy Hat"
+msgstr "Cappello da cowboy"
+
+#: shapes/starter.json
+msgid "Key"
+msgstr "Chiave"
+
+#: shapes/starter.json
+msgid "Light Bulb"
+msgstr "Lampadina"
+
+#: shapes/starter.json
+msgid "Bell"
+msgstr "Campana"
+
+#: shapes/starter.json
+msgid "Tent"
+msgstr "Tenda"
+
+#: shapes/starter.json
+msgid "Lighthouse"
+msgstr "Faro"
+
+#: shapes/starter.json
+msgid "Compass"
+msgstr "Bussola"
 
 #: shapes/starter.json
 msgid "Shield"
@@ -3378,7 +3718,7 @@ msgstr "Doppio"
 msgid "Triple"
 msgstr "Tripla"
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr "Levigatura"
 
@@ -6395,6 +6735,30 @@ msgid "Room left round the objects it's around"
 msgstr "Spazio lasciato attorno agli oggetti che circonda"
 
 #: src/studio/dock.rs
+msgid "Pieces"
+msgstr "Parti"
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr "Separate"
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr "Unite"
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr "Gli oggetti più distanti hanno ciascuno la propria parte"
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr "Una sola forma attorno a tutti, con ponti tra quelli più distanti"
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
+msgstr "Quanto il bordo supera gli incavi tra gli oggetti: al 100%, come un elastico attorno a loro"
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr "Configura"
 
@@ -6421,6 +6785,10 @@ msgstr "Scegli agente"
 #: src/studio/dock.rs
 msgid "{panel} menu"
 msgstr "Menu {panel}"
+
+#: src/studio/dock.rs src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
+msgid "Search"
+msgstr "Cerca"
 
 #: src/studio/dock.rs
 msgid "New Chat"
@@ -9737,10 +10105,6 @@ msgid "Bare fabric"
 msgstr "Tessuto nudo"
 
 #: src/studio/palettes.rs
-msgid "Palette"
-msgstr "Palette"
-
-#: src/studio/palettes.rs
 msgid "Find a thread by its name or number"
 msgstr "Cerca un filo per nome o numero"
 
@@ -10331,10 +10695,6 @@ msgstr "Immagine di riferimento aggiunta e bloccata. Fai clic destro su di essa 
 #: src/studio/rehearse/live.rs
 msgid "Wi-Fi (experimental)"
 msgstr "Wi-Fi (sperimentale)"
-
-#: src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
-msgid "Search"
-msgstr "Cerca"
 
 #: src/studio/rehearse/live.rs src/studio/wlan/connect/transfer.rs
 msgid "Copy diagnostics"
@@ -11743,10 +12103,6 @@ msgid "Trial Again"
 msgstr "Riprova la prova"
 
 #: src/studio/sew.rs
-msgid "Needle"
-msgstr "Ago"
-
-#: src/studio/sew.rs
 msgid "Back 100 stitches"
 msgstr "Indietro di 100 punti"
 
@@ -11834,6 +12190,18 @@ msgstr "Mostra la finestra Skitch"
 msgid "{description} (error {code})"
 msgstr "{description} (errore {code})"
 
+#: src/studio/shape_library/file.rs
+msgid "it's from a newer version of ZigZag"
+msgstr "proviene da una versione più recente di ZigZag"
+
+#: src/studio/shape_library/file.rs
+msgid "Couldn't read the library ({error}); it's kept in {file}."
+msgstr "Impossibile leggere la libreria ({error}); è conservata in {file}."
+
+#: src/studio/shape_library.rs src/studio/shape_library/file.rs
+msgid "Couldn't save the library: {error}"
+msgstr "Impossibile salvare la libreria: {error}"
+
 #: src/studio/shape_library/panel.rs
 msgid "Move to Folder"
 msgstr "Sposta nella cartella"
@@ -11853,10 +12221,6 @@ msgstr "Le mie forme"
 #: src/studio/shape_library.rs
 msgid "Choose a simpler drawing."
 msgstr "Scegli un disegno più semplice."
-
-#: src/studio/shape_library.rs
-msgid "Couldn't save the library: {error}"
-msgstr "Impossibile salvare la libreria: {error}"
 
 #: src/studio/shape_library.rs
 msgid "There's no outline to keep."

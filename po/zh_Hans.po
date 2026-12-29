@@ -1367,7 +1367,7 @@ msgstr "立方体"
 msgid "Kites"
 msgstr "风筝"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Mountains"
 msgstr "山峰"
 
@@ -1456,10 +1456,6 @@ msgid "Sparkle"
 msgstr "闪光"
 
 #: shapes/starter.json
-msgid "Cross"
-msgstr "十字"
-
-#: shapes/starter.json
 msgid "Club"
 msgstr "梅花"
 
@@ -1470,6 +1466,14 @@ msgstr "黑桃"
 #: shapes/starter.json
 msgid "Diamond"
 msgstr "菱形"
+
+#: shapes/starter.json
+msgid "Peace"
+msgstr "和平"
+
+#: shapes/starter.json
+msgid "Heart in Hand"
+msgstr "手捧爱心"
 
 #: shapes/starter.json
 msgid "Flower"
@@ -1516,6 +1520,42 @@ msgid "Egg"
 msgstr "蛋"
 
 #: shapes/starter.json
+msgid "Cat"
+msgstr "猫"
+
+#: shapes/starter.json
+msgid "Dog"
+msgstr "狗"
+
+#: shapes/starter.json
+msgid "Rabbit"
+msgstr "兔子"
+
+#: shapes/starter.json
+msgid "Horse"
+msgstr "马"
+
+#: shapes/starter.json
+msgid "Cow"
+msgstr "奶牛"
+
+#: shapes/starter.json
+msgid "Paw Print"
+msgstr "爪印"
+
+#: shapes/starter.json
+msgid "Beetle"
+msgstr "甲虫"
+
+#: shapes/starter.json
+msgid "Shrimp"
+msgstr "虾"
+
+#: shapes/starter.json
+msgid "Plume"
+msgstr "羽毛"
+
+#: shapes/starter.json
 msgid "Tree"
 msgstr "树"
 
@@ -1534,10 +1574,6 @@ msgstr "仙人掌"
 #: shapes/starter.json
 msgid "Acorn"
 msgstr "橡果"
-
-#: shapes/starter.json
-msgid "Carrot"
-msgstr "胡萝卜"
 
 #: shapes/starter.json
 msgid "Moon"
@@ -1564,6 +1600,278 @@ msgid "Flame"
 msgstr "火焰"
 
 #: shapes/starter.json
+msgid "Potted Plant"
+msgstr "盆栽"
+
+#: shapes/starter.json
+msgid "Wheat"
+msgstr "小麦"
+
+#: shapes/starter.json
+msgid "Sun"
+msgstr "太阳"
+
+#: shapes/starter.json
+msgid "Sun and Cloud"
+msgstr "太阳和云"
+
+#: shapes/starter.json
+msgid "Rainbow"
+msgstr "彩虹"
+
+#: shapes/starter.json
+msgid "Planet"
+msgstr "行星"
+
+#: shapes/starter.json
+msgid "Campfire"
+msgstr "篝火"
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr "胡萝卜"
+
+#: shapes/starter.json
+msgid "Food"
+msgstr "食物"
+
+#: shapes/starter.json
+msgid "Ice Cream"
+msgstr "冰淇淋"
+
+#: shapes/starter.json
+msgid "Popsicle"
+msgstr "冰棒"
+
+#: shapes/starter.json
+msgid "Cookie"
+msgstr "曲奇"
+
+#: shapes/starter.json
+msgid "Cake"
+msgstr "蛋糕"
+
+#: shapes/starter.json
+msgid "Cherries"
+msgstr "樱桃"
+
+#: shapes/starter.json
+msgid "Tangerine"
+msgstr "橘子"
+
+#: shapes/starter.json
+msgid "Avocado"
+msgstr "牛油果"
+
+#: shapes/starter.json
+msgid "Chili Pepper"
+msgstr "辣椒"
+
+#: shapes/starter.json
+msgid "Pizza"
+msgstr "披萨"
+
+#: shapes/starter.json
+msgid "Burger"
+msgstr "汉堡"
+
+#: shapes/starter.json
+msgid "Cheese"
+msgstr "奶酪"
+
+#: shapes/starter.json
+msgid "Coffee Cup"
+msgstr "咖啡杯"
+
+#: shapes/starter.json
+msgid "Wine Glass"
+msgstr "红酒杯"
+
+#: shapes/starter.json
+msgid "Beer Mug"
+msgstr "啤酒杯"
+
+#: shapes/starter.json
+msgid "Chef Hat"
+msgstr "厨师帽"
+
+#: shapes/starter.json
+msgid "Soccer Ball"
+msgstr "足球"
+
+#: shapes/starter.json
+msgid "Sports"
+msgstr "运动"
+
+#: shapes/starter.json
+msgid "Football"
+msgstr "橄榄球"
+
+#: shapes/starter.json
+msgid "Baseball"
+msgstr "棒球"
+
+#: shapes/starter.json
+msgid "Basketball"
+msgstr "篮球"
+
+#: shapes/starter.json
+msgid "Volleyball"
+msgstr "排球"
+
+#: shapes/starter.json
+msgid "Tennis Ball"
+msgstr "网球"
+
+#: shapes/starter.json
+msgid "Dumbbell"
+msgstr "哑铃"
+
+#: shapes/starter.json
+msgid "Sneaker"
+msgstr "运动鞋"
+
+#: shapes/starter.json
+msgid "Trophy"
+msgstr "奖杯"
+
+#: shapes/starter.json
+msgid "Medal"
+msgstr "奖牌"
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr "飞机"
+
+#: shapes/starter.json
+msgid "Vehicles"
+msgstr "交通工具"
+
+#: shapes/starter.json
+msgid "Car"
+msgstr "汽车"
+
+#: shapes/starter.json
+msgid "Truck"
+msgstr "卡车"
+
+#: shapes/starter.json
+msgid "Tractor"
+msgstr "拖拉机"
+
+#: shapes/starter.json
+msgid "Train"
+msgstr "火车"
+
+#: shapes/starter.json
+msgid "Bicycle"
+msgstr "自行车"
+
+#: shapes/starter.json
+msgid "Sailboat"
+msgstr "帆船"
+
+#: shapes/starter.json
+msgid "Rocket"
+msgstr "火箭"
+
+#: shapes/starter.json
+msgid "Smiley"
+msgstr "笑脸"
+
+#: shapes/starter.json
+msgid "Fun"
+msgstr "趣味"
+
+#: shapes/starter.json
+msgid "Ghost"
+msgstr "幽灵"
+
+#: shapes/starter.json
+msgid "Robot"
+msgstr "机器人"
+
+#: shapes/starter.json
+msgid "Alien"
+msgstr "外星人"
+
+#: shapes/starter.json
+msgid "UFO"
+msgstr "飞碟"
+
+#: shapes/starter.json
+msgid "Skull"
+msgstr "骷髅"
+
+#: shapes/starter.json
+msgid "Gift"
+msgstr "礼物"
+
+#: shapes/starter.json
+msgid "Gamepad"
+msgstr "游戏手柄"
+
+#: shapes/starter.json
+msgid "Pinwheel"
+msgstr "纸风车"
+
+#: shapes/starter.json
+msgid "Castle"
+msgstr "城堡"
+
+#: shapes/starter.json
+msgid "Scissors"
+msgstr "剪刀"
+
+#: shapes/starter.json
+msgid "Hobbies"
+msgstr "爱好"
+
+#: shapes/starter.json
+msgid "Yarn"
+msgstr "毛线"
+
+#: shapes/starter.json src/studio/sew.rs
+msgid "Needle"
+msgstr "针"
+
+#: shapes/starter.json
+msgid "Paintbrush"
+msgstr "画笔"
+
+#: shapes/starter.json src/studio/palettes.rs
+msgid "Palette"
+msgstr "色板"
+
+#: shapes/starter.json
+msgid "Camera"
+msgstr "相机"
+
+#: shapes/starter.json
+msgid "Open Book"
+msgstr "打开的书"
+
+#: shapes/starter.json
+msgid "Guitar"
+msgstr "吉他"
+
+#: shapes/starter.json
+msgid "Headphones"
+msgstr "耳机"
+
+#: shapes/starter.json
+msgid "Microphone"
+msgstr "麦克风"
+
+#: shapes/starter.json
+msgid "Music Notes"
+msgstr "双音符"
+
+#: shapes/starter.json
+msgid "Hammer"
+msgstr "锤子"
+
+#: shapes/starter.json
 msgid "Balloon"
 msgstr "气球"
 
@@ -1588,16 +1896,48 @@ msgid "Anchor"
 msgstr "船锚"
 
 #: shapes/starter.json
-msgid "Airplane"
-msgstr "飞机"
-
-#: shapes/starter.json
 msgid "Music Note"
 msgstr "音符"
 
 #: shapes/starter.json
 msgid "Flag"
 msgstr "旗帜"
+
+#: shapes/starter.json
+msgid "Barn"
+msgstr "谷仓"
+
+#: shapes/starter.json
+msgid "Windmill"
+msgstr "风车"
+
+#: shapes/starter.json
+msgid "Cowboy Hat"
+msgstr "牛仔帽"
+
+#: shapes/starter.json
+msgid "Key"
+msgstr "钥匙"
+
+#: shapes/starter.json
+msgid "Light Bulb"
+msgstr "灯泡"
+
+#: shapes/starter.json
+msgid "Bell"
+msgstr "铃铛"
+
+#: shapes/starter.json
+msgid "Tent"
+msgstr "帐篷"
+
+#: shapes/starter.json
+msgid "Lighthouse"
+msgstr "灯塔"
+
+#: shapes/starter.json
+msgid "Compass"
+msgstr "指南针"
 
 #: shapes/starter.json
 msgid "Shield"
@@ -3360,7 +3700,7 @@ msgstr "双遍"
 msgid "Triple"
 msgstr "三遍"
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr "平滑度"
 
@@ -6316,6 +6656,30 @@ msgid "Room left round the objects it's around"
 msgstr "所围对象周围留出的空间"
 
 #: src/studio/dock.rs
+msgid "Pieces"
+msgstr "部分"
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr "分开"
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr "相连"
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr "相距较远的对象各有自己的部分"
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr "一个形状围住所有对象,相距较远的之间以桥相连"
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
+msgstr "边缘越过对象之间凹处的程度:100% 时如同橡皮筋套在外面"
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr "设置"
 
@@ -6342,6 +6706,10 @@ msgstr "选择智能体"
 #: src/studio/dock.rs
 msgid "{panel} menu"
 msgstr "{panel}菜单"
+
+#: src/studio/dock.rs src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
+msgid "Search"
+msgstr "搜索"
 
 #: src/studio/dock.rs
 msgid "New Chat"
@@ -9627,10 +9995,6 @@ msgid "Bare fabric"
 msgstr "露出布料"
 
 #: src/studio/palettes.rs
-msgid "Palette"
-msgstr "色板"
-
-#: src/studio/palettes.rs
 msgid "Find a thread by its name or number"
 msgstr "按名称或编号查找绣线"
 
@@ -10206,10 +10570,6 @@ msgstr "已添加并锁定参考图像。在“图层”中右键点按它，即
 #: src/studio/rehearse/live.rs
 msgid "Wi-Fi (experimental)"
 msgstr "Wi-Fi（实验性）"
-
-#: src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
-msgid "Search"
-msgstr "搜索"
 
 #: src/studio/rehearse/live.rs src/studio/wlan/connect/transfer.rs
 msgid "Copy diagnostics"
@@ -11608,10 +11968,6 @@ msgid "Trial Again"
 msgstr "再试运行"
 
 #: src/studio/sew.rs
-msgid "Needle"
-msgstr "针"
-
-#: src/studio/sew.rs
 msgid "Back 100 stitches"
 msgstr "后退 100 针"
 
@@ -11699,6 +12055,18 @@ msgstr "显示 Skitch 窗口"
 msgid "{description} (error {code})"
 msgstr "{description}（错误 {code}）"
 
+#: src/studio/shape_library/file.rs
+msgid "it's from a newer version of ZigZag"
+msgstr "它来自更新版本的 ZigZag"
+
+#: src/studio/shape_library/file.rs
+msgid "Couldn't read the library ({error}); it's kept in {file}."
+msgstr "无法读取图库（{error}）；它保存在 {file}。"
+
+#: src/studio/shape_library.rs src/studio/shape_library/file.rs
+msgid "Couldn't save the library: {error}"
+msgstr "无法保存图库：{error}"
+
 #: src/studio/shape_library/panel.rs
 msgid "Move to Folder"
 msgstr "移到文件夹"
@@ -11718,10 +12086,6 @@ msgstr "我的形状"
 #: src/studio/shape_library.rs
 msgid "Choose a simpler drawing."
 msgstr "请选择更简单的图形。"
-
-#: src/studio/shape_library.rs
-msgid "Couldn't save the library: {error}"
-msgstr "无法保存图库：{error}"
 
 #: src/studio/shape_library.rs
 msgid "There's no outline to keep."

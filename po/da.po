@@ -1365,7 +1365,7 @@ msgstr "Terninger"
 msgid "Kites"
 msgstr "Drager"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Mountains"
 msgstr "Bjerge"
 
@@ -1454,10 +1454,6 @@ msgid "Sparkle"
 msgstr "Glimt"
 
 #: shapes/starter.json
-msgid "Cross"
-msgstr "Kors"
-
-#: shapes/starter.json
 msgid "Club"
 msgstr "Klør"
 
@@ -1468,6 +1464,14 @@ msgstr "Spar"
 #: shapes/starter.json
 msgid "Diamond"
 msgstr "Rombe"
+
+#: shapes/starter.json
+msgid "Peace"
+msgstr "Fred"
+
+#: shapes/starter.json
+msgid "Heart in Hand"
+msgstr "Hjerte i hånd"
 
 #: shapes/starter.json
 msgid "Flower"
@@ -1514,6 +1518,42 @@ msgid "Egg"
 msgstr "Æg"
 
 #: shapes/starter.json
+msgid "Cat"
+msgstr "Kat"
+
+#: shapes/starter.json
+msgid "Dog"
+msgstr "Hund"
+
+#: shapes/starter.json
+msgid "Rabbit"
+msgstr "Kanin"
+
+#: shapes/starter.json
+msgid "Horse"
+msgstr "Hest"
+
+#: shapes/starter.json
+msgid "Cow"
+msgstr "Ko"
+
+#: shapes/starter.json
+msgid "Paw Print"
+msgstr "Poteaftryk"
+
+#: shapes/starter.json
+msgid "Beetle"
+msgstr "Bille"
+
+#: shapes/starter.json
+msgid "Shrimp"
+msgstr "Reje"
+
+#: shapes/starter.json
+msgid "Plume"
+msgstr "Fjer"
+
+#: shapes/starter.json
 msgid "Tree"
 msgstr "Træ"
 
@@ -1532,10 +1572,6 @@ msgstr "Kaktus"
 #: shapes/starter.json
 msgid "Acorn"
 msgstr "Agern"
-
-#: shapes/starter.json
-msgid "Carrot"
-msgstr "Gulerod"
 
 #: shapes/starter.json
 msgid "Moon"
@@ -1562,6 +1598,278 @@ msgid "Flame"
 msgstr "Flamme"
 
 #: shapes/starter.json
+msgid "Potted Plant"
+msgstr "Potteplante"
+
+#: shapes/starter.json
+msgid "Wheat"
+msgstr "Hvede"
+
+#: shapes/starter.json
+msgid "Sun"
+msgstr "Sol"
+
+#: shapes/starter.json
+msgid "Sun and Cloud"
+msgstr "Sol og sky"
+
+#: shapes/starter.json
+msgid "Rainbow"
+msgstr "Regnbue"
+
+#: shapes/starter.json
+msgid "Planet"
+msgstr "Planet"
+
+#: shapes/starter.json
+msgid "Campfire"
+msgstr "Lejrbål"
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr "Gulerod"
+
+#: shapes/starter.json
+msgid "Food"
+msgstr "Mad"
+
+#: shapes/starter.json
+msgid "Ice Cream"
+msgstr "Isvaffel"
+
+#: shapes/starter.json
+msgid "Popsicle"
+msgstr "Ispind"
+
+#: shapes/starter.json
+msgid "Cookie"
+msgstr "Småkage"
+
+#: shapes/starter.json
+msgid "Cake"
+msgstr "Lagkage"
+
+#: shapes/starter.json
+msgid "Cherries"
+msgstr "Kirsebær"
+
+#: shapes/starter.json
+msgid "Tangerine"
+msgstr "Mandarin"
+
+#: shapes/starter.json
+msgid "Avocado"
+msgstr "Avocado"
+
+#: shapes/starter.json
+msgid "Chili Pepper"
+msgstr "Chili"
+
+#: shapes/starter.json
+msgid "Pizza"
+msgstr "Pizza"
+
+#: shapes/starter.json
+msgid "Burger"
+msgstr "Burger"
+
+#: shapes/starter.json
+msgid "Cheese"
+msgstr "Ost"
+
+#: shapes/starter.json
+msgid "Coffee Cup"
+msgstr "Kaffekop"
+
+#: shapes/starter.json
+msgid "Wine Glass"
+msgstr "Vinglas"
+
+#: shapes/starter.json
+msgid "Beer Mug"
+msgstr "Ølkrus"
+
+#: shapes/starter.json
+msgid "Chef Hat"
+msgstr "Kokkehue"
+
+#: shapes/starter.json
+msgid "Soccer Ball"
+msgstr "Fodbold"
+
+#: shapes/starter.json
+msgid "Sports"
+msgstr "Sport"
+
+#: shapes/starter.json
+msgid "Football"
+msgstr "Amerikansk fodbold"
+
+#: shapes/starter.json
+msgid "Baseball"
+msgstr "Baseball"
+
+#: shapes/starter.json
+msgid "Basketball"
+msgstr "Basketball"
+
+#: shapes/starter.json
+msgid "Volleyball"
+msgstr "Volleyball"
+
+#: shapes/starter.json
+msgid "Tennis Ball"
+msgstr "Tennisbold"
+
+#: shapes/starter.json
+msgid "Dumbbell"
+msgstr "Håndvægt"
+
+#: shapes/starter.json
+msgid "Sneaker"
+msgstr "Kondisko"
+
+#: shapes/starter.json
+msgid "Trophy"
+msgstr "Pokal"
+
+#: shapes/starter.json
+msgid "Medal"
+msgstr "Medalje"
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr "Fly"
+
+#: shapes/starter.json
+msgid "Vehicles"
+msgstr "Køretøjer"
+
+#: shapes/starter.json
+msgid "Car"
+msgstr "Bil"
+
+#: shapes/starter.json
+msgid "Truck"
+msgstr "Lastbil"
+
+#: shapes/starter.json
+msgid "Tractor"
+msgstr "Traktor"
+
+#: shapes/starter.json
+msgid "Train"
+msgstr "Tog"
+
+#: shapes/starter.json
+msgid "Bicycle"
+msgstr "Cykel"
+
+#: shapes/starter.json
+msgid "Sailboat"
+msgstr "Sejlbåd"
+
+#: shapes/starter.json
+msgid "Rocket"
+msgstr "Raket"
+
+#: shapes/starter.json
+msgid "Smiley"
+msgstr "Smiley"
+
+#: shapes/starter.json
+msgid "Fun"
+msgstr "Sjov"
+
+#: shapes/starter.json
+msgid "Ghost"
+msgstr "Spøgelse"
+
+#: shapes/starter.json
+msgid "Robot"
+msgstr "Robot"
+
+#: shapes/starter.json
+msgid "Alien"
+msgstr "Rumvæsen"
+
+#: shapes/starter.json
+msgid "UFO"
+msgstr "Ufo"
+
+#: shapes/starter.json
+msgid "Skull"
+msgstr "Kranie"
+
+#: shapes/starter.json
+msgid "Gift"
+msgstr "Gave"
+
+#: shapes/starter.json
+msgid "Gamepad"
+msgstr "Spilcontroller"
+
+#: shapes/starter.json
+msgid "Pinwheel"
+msgstr "Vindsnurre"
+
+#: shapes/starter.json
+msgid "Castle"
+msgstr "Borg"
+
+#: shapes/starter.json
+msgid "Scissors"
+msgstr "Saks"
+
+#: shapes/starter.json
+msgid "Hobbies"
+msgstr "Hobbyer"
+
+#: shapes/starter.json
+msgid "Yarn"
+msgstr "Garn"
+
+#: shapes/starter.json src/studio/sew.rs
+msgid "Needle"
+msgstr "Nål"
+
+#: shapes/starter.json
+msgid "Paintbrush"
+msgstr "Pensel"
+
+#: shapes/starter.json src/studio/palettes.rs
+msgid "Palette"
+msgstr "Palet"
+
+#: shapes/starter.json
+msgid "Camera"
+msgstr "Kamera"
+
+#: shapes/starter.json
+msgid "Open Book"
+msgstr "Åben bog"
+
+#: shapes/starter.json
+msgid "Guitar"
+msgstr "Guitar"
+
+#: shapes/starter.json
+msgid "Headphones"
+msgstr "Hovedtelefoner"
+
+#: shapes/starter.json
+msgid "Microphone"
+msgstr "Mikrofon"
+
+#: shapes/starter.json
+msgid "Music Notes"
+msgstr "Noder"
+
+#: shapes/starter.json
+msgid "Hammer"
+msgstr "Hammer"
+
+#: shapes/starter.json
 msgid "Balloon"
 msgstr "Ballon"
 
@@ -1586,16 +1894,48 @@ msgid "Anchor"
 msgstr "Anker"
 
 #: shapes/starter.json
-msgid "Airplane"
-msgstr "Fly"
-
-#: shapes/starter.json
 msgid "Music Note"
 msgstr "Node"
 
 #: shapes/starter.json
 msgid "Flag"
 msgstr "Flag"
+
+#: shapes/starter.json
+msgid "Barn"
+msgstr "Lade"
+
+#: shapes/starter.json
+msgid "Windmill"
+msgstr "Vindmølle"
+
+#: shapes/starter.json
+msgid "Cowboy Hat"
+msgstr "Cowboyhat"
+
+#: shapes/starter.json
+msgid "Key"
+msgstr "Nøgle"
+
+#: shapes/starter.json
+msgid "Light Bulb"
+msgstr "Lyspære"
+
+#: shapes/starter.json
+msgid "Bell"
+msgstr "Klokke"
+
+#: shapes/starter.json
+msgid "Tent"
+msgstr "Telt"
+
+#: shapes/starter.json
+msgid "Lighthouse"
+msgstr "Fyrtårn"
+
+#: shapes/starter.json
+msgid "Compass"
+msgstr "Kompas"
 
 #: shapes/starter.json
 msgid "Shield"
@@ -3376,7 +3716,7 @@ msgstr "Dobbelt"
 msgid "Triple"
 msgstr "Tredobbelt"
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr "Udglatning"
 
@@ -6393,6 +6733,30 @@ msgid "Room left round the objects it's around"
 msgstr "Plads omkring objekterne, den ligger omkring"
 
 #: src/studio/dock.rs
+msgid "Pieces"
+msgstr "Dele"
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr "Adskilt"
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr "Samlet"
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr "Objekter længere fra hinanden får hver deres egen del"
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr "Én form rundt om dem alle, med broer mellem dem, der er længere fra hinanden"
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
+msgstr "Hvor langt kanten går forbi hulrummene mellem objekter: ved 100 % som en elastik rundt om dem"
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr "Opsætning"
 
@@ -6419,6 +6783,10 @@ msgstr "Vælg agent"
 #: src/studio/dock.rs
 msgid "{panel} menu"
 msgstr "Menuen {panel}"
+
+#: src/studio/dock.rs src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
+msgid "Search"
+msgstr "Søg"
 
 #: src/studio/dock.rs
 msgid "New Chat"
@@ -9735,10 +10103,6 @@ msgid "Bare fabric"
 msgstr "Bart stof"
 
 #: src/studio/palettes.rs
-msgid "Palette"
-msgstr "Palet"
-
-#: src/studio/palettes.rs
 msgid "Find a thread by its name or number"
 msgstr "Find en tråd på navn eller nummer"
 
@@ -10329,10 +10693,6 @@ msgstr "Referencebilledet er tilføjet og låst. Højreklik på det under Lag fo
 #: src/studio/rehearse/live.rs
 msgid "Wi-Fi (experimental)"
 msgstr "Wi-Fi (eksperimentel)"
-
-#: src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
-msgid "Search"
-msgstr "Søg"
 
 #: src/studio/rehearse/live.rs src/studio/wlan/connect/transfer.rs
 msgid "Copy diagnostics"
@@ -11740,10 +12100,6 @@ msgid "Trial Again"
 msgstr "Prøvekør igen"
 
 #: src/studio/sew.rs
-msgid "Needle"
-msgstr "Nål"
-
-#: src/studio/sew.rs
 msgid "Back 100 stitches"
 msgstr "100 sting tilbage"
 
@@ -11831,6 +12187,18 @@ msgstr "Vis Skitch-vinduet"
 msgid "{description} (error {code})"
 msgstr "{description} (fejl {code})"
 
+#: src/studio/shape_library/file.rs
+msgid "it's from a newer version of ZigZag"
+msgstr "den er fra en nyere version af ZigZag"
+
+#: src/studio/shape_library/file.rs
+msgid "Couldn't read the library ({error}); it's kept in {file}."
+msgstr "Kunne ikke læse biblioteket ({error}); det er bevaret i {file}."
+
+#: src/studio/shape_library.rs src/studio/shape_library/file.rs
+msgid "Couldn't save the library: {error}"
+msgstr "Kunne ikke gemme biblioteket: {error}"
+
 #: src/studio/shape_library/panel.rs
 msgid "Move to Folder"
 msgstr "Flyt til mappe"
@@ -11850,10 +12218,6 @@ msgstr "Mine former"
 #: src/studio/shape_library.rs
 msgid "Choose a simpler drawing."
 msgstr "Vælg en enklere tegning."
-
-#: src/studio/shape_library.rs
-msgid "Couldn't save the library: {error}"
-msgstr "Kunne ikke gemme biblioteket: {error}"
 
 #: src/studio/shape_library.rs
 msgid "There's no outline to keep."

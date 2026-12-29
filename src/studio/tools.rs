@@ -577,18 +577,17 @@ pub fn tool_specs() -> Value {
             "description": "Keep objects of the design in the person's shape library, for other designs (Object › Add to Library): their outlines together, as one shape, without threads or stitch settings. Only when the person asks for it.",
             "inputSchema": { "type": "object", "properties": {
                 "objects": { "description": "The objects: one (index or name) or a list of them.", "oneOf": [{ "type": "integer" }, { "type": "string" }, { "type": "array", "items": { "oneOf": [{ "type": "integer" }, { "type": "string" }] } }] },
-                "name": { "type": "string", "description": "Default: the first object's name." },
+                "name": { "type": "string", "description": "One no other shape in the library has. Default: the first object's name." },
                 "folder": { "type": "string", "description": "A folder of the library, or a new one's name. Default: My Shapes." }
             }, "required": ["objects"] }
         }),
         json!({
             "name": "edit_library",
-            "description": "Rename one of the person's own shapes in the library, move it to another folder, or delete it (this can't be undone; ask first). The shapes that come with ZigZag can't be changed. Designs a shape was used in stay as they are.",
+            "description": "Rename one of the person's own shapes in the library, or move it to another folder. The shapes that come with ZigZag can't be changed, and only the person can delete one of their own (right-click it in the Library panel).",
             "inputSchema": { "type": "object", "properties": {
                 "shape": { "type": "string", "description": "Its name now." },
-                "name": { "type": "string", "description": "Its new name." },
-                "folder": { "type": "string", "description": "The folder to put it in: one there is, or a new one's name." },
-                "delete": { "type": "boolean", "description": "Take it out of the library for good." }
+                "name": { "type": "string", "description": "Its new name: one no other shape in the library has." },
+                "folder": { "type": "string", "description": "The folder to put it in: one there is, or a new one's name." }
             }, "required": ["shape"] }
         }),
         json!({
@@ -1017,7 +1016,7 @@ pub fn tool_specs() -> Value {
         }),
         json!({
             "name": "add_shape_around",
-            "description": "Put a shape around objects (Object › Add Shape Around): one new filled shape whose outline is theirs together, grown by `distance_mm` with rounded corners. It's linked to them: moved, turned, sized or reshaped, it's drawn again around them. It's filled under them too and sewn before them; with `cut_out` they're cut out of it with `gap_mm` of room round them, and it's sewn after them. It can go around another such shape (an appliqué around a shape around a design), and follows it. Give it any stitch type with set_object, as any shape (contour fill rings follow its edges, for echo quilting); set_object's around_distance_mm and around_gap_mm change it afterwards, and unlink_shape stops it following them.",
+            "description": "Put a shape around objects (Object › Add Shape Around): one new filled shape whose outline is theirs together, grown by `distance_mm` with rounded corners. It's linked to them: moved, turned, sized or reshaped, it's drawn again around them. It's filled under them too and sewn before them; with `cut_out` they're cut out of it with `gap_mm` of room round them, and it's sewn after them. It can go around another such shape (an appliqué around a shape around a design), and follows it. Give it any stitch type with set_object, as any shape (contour fill rings follow its edges, for echo quilting); set_object's around_distance_mm, around_gap_mm, around_joined (one piece, with bridges between objects far apart) and around_smoothness_pct (a calmer edge, as a patch has) change it afterwards, and unlink_shape stops it following them.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -1312,7 +1311,7 @@ pub fn tool_specs() -> Value {
         }
         let destructive = matches!(
             name.as_str(),
-            "delete_object" | "edit_library" | "open_file" | "export" | "export_names" | "export_sizes" | "save"
+            "delete_object" | "open_file" | "export" | "export_names" | "export_sizes" | "save"
         );
         if t.get("annotations").is_none() {
             t["annotations"] = if read_only {
