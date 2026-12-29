@@ -8038,10 +8038,6 @@ msgstr "花纹的大小（较长的一边）"
 msgid "Layout"
 msgstr "布局"
 
-#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "旋转"
-
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
 msgid "Offset"
 msgstr "偏移"
@@ -8694,6 +8690,10 @@ msgstr "已锁定比例"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "保持比例"
+
+#: src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "旋转"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"

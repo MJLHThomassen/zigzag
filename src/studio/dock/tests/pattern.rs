@@ -636,24 +636,24 @@ fn texture(motif: Vec<(f64, f64)>) -> Harness<'static, Studio> {
 }
 
 #[test]
-fn a_single_layout_swaps_what_copies_need_for_rotate() {
+fn a_single_layout_swaps_what_copies_need_for_its_angle() {
     use egui_kittest::kittest::NodeT;
     use zigzag::stitch::motif::Layout;
     let mut h = texture(vec![(3., 0.), (6., 3.), (3., 6.), (0., 3.), (3., 0.)]);
-    let there = |h: &Harness<'_, Studio>, row: &str| {
-        // (There's a Rotate tool too.)
-        let slider = |n: &egui_kittest::Node<'_>| row != "Rotate" || n.accesskit_node().role() == egui::accesskit::Role::Slider;
-        h.query_all_by_label(row).filter(slider).count() > 0
+    let there = |h: &Harness<'_, Studio>, row: &str| h.query_all_by_label(row).count() > 0;
+    // The fill's own angle, and the stamp's above it.
+    let angles = |h: &Harness<'_, Studio>| {
+        h.query_all_by_label("Angle").filter(|n| n.accesskit_node().role() == egui::accesskit::Role::Slider).count()
     };
-    assert!(there(&h, "Align to") && there(&h, "Repeat spacing") && !there(&h, "Rotate"));
+    assert!(there(&h, "Align to") && there(&h, "Repeat spacing") && angles(&h) == 1);
     choose(&mut h, "Layout", "Single");
     assert_eq!(h.state().ed.doc.shapes[0].params.layout, Some(Layout::Single));
     assert!(!there(&h, "Align to") && !there(&h, "Repeat spacing"));
-    assert!(there(&h, "Rotate") && there(&h, "Offset") && there(&h, "Needle points"));
+    assert!(angles(&h) == 2 && there(&h, "Offset") && there(&h, "Needle points"));
     // A motif fill's copies are always many.
     h.get_by_label("Motif").click();
     h.run_steps(6);
-    assert!(there(&h, "Align to") && !there(&h, "Rotate"));
+    assert!(there(&h, "Align to") && angles(&h) == 0);
     h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Layout").click();
     h.run_steps(6);
     assert!(there(&h, "Hex") && !there(&h, "Single"));

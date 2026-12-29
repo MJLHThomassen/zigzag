@@ -8129,10 +8129,6 @@ msgstr "Wie groß das Motiv ist (seine längere Seite)"
 msgid "Layout"
 msgstr "Anordnung"
 
-#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "Drehen"
-
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
 msgid "Offset"
 msgstr "Versatz"
@@ -8798,6 +8794,10 @@ msgstr "Proportionen gesperrt"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "Proportionen beibehalten"
+
+#: src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "Drehen"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"

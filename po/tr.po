@@ -8131,10 +8131,6 @@ msgstr "Motifin büyüklüğü (uzun kenarı)"
 msgid "Layout"
 msgstr "Yerleşim"
 
-#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "Döndür"
-
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
 msgid "Offset"
 msgstr "Kaydır"
@@ -8800,6 +8796,10 @@ msgstr "Oranlar kilitli"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "Oranları koru"
+
+#: src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "Döndür"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"

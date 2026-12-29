@@ -8128,10 +8128,6 @@ msgstr ""
 msgid "Layout"
 msgstr ""
 
-#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr ""
-
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
 msgid "Offset"
 msgstr ""
@@ -8796,6 +8792,10 @@ msgstr ""
 
 #: src/studio/layout.rs
 msgid "Keep proportions"
+msgstr ""
+
+#: src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
 msgstr ""
 
 #: src/studio/layout.rs

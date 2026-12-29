@@ -8131,10 +8131,6 @@ msgstr "मोटिफ़ कितना बड़ा हो (उसकी ल
 msgid "Layout"
 msgstr "लेआउट"
 
-#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "घुमाएँ"
-
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
 msgid "Offset"
 msgstr "ऑफ़सेट"
@@ -8800,6 +8796,10 @@ msgstr "अनुपात लॉक है"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "अनुपात बनाए रखें"
+
+#: src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "घुमाएँ"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"

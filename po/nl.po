@@ -8131,10 +8131,6 @@ msgstr "Hoe groot het motief is (de langste kant)"
 msgid "Layout"
 msgstr "Indeling"
 
-#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "Roteer"
-
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
 msgid "Offset"
 msgstr "Verschuiving"
@@ -8800,6 +8796,10 @@ msgstr "Verhoudingen vergrendeld"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "Behoud verhoudingen"
+
+#: src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "Roteer"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"

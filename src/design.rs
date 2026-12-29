@@ -2802,6 +2802,12 @@ pub fn stamp_home(shape: &Shape) -> Option<P> {
     (at.x.is_finite() && at.y.is_finite()).then_some(at)
 }
 
+/// How far across a shape's stamp is as it's drawn, corner to corner (design
+/// units).
+pub fn stamp_reach(shape: &Shape) -> f64 {
+    motif_size(&shape.params).map_or(0.0, |size| size.x.hypot(size.y))
+}
+
 /// Move a shape's stamp to have its middle at `at` (design units), to a
 /// tenth of a millimetre.
 pub fn put_stamp(shape: &mut Shape, at: P) {

@@ -184,10 +184,11 @@ impl Workspace {
     }
 
     /// Whether `at` (on the screen) is on the crosshair of the selected
-    /// fill's stamp.
+    /// fill's stamp, or an end of its arrow.
     pub fn over_stamp(&self, ed: &Editor, rect: Rect, at: Pos2) -> bool {
         self.marker_positions(ed, rect).iter().any(|(m, s)| {
-            *m == crate::editor::tools::view_tools::Marker::Stamp && s.distance(at) <= self.grab_radius(8.0)
+            use crate::editor::tools::view_tools::Marker;
+            matches!(m, Marker::Stamp | Marker::StampAhead | Marker::StampBehind) && s.distance(at) <= self.grab_radius(8.0)
         })
     }
 

@@ -484,6 +484,20 @@ mod tests {
             h.run_steps(3);
             assert_eq!(offset(&h), None, "{tool:?}");
             assert_eq!(h.state().ws.tool, tool);
+            // An end of its arrow turns it, and only it.
+            let end = |h: &egui_kittest::Harness<'_, Studio>, which: Marker| {
+                let s = h.state();
+                s.ws.marker_positions(&s.ed, rect).iter().find(|(m, _)| *m == which).map(|(_, at)| *at).unwrap()
+            };
+            let turn = |h: &egui_kittest::Harness<'_, Studio>| h.state().ed.doc.shapes[sun].params.turn;
+            let rows = h.state().ed.doc.shapes[sun].params.angle;
+            let ahead = end(&h, Marker::StampAhead);
+            drag(&mut h, ahead, home + Vec2::new(0.0, 60.0));
+            assert_eq!(turn(&h), Some(90.0), "{tool:?}: down is a quarter turn clockwise");
+            let behind = end(&h, Marker::StampBehind);
+            drag(&mut h, behind, home - Vec2::new(60.0, 0.0));
+            assert_eq!((turn(&h), offset(&h)), (None, None), "{tool:?}");
+            assert_eq!(h.state().ed.doc.shapes[sun].params.angle, rows);
         }
     }
 

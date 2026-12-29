@@ -8472,10 +8472,6 @@ msgstr "Розмір мотиву (довша сторона)"
 msgid "Layout"
 msgstr "Компонування"
 
-#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "Обертання"
-
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
 msgid "Offset"
 msgstr "Зміщення"
@@ -9205,6 +9201,10 @@ msgstr "Пропорції зафіксовано"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "Зберігати пропорції"
+
+#: src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "Обертання"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"

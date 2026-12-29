@@ -51,7 +51,8 @@
 - **Pattern Fill** in **Texture** mode can be one stamp: choose **Single** in
   the **Layout** menu. It starts in the middle of the shape. Drag the yellow
   crosshair to move it (it catches at the middle, and a double-click puts it
-  back there), and turn it with **Rotate**. **Size** goes up to 100 mm.
+  back there). Its own **Angle** turns it, or drag an end of the arrow through
+  the crosshair. **Size** goes up to 100 mm.
 - **Needle points** takes the place of **Pattern only**, with two more
   choices for patterns of closed lines, like the library's shapes.
   **Outside** leaves the pattern smooth on a textured ground, and **Inside**

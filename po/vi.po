@@ -8038,10 +8038,6 @@ msgstr "Họa tiết lớn cỡ nào (cạnh dài)"
 msgid "Layout"
 msgstr "Cách xếp"
 
-#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "Xoay"
-
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
 msgid "Offset"
 msgstr "Dời"
@@ -8694,6 +8690,10 @@ msgstr "Đã khóa tỉ lệ"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "Giữ tỉ lệ"
+
+#: src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "Xoay"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"

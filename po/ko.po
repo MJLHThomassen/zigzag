@@ -8038,10 +8038,6 @@ msgstr "모티프 크기(긴 쪽 기준)"
 msgid "Layout"
 msgstr "배치"
 
-#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "회전"
-
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
 msgid "Offset"
 msgstr "이동"
@@ -8694,6 +8690,10 @@ msgstr "비율 고정됨"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "비율 유지"
+
+#: src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "회전"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"

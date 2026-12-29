@@ -8131,10 +8131,6 @@ msgstr "Tamaño del motivo (su lado más largo)"
 msgid "Layout"
 msgstr "Disposición"
 
-#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "Rotar"
-
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
 msgid "Offset"
 msgstr "Desplazamiento"
@@ -8800,6 +8796,10 @@ msgstr "Proporciones bloqueadas"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "Mantener proporciones"
+
+#: src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "Rotar"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"

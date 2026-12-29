@@ -8799,6 +8799,7 @@ impl Studio {
                 Marker::Join => pr.join_at = None,
                 Marker::Middle => pr.middle = None,
                 Marker::Stamp => pr.offset = None,
+                Marker::StampAhead | Marker::StampBehind => pr.turn = None,
             }
             pr.agent_set = None;
         }
@@ -8869,7 +8870,7 @@ impl Studio {
                         tr("Click on the object's outline where it should finish. Esc cancels.")
                     }
                     // (From their own rows.)
-                    Marker::Join | Marker::Middle | Marker::Stamp => "",
+                    Marker::Join | Marker::Middle | Marker::Stamp | Marker::StampAhead | Marker::StampBehind => "",
                 }
                 .into();
             }
@@ -11129,7 +11130,7 @@ fn pattern_place(fm: &mut Form, pr: &mut Params, mixed: &Mixed) {
             fm,
             mixed,
             Setting::PatternTurn,
-            tr("Rotate"),
+            tr("Angle"),
             &mut pr.turn,
             0.0,
             -180.0..=180.0,

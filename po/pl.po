@@ -8224,10 +8224,6 @@ msgstr "Jak duży jest motyw (jego dłuższy bok)"
 msgid "Layout"
 msgstr "Układ"
 
-#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "Obróć"
-
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
 msgid "Offset"
 msgstr "Przesunięcie"
@@ -8906,6 +8902,10 @@ msgstr "Proporcje zablokowane"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "Zachowaj proporcje"
+
+#: src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "Obróć"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"

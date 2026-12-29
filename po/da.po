@@ -8129,10 +8129,6 @@ msgstr "Hvor stort motivet er (dets længste side)"
 msgid "Layout"
 msgstr "Layout"
 
-#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "Roter"
-
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
 msgid "Offset"
 msgstr "Forskydning"
@@ -8798,6 +8794,10 @@ msgstr "Proportioner låst"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "Bevar proportioner"
+
+#: src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "Roter"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"

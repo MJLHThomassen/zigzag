@@ -8131,10 +8131,6 @@ msgstr "Taille du motif (son côté le plus long)"
 msgid "Layout"
 msgstr "Disposition"
 
-#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "Rotation"
-
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
 msgid "Offset"
 msgstr "Décalage"
@@ -8800,6 +8796,10 @@ msgstr "Proportions verrouillées"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "Conserver les proportions"
+
+#: src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "Rotation"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"

@@ -8131,10 +8131,6 @@ msgstr "মোটিফ কত বড় (লম্বা পাশ)"
 msgid "Layout"
 msgstr "লেআউট"
 
-#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "ঘোরান"
-
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
 msgid "Offset"
 msgstr "অফসেট"
@@ -8800,6 +8796,10 @@ msgstr "অনুপাত লক করা"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "অনুপাত রাখুন"
+
+#: src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "ঘোরান"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"
