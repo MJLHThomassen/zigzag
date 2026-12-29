@@ -35,6 +35,22 @@ impl ShapeLibrary {
         })
     }
 
+    /// A name an agent gives a shape (`id`, once it's kept): one that's
+    /// taken would leave the shape that has it out of an agent's reach.
+    fn name_for(&self, name: &str, id: Option<u64>) -> Result<(), String> {
+        if name.trim().is_empty() {
+            return Err("name can't be empty".into());
+        }
+        match self.of_name(name).filter(|&k| id.is_none_or(|id| k != Key::Mine(id))) {
+            None => Ok(()),
+            Some(taken) => Err(format!(
+                "there's already a shape called “{}” in the library ({}): give another name",
+                self.agent_name(taken, self.name(taken)),
+                if matches!(taken, Key::Mine(_)) { "the person's own" } else { "it comes with ZigZag" },
+            )),
+        }
+    }
+
     fn mine_named(&self, name: Option<&Value>) -> Result<u64, String> {
         match self.named(name)? {
             Key::Mine(id) => Ok(id),
@@ -108,6 +124,9 @@ impl Studio {
     pub(crate) fn tool_save_to_library(&mut self, args: &Value) -> Result<ToolResult, String> {
         let objects = self.resolve_many(args.get("objects"))?;
         let name = args.get("name").and_then(Value::as_str);
+        if let Some(name) = name {
+            self.shapes.name_for(name, None)?;
+        }
         let folder = folder_typed(args.get("folder").and_then(Value::as_str).unwrap_or(""));
         let key = self.keep_in_library(&objects, name, &folder).map_err(|e| format!("{e:#}"))?;
         self.library_kept(key)
@@ -116,14 +135,11 @@ impl Studio {
     pub(crate) fn tool_edit_library(&mut self, args: &Value) -> Result<ToolResult, String> {
         let id = self.shapes.mine_named(args.get("shape"))?;
         let text = |k: &str| args.get(k).and_then(Value::as_str);
-        if args.get("delete").and_then(Value::as_bool) == Some(true) {
-            self.shapes.delete(id);
-            return Ok(ToolResult::text("Deleted from the library. Designs it's in keep theirs."));
-        }
         if text("name").is_none() && text("folder").is_none() {
-            return Err("give a name, a folder, or delete: true".into());
+            return Err("give a name or a folder".into());
         }
         if let Some(name) = text("name") {
+            self.shapes.name_for(name, Some(id))?;
             self.shapes.rename(id, name);
         }
         if let Some(folder) = text("folder") {

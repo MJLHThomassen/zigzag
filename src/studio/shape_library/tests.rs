@@ -511,6 +511,35 @@ fn an_agent_places_keeps_and_changes_shapes() {
     assert!(s.run_tool("edit_library", &serde_json::json!({ "shape": "Heart", "name": "x" })).is_error);
 }
 
+/// An agent can't take a shape out of the library, nor put another in the
+/// way of one by its name.
+#[test]
+fn an_agent_cant_delete_a_shape_or_take_its_name() {
+    let mut s = Studio::with_file(None, None);
+    s.set_document(doc());
+    let mut run = |tool: &str, args: serde_json::Value| {
+        let r = s.run_tool(tool, &args);
+        (r.is_error, zigzag::editor::tools::agent::text_of(&r))
+    };
+    assert!(!run("save_to_library", serde_json::json!({ "objects": ["Ball"], "name": "Rose" })).0);
+    assert!(!run("save_to_library", serde_json::json!({ "objects": ["Pond"], "name": "Logo" })).0);
+    for (tool, args, says) in [
+        ("edit_library", serde_json::json!({ "shape": "Rose", "delete": true }), "delete"),
+        ("batch", serde_json::json!({ "steps": [{ "tool": "edit_library", "arguments": { "shape": "Rose", "delete": true } }] }), "delete"),
+        ("edit_library", serde_json::json!({ "shape": "Logo", "name": "rose" }), "“Rose”"),
+        ("edit_library", serde_json::json!({ "shape": "Logo", "name": "Heart" }), "“Heart”"),
+        ("save_to_library", serde_json::json!({ "objects": ["Pond"], "name": "Rose" }), "“Rose”"),
+        ("edit_library", serde_json::json!({ "shape": "Logo", "name": " " }), "empty"),
+        ("edit_library", serde_json::json!({ "shape": "Logo" }), "name"),
+    ] {
+        let (failed, text) = run(tool, args.clone());
+        assert!(failed && text.contains(says), "{tool} {args}: {text}");
+    }
+    // (Its own name in other letters is its to take.)
+    assert!(!run("edit_library", serde_json::json!({ "shape": "Logo", "name": "LOGO" })).0);
+    assert_eq!(mine(&s.shapes).iter().map(|s| &*s.name).collect::<Vec<_>>(), ["LOGO", "Rose"]);
+}
+
 /// A fill is filled whether its outline is closed in the file or not.
 #[test]
 fn a_fill_whose_outline_isnt_closed_is_kept_closed() {

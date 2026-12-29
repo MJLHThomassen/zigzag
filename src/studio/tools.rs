@@ -577,18 +577,17 @@ pub fn tool_specs() -> Value {
             "description": "Keep objects of the design in the person's shape library, for other designs (Object › Add to Library): their outlines together, as one shape, without threads or stitch settings. Only when the person asks for it.",
             "inputSchema": { "type": "object", "properties": {
                 "objects": { "description": "The objects: one (index or name) or a list of them.", "oneOf": [{ "type": "integer" }, { "type": "string" }, { "type": "array", "items": { "oneOf": [{ "type": "integer" }, { "type": "string" }] } }] },
-                "name": { "type": "string", "description": "Default: the first object's name." },
+                "name": { "type": "string", "description": "One no other shape in the library has. Default: the first object's name." },
                 "folder": { "type": "string", "description": "A folder of the library, or a new one's name. Default: My Shapes." }
             }, "required": ["objects"] }
         }),
         json!({
             "name": "edit_library",
-            "description": "Rename one of the person's own shapes in the library, move it to another folder, or delete it (this can't be undone; ask first). The shapes that come with ZigZag can't be changed. Designs a shape was used in stay as they are.",
+            "description": "Rename one of the person's own shapes in the library, or move it to another folder. The shapes that come with ZigZag can't be changed, and only the person can delete one of their own (right-click it in the Library panel).",
             "inputSchema": { "type": "object", "properties": {
                 "shape": { "type": "string", "description": "Its name now." },
-                "name": { "type": "string", "description": "Its new name." },
-                "folder": { "type": "string", "description": "The folder to put it in: one there is, or a new one's name." },
-                "delete": { "type": "boolean", "description": "Take it out of the library for good." }
+                "name": { "type": "string", "description": "Its new name: one no other shape in the library has." },
+                "folder": { "type": "string", "description": "The folder to put it in: one there is, or a new one's name." }
             }, "required": ["shape"] }
         }),
         json!({
@@ -1312,7 +1311,7 @@ pub fn tool_specs() -> Value {
         }
         let destructive = matches!(
             name.as_str(),
-            "delete_object" | "edit_library" | "open_file" | "export" | "export_names" | "export_sizes" | "save"
+            "delete_object" | "open_file" | "export" | "export_names" | "export_sizes" | "save"
         );
         if t.get("annotations").is_none() {
             t["annotations"] = if read_only {
