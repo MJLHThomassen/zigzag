@@ -171,7 +171,7 @@ msgstr "Yerine Yapıştır"
 msgid "Duplicate"
 msgstr "Çoğalt"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/share.rs src/studio/wlan/connect/files.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/shape_library/panel.rs src/studio/share.rs src/studio/wlan/connect/files.rs
 msgid "Delete"
 msgstr "Sil"
 
@@ -243,7 +243,7 @@ msgstr "Grupla"
 msgid "Ungroup"
 msgstr "Grubu Çöz"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs src/studio/shape_library/panel.rs
 msgid "Rename"
 msgstr "Yeniden Adlandır"
 
@@ -355,7 +355,7 @@ msgstr "Kaynaştır"
 msgid "Crop"
 msgstr "Kırp"
 
-#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/shape_library/panel.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "Outline"
 msgstr "Anahat"
 
@@ -406,6 +406,10 @@ msgstr "Efekti Kaldır"
 #: src/studio/commands.rs src/studio/patterns.rs
 msgid "Create Pattern…"
 msgstr "Desen oluştur…"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Add to Library"
+msgstr "Kitaplığa Ekle"
 
 #: src/studio/commands.rs
 msgid "Add Shape Around"
@@ -798,6 +802,10 @@ msgstr "Katmanlar"
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Sequence"
 msgstr "Sıralama"
+
+#: src/studio/commands.rs src/studio/dock.rs src/studio/patterns.rs
+msgid "Library"
+msgstr "Kitaplık"
 
 #: src/studio/chrome.rs src/studio/commands.rs
 msgid "Issues"
@@ -1251,7 +1259,7 @@ msgstr "Yıldızlar"
 msgid "Daisies"
 msgstr "Papatyalar"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Floral"
 msgstr "Çiçekler"
 
@@ -1259,7 +1267,7 @@ msgstr "Çiçekler"
 msgid "Leaves"
 msgstr "Yapraklar"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Nature"
 msgstr "Doğa"
 
@@ -1287,7 +1295,7 @@ msgstr "Parıltılar"
 msgid "Rosebud"
 msgstr "Gül goncası"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Lotus"
 msgstr "Lotus"
 
@@ -1303,7 +1311,7 @@ msgstr "Lavanta"
 msgid "Poppy"
 msgstr "Gelincik"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Clover"
 msgstr "Yonca"
 
@@ -1427,6 +1435,294 @@ msgstr "Aylar"
 msgid "Ribbons"
 msgstr "Kurdeleler"
 
+#: shapes/starter.json
+msgid "Heart"
+msgstr "Kalp"
+
+#: shapes/starter.json
+msgid "Symbols"
+msgstr "Simgeler"
+
+#: shapes/starter.json
+msgid "Folk Heart"
+msgstr "Halk Kalbi"
+
+#: shapes/starter.json src/studio/shapes.rs
+msgid "Star"
+msgstr "Yıldız"
+
+#: shapes/starter.json
+msgid "Sparkle"
+msgstr "Parıltı"
+
+#: shapes/starter.json
+msgid "Cross"
+msgstr "Haç"
+
+#: shapes/starter.json
+msgid "Club"
+msgstr "Sinek"
+
+#: shapes/starter.json
+msgid "Spade"
+msgstr "Maça"
+
+#: shapes/starter.json
+msgid "Diamond"
+msgstr "Karo"
+
+#: shapes/starter.json
+msgid "Flower"
+msgstr "Çiçek"
+
+#: shapes/starter.json
+msgid "Tulip"
+msgstr "Lale"
+
+#: shapes/starter.json
+msgid "Leaf"
+msgstr "Yaprak"
+
+#: shapes/starter.json
+msgid "Sprig"
+msgstr "Filiz"
+
+#: shapes/starter.json
+msgid "Butterfly"
+msgstr "Kelebek"
+
+#: shapes/starter.json
+msgid "Animals"
+msgstr "Hayvanlar"
+
+#: shapes/starter.json
+msgid "Bird"
+msgstr "Kuş"
+
+#: shapes/starter.json
+msgid "Duck"
+msgstr "Ördek"
+
+#: shapes/starter.json
+msgid "Fish"
+msgstr "Balık"
+
+#: shapes/starter.json
+msgid "Bone"
+msgstr "Kemik"
+
+#: shapes/starter.json
+msgid "Egg"
+msgstr "Yumurta"
+
+#: shapes/starter.json
+msgid "Tree"
+msgstr "Ağaç"
+
+#: shapes/starter.json
+msgid "Pine Tree"
+msgstr "Çam Ağacı"
+
+#: shapes/starter.json
+msgid "Palm Tree"
+msgstr "Palmiye"
+
+#: shapes/starter.json
+msgid "Cactus"
+msgstr "Kaktüs"
+
+#: shapes/starter.json
+msgid "Acorn"
+msgstr "Meşe Palamudu"
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr "Havuç"
+
+#: shapes/starter.json
+msgid "Moon"
+msgstr "Ay"
+
+#: shapes/starter.json
+msgid "Cloud"
+msgstr "Bulut"
+
+#: shapes/starter.json
+msgid "Raindrop"
+msgstr "Yağmur Damlası"
+
+#: shapes/starter.json
+msgid "Snowflake"
+msgstr "Kar Tanesi"
+
+#: shapes/starter.json
+msgid "Lightning"
+msgstr "Şimşek"
+
+#: shapes/starter.json
+msgid "Flame"
+msgstr "Alev"
+
+#: shapes/starter.json
+msgid "Balloon"
+msgstr "Balon"
+
+#: shapes/starter.json
+msgid "Objects"
+msgstr "Nesneler"
+
+#: shapes/starter.json
+msgid "Crown"
+msgstr "Taç"
+
+#: shapes/starter.json
+msgid "House"
+msgstr "Ev"
+
+#: shapes/starter.json
+msgid "Umbrella"
+msgstr "Şemsiye"
+
+#: shapes/starter.json
+msgid "Anchor"
+msgstr "Çapa"
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr "Uçak"
+
+#: shapes/starter.json
+msgid "Music Note"
+msgstr "Nota"
+
+#: shapes/starter.json
+msgid "Flag"
+msgstr "Bayrak"
+
+#: shapes/starter.json
+msgid "Shield"
+msgstr "Kalkan"
+
+#: shapes/starter.json
+msgid "Badges"
+msgstr "Rozetler"
+
+#: shapes/starter.json
+msgid "Crest"
+msgstr "Arma"
+
+#: shapes/starter.json
+msgid "Arch"
+msgstr "Kemer"
+
+#: shapes/starter.json
+msgid "Bookmark"
+msgstr "Yer İmi"
+
+#: shapes/starter.json
+msgid "Plaque"
+msgstr "Plaket"
+
+#: shapes/starter.json
+msgid "Bracket"
+msgstr "Ayraç"
+
+#: shapes/starter.json
+msgid "Ticket"
+msgstr "Bilet"
+
+#: shapes/starter.json
+msgid "Tag"
+msgstr "Etiket"
+
+#: shapes/starter.json
+msgid "Ribbon"
+msgstr "Kurdele"
+
+#: shapes/starter.json
+msgid "Rocker"
+msgstr "Kavisli Bant"
+
+#: shapes/starter.json
+msgid "Scallop"
+msgstr "Dilimli Kenar"
+
+#: shapes/starter.json
+msgid "Scalloped Oval"
+msgstr "Dilimli Oval"
+
+#: shapes/starter.json
+msgid "Seal"
+msgstr "Mühür"
+
+#: shapes/starter.json
+msgid "Quatrefoil"
+msgstr "Dört Yapraklı"
+
+#: shapes/starter.json
+msgid "Corner 1"
+msgstr "Köşe 1"
+
+#: shapes/starter.json
+msgid "Puzzle"
+msgstr "Yapboz"
+
+#: shapes/starter.json
+msgid "Corner 2"
+msgstr "Köşe 2"
+
+#: shapes/starter.json
+msgid "Corner 3"
+msgstr "Köşe 3"
+
+#: shapes/starter.json
+msgid "Edge 1"
+msgstr "Kenar 1"
+
+#: shapes/starter.json
+msgid "Edge 2"
+msgstr "Kenar 2"
+
+#: shapes/starter.json
+msgid "Edge 3"
+msgstr "Kenar 3"
+
+#: shapes/starter.json
+msgid "Edge 4"
+msgstr "Kenar 4"
+
+#: shapes/starter.json
+msgid "Edge 5"
+msgstr "Kenar 5"
+
+#: shapes/starter.json
+msgid "Edge 6"
+msgstr "Kenar 6"
+
+#: shapes/starter.json
+msgid "Middle 1"
+msgstr "Orta 1"
+
+#: shapes/starter.json
+msgid "Middle 2"
+msgstr "Orta 2"
+
+#: shapes/starter.json
+msgid "Middle 3"
+msgstr "Orta 3"
+
+#: shapes/starter.json
+msgid "Middle 4"
+msgstr "Orta 4"
+
+#: shapes/starter.json
+msgid "Middle 5"
+msgstr "Orta 5"
+
+#: shapes/starter.json
+msgid "Middle 6"
+msgstr "Orta 6"
+
 #: src/studio/dock.rs src/studio/template_ui.rs src/studio/widgets.rs
 msgid "Contour"
 msgstr "Kontur"
@@ -1458,10 +1754,6 @@ msgstr "Elips"
 #: src/studio/shapes.rs
 msgid "Polygon"
 msgstr "Çokgen"
-
-#: src/studio/shapes.rs
-msgid "Star"
-msgstr "Yıldız"
 
 #: src/studio/shapes.rs
 msgid "Line"
@@ -3741,7 +4033,7 @@ msgstr "Yıldız çizildi ({what})."
 msgid "Drew a line ({what})."
 msgstr "Çizgi çizildi ({what})."
 
-#: src/editor/tools/shapes.rs src/studio/layout.rs
+#: src/editor/tools/shapes.rs src/studio/layout.rs src/studio/shape_library/panel.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "Şekil eklenemedi: {error}"
 
@@ -3956,7 +4248,7 @@ msgstr "Hesap"
 msgid "Screen name"
 msgstr "Ekran adı"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shape_library/panel.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
 msgid "Cancel"
 msgstr "Vazgeç"
 
@@ -4312,6 +4604,14 @@ msgid "Combining shapes"
 msgstr "Şekilleri birleştiriyor"
 
 #: src/studio/agent.rs
+msgid "Saving"
+msgstr "Kaydediyor"
+
+#: src/studio/agent.rs
+msgid "Reading"
+msgstr "Okuyor"
+
+#: src/studio/agent.rs
 msgid "Naming"
 msgstr "Adlandırıyor"
 
@@ -4358,10 +4658,6 @@ msgstr "Köşeleri yuvarlıyor"
 #: src/studio/agent.rs
 msgid "Breaking into parts"
 msgstr "Parçalara ayırıyor"
-
-#: src/studio/agent.rs
-msgid "Reading"
-msgstr "Okuyor"
 
 #: src/studio/agent.rs
 msgid "Reshaping"
@@ -4438,10 +4734,6 @@ msgstr "Sürüm saklıyor"
 #: src/studio/agent.rs
 msgid "Comparing"
 msgstr "Karşılaştırıyor"
-
-#: src/studio/agent.rs
-msgid "Saving"
-msgstr "Kaydediyor"
 
 #: src/studio/agent.rs
 msgid "Waiting for the stitches, then asking the agent…"
@@ -4744,6 +5036,10 @@ msgstr "Yapay zekâ özellikleri kapalı. Ayarlar › Genel bölümünden açın
 #: src/studio/ai.rs
 msgid "MCP server couldn't start on port {port}: {error}"
 msgstr "MCP sunucusu {port} bağlantı noktasında başlatılamadı: {error}"
+
+#: src/studio/app.rs
+msgid "Couldn't read the library: {error}"
+msgstr "Kitaplık okunamadı: {error}"
 
 #: src/studio/app.rs
 msgid "Stitches drawn by the CPU ({error})."
@@ -5619,7 +5915,7 @@ msgstr "Renk eklemek için tıklayın. Taşımak için sürükleyin, kaldırmak 
 msgid "Gradient"
 msgstr "Gradyan"
 
-#: src/studio/color_stops.rs
+#: src/studio/color_stops.rs src/studio/shape_library/panel.rs
 msgctxt "one color"
 msgid "Solid"
 msgstr "Düz"
@@ -6018,10 +6314,6 @@ msgstr[0] "{effect}: {n} yol."
 msgstr[1] "{effect}: {n} yol."
 
 #: src/studio/dock.rs
-msgid "Layer name"
-msgstr "Katman adı"
-
-#: src/studio/dock.rs
 msgid "How far the fabric reaches past the design"
 msgstr "Kumaşın tasarımın ne kadar dışına taştığı"
 
@@ -6366,6 +6658,10 @@ msgstr "Bu bloğun ipliğini değiştir"
 #: src/studio/dock.rs
 msgid "Thread of block {n}"
 msgstr "{n}. bloğun ipliği"
+
+#: src/studio/dock.rs
+msgid "Layer name"
+msgstr "Katman adı"
 
 #: src/studio/dock.rs
 msgid "{label}: {n} layer, {stitches} stitches. Click to select what this thread sews here."
@@ -6807,7 +7103,7 @@ msgstr "Her yana ek genişlik; satenler çizildiğinden daha dar çekilir"
 msgid "Follow"
 msgstr "İzle"
 
-#: src/studio/dock.rs src/studio/template_ui.rs
+#: src/studio/dock.rs src/studio/shape_library.rs src/studio/template_ui.rs
 msgid "Shape"
 msgstr "Şekil"
 
@@ -8769,7 +9065,7 @@ msgstr "Bitti. Daha fazla metin eklemek için T’ye basıp tıklayın; seçime 
 msgid "Add Text"
 msgstr "Metin Ekle"
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/shape_library/panel.rs
 msgid "Add to Design"
 msgstr "Tasarıma Ekle"
 
@@ -9583,9 +9879,17 @@ msgstr "Temizlenemedi: {error}"
 msgid "My patterns"
 msgstr "Desenlerim"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "All"
 msgstr "Tümü"
+
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "No matches"
+msgstr "Eşleşme yok"
+
+#: src/studio/patterns.rs
+msgid "In This Design"
+msgstr "Bu Tasarımda"
 
 #: src/studio/patterns.rs
 msgid "Pattern"
@@ -9614,6 +9918,10 @@ msgstr "Mod"
 #: src/studio/patterns.rs
 msgid "Motif"
 msgstr "Motif"
+
+#: src/studio/patterns.rs
+msgid "This drawing is too detailed for a pattern."
+msgstr "Bu çizim bir desen için fazla ayrıntılı."
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler SVG with visible lines or shapes."
@@ -9691,11 +9999,11 @@ msgstr "Özgün desen değişti. Bu çizimi korumak için Farklı Kaydet’i kul
 msgid "Pattern updated in {design}."
 msgstr "{design} içindeki desen güncellendi."
 
-#: src/studio/patterns.rs src/studio/personalise.rs
+#: src/studio/patterns.rs src/studio/personalise.rs src/studio/shape_library/panel.rs
 msgid "Folder"
 msgstr "Klasör"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "Folder name"
 msgstr "Klasör adı"
 
@@ -9703,7 +10011,7 @@ msgstr "Klasör adı"
 msgid "Choose a folder"
 msgstr "Klasör seç"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "New Folder…"
 msgstr "Yeni klasör…"
 
@@ -9995,7 +10303,7 @@ msgstr "Referans görüntüsü eklendi ve kilitlendi. Kilidini açmak veya opakl
 msgid "Wi-Fi (experimental)"
 msgstr "Wi-Fi (deneysel)"
 
-#: src/studio/rehearse/live.rs src/studio/shortcuts.rs
+#: src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
 msgid "Search"
 msgstr "Ara"
 
@@ -11496,6 +11804,42 @@ msgstr "Skitch penceresini göster"
 #: src/studio/sew.rs
 msgid "{description} (error {code})"
 msgstr "{description} (hata {code})"
+
+#: src/studio/shape_library/panel.rs
+msgid "Move to Folder"
+msgstr "Klasöre Taşı"
+
+#: src/studio/shape_library/panel.rs
+msgid "Shape name"
+msgstr "Şeklin adı"
+
+#: src/studio/shape_library/panel.rs
+msgid "Delete “{name}” from the library?"
+msgstr "“{name}” kitaplıktan silinsin mi?"
+
+#: src/studio/shape_library.rs
+msgid "My Shapes"
+msgstr "Şekillerim"
+
+#: src/studio/shape_library.rs
+msgid "Choose a simpler drawing."
+msgstr "Daha sade bir çizim seç."
+
+#: src/studio/shape_library.rs
+msgid "Couldn't save the library: {error}"
+msgstr "Kitaplık kaydedilemedi: {error}"
+
+#: src/studio/shape_library.rs
+msgid "There's no outline to keep."
+msgstr "Saklanacak bir dış çizgi yok."
+
+#: src/studio/shape_library.rs
+msgid "Couldn't add it: {error}"
+msgstr "Eklenemedi: {error}"
+
+#: src/studio/shape_library.rs
+msgid "Added {name}."
+msgstr "{name} eklendi."
 
 #: src/studio/share.rs
 msgid "This copy of ZigZag was built from source, so it doesn't connect to zigzag.diy. Sharing, signing in and Cloud Designs are in ZigZag's own releases."

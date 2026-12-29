@@ -171,7 +171,7 @@ msgstr "Coller sur place"
 msgid "Duplicate"
 msgstr "Dupliquer"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/share.rs src/studio/wlan/connect/files.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/shape_library/panel.rs src/studio/share.rs src/studio/wlan/connect/files.rs
 msgid "Delete"
 msgstr "Supprimer"
 
@@ -243,7 +243,7 @@ msgstr "Grouper"
 msgid "Ungroup"
 msgstr "Dégrouper"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs src/studio/shape_library/panel.rs
 msgid "Rename"
 msgstr "Renommer"
 
@@ -355,7 +355,7 @@ msgstr "Fusion"
 msgid "Crop"
 msgstr "Recadrer"
 
-#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/shape_library/panel.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "Outline"
 msgstr "Contour"
 
@@ -406,6 +406,10 @@ msgstr "Supprimer l’effet"
 #: src/studio/commands.rs src/studio/patterns.rs
 msgid "Create Pattern…"
 msgstr "Créer un motif…"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Add to Library"
+msgstr "Ajouter à la bibliothèque"
 
 #: src/studio/commands.rs
 msgid "Add Shape Around"
@@ -798,6 +802,10 @@ msgstr "Calques"
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Sequence"
 msgstr "Séquence"
+
+#: src/studio/commands.rs src/studio/dock.rs src/studio/patterns.rs
+msgid "Library"
+msgstr "Bibliothèque"
 
 #: src/studio/chrome.rs src/studio/commands.rs
 msgid "Issues"
@@ -1251,7 +1259,7 @@ msgstr "Étoiles"
 msgid "Daisies"
 msgstr "Marguerites"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Floral"
 msgstr "Fleurs"
 
@@ -1259,7 +1267,7 @@ msgstr "Fleurs"
 msgid "Leaves"
 msgstr "Feuilles"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Nature"
 msgstr "Nature"
 
@@ -1287,7 +1295,7 @@ msgstr "Étincelles"
 msgid "Rosebud"
 msgstr "Bouton de rose"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Lotus"
 msgstr "Lotus"
 
@@ -1303,7 +1311,7 @@ msgstr "Lavande"
 msgid "Poppy"
 msgstr "Coquelicot"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Clover"
 msgstr "Trèfle"
 
@@ -1427,6 +1435,294 @@ msgstr "Lunes"
 msgid "Ribbons"
 msgstr "Rubans"
 
+#: shapes/starter.json
+msgid "Heart"
+msgstr "Cœur"
+
+#: shapes/starter.json
+msgid "Symbols"
+msgstr "Symboles"
+
+#: shapes/starter.json
+msgid "Folk Heart"
+msgstr "Cœur folklorique"
+
+#: shapes/starter.json src/studio/shapes.rs
+msgid "Star"
+msgstr "Étoile"
+
+#: shapes/starter.json
+msgid "Sparkle"
+msgstr "Éclat"
+
+#: shapes/starter.json
+msgid "Cross"
+msgstr "Croix"
+
+#: shapes/starter.json
+msgid "Club"
+msgstr "Trèfle (carte)"
+
+#: shapes/starter.json
+msgid "Spade"
+msgstr "Pique"
+
+#: shapes/starter.json
+msgid "Diamond"
+msgstr "Losange"
+
+#: shapes/starter.json
+msgid "Flower"
+msgstr "Fleur"
+
+#: shapes/starter.json
+msgid "Tulip"
+msgstr "Tulipe"
+
+#: shapes/starter.json
+msgid "Leaf"
+msgstr "Feuille"
+
+#: shapes/starter.json
+msgid "Sprig"
+msgstr "Brin"
+
+#: shapes/starter.json
+msgid "Butterfly"
+msgstr "Papillon"
+
+#: shapes/starter.json
+msgid "Animals"
+msgstr "Animaux"
+
+#: shapes/starter.json
+msgid "Bird"
+msgstr "Oiseau"
+
+#: shapes/starter.json
+msgid "Duck"
+msgstr "Canard"
+
+#: shapes/starter.json
+msgid "Fish"
+msgstr "Poisson"
+
+#: shapes/starter.json
+msgid "Bone"
+msgstr "Os"
+
+#: shapes/starter.json
+msgid "Egg"
+msgstr "Œuf"
+
+#: shapes/starter.json
+msgid "Tree"
+msgstr "Arbre"
+
+#: shapes/starter.json
+msgid "Pine Tree"
+msgstr "Sapin"
+
+#: shapes/starter.json
+msgid "Palm Tree"
+msgstr "Palmier"
+
+#: shapes/starter.json
+msgid "Cactus"
+msgstr "Cactus"
+
+#: shapes/starter.json
+msgid "Acorn"
+msgstr "Gland"
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr "Carotte"
+
+#: shapes/starter.json
+msgid "Moon"
+msgstr "Lune"
+
+#: shapes/starter.json
+msgid "Cloud"
+msgstr "Nuage"
+
+#: shapes/starter.json
+msgid "Raindrop"
+msgstr "Goutte"
+
+#: shapes/starter.json
+msgid "Snowflake"
+msgstr "Flocon"
+
+#: shapes/starter.json
+msgid "Lightning"
+msgstr "Éclair"
+
+#: shapes/starter.json
+msgid "Flame"
+msgstr "Flamme"
+
+#: shapes/starter.json
+msgid "Balloon"
+msgstr "Ballon"
+
+#: shapes/starter.json
+msgid "Objects"
+msgstr "Objets"
+
+#: shapes/starter.json
+msgid "Crown"
+msgstr "Couronne"
+
+#: shapes/starter.json
+msgid "House"
+msgstr "Maison"
+
+#: shapes/starter.json
+msgid "Umbrella"
+msgstr "Parapluie"
+
+#: shapes/starter.json
+msgid "Anchor"
+msgstr "Ancre"
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr "Avion"
+
+#: shapes/starter.json
+msgid "Music Note"
+msgstr "Note de musique"
+
+#: shapes/starter.json
+msgid "Flag"
+msgstr "Drapeau"
+
+#: shapes/starter.json
+msgid "Shield"
+msgstr "Bouclier"
+
+#: shapes/starter.json
+msgid "Badges"
+msgstr "Écussons"
+
+#: shapes/starter.json
+msgid "Crest"
+msgstr "Blason"
+
+#: shapes/starter.json
+msgid "Arch"
+msgstr "Arche"
+
+#: shapes/starter.json
+msgid "Bookmark"
+msgstr "Marque-page"
+
+#: shapes/starter.json
+msgid "Plaque"
+msgstr "Plaque"
+
+#: shapes/starter.json
+msgid "Bracket"
+msgstr "Accolade"
+
+#: shapes/starter.json
+msgid "Ticket"
+msgstr "Ticket"
+
+#: shapes/starter.json
+msgid "Tag"
+msgstr "Étiquette"
+
+#: shapes/starter.json
+msgid "Ribbon"
+msgstr "Ruban"
+
+#: shapes/starter.json
+msgid "Rocker"
+msgstr "Bandeau courbe"
+
+#: shapes/starter.json
+msgid "Scallop"
+msgstr "Feston"
+
+#: shapes/starter.json
+msgid "Scalloped Oval"
+msgstr "Ovale festonné"
+
+#: shapes/starter.json
+msgid "Seal"
+msgstr "Sceau"
+
+#: shapes/starter.json
+msgid "Quatrefoil"
+msgstr "Quadrilobe"
+
+#: shapes/starter.json
+msgid "Corner 1"
+msgstr "Coin 1"
+
+#: shapes/starter.json
+msgid "Puzzle"
+msgstr "Puzzle"
+
+#: shapes/starter.json
+msgid "Corner 2"
+msgstr "Coin 2"
+
+#: shapes/starter.json
+msgid "Corner 3"
+msgstr "Coin 3"
+
+#: shapes/starter.json
+msgid "Edge 1"
+msgstr "Bord 1"
+
+#: shapes/starter.json
+msgid "Edge 2"
+msgstr "Bord 2"
+
+#: shapes/starter.json
+msgid "Edge 3"
+msgstr "Bord 3"
+
+#: shapes/starter.json
+msgid "Edge 4"
+msgstr "Bord 4"
+
+#: shapes/starter.json
+msgid "Edge 5"
+msgstr "Bord 5"
+
+#: shapes/starter.json
+msgid "Edge 6"
+msgstr "Bord 6"
+
+#: shapes/starter.json
+msgid "Middle 1"
+msgstr "Milieu 1"
+
+#: shapes/starter.json
+msgid "Middle 2"
+msgstr "Milieu 2"
+
+#: shapes/starter.json
+msgid "Middle 3"
+msgstr "Milieu 3"
+
+#: shapes/starter.json
+msgid "Middle 4"
+msgstr "Milieu 4"
+
+#: shapes/starter.json
+msgid "Middle 5"
+msgstr "Milieu 5"
+
+#: shapes/starter.json
+msgid "Middle 6"
+msgstr "Milieu 6"
+
 #: src/studio/dock.rs src/studio/template_ui.rs src/studio/widgets.rs
 msgid "Contour"
 msgstr "Contour"
@@ -1458,10 +1754,6 @@ msgstr "Ellipse"
 #: src/studio/shapes.rs
 msgid "Polygon"
 msgstr "Polygone"
-
-#: src/studio/shapes.rs
-msgid "Star"
-msgstr "Étoile"
 
 #: src/studio/shapes.rs
 msgid "Line"
@@ -3741,7 +4033,7 @@ msgstr "Étoile tracée ({what})."
 msgid "Drew a line ({what})."
 msgstr "Ligne tracée ({what})."
 
-#: src/editor/tools/shapes.rs src/studio/layout.rs
+#: src/editor/tools/shapes.rs src/studio/layout.rs src/studio/shape_library/panel.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "Impossible d’ajouter la forme : {error}"
 
@@ -3956,7 +4248,7 @@ msgstr "Compte"
 msgid "Screen name"
 msgstr "Pseudo"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shape_library/panel.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -4312,6 +4604,14 @@ msgid "Combining shapes"
 msgstr "Combinaison de formes"
 
 #: src/studio/agent.rs
+msgid "Saving"
+msgstr "Enregistrement"
+
+#: src/studio/agent.rs
+msgid "Reading"
+msgstr "Lecture"
+
+#: src/studio/agent.rs
 msgid "Naming"
 msgstr "Nommage"
 
@@ -4358,10 +4658,6 @@ msgstr "Arrondi des angles"
 #: src/studio/agent.rs
 msgid "Breaking into parts"
 msgstr "Division en parties"
-
-#: src/studio/agent.rs
-msgid "Reading"
-msgstr "Lecture"
 
 #: src/studio/agent.rs
 msgid "Reshaping"
@@ -4438,10 +4734,6 @@ msgstr "Conservation d’une version"
 #: src/studio/agent.rs
 msgid "Comparing"
 msgstr "Comparaison"
-
-#: src/studio/agent.rs
-msgid "Saving"
-msgstr "Enregistrement"
 
 #: src/studio/agent.rs
 msgid "Waiting for the stitches, then asking the agent…"
@@ -4744,6 +5036,10 @@ msgstr "Les fonctions d’IA sont désactivées. Activez-les dans Réglages › 
 #: src/studio/ai.rs
 msgid "MCP server couldn't start on port {port}: {error}"
 msgstr "Le serveur MCP n’a pas pu démarrer sur le port {port} : {error}"
+
+#: src/studio/app.rs
+msgid "Couldn't read the library: {error}"
+msgstr "Impossible de lire la bibliothèque : {error}"
 
 #: src/studio/app.rs
 msgid "Stitches drawn by the CPU ({error})."
@@ -5619,7 +5915,7 @@ msgstr "Cliquez pour ajouter une couleur. Faites-la glisser pour la déplacer, o
 msgid "Gradient"
 msgstr "Dégradé"
 
-#: src/studio/color_stops.rs
+#: src/studio/color_stops.rs src/studio/shape_library/panel.rs
 msgctxt "one color"
 msgid "Solid"
 msgstr "Uni"
@@ -6018,10 +6314,6 @@ msgstr[0] "{effect} : {n} tracé."
 msgstr[1] "{effect} : {n} tracés."
 
 #: src/studio/dock.rs
-msgid "Layer name"
-msgstr "Nom du calque"
-
-#: src/studio/dock.rs
 msgid "How far the fabric reaches past the design"
 msgstr "De combien le tissu dépasse du dessin"
 
@@ -6366,6 +6658,10 @@ msgstr "Changer le fil de ce bloc"
 #: src/studio/dock.rs
 msgid "Thread of block {n}"
 msgstr "Fil du bloc {n}"
+
+#: src/studio/dock.rs
+msgid "Layer name"
+msgstr "Nom du calque"
 
 #: src/studio/dock.rs
 msgid "{label}: {n} layer, {stitches} stitches. Click to select what this thread sews here."
@@ -6807,7 +7103,7 @@ msgstr "Largeur ajoutée de chaque côté ; les satins se resserrent par rapport
 msgid "Follow"
 msgstr "Suivre"
 
-#: src/studio/dock.rs src/studio/template_ui.rs
+#: src/studio/dock.rs src/studio/shape_library.rs src/studio/template_ui.rs
 msgid "Shape"
 msgstr "Forme"
 
@@ -8769,7 +9065,7 @@ msgstr "Terminé. Appuyez sur T et cliquez pour ajouter du texte ; V pour reveni
 msgid "Add Text"
 msgstr "Ajouter du texte"
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/shape_library/panel.rs
 msgid "Add to Design"
 msgstr "Ajouter au dessin"
 
@@ -9583,9 +9879,17 @@ msgstr "Impossible de nettoyer : {error}"
 msgid "My patterns"
 msgstr "Mes motifs"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "All"
 msgstr "Tous"
+
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "No matches"
+msgstr "Aucun résultat"
+
+#: src/studio/patterns.rs
+msgid "In This Design"
+msgstr "Dans ce dessin"
 
 #: src/studio/patterns.rs
 msgid "Pattern"
@@ -9614,6 +9918,10 @@ msgstr "Mode"
 #: src/studio/patterns.rs
 msgid "Motif"
 msgstr "Motif"
+
+#: src/studio/patterns.rs
+msgid "This drawing is too detailed for a pattern."
+msgstr "Ce dessin est trop détaillé pour un motif."
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler SVG with visible lines or shapes."
@@ -9691,11 +9999,11 @@ msgstr "Le motif d’origine a changé. Utilisez Enregistrer sous pour conserver
 msgid "Pattern updated in {design}."
 msgstr "Motif mis à jour dans {design}."
 
-#: src/studio/patterns.rs src/studio/personalise.rs
+#: src/studio/patterns.rs src/studio/personalise.rs src/studio/shape_library/panel.rs
 msgid "Folder"
 msgstr "Dossier"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "Folder name"
 msgstr "Nom du dossier"
 
@@ -9703,7 +10011,7 @@ msgstr "Nom du dossier"
 msgid "Choose a folder"
 msgstr "Choisir un dossier"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "New Folder…"
 msgstr "Nouveau dossier…"
 
@@ -9995,7 +10303,7 @@ msgstr "Image de référence ajoutée et verrouillée. Faites un clic droit dess
 msgid "Wi-Fi (experimental)"
 msgstr "Wi-Fi (expérimental)"
 
-#: src/studio/rehearse/live.rs src/studio/shortcuts.rs
+#: src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
 msgid "Search"
 msgstr "Rechercher"
 
@@ -11496,6 +11804,42 @@ msgstr "Afficher la fenêtre Skitch"
 #: src/studio/sew.rs
 msgid "{description} (error {code})"
 msgstr "{description} (erreur {code})"
+
+#: src/studio/shape_library/panel.rs
+msgid "Move to Folder"
+msgstr "Déplacer vers le dossier"
+
+#: src/studio/shape_library/panel.rs
+msgid "Shape name"
+msgstr "Nom de la forme"
+
+#: src/studio/shape_library/panel.rs
+msgid "Delete “{name}” from the library?"
+msgstr "Supprimer « {name} » de la bibliothèque ?"
+
+#: src/studio/shape_library.rs
+msgid "My Shapes"
+msgstr "Mes formes"
+
+#: src/studio/shape_library.rs
+msgid "Choose a simpler drawing."
+msgstr "Choisissez un dessin plus simple."
+
+#: src/studio/shape_library.rs
+msgid "Couldn't save the library: {error}"
+msgstr "Impossible d’enregistrer la bibliothèque : {error}"
+
+#: src/studio/shape_library.rs
+msgid "There's no outline to keep."
+msgstr "Il n’y a pas de contour à garder."
+
+#: src/studio/shape_library.rs
+msgid "Couldn't add it: {error}"
+msgstr "Ajout impossible : {error}"
+
+#: src/studio/shape_library.rs
+msgid "Added {name}."
+msgstr "{name} ajouté."
 
 #: src/studio/share.rs
 msgid "This copy of ZigZag was built from source, so it doesn't connect to zigzag.diy. Sharing, signing in and Cloud Designs are in ZigZag's own releases."

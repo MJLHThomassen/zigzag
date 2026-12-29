@@ -171,7 +171,7 @@ msgstr "उसी जगह पेस्ट करें"
 msgid "Duplicate"
 msgstr "डुप्लिकेट करें"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/share.rs src/studio/wlan/connect/files.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/shape_library/panel.rs src/studio/share.rs src/studio/wlan/connect/files.rs
 msgid "Delete"
 msgstr "डिलीट करें"
 
@@ -243,7 +243,7 @@ msgstr "ग्रुप करें"
 msgid "Ungroup"
 msgstr "अनग्रुप करें"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs src/studio/shape_library/panel.rs
 msgid "Rename"
 msgstr "नाम बदलें"
 
@@ -355,7 +355,7 @@ msgstr "मर्ज"
 msgid "Crop"
 msgstr "क्रॉप"
 
-#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/shape_library/panel.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "Outline"
 msgstr "आउटलाइन"
 
@@ -406,6 +406,10 @@ msgstr "इफ़ेक्ट हटाएँ"
 #: src/studio/commands.rs src/studio/patterns.rs
 msgid "Create Pattern…"
 msgstr "पैटर्न बनाएँ…"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Add to Library"
+msgstr "लाइब्रेरी में जोड़ें"
 
 #: src/studio/commands.rs
 msgid "Add Shape Around"
@@ -798,6 +802,10 @@ msgstr "लेयर"
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Sequence"
 msgstr "सीक्वेंस"
+
+#: src/studio/commands.rs src/studio/dock.rs src/studio/patterns.rs
+msgid "Library"
+msgstr "लाइब्रेरी"
 
 #: src/studio/chrome.rs src/studio/commands.rs
 msgid "Issues"
@@ -1251,7 +1259,7 @@ msgstr "तारे"
 msgid "Daisies"
 msgstr "गुलबहार"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Floral"
 msgstr "फूल"
 
@@ -1259,7 +1267,7 @@ msgstr "फूल"
 msgid "Leaves"
 msgstr "पत्तियाँ"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Nature"
 msgstr "प्रकृति"
 
@@ -1287,7 +1295,7 @@ msgstr "चमक"
 msgid "Rosebud"
 msgstr "गुलाब की कली"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Lotus"
 msgstr "कमल"
 
@@ -1303,7 +1311,7 @@ msgstr "लैवेंडर"
 msgid "Poppy"
 msgstr "पोस्ता"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Clover"
 msgstr "तिपतिया घास"
 
@@ -1427,6 +1435,294 @@ msgstr "चाँद"
 msgid "Ribbons"
 msgstr "रिबन"
 
+#: shapes/starter.json
+msgid "Heart"
+msgstr "दिल"
+
+#: shapes/starter.json
+msgid "Symbols"
+msgstr "प्रतीक"
+
+#: shapes/starter.json
+msgid "Folk Heart"
+msgstr "लोक दिल"
+
+#: shapes/starter.json src/studio/shapes.rs
+msgid "Star"
+msgstr "स्टार"
+
+#: shapes/starter.json
+msgid "Sparkle"
+msgstr "चमक"
+
+#: shapes/starter.json
+msgid "Cross"
+msgstr "क्रॉस"
+
+#: shapes/starter.json
+msgid "Club"
+msgstr "चिड़ी"
+
+#: shapes/starter.json
+msgid "Spade"
+msgstr "हुकुम"
+
+#: shapes/starter.json
+msgid "Diamond"
+msgstr "ईंट"
+
+#: shapes/starter.json
+msgid "Flower"
+msgstr "फूल"
+
+#: shapes/starter.json
+msgid "Tulip"
+msgstr "ट्यूलिप"
+
+#: shapes/starter.json
+msgid "Leaf"
+msgstr "पत्ता"
+
+#: shapes/starter.json
+msgid "Sprig"
+msgstr "टहनी"
+
+#: shapes/starter.json
+msgid "Butterfly"
+msgstr "तितली"
+
+#: shapes/starter.json
+msgid "Animals"
+msgstr "जानवर"
+
+#: shapes/starter.json
+msgid "Bird"
+msgstr "पक्षी"
+
+#: shapes/starter.json
+msgid "Duck"
+msgstr "बत्तख"
+
+#: shapes/starter.json
+msgid "Fish"
+msgstr "मछली"
+
+#: shapes/starter.json
+msgid "Bone"
+msgstr "हड्डी"
+
+#: shapes/starter.json
+msgid "Egg"
+msgstr "अंडा"
+
+#: shapes/starter.json
+msgid "Tree"
+msgstr "पेड़"
+
+#: shapes/starter.json
+msgid "Pine Tree"
+msgstr "चीड़ का पेड़"
+
+#: shapes/starter.json
+msgid "Palm Tree"
+msgstr "ताड़ का पेड़"
+
+#: shapes/starter.json
+msgid "Cactus"
+msgstr "कैक्टस"
+
+#: shapes/starter.json
+msgid "Acorn"
+msgstr "बलूत का फल"
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr "गाजर"
+
+#: shapes/starter.json
+msgid "Moon"
+msgstr "चाँद"
+
+#: shapes/starter.json
+msgid "Cloud"
+msgstr "बादल"
+
+#: shapes/starter.json
+msgid "Raindrop"
+msgstr "बारिश की बूँद"
+
+#: shapes/starter.json
+msgid "Snowflake"
+msgstr "बर्फ़ का फाहा"
+
+#: shapes/starter.json
+msgid "Lightning"
+msgstr "बिजली"
+
+#: shapes/starter.json
+msgid "Flame"
+msgstr "लौ"
+
+#: shapes/starter.json
+msgid "Balloon"
+msgstr "गुब्बारा"
+
+#: shapes/starter.json
+msgid "Objects"
+msgstr "वस्तुएँ"
+
+#: shapes/starter.json
+msgid "Crown"
+msgstr "मुकुट"
+
+#: shapes/starter.json
+msgid "House"
+msgstr "घर"
+
+#: shapes/starter.json
+msgid "Umbrella"
+msgstr "छाता"
+
+#: shapes/starter.json
+msgid "Anchor"
+msgstr "लंगर"
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr "हवाई जहाज़"
+
+#: shapes/starter.json
+msgid "Music Note"
+msgstr "संगीत का सुर"
+
+#: shapes/starter.json
+msgid "Flag"
+msgstr "झंडा"
+
+#: shapes/starter.json
+msgid "Shield"
+msgstr "ढाल"
+
+#: shapes/starter.json
+msgid "Badges"
+msgstr "बैज"
+
+#: shapes/starter.json
+msgid "Crest"
+msgstr "कुलचिह्न"
+
+#: shapes/starter.json
+msgid "Arch"
+msgstr "मेहराब"
+
+#: shapes/starter.json
+msgid "Bookmark"
+msgstr "बुकमार्क"
+
+#: shapes/starter.json
+msgid "Plaque"
+msgstr "पट्टिका"
+
+#: shapes/starter.json
+msgid "Bracket"
+msgstr "कोष्ठक आकार"
+
+#: shapes/starter.json
+msgid "Ticket"
+msgstr "टिकट"
+
+#: shapes/starter.json
+msgid "Tag"
+msgstr "टैग"
+
+#: shapes/starter.json
+msgid "Ribbon"
+msgstr "रिबन"
+
+#: shapes/starter.json
+msgid "Rocker"
+msgstr "घुमावदार पट्टी"
+
+#: shapes/starter.json
+msgid "Scallop"
+msgstr "लहरिया किनारा"
+
+#: shapes/starter.json
+msgid "Scalloped Oval"
+msgstr "लहरिया अंडाकार"
+
+#: shapes/starter.json
+msgid "Seal"
+msgstr "मुहर"
+
+#: shapes/starter.json
+msgid "Quatrefoil"
+msgstr "चौपत्ती"
+
+#: shapes/starter.json
+msgid "Corner 1"
+msgstr "कोना 1"
+
+#: shapes/starter.json
+msgid "Puzzle"
+msgstr "पहेली"
+
+#: shapes/starter.json
+msgid "Corner 2"
+msgstr "कोना 2"
+
+#: shapes/starter.json
+msgid "Corner 3"
+msgstr "कोना 3"
+
+#: shapes/starter.json
+msgid "Edge 1"
+msgstr "किनारा 1"
+
+#: shapes/starter.json
+msgid "Edge 2"
+msgstr "किनारा 2"
+
+#: shapes/starter.json
+msgid "Edge 3"
+msgstr "किनारा 3"
+
+#: shapes/starter.json
+msgid "Edge 4"
+msgstr "किनारा 4"
+
+#: shapes/starter.json
+msgid "Edge 5"
+msgstr "किनारा 5"
+
+#: shapes/starter.json
+msgid "Edge 6"
+msgstr "किनारा 6"
+
+#: shapes/starter.json
+msgid "Middle 1"
+msgstr "बीच 1"
+
+#: shapes/starter.json
+msgid "Middle 2"
+msgstr "बीच 2"
+
+#: shapes/starter.json
+msgid "Middle 3"
+msgstr "बीच 3"
+
+#: shapes/starter.json
+msgid "Middle 4"
+msgstr "बीच 4"
+
+#: shapes/starter.json
+msgid "Middle 5"
+msgstr "बीच 5"
+
+#: shapes/starter.json
+msgid "Middle 6"
+msgstr "बीच 6"
+
 #: src/studio/dock.rs src/studio/template_ui.rs src/studio/widgets.rs
 msgid "Contour"
 msgstr "कंटूर"
@@ -1458,10 +1754,6 @@ msgstr "एलिप्स"
 #: src/studio/shapes.rs
 msgid "Polygon"
 msgstr "पॉलीगॉन"
-
-#: src/studio/shapes.rs
-msgid "Star"
-msgstr "स्टार"
 
 #: src/studio/shapes.rs
 msgid "Line"
@@ -3741,7 +4033,7 @@ msgstr "स्टार बनाया गया ({what})।"
 msgid "Drew a line ({what})."
 msgstr "लाइन बनाई गई ({what})।"
 
-#: src/editor/tools/shapes.rs src/studio/layout.rs
+#: src/editor/tools/shapes.rs src/studio/layout.rs src/studio/shape_library/panel.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "शेप नहीं जुड़ सकी: {error}"
 
@@ -3956,7 +4248,7 @@ msgstr "खाता"
 msgid "Screen name"
 msgstr "स्क्रीन नेम"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shape_library/panel.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
 msgid "Cancel"
 msgstr "रद्द करें"
 
@@ -4312,6 +4604,14 @@ msgid "Combining shapes"
 msgstr "शेप मिला रहा है"
 
 #: src/studio/agent.rs
+msgid "Saving"
+msgstr "सहेज रहा है"
+
+#: src/studio/agent.rs
+msgid "Reading"
+msgstr "पढ़ रहा है"
+
+#: src/studio/agent.rs
 msgid "Naming"
 msgstr "नाम दे रहा है"
 
@@ -4358,10 +4658,6 @@ msgstr "कोने गोल कर रहा है"
 #: src/studio/agent.rs
 msgid "Breaking into parts"
 msgstr "हिस्सों में बाँट रहा है"
-
-#: src/studio/agent.rs
-msgid "Reading"
-msgstr "पढ़ रहा है"
 
 #: src/studio/agent.rs
 msgid "Reshaping"
@@ -4438,10 +4734,6 @@ msgstr "वर्शन रख रहा है"
 #: src/studio/agent.rs
 msgid "Comparing"
 msgstr "तुलना कर रहा है"
-
-#: src/studio/agent.rs
-msgid "Saving"
-msgstr "सहेज रहा है"
 
 #: src/studio/agent.rs
 msgid "Waiting for the stitches, then asking the agent…"
@@ -4744,6 +5036,10 @@ msgstr "AI फ़ीचर बंद हैं। उन्हें सेट�
 #: src/studio/ai.rs
 msgid "MCP server couldn't start on port {port}: {error}"
 msgstr "MCP सर्वर पोर्ट {port} पर शुरू नहीं हो सका: {error}"
+
+#: src/studio/app.rs
+msgid "Couldn't read the library: {error}"
+msgstr "लाइब्रेरी नहीं पढ़ी जा सकी: {error}"
 
 #: src/studio/app.rs
 msgid "Stitches drawn by the CPU ({error})."
@@ -5619,7 +5915,7 @@ msgstr "रंग जोड़ने के लिए क्लिक करे�
 msgid "Gradient"
 msgstr "ग्रेडिएंट"
 
-#: src/studio/color_stops.rs
+#: src/studio/color_stops.rs src/studio/shape_library/panel.rs
 msgctxt "one color"
 msgid "Solid"
 msgstr "एक रंग"
@@ -6018,10 +6314,6 @@ msgstr[0] "{n} पाथ पर {effect}।"
 msgstr[1] "{n} पाथ पर {effect}।"
 
 #: src/studio/dock.rs
-msgid "Layer name"
-msgstr "लेयर का नाम"
-
-#: src/studio/dock.rs
 msgid "How far the fabric reaches past the design"
 msgstr "कपड़ा डिज़ाइन से कितना बाहर तक जाता है"
 
@@ -6366,6 +6658,10 @@ msgstr "इस ब्लॉक का धागा बदलें"
 #: src/studio/dock.rs
 msgid "Thread of block {n}"
 msgstr "ब्लॉक {n} का धागा"
+
+#: src/studio/dock.rs
+msgid "Layer name"
+msgstr "लेयर का नाम"
 
 #: src/studio/dock.rs
 msgid "{label}: {n} layer, {stitches} stitches. Click to select what this thread sews here."
@@ -6807,7 +7103,7 @@ msgstr "हर तरफ़ अतिरिक्त चौड़ाई; सा�
 msgid "Follow"
 msgstr "अनुसरण"
 
-#: src/studio/dock.rs src/studio/template_ui.rs
+#: src/studio/dock.rs src/studio/shape_library.rs src/studio/template_ui.rs
 msgid "Shape"
 msgstr "शेप"
 
@@ -8769,7 +9065,7 @@ msgstr "हो गया। और टेक्स्ट जोड़ने क�
 msgid "Add Text"
 msgstr "टेक्स्ट जोड़ें"
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/shape_library/panel.rs
 msgid "Add to Design"
 msgstr "डिज़ाइन में जोड़ें"
 
@@ -9583,9 +9879,17 @@ msgstr "सफ़ाई नहीं हो सकी: {error}"
 msgid "My patterns"
 msgstr "मेरे पैटर्न"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "All"
 msgstr "सभी"
+
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "No matches"
+msgstr "कुछ नहीं मिला"
+
+#: src/studio/patterns.rs
+msgid "In This Design"
+msgstr "इस डिज़ाइन में"
 
 #: src/studio/patterns.rs
 msgid "Pattern"
@@ -9614,6 +9918,10 @@ msgstr "मोड"
 #: src/studio/patterns.rs
 msgid "Motif"
 msgstr "मोटिफ़"
+
+#: src/studio/patterns.rs
+msgid "This drawing is too detailed for a pattern."
+msgstr "यह चित्र पैटर्न के लिए बहुत बारीक है।"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler SVG with visible lines or shapes."
@@ -9691,11 +9999,11 @@ msgstr "मूल पैटर्न बदल गया है। इस चि
 msgid "Pattern updated in {design}."
 msgstr "{design} में पैटर्न अपडेट किया गया।"
 
-#: src/studio/patterns.rs src/studio/personalise.rs
+#: src/studio/patterns.rs src/studio/personalise.rs src/studio/shape_library/panel.rs
 msgid "Folder"
 msgstr "फ़ोल्डर"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "Folder name"
 msgstr "फ़ोल्डर का नाम"
 
@@ -9703,7 +10011,7 @@ msgstr "फ़ोल्डर का नाम"
 msgid "Choose a folder"
 msgstr "फ़ोल्डर चुनें"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "New Folder…"
 msgstr "नया फ़ोल्डर…"
 
@@ -9995,7 +10303,7 @@ msgstr "रेफ़रेंस इमेज जोड़कर लॉक क�
 msgid "Wi-Fi (experimental)"
 msgstr "वाई-फ़ाई (प्रायोगिक)"
 
-#: src/studio/rehearse/live.rs src/studio/shortcuts.rs
+#: src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
 msgid "Search"
 msgstr "खोजें"
 
@@ -11496,6 +11804,42 @@ msgstr "Skitch विंडो दिखाएँ"
 #: src/studio/sew.rs
 msgid "{description} (error {code})"
 msgstr "{description} (एरर {code})"
+
+#: src/studio/shape_library/panel.rs
+msgid "Move to Folder"
+msgstr "फ़ोल्डर में ले जाएँ"
+
+#: src/studio/shape_library/panel.rs
+msgid "Shape name"
+msgstr "आकृति का नाम"
+
+#: src/studio/shape_library/panel.rs
+msgid "Delete “{name}” from the library?"
+msgstr "“{name}” को लाइब्रेरी से हटाएँ?"
+
+#: src/studio/shape_library.rs
+msgid "My Shapes"
+msgstr "मेरी आकृतियाँ"
+
+#: src/studio/shape_library.rs
+msgid "Choose a simpler drawing."
+msgstr "कोई सरल चित्र चुनें।"
+
+#: src/studio/shape_library.rs
+msgid "Couldn't save the library: {error}"
+msgstr "लाइब्रेरी सहेजी नहीं जा सकी: {error}"
+
+#: src/studio/shape_library.rs
+msgid "There's no outline to keep."
+msgstr "रखने के लिए कोई रूपरेखा नहीं है।"
+
+#: src/studio/shape_library.rs
+msgid "Couldn't add it: {error}"
+msgstr "जोड़ा नहीं जा सका: {error}"
+
+#: src/studio/shape_library.rs
+msgid "Added {name}."
+msgstr "{name} जोड़ा गया।"
 
 #: src/studio/share.rs
 msgid "This copy of ZigZag was built from source, so it doesn't connect to zigzag.diy. Sharing, signing in and Cloud Designs are in ZigZag's own releases."
