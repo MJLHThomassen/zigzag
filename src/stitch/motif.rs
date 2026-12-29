@@ -16,7 +16,7 @@
 
 use crate::issue_text::say;
 use crate::geom::{FillRule, P, Polyline};
-use crate::stitch::patterns::clip_inside;
+use crate::stitch::patterns::cut_at_outline;
 use crate::stitch::stroke::running;
 
 /// How the tiles are laid out: VectorCraft's (and Illustrator's) tile types.
@@ -97,6 +97,33 @@ impl Layout {
     }
 }
 
+/// Where a pattern's first copy is laid from.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Align {
+    /// The page's corner (the shape's own origin, which moves with it):
+    /// shapes drawn together share one pattern, as cut from one cloth.
+    #[default]
+    Page,
+    /// The top-left corner of the shape, so whole copies start at its edges.
+    Shape,
+}
+
+impl Align {
+    pub fn name(self) -> &'static str {
+        match self {
+            Align::Page => "page",
+            Align::Shape => "shape",
+        }
+    }
+    pub fn parse(s: &str) -> Option<Align> {
+        match s {
+            "page" => Some(Align::Page),
+            "shape" => Some(Align::Shape),
+            _ => None,
+        }
+    }
+}
+
 /// A motif in design units: its lines, drawn in a tile `w`×`h` from (0, 0),
 /// and how the tiles are laid out.
 #[derive(Clone, Debug, PartialEq)]
@@ -120,6 +147,19 @@ impl Motif {
             && self.w.is_finite()
             && self.h.is_finite()
             && self.lines.iter().any(|l| l.len() >= 2)
+    }
+
+    /// The same pattern moved by `by`, still laid out from the same origin.
+    /// (Every layout repeats after two columns and two rows.)
+    pub fn moved(mut self, by: P) -> Motif {
+        let (sx, sy) = self.layout.steps(self.w, self.h);
+        let by = P::new(by.x.rem_euclid(2.0 * sx), by.y.rem_euclid(2.0 * sy));
+        if by != P::default() {
+            for q in self.lines.iter_mut().flatten() {
+                *q = *q + by;
+            }
+        }
+        self
     }
 
     fn line_bounds(&self) -> (P, P) {
@@ -260,9 +300,12 @@ fn bounds(rings: &[Polyline]) -> Option<(P, P)> {
 }
 
 /// Motif fill: copies of the motif chained along each row of tiles (one
-/// copy's end straight to the next one's start), cut to the shape, sewn as
-/// running stitch at most `len` long. Rows go back and forth. Bits shorter
-/// than `min_run` are left out.
+/// copy's end straight to the next one's start), cut where they cross the
+/// outline (so the copies reach it all the way round), sewn as running stitch
+/// at most `len` long. Rows go back and forth. Bits shorter than `min_run`
+/// are left out, and a tail past a line's last corner too short for a stitch
+/// (`min_stitch`): sewn, it'd take the corner's needle point away and leave a
+/// slanted stitch in its place.
 pub fn motif_fill(
     rings: &[Polyline],
     rule: FillRule,
@@ -270,6 +313,7 @@ pub fn motif_fill(
     origin: P,
     len: f64,
     min_run: f64,
+    min_stitch: f64,
 ) -> Vec<Polyline> {
     let chain = motif.chain();
     if chain.len() < 2 {
@@ -296,10 +340,17 @@ pub fn motif_fill(
         if (j - j0) % 2 == 1 {
             row.reverse();
         }
-        for run in clip_inside(&row, rings, rule) {
+        for run in cut_at_outline(&row, rings, rule) {
             let length: f64 = run.windows(2).map(|w| w[0].dist(w[1])).sum();
             if length >= min_run {
-                out.push(running(&run, false, len, 1));
+                let mut line = running(&run, false, len, 1);
+                for _ in 0..2 {
+                    while line.len() > 2 && line[line.len() - 1].dist(line[line.len() - 2]) < min_stitch {
+                        line.pop();
+                    }
+                    line.reverse();
+                }
+                out.push(line);
             }
         }
     }
@@ -448,7 +499,7 @@ mod tests {
     fn motif_fill_rows_stay_inside_and_stitch_short() {
         let m = zig(60.0, 30.0);
         let rings = square(300.0);
-        let rows = motif_fill(&rings, FillRule::NonZero, &m, P::new(0.0, 0.0), 25.0, 10.0);
+        let rows = motif_fill(&rings, FillRule::NonZero, &m, P::new(0.0, 0.0), 25.0, 10.0, 3.0);
         assert!(rows.len() >= 8, "{} rows", rows.len());
         for r in &rows {
             for w in r.windows(2) {

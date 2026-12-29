@@ -3844,11 +3844,11 @@ mod tests {
             ("meander", bar(1.0, 1.0), format!("{thin}1.0 mm across")),
             ("cross", bar(1.0, 1.0), format!("{thin}1.0 mm across")),
             ("fill", bar(40.0, 0.03), format!("{thin}0.03 mm across")),
-            // A speck even Run has no stitch for, and a motif too big for
-            // its shape.
+            // A speck even Run has no stitch for, and a motif so big that
+            // none of its line is in its shape.
             ("fill", bar(0.05, 0.05), format!("{small}0.05 × 0.05 mm)")),
             ("run", bar(0.05, 0.05), format!("{small}0.05 × 0.05 mm)")),
-            ("motif_motif=0:0+40:0+40:40", bar(30.0, 30.0), format!("{small}30.0 × 30.0 mm)")),
+            ("motif_motif=0:70+70:70+70:0_tile=80:80_layout=grid", bar(30.0, 30.0), format!("{small}30.0 × 30.0 mm)")),
         ] {
             let svg = format!(
                 r##"<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="80mm" viewBox="0 0 80 80"><path id="{id}" fill="#c00" d="{d}"/></svg>"##

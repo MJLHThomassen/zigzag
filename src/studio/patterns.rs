@@ -623,7 +623,7 @@ impl Studio {
                     if let Some(pat) = &swatch
                         && p.pattern_id != Some(pat.id)
                     {
-                        pat.apply(p, false);
+                        pat.apply(p);
                     }
                 }
                 Ok(())
@@ -873,16 +873,28 @@ fn store_pattern(
     source: Source,
 ) -> anyhow::Result<u64> {
     let new = drawing.id == 0;
+    // (What each shape's pattern was drawn like, for one that's an edit of it.)
+    let was: Vec<_> = doc
+        .shapes
+        .iter()
+        .map(|s| {
+            let of = s.params.pattern_id.and_then(|id| doc.pattern(id)).map(|p| p.lines.clone());
+            of.or_else(|| s.params.motif.clone())
+        })
+        .collect();
     let id = doc.save_pattern(drawing)?;
     if new && !targets.is_empty() {
         let pat = doc.pattern(id).unwrap().clone();
-        for shape in &mut doc.shapes {
+        for (shape, was) in doc.shapes.iter_mut().zip(&was) {
             if targets.contains(&shape.uid) {
                 if source == Source::Selection {
                     shape.params.kind = Some(Kind::Motif);
                     shape.satin_guides = None;
                 }
-                pat.apply(&mut shape.params, source == Source::Gallery);
+                match was {
+                    Some(was) if source == Source::Gallery => pat.follow(&mut shape.params, was),
+                    _ => pat.apply(&mut shape.params),
+                }
             }
         }
     }

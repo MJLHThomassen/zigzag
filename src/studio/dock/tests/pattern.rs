@@ -71,7 +71,7 @@ fn pattern_fill_starters_are_pickable_and_edit_as_copies() {
 fn pattern_fill_fits_repeat_spacing_without_changing_the_motif() {
     let mut doc = three_squares();
     let p = &mut doc.shapes[0].params;
-    zigzag::document::patterns::STARTERS[0].apply(p, false);
+    zigzag::document::patterns::STARTERS[0].apply(p);
     p.kind = Some(Kind::Motif);
     p.tile = Some((10., 7.));
     let mut expected = p.clone();
@@ -94,7 +94,7 @@ fn pattern_fill_measurements_follow_the_status_bar_without_resizing() {
     let old = current();
     let mut doc = three_squares();
     let p = &mut doc.shapes[0].params;
-    zigzag::document::patterns::STARTERS[0].apply(p, false);
+    zigzag::document::patterns::STARTERS[0].apply(p);
     p.kind = Some(Kind::Motif);
     p.len = Some(2.5);
     let original = p.clone();
@@ -145,7 +145,7 @@ fn pattern_fill_canvas_saves_to_its_owner_even_after_tabs_move() {
     let first = s.ed.doc.pattern(id).unwrap().clone();
     assert_ne!(first.lines, s.ed.doc.pattern(1).unwrap().lines);
     assert_eq!(s.ed.doc.shapes[0].params.motif.as_ref(), Some(&first.lines));
-    first.apply(&mut s.ed.doc.shapes[1].params, false);
+    first.apply(&mut s.ed.doc.shapes[1].params);
     s.ed.doc.shapes[1].params.kind = Some(Kind::Fill);
     s.switch_tab(0);
     flip(s);
@@ -172,7 +172,7 @@ fn pattern_fill_fit_spacing_on_line() {
     let mut pat = zigzag::document::patterns::STARTERS[0].clone();
     pat.lines = vec![vec![(0., 0.), (6., 0.)]];
     pat.id = d.save_pattern(pat.clone()).unwrap();
-    pat.apply(&mut d.shapes[0].params, false);
+    pat.apply(&mut d.shapes[0].params);
     d.shapes[0].params.kind = Some(Kind::Motif);
     let mut h = compact_harness(PanelId::Stitch, d);
     h.state_mut().set_selection(&[0]);
@@ -194,7 +194,7 @@ fn pattern_fill_edit_conflicting_pasted_swatch() {
     let mut custom = zigzag::document::patterns::STARTERS[0].clone();
     custom.name = "waves copy".into();
     custom.id = a.save_pattern(custom.clone()).unwrap();
-    custom.apply(&mut a.shapes[0].params, false);
+    custom.apply(&mut a.shapes[0].params);
     a.shapes[0].params.kind = Some(Kind::Motif);
     let mut b = a.clone();
     let mut changed = custom.clone();
@@ -223,7 +223,7 @@ fn pattern_fill_untouched_detailed_pattern() {
             .collect(),
     ];
     pat.id = d.save_pattern(pat.clone()).unwrap();
-    pat.apply(&mut d.shapes[0].params, false);
+    pat.apply(&mut d.shapes[0].params);
     d.shapes[0].params.kind = Some(Kind::Motif);
     let mut h = compact_harness(PanelId::Stitch, d);
     h.state_mut().set_selection(&[0]);
@@ -246,7 +246,7 @@ fn pattern_fill_recovered_pattern_tab() {
     let mut pat = zigzag::document::patterns::STARTERS[0].clone();
     pat.lines = vec![vec![(0., 0.), (4.345, 2.123), (9., 0.)]];
     pat.id = d.save_pattern(pat.clone()).unwrap();
-    pat.apply(&mut d.shapes[0].params, false);
+    pat.apply(&mut d.shapes[0].params);
     d.shapes[0].params.kind = Some(Kind::Motif);
     let mut h = compact_harness(PanelId::Stitch, d);
     let dir = std::env::temp_dir().join(format!("zigzag-pattern-recovery-{}", std::process::id()));
@@ -283,7 +283,7 @@ fn pattern_fill_untouched_custom_pattern() {
     let mut pat = zigzag::document::patterns::STARTERS[0].clone();
     pat.lines = vec![vec![(0., 0.), (4.345, 2.123), (9., 0.)]];
     pat.id = d.save_pattern(pat.clone()).unwrap();
-    pat.apply(&mut d.shapes[0].params, false);
+    pat.apply(&mut d.shapes[0].params);
     d.shapes[0].params.kind = Some(Kind::Motif);
     let mut h = compact_harness(PanelId::Stitch, d);
     h.state_mut().set_selection(&[0]);
@@ -326,7 +326,7 @@ fn pattern_fill_gallery_draws_without_changing_mode_and_scrolls_under_its_header
     let mut doc = three_squares();
     let p = &mut doc.shapes[0].params;
     p.kind = Some(Kind::Fill);
-    zigzag::document::patterns::STARTERS[0].apply(p, false);
+    zigzag::document::patterns::STARTERS[0].apply(p);
     let mut h = compact_harness(PanelId::Stitch, doc);
     h.state_mut().set_selection(&[0]);
     h.run_steps(6);
@@ -537,7 +537,7 @@ fn a_new_pattern_tab_comes_back_after_a_crash() {
 #[test]
 fn a_divider_parts_a_textures_settings_from_its_fills() {
     let mut d = three_squares();
-    zigzag::document::patterns::STARTERS[0].apply(&mut d.shapes[0].params, false);
+    zigzag::document::patterns::STARTERS[0].apply(&mut d.shapes[0].params);
     d.shapes[0].params.kind = Some(Kind::Fill);
     let mut h = compact_harness(PanelId::Stitch, d);
     h.state_mut().set_selection(&[0]);
@@ -548,11 +548,50 @@ fn a_divider_parts_a_textures_settings_from_its_fills() {
     assert!(parted > row + 15.0, "{parted} from Pattern only to Angle, {row} from row to row");
 }
 
+/// A new Pattern Fill is lined up with its shape; one from before there was
+/// a choice, with the page. Both modes can be changed.
+#[test]
+fn a_pattern_is_lined_up_with_its_shape_or_the_page() {
+    use zigzag::stitch::motif::Align;
+    for kind in [Kind::Fill, Kind::Motif] {
+        let mut doc = three_squares();
+        let p = &mut doc.shapes[0].params;
+        zigzag::document::patterns::STARTERS[0].apply(p);
+        assert_eq!(p.align, Some(Align::Shape));
+        p.kind = Some(kind);
+        // (Another pattern leaves an old one's where it was.)
+        let p = &mut doc.shapes[1].params;
+        p.motif = Some(vec![vec![(0., 0.), (4., 2.)]]);
+        zigzag::document::patterns::STARTERS[1].apply(p);
+        assert_eq!((p.align, p.pattern_align()), (None, Align::Page));
+        let mut h = compact_harness(PanelId::Stitch, doc);
+        h.state_mut().set_selection(&[0]);
+        h.run_steps(6);
+        assert!(h.query_all_by_label("Offset").count() > 0, "{kind:?}");
+        h.get_by_label("Page").click();
+        h.run_steps(6);
+        assert_eq!(h.state().ed.doc.shapes[0].params.align, Some(Align::Page), "{kind:?}");
+    }
+}
+
+#[test]
+fn setting_one_offset_leaves_each_shape_its_other() {
+    let mut doc = three_squares();
+    for (s, offset) in doc.shapes.iter_mut().zip([(1.0, 2.0), (1.0, -3.0)]) {
+        zigzag::document::patterns::STARTERS[0].apply(&mut s.params);
+        s.params.offset = Some(offset);
+    }
+    let was = doc.shapes[0].params.clone();
+    let now = Params { offset: Some((4.0, 2.0)), ..was.clone() };
+    crate::app::share_changes(&mut doc.shapes[1], &was, &now, Some(Setting::OffsetX));
+    assert_eq!(doc.shapes[1].params.offset, Some((4.0, -3.0)));
+}
+
 #[test]
 fn a_texture_can_be_only_its_pattern_with_longer_stitches() {
     let mut doc = three_squares();
     let p = &mut doc.shapes[0].params;
-    zigzag::document::patterns::STARTERS[0].apply(p, false);
+    zigzag::document::patterns::STARTERS[0].apply(p);
     p.kind = Some(Kind::Fill);
     let mut h = compact_harness(PanelId::Stitch, doc);
     h.state_mut().set_selection(&[0]);

@@ -7823,6 +7823,34 @@ msgid "Layout"
 msgstr "Indeling"
 
 #: src/studio/dock.rs
+msgid "Align to"
+msgstr "Uitlijnen op"
+
+#: src/studio/dock.rs
+msgid "Page"
+msgstr "Pagina"
+
+#: src/studio/dock.rs
+msgid "The pattern starts at the shape's top-left corner"
+msgstr "Het patroon begint in de linkerbovenhoek van de vorm"
+
+#: src/studio/dock.rs
+msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
+msgstr "Vormen die samen getekend zijn delen één patroon, als stukken uit dezelfde stof"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "Verschuiving"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "Hoe ver het patroon naar rechts is verschoven"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "Hoe ver het patroon omlaag is verschoven"
+
+#: src/studio/dock.rs
 msgid "Pattern only"
 msgstr "Alleen patroon"
 
@@ -8407,10 +8435,6 @@ msgstr[1] "{n} hoeken scherp gemaakt."
 #: src/studio/layout.rs
 msgid "Offset Path"
 msgstr "Verschuif pad"
-
-#: src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "Verschuiving"
 
 #: src/studio/layout.rs
 msgid "Offset distance"

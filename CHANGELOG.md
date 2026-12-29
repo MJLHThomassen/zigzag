@@ -27,6 +27,20 @@
   and points — on the two newest stretches; they go once the point is
   placed. Pointing at the first point shows the closed shape, and going on
   from an open end previews the next point and closing too.
+- **Pattern Fill** in **Motif** mode reaches its shape's edge all the way
+  round: the pattern is cut exactly where it meets the outline, instead of
+  leaving out every piece that crosses it, and the thread between rows
+  follows the outline, round its corners too. Motif fills in designs you've already made gain the
+  same pieces along their edges; their pattern stays where it was.
+- **Pattern Fill** has **Align to**, in Texture and in Motif. **Shape**
+  starts the pattern at the shape's top-left corner, and is what a new
+  Pattern Fill has. **Page** lets shapes drawn together share one pattern,
+  as before, and is what designs you've already made keep.
+- **Offset** moves a Pattern Fill's pattern right and down.
+- Agents: `motif_align` and `motif_offset_mm` in `set_object`.
+- A pattern you draw bigger or smaller is sewn that much bigger or smaller
+  in the shapes that use it, instead of being shrunk back to its old size.
+  A **Size** you've set for a shape stays in proportion.
 - Agents can connect on Windows PCs where another program was damaging
   ZigZag's replies on their way.
 - The **Brush** and **Pencil** now turn a hand-drawn line, rectangle,

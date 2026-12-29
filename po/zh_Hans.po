@@ -7730,6 +7730,34 @@ msgid "Layout"
 msgstr "布局"
 
 #: src/studio/dock.rs
+msgid "Align to"
+msgstr "对齐到"
+
+#: src/studio/dock.rs
+msgid "Page"
+msgstr "页面"
+
+#: src/studio/dock.rs
+msgid "The pattern starts at the shape's top-left corner"
+msgstr "图样从形状的左上角开始"
+
+#: src/studio/dock.rs
+msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
+msgstr "一起绘制的形状共用一个图样，就像从同一块布上裁下的布片"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "偏移"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "图样向右移动的距离"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "图样向下移动的距离"
+
+#: src/studio/dock.rs
 msgid "Pattern only"
 msgstr "仅图样"
 
@@ -8301,10 +8329,6 @@ msgstr[0] "已将 {n} 个拐角变为尖角。"
 #: src/studio/layout.rs
 msgid "Offset Path"
 msgstr "偏移路径"
-
-#: src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "偏移"
 
 #: src/studio/layout.rs
 msgid "Offset distance"

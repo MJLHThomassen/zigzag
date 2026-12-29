@@ -7730,6 +7730,34 @@ msgid "Layout"
 msgstr "レイアウト"
 
 #: src/studio/dock.rs
+msgid "Align to"
+msgstr "揃える基準"
+
+#: src/studio/dock.rs
+msgid "Page"
+msgstr "ページ"
+
+#: src/studio/dock.rs
+msgid "The pattern starts at the shape's top-left corner"
+msgstr "パターンはシェイプの左上の角から始まります"
+
+#: src/studio/dock.rs
+msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
+msgstr "一緒に描いたシェイプは、同じ布から裁った布片のように1つのパターンを共有します"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "オフセット"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "パターンを右へ動かす距離"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "パターンを下へ動かす距離"
+
+#: src/studio/dock.rs
 msgid "Pattern only"
 msgstr "パターンのみ"
 
@@ -8301,10 +8329,6 @@ msgstr[0] "{n} 個の角を尖らせました。"
 #: src/studio/layout.rs
 msgid "Offset Path"
 msgstr "パスのオフセット"
-
-#: src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "オフセット"
 
 #: src/studio/layout.rs
 msgid "Offset distance"

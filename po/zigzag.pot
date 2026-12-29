@@ -7820,6 +7820,34 @@ msgid "Layout"
 msgstr ""
 
 #: src/studio/dock.rs
+msgid "Align to"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Page"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "The pattern starts at the shape's top-left corner"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
+msgstr ""
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr ""
+
+#: src/studio/dock.rs
 msgid "Pattern only"
 msgstr ""
 
@@ -8403,10 +8431,6 @@ msgstr[1] ""
 
 #: src/studio/layout.rs
 msgid "Offset Path"
-msgstr ""
-
-#: src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
 msgstr ""
 
 #: src/studio/layout.rs

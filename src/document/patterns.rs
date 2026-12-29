@@ -2,6 +2,7 @@
 //! stitchable lines as well, so a pasted object works without its library.
 use super::{Document, Settings, decode_ignored, encode_ignored};
 use crate::params::{Kind, Params, format_motif, parse_motif};
+use crate::stitch::motif::Align;
 use std::sync::LazyLock;
 
 pub type Lines = Vec<Vec<(f64, f64)>>;
@@ -93,6 +94,11 @@ pub fn bounds(lines: &Lines) -> ((f64, f64), (f64, f64)) {
     ((x, y), (r - x, b - y))
 }
 
+/// To a thousandth of a millimetre.
+fn round(v: f64) -> f64 {
+    (v * 1000.).round() / 1000.
+}
+
 impl Pattern {
     pub fn builtin(&self) -> bool {
         self.id > 0 && self.id < 100
@@ -140,19 +146,43 @@ impl Pattern {
         format!("{},{},{}", self.id, label, format_motif(&self.lines))
     }
 
-    /// Edited copies keep the size, layout and explicit tile of each use.
-    pub fn apply(&self, p: &mut Params, keep_size: bool) {
+    /// Sew this pattern, at the size it's drawn. A shape that had none has it
+    /// lined up with its own corner; one that had keeps what it's lined up with.
+    pub fn apply(&self, p: &mut Params) {
+        if p.motif.is_none() {
+            p.align = Some(Align::Shape);
+        }
+        let (_, (w, h)) = bounds(&self.lines);
+        self.put(p, w.max(h).clamp(1.5, 30.) / w.max(h), false);
+    }
+
+    /// Sew this pattern in place of `was`, the drawing it's an edit of. Each
+    /// use keeps its layout, a tile set by hand and its scale: one sewn at
+    /// the size it was drawn is sewn at the size it's drawn now, and one made
+    /// half that size stays half.
+    pub fn follow(&self, p: &mut Params, was: &Lines) {
+        let size = |lines: &Lines| {
+            let (_, (w, h)) = bounds(lines);
+            w.max(h)
+        };
+        let k = p.motif.as_ref().map_or(1., |lines| size(lines) / size(was));
+        // (A size set in the panel is rounded, and so not quite the drawing's.)
+        let k = if !k.is_finite() || k <= 0. || (k - 1.).abs() < 0.005 { 1. } else { k };
+        // The tile it was given with the old drawing is given anew.
+        let near = |a: (f64, f64), b: (f64, f64)| (a.0 - b.0).abs() < 0.02 && (a.1 - b.1).abs() < 0.02;
+        let ((_, (w, h)), (_, (w2, h2))) = (bounds(was), bounds(&self.lines));
+        if let Some(tile) = p.tile {
+            if near(tile, (w * k, h * k + 1.5)) {
+                p.tile = Some((round(w2 * k), round(h2 * k + 1.5)));
+            } else if near(tile, ((w * k).max(2.), (h * k).max(2.))) {
+                p.tile = None;
+            }
+        }
+        self.put(p, k, true);
+    }
+
+    fn put(&self, p: &mut Params, k: f64, keep_tile: bool) {
         let ((x, y), (w, h)) = bounds(&self.lines);
-        let size = keep_size
-            .then_some(p.motif.as_ref())
-            .flatten()
-            .map(|lines| {
-                let (_, (a, b)) = bounds(lines);
-                a.max(b)
-            })
-            .unwrap_or(w.max(h).clamp(1.5, 30.));
-        let k = size / w.max(h);
-        let round = |v: f64| (v * 1000.).round() / 1000.;
         p.motif = Some(
             self.lines
                 .iter()
@@ -164,7 +194,7 @@ impl Pattern {
                 .collect(),
         );
         p.pattern_id = Some(self.id);
-        if !keep_size {
+        if !keep_tile {
             // Leave breathing room between starter rows. Scallops and
             // diamonds deliberately interlock in the default brick layout.
             p.tile = (self.builtin() && !matches!(self.id, 3 | 4))
@@ -191,6 +221,8 @@ impl Params {
         self.motif = None;
         self.layout = None;
         self.tile = None;
+        self.align = None;
+        self.offset = None;
         self.only_pattern = None;
     }
 }
@@ -370,7 +402,7 @@ impl Document {
         if slot.lines != drawing.lines {
             for s in &mut self.shapes {
                 if s.params.pattern_id == Some(drawing.id) {
-                    drawing.apply(&mut s.params, true);
+                    drawing.follow(&mut s.params, &slot.lines);
                 }
             }
         }
@@ -406,7 +438,7 @@ mod tests {
             assert!(pat.valid() && pat.builtin() && ids.insert(pat.id));
             for kind in [Kind::Fill, Kind::Motif] {
                 let p = &mut d.shapes[0].params;
-                pat.apply(p, false);
+                pat.apply(p);
                 p.kind = Some(kind);
                 assert_eq!(p.stitch_style(), Kind::Motif);
                 let m = crate::design::shape_motif(p).unwrap();
@@ -441,7 +473,7 @@ mod tests {
         d.shapes.push(other);
         for (s, kind) in d.shapes.iter_mut().zip([Kind::Fill, Kind::Motif]) {
             s.params.kind = Some(kind);
-            custom.apply(&mut s.params, false);
+            custom.apply(&mut s.params);
         }
         let p = &mut d.shapes[1].params;
         p.tile = Some((17., 9.));
@@ -459,6 +491,43 @@ mod tests {
         }
         assert_eq!(d.shapes[1].params.tile, Some((17., 9.)));
         assert_eq!(STARTERS[0].lines[0][1], (1., 0.5));
+    }
+
+    #[test]
+    fn a_pattern_drawn_bigger_is_sewn_bigger_at_each_ones_scale() {
+        let mut d = square();
+        let mut other = d.shapes[0].clone();
+        other.uid += 1;
+        d.shapes.push(other);
+        let mut drawn = Pattern {
+            id: 0,
+            name: "Pattern 1".into(),
+            folder: String::new(),
+            lines: vec![vec![(0., 4.), (0., 0.), (4., 0.), (4., 4.)]],
+        };
+        drawn.id = d.save_pattern(drawn.clone()).unwrap();
+        for s in &mut d.shapes {
+            drawn.apply(&mut s.params);
+        }
+        // One of them sewn at half its size.
+        for (x, y) in d.shapes[1].params.motif.as_mut().unwrap().iter_mut().flatten() {
+            *x /= 2.;
+            *y /= 2.;
+        }
+        drawn.lines = vec![vec![(0., 5.), (0., 0.), (5., 0.), (5., 5.)]];
+        d.save_pattern(drawn).unwrap();
+        for (s, size) in d.shapes.iter().zip([5., 2.5]) {
+            assert_eq!(bounds(s.params.motif.as_ref().unwrap()).1, (size, size));
+            assert_eq!(s.params.tile, None);
+        }
+        // And one's room between rows goes with a built-in's edited copy.
+        let (was, p) = (&STARTERS[0], &mut d.shapes[0].params);
+        was.apply(p);
+        let mut copy = was.clone();
+        copy.id = 100;
+        copy.lines[0][8] = (10., 2.);
+        copy.follow(p, &was.lines);
+        assert_eq!((bounds(p.motif.as_ref().unwrap()).1, p.tile), ((10., 4.), Some((10., 5.5))));
     }
 
     #[test]
@@ -480,7 +549,7 @@ mod tests {
     }
 
     #[test]
-    fn saved_swatch_edits_preserve_size_and_survive_detaching() {
+    fn saved_swatch_edits_preserve_scale_and_survive_detaching() {
         let mut d = square();
         let mut line = Pattern {
             id: 0,
@@ -490,7 +559,7 @@ mod tests {
         };
         let id = d.save_pattern(line.clone()).unwrap();
         line.id = id;
-        line.apply(&mut d.shapes[0].params, false);
+        line.apply(&mut d.shapes[0].params);
         assert_eq!(d.shapes[0].params.tile, Some((5., 2.)));
         let mut d = Document::from_svg(&d.to_svg().unwrap(), "Again", None).unwrap();
         assert_eq!(d.pattern(id), Some(&line));
@@ -498,8 +567,8 @@ mod tests {
         line.lines[0][1] = (10., 4.);
         d.save_pattern(line).unwrap();
         let p = &d.shapes[0].params;
-        assert_eq!(p.motif.as_ref().unwrap()[0][1], (5., 2.));
-        assert_eq!(p.tile, Some((5., 2.)));
+        assert_eq!(p.motif.as_ref().unwrap()[0][1], (10., 4.));
+        assert_eq!(p.tile, None);
         let count = d.plan().stitch_count();
         d.delete_pattern(id);
         assert!(d.pattern(id).is_none() && d.shapes[0].params.pattern_id.is_none());

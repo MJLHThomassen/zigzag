@@ -7823,6 +7823,34 @@ msgid "Layout"
 msgstr "Disposición"
 
 #: src/studio/dock.rs
+msgid "Align to"
+msgstr "Alinear con"
+
+#: src/studio/dock.rs
+msgid "Page"
+msgstr "Página"
+
+#: src/studio/dock.rs
+msgid "The pattern starts at the shape's top-left corner"
+msgstr "El patrón empieza en la esquina superior izquierda de la forma"
+
+#: src/studio/dock.rs
+msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
+msgstr "Las formas dibujadas juntas comparten un mismo patrón, como piezas cortadas de la misma tela"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "Desplazamiento"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "Cuánto se desplaza el patrón hacia la derecha"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "Cuánto se desplaza el patrón hacia abajo"
+
+#: src/studio/dock.rs
 msgid "Pattern only"
 msgstr "Solo patrón"
 
@@ -8407,10 +8435,6 @@ msgstr[1] "{n} esquinas convertidas en vértice."
 #: src/studio/layout.rs
 msgid "Offset Path"
 msgstr "Desplazar trazado"
-
-#: src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "Desplazamiento"
 
 #: src/studio/layout.rs
 msgid "Offset distance"

@@ -7823,6 +7823,34 @@ msgid "Layout"
 msgstr "लेआउट"
 
 #: src/studio/dock.rs
+msgid "Align to"
+msgstr "इससे अलाइन करें"
+
+#: src/studio/dock.rs
+msgid "Page"
+msgstr "पेज"
+
+#: src/studio/dock.rs
+msgid "The pattern starts at the shape's top-left corner"
+msgstr "पैटर्न शेप के ऊपरी बाएँ कोने से शुरू होता है"
+
+#: src/studio/dock.rs
+msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
+msgstr "साथ बनाए गए शेप एक ही पैटर्न साझा करते हैं, जैसे एक ही कपड़े से काटे गए टुकड़े"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "ऑफ़सेट"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "पैटर्न दाईं ओर कितना खिसका है"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "पैटर्न नीचे कितना खिसका है"
+
+#: src/studio/dock.rs
 msgid "Pattern only"
 msgstr "केवल पैटर्न"
 
@@ -8407,10 +8435,6 @@ msgstr[1] "{n} कोने नुकीले किए गए।"
 #: src/studio/layout.rs
 msgid "Offset Path"
 msgstr "पाथ ऑफ़सेट करें"
-
-#: src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "ऑफ़सेट"
 
 #: src/studio/layout.rs
 msgid "Offset distance"

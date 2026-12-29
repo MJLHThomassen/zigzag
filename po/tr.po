@@ -7823,6 +7823,34 @@ msgid "Layout"
 msgstr "Yerleşim"
 
 #: src/studio/dock.rs
+msgid "Align to"
+msgstr "Hizala"
+
+#: src/studio/dock.rs
+msgid "Page"
+msgstr "Sayfa"
+
+#: src/studio/dock.rs
+msgid "The pattern starts at the shape's top-left corner"
+msgstr "Desen, şeklin sol üst köşesinden başlar"
+
+#: src/studio/dock.rs
+msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
+msgstr "Birlikte çizilen şekiller, aynı kumaştan kesilmiş parçalar gibi tek bir deseni paylaşır"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "Kaydır"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "Desenin sağa ne kadar kaydırıldığı"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "Desenin aşağı ne kadar kaydırıldığı"
+
+#: src/studio/dock.rs
 msgid "Pattern only"
 msgstr "Yalnızca desen"
 
@@ -8407,10 +8435,6 @@ msgstr[1] "{n} köşe sivriltildi."
 #: src/studio/layout.rs
 msgid "Offset Path"
 msgstr "Yolu Kaydır"
-
-#: src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "Kaydır"
 
 #: src/studio/layout.rs
 msgid "Offset distance"
