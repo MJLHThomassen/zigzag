@@ -1483,7 +1483,7 @@ impl Studio {
     /// The distance of a shape put around a design, or the gap it leaves
     /// round it, let go in the Stitch panel: written, as one undo step.
     pub(crate) fn keep_around(&mut self) {
-        let Some(zigzag::editor::tools::around::Chosen { uids, by, gap, margin }) = self.ws.take_around(&mut self.ed) else {
+        let Some(zigzag::editor::tools::around::Chosen { uids, by, gap, margin, joined, smooth }) = self.ws.take_around(&mut self.ed) else {
             return;
         };
         let indices: Vec<usize> = (0..self.ed.doc.shapes.len())
@@ -1504,6 +1504,9 @@ impl Studio {
             };
             if let Some(margin) = margin {
                 d.set_background_margin(&indices, margin)?;
+            }
+            if joined.is_some() || smooth.is_some() {
+                d.set_around_fit(&indices, joined, smooth)?;
             }
             Ok(())
         });

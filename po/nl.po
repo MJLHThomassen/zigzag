@@ -139,7 +139,7 @@ msgstr "Stuur naar machine…"
 msgid "Edit"
 msgstr "Wijzig"
 
-#: src/studio/commands.rs src/studio/shortcuts.rs
+#: src/studio/commands.rs src/studio/shortcuts.rs src/studio/trace_ui/cross.rs
 msgid "Undo"
 msgstr "Herstel"
 
@@ -171,7 +171,7 @@ msgstr "Plak op de plaats"
 msgid "Duplicate"
 msgstr "Dupliceer"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/share.rs src/studio/wlan/connect/files.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/shape_library/panel.rs src/studio/share.rs src/studio/wlan/connect/files.rs
 msgid "Delete"
 msgstr "Verwijder"
 
@@ -243,7 +243,7 @@ msgstr "Groepeer"
 msgid "Ungroup"
 msgstr "Hef groep op"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs src/studio/shape_library/panel.rs
 msgid "Rename"
 msgstr "Wijzig naam"
 
@@ -355,7 +355,7 @@ msgstr "Samenvoegen"
 msgid "Crop"
 msgstr "Uitsnijden"
 
-#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/shape_library/panel.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "Outline"
 msgstr "Omtrek"
 
@@ -406,6 +406,10 @@ msgstr "Verwijder effect"
 #: src/studio/commands.rs src/studio/patterns.rs
 msgid "Create Pattern…"
 msgstr "Patroon maken…"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Add to Library"
+msgstr "Aan bibliotheek toevoegen"
 
 #: src/studio/commands.rs
 msgid "Add Shape Around"
@@ -798,6 +802,10 @@ msgstr "Lagen"
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Sequence"
 msgstr "Volgorde"
+
+#: src/studio/commands.rs src/studio/dock.rs src/studio/patterns.rs
+msgid "Library"
+msgstr "Bibliotheek"
 
 #: src/studio/chrome.rs src/studio/commands.rs
 msgid "Issues"
@@ -1211,6 +1219,10 @@ msgstr "vlak logo"
 msgid "posterized"
 msgstr "geposteriseerd"
 
+#: src/trace/cross.rs
+msgid "that's too many crosses to sew. Make them bigger, or the picture smaller"
+msgstr "dat zijn te veel kruisjes om te borduren. Maak ze groter, of de afbeelding kleiner"
+
 #: src/document/patterns.rs
 msgid "Waves"
 msgstr "Golven"
@@ -1251,7 +1263,7 @@ msgstr "Sterren"
 msgid "Daisies"
 msgstr "Madeliefjes"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Floral"
 msgstr "Bloemen"
 
@@ -1259,7 +1271,7 @@ msgstr "Bloemen"
 msgid "Leaves"
 msgstr "Bladeren"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Nature"
 msgstr "Natuur"
 
@@ -1287,7 +1299,7 @@ msgstr "Schitteringen"
 msgid "Rosebud"
 msgstr "Rozenknop"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Lotus"
 msgstr "Lotus"
 
@@ -1303,7 +1315,7 @@ msgstr "Lavendel"
 msgid "Poppy"
 msgstr "Klaproos"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Clover"
 msgstr "Klaver"
 
@@ -1359,7 +1371,7 @@ msgstr "Kubussen"
 msgid "Kites"
 msgstr "Vliegers"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Mountains"
 msgstr "Bergen"
 
@@ -1427,6 +1439,634 @@ msgstr "Manen"
 msgid "Ribbons"
 msgstr "Linten"
 
+#: shapes/starter.json
+msgid "Heart"
+msgstr "Hart"
+
+#: shapes/starter.json
+msgid "Symbols"
+msgstr "Symbolen"
+
+#: shapes/starter.json
+msgid "Folk Heart"
+msgstr "Volkshart"
+
+#: shapes/starter.json src/studio/shapes.rs
+msgid "Star"
+msgstr "Ster"
+
+#: shapes/starter.json
+msgid "Sparkle"
+msgstr "Fonkeling"
+
+#: shapes/starter.json
+msgid "Club"
+msgstr "Klaveren"
+
+#: shapes/starter.json
+msgid "Spade"
+msgstr "Schoppen"
+
+#: shapes/starter.json
+msgid "Diamond"
+msgstr "Ruit"
+
+#: shapes/starter.json
+msgid "Peace"
+msgstr "Vrede"
+
+#: shapes/starter.json
+msgid "Heart in Hand"
+msgstr "Hart in hand"
+
+#: shapes/starter.json
+msgid "Flower"
+msgstr "Bloem"
+
+#: shapes/starter.json
+msgid "Tulip"
+msgstr "Tulp"
+
+#: shapes/starter.json
+msgid "Leaf"
+msgstr "Blad"
+
+#: shapes/starter.json
+msgid "Sprig"
+msgstr "Takje"
+
+#: shapes/starter.json
+msgid "Butterfly"
+msgstr "Vlinder"
+
+#: shapes/starter.json
+msgid "Animals"
+msgstr "Dieren"
+
+#: shapes/starter.json
+msgid "Bird"
+msgstr "Vogel"
+
+#: shapes/starter.json
+msgid "Duck"
+msgstr "Eend"
+
+#: shapes/starter.json
+msgid "Fish"
+msgstr "Vis"
+
+#: shapes/starter.json
+msgid "Bone"
+msgstr "Bot"
+
+#: shapes/starter.json
+msgid "Egg"
+msgstr "Ei"
+
+#: shapes/starter.json
+msgid "Cat"
+msgstr "Kat"
+
+#: shapes/starter.json
+msgid "Dog"
+msgstr "Hond"
+
+#: shapes/starter.json
+msgid "Rabbit"
+msgstr "Konijn"
+
+#: shapes/starter.json
+msgid "Horse"
+msgstr "Paard"
+
+#: shapes/starter.json
+msgid "Cow"
+msgstr "Koe"
+
+#: shapes/starter.json
+msgid "Paw Print"
+msgstr "Pootafdruk"
+
+#: shapes/starter.json
+msgid "Beetle"
+msgstr "Kever"
+
+#: shapes/starter.json
+msgid "Shrimp"
+msgstr "Garnaal"
+
+#: shapes/starter.json
+msgid "Plume"
+msgstr "Veer"
+
+#: shapes/starter.json
+msgid "Tree"
+msgstr "Boom"
+
+#: shapes/starter.json
+msgid "Pine Tree"
+msgstr "Dennenboom"
+
+#: shapes/starter.json
+msgid "Palm Tree"
+msgstr "Palmboom"
+
+#: shapes/starter.json
+msgid "Cactus"
+msgstr "Cactus"
+
+#: shapes/starter.json
+msgid "Acorn"
+msgstr "Eikel"
+
+#: shapes/starter.json
+msgid "Moon"
+msgstr "Maan"
+
+#: shapes/starter.json
+msgid "Cloud"
+msgstr "Wolk"
+
+#: shapes/starter.json
+msgid "Raindrop"
+msgstr "Regendruppel"
+
+#: shapes/starter.json
+msgid "Snowflake"
+msgstr "Sneeuwvlok"
+
+#: shapes/starter.json
+msgid "Lightning"
+msgstr "Bliksem"
+
+#: shapes/starter.json
+msgid "Flame"
+msgstr "Vlam"
+
+#: shapes/starter.json
+msgid "Potted Plant"
+msgstr "Potplant"
+
+#: shapes/starter.json
+msgid "Wheat"
+msgstr "Tarwe"
+
+#: shapes/starter.json
+msgid "Sun"
+msgstr "Zon"
+
+#: shapes/starter.json
+msgid "Sun and Cloud"
+msgstr "Zon en wolk"
+
+#: shapes/starter.json
+msgid "Rainbow"
+msgstr "Regenboog"
+
+#: shapes/starter.json
+msgid "Planet"
+msgstr "Planeet"
+
+#: shapes/starter.json
+msgid "Campfire"
+msgstr "Kampvuur"
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr "Wortel"
+
+#: shapes/starter.json
+msgid "Food"
+msgstr "Eten"
+
+#: shapes/starter.json
+msgid "Ice Cream"
+msgstr "IJsje"
+
+#: shapes/starter.json
+msgid "Popsicle"
+msgstr "Waterijsje"
+
+#: shapes/starter.json
+msgid "Cookie"
+msgstr "Koekje"
+
+#: shapes/starter.json
+msgid "Cake"
+msgstr "Taart"
+
+#: shapes/starter.json
+msgid "Cherries"
+msgstr "Kersen"
+
+#: shapes/starter.json
+msgid "Tangerine"
+msgstr "Mandarijn"
+
+#: shapes/starter.json
+msgid "Avocado"
+msgstr "Avocado"
+
+#: shapes/starter.json
+msgid "Chili Pepper"
+msgstr "Chilipeper"
+
+#: shapes/starter.json
+msgid "Pizza"
+msgstr "Pizza"
+
+#: shapes/starter.json
+msgid "Burger"
+msgstr "Hamburger"
+
+#: shapes/starter.json
+msgid "Cheese"
+msgstr "Kaas"
+
+#: shapes/starter.json
+msgid "Coffee Cup"
+msgstr "Koffiekop"
+
+#: shapes/starter.json
+msgid "Wine Glass"
+msgstr "Wijnglas"
+
+#: shapes/starter.json
+msgid "Beer Mug"
+msgstr "Bierpul"
+
+#: shapes/starter.json
+msgid "Chef Hat"
+msgstr "Koksmuts"
+
+#: shapes/starter.json
+msgid "Soccer Ball"
+msgstr "Voetbal"
+
+#: shapes/starter.json
+msgid "Sports"
+msgstr "Sport"
+
+#: shapes/starter.json
+msgid "Football"
+msgstr "American football"
+
+#: shapes/starter.json
+msgid "Baseball"
+msgstr "Honkbal"
+
+#: shapes/starter.json
+msgid "Basketball"
+msgstr "Basketbal"
+
+#: shapes/starter.json
+msgid "Volleyball"
+msgstr "Volleybal"
+
+#: shapes/starter.json
+msgid "Tennis Ball"
+msgstr "Tennisbal"
+
+#: shapes/starter.json
+msgid "Dumbbell"
+msgstr "Halter"
+
+#: shapes/starter.json
+msgid "Sneaker"
+msgstr "Sneaker"
+
+#: shapes/starter.json
+msgid "Trophy"
+msgstr "Trofee"
+
+#: shapes/starter.json
+msgid "Medal"
+msgstr "Medaille"
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr "Vliegtuig"
+
+#: shapes/starter.json
+msgid "Vehicles"
+msgstr "Voertuigen"
+
+#: shapes/starter.json
+msgid "Car"
+msgstr "Auto"
+
+#: shapes/starter.json
+msgid "Truck"
+msgstr "Vrachtwagen"
+
+#: shapes/starter.json
+msgid "Tractor"
+msgstr "Tractor"
+
+#: shapes/starter.json
+msgid "Train"
+msgstr "Trein"
+
+#: shapes/starter.json
+msgid "Bicycle"
+msgstr "Fiets"
+
+#: shapes/starter.json
+msgid "Sailboat"
+msgstr "Zeilboot"
+
+#: shapes/starter.json
+msgid "Rocket"
+msgstr "Raket"
+
+#: shapes/starter.json
+msgid "Smiley"
+msgstr "Smiley"
+
+#: shapes/starter.json
+msgid "Fun"
+msgstr "Plezier"
+
+#: shapes/starter.json
+msgid "Ghost"
+msgstr "Spook"
+
+#: shapes/starter.json
+msgid "Robot"
+msgstr "Robot"
+
+#: shapes/starter.json
+msgid "Alien"
+msgstr "Alien"
+
+#: shapes/starter.json
+msgid "UFO"
+msgstr "Ufo"
+
+#: shapes/starter.json
+msgid "Skull"
+msgstr "Schedel"
+
+#: shapes/starter.json
+msgid "Gift"
+msgstr "Cadeau"
+
+#: shapes/starter.json
+msgid "Gamepad"
+msgstr "Gamecontroller"
+
+#: shapes/starter.json
+msgid "Pinwheel"
+msgstr "Windmolentje"
+
+#: shapes/starter.json
+msgid "Castle"
+msgstr "Kasteel"
+
+#: shapes/starter.json
+msgid "Scissors"
+msgstr "Schaar"
+
+#: shapes/starter.json
+msgid "Hobbies"
+msgstr "Hobby's"
+
+#: shapes/starter.json
+msgid "Yarn"
+msgstr "Wol"
+
+#: shapes/starter.json src/studio/sew.rs
+msgid "Needle"
+msgstr "Naald"
+
+#: shapes/starter.json
+msgid "Paintbrush"
+msgstr "Penseel"
+
+#: shapes/starter.json src/studio/palettes.rs
+msgid "Palette"
+msgstr "Palet"
+
+#: shapes/starter.json
+msgid "Camera"
+msgstr "Camera"
+
+#: shapes/starter.json
+msgid "Open Book"
+msgstr "Open boek"
+
+#: shapes/starter.json
+msgid "Guitar"
+msgstr "Gitaar"
+
+#: shapes/starter.json
+msgid "Headphones"
+msgstr "Koptelefoon"
+
+#: shapes/starter.json
+msgid "Microphone"
+msgstr "Microfoon"
+
+#: shapes/starter.json
+msgid "Music Notes"
+msgstr "Muzieknoten"
+
+#: shapes/starter.json
+msgid "Hammer"
+msgstr "Hamer"
+
+#: shapes/starter.json
+msgid "Balloon"
+msgstr "Ballon"
+
+#: shapes/starter.json
+msgid "Objects"
+msgstr "Voorwerpen"
+
+#: shapes/starter.json
+msgid "Crown"
+msgstr "Kroon"
+
+#: shapes/starter.json
+msgid "House"
+msgstr "Huis"
+
+#: shapes/starter.json
+msgid "Umbrella"
+msgstr "Paraplu"
+
+#: shapes/starter.json
+msgid "Anchor"
+msgstr "Anker"
+
+#: shapes/starter.json
+msgid "Music Note"
+msgstr "Muzieknoot"
+
+#: shapes/starter.json
+msgid "Flag"
+msgstr "Vlag"
+
+#: shapes/starter.json
+msgid "Barn"
+msgstr "Schuur"
+
+#: shapes/starter.json
+msgid "Windmill"
+msgstr "Windmolen"
+
+#: shapes/starter.json
+msgid "Cowboy Hat"
+msgstr "Cowboyhoed"
+
+#: shapes/starter.json
+msgid "Key"
+msgstr "Sleutel"
+
+#: shapes/starter.json
+msgid "Light Bulb"
+msgstr "Gloeilamp"
+
+#: shapes/starter.json
+msgid "Bell"
+msgstr "Bel"
+
+#: shapes/starter.json
+msgid "Tent"
+msgstr "Tent"
+
+#: shapes/starter.json
+msgid "Lighthouse"
+msgstr "Vuurtoren"
+
+#: shapes/starter.json
+msgid "Compass"
+msgstr "Kompas"
+
+#: shapes/starter.json
+msgid "Shield"
+msgstr "Schild"
+
+#: shapes/starter.json
+msgid "Badges"
+msgstr "Badges"
+
+#: shapes/starter.json
+msgid "Crest"
+msgstr "Wapen"
+
+#: shapes/starter.json
+msgid "Arch"
+msgstr "Boog"
+
+#: shapes/starter.json
+msgid "Bookmark"
+msgstr "Boekenlegger"
+
+#: shapes/starter.json
+msgid "Plaque"
+msgstr "Plaquette"
+
+#: shapes/starter.json
+msgid "Bracket"
+msgstr "Accolade"
+
+#: shapes/starter.json
+msgid "Ticket"
+msgstr "Kaartje"
+
+#: shapes/starter.json
+msgid "Tag"
+msgstr "Label"
+
+#: shapes/starter.json
+msgid "Ribbon"
+msgstr "Lint"
+
+#: shapes/starter.json
+msgid "Rocker"
+msgstr "Gebogen band"
+
+#: shapes/starter.json
+msgid "Scallop"
+msgstr "Schulprand"
+
+#: shapes/starter.json
+msgid "Scalloped Oval"
+msgstr "Ovaal met schulprand"
+
+#: shapes/starter.json
+msgid "Seal"
+msgstr "Zegel"
+
+#: shapes/starter.json
+msgid "Quatrefoil"
+msgstr "Vierpas"
+
+#: shapes/starter.json
+msgid "Corner 1"
+msgstr "Hoek 1"
+
+#: shapes/starter.json
+msgid "Puzzle"
+msgstr "Puzzel"
+
+#: shapes/starter.json
+msgid "Corner 2"
+msgstr "Hoek 2"
+
+#: shapes/starter.json
+msgid "Corner 3"
+msgstr "Hoek 3"
+
+#: shapes/starter.json
+msgid "Edge 1"
+msgstr "Rand 1"
+
+#: shapes/starter.json
+msgid "Edge 2"
+msgstr "Rand 2"
+
+#: shapes/starter.json
+msgid "Edge 3"
+msgstr "Rand 3"
+
+#: shapes/starter.json
+msgid "Edge 4"
+msgstr "Rand 4"
+
+#: shapes/starter.json
+msgid "Edge 5"
+msgstr "Rand 5"
+
+#: shapes/starter.json
+msgid "Edge 6"
+msgstr "Rand 6"
+
+#: shapes/starter.json
+msgid "Middle 1"
+msgstr "Midden 1"
+
+#: shapes/starter.json
+msgid "Middle 2"
+msgstr "Midden 2"
+
+#: shapes/starter.json
+msgid "Middle 3"
+msgstr "Midden 3"
+
+#: shapes/starter.json
+msgid "Middle 4"
+msgstr "Midden 4"
+
+#: shapes/starter.json
+msgid "Middle 5"
+msgstr "Midden 5"
+
+#: shapes/starter.json
+msgid "Middle 6"
+msgstr "Midden 6"
+
 #: src/studio/dock.rs src/studio/template_ui.rs src/studio/widgets.rs
 msgid "Contour"
 msgstr "Contour"
@@ -1447,6 +2087,10 @@ msgstr "Handmatig"
 msgid "Off"
 msgstr "Uit"
 
+#: src/studio/widgets.rs
+msgid "Photo"
+msgstr "Foto"
+
 #: src/studio/shapes.rs src/studio/template_ui.rs
 msgid "Rectangle"
 msgstr "Rechthoek"
@@ -1458,10 +2102,6 @@ msgstr "Ellips"
 #: src/studio/shapes.rs
 msgid "Polygon"
 msgstr "Veelhoek"
-
-#: src/studio/shapes.rs
-msgid "Star"
-msgstr "Ster"
 
 #: src/studio/shapes.rs
 msgid "Line"
@@ -3065,7 +3705,7 @@ msgstr "Dubbel"
 msgid "Triple"
 msgstr "Drievoudig"
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr "Gladheid"
 
@@ -3741,7 +4381,7 @@ msgstr "Ster getekend ({what})."
 msgid "Drew a line ({what})."
 msgstr "Lijn getekend ({what})."
 
-#: src/editor/tools/shapes.rs src/studio/layout.rs
+#: src/editor/tools/shapes.rs src/studio/layout.rs src/studio/shape_library/panel.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "Kan de vorm niet toevoegen: {error}"
 
@@ -3956,7 +4596,7 @@ msgstr "Account"
 msgid "Screen name"
 msgstr "Schermnaam"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shape_library/panel.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
 msgid "Cancel"
 msgstr "Annuleer"
 
@@ -4312,6 +4952,14 @@ msgid "Combining shapes"
 msgstr "Combineert vormen"
 
 #: src/studio/agent.rs
+msgid "Saving"
+msgstr "Bewaart"
+
+#: src/studio/agent.rs
+msgid "Reading"
+msgstr "Leest"
+
+#: src/studio/agent.rs
 msgid "Naming"
 msgstr "Geeft namen"
 
@@ -4358,10 +5006,6 @@ msgstr "Rondt hoeken af"
 #: src/studio/agent.rs
 msgid "Breaking into parts"
 msgstr "Splitst in delen"
-
-#: src/studio/agent.rs
-msgid "Reading"
-msgstr "Leest"
 
 #: src/studio/agent.rs
 msgid "Reshaping"
@@ -4438,10 +5082,6 @@ msgstr "Bewaart een versie"
 #: src/studio/agent.rs
 msgid "Comparing"
 msgstr "Vergelijkt"
-
-#: src/studio/agent.rs
-msgid "Saving"
-msgstr "Bewaart"
 
 #: src/studio/agent.rs
 msgid "Waiting for the stitches, then asking the agent…"
@@ -4744,6 +5384,10 @@ msgstr "AI-functies staan uit. Zet ze aan in Instellingen › Algemeen."
 #: src/studio/ai.rs
 msgid "MCP server couldn't start on port {port}: {error}"
 msgstr "MCP-server kan niet starten op poort {port}: {error}"
+
+#: src/studio/app.rs
+msgid "Couldn't read the library: {error}"
+msgstr "Kan de bibliotheek niet lezen: {error}"
 
 #: src/studio/app.rs
 msgid "Stitches drawn by the CPU ({error})."
@@ -5619,7 +6263,7 @@ msgstr "Klik om een kleur toe te voegen. Sleep om te verplaatsen, of van de balk
 msgid "Gradient"
 msgstr "Verloop"
 
-#: src/studio/color_stops.rs
+#: src/studio/color_stops.rs src/studio/shape_library/panel.rs
 msgctxt "one color"
 msgid "Solid"
 msgstr "Effen"
@@ -6018,10 +6662,6 @@ msgstr[0] "{effect}: {n} pad."
 msgstr[1] "{effect}: {n} paden."
 
 #: src/studio/dock.rs
-msgid "Layer name"
-msgstr "Laagnaam"
-
-#: src/studio/dock.rs
 msgid "How far the fabric reaches past the design"
 msgstr "Hoe ver de stof buiten het ontwerp uitsteekt"
 
@@ -6086,6 +6726,30 @@ msgid "Room left round the objects it's around"
 msgstr "Ruimte rond de objecten waar hij omheen ligt"
 
 #: src/studio/dock.rs
+msgid "Pieces"
+msgstr "Delen"
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr "Los"
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr "Verbonden"
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr "Objecten die verder uit elkaar liggen krijgen elk een eigen deel"
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr "Eén vorm om alles heen, met bruggen tussen wat verder uit elkaar ligt"
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
+msgstr "Hoe ver de rand langs de holtes tussen objecten loopt: bij 100% als een elastiek eromheen"
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr "Instellen"
 
@@ -6112,6 +6776,10 @@ msgstr "Kies agent"
 #: src/studio/dock.rs
 msgid "{panel} menu"
 msgstr "Menu {panel}"
+
+#: src/studio/dock.rs src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
+msgid "Search"
+msgstr "Zoeken"
 
 #: src/studio/dock.rs
 msgid "New Chat"
@@ -6366,6 +7034,10 @@ msgstr "Wijzig het garen van dit blok"
 #: src/studio/dock.rs
 msgid "Thread of block {n}"
 msgstr "Garen van blok {n}"
+
+#: src/studio/dock.rs
+msgid "Layer name"
+msgstr "Laagnaam"
 
 #: src/studio/dock.rs
 msgid "{label}: {n} layer, {stitches} stitches. Click to select what this thread sews here."
@@ -6807,7 +7479,7 @@ msgstr "Extra breedte per kant; satijnsteken trekken smaller in dan getekend"
 msgid "Follow"
 msgstr "Volg"
 
-#: src/studio/dock.rs src/studio/template_ui.rs
+#: src/studio/dock.rs src/studio/shape_library.rs src/studio/template_ui.rs
 msgid "Shape"
 msgstr "Vorm"
 
@@ -7248,6 +7920,10 @@ msgstr "Cel"
 msgid "Size of each X"
 msgstr "Grootte van elke X"
 
+#: src/studio/dock.rs src/studio/trace_ui/cross.rs
+msgid "Sewn"
+msgstr "Genaaid"
+
 #: src/studio/dock.rs
 msgid "Stripes"
 msgstr "Strepen"
@@ -7680,6 +8356,10 @@ msgstr "Steeklengte van de onderlaag-gangen"
 #: src/studio/dock.rs
 msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
 msgstr "Hoek van de onderlaag-rijen ten opzichte van de bovenvulling; 90° loopt er dwars op"
+
+#: src/studio/dock.rs
+msgid "How many times each cross is sewn, for a bolder one"
+msgstr "Hoe vaak elk kruisje wordt genaaid, voor een dikker kruisje"
 
 #: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
@@ -8793,7 +9473,7 @@ msgstr "Klaar. Druk op T en klik om meer tekst toe te voegen; V om terug te gaan
 msgid "Add Text"
 msgstr "Voeg tekst toe"
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/shape_library/panel.rs
 msgid "Add to Design"
 msgstr "Voeg toe aan ontwerp"
 
@@ -9436,10 +10116,6 @@ msgid "Bare fabric"
 msgstr "Kale stof"
 
 #: src/studio/palettes.rs
-msgid "Palette"
-msgstr "Palet"
-
-#: src/studio/palettes.rs
 msgid "Find a thread by its name or number"
 msgstr "Garen zoeken op naam of nummer"
 
@@ -9607,9 +10283,17 @@ msgstr "Kan niet opruimen: {error}"
 msgid "My patterns"
 msgstr "Mijn patronen"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "All"
 msgstr "Alle"
+
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "No matches"
+msgstr "Niets gevonden"
+
+#: src/studio/patterns.rs
+msgid "In This Design"
+msgstr "In dit ontwerp"
 
 #: src/studio/patterns.rs
 msgid "Pattern"
@@ -9638,6 +10322,10 @@ msgstr "Modus"
 #: src/studio/patterns.rs
 msgid "Motif"
 msgstr "Motief"
+
+#: src/studio/patterns.rs
+msgid "This drawing is too detailed for a pattern."
+msgstr "Deze tekening is te gedetailleerd voor een patroon."
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler SVG with visible lines or shapes."
@@ -9715,11 +10403,11 @@ msgstr "Het oorspronkelijke patroon is gewijzigd. Kies Opslaan als om deze teken
 msgid "Pattern updated in {design}."
 msgstr "Patroon bijgewerkt in {design}."
 
-#: src/studio/patterns.rs src/studio/personalise.rs
+#: src/studio/patterns.rs src/studio/personalise.rs src/studio/shape_library/panel.rs
 msgid "Folder"
 msgstr "Map"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "Folder name"
 msgstr "Mapnaam"
 
@@ -9727,7 +10415,7 @@ msgstr "Mapnaam"
 msgid "Choose a folder"
 msgstr "Kies een map"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "New Folder…"
 msgstr "Nieuwe map…"
 
@@ -10018,10 +10706,6 @@ msgstr "Referentieafbeelding toegevoegd en vergrendeld. Klik er in Lagen met rec
 #: src/studio/rehearse/live.rs
 msgid "Wi-Fi (experimental)"
 msgstr "Wifi (experimenteel)"
-
-#: src/studio/rehearse/live.rs src/studio/shortcuts.rs
-msgid "Search"
-msgstr "Zoeken"
 
 #: src/studio/rehearse/live.rs src/studio/wlan/connect/transfer.rs
 msgid "Copy diagnostics"
@@ -11430,10 +12114,6 @@ msgid "Trial Again"
 msgstr "Opnieuw proef"
 
 #: src/studio/sew.rs
-msgid "Needle"
-msgstr "Naald"
-
-#: src/studio/sew.rs
 msgid "Back 100 stitches"
 msgstr "100 steken terug"
 
@@ -11520,6 +12200,50 @@ msgstr "Toon het Skitch-venster"
 #: src/studio/sew.rs
 msgid "{description} (error {code})"
 msgstr "{description} (fout {code})"
+
+#: src/studio/shape_library/file.rs
+msgid "it's from a newer version of ZigZag"
+msgstr "het komt uit een nieuwere versie van ZigZag"
+
+#: src/studio/shape_library/file.rs
+msgid "Couldn't read the library ({error}); it's kept in {file}."
+msgstr "Kan de bibliotheek niet lezen ({error}); ze staat in {file}."
+
+#: src/studio/shape_library.rs src/studio/shape_library/file.rs
+msgid "Couldn't save the library: {error}"
+msgstr "Kan de bibliotheek niet bewaren: {error}"
+
+#: src/studio/shape_library/panel.rs
+msgid "Move to Folder"
+msgstr "Naar map verplaatsen"
+
+#: src/studio/shape_library/panel.rs
+msgid "Shape name"
+msgstr "Naam van de vorm"
+
+#: src/studio/shape_library/panel.rs
+msgid "Delete “{name}” from the library?"
+msgstr "„{name}” uit de bibliotheek verwijderen?"
+
+#: src/studio/shape_library.rs
+msgid "My Shapes"
+msgstr "Mijn vormen"
+
+#: src/studio/shape_library.rs
+msgid "Choose a simpler drawing."
+msgstr "Kies een eenvoudigere tekening."
+
+#: src/studio/shape_library.rs
+msgid "There's no outline to keep."
+msgstr "Er is geen omtrek om te bewaren."
+
+#: src/studio/shape_library.rs
+msgid "Couldn't add it: {error}"
+msgstr "Toevoegen lukt niet: {error}"
+
+#: src/studio/shape_library.rs
+msgid "Added {name}."
+msgstr "{name} toegevoegd."
 
 #: src/studio/share.rs
 msgid "This copy of ZigZag was built from source, so it doesn't connect to zigzag.diy. Sharing, signing in and Cloud Designs are in ZigZag's own releases."
@@ -13112,12 +13836,19 @@ msgstr[0] "{n} object aangepast aan {name}."
 msgstr[1] "{n} objecten aangepast aan {name}."
 
 #: src/studio/trace_ui/controls.rs
-msgid "Photo"
-msgstr "Foto"
+msgctxt "photo style"
+msgid "Rows"
+msgstr "Rijen"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Line Drawing"
-msgstr "Lijntekening"
+msgctxt "photo style"
+msgid "Cross"
+msgstr "Kruis"
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Line"
+msgstr "Lijn"
 
 #: src/studio/trace_ui/controls.rs
 msgid "Sew thin lines as lines"
@@ -13167,7 +13898,7 @@ msgstr "Kleinste"
 msgid "Threshold"
 msgstr "Drempel"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Colors"
 msgstr "Kleuren"
 
@@ -13175,7 +13906,7 @@ msgstr "Kleuren"
 msgid "Up to"
 msgstr "Tot"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Ignore specks"
 msgstr "Negeer spikkels"
 
@@ -13202,6 +13933,38 @@ msgstr "Uitsnijden annuleren"
 #: src/studio/trace_ui/controls.rs
 msgid "Apply crop"
 msgstr "Uitsnede toepassen"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Cross size"
+msgstr "Kruismaat"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Fewer crosses than this in one color take the color around them"
+msgstr "Minder kruisjes dan dit in één kleur krijgen de kleur eromheen"
+
+#: src/studio/trace_ui/cross.rs
+msgid "crosses"
+msgstr "kruisjes"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Draw Crosses"
+msgstr "Kruisjes tekenen"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Erase Crosses"
+msgstr "Kruisjes gummen"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Color {n}"
+msgstr "Kleur {n}"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Sew This Color"
+msgstr "Deze kleur naaien"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Leave Out"
+msgstr "Weglaten"
 
 #: src/studio/trace_ui/lines.rs
 msgid "Method"
@@ -13328,12 +14091,12 @@ msgid "Trace Image"
 msgstr "Trek afbeelding over"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "Geborduurd"
-
-#: src/studio/trace_ui.rs
 msgid "Traced"
 msgstr "Overgetrokken"
+
+#: src/studio/trace_ui.rs
+msgid "Stitched"
+msgstr "Geborduurd"
 
 #: src/studio/trace_ui.rs
 msgid "Edited"
@@ -13362,6 +14125,12 @@ msgid "{n} thread change"
 msgid_plural "{n} thread changes"
 msgstr[0] "{n} garenwissel"
 msgstr[1] "{n} garenwissels"
+
+#: src/studio/trace_ui.rs
+msgid "{count} cross"
+msgid_plural "{count} crosses"
+msgstr[0] "{count} kruisje"
+msgstr[1] "{count} kruisjes"
 
 #: src/studio/trace_ui.rs
 msgid "+{n}"

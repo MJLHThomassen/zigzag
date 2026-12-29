@@ -12,6 +12,7 @@ use crate::geom::{Banded, Bounds, FillRule, P, Polyline, dedupe};
 use crate::params::{Fabric, Kind, Params, ProngSide, defaults, fill_underlay, underlay};
 use crate::route::Zone;
 use crate::stitch::contour::{self, Follow, RingJoin};
+use crate::stitch::crosses;
 use crate::stitch::fill::{FeatherPosition, FillParams, Texture, tatami};
 use crate::stitch::near::{self, Boxes, Edges};
 use crate::stitch::rays;
@@ -888,6 +889,11 @@ struct ShapeRuns {
     /// How the thread goes from one of a contour's rows to the next, where
     /// that isn't left to the planner.
     links: Option<RowLinks>,
+    /// Cross-stitch with no start or end point: its crosses, part by part.
+    /// Which way they're gone over is up to where the thread comes from and
+    /// goes on to (see [`cross_lines`]); the pieces are where each part can
+    /// be begun.
+    crosses: Option<Arc<Vec<crosses::Part>>>,
 }
 
 /// See [`ShapeRuns::links`].
@@ -945,6 +951,7 @@ impl ShapeRuns {
             islands: Vec::new(),
             tops: Vec::new(),
             links: None,
+            crosses: None,
         }
     }
 
@@ -4573,6 +4580,7 @@ fn applique_runs(
         islands: Vec::new(),
         tops: Vec::new(),
         links: None,
+        crosses: None,
     }
 }
 
@@ -4619,13 +4627,26 @@ fn pattern_runs(
             let lines = patterns::meander(rings, rule, spacing, len, seed);
             ShapeRuns::new(vec![pieces(lines)], area)
         }
-        Kind::Cross => {
-            let cell = mm(p.cross_cell()).max(10.0);
-            let rows = if start.is_some() || end.is_some() {
-                patterns::cross_loops(rings, rule, cell)
-            } else {
-                patterns::cross_stitch(rings, rule, cell)
+        Kind::Cross if start.is_none() && end.is_none() => {
+            let parts = match p.grid {
+                Some(sides) => crosses::crosses_laid_out(rings, rule, sides.map(mm)),
+                None => crosses::crosses(rings, rule, mm(p.cross_cell()).max(10.0)),
             };
+            let begins = |part: &crosses::Part| Piece { ring: true, ..Piece::fixed(closed_up(&part.corners, true)) };
+            let begins = parts.iter().map(begins).collect();
+            ShapeRuns { crosses: Some(Arc::new(parts)), ..ShapeRuns::new(vec![begins], area) }
+        }
+        Kind::Cross => {
+            let mut rows = match p.grid {
+                Some(sides) => patterns::cross_grid(rings, rule, sides.map(mm)),
+                None => patterns::cross_loops(rings, rule, mm(p.cross_cell()).max(10.0)),
+            };
+            for row in &mut rows {
+                let once = row.len();
+                for _ in 1..p.cross_times() {
+                    row.extend_from_within(1..once);
+                }
+            }
             ShapeRuns::new(vec![pieces(rows)], area)
         }
         Kind::Tartan => {
@@ -7103,7 +7124,8 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
             cache.runs.insert(key, (sr, notes));
         }
     }
-    for entry in entries {
+    let mut entries = entries.into_iter().peekable();
+    while let Some(entry) = entries.next() {
         let PlanEntry {
             start_pos,
             pos,
@@ -7112,6 +7134,7 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
             joined,
             key,
         } = entry;
+        let next_key = entries.peek().map(|next| next.key);
         // (One whose stitches were edited by hand is sewn as manual
         // stitches are: nothing of its own type says where the thread may
         // go between its runs, or where it starts and ends.)
@@ -8015,10 +8038,61 @@ fn plan_shown(name: &str, shapes: &[Shape], opt: &PlanOptions, cache: &mut PlanC
                     .unwrap_or((0, false))
             });
             let mut first = gi == 0;
+            // Cross-stitch's parts, each in a line that finishes where the
+            // thread goes on from: to another of them, or to the object
+            // sewn next.
+            let mut planned = sr.crosses.is_some();
+            if let Some(parts) = &sr.crosses {
+                let cut = force_trim || block.runs.is_empty();
+                let mut goes = |a: P, b: P, same: bool| -> Option<bool> {
+                    let taken = blend_taken.borrow().clone();
+                    let (way, shows) = connect(a, b, cut && !same, same);
+                    *blend_taken.borrow_mut() = taken;
+                    way.map(|_| shows)
+                };
+                // The corners of a part that the next object is reached
+                // from uncut, the nearest to it first: a hop from where it
+                // can begin, or else straight across it, or under it.
+                let onward = |part: &crosses::Part| -> Vec<usize> {
+                    let Some((next, _)) = next_key.filter(|_| next_reach.is_some()).and_then(|k| cache.runs.get(&k)) else {
+                        return Vec::new();
+                    };
+                    let begins: Vec<P> = (next.groups.iter().find(|g| !g.is_empty()).into_iter().flatten())
+                        .flat_map(|piece| {
+                            let starts = piece.pts.iter().take(if piece.ring { usize::MAX } else { 1 });
+                            starts.chain(piece.alt.iter().filter_map(|alt| alt.first())).copied()
+                        })
+                        .collect();
+                    let within = near::within(&begins);
+                    let each = Boxes::new(begins.iter().map(|p| near::within([p])).collect());
+                    let mut found: Vec<(f64, (usize, P))> = (part.corners.iter().enumerate())
+                        .filter(|(_, q)| near::off(&within, **q) <= opt.travel_inside)
+                        .filter_map(|(v, &q)| each.nearest(q, |i| Some((begins[i].dist(q), (v, begins[i])))))
+                        .filter(|f| f.0 <= opt.travel_inside)
+                        .collect();
+                    found.sort_by(|a, b| a.0.total_cmp(&b.0));
+                    match found.partition_point(|f| f.0 <= opt.max_jump_no_trim) {
+                        0 => {
+                            let next_shape = &shapes[order[next_at.unwrap_or(pos)]];
+                            let ground = next.area.as_ref().map(|(rings, rule)| kept.grown(rings, *rule, hides_past(next_shape, opt)));
+                            found.retain(|(_, (v, p))| ground.as_ref().is_some_and(|g| g.segment_inside(part.corners[*v], *p, 2.0)));
+                        }
+                        hops => found.truncate(hops),
+                    }
+                    if !found.is_empty() {
+                        return found.into_iter().map(|f| f.1.0).collect();
+                    }
+                    let mut nearest: Vec<(f64, usize)> =
+                        part.corners.iter().enumerate().map(|(v, &q)| (near::off(&within, q), v)).collect();
+                    nearest.sort_by(|a, b| a.0.total_cmp(&b.0));
+                    nearest.truncate(NEXT_TRIED);
+                    nearest.into_iter().map(|n| n.1).filter(|&v| reaches_next(part.corners[v])).collect()
+                };
+                group = cross_lines(parts, shape.params.cross_times(), cursor, opt, &mut goes, &onward);
+            }
             // A fill's sections, where going to the nearest each time
             // would take the thread over rows already sewn: the order
             // (and which way each is sewn) that doesn't.
-            let mut planned = false;
             // A satin's columns, likewise: a column that ends against the
             // side of another is sewn before it, so the thread goes on
             // under the one still to come instead of being cut.
@@ -11944,6 +12018,101 @@ fn section_order(
     Some(order)
 }
 
+/// Cross-stitch's `parts` in the order they're sewn, each `times` over in
+/// one line: begun where the thread comes to it, or wherever's best if it's
+/// cut on the way there (`goes`: whether it goes from one place to another
+/// uncut, and if it shows there), and finished where another of them is a
+/// hop away, or the last at one of the corners the next object is reached
+/// from (`onward`).
+fn cross_lines(
+    parts: &[crosses::Part],
+    times: usize,
+    from: Option<P>,
+    opt: &PlanOptions,
+    goes: &mut dyn FnMut(P, P, bool) -> Option<bool>,
+    onward: &dyn Fn(&crosses::Part) -> Vec<usize>,
+) -> Vec<Piece> {
+    let mut left: Vec<usize> = (0..parts.len()).collect();
+    let mut boxes: Vec<Bounds> = parts.iter().map(|part| near::within(&part.corners)).collect();
+    // The few nearest to a place, and where each is come to.
+    let few = |p: P, left: &[usize], boxes: &[Bounds]| {
+        nearest_few(NEXT_TRIED, boxes, p, |i| {
+            let part = &parts[left[i]];
+            let (d, v) = part.nearest(p);
+            [(d, part.corners[v])]
+        })
+    };
+    let beside = crosses_a_hop_apart(parts, opt.max_jump_no_trim);
+    let mut done = vec![false; parts.len()];
+    let mut out: Vec<Piece> = Vec::with_capacity(parts.len());
+    let mut here = from;
+    while !left.is_empty() {
+        let same = !out.is_empty();
+        let near = here.map_or(Vec::new(), |p| few(p, &left, &boxes));
+        let (i, begin) = match (here, near.first()) {
+            (Some(p), Some(first)) => match near.iter().find(|n| goes(p, n.2, same) == Some(false)) {
+                Some(n) => (n.1, Some(n.2)),
+                None => (first.1, goes(p, first.2, same).map(|_| first.2)),
+            },
+            _ => (0, None),
+        };
+        let k = left.swap_remove(i);
+        boxes.swap_remove(i);
+        done[k] = true;
+        let part = &parts[k];
+        let begin = begin.map(|p| part.nearest(p).1);
+        // (As much of it sewn again, to finish elsewhere, as a way out of
+        // sight may be long.)
+        let most = opt.travel_route.max(0.0);
+        let (from, to) = if left.is_empty() {
+            part.ends(begin, &onward(part), most)
+        } else {
+            let mut hops: Vec<usize> = beside[k].iter().filter(|(_, other)| !done[*other]).map(|(v, _)| *v).collect();
+            hops.dedup();
+            let best = part.ends(begin, &hops, most);
+            // (Back where it began, if it's from there that it goes on.)
+            let mut on = |v: usize| {
+                let q = part.corners[v];
+                few(q, &left, &boxes).iter().any(|n| goes(q, n.2, true) == Some(false))
+            };
+            let back = begin.or(here.map(|p| part.nearest(p).1)).unwrap_or(best.0);
+            if hops.is_empty() && !on(best.1) && on(back) { (back, back) } else { best }
+        };
+        let line = part.line(times, from, to);
+        here = line.last().copied();
+        out.push(Piece::fixed(line));
+    }
+    out
+}
+
+/// The corners of each of cross-stitch's `parts` that are no more than `hop`
+/// from another of them, and which one: only small crosses have any.
+fn crosses_a_hop_apart(parts: &[crosses::Part], hop: f64) -> Vec<Vec<(usize, usize)>> {
+    let mut found = vec![Vec::new(); parts.len()];
+    if hop <= 0.0 || parts.len() < 2 || parts.iter().all(|part| part.side() > hop) {
+        return found;
+    }
+    // Looked for in squares of a hop by a hop: in its own and those round it.
+    let square = |p: P| ((p.x / hop).floor() as i64, (p.y / hop).floor() as i64);
+    let edge: Vec<(usize, usize, P)> = (parts.iter().enumerate())
+        .flat_map(|(k, part)| (0..part.corners.len()).filter(|&v| part.at_edge(v)).map(move |v| (k, v, part.corners[v])))
+        .collect();
+    let mut squares: HashMap<(i64, i64), Vec<(usize, P)>> = HashMap::new();
+    for &(k, _, p) in &edge {
+        squares.entry(square(p)).or_default().push((k, p));
+    }
+    for &(k, v, p) in &edge {
+        let (x, y) = square(p);
+        let round = (-1..=1).flat_map(|dx| (-1..=1).map(move |dy| (x + dx, y + dy)));
+        for &(other, q) in round.filter_map(|at| squares.get(&at)).flatten() {
+            if other != k && p.dist(q) <= hop {
+                found[k].push((v, other));
+            }
+        }
+    }
+    found
+}
+
 /// How far `p` is from a closed ring's outline.
 fn dist_to_ring(ring: &[P], p: P) -> f64 {
     let n = ring.len();
@@ -13213,6 +13382,43 @@ mod tests {
         shapes[1].params.keep = None;
         shapes[2].params.stop = Some(true);
         assert_eq!(grouped_by_color(&shapes), vec![0, 1, 2, 3]);
+    }
+
+    /// Cross-stitch objects side by side, as pixel art has them, are sewn on
+    /// from one to the next: each finishes where the next can be begun.
+    #[test]
+    fn touching_crosses_are_sewn_on_from_one_object_to_the_next() {
+        let red = [200, 0, 0];
+        let each = |cells: &[(usize, usize, usize, usize)], times: Option<u32>| {
+            let shapes: Vec<Shape> = (cells.iter())
+                .map(|&(x, y, w, h)| {
+                    let mm = |n: usize| n as f64 * 20.0;
+                    let mut s = shape(fill(rect(mm(x), mm(y), mm(w), mm(h))), Kind::Cross, red);
+                    (s.params.cell, s.params.times) = (Some(2.0), times);
+                    s
+                })
+                .collect();
+            let d = plan("t", &shapes, &PlanOptions::default());
+            (d.trim_count(), d.stitch_count())
+        };
+        for times in [None, Some(2)] {
+            let rows: Vec<_> = (0..10).map(|y| (0, y, 10, 1)).collect();
+            assert_eq!(each(&rows, times).0, 0, "a row each");
+            let thick: Vec<_> = (0..10).map(|y| (0, y * 3, 10, 3)).collect();
+            assert_eq!(each(&thick, times).0, 0, "three rows each");
+            let column: Vec<_> = (0..10).map(|y| (0, y, 1, 1)).collect();
+            assert_eq!(each(&column, times).0, 0, "a cross each, in a column");
+            // One set in from the last touches it at half its length.
+            let steps: Vec<_> = (0..10).map(|y| (y * 3, y * 2, 6, 2)).collect();
+            assert_eq!(each(&steps, times).0, 0, "in steps");
+        }
+        // No thread's in them that wasn't when they were one object.
+        let rows: Vec<_> = (0..10).map(|y| (0, y, 10, 1)).collect();
+        let (apart, together) = (each(&rows, None).1, each(&[(0, 0, 10, 10)], None).1);
+        assert!(apart.abs_diff(together) <= 4, "{apart} {together}");
+        // By itself, a cross is its two arms, and one of them back.
+        assert_eq!(each(&[(0, 0, 1, 1)], None), (0, 5));
+        assert_eq!(each(&[(0, 0, 1, 20)], None), each(&[(0, 0, 20, 1)], None));
     }
 
     /// Fills whose lines show finish at their end point with no line of

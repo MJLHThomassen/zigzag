@@ -16,6 +16,7 @@ pub enum Action {
     RouteThread,
     /// Object › Create Pattern….
     CreatePattern,
+    AddToLibrary,
     EditRoute,
     ClearRoute,
     New,
@@ -520,6 +521,7 @@ pub fn menus() -> Vec<(&'static str, Vec<Entry>)> {
                         .collect(),
                 ),
                 Item(Action::CreatePattern, "Create Pattern…", None),
+                Item(Action::AddToLibrary, "Add to Library", None),
                 Sep,
                 Item(Action::AddShapeAround, "Add Shape Around", None),
                 Item(Action::UseAsShapeAround, "Use as Shape Around", None),
@@ -704,6 +706,7 @@ pub fn menus() -> Vec<(&'static str, Vec<Entry>)> {
                 Sep,
                 Item(Action::Panel(PanelId::Objects), "Layers", None),
                 Item(Action::Panel(PanelId::Sequence), "Sequence", None),
+                Item(Action::Panel(PanelId::Library), "Library", None),
                 Item(Action::ShowIssues, "Issues", None),
                 Item(Action::Panel(PanelId::Stitch), "Stitch", None),
                 Item(Action::Panel(PanelId::Transform), "Transform", None),
@@ -1103,7 +1106,7 @@ impl Studio {
             Action::ClearRecent | Action::ShowRecent => !self.recent.files().is_empty(),
             Action::Undo => !self.ed.undo.is_empty(),
             Action::Redo => !self.ed.redo.is_empty(),
-            Action::Copy | Action::Duplicate => has_sel,
+            Action::Copy | Action::Duplicate | Action::AddToLibrary => has_sel,
             Action::Delete | Action::Deselect => has_objects,
             Action::CopySettings
             | Action::SelectSameKind
@@ -1230,7 +1233,7 @@ impl Studio {
             Action::ClearRecent | Action::ShowRecent => !self.recent.files().is_empty(),
             Action::Undo => !self.ed.undo.is_empty(),
             Action::Redo => !self.ed.redo.is_empty(),
-            Action::Copy | Action::Duplicate => has_sel,
+            Action::Copy | Action::Duplicate | Action::AddToLibrary => has_sel,
             Action::Delete | Action::Deselect => has_objects,
             Action::CopySettings
             | Action::SelectSameKind
@@ -1618,6 +1621,7 @@ impl Studio {
             Action::RecolorArtwork => self.open_recolor(),
             Action::RouteThread => self.route_along_selected(),
             Action::CreatePattern => self.create_pattern(),
+            Action::AddToLibrary => self.add_to_library(),
             Action::EditRoute => self.edit_route_as_path(),
             Action::ClearRoute => self.clear_routes(),
             Action::AddText => self.open_text_window(),

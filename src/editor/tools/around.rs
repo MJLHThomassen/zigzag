@@ -4,7 +4,7 @@
 //! the design's own while it's dragged, and written once it's let go, as
 //! one undo step.
 
-use crate::document::Around;
+use crate::document::{Around, Fit};
 use crate::editor::Editor;
 use crate::editor::workspace::Workspace;
 
@@ -32,27 +32,43 @@ pub struct Found {
     asked: Option<(u64, Vec<usize>)>,
     /// None: not all of them were put around a design.
     pieces: Option<Vec<Around>>,
+    /// Whether any of them has pieces to join ([`Around::joins`]).
+    joins: bool,
 }
 
 /// A distance or gap in hand.
+#[derive(Clone, PartialEq)]
 pub struct Held {
     uids: Vec<usize>,
-    /// The distance shown (design units).
-    pub by: f64,
+    /// The distance shown (design units), when it's being changed.
+    pub by: Option<f64>,
     /// The gap shown (design units; None: filled), when it's being changed.
     pub gap: Option<Option<f64>>,
     /// A Background's edge margin shown (design units), when it's being
     /// changed.
     pub margin: Option<f64>,
+    /// Whether its pieces are joined, and its smoothness (percent), as
+    /// shown, each when it's being changed.
+    pub joined: Option<bool>,
+    pub smooth: Option<f64>,
 }
 
-/// What's let go: for which objects, and the distance, gap and margin chosen,
+impl Held {
+    /// `fit` with what's being changed.
+    fn fit(&self, fit: Fit) -> Fit {
+        Fit { joined: self.joined.unwrap_or(fit.joined), smooth: self.smooth.unwrap_or(fit.smooth) }
+    }
+}
+
+/// What's let go: for which objects, and the distance, gap, margin and fit chosen,
 /// each only if it's another than they had.
 pub struct Chosen {
     pub uids: Vec<usize>,
     pub by: Option<f64>,
     pub gap: Option<Option<f64>>,
     pub margin: Option<f64>,
+    pub joined: Option<bool>,
+    pub smooth: Option<f64>,
 }
 
 impl Workspace {
@@ -63,13 +79,14 @@ impl Workspace {
         let uids: Vec<usize> =
             indices.iter().filter_map(|&i| ed.doc.shapes.get(i)).map(|s| s.uid).collect();
         if let Some(held) = self.around.as_ref().filter(|h| h.uids == uids) {
-            return vec![held.by];
+            let pieces = self.around_found.pieces.iter().flatten();
+            return pieces.map(|a| held.by.unwrap_or(a.by)).collect();
         }
         let asked = Some((ed.doc.rev(), uids));
         if self.around_found.asked != asked {
-            let pieces = ed.doc.arounds(indices);
-            self.around_found =
-                Found { asked, pieces: (pieces.len() == indices.len()).then_some(pieces) };
+            let pieces = Some(ed.doc.arounds(indices)).filter(|p| p.len() == indices.len());
+            let joins = pieces.iter().flatten().any(Around::joins);
+            self.around_found = Found { asked, pieces, joins };
         }
         self.around_found.pieces.iter().flatten().map(|a| a.by).collect()
     }
@@ -85,6 +102,23 @@ impl Workspace {
             return vec![gap];
         }
         pieces.iter().map(|a| a.gap).collect()
+    }
+
+    /// How closely the pieces last asked for follow their designs: none
+    /// unless each of them can do so more loosely ([`Around::fits`]). While
+    /// that's changed, as it's shown.
+    ///
+    /// [`Around::fits`]: crate::document::Around::fits
+    pub fn around_fits(&self) -> Vec<Fit> {
+        let pieces = self.around_found.pieces.as_ref().filter(|p| p.iter().all(Around::fits));
+        pieces.into_iter().flatten().map(|a| self.around.as_ref().map_or(a.fit, |h| h.fit(a.fit))).collect()
+    }
+
+    /// Whether any of the shapes last asked for is in pieces that can be
+    /// joined, or is joined, as they were before anything was changed: not
+    /// so while one's dragged, or the panel's rows would come and go.
+    pub fn around_joins(&self) -> bool {
+        self.around_found.joins
     }
 
     /// Whether every one of the pieces last asked for was made by Add
@@ -117,53 +151,61 @@ impl Workspace {
     /// Show the pieces last asked for `by` units from their designs,
     /// without writing it: see [`Workspace::take_around`].
     pub fn show_around(&mut self, ed: &mut Editor, by: f64) {
-        let (gap, margin) = self.around.as_ref().map_or((None, None), |h| (h.gap, h.margin));
-        self.show(ed, by, gap, margin);
+        self.show(ed, |held| held.by = Some(by));
     }
 
     /// Show the linked pieces last asked for with a gap of `gap` units
     /// round their designs (None: filled), without writing it.
     pub fn show_around_gap(&mut self, ed: &mut Editor, gap: Option<f64>) {
-        let Some(by) = self.around_by() else {
-            return;
-        };
-        let margin = self.around.as_ref().and_then(|h| h.margin);
-        self.show(ed, by, Some(gap), margin);
+        self.show(ed, |held| held.gap = Some(gap));
     }
 
     /// Show the Background last asked for `margin` units in from the hoop's
     /// edge, without writing it.
     pub fn show_background_margin(&mut self, ed: &mut Editor, margin: f64) {
-        let Some(by) = self.around_by() else {
-            return;
-        };
-        let gap = self.around.as_ref().and_then(|h| h.gap);
-        self.show(ed, by, gap, Some(margin));
+        self.show(ed, |held| held.margin = Some(margin));
     }
 
-    /// The distance shown of the pieces last asked for.
-    fn around_by(&self) -> Option<f64> {
-        let first = self.around_found.pieces.as_ref()?.first()?;
-        Some(self.around.as_ref().map_or(first.by, |h| h.by))
+    /// Show the linked pieces last asked for joined, or each on its own,
+    /// without writing it.
+    pub fn show_around_joined(&mut self, ed: &mut Editor, joined: bool) {
+        self.show(ed, |held| held.joined = Some(joined));
     }
 
-    fn show(&mut self, ed: &mut Editor, by: f64, gap: Option<Option<f64>>, margin: Option<f64>) {
+    /// Show the linked pieces last asked for `smooth` percent smooth,
+    /// without writing it.
+    pub fn show_around_smooth(&mut self, ed: &mut Editor, smooth: f64) {
+        self.show(ed, |held| held.smooth = Some(smooth));
+    }
+
+    fn show(&mut self, ed: &mut Editor, change: impl FnOnce(&mut Held)) {
         let (Some((_, uids)), Some(pieces)) = (&self.around_found.asked, &self.around_found.pieces) else {
             return;
         };
-        if self.around.as_ref().is_some_and(|h| h.by == by && h.gap == gap && h.margin == margin) {
+        let mut held = self.around.clone().unwrap_or_else(|| Held {
+            uids: uids.clone(),
+            by: None,
+            gap: None,
+            margin: None,
+            joined: None,
+            smooth: None,
+        });
+        change(&mut held);
+        if self.around.as_ref() == Some(&held) {
             return;
         }
         for a in pieces {
-            let gap = gap.unwrap_or(a.gap);
-            let edge = margin.filter(|_| a.background.is_some()).and_then(|m| ed.doc.hoop_edge(m));
+            let by = held.by.unwrap_or(a.by);
+            let gap = held.gap.unwrap_or(a.gap);
+            let fit = held.fit(a.fit);
+            let edge = held.margin.filter(|_| a.background.is_some()).and_then(|m| ed.doc.hoop_edge(m));
             let path = match edge {
-                Some(edge) => Around { edge: Some(edge), ..a.clone() }.drawn(by, gap),
-                None => a.drawn(by, gap),
+                Some(edge) => Around { edge: Some(edge), ..a.clone() }.drawn(by, gap, fit),
+                None => a.drawn(by, gap, fit),
             };
             ed.doc.preview_path(a.index, &path);
         }
-        self.around = Some(Held { uids: uids.clone(), by, gap, margin });
+        self.around = Some(held);
         ed.dirty = true;
     }
 
@@ -174,9 +216,12 @@ impl Workspace {
         ed.doc = ed.stable.clone();
         ed.dirty = true;
         let pieces = self.around_found.pieces.iter().flatten();
-        let by = (!pieces.clone().all(|a| (a.by - held.by).abs() < 1e-6)).then_some(held.by);
+        let by = held.by.filter(|by| !pieces.clone().all(|a| (a.by - by).abs() < 1e-6));
         let gap = held.gap.filter(|g| !pieces.clone().all(|a| a.gap == *g));
         let margin = held.margin.filter(|m| !pieces.clone().all(|a| a.background == Some(*m)));
-        (by.is_some() || gap.is_some() || margin.is_some()).then_some(Chosen { uids: held.uids, by, gap, margin })
+        let joined = held.joined.filter(|j| !pieces.clone().all(|a| a.fit.joined == *j));
+        let smooth = held.smooth.filter(|s| !pieces.clone().all(|a| a.fit.smooth == *s));
+        (by.is_some() || gap.is_some() || margin.is_some() || joined.is_some() || smooth.is_some())
+            .then_some(Chosen { uids: held.uids, by, gap, margin, joined, smooth })
     }
 }

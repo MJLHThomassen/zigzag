@@ -130,6 +130,7 @@ pub fn teacher_tool(name: &str) -> bool {
             | "review_design"
             | "measure_stitching"
             | "list_fonts"
+            | "list_library"
             | "list_machines"
             | "list_documents"
             | "gui_guide"
@@ -219,6 +220,7 @@ pub fn remote_tool(scope: Scope, name: &str) -> bool {
             | "measure_stitching"
             | "compare_original"
             | "list_fonts"
+            | "list_library"
             | "list_machines"
             | "list_documents"
             | "gui_guide"
@@ -258,6 +260,7 @@ pub fn remote_tool(scope: Scope, name: &str) -> bool {
             | "break_apart_applique"
             | "add_applique_around"
             | "add_shape_around"
+            | "add_from_library"
             | "use_as_shape_around"
             | "add_background"
             | "unlink_shape"
@@ -402,7 +405,7 @@ pub fn tool_specs() -> Value {
                 "properties": {
                     "object": obj_schema(),
                     "objects": { "description": "In place of `object`: several objects to change the same way, in one undo step (a list of indexes or names, or \"all\").", "oneOf": [{ "type": "integer" }, { "type": "string" }, { "type": "array", "items": { "oneOf": [{ "type": "integer" }, { "type": "string" }] } }] },
-                    "cell_mm": { "type": ["number", "null"], "description": "Cross stitch: the size of each X's cell (1 to 10)." },
+                    "cell_mm": { "type": ["number", "null"], "description": "Cross stitch: the size of each X's cell (1 to 10). For a picture traced into crosses, leave it: resize the object instead, and its crosses keep to the picture." },
                     "fade": { "type": ["number", "null"], "description": "Fill: fades it across the shape, at right angles to its rows. Percent, 0 to 100 (0: no fade): the rows open up from the fill's spacing on one side to bare cloth on the other at 100 (50 ends at twice the spacing). Negative: from the other side. What's sewn under it shows through the open rows, so a darker or lighter shape laid on a base fill and faded reads as soft shading (shaded fills, a gradient); with nothing under it, cloth shows: a traced shape that sits in a hole of its base needs the base made whole beneath it first (combine_shapes unite of the base with a copy of it, the result set back to the base's color), never a separate layer of patches, which is cut to and from at every one. It sews without underlay and without a pattern." },
                     "kind": { "type": "string", "enum": ["fill", "satin", "run", "contour", "blanket", "couching", "applique", "meander", "ripple", "cross", "tartan", "motif", "photo", "manual", "skip"] },
                     "angle": { "type": ["number", "null"], "description": "Fill row direction in degrees (0 = horizontal, 90 = vertical). A fill's direction line goes round with it: an arc, peak or wave laid again at the new angle, any other line turned about the middle of its ends." },
@@ -550,6 +553,42 @@ pub fn tool_specs() -> Value {
             "description": "Font families installed on this computer, for add_text.",
             "inputSchema": { "type": "object", "properties": { "search": { "type": "string" } } },
             "annotations": { "readOnlyHint": true }
+        }),
+        json!({
+            "name": "list_library",
+            "description": "The shape library (Window › Library): the person's own shapes, kept between designs, and a set that comes with ZigZag (hearts, flowers, animals, badges, a jigsaw puzzle's pieces, the Pattern Fill patterns, …). Each has its name, folder and size; `mine` is one of the person's own.",
+            "inputSchema": { "type": "object", "properties": { "search": { "type": "string", "description": "Only those with these words in their name or folder." } } },
+            "annotations": { "readOnlyHint": true }
+        }),
+        json!({
+            "name": "add_from_library",
+            "description": "Put a shape from the library in the design, as a new object: a fill, or its outline as a line in running stitch (which satin then follows). It takes the selected object's thread, or the last one used; set its thread and stitches with set_object. The puzzle's pieces fit each other as long as all of them are the same scale: leave their size out, and place their bodies 25 mm apart.",
+            "inputSchema": { "type": "object", "properties": {
+                "shape": { "type": "string", "description": "Its name, as list_library gives it." },
+                "x_mm": { "type": "number", "description": "Where its middle goes, mm from the hoop's center (right is positive; default 0)." },
+                "y_mm": { "type": "number", "description": "Down is positive; default 0." },
+                "width_mm": { "type": "number", "description": "How wide it is, in proportion. Default: its own size." },
+                "height_mm": { "type": "number", "description": "Or how tall." },
+                "outline": { "type": "boolean", "description": "Its outline in running stitch, not a fill. Default false." }
+            }, "required": ["shape"] }
+        }),
+        json!({
+            "name": "save_to_library",
+            "description": "Keep objects of the design in the person's shape library, for other designs (Object › Add to Library): their outlines together, as one shape, without threads or stitch settings. Only when the person asks for it.",
+            "inputSchema": { "type": "object", "properties": {
+                "objects": { "description": "The objects: one (index or name) or a list of them.", "oneOf": [{ "type": "integer" }, { "type": "string" }, { "type": "array", "items": { "oneOf": [{ "type": "integer" }, { "type": "string" }] } }] },
+                "name": { "type": "string", "description": "One no other shape in the library has. Default: the first object's name." },
+                "folder": { "type": "string", "description": "A folder of the library, or a new one's name. Default: My Shapes." }
+            }, "required": ["objects"] }
+        }),
+        json!({
+            "name": "edit_library",
+            "description": "Rename one of the person's own shapes in the library, or move it to another folder. The shapes that come with ZigZag can't be changed, and only the person can delete one of their own (right-click it in the Library panel).",
+            "inputSchema": { "type": "object", "properties": {
+                "shape": { "type": "string", "description": "Its name now." },
+                "name": { "type": "string", "description": "Its new name: one no other shape in the library has." },
+                "folder": { "type": "string", "description": "The folder to put it in: one there is, or a new one's name." }
+            }, "required": ["shape"] }
         }),
         json!({
             "name": "open_file",
@@ -908,7 +947,7 @@ pub fn tool_specs() -> Value {
                 "type": "object",
                 "properties": {
                     "path": { "type": "string", "description": "Absolute path of the image." },
-                    "colors": { "type": "integer", "description": "Thread colors, 2–10. Default: found automatically." },
+                    "colors": { "type": "integer", "description": "Thread colors, 2–10 (to 20 with cross_stitch). Default: found automatically." },
                     "width_mm": { "type": "number", "description": "Width of the whole image, mm (the traced shapes are narrower when a white margin is left out). Default: 80% of the hoop." },
                     "x_mm": { "type": "number", "description": "Center x (mm from hoop center). Default 0." },
                     "y_mm": { "type": "number", "description": "Center y. Default 0." },
@@ -916,6 +955,10 @@ pub fn tool_specs() -> Value {
                     "threads": { "type": "string", "enum": thread_chart_ids(true), "description": "Snap colors to this thread chart (madeira: Madeira Polyneon 40; the others by maker and line). Default none." },
                     "palette": { "description": "Threads to keep to: \"design\" (the threads the design already uses) or a list of #rrggbb. A traced color near one (within palette_reach) becomes it, so the trace adds no thread change for it; the rest are new colors (snapped to `threads` if given).", "oneOf": [{ "type": "string", "enum": ["design"] }, { "type": "array", "items": { "type": "string" } }] },
                     "palette_reach": { "type": "number", "description": "How different a color may look from a palette thread and still become it (CIEDE2000: 2 barely visible, 10 a shade off, 20 clearly different). Default 10." },
+                    "cross_stitch": { "type": "boolean", "description": "Make the picture into cross-stitch instead: a grid of crosses, one Cross stitch object per thread, in a group. Uses colors (2–20 here; default found automatically), width_mm, threads, palette (the only threads used, unless threads is given), remove_background and the cross_ settings; the others don't apply. Resize the result as a whole: its crosses grow with it. Default false." },
+                    "cross_mm": { "type": "number", "description": "With cross_stitch: the size of a cross, 1–10. Default 2." },
+                    "cross_specks": { "type": "integer", "description": "With cross_stitch: fewer crosses than this in one color, on their own, take the color around them. 1 keeps all. Default 3." },
+                    "cross_times": { "type": "integer", "description": "With cross_stitch: how many times each cross is sewn, 1–3. Default 1." },
                     "lines": { "type": "boolean", "description": "Trace thin lines as single lines (run/satin) instead of thin fills. Default false." },
                     "line_width_mm": { "type": "number", "description": "With lines: the widest line traced as a line. Default 1.5." },
                     "detail": { "type": "number", "description": "0–100, how closely outlines follow the pixels. Lower values also smooth fine texture in posterized fills when lines is off. Default 60." },
@@ -977,7 +1020,7 @@ pub fn tool_specs() -> Value {
         }),
         json!({
             "name": "add_shape_around",
-            "description": "Put a shape around objects (Object › Add Shape Around): one new filled shape whose outline is theirs together, grown by `distance_mm` with rounded corners. It's linked to them: moved, turned, sized or reshaped, it's drawn again around them. It's filled under them too and sewn before them; with `cut_out` they're cut out of it with `gap_mm` of room round them, and it's sewn after them. It can go around another such shape (an appliqué around a shape around a design), and follows it. Give it any stitch type with set_object, as any shape (contour fill rings follow its edges, for echo quilting); set_object's around_distance_mm and around_gap_mm change it afterwards, and unlink_shape stops it following them.",
+            "description": "Put a shape around objects (Object › Add Shape Around): one new filled shape whose outline is theirs together, grown by `distance_mm` with rounded corners. It's linked to them: moved, turned, sized or reshaped, it's drawn again around them. It's filled under them too and sewn before them; with `cut_out` they're cut out of it with `gap_mm` of room round them, and it's sewn after them. It can go around another such shape (an appliqué around a shape around a design), and follows it. Give it any stitch type with set_object, as any shape (contour fill rings follow its edges, for echo quilting); set_object's around_distance_mm, around_gap_mm, around_joined (one piece, with bridges between objects far apart) and around_smoothness_pct (a calmer edge, as a patch has) change it afterwards, and unlink_shape stops it following them.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -1897,7 +1940,7 @@ impl Studio {
     }
 
     /// `Workspace::object_json` (in `zigzag::editor::tools::agent`), with the window told and answered.
-    fn object_json(&self, i: usize) -> Value {
+    pub(crate) fn object_json(&self, i: usize) -> Value {
         self.tell_ws();
         self.ws.object_json(&self.ed, i)
     }
@@ -2441,6 +2484,10 @@ impl Studio {
                 }
             }
             "export_names" => self.tool_export_names(args),
+            "list_library" => self.tool_list_library(args),
+            "add_from_library" => self.tool_add_from_library(args),
+            "save_to_library" => self.tool_save_to_library(args),
+            "edit_library" => self.tool_edit_library(args),
             "export_sizes" => self.tool_export_sizes(args),
             "send_to_skitch" => self.tool_send_to_skitch(),
             "send_to_machine" => self.tool_send_to_machine(args),
@@ -5895,12 +5942,13 @@ mod tests {
         };
         let read = names(&remote_specs(&all, Scope::Read));
         let edit = names(&remote_specs(&all, Scope::Edit));
-        assert_eq!((read.len(), edit.len()), (16, 61), "{read:?} {edit:?}");
+        assert_eq!((read.len(), edit.len()), (17, 63), "{read:?} {edit:?}");
         assert!(read.iter().all(|n| edit.contains(n)));
         for n in [
             "open_file", "save", "export", "export_names", "export_sizes", "place_file", "trace_image",
             "reference_shapes", "send_to_machine", "send_to_skitch", "machine_status",
             "offer_choices", "ask_teach_or_do", "teach", "make_picture",
+            "save_to_library", "edit_library",
         ] {
             assert!(names(&all).iter().any(|t| t == n), "{n} is a tool");
             assert!(!edit.iter().any(|t| t == n), "{n}");
@@ -5929,7 +5977,7 @@ mod tests {
         let every = names(&all);
         // The teacher: what reads, the guide and teach. Nothing that edits.
         let teacher = names(&specs_for(&all, Some(Role::Teacher)));
-        assert!(teacher.iter().all(|n| teacher_tool(n)) && teacher.len() == 17, "{teacher:?}");
+        assert!(teacher.iter().all(|n| teacher_tool(n)) && teacher.len() == 18, "{teacher:?}");
         for n in ["teach", "gui_guide", "get_design", "render_preview"] {
             assert!(teacher.iter().any(|t| t == n), "{n}");
         }
