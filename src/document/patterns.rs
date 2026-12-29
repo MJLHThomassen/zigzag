@@ -321,6 +321,11 @@ impl Settings {
         all
     }
 
+    /// Whether the folders were put in an order of the design's own.
+    pub fn folders_arranged(&self) -> bool {
+        !self.gallery.folders.is_empty()
+    }
+
     pub fn pattern_folders(&self) -> Vec<String> {
         let mut folders = vec![String::from("Floral"), String::from("Texture")];
         for name in STARTERS

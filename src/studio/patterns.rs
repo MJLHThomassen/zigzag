@@ -1,5 +1,6 @@
 //! Pattern Fill: the gallery, the dialog a pattern is named and filed in,
 //! and the canvas tab it's drawn in. Arranging swatches never applies them.
+use crate::shape_library::{self, Key, ShapeLibrary};
 use crate::{app::Studio, dialog, icons::Icon, theme};
 use eframe::egui::{self, Pos2, Rect, Sense, Stroke, Vec2};
 use zigzag::document::Document;
@@ -20,6 +21,8 @@ pub(crate) struct PatternEditor {
     drawing: Pattern,
     targets: Vec<usize>, // object uids
     source: Source,
+    /// What it's made from as it's drawn, its curves kept, for the library.
+    path: zigzag::bezier::BezPath,
     import_error: Option<String>,
     /// The name being typed for a folder that isn't there yet, in place of
     /// the one the drawing is in.
@@ -167,7 +170,7 @@ fn paint(ui: &egui::Ui, rect: Rect, lines: &Lines, origin: Pos2, scale: f32, wid
 fn folder_label(name: &str) -> &str {
     if name.is_empty() {
         tr("My patterns")
-    } else if STARTERS.iter().any(|p| p.folder == name) {
+    } else if STARTERS.iter().any(|p| p.folder == name) || shape_library::is_starter_folder(name) {
         tr(name)
     } else {
         name
@@ -175,10 +178,12 @@ fn folder_label(name: &str) -> &str {
 }
 
 /// The tallest the gallery's menu gets.
-const GALLERY_HEIGHT: f32 = 250.;
+const GALLERY_HEIGHT: f32 = 330.;
 
 enum GalleryAction {
     Pick(u64),
+    /// A drawing of the library's, which becomes one of the design's.
+    PickShape(Key),
     Create(String),
     Move(u64, String),
     Reorder(u64, u64),
@@ -192,6 +197,7 @@ struct FolderDrag(String);
 struct FolderFilter {
     selected: Option<String>,
     open: bool,
+    query: String,
 }
 
 fn drop_outline(ui: &egui::Ui, rect: Rect) {
@@ -203,13 +209,8 @@ fn drop_outline(ui: &egui::Ui, rect: Rect) {
     );
 }
 
-fn folder_dropdown(
-    ui: &mut egui::Ui,
-    folders: &[String],
-    filter: &mut FolderFilter,
-) -> Option<GalleryAction> {
-    let all = tr("All");
-    let icon = egui::Atom::paint([14., 12.], |ui, args| {
+pub(crate) fn folder_icon() -> egui::Atom<'static> {
+    egui::Atom::paint([14., 12.], |ui, args| {
         let p = args.rect.min;
         let c = args.fallback_text_color;
         ui.painter()
@@ -219,7 +220,16 @@ fn folder_dropdown(
             2.,
             c,
         );
-    });
+    })
+}
+
+fn folder_dropdown(
+    ui: &mut egui::Ui,
+    folders: &[String],
+    filter: &mut FolderFilter,
+) -> Option<GalleryAction> {
+    let all = tr("All");
+    let icon = folder_icon();
     // (Not a ComboBox, which a swatch dragged over it couldn't open: it
     // looks like one.)
     let side = ui.spacing().icon_width;
@@ -244,7 +254,7 @@ fn folder_dropdown(
         .layout(egui::Layout::top_down_justified(egui::Align::Min))
         .show(|ui| {
             egui::ScrollArea::vertical()
-                .max_height(210.)
+                .max_height(390.)
                 .show(ui, |ui| {
                     if ui
                         .selectable_label(filter.selected.is_none(), all)
@@ -287,18 +297,115 @@ fn folder_dropdown(
     action
 }
 
+const COLS: usize = 8;
+const TILE: f32 = 24.;
+const GAP: f32 = 3.;
+
+/// What a part of the gallery holds, over it.
+fn heading(ui: &mut egui::Ui, text: &str) {
+    ui.add_space(GAP);
+    ui.label(egui::RichText::new(text).size(11.).color(theme::pal_ui(ui).secondary));
+}
+
+fn tile_back(ui: &egui::Ui, rect: Rect, hovered: bool, selected: bool) {
+    let pal = theme::pal_ui(ui);
+    ui.painter().rect_filled(rect, 4., pal.control);
+    if hovered || selected {
+        let stroke = Stroke::new(if selected { 2. } else { 1. }, pal.accent);
+        ui.painter().rect_stroke(rect, 4., stroke, egui::StrokeKind::Inside);
+    }
+}
+
+/// One of the gallery's tiles.
+enum Tile<'a> {
+    Swatch(&'a Pattern),
+    /// A drawing of the library's.
+    Shape(Key),
+}
+
+/// Tiles in rows: click one to use it; a swatch is dragged to move it.
+fn tile_rows(
+    ui: &mut egui::Ui,
+    tiles: &[Tile],
+    library: &ShapeLibrary,
+    current: Option<u64>,
+    action: &mut Option<GalleryAction>,
+) {
+    for row in tiles.chunks(COLS) {
+        ui.horizontal(|ui| {
+            for tile in row {
+                let p = match tile {
+                    Tile::Swatch(p) => *p,
+                    Tile::Shape(key) => {
+                        shape_tile(ui, library, *key, action);
+                        continue;
+                    }
+                };
+                let selected = current == Some(p.id);
+                let (rect, r) = ui.allocate_exact_size(Vec2::splat(TILE), Sense::click_and_drag());
+                r.dnd_set_drag_payload(SwatchDrag(p.id));
+                r.widget_info(|| {
+                    egui::WidgetInfo::selected(egui::Role::Button, true, selected, title(p))
+                });
+                if ui.is_rect_visible(rect) {
+                    tile_back(ui, rect, r.hovered(), selected);
+                    let (origin, scale) = fit(&p.lines, rect.shrink(4.));
+                    paint(ui, rect, &p.lines, origin, scale, 1.2);
+                }
+                if r.dnd_hover_payload::<SwatchDrag>().is_some() {
+                    drop_outline(ui, rect);
+                }
+                if let Some(drag) = r.dnd_release_payload::<SwatchDrag>()
+                    && drag.0 != p.id
+                {
+                    *action = Some(GalleryAction::Reorder(drag.0, p.id));
+                } else if r.on_hover_text(title(p)).clicked() {
+                    *action = Some(GalleryAction::Pick(p.id));
+                    ui.close();
+                }
+            }
+        });
+    }
+}
+
+fn shape_tile(ui: &mut egui::Ui, library: &ShapeLibrary, key: Key, action: &mut Option<GalleryAction>) {
+    let name = library.name(key);
+    let (rect, r) = ui.allocate_exact_size(Vec2::splat(TILE), Sense::click());
+    r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
+    if ui.is_rect_visible(rect) {
+        tile_back(ui, rect, r.hovered(), false);
+        let color = theme::pal_ui(ui).text;
+        shape_library::paint_in(ui.painter(), library, key, true, rect.shrink(4.), color, 1.2);
+    }
+    if r.on_hover_text(name).clicked() {
+        *action = Some(GalleryAction::PickShape(key));
+        ui.close();
+    }
+}
+
 fn gallery(
     ui: &mut egui::Ui,
     settings: &zigzag::document::Settings,
+    library: &ShapeLibrary,
     current: Option<u64>,
     filter: &mut FolderFilter,
 ) -> Option<GalleryAction> {
-    const COLS: usize = 8;
-    const TILE: f32 = 24.;
-    const GAP: f32 = 3.;
     const WIDTH: f32 = (TILE + GAP) * COLS as f32 - GAP;
     let mut action = None;
-    let folders = settings.pattern_folders();
+    // In the library's order, one's own first, until they're put in another
+    // here.
+    let (mut folders, mut more) = (settings.pattern_folders(), library.folders());
+    if !settings.folders_arranged() {
+        std::mem::swap(&mut folders, &mut more);
+    }
+    for f in more {
+        if !folders.contains(&f) {
+            folders.push(f);
+        }
+    }
+    if !settings.folders_arranged() {
+        folders.sort_by_key(|f| shape_library::is_starter_folder(f));
+    }
     if filter
         .selected
         .as_ref()
@@ -309,6 +416,7 @@ fn gallery(
     ui.spacing_mut().item_spacing = Vec2::splat(GAP);
     ui.spacing_mut().scroll.dormant_handle_opacity = 0.55;
     ui.set_width(WIDTH + ui.spacing().scroll.bar_width + GAP);
+    shape_library::search_field(ui, &mut filter.query);
     ui.horizontal(|ui| {
         let width = ui.available_width() - 28.;
         ui.allocate_ui(Vec2::new(width, 24.), |ui| {
@@ -322,7 +430,7 @@ fn gallery(
             ui.close();
         }
     });
-    let height = 4. * (TILE + GAP) - GAP;
+    let height = 8. * (TILE + GAP) - GAP;
     egui::ScrollArea::vertical()
         .id_salt(("swatches", &filter.selected))
         .auto_shrink([false, true])
@@ -334,42 +442,26 @@ fn gallery(
             if let Some(name) = &filter.selected {
                 swatches.retain(|p| settings.gallery.folder(p) == name);
             }
-            for row in swatches.chunks(COLS) {
-                ui.horizontal(|ui| {
-                    for &p in row {
-                        let selected = current == Some(p.id);
-                        let (rect, r) =
-                            ui.allocate_exact_size(Vec2::splat(TILE), Sense::click_and_drag());
-                        r.dnd_set_drag_payload(SwatchDrag(p.id));
-                        r.widget_info(|| {
-                            egui::WidgetInfo::selected(egui::Role::Button, true, selected, title(p))
-                        });
-                        if ui.is_rect_visible(rect) {
-                            ui.painter().rect_filled(rect, 4., pal.control);
-                            if r.hovered() || selected {
-                                ui.painter().rect_stroke(
-                                    rect,
-                                    4.,
-                                    Stroke::new(if selected { 2. } else { 1. }, pal.accent),
-                                    egui::StrokeKind::Inside,
-                                );
-                            }
-                            let (origin, scale) = fit(&p.lines, rect.shrink(4.));
-                            paint(ui, rect, &p.lines, origin, scale, 1.2);
-                        }
-                        if r.dnd_hover_payload::<SwatchDrag>().is_some() {
-                            drop_outline(ui, rect);
-                        }
-                        if let Some(drag) = r.dnd_release_payload::<SwatchDrag>()
-                            && drag.0 != p.id
-                        {
-                            action = Some(GalleryAction::Reorder(drag.0, p.id));
-                        } else if r.on_hover_text(title(p)).clicked() {
-                            action = Some(GalleryAction::Pick(p.id));
-                            ui.close();
-                        }
-                    }
-                });
+            swatches.retain(|p| {
+                let folder = settings.gallery.folder(p);
+                shape_library::found(&filter.query, title(p), folder_label(folder))
+            });
+            let (starters, mine): (Vec<_>, Vec<_>) = swatches.into_iter().partition(|p| p.builtin());
+            let mine: Vec<Tile> = mine.into_iter().map(Tile::Swatch).collect();
+            // (Its patterns are listed as the design has them arranged.)
+            let shapes = library.list(filter.selected.as_deref(), &filter.query).into_iter();
+            let shapes = shapes.filter(|&k| library.pattern_id(k).is_none()).map(Tile::Shape);
+            let kept: Vec<Tile> = shapes.chain(starters.into_iter().map(Tile::Swatch)).collect();
+            if mine.is_empty() && kept.is_empty() {
+                ui.label(egui::RichText::new(tr("No matches")).color(pal.secondary));
+            }
+            if !mine.is_empty() {
+                heading(ui, tr("In This Design"));
+                tile_rows(ui, &mine, library, current, &mut action);
+            }
+            if !kept.is_empty() {
+                heading(ui, tr("Library"));
+                tile_rows(ui, &kept, library, current, &mut action);
             }
             // Reach offscreen rows without releasing the drag.
             if !filter.open && egui::DragAndDrop::has_payload_of_type::<SwatchDrag>(ui.ctx()) {
@@ -437,11 +529,13 @@ impl Studio {
             );
             return;
         }
-        self.pattern_editor = Some(PatternEditor::new(
+        let mut editor = PatternEditor::new(
             drawing,
             targets.iter().map(|&j| d.shapes[j].uid).collect(),
             Source::Selection,
-        ));
+        );
+        editor.path = shape_library::outline_of(d, &[source]);
+        self.pattern_editor = Some(editor);
     }
 
     // Return early after structural edits and when the modes have no common settings.
@@ -509,7 +603,7 @@ impl Studio {
                     .allocate_ui(Vec2::new(space.max(40.), side), |ui| {
                         menu.show_value(ui, |ui| {
                             layer = Some(ui.layer_id());
-                            gallery(ui, &doc.settings, current.map(|p| p.id), &mut filter)
+                            gallery(ui, &doc.settings, &self.shapes, current.map(|p| p.id), &mut filter)
                         })
                     })
                     .inner;
@@ -557,7 +651,16 @@ impl Studio {
                 );
             });
         });
+        let mut shape = None;
         let picked = match action {
+            Some(GalleryAction::PickShape(key)) => {
+                shape = self.shapes.as_pattern(key);
+                if shape.is_none() {
+                    self.ws.status = tr("This drawing is too detailed for a pattern.").into();
+                    return true;
+                }
+                None
+            }
             Some(GalleryAction::Create(folder)) => {
                 self.pattern_editor = Some(PatternEditor::new(
                     Pattern {
@@ -612,9 +715,18 @@ impl Studio {
             self.set_kind_of(indices, Kind::Fill);
             return true;
         }
-        if changed || picked.is_some() {
-            let swatch = picked.and_then(|id| doc.pattern(id)).cloned();
+        if changed || picked.is_some() || shape.is_some() {
+            let mut swatch = picked.and_then(|id| doc.pattern(id)).cloned();
             if let Err(e) = self.structural(|d| {
+                // (One from the library is saved in the design too, once.)
+                if let Some(new) = shape {
+                    let same = |p: &&Pattern| p.name == new.name && p.lines == new.lines;
+                    let id = match d.settings.patterns.iter().find(same) {
+                        Some(p) => p.id,
+                        None => d.save_pattern(new)?,
+                    };
+                    swatch = d.pattern(id).cloned();
+                }
                 for &i in indices {
                     let p = &mut d.shapes[i].params;
                     if changed {
@@ -778,12 +890,16 @@ impl Studio {
             w.store(d)?;
             Ok(())
         });
+        let saved = done.is_ok();
         match done {
             Err(e) => self.ws.status = e.to_string(),
             Ok(()) if !apply => {
                 self.ws.status = tr("Pattern saved. Select a shape and choose Pattern Fill.").into()
             }
             _ => {}
+        }
+        if saved && !custom && !delete {
+            self.keep_pattern(&w.prepared(), std::mem::take(&mut w.path));
         }
     }
 
@@ -1003,6 +1119,10 @@ impl Studio {
             zigzag::editor::tools::agent::simplify_pattern(&mut link.drawing.lines);
             link.canvas = canvas;
         }
+        let new = (link.drawing.id == 0).then(|| {
+            let all: Vec<usize> = (0..self.ed.doc.shapes.len()).collect();
+            (link.drawing.clone(), shape_library::outline_of(&self.ed.doc, &all))
+        });
         if !link.drawing.valid() {
             self.ws.status = zigzag::tr!(
                 "Choose a simpler drawing at least {size} across.",
@@ -1064,6 +1184,9 @@ impl Studio {
                 self.ed.stable = self.ed.doc.clone();
                 self.ed.modified = false;
                 self.ws.status = zigzag::tr!("Pattern updated in {design}.", design = name);
+                if let Some((pattern, path)) = new {
+                    self.keep_pattern(&pattern, path);
+                }
                 true
             }
             Err(e) => {
@@ -1080,6 +1203,7 @@ impl PatternEditor {
             drawing,
             targets,
             source,
+            path: Vec::new(),
             import_error: None,
             new_folder: None,
             name_folder: false,

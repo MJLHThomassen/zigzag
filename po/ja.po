@@ -171,7 +171,7 @@ msgstr "同じ位置にペースト"
 msgid "Duplicate"
 msgstr "複製"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/share.rs src/studio/wlan/connect/files.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/shape_library/panel.rs src/studio/share.rs src/studio/wlan/connect/files.rs
 msgid "Delete"
 msgstr "削除"
 
@@ -243,7 +243,7 @@ msgstr "グループ"
 msgid "Ungroup"
 msgstr "グループ解除"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs src/studio/shape_library/panel.rs
 msgid "Rename"
 msgstr "名前を変更"
 
@@ -355,7 +355,7 @@ msgstr "合流"
 msgid "Crop"
 msgstr "切り抜き"
 
-#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/shape_library/panel.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "Outline"
 msgstr "アウトライン"
 
@@ -406,6 +406,10 @@ msgstr "効果を削除"
 #: src/studio/commands.rs src/studio/patterns.rs
 msgid "Create Pattern…"
 msgstr "パターンを作成…"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Add to Library"
+msgstr "ライブラリに追加"
 
 #: src/studio/commands.rs
 msgid "Add Shape Around"
@@ -798,6 +802,10 @@ msgstr "レイヤー"
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Sequence"
 msgstr "シーケンス"
+
+#: src/studio/commands.rs src/studio/dock.rs src/studio/patterns.rs
+msgid "Library"
+msgstr "ライブラリ"
 
 #: src/studio/chrome.rs src/studio/commands.rs
 msgid "Issues"
@@ -1251,7 +1259,7 @@ msgstr "星"
 msgid "Daisies"
 msgstr "デイジー"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Floral"
 msgstr "花"
 
@@ -1259,7 +1267,7 @@ msgstr "花"
 msgid "Leaves"
 msgstr "葉"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Nature"
 msgstr "自然"
 
@@ -1287,7 +1295,7 @@ msgstr "きらめき"
 msgid "Rosebud"
 msgstr "バラのつぼみ"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Lotus"
 msgstr "ハス"
 
@@ -1303,7 +1311,7 @@ msgstr "ラベンダー"
 msgid "Poppy"
 msgstr "ポピー"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Clover"
 msgstr "クローバー"
 
@@ -1427,6 +1435,294 @@ msgstr "月"
 msgid "Ribbons"
 msgstr "リボン飾り"
 
+#: shapes/starter.json
+msgid "Heart"
+msgstr "ハート"
+
+#: shapes/starter.json
+msgid "Symbols"
+msgstr "シンボル"
+
+#: shapes/starter.json
+msgid "Folk Heart"
+msgstr "フォークハート"
+
+#: shapes/starter.json src/studio/shapes.rs
+msgid "Star"
+msgstr "スター"
+
+#: shapes/starter.json
+msgid "Sparkle"
+msgstr "きらめき"
+
+#: shapes/starter.json
+msgid "Cross"
+msgstr "十字"
+
+#: shapes/starter.json
+msgid "Club"
+msgstr "クラブ"
+
+#: shapes/starter.json
+msgid "Spade"
+msgstr "スペード"
+
+#: shapes/starter.json
+msgid "Diamond"
+msgstr "ひし形"
+
+#: shapes/starter.json
+msgid "Flower"
+msgstr "花"
+
+#: shapes/starter.json
+msgid "Tulip"
+msgstr "チューリップ"
+
+#: shapes/starter.json
+msgid "Leaf"
+msgstr "葉"
+
+#: shapes/starter.json
+msgid "Sprig"
+msgstr "小枝"
+
+#: shapes/starter.json
+msgid "Butterfly"
+msgstr "ちょう"
+
+#: shapes/starter.json
+msgid "Animals"
+msgstr "動物"
+
+#: shapes/starter.json
+msgid "Bird"
+msgstr "鳥"
+
+#: shapes/starter.json
+msgid "Duck"
+msgstr "アヒル"
+
+#: shapes/starter.json
+msgid "Fish"
+msgstr "魚"
+
+#: shapes/starter.json
+msgid "Bone"
+msgstr "骨"
+
+#: shapes/starter.json
+msgid "Egg"
+msgstr "卵"
+
+#: shapes/starter.json
+msgid "Tree"
+msgstr "木"
+
+#: shapes/starter.json
+msgid "Pine Tree"
+msgstr "松の木"
+
+#: shapes/starter.json
+msgid "Palm Tree"
+msgstr "ヤシの木"
+
+#: shapes/starter.json
+msgid "Cactus"
+msgstr "サボテン"
+
+#: shapes/starter.json
+msgid "Acorn"
+msgstr "どんぐり"
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr "にんじん"
+
+#: shapes/starter.json
+msgid "Moon"
+msgstr "月"
+
+#: shapes/starter.json
+msgid "Cloud"
+msgstr "雲"
+
+#: shapes/starter.json
+msgid "Raindrop"
+msgstr "雨粒"
+
+#: shapes/starter.json
+msgid "Snowflake"
+msgstr "雪の結晶"
+
+#: shapes/starter.json
+msgid "Lightning"
+msgstr "稲妻"
+
+#: shapes/starter.json
+msgid "Flame"
+msgstr "炎"
+
+#: shapes/starter.json
+msgid "Balloon"
+msgstr "風船"
+
+#: shapes/starter.json
+msgid "Objects"
+msgstr "もの"
+
+#: shapes/starter.json
+msgid "Crown"
+msgstr "王冠"
+
+#: shapes/starter.json
+msgid "House"
+msgstr "家"
+
+#: shapes/starter.json
+msgid "Umbrella"
+msgstr "傘"
+
+#: shapes/starter.json
+msgid "Anchor"
+msgstr "いかり"
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr "飛行機"
+
+#: shapes/starter.json
+msgid "Music Note"
+msgstr "音符"
+
+#: shapes/starter.json
+msgid "Flag"
+msgstr "旗"
+
+#: shapes/starter.json
+msgid "Shield"
+msgstr "盾"
+
+#: shapes/starter.json
+msgid "Badges"
+msgstr "ワッペン"
+
+#: shapes/starter.json
+msgid "Crest"
+msgstr "紋章"
+
+#: shapes/starter.json
+msgid "Arch"
+msgstr "アーチ"
+
+#: shapes/starter.json
+msgid "Bookmark"
+msgstr "しおり"
+
+#: shapes/starter.json
+msgid "Plaque"
+msgstr "プレート"
+
+#: shapes/starter.json
+msgid "Bracket"
+msgstr "かっこ形"
+
+#: shapes/starter.json
+msgid "Ticket"
+msgstr "チケット"
+
+#: shapes/starter.json
+msgid "Tag"
+msgstr "タグ"
+
+#: shapes/starter.json
+msgid "Ribbon"
+msgstr "リボン"
+
+#: shapes/starter.json
+msgid "Rocker"
+msgstr "弓形の帯"
+
+#: shapes/starter.json
+msgid "Scallop"
+msgstr "スカラップ"
+
+#: shapes/starter.json
+msgid "Scalloped Oval"
+msgstr "スカラップの楕円"
+
+#: shapes/starter.json
+msgid "Seal"
+msgstr "シール"
+
+#: shapes/starter.json
+msgid "Quatrefoil"
+msgstr "四つ葉飾り"
+
+#: shapes/starter.json
+msgid "Corner 1"
+msgstr "角 1"
+
+#: shapes/starter.json
+msgid "Puzzle"
+msgstr "パズル"
+
+#: shapes/starter.json
+msgid "Corner 2"
+msgstr "角 2"
+
+#: shapes/starter.json
+msgid "Corner 3"
+msgstr "角 3"
+
+#: shapes/starter.json
+msgid "Edge 1"
+msgstr "端 1"
+
+#: shapes/starter.json
+msgid "Edge 2"
+msgstr "端 2"
+
+#: shapes/starter.json
+msgid "Edge 3"
+msgstr "端 3"
+
+#: shapes/starter.json
+msgid "Edge 4"
+msgstr "端 4"
+
+#: shapes/starter.json
+msgid "Edge 5"
+msgstr "端 5"
+
+#: shapes/starter.json
+msgid "Edge 6"
+msgstr "端 6"
+
+#: shapes/starter.json
+msgid "Middle 1"
+msgstr "中央 1"
+
+#: shapes/starter.json
+msgid "Middle 2"
+msgstr "中央 2"
+
+#: shapes/starter.json
+msgid "Middle 3"
+msgstr "中央 3"
+
+#: shapes/starter.json
+msgid "Middle 4"
+msgstr "中央 4"
+
+#: shapes/starter.json
+msgid "Middle 5"
+msgstr "中央 5"
+
+#: shapes/starter.json
+msgid "Middle 6"
+msgstr "中央 6"
+
 #: src/studio/dock.rs src/studio/template_ui.rs src/studio/widgets.rs
 msgid "Contour"
 msgstr "輪郭"
@@ -1458,10 +1754,6 @@ msgstr "楕円形"
 #: src/studio/shapes.rs
 msgid "Polygon"
 msgstr "多角形"
-
-#: src/studio/shapes.rs
-msgid "Star"
-msgstr "スター"
 
 #: src/studio/shapes.rs
 msgid "Line"
@@ -3695,7 +3987,7 @@ msgstr "スターを描きました（{what}）。"
 msgid "Drew a line ({what})."
 msgstr "直線を描きました（{what}）。"
 
-#: src/editor/tools/shapes.rs src/studio/layout.rs
+#: src/editor/tools/shapes.rs src/studio/layout.rs src/studio/shape_library/panel.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "シェイプを追加できませんでした：{error}"
 
@@ -3907,7 +4199,7 @@ msgstr "アカウント"
 msgid "Screen name"
 msgstr "表示名"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shape_library/panel.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
 msgid "Cancel"
 msgstr "キャンセル"
 
@@ -4256,6 +4548,14 @@ msgid "Combining shapes"
 msgstr "シェイプを結合中"
 
 #: src/studio/agent.rs
+msgid "Saving"
+msgstr "保存中"
+
+#: src/studio/agent.rs
+msgid "Reading"
+msgstr "読み込み中"
+
+#: src/studio/agent.rs
 msgid "Naming"
 msgstr "名前を付けています"
 
@@ -4302,10 +4602,6 @@ msgstr "角を丸めています"
 #: src/studio/agent.rs
 msgid "Breaking into parts"
 msgstr "パーツに分割中"
-
-#: src/studio/agent.rs
-msgid "Reading"
-msgstr "読み込み中"
 
 #: src/studio/agent.rs
 msgid "Reshaping"
@@ -4382,10 +4678,6 @@ msgstr "バージョンを保持中"
 #: src/studio/agent.rs
 msgid "Comparing"
 msgstr "比較中"
-
-#: src/studio/agent.rs
-msgid "Saving"
-msgstr "保存中"
 
 #: src/studio/agent.rs
 msgid "Waiting for the stitches, then asking the agent…"
@@ -4687,6 +4979,10 @@ msgstr "AI 機能はオフです。設定 › 一般でオンにできます。"
 #: src/studio/ai.rs
 msgid "MCP server couldn't start on port {port}: {error}"
 msgstr "MCP サーバーをポート {port} で開始できませんでした：{error}"
+
+#: src/studio/app.rs
+msgid "Couldn't read the library: {error}"
+msgstr "ライブラリを読み込めませんでした: {error}"
 
 #: src/studio/app.rs
 msgid "Stitches drawn by the CPU ({error})."
@@ -5544,7 +5840,7 @@ msgstr "クリックで色を追加。ドラッグで移動、バーの外へド
 msgid "Gradient"
 msgstr "グラデーション"
 
-#: src/studio/color_stops.rs
+#: src/studio/color_stops.rs src/studio/shape_library/panel.rs
 msgctxt "one color"
 msgid "Solid"
 msgstr "単色"
@@ -5939,10 +6235,6 @@ msgid_plural "{effect} on {n} paths."
 msgstr[0] "{effect}：{n} 個のパス。"
 
 #: src/studio/dock.rs
-msgid "Layer name"
-msgstr "レイヤー名"
-
-#: src/studio/dock.rs
 msgid "How far the fabric reaches past the design"
 msgstr "布がデザインの外側にどれだけ出るか"
 
@@ -6286,6 +6578,10 @@ msgstr "このブロックの糸を変更"
 #: src/studio/dock.rs
 msgid "Thread of block {n}"
 msgstr "ブロック {n} の糸"
+
+#: src/studio/dock.rs
+msgid "Layer name"
+msgstr "レイヤー名"
 
 #: src/studio/dock.rs
 msgid "{label}: {n} layer, {stitches} stitches. Click to select what this thread sews here."
@@ -6717,7 +7013,7 @@ msgstr "片側ごとの追加幅。サテンは描いたより細く縮みます
 msgid "Follow"
 msgstr "沿う形"
 
-#: src/studio/dock.rs src/studio/template_ui.rs
+#: src/studio/dock.rs src/studio/shape_library.rs src/studio/template_ui.rs
 msgid "Shape"
 msgstr "形状"
 
@@ -8685,7 +8981,7 @@ msgstr "完了。T を押してクリックするとさらにテキストを追�
 msgid "Add Text"
 msgstr "テキストを追加"
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/shape_library/panel.rs
 msgid "Add to Design"
 msgstr "デザインに追加"
 
@@ -9492,9 +9788,17 @@ msgstr "クリーンアップできませんでした：{error}"
 msgid "My patterns"
 msgstr "マイパターン"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "All"
 msgstr "すべて"
+
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "No matches"
+msgstr "見つかりません"
+
+#: src/studio/patterns.rs
+msgid "In This Design"
+msgstr "このデザイン内"
 
 #: src/studio/patterns.rs
 msgid "Pattern"
@@ -9523,6 +9827,10 @@ msgstr "モード"
 #: src/studio/patterns.rs
 msgid "Motif"
 msgstr "モチーフ"
+
+#: src/studio/patterns.rs
+msgid "This drawing is too detailed for a pattern."
+msgstr "この図は模様にするには細かすぎます。"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler SVG with visible lines or shapes."
@@ -9600,11 +9908,11 @@ msgstr "元のパターンが変更されました。この図を残すには「
 msgid "Pattern updated in {design}."
 msgstr "{design} のパターンを更新しました。"
 
-#: src/studio/patterns.rs src/studio/personalise.rs
+#: src/studio/patterns.rs src/studio/personalise.rs src/studio/shape_library/panel.rs
 msgid "Folder"
 msgstr "フォルダ"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "Folder name"
 msgstr "フォルダ名"
 
@@ -9612,7 +9920,7 @@ msgstr "フォルダ名"
 msgid "Choose a folder"
 msgstr "フォルダを選択"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "New Folder…"
 msgstr "新規フォルダ…"
 
@@ -9894,7 +10202,7 @@ msgstr "参照画像を追加してロックしました。ロックの解除や
 msgid "Wi-Fi (experimental)"
 msgstr "Wi-Fi（試験機能）"
 
-#: src/studio/rehearse/live.rs src/studio/shortcuts.rs
+#: src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
 msgid "Search"
 msgstr "検索"
 
@@ -11385,6 +11693,42 @@ msgstr "Skitch ウインドウを表示"
 #: src/studio/sew.rs
 msgid "{description} (error {code})"
 msgstr "{description}（エラー {code}）"
+
+#: src/studio/shape_library/panel.rs
+msgid "Move to Folder"
+msgstr "フォルダに移動"
+
+#: src/studio/shape_library/panel.rs
+msgid "Shape name"
+msgstr "図形の名前"
+
+#: src/studio/shape_library/panel.rs
+msgid "Delete “{name}” from the library?"
+msgstr "「{name}」をライブラリから削除しますか？"
+
+#: src/studio/shape_library.rs
+msgid "My Shapes"
+msgstr "マイ図形"
+
+#: src/studio/shape_library.rs
+msgid "Choose a simpler drawing."
+msgstr "もっと簡単な図を選んでください。"
+
+#: src/studio/shape_library.rs
+msgid "Couldn't save the library: {error}"
+msgstr "ライブラリを保存できませんでした: {error}"
+
+#: src/studio/shape_library.rs
+msgid "There's no outline to keep."
+msgstr "保存できる輪郭がありません。"
+
+#: src/studio/shape_library.rs
+msgid "Couldn't add it: {error}"
+msgstr "追加できませんでした: {error}"
+
+#: src/studio/shape_library.rs
+msgid "Added {name}."
+msgstr "{name}を追加しました。"
 
 #: src/studio/share.rs
 msgid "This copy of ZigZag was built from source, so it doesn't connect to zigzag.diy. Sharing, signing in and Cloud Designs are in ZigZag's own releases."

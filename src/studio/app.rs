@@ -68,6 +68,8 @@ pub struct Studio {
     /// Tool group flyouts and torn-off toolbars.
     pub(crate) flyouts: crate::flyout::Flyouts,
     pub(crate) palettes: crate::palettes::Palettes,
+    /// The shapes kept between designs (Window › Library).
+    pub(crate) shapes: crate::shape_library::ShapeLibrary,
     /// File › Open Recent (see `recent.rs`).
     pub(crate) recent: crate::recent::Recent,
     /// The open documents' files as last read or written.
@@ -295,6 +297,10 @@ impl Studio {
         let resume = s.restore_sent() && s.session.resume_skitch;
         s.dock = crate::dock::DockState::load();
         s.palettes = crate::palettes::Palettes::load();
+        s.shapes = crate::shape_library::ShapeLibrary::load();
+        if let Some(e) = s.shapes.unread.take() {
+            s.ws.status = tr!("Couldn't read the library: {error}", error = e);
+        }
         // (Read after the session's tabs came back, which aren't newly
         // opened; the files this launch asked for are.)
         s.recent = crate::recent::Recent::load();
@@ -936,6 +942,7 @@ impl Studio {
             fetching: Vec::new(),
             flyouts: Default::default(),
             palettes: Default::default(),
+            shapes: Default::default(),
             recent: Default::default(),
             on_disk: Default::default(),
             prefs: Default::default(),
@@ -3111,6 +3118,7 @@ impl Studio {
         crate::profile::mark("canvas");
         self.floating_panels(&ctx);
         self.torn_toolbars(&ctx);
+        self.library_drag(&ctx);
         self.panel_drag(&ctx);
         if self.lettering.explorer.is_none() {
             self.text_window(&ctx);
@@ -3143,6 +3151,7 @@ impl Studio {
         self.shape_window(&ctx);
         self.guide_window(&ctx);
         self.pattern_window(&ctx);
+        self.library_delete_window(&ctx);
         self.rotate_window(&ctx);
         self.trace_window(&ctx);
         self.template_window(&ctx);

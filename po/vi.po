@@ -171,7 +171,7 @@ msgstr "Dán đúng vị trí"
 msgid "Duplicate"
 msgstr "Nhân bản"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/share.rs src/studio/wlan/connect/files.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/shape_library/panel.rs src/studio/share.rs src/studio/wlan/connect/files.rs
 msgid "Delete"
 msgstr "Xóa"
 
@@ -243,7 +243,7 @@ msgstr "Nhóm"
 msgid "Ungroup"
 msgstr "Bỏ nhóm"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs src/studio/shape_library/panel.rs
 msgid "Rename"
 msgstr "Đổi tên"
 
@@ -355,7 +355,7 @@ msgstr "Gộp"
 msgid "Crop"
 msgstr "Cắt theo hình"
 
-#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/shape_library/panel.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "Outline"
 msgstr "Lấy viền"
 
@@ -406,6 +406,10 @@ msgstr "Bỏ hiệu ứng"
 #: src/studio/commands.rs src/studio/patterns.rs
 msgid "Create Pattern…"
 msgstr "Tạo hoa văn…"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Add to Library"
+msgstr "Thêm vào thư viện"
 
 #: src/studio/commands.rs
 msgid "Add Shape Around"
@@ -798,6 +802,10 @@ msgstr "Lớp"
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Sequence"
 msgstr "Trình tự"
+
+#: src/studio/commands.rs src/studio/dock.rs src/studio/patterns.rs
+msgid "Library"
+msgstr "Thư viện"
 
 #: src/studio/chrome.rs src/studio/commands.rs
 msgid "Issues"
@@ -1251,7 +1259,7 @@ msgstr "Ngôi sao"
 msgid "Daisies"
 msgstr "Cúc trắng"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Floral"
 msgstr "Hoa lá"
 
@@ -1259,7 +1267,7 @@ msgstr "Hoa lá"
 msgid "Leaves"
 msgstr "Lá"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Nature"
 msgstr "Thiên nhiên"
 
@@ -1287,7 +1295,7 @@ msgstr "Ánh sao"
 msgid "Rosebud"
 msgstr "Nụ hồng"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Lotus"
 msgstr "Hoa sen"
 
@@ -1303,7 +1311,7 @@ msgstr "Oải hương"
 msgid "Poppy"
 msgstr "Anh túc"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Clover"
 msgstr "Cỏ ba lá"
 
@@ -1427,6 +1435,294 @@ msgstr "Mặt trăng"
 msgid "Ribbons"
 msgstr "Dải ruy băng"
 
+#: shapes/starter.json
+msgid "Heart"
+msgstr "Trái tim"
+
+#: shapes/starter.json
+msgid "Symbols"
+msgstr "Biểu tượng"
+
+#: shapes/starter.json
+msgid "Folk Heart"
+msgstr "Trái tim dân gian"
+
+#: shapes/starter.json src/studio/shapes.rs
+msgid "Star"
+msgstr "Ngôi sao"
+
+#: shapes/starter.json
+msgid "Sparkle"
+msgstr "Lấp lánh"
+
+#: shapes/starter.json
+msgid "Cross"
+msgstr "Chữ thập"
+
+#: shapes/starter.json
+msgid "Club"
+msgstr "Chuồn"
+
+#: shapes/starter.json
+msgid "Spade"
+msgstr "Bích"
+
+#: shapes/starter.json
+msgid "Diamond"
+msgstr "Hình thoi"
+
+#: shapes/starter.json
+msgid "Flower"
+msgstr "Hoa"
+
+#: shapes/starter.json
+msgid "Tulip"
+msgstr "Hoa tulip"
+
+#: shapes/starter.json
+msgid "Leaf"
+msgstr "Lá"
+
+#: shapes/starter.json
+msgid "Sprig"
+msgstr "Nhánh cây"
+
+#: shapes/starter.json
+msgid "Butterfly"
+msgstr "Bướm"
+
+#: shapes/starter.json
+msgid "Animals"
+msgstr "Động vật"
+
+#: shapes/starter.json
+msgid "Bird"
+msgstr "Chim"
+
+#: shapes/starter.json
+msgid "Duck"
+msgstr "Vịt"
+
+#: shapes/starter.json
+msgid "Fish"
+msgstr "Cá"
+
+#: shapes/starter.json
+msgid "Bone"
+msgstr "Xương"
+
+#: shapes/starter.json
+msgid "Egg"
+msgstr "Trứng"
+
+#: shapes/starter.json
+msgid "Tree"
+msgstr "Cây"
+
+#: shapes/starter.json
+msgid "Pine Tree"
+msgstr "Cây thông"
+
+#: shapes/starter.json
+msgid "Palm Tree"
+msgstr "Cây cọ"
+
+#: shapes/starter.json
+msgid "Cactus"
+msgstr "Xương rồng"
+
+#: shapes/starter.json
+msgid "Acorn"
+msgstr "Quả sồi"
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr "Cà rốt"
+
+#: shapes/starter.json
+msgid "Moon"
+msgstr "Mặt trăng"
+
+#: shapes/starter.json
+msgid "Cloud"
+msgstr "Đám mây"
+
+#: shapes/starter.json
+msgid "Raindrop"
+msgstr "Giọt mưa"
+
+#: shapes/starter.json
+msgid "Snowflake"
+msgstr "Bông tuyết"
+
+#: shapes/starter.json
+msgid "Lightning"
+msgstr "Tia sét"
+
+#: shapes/starter.json
+msgid "Flame"
+msgstr "Ngọn lửa"
+
+#: shapes/starter.json
+msgid "Balloon"
+msgstr "Bóng bay"
+
+#: shapes/starter.json
+msgid "Objects"
+msgstr "Đồ vật"
+
+#: shapes/starter.json
+msgid "Crown"
+msgstr "Vương miện"
+
+#: shapes/starter.json
+msgid "House"
+msgstr "Ngôi nhà"
+
+#: shapes/starter.json
+msgid "Umbrella"
+msgstr "Cái ô"
+
+#: shapes/starter.json
+msgid "Anchor"
+msgstr "Mỏ neo"
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr "Máy bay"
+
+#: shapes/starter.json
+msgid "Music Note"
+msgstr "Nốt nhạc"
+
+#: shapes/starter.json
+msgid "Flag"
+msgstr "Lá cờ"
+
+#: shapes/starter.json
+msgid "Shield"
+msgstr "Tấm khiên"
+
+#: shapes/starter.json
+msgid "Badges"
+msgstr "Huy hiệu"
+
+#: shapes/starter.json
+msgid "Crest"
+msgstr "Gia huy"
+
+#: shapes/starter.json
+msgid "Arch"
+msgstr "Vòm"
+
+#: shapes/starter.json
+msgid "Bookmark"
+msgstr "Dấu trang"
+
+#: shapes/starter.json
+msgid "Plaque"
+msgstr "Bảng tên"
+
+#: shapes/starter.json
+msgid "Bracket"
+msgstr "Khung ngoặc"
+
+#: shapes/starter.json
+msgid "Ticket"
+msgstr "Vé"
+
+#: shapes/starter.json
+msgid "Tag"
+msgstr "Nhãn"
+
+#: shapes/starter.json
+msgid "Ribbon"
+msgstr "Ruy băng"
+
+#: shapes/starter.json
+msgid "Rocker"
+msgstr "Dải cong"
+
+#: shapes/starter.json
+msgid "Scallop"
+msgstr "Viền sò"
+
+#: shapes/starter.json
+msgid "Scalloped Oval"
+msgstr "Bầu dục viền sò"
+
+#: shapes/starter.json
+msgid "Seal"
+msgstr "Con dấu"
+
+#: shapes/starter.json
+msgid "Quatrefoil"
+msgstr "Hình bốn cánh"
+
+#: shapes/starter.json
+msgid "Corner 1"
+msgstr "Góc 1"
+
+#: shapes/starter.json
+msgid "Puzzle"
+msgstr "Ghép hình"
+
+#: shapes/starter.json
+msgid "Corner 2"
+msgstr "Góc 2"
+
+#: shapes/starter.json
+msgid "Corner 3"
+msgstr "Góc 3"
+
+#: shapes/starter.json
+msgid "Edge 1"
+msgstr "Cạnh 1"
+
+#: shapes/starter.json
+msgid "Edge 2"
+msgstr "Cạnh 2"
+
+#: shapes/starter.json
+msgid "Edge 3"
+msgstr "Cạnh 3"
+
+#: shapes/starter.json
+msgid "Edge 4"
+msgstr "Cạnh 4"
+
+#: shapes/starter.json
+msgid "Edge 5"
+msgstr "Cạnh 5"
+
+#: shapes/starter.json
+msgid "Edge 6"
+msgstr "Cạnh 6"
+
+#: shapes/starter.json
+msgid "Middle 1"
+msgstr "Giữa 1"
+
+#: shapes/starter.json
+msgid "Middle 2"
+msgstr "Giữa 2"
+
+#: shapes/starter.json
+msgid "Middle 3"
+msgstr "Giữa 3"
+
+#: shapes/starter.json
+msgid "Middle 4"
+msgstr "Giữa 4"
+
+#: shapes/starter.json
+msgid "Middle 5"
+msgstr "Giữa 5"
+
+#: shapes/starter.json
+msgid "Middle 6"
+msgstr "Giữa 6"
+
 #: src/studio/dock.rs src/studio/template_ui.rs src/studio/widgets.rs
 msgid "Contour"
 msgstr "Theo viền"
@@ -1458,10 +1754,6 @@ msgstr "Hình elip"
 #: src/studio/shapes.rs
 msgid "Polygon"
 msgstr "Đa giác"
-
-#: src/studio/shapes.rs
-msgid "Star"
-msgstr "Ngôi sao"
 
 #: src/studio/shapes.rs
 msgid "Line"
@@ -3695,7 +3987,7 @@ msgstr "Đã vẽ ngôi sao ({what})."
 msgid "Drew a line ({what})."
 msgstr "Đã vẽ đường thẳng ({what})."
 
-#: src/editor/tools/shapes.rs src/studio/layout.rs
+#: src/editor/tools/shapes.rs src/studio/layout.rs src/studio/shape_library/panel.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "Không thêm được hình: {error}"
 
@@ -3907,7 +4199,7 @@ msgstr "Tài khoản"
 msgid "Screen name"
 msgstr "Tên hiển thị"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shape_library/panel.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
 msgid "Cancel"
 msgstr "Hủy"
 
@@ -4256,6 +4548,14 @@ msgid "Combining shapes"
 msgstr "Đang ghép hình"
 
 #: src/studio/agent.rs
+msgid "Saving"
+msgstr "Đang lưu"
+
+#: src/studio/agent.rs
+msgid "Reading"
+msgstr "Đang đọc"
+
+#: src/studio/agent.rs
 msgid "Naming"
 msgstr "Đang đặt tên"
 
@@ -4302,10 +4602,6 @@ msgstr "Đang bo góc"
 #: src/studio/agent.rs
 msgid "Breaking into parts"
 msgstr "Đang tách phần"
-
-#: src/studio/agent.rs
-msgid "Reading"
-msgstr "Đang đọc"
 
 #: src/studio/agent.rs
 msgid "Reshaping"
@@ -4382,10 +4678,6 @@ msgstr "Đang giữ một phiên bản"
 #: src/studio/agent.rs
 msgid "Comparing"
 msgstr "Đang so sánh"
-
-#: src/studio/agent.rs
-msgid "Saving"
-msgstr "Đang lưu"
 
 #: src/studio/agent.rs
 msgid "Waiting for the stitches, then asking the agent…"
@@ -4687,6 +4979,10 @@ msgstr "Tính năng AI đang tắt. Bật trong Cài đặt › Chung."
 #: src/studio/ai.rs
 msgid "MCP server couldn't start on port {port}: {error}"
 msgstr "Máy chủ MCP không khởi động được trên cổng {port}: {error}"
+
+#: src/studio/app.rs
+msgid "Couldn't read the library: {error}"
+msgstr "Không đọc được thư viện: {error}"
 
 #: src/studio/app.rs
 msgid "Stitches drawn by the CPU ({error})."
@@ -5544,7 +5840,7 @@ msgstr "Nhấp để thêm màu. Kéo để di chuyển, hoặc kéo ra khỏi t
 msgid "Gradient"
 msgstr "Chuyển màu"
 
-#: src/studio/color_stops.rs
+#: src/studio/color_stops.rs src/studio/shape_library/panel.rs
 msgctxt "one color"
 msgid "Solid"
 msgstr "Một màu"
@@ -5939,10 +6235,6 @@ msgid_plural "{effect} on {n} paths."
 msgstr[0] "{effect} trên {n} đường nét."
 
 #: src/studio/dock.rs
-msgid "Layer name"
-msgstr "Tên lớp"
-
-#: src/studio/dock.rs
 msgid "How far the fabric reaches past the design"
 msgstr "Vải nhô ra ngoài mẫu bao xa"
 
@@ -6286,6 +6578,10 @@ msgstr "Đổi chỉ của khối này"
 #: src/studio/dock.rs
 msgid "Thread of block {n}"
 msgstr "Chỉ của khối {n}"
+
+#: src/studio/dock.rs
+msgid "Layer name"
+msgstr "Tên lớp"
 
 #: src/studio/dock.rs
 msgid "{label}: {n} layer, {stitches} stitches. Click to select what this thread sews here."
@@ -6717,7 +7013,7 @@ msgstr "Phần rộng thêm mỗi bên; satin thêu ra hẹp hơn hình vẽ"
 msgid "Follow"
 msgstr "Theo"
 
-#: src/studio/dock.rs src/studio/template_ui.rs
+#: src/studio/dock.rs src/studio/shape_library.rs src/studio/template_ui.rs
 msgid "Shape"
 msgstr "Hình"
 
@@ -8685,7 +8981,7 @@ msgstr "Xong. Nhấn T rồi nhấp để thêm chữ; V để quay lại chọn
 msgid "Add Text"
 msgstr "Thêm chữ"
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/shape_library/panel.rs
 msgid "Add to Design"
 msgstr "Thêm vào mẫu"
 
@@ -9492,9 +9788,17 @@ msgstr "Không dọn được: {error}"
 msgid "My patterns"
 msgstr "Hoa văn của tôi"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "All"
 msgstr "Tất cả"
+
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "No matches"
+msgstr "Không tìm thấy"
+
+#: src/studio/patterns.rs
+msgid "In This Design"
+msgstr "Trong mẫu này"
 
 #: src/studio/patterns.rs
 msgid "Pattern"
@@ -9523,6 +9827,10 @@ msgstr "Chế độ"
 #: src/studio/patterns.rs
 msgid "Motif"
 msgstr "Họa tiết"
+
+#: src/studio/patterns.rs
+msgid "This drawing is too detailed for a pattern."
+msgstr "Hình vẽ này quá chi tiết để làm họa tiết."
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler SVG with visible lines or shapes."
@@ -9600,11 +9908,11 @@ msgstr "Họa tiết gốc đã thay đổi. Chọn Lưu thành để giữ bả
 msgid "Pattern updated in {design}."
 msgstr "Đã cập nhật họa tiết trong {design}."
 
-#: src/studio/patterns.rs src/studio/personalise.rs
+#: src/studio/patterns.rs src/studio/personalise.rs src/studio/shape_library/panel.rs
 msgid "Folder"
 msgstr "Thư mục"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "Folder name"
 msgstr "Tên thư mục"
 
@@ -9612,7 +9920,7 @@ msgstr "Tên thư mục"
 msgid "Choose a folder"
 msgstr "Chọn thư mục"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "New Folder…"
 msgstr "Thư mục mới…"
 
@@ -9894,7 +10202,7 @@ msgstr "Đã thêm và khóa ảnh tham chiếu. Nhấp chuột phải vào ản
 msgid "Wi-Fi (experimental)"
 msgstr "Wi-Fi (thử nghiệm)"
 
-#: src/studio/rehearse/live.rs src/studio/shortcuts.rs
+#: src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
 msgid "Search"
 msgstr "Tìm"
 
@@ -11385,6 +11693,42 @@ msgstr "Hiện cửa sổ Skitch"
 #: src/studio/sew.rs
 msgid "{description} (error {code})"
 msgstr "{description} (lỗi {code})"
+
+#: src/studio/shape_library/panel.rs
+msgid "Move to Folder"
+msgstr "Chuyển vào thư mục"
+
+#: src/studio/shape_library/panel.rs
+msgid "Shape name"
+msgstr "Tên hình"
+
+#: src/studio/shape_library/panel.rs
+msgid "Delete “{name}” from the library?"
+msgstr "Xóa “{name}” khỏi thư viện?"
+
+#: src/studio/shape_library.rs
+msgid "My Shapes"
+msgstr "Hình của tôi"
+
+#: src/studio/shape_library.rs
+msgid "Choose a simpler drawing."
+msgstr "Hãy chọn hình vẽ đơn giản hơn."
+
+#: src/studio/shape_library.rs
+msgid "Couldn't save the library: {error}"
+msgstr "Không lưu được thư viện: {error}"
+
+#: src/studio/shape_library.rs
+msgid "There's no outline to keep."
+msgstr "Không có đường viền nào để giữ."
+
+#: src/studio/shape_library.rs
+msgid "Couldn't add it: {error}"
+msgstr "Không thêm được: {error}"
+
+#: src/studio/shape_library.rs
+msgid "Added {name}."
+msgstr "Đã thêm {name}."
 
 #: src/studio/share.rs
 msgid "This copy of ZigZag was built from source, so it doesn't connect to zigzag.diy. Sharing, signing in and Cloud Designs are in ZigZag's own releases."

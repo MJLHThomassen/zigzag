@@ -44,6 +44,9 @@ fn panel_holds(p: PanelId) -> &'static str {
         PanelId::Sequence => {
             "The design as it's sewn: a numbered bar for each color block with its thread, and the objects it sews under it. A tab beside **Layers**."
         }
+        PanelId::Library => {
+            "Shapes kept between designs: the person's own, and a set to start with. Drag one onto the canvas, or double-click it, to add it; choose Solid or Outline first. The folder menu and the search field narrow the list. A right-click on one of the person's own renames it, moves it to a folder or deletes it. **Object › Add to Library** keeps what's selected there. Hidden until it's opened from the Window menu."
+        }
         PanelId::Stitch => {
             "The selected object's stitch type, as a tile for each type, and under it that type's settings ([[Angle]], [[Spacing]], [[Length]], [[Underlay]] and so on: see the settings topic). Below those, its [[Sewing]] row: a [[Start]] menu (where its sewing starts, and a cut before it) and an [[End]] menu (where it finishes, how the thread connects to the next object and whether to stop the machine), each showing the marks of what's set."
         }
@@ -83,6 +86,10 @@ const BY_HAND: &[(&str, &str)] = &[
     ("add_text", "The **Type** tool: click on the canvas and type. (**Type › Add Text…** asks for the words in a window instead.)"),
     ("edit_text", "Click the text with the **Type** tool to change its letters. Its font, height, spacing, case and baseline are in the **Lettering** panel."),
     ("list_fonts", "The font menu at the top of the **Lettering** panel."),
+    ("list_library", "The **Library** panel (**Window › Library**): its folder menu and search field."),
+    ("add_from_library", "Drag the shape from the **Library** panel (**Window › Library**) onto the canvas, or double-click it, with Solid or Outline chosen at the top of the panel."),
+    ("save_to_library", "Select the objects, then **Object › Add to Library**, and type a name."),
+    ("edit_library", "Right-click one of your own shapes in the **Library** panel: Rename, Move to Folder or Delete."),
     ("open_file", "**File › Open…**, or drop the file on the window. A machine file opens as manual stitches; an image opens the Trace Image window."),
     ("list_documents", "The tabs over the canvas, one for each open document."),
     ("switch_document", "Click the document's tab over the canvas, or **Window › Next Document**."),
@@ -220,7 +227,7 @@ const SETTINGS: &[(&str, &str)] = &[
     ("route_mm", "With **Select**, click the green connection the thread arrives by, then drag one of its points, or a stretch of it for a new point (there is one only where the thread is sewn to the object in the open; where it's cut, a route is given with a drawn line). **Stitch › Thread Route › Route Thread Along Path** uses a path drawn for it, and **Stitch › Thread Route › Clear Thread Route** takes the route off."),
     ("hidden", "**Object › Hide**; **Object › Show All** brings everything back."),
     ("locked", "**Object › Lock**; **Object › Unlock All** undoes it."),
-    ("motif", "Select a shape and choose **Pattern Fill** in **Stitch**. Choose a swatch, then Texture or Motif. Click the pencil beside the pattern to rename it, put it in a folder or change its drawing. Choose Edit on Canvas to use the drawing tools in a new tab. Click Save Pattern in the bar at the top of the canvas to update the pattern and go back to the design, then save the design to keep the change. Cancel leaves the pattern as it was. Save As makes the pattern tab a separate file. The gallery opens with All selected. Use the folder dropdown at the top left to filter patterns. To move a swatch, drag it over the dropdown and drop it on a folder. Drag one swatch onto another to reorder them. You can also reorder folders in the dropdown. Use + to make a pattern: Create on Canvas to draw it, or Import SVG. Choose New Folder… in the Folder menu to create a folder. For artwork on the canvas, choose **Object › Create Pattern…** to add a swatch."),
+    ("motif", "Select a shape and choose **Pattern Fill** in **Stitch**. Choose a swatch, then Texture or Motif. Click the pencil beside the pattern to rename it, put it in a folder or change its drawing. Choose Edit on Canvas to use the drawing tools in a new tab. Click Save Pattern in the bar at the top of the canvas to update the pattern and go back to the design, then save the design to keep the change. Cancel leaves the pattern as it was. Save As makes the pattern tab a separate file. The gallery opens with All selected. Use the folder dropdown at the top left to filter patterns. To move a swatch, drag it over the dropdown and drop it on a folder. Drag one swatch onto another to reorder them. You can also reorder folders in the dropdown. Use + to make a pattern: Create on Canvas to draw it, or Import SVG. Choose New Folder… in the Folder menu to create a folder. For artwork on the canvas, choose **Object › Create Pattern…** to add a swatch. A new pattern is kept in the shape library too, and every shape in the library is in the gallery, under Library: choosing one saves it in the design as a pattern. Type in Search to find one by its name."),
     ("tile_mm", "**Stitch** panel, [[Repeat spacing]]. Set the horizontal and vertical distances between repeats. Click the diagonal arrows ([[Fit spacing to motif]]) to make copies touch."),
     ("layout", "**Stitch** panel, [[Layout]], once the shape has a motif."),
     ("motif_align", "**Stitch** panel, [[Align to]], once the shape has a pattern: [[Shape]] starts it at the shape's own corner, [[Page]] lets shapes drawn together share one."),

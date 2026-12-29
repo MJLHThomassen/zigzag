@@ -34,10 +34,13 @@ pub enum PanelId {
     /// the objects each sews (Tajima's Sequence View, Wilcom's
     /// Color-Object List). A tab beside Layers until it's dragged away.
     Sequence,
+    /// Shapes kept between designs (see `shape_library`). Hidden until
+    /// it's asked for.
+    Library,
 }
 
 /// How many panels there are.
-pub const N: usize = 8;
+pub const N: usize = 9;
 
 pub use zigzag::editor::sequence::PlannedAfter;
 
@@ -140,6 +143,7 @@ pub const ALL: [PanelId; N] = [
     PanelId::Document,
     PanelId::Agent,
     PanelId::Sequence,
+    PanelId::Library,
 ];
 
 /// Where a panel lives.
@@ -186,12 +190,18 @@ pub fn divider(ui: &mut egui::Ui) {
 }
 pub const FLOAT_W: f32 = 300.0;
 
-/// The name of a layer or a group being typed, as a field in `field`
+/// The name of a layer, a group or a shape (`label` says which) being typed, as a field in `field`
 /// (where its name was). Just opened (`fresh`): it's given the keyboard,
 /// the whole name selected, so typing replaces it. When it's done with,
 /// whether the name typed is kept: Enter, or a click somewhere else, keeps
 /// it; Escape leaves the old one.
-fn name_field(ui: &mut egui::Ui, field: Rect, text: &mut String, fresh: &mut bool) -> Option<bool> {
+pub(crate) fn name_field(
+    ui: &mut egui::Ui,
+    field: Rect,
+    text: &mut String,
+    fresh: &mut bool,
+    label: &str,
+) -> Option<bool> {
     let out = ui
         .scope_builder(egui::UiBuilder::new().max_rect(field), |ui| {
             egui::TextEdit::singleline(text)
@@ -202,7 +212,7 @@ fn name_field(ui: &mut egui::Ui, field: Rect, text: &mut String, fresh: &mut boo
         })
         .inner;
     out.response
-        .widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, tr("Layer name")));
+        .widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, label));
     if *fresh {
         *fresh = false;
         out.response.request_focus();
@@ -599,6 +609,9 @@ pub struct DockUi {
     layers_overhead: [f32; 2],
     /// How tall all the Layers list's rows are together.
     layers_rows_h: [f32; 2],
+    /// The same of the Library's tiles.
+    pub(crate) library_overhead: f32,
+    pub(crate) library_rows_h: f32,
     /// How tall each panel's body would be with nothing holding it in
     /// (by lead), as last drawn: the most its edge is dragged to.
     natural: [f32; N],
@@ -658,6 +671,17 @@ pub struct DockUi {
 }
 
 impl DockUi {
+    /// Where the panel being drawn is, and the height its edge was dragged to.
+    pub(crate) fn current(&self) -> Option<Place> {
+        self.current
+    }
+    pub(crate) fn set_height(&self) -> Option<f32> {
+        self.set_h
+    }
+    pub(crate) fn column_height(&self, side: Place) -> f32 {
+        self.column_h[side.side()]
+    }
+
     /// Where the row of the object `uid` is in the Sequence's list (or in
     /// Layers'), if the list was drawn this frame or the last with the
     /// row in sight.
@@ -708,6 +732,7 @@ impl PanelId {
             PanelId::Document => Icon::Page,
             PanelId::Agent => Icon::Sparkle,
             PanelId::Sequence => Icon::Layers,
+            PanelId::Library => Icon::Shapes,
         }
     }
 
@@ -732,6 +757,7 @@ impl PanelId {
             PanelId::Document => "Document",
             PanelId::Agent => "Agent",
             PanelId::Sequence => "Sequence",
+            PanelId::Library => "Library",
         }
     }
     pub(crate) fn index(self) -> usize {
@@ -840,6 +866,8 @@ impl Default for DockState {
         // whole dock (its own tests open it).
         let mut hidden = [false; N];
         hidden[PanelId::Agent.index()] = cfg!(test);
+        // (The Library is there when it's asked for.)
+        hidden[PanelId::Library.index()] = true;
         // The Sequence panel is a tab beside Layers.
         let mut tab_of = [None; N];
         tab_of[PanelId::Sequence.index()] = Some(PanelId::Objects);
@@ -858,7 +886,7 @@ impl Default for DockState {
             without_agent: false,
             units: Default::default(),
             place: ALL.map(default_place),
-            order: ALL.to_vec(),
+            order: with_library(ALL.into_iter().filter(|&p| p != PanelId::Library).collect()),
             float_at: [IN_THE_CORNER; N],
             iconic: [false, false],
             tab_of,
@@ -877,6 +905,13 @@ impl Default for DockState {
             path: None,
         }
     }
+}
+
+/// The panels in order with the Library put in: under the Layers list.
+fn with_library(mut order: Vec<PanelId>) -> Vec<PanelId> {
+    let at = order.iter().position(|&p| p == PanelId::Objects).map_or(0, |k| k + 1);
+    order.insert(at, PanelId::Library);
+    order
 }
 
 fn layout_file() -> Option<std::path::PathBuf> {
@@ -1017,7 +1052,7 @@ impl DockState {
             .map_or(AGENT_FLOAT_H, |h| (h as f32).clamp(AGENT_FLOAT_MIN, 4000.0));
         for (k, id) in ALL.iter().enumerate() {
             let e = &v["panels"][id.key()];
-            d.hidden[k] = e["hidden"].as_bool().unwrap_or(false);
+            d.hidden[k] = e["hidden"].as_bool().unwrap_or(*id == PanelId::Library);
             d.collapsed[k] = e["collapsed"].as_bool().unwrap_or(false);
             d.heights[k] = e["height"]
                 .as_f64()
@@ -1041,7 +1076,11 @@ impl DockState {
             .filter_map(|t| ALL.iter().copied().find(|p| Some(p.key()) == t.as_str()))
             .collect();
         for p in ALL {
-            if !order.contains(&p) {
+            if order.contains(&p) {
+                continue;
+            } else if p == PanelId::Library {
+                order = with_library(order);
+            } else {
                 order.push(p);
             }
         }
@@ -2596,7 +2635,7 @@ impl Studio {
         let set = self.dock.heights[lead.index()].filter(|_| docked);
         // (The Sequence panel is the Layers list as it's sewn: a list too,
         // as tall as the same edge was dragged to when they share a panel.)
-        let list = matches!(id, PanelId::Objects | PanelId::Sequence);
+        let list = matches!(id, PanelId::Objects | PanelId::Sequence | PanelId::Library);
         // The Stitch panel keeps one height whatever is selected: what's
         // in it changes with the stitch type (a satin has twice a fill's
         // settings), and a panel that grew and shrank with it would move
@@ -2684,6 +2723,10 @@ impl Studio {
                 self.panel(ui, id, |s, ui| s.objects_body(ui, true));
                 crate::profile::mark("d:sequence");
             }
+            PanelId::Library => {
+                self.panel(ui, id, |s, ui| s.library_body(ui));
+                crate::profile::mark("d:library");
+            }
             PanelId::Agent => {
                 self.panel(ui, id, |s, ui| s.agent_body(ui));
                 crate::profile::mark("d:agent");
@@ -2754,7 +2797,7 @@ impl Studio {
         let body_h = r.height() - HEADER_H;
         // (A list is as tall as it's made; anything else, no taller than
         // what's in it.)
-        let list = matches!(front, PanelId::Objects | PanelId::Sequence);
+        let list = matches!(front, PanelId::Objects | PanelId::Sequence | PanelId::Library);
         if set.is_none() || list {
             self.dock_ui.natural[k] = body_h;
         }
@@ -2804,7 +2847,9 @@ impl Studio {
                 // (The Stitch panel, held at one height: any height, as
                 // a list has, with all of what's in it now to snap to.)
                 self.dock.heights[k] = if list || fixed {
-                    let full = if list {
+                    let full = if front == PanelId::Library {
+                        self.dock_ui.library_rows_h + self.dock_ui.library_overhead
+                    } else if list {
                         // (Of the list in front: Layers', or the Sequence's.)
                         let of = usize::from(front == PanelId::Sequence);
                         self.dock_ui.layers_rows_h[of] + self.dock_ui.layers_overhead[of]
@@ -4639,7 +4684,7 @@ impl Studio {
                                     Pos2::new(name_rect.left() - 4.0, rect.top() + 2.0),
                                     Pos2::new(name_rect.right(), rect.bottom() - 2.0),
                                 );
-                                if let Some(keep) = name_field(ui, field, text, fresh) {
+                                if let Some(keep) = name_field(ui, field, text, fresh, tr("Layer name")) {
                                     renamed = Some(keep.then(|| (target.clone(), text.clone())));
                                 }
                             } else {
@@ -5358,7 +5403,7 @@ impl Studio {
                             Pos2::new(name_rect.left() - 4.0, rect.top() + 2.0),
                             Pos2::new(name_rect.right(), rect.bottom() - 2.0),
                         );
-                        if let Some(keep) = name_field(ui, field, text, fresh) {
+                        if let Some(keep) = name_field(ui, field, text, fresh, tr("Layer name")) {
                             renamed = Some(keep.then(|| (RenameOf::Object(uid), text.clone())));
                         }
                     } else {
@@ -6322,6 +6367,7 @@ impl Studio {
         } else {
             self.action_row(ui, A::Rename, tr("Rename"), RowIcon::Icon(Icon::Pencil));
         }
+        self.action_row(ui, A::AddToLibrary, tr("Add to Library"), RowIcon::None);
         menu_separator(ui);
         self.action_row(ui, A::FlipH, tr("Flip Horizontal"), RowIcon::Icon(Icon::FlipH));
         self.action_row(ui, A::FlipV, tr("Flip Vertical"), RowIcon::Icon(Icon::FlipV));
