@@ -3,11 +3,7 @@
 use super::*;
 use crate::icons::Icon;
 use crate::preview_zoom::{INSET, square, tool};
-use std::collections::BTreeMap;
-use zigzag::trace::cross::{CELL_MM, COLORS, CrossOptions, Crossed, SPECKS};
-
-/// Crosses changed by hand: see [`CrossOptions::edits`].
-type Edits = BTreeMap<u32, Option<[u8; 3]>>;
+use zigzag::trace::cross::{CELL_MM, COLORS, CrossOptions, Crossed, Drawn, Edits, SPECKS, left_out, on_grid};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum HandTool {
@@ -21,14 +17,23 @@ pub(super) struct Hand {
     pub tool: Option<HandTool>,
     /// The thread picked in the swatches.
     pub thread: Option<[u8; 3]>,
-    /// What the edits were before each stroke.
-    undo: Vec<Edits>,
+    /// What's been drawn, each time on another grid by itself.
+    pub drawn: Vec<Drawn>,
+    /// What had been drawn before each stroke, and the thread it was drawn
+    /// with if that was left out until then.
+    undo: Vec<(Vec<Drawn>, Option<[u8; 3]>)>,
     /// Where the stroke being drawn was last, in crosses.
     last: Option<(i64, i64)>,
-    /// What the edits were made on: how many crosses there are of which
-    /// part of the picture. On any other they'd be somewhere else in it.
-    on: Option<((usize, usize), Option<[u32; 4]>)>,
+    /// The grid [`CrossOptions::edits`] were last worked out for: how many
+    /// crosses there are, of which part of the picture.
+    on: Option<Grid>,
+    /// The part of the picture that's in the preview, and what drawn by hand
+    /// is in it already.
+    shown: ([u32; 4], Edits),
 }
+
+/// How many crosses across and down, of which part of the picture.
+type Grid = ((usize, usize), [u32; 4]);
 
 /// The crosses, as they're sewn: an X in each cell, on nothing.
 pub(super) fn rasterize_cross(c: &Crossed, max: Vec2) -> Option<egui::ColorImage> {
@@ -85,18 +90,64 @@ impl TraceUi {
         }
     }
 
-    /// Crosses drawn on another grid than there is now are let go of.
+    /// The part of the picture that's made into crosses, in pixels.
+    fn part(&self) -> [u32; 4] {
+        let (w, h) = self.image.size();
+        self.edits.crop.unwrap_or([0, 0, w, h])
+    }
+
+    /// Put what's been drawn on the grid there is now, wherever it was drawn.
     pub(super) fn keep_edits(&mut self) {
         if self.mode != Mode::Cross {
             return;
         }
-        let (w, h) = self.image.size();
-        let [x, y, r, b] = self.edits.crop.unwrap_or([0, 0, w, h]);
-        let on = (self.cross_options().grid((r - x, b - y)), self.edits.crop);
-        if self.hand.on.replace(on).is_some_and(|was| was != on) {
-            self.cross.edits.clear();
-            self.hand.undo.clear();
+        let of @ [x, y, r, b] = self.part();
+        let size = CrossOptions { width_mm: self.opts.width_mm, cell_mm: self.cross.cell_mm, ..Default::default() };
+        let on = (size.grid((r - x, b - y)), of);
+        if self.hand.on.replace(on) != Some(on) {
+            self.cross.edits = on_grid(&self.hand.drawn, on.0, on.1);
         }
+    }
+
+    /// Crosses are changed by hand: on the grid that's shown.
+    pub(super) fn draw(&mut self, crosses: Edits) {
+        let Some(grid) = self.crossed().map(|c| (c.cols, c.rows)) else { return };
+        let of = self.hand.shown.0;
+        match self.hand.drawn.last_mut().filter(|d| (d.grid, d.of) == (grid, of)) {
+            Some(d) => d.crosses.extend(crosses),
+            None if !crosses.is_empty() => self.hand.drawn.push(Drawn { grid, of, crosses }),
+            None => {}
+        }
+        self.drawn_changed();
+    }
+
+    /// What's been drawn has changed.
+    pub(super) fn drawn_changed(&mut self) {
+        self.hand.on = None;
+        self.keep_edits();
+    }
+
+    /// The crosses that were being made are the ones in the preview now.
+    pub(super) fn crosses_shown(&mut self) {
+        let (w, h) = self.image.size();
+        let made = self.traced.as_ref();
+        self.hand.shown = (
+            made.and_then(|w| w.edits.crop).unwrap_or([0, 0, w, h]),
+            made.and_then(|w| w.cross.as_ref()).map_or(Edits::new(), |o| o.edits.clone()),
+        );
+    }
+
+    /// The threads left out, as they're called now.
+    fn left_out(&self) -> Vec<[u8; 3]> {
+        self.crossed().map_or(Vec::new(), |c| left_out(&c.colors, &self.cross.left_out))
+    }
+
+    /// The thread to draw with: the one picked, or the first that's sewn.
+    fn picked(&self) -> Option<[u8; 3]> {
+        let c = self.crossed()?;
+        let out = self.left_out();
+        let sewn = || c.colors.iter().find(|t| !out.contains(t)).or(c.colors.first()).copied();
+        self.hand.thread.filter(|t| c.colors.contains(t)).or_else(sewn)
     }
 
     pub(super) fn cross_form(&mut self, ui: &mut egui::Ui, thread_choices: &[(Option<crate::palettes::Source>, String)]) {
@@ -115,9 +166,11 @@ impl TraceUi {
                 controls::dimensions(f, &mut self.opts.width_mm, self.aspect);
             }
             f.row(tr("Cross size"), |ui, l| {
-                // (As big as they are where it's placed, if it was resized.)
+                // (As big as they are where it's placed, if it was resized:
+                // smaller or bigger than they can be made, too.)
                 let mut mm = self.cross.cell_mm * self.cross_scale;
-                if ui.add(crate::units::drag_mm(&mut mm, CELL_MM, 0.05)).labelled_by(l).changed() {
+                let field = crate::units::drag_mm(&mut mm, CELL_MM, 0.05).clamp_existing_to_range(false);
+                if ui.add(field).labelled_by(l).changed() {
                     self.cross.cell_mm = mm / self.cross_scale;
                 }
                 if let Some((cols, rows)) = grid {
@@ -162,8 +215,10 @@ impl TraceUi {
         if !self.hand.undo.is_empty() {
             let button = tool(ui, at(2.), tr("Undo"), false, true);
             crate::icons::paint(ui.painter(), button.rect.shrink(6.), Icon::Undo, Color32::WHITE);
-            if button.clicked() && let Some(was) = self.hand.undo.pop() {
-                self.cross.edits = was;
+            if button.clicked() && let Some((drawn, left_out)) = self.hand.undo.pop() {
+                self.hand.drawn = drawn;
+                self.cross.left_out.extend(left_out);
+                self.drawn_changed();
             }
         }
     }
@@ -174,7 +229,7 @@ impl TraceUi {
         let Some(c) = self.crossed() else { return };
         let (cols, rows, wide) = (c.cols, c.rows, thread_width(c));
         let cell = egui::vec2(img.width() / cols as f32, img.height() / rows as f32);
-        let picked = self.hand.thread.filter(|t| c.colors.contains(t)).or(c.colors.first().copied());
+        let (picked, out) = (self.picked(), self.left_out());
         if let Some(which) = self.hand.tool {
             let r = ui
                 .interact(img.intersect(frame), ui.scope_id().with("cross-draw"), egui::Sense::click_and_drag())
@@ -183,35 +238,50 @@ impl TraceUi {
             if r.is_pointer_button_down_on() && down {
                 if let Some(p) = r.interact_pointer_pos() {
                     let to = (((p.x - img.left()) / cell.x).floor() as i64, ((p.y - img.top()) / cell.y).floor() as i64);
+                    let with = if which == HandTool::Erase || other { None } else { picked };
                     let from = match self.hand.last.replace(to) {
                         Some(from) => from,
                         None => {
-                            self.hand.undo.push(self.cross.edits.clone());
+                            // (Drawn with, one that was left out is sewn again.)
+                            let back = with.filter(|t| out.contains(t));
+                            if back.is_some() {
+                                self.cross.left_out = out;
+                                self.cross.left_out.retain(|&t| Some(t) != back);
+                            }
+                            self.hand.undo.push((self.hand.drawn.clone(), back));
                             to
                         }
                     };
-                    let with = if which == HandTool::Erase || other { None } else { picked };
+                    let mut crosses = Edits::new();
                     // (Every cross on the way: the pointer skips some when it's quick.)
                     let steps = (to.0 - from.0).abs().max((to.1 - from.1).abs()).max(1);
                     for k in 0..=steps {
                         let on = |a: i64, b: i64| a + ((b - a) as f64 * k as f64 / steps as f64).round() as i64;
                         let (x, y) = (on(from.0, to.0), on(from.1, to.1));
-                        if (0..cols as i64).contains(&x) && (0..rows as i64).contains(&y) {
-                            self.cross.edits.insert((y * cols as i64 + x) as u32, with);
+                        let seen = egui::Rect::from_min_size(img.min + egui::vec2(x as f32, y as f32) * cell, cell).intersects(frame);
+                        if seen && (0..cols as i64).contains(&x) && (0..rows as i64).contains(&y) {
+                            crosses.insert((y * cols as i64 + x) as u32, with);
                         }
                     }
+                    self.draw(crosses);
                 }
-            } else if self.hand.last.take().is_some() && self.hand.undo.last() == Some(&self.cross.edits) {
+            } else if self.hand.last.take().is_some()
+                && self.hand.undo.last().is_some_and(|(drawn, back)| *drawn == self.hand.drawn && back.is_none())
+            {
                 self.hand.undo.pop();
             }
         }
         // Until they're in the picture made in the background, what's
         // changed is painted over it.
         let Some(c) = self.crossed() else { return };
+        let (of, shown) = &self.hand.shown;
+        let on_shown = (self.hand.on != Some(((cols, rows), *of))).then(|| on_grid(&self.hand.drawn, (cols, rows), *of));
+        let out = self.left_out();
         let painter = ui.painter_at(frame);
-        for (&k, &with) in &self.cross.edits {
+        for (&k, &with) in on_shown.as_ref().unwrap_or(&self.cross.edits) {
+            // (Nor what's in it, but in another thread since.)
+            let left_out = with.is_some_and(|w| out.contains(&w)) || shown.get(&k) == Some(&with);
             let k = k as usize;
-            let left_out = with.is_some_and(|w| c.left_out.contains(&w));
             if c.cells.get(k).is_none_or(|&now| now == with || left_out) {
                 continue;
             }
@@ -229,8 +299,8 @@ impl TraceUi {
     /// The threads, to pick the one to draw with or leave one out.
     pub(super) fn cross_swatches(&mut self, ui: &mut egui::Ui) {
         let Some(c) = self.crossed() else { return };
-        let (colors, left_out) = (c.colors.clone(), c.left_out.clone());
-        let picked = self.hand.thread.filter(|t| colors.contains(t)).or(colors.first().copied());
+        let colors = c.colors.clone();
+        let (picked, left_out) = (self.picked(), self.left_out());
         let p = theme::pal_ui(ui);
         // (All of them, with room for the button: smaller where there are many.)
         let room = (ui.available_width() - 110.) / colors.len().max(1) as f32 - space::XS;
@@ -255,12 +325,15 @@ impl TraceUi {
         let out = left_out.contains(&t);
         ui.add_space(space::S);
         if ui.small_button(if out { tr("Sew This Color") } else { tr("Leave Out") }).clicked() {
-            // (All those left out, as they're called now.)
             self.cross.left_out = left_out;
             if out {
                 self.cross.left_out.retain(|&c| c != t);
             } else {
                 self.cross.left_out.push(t);
+                // The next one that's sewn is picked, to draw with.
+                let at = colors.iter().position(|&c| c == t).unwrap_or(0);
+                let next = colors[at..].iter().chain(&colors[..at]).find(|c| !self.cross.left_out.contains(c));
+                self.hand.thread = Some(next.copied().unwrap_or(t));
             }
         }
     }

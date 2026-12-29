@@ -6,9 +6,11 @@
   crosses, in 2 to 20 threads of its own colors or of a thread chart. Set
   the cross size, ignore specks, sew each cross once, twice or three times,
   draw or erase single crosses in the preview (the other mouse button erases
-  too), and leave a color out. It's placed as one group, a Cross-stitch
-  object for each thread; resize it and its crosses grow with it. Agents:
-  `cross_stitch` in `trace_image`.
+  too), and leave a color out. What you draw stays where it is in the
+  picture at another width or cross size. It's placed as one group, a
+  Cross-stitch object for each thread; resize it and its crosses grow with
+  it. **Edit Trace** opens it at the size it is now, sewn as the Stitch
+  panel has it. Agents: `cross_stitch` in `trace_image`.
 - Cross-stitch goes on over a corner that two crosses share, instead of
   cutting the thread there or sewing a straight line across, on every
   object: it did only with a **Start** or an **End** point. Each part

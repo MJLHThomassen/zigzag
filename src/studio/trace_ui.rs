@@ -772,6 +772,7 @@ impl Studio {
                     }
                     t.running = None;
                     t.shown = n;
+                    t.crosses_shown();
                     match done {
                         Ok((made, img)) => {
                             t.preview = Some(ctx.load_texture(
@@ -2981,38 +2982,13 @@ mod tests {
     /// in by hand, and opened again as it was left, at the size it's become.
     #[test]
     fn a_picture_is_made_into_crosses_drawn_in_and_reopened() {
-        let dir = std::env::temp_dir().join(format!("zigzag-trace-cross-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let png = logo_png(&dir);
-        let mut h = Harness::builder()
-            .with_size(Vec2::new(1400., 1000.))
-            .with_step_dt(1.0 / 60.0)
-            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
-        open(&mut h, &png, Target::Place);
-        wait_for_trace(&mut h);
-        h.get_by_label("Cross Stitch").click();
-        h.run_steps(2);
-        wait_for_trace(&mut h);
-        let crossed = |h: &Harness<'_, Studio>| match &h.state().trace.as_ref().unwrap().result {
-            Some(Ok(Made::Cross(c))) => c.clone(),
-            r => panic!("{r:?}"),
-        };
+        let mut h = crosses_open("cross");
         let first = crossed(&h);
         assert_eq!((first.colors.len(), first.rows * 2), (2, first.cols));
         // Rub across the top left with the eraser: nothing's there. Draw there.
         h.get_by_label("Draw Crosses").click();
         h.run_steps(2);
-        let preview = h.get_by_label("Draw Crosses").rect().left_top();
-        let from = preview + egui::vec2(20., 60.);
-        h.hover_at(from);
-        h.run_steps(1);
-        h.drag_at(from);
-        h.run_steps(1);
-        h.hover_at(from + egui::vec2(40., 0.));
-        h.run_steps(1);
-        h.drop_at(from + egui::vec2(40., 0.));
-        h.run_steps(2);
-        wait_for_trace(&mut h);
+        stroke(&mut h, egui::vec2(20., 60.), egui::vec2(60., 60.));
         let drawn = crossed(&h);
         assert!(drawn.crosses() > first.crosses() + 1, "{} {}", drawn.crosses(), first.crosses());
         h.get_by_label("Undo").click();
@@ -3024,10 +3000,13 @@ mod tests {
         h.run_steps(2);
         wait_for_trace(&mut h);
         assert_eq!(crossed(&h).sewn(), first.colors[1..]);
+        // (The next one's picked to draw with, so back to it first.)
+        h.get_by_label("Color 1").click();
+        h.run_steps(2);
         h.get_by_label("Sew This Color").click();
-        h.state_mut().trace.as_mut().unwrap().cross.edits.insert(0, Some(first.colors[0]));
         h.run_steps(2);
         wait_for_trace(&mut h);
+        draw_at(&mut h, 0, first.colors[0]);
         h.get_by_label("Place").click();
         h.run_steps(3);
         assert!(h.state().trace.is_none());
@@ -3048,14 +3027,261 @@ mod tests {
         h.run_steps(3);
         assert_eq!(h.state().ed.doc.shapes.len(), 2);
         assert!((cell(&h) - 3.0).abs() < 0.01, "applied again as big: {}", cell(&h));
-        // Bigger crosses are others: what was drawn is let go of.
+        // Bigger crosses are others, with what was drawn where it was.
         h.state_mut().edit_trace(0);
         h.run_steps(2);
         wait_for_trace(&mut h);
         h.state_mut().trace.as_mut().unwrap().cross.cell_mm = 4.0;
         h.run_steps(2);
         wait_for_trace(&mut h);
-        assert!(h.state().trace.as_ref().unwrap().cross.edits.is_empty());
+        assert_eq!(crossed(&h).cells[0], Some(first.colors[0]));
         assert!(crossed(&h).cols < first.cols);
+    }
+
+    /// The window with a logo in it as crosses, 40 by 20 of them.
+    fn crosses_open(name: &str) -> Harness<'static, Studio> {
+        let dir = std::env::temp_dir().join(format!("zigzag-trace-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let png = logo_png(&dir);
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400., 1000.))
+            .with_step_dt(1.0 / 60.0)
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
+        open(&mut h, &png, Target::Place);
+        wait_for_trace(&mut h);
+        h.get_by_label("Cross Stitch").click();
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        h
+    }
+
+    /// The crosses the window has made.
+    fn crossed(h: &Harness<'_, Studio>) -> zigzag::trace::cross::Crossed {
+        match &h.state().trace.as_ref().unwrap().result {
+            Some(Ok(Made::Cross(c))) => c.clone(),
+            r => panic!("{r:?}"),
+        }
+    }
+
+    /// Drag over the picture, from and to so far from its first tool.
+    fn stroke(h: &mut Harness<'_, Studio>, from: Vec2, to: Vec2) {
+        let corner = h.get_by_label("Draw Crosses").rect().left_top();
+        h.hover_at(corner + from);
+        h.run_steps(1);
+        h.drag_at(corner + from);
+        h.run_steps(1);
+        h.hover_at(corner + to);
+        h.run_steps(1);
+        h.drop_at(corner + to);
+        h.run_steps(2);
+        wait_for_trace(h);
+    }
+
+    /// A cross drawn by hand on the ones there are.
+    fn draw_at(h: &mut Harness<'_, Studio>, cell: u32, color: [u8; 3]) {
+        h.state_mut().trace.as_mut().unwrap().draw([(cell, Some(color))].into());
+        h.run_steps(2);
+        wait_for_trace(h);
+    }
+
+    /// Place the crosses, and what's become of them then.
+    fn place_crosses(h: &mut Harness<'_, Studio>, button: &str) {
+        h.get_by_label(button).click();
+        h.run_steps(3);
+        assert!(h.state().trace.is_none(), "{}", h.state().ws.status);
+    }
+
+    fn reopen_crosses(h: &mut Harness<'_, Studio>) {
+        // (With nothing picked, so there's just the window's Apply.)
+        h.state_mut().set_selection(&[]);
+        h.state_mut().edit_trace(0);
+        h.run_steps(4);
+        wait_for_trace(h);
+    }
+
+    /// Where the objects in a color are.
+    fn boxed(h: &Harness<'_, Studio>, color: [u8; 3]) -> [f64; 4] {
+        let of: Vec<_> = h.state().ed.doc.shapes.iter().filter(|s| s.color == color).cloned().collect();
+        let b = zigzag::svg::shapes_bounds(&of);
+        [b.min.x, b.min.y, b.max.x, b.max.y]
+    }
+
+    fn same_place(a: [f64; 4], b: [f64; 4]) -> bool {
+        a.iter().zip(b).all(|(a, b)| (a - b).abs() < 0.2)
+    }
+
+    /// Made smaller or bigger than crosses can be made, a placed picture
+    /// opens as it was, with what was drawn in it.
+    #[test]
+    fn crosses_resized_a_lot_open_as_they_were() {
+        for k in [0.4, 6.0] {
+            let mut h = crosses_open("cross-resized");
+            let blue = crossed(&h).colors[1];
+            draw_at(&mut h, 3, blue);
+            let made = crossed(&h);
+            assert_eq!(made.cells[3], Some(blue));
+            place_crosses(&mut h, "Place");
+            h.state_mut().ed.doc.transform(&[0, 1], zigzag::geom::scale_about(Default::default(), k, k)).unwrap();
+            let was = boxed(&h, blue);
+            reopen_crosses(&mut h);
+            assert_eq!(crossed(&h).cells, made.cells, "{k}");
+            let t = h.state().trace.as_ref().unwrap();
+            assert!((t.cross.cell_mm - 2.).abs() < 1e-9 && (t.cross_scale - k).abs() < 0.01 * k);
+            place_crosses(&mut h, "Apply");
+            assert!(same_place(boxed(&h, blue), was), "{k}");
+            assert!((h.state().ed.doc.shapes[0].params.cross_cell() - 2. * k).abs() < 0.01 * k);
+        }
+    }
+
+    /// A cross drawn past the rest, or a color left out, changes how far the
+    /// crosses go: the others stay where they are.
+    #[test]
+    fn applying_crosses_leaves_the_rest_of_the_picture_where_it_is() {
+        let mut h = crosses_open("cross-applied");
+        let [red, blue] = crossed(&h).colors[..] else { panic!("two colors") };
+        place_crosses(&mut h, "Place");
+        let (reds, blues) = (boxed(&h, red), boxed(&h, blue));
+        reopen_crosses(&mut h);
+        draw_at(&mut h, 0, red);
+        place_crosses(&mut h, "Apply");
+        assert!(same_place(boxed(&h, blue), blues), "{:?} {blues:?}", boxed(&h, blue));
+        assert!(boxed(&h, red)[0] < reds[0] - 40., "one's further out");
+        reopen_crosses(&mut h);
+        h.get_by_label("Leave Out").click();
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        place_crosses(&mut h, "Apply");
+        assert_eq!(h.state().ed.doc.shapes.len(), 1);
+        assert!(same_place(boxed(&h, blue), blues), "{:?} {blues:?}", boxed(&h, blue));
+        // And with it back, it's all as it was.
+        reopen_crosses(&mut h);
+        let t = h.state_mut().trace.as_mut().unwrap();
+        t.cross.left_out.clear();
+        t.hand.drawn.clear();
+        t.drawn_changed();
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        place_crosses(&mut h, "Apply");
+        assert!(same_place(boxed(&h, red), reds) && same_place(boxed(&h, blue), blues));
+    }
+
+    /// Other sizes keep what was drawn, where it was in the picture; back at
+    /// the first one, after however many, they're the same crosses again.
+    #[test]
+    fn crosses_drawn_by_hand_stay_at_any_size() {
+        let mut h = crosses_open("cross-sizes");
+        let first = crossed(&h);
+        h.get_by_label("Draw Crosses").click();
+        h.run_steps(2);
+        stroke(&mut h, egui::vec2(20., 60.), egui::vec2(60., 60.));
+        stroke(&mut h, egui::vec2(20., 100.), egui::vec2(60., 100.));
+        let drawn = crossed(&h);
+        // How much of it is drawn by hand, in mm².
+        let by_hand = |h: &Harness<'_, Studio>| {
+            let c = crossed(h);
+            let edits = &h.state().trace.as_ref().unwrap().cross.edits;
+            assert!(edits.iter().all(|(&k, &with)| c.cells[k as usize] == with), "all in it");
+            edits.len() as f64 * c.cell_mm * c.cell_mm
+        };
+        let was = by_hand(&h);
+        assert!(was > 20., "{was}");
+        let mut set = |cell: f64, width: f64| {
+            let t = h.state_mut().trace.as_mut().unwrap();
+            (t.cross.cell_mm, t.opts.width_mm) = (cell, width);
+            h.run_steps(1);
+        };
+        // (Through many, as a slider does, not waiting for each.)
+        for k in 0..60 {
+            set(2. + f64::from(k) * 0.1, 80. + f64::from(k));
+        }
+        set(1.3, 80.);
+        wait_for_trace(&mut h);
+        assert!((by_hand(&h) / was - 1.).abs() < 0.3, "{} {was}", by_hand(&h));
+        let t = h.state_mut().trace.as_mut().unwrap();
+        (t.cross.cell_mm, t.opts.width_mm) = (2., 80.);
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        assert_eq!(crossed(&h).cells, drawn.cells);
+        // Undo goes back a stroke at a time, at another size as well.
+        h.state_mut().trace.as_mut().unwrap().cross.cell_mm = 2.5;
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        for left in [true, false] {
+            h.get_by_label("Undo").click();
+            h.run_steps(2);
+            wait_for_trace(&mut h);
+            assert_eq!(!h.state().trace.as_ref().unwrap().cross.edits.is_empty(), left);
+        }
+        h.state_mut().trace.as_mut().unwrap().cross.cell_mm = 2.;
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        assert_eq!(crossed(&h).cells, first.cells);
+    }
+
+    /// With the color that was picked left out, the next is drawn with; and
+    /// one that's left out is sewn again once it's drawn with.
+    #[test]
+    fn drawing_draws_after_a_color_is_left_out() {
+        let mut h = crosses_open("cross-left-out");
+        let [red, blue] = crossed(&h).colors[..] else { panic!("two colors") };
+        h.get_by_label("Draw Crosses").click();
+        h.get_by_label("Leave Out").click();
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        let count = |h: &Harness<'_, Studio>, color| crossed(h).cells.iter().filter(|c| **c == Some(color)).count();
+        let (reds, blues) = (count(&h, red), count(&h, blue));
+        assert!(reds == 0 && blues > 0);
+        stroke(&mut h, egui::vec2(20., 60.), egui::vec2(60., 60.));
+        assert!(count(&h, blue) > blues + 1 && count(&h, red) == 0);
+        h.get_by_label("Color 1").click();
+        h.run_steps(2);
+        stroke(&mut h, egui::vec2(20., 100.), egui::vec2(60., 100.));
+        assert!(count(&h, red) > 2, "all of it is back");
+        assert!(crossed(&h).left_out.is_empty());
+        // Undone, it's left out again.
+        h.get_by_label("Undo").click();
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        assert_eq!((count(&h, red), crossed(&h).left_out), (0, vec![red]));
+    }
+
+    /// Zoomed in, a stroke that goes on past the picture's edge leaves the
+    /// crosses that are out of sight as they are.
+    #[test]
+    fn crosses_out_of_sight_arent_drawn_on() {
+        let mut h = crosses_open("cross-zoomed");
+        h.get_by_label("Draw Crosses").click();
+        (0..6).for_each(|_| h.state_mut().trace.as_mut().unwrap().zoom.zoom_in());
+        h.run_steps(2);
+        stroke(&mut h, egui::vec2(100., 150.), egui::vec2(3000., 150.));
+        let t = h.state().trace.as_ref().unwrap();
+        // (Four times as big, a quarter of the 40 across are in sight.)
+        let cols: Vec<u32> = t.cross.edits.keys().map(|k| k % 40).collect();
+        assert!(cols.len() > 4 && cols.iter().all(|c| (14..26).contains(c)), "{cols:?}");
+    }
+
+    /// The size and how often they're sewn are the Stitch panel's, when
+    /// they've been changed there, and stay so.
+    #[test]
+    fn crosses_changed_in_the_stitch_panel_open_and_apply_as_they_are() {
+        let mut h = crosses_open("cross-panel");
+        place_crosses(&mut h, "Place");
+        let blue = h.state().ed.doc.shapes[1].color;
+        h.state_mut().ed.doc.transform(&[0, 1], zigzag::geom::scale_about(Default::default(), 1.5, 1.5)).unwrap();
+        for s in &mut h.state_mut().ed.doc.shapes {
+            s.params.set_cross_cell(Some(4.5));
+            s.params.times = Some(2);
+        }
+        let was = boxed(&h, blue);
+        reopen_crosses(&mut h);
+        let t = h.state().trace.as_ref().unwrap();
+        assert!((t.cross.cell_mm * t.cross_scale - 4.5).abs() < 0.01, "{} {}", t.cross.cell_mm, t.cross_scale);
+        assert_eq!((t.cross.times, crossed(&h).times), (2, 2));
+        place_crosses(&mut h, "Apply");
+        for s in &h.state().ed.doc.shapes {
+            assert!((s.params.cross_cell() - 4.5).abs() < 0.01 && s.params.cross_times() == 2);
+        }
+        // Where it was, give or take a cross of the new size.
+        assert!(boxed(&h, blue).iter().zip(was).all(|(a, b)| (a - b).abs() < 46.), "{:?} {was:?}", boxed(&h, blue));
     }
 }

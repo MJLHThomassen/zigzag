@@ -2046,12 +2046,14 @@ impl Params {
     }
 
     /// Turn and stretch the cells laid out with the object by `m`'s linear
-    /// part, as the object itself is.
+    /// part, as the object itself is. (Their size is kept in `cell` as well,
+    /// for a ZigZag that doesn't know of `grid`: 1 mm at the least there.)
     pub fn turn_grid(&mut self, m: [f64; 6]) {
         if let Some([ax, ay, bx, by]) = self.grid {
             let to = |x: f64, y: f64| (m[0] * x + m[2] * y, m[1] * x + m[3] * y);
             let ((ax, ay), (bx, by)) = (to(ax, ay), to(bx, by));
             self.grid = Some([ax, ay, bx, by]);
+            self.cell = Some(((self.cross_cell() * 100.0).round() / 100.0).max(1.0));
         }
     }
     /// Meander line spacing, mm.

@@ -6,7 +6,7 @@
 
 use super::{Image, is_white, nearest_with_dist, white_background};
 use anyhow::{Result, bail};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 
 /// The most crosses across and down a picture may have together: a hoop
@@ -21,6 +21,70 @@ pub const COLORS: std::ops::RangeInclusive<u32> = 2..=20;
 pub const CELL_MM: std::ops::RangeInclusive<f64> = 1.0..=10.0;
 /// The most crosses that count as a speck.
 pub const SPECKS: std::ops::RangeInclusive<u32> = 1..=50;
+
+/// Crosses changed by hand: a cell (counted along the rows from the top
+/// left) and its thread, or none.
+pub type Edits = BTreeMap<u32, Option<[u8; 3]>>;
+
+/// Crosses changed by hand, and the grid they were changed on. On another
+/// one (bigger crosses, more of the picture) they're where they were in the
+/// picture: see [`on_grid`].
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "gui-gl", derive(serde::Serialize, serde::Deserialize))]
+pub struct Drawn {
+    /// How many crosses across and down.
+    pub grid: (usize, usize),
+    /// Of which part of the picture: left, top, right and bottom, pixels.
+    pub of: [u32; 4],
+    pub crosses: Edits,
+}
+
+/// What's been drawn, in the order it was, as crosses of a grid of `cols` by
+/// `rows` over the part `of` the picture. A cell has what was drawn where
+/// its middle is; and nothing's lost for being smaller than a cell now: if
+/// there's no middle in it, it's the cell it's in.
+///
+/// It's worked out again from what was drawn for each grid, never from the
+/// last one, so going through any number of them wears nothing away.
+pub fn on_grid(drawn: &[Drawn], (cols, rows): (usize, usize), of: [u32; 4]) -> Edits {
+    // The cells of `n` over `now` with their middle in cell `k` of `was_n`
+    // over `was`; if none has, the one it's in, and that it's just that.
+    let cells = |k: usize, was_n: usize, was: [u32; 2], n: usize, now: [u32; 2]| -> (std::ops::Range<usize>, bool) {
+        let across = |v: f64| {
+            let at = f64::from(was[0]) + v * (f64::from(was[1]) - f64::from(was[0])) / was_n as f64;
+            (at - f64::from(now[0])) * n as f64 / (f64::from(now[1]) - f64::from(now[0])).max(1.0)
+        };
+        let first = |v: f64| (across(v) - 0.5).ceil().clamp(0.0, n as f64) as usize;
+        let own = first(k as f64)..first(k as f64 + 1.0);
+        if !own.is_empty() {
+            return (own, false);
+        }
+        let at = across(k as f64 + 0.5);
+        let at = if (0.0..n as f64).contains(&at) { at as usize } else { n };
+        (at..(at + 1).min(n), true)
+    };
+    let mut out = Edits::new();
+    if cols.saturating_mul(rows) > MOST {
+        return out;
+    }
+    for d in drawn {
+        if (d.grid, d.of) == ((cols, rows), of) {
+            out.extend(d.crosses.iter().map(|(&k, &c)| (k, c)));
+            continue;
+        }
+        let (mut now, mut small) = (Edits::new(), Edits::new());
+        for (&k, &c) in d.crosses.iter().filter(|_| d.grid.0 > 0 && d.grid.1 > 0) {
+            let (x, y) = (k as usize % d.grid.0, k as usize / d.grid.0);
+            let (xs, a) = cells(x, d.grid.0, [d.of[0], d.of[2]], cols, [of[0], of[2]]);
+            let (ys, b) = cells(y, d.grid.1, [d.of[1], d.of[3]], rows, [of[1], of[3]]);
+            let to = if a || b { &mut small } else { &mut now };
+            to.extend(ys.flat_map(|y| xs.clone().map(move |x| ((y * cols + x) as u32, c))));
+        }
+        out.extend(small);
+        out.extend(now);
+    }
+    out
+}
 
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "gui-gl", derive(serde::Serialize, serde::Deserialize), serde(default))]
@@ -42,9 +106,10 @@ pub struct CrossOptions {
     pub threads: Vec<[u8; 3]>,
     /// Threads found that aren't sewn.
     pub left_out: Vec<[u8; 3]>,
-    /// Crosses changed by hand: a cell (counted along the rows from the top
-    /// left) and its thread, or none.
-    pub edits: std::collections::BTreeMap<u32, Option<[u8; 3]>>,
+    /// Crosses changed by hand, on this grid. (Not saved: they're worked
+    /// out from what was [`Drawn`].)
+    #[cfg_attr(feature = "gui-gl", serde(skip))]
+    pub edits: Edits,
 }
 
 impl Default for CrossOptions {
@@ -110,6 +175,16 @@ impl Crossed {
         by_use(&self.cells)
     }
 
+    /// The part of the picture that's sewn: left, top, right and bottom, as
+    /// parts of its width and height.
+    pub fn sewn_part(&self) -> Option<[f64; 4]> {
+        let mut at = (0..self.cells.len()).filter(|&k| self.cells[k].is_some()).map(|k| (k % self.cols, k / self.cols));
+        let (x, y) = at.next()?;
+        let [l, t, r, b] = at.fold([x, y, x, y], |[l, t, r, b], (x, y)| [l.min(x), t.min(y), r.max(x), b.max(y)]);
+        let (w, h) = (self.cols as f64, self.rows as f64);
+        Some([l as f64 / w, t as f64 / h, (r + 1) as f64 / w, (b + 1) as f64 / h])
+    }
+
     /// The picture as SVG text in millimetres: an object for each thread.
     pub fn svg(&self) -> String {
         let cell = self.cell_mm;
@@ -137,6 +212,12 @@ impl Crossed {
         svg.push_str("</svg>\n");
         svg
     }
+}
+
+/// Those of `colors` that are left out: each of `picked` is the nearest of
+/// them there is now, if it's still near one.
+pub fn left_out(colors: &[[u8; 3]], picked: &[[u8; 3]]) -> Vec<[u8; 3]> {
+    picked.iter().map(|&c| nearest_with_dist(c, colors)).filter(|&(_, d)| d < 5.0).map(|(c, _)| c).collect()
 }
 
 fn by_use(cells: &[Option<[u8; 3]>]) -> Vec<[u8; 3]> {
@@ -478,8 +559,7 @@ pub fn cross(img: &Image, o: &CrossOptions) -> Result<Crossed> {
             colors.push(c);
         }
     }
-    let left_out: Vec<[u8; 3]> =
-        o.left_out.iter().map(|&c| nearest_with_dist(c, &colors)).filter(|&(_, d)| d < 5.0).map(|(c, _)| c).collect();
+    let left_out = left_out(&colors, &o.left_out);
     for cell in &mut cells {
         *cell = cell.filter(|c| !left_out.contains(c));
     }
@@ -567,6 +647,37 @@ mod tests {
         assert_eq!(cross(&picture(), &o).unwrap().crosses(), 0);
     }
 
+    /// On bigger or smaller crosses, or more of the picture, what was drawn
+    /// is where it was in it; and on the ones it was drawn on, it's the same
+    /// again.
+    #[test]
+    fn whats_drawn_stays_where_it_is_in_the_picture() {
+        let of = [0, 0, 200, 200];
+        let crosses: Edits = [(0, Some(RED)), (1, Some(RED)), (20 * 10 + 10, None), (399, Some(BLUE))].into();
+        let drawn = [Drawn { grid: (20, 20), of, crosses: crosses.clone() }];
+        assert_eq!(on_grid(&drawn, (20, 20), of), crosses);
+        // Twice as big, the two are one; half as big, each is four.
+        assert_eq!(on_grid(&drawn, (10, 10), of), [(0, Some(RED)), (55, None), (99, Some(BLUE))].into());
+        let small = on_grid(&drawn, (40, 40), of);
+        assert_eq!(small.len(), 16);
+        assert!([0, 1, 2, 3, 40, 43].iter().all(|k| small[k] == Some(RED)));
+        // Whatever the size, none of it is lost, nor anywhere else.
+        for n in 2..=60 {
+            let now = on_grid(&drawn, (n, n), of);
+            assert_eq!(now.get(&0), Some(&Some(RED)), "{n}");
+            assert_eq!(now.get(&((n * n - 1) as u32)), Some(&Some(BLUE)), "{n}");
+            assert!(now.values().any(|c| c.is_none()) || n < 3, "{n}");
+        }
+        // Only the bottom right of the picture, 5 crosses of it each way.
+        assert_eq!(on_grid(&drawn, (5, 5), [150, 150, 200, 200]), [(24, Some(BLUE))].into());
+        // Drawn on another grid since, that's over it, and only that.
+        let since = Drawn { grid: (10, 10), of, crosses: [(0, Some(BLUE))].into() };
+        let both = on_grid(&[drawn[0].clone(), since], (20, 20), of);
+        assert_eq!((both[&0], both[&21], both[&399], both.len()), (Some(BLUE), Some(BLUE), Some(BLUE), 6));
+        // More crosses than are ever made aren't worked out.
+        assert!(on_grid(&drawn, (100_000, 100_000), of).is_empty());
+    }
+
     #[test]
     fn odd_sizes_and_pictures_dont_break_it() {
         for (w, h) in [(1, 1), (1, 300), (300, 1), (7, 5)] {
@@ -618,6 +729,10 @@ mod tests {
                 assert!(far(&now, &want) < 12 && far(&want, &now) < 12, "{what}: {} {}", far(&now, &want), far(&want, &now));
             }
         }
+        // An older ZigZag, which reads only `cell`, has them as big.
+        let (p, svg) = (&d.shapes[0].params, d.to_svg().unwrap());
+        assert!(p.cell.is_some_and(|mm| (mm - p.cross_cell()).abs() < 0.01), "{:?} {}", p.cell, p.cross_cell());
+        assert!(svg.contains(&format!("cell={}", p.cell.unwrap_or_default())), "{svg}");
         // A cell size set by hand goes back to the grid every shape has.
         d.shapes[0].params.set_cross_cell(Some(3.0));
         assert_eq!((d.shapes[0].params.cross_cell(), d.shapes[0].params.grid), (3.0, None));
