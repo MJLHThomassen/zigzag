@@ -185,3 +185,40 @@ fn shapes_keep_their_own_distance_when_something_else_is_set() {
     let (with, fit) = one_step(&mut h, "Smoothness")[0];
     assert!(with == gap && fit.joined && (fit.smooth - 60.0).abs() < 4.0, "{with:?} {fit:?}");
 }
+
+/// Pieces is there while there are pieces to join, or once they're joined:
+/// not for one outline round everything. It doesn't come or go under the
+/// pointer.
+#[test]
+fn pieces_is_there_only_with_pieces_to_join() {
+    let rows = |h: &Harness<'_, Studio>| ["Pieces", "Smoothness"].map(|row| h.query_all_by_label(row).count() > 0);
+    // 14 mm between them: one outline from 7 mm out.
+    let mut h = two_around([(3.0, EXACT), (9.0, EXACT)]);
+    select(&mut h, &[0]);
+    assert_eq!(rows(&h), [true, true], "two pieces");
+    select(&mut h, &[1]);
+    assert_eq!(rows(&h), [false, true], "one");
+    select(&mut h, &[1, 0]);
+    assert_eq!(rows(&h), [true, true], "two of one of them");
+    // Dragged until they meet: gone once it's let go.
+    select(&mut h, &[0]);
+    let r = slider(&h, "Distance");
+    let along = |t: f32| Pos2::new(r.left() + 4.0 + (r.width() - 8.0) * t, r.center().y);
+    h.hover_at(along(0.5));
+    h.run_steps(30);
+    h.drag_at(along(0.5));
+    h.run_steps(2);
+    h.hover_at(along(0.95));
+    h.run_steps(3);
+    assert!(h.state().ws.around.is_some(), "held");
+    assert_eq!((rows(&h), slider(&h, "Distance")), ([true, true], r), "nothing moves under the pointer");
+    h.drop_at(along(0.95));
+    settled(&mut h);
+    assert!(state(&h).0[0].0 > 7.0, "{:?}", state(&h));
+    assert_eq!(rows(&h), [false, true]);
+    // Joined already: there to be set back.
+    let i = arounds(&h)[1];
+    h.state_mut().ed.doc.set_around_fit(&[i], Some(true), None).unwrap();
+    select(&mut h, &[1]);
+    assert_eq!(rows(&h), [true, true], "joined");
+}

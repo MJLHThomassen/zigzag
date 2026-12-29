@@ -151,6 +151,12 @@ pub struct Around {
     pub fit: Fit,
 }
 
+/// How far a shape `by` units past its design, with `gap` round it, reaches:
+/// past the gap at least.
+fn reach(by: f64, gap: Option<f64>) -> f64 {
+    gap.map_or(by, |g| by.max(g + BAND))
+}
+
 impl Around {
     /// Its outline `by` units past the design, as it would be (design
     /// units).
@@ -164,13 +170,20 @@ impl Around {
         self.linked && self.edge.is_none() && self.background.is_none()
     }
 
+    /// Whether there's anything for joining its pieces to do: it's joined,
+    /// or the design's parts are too far apart for one outline.
+    pub fn joins(&self) -> bool {
+        let apart = || fit::reaching(&rings_of(&self.outline), reach(self.by, self.gap)).len() > 1;
+        self.fits() && (self.fit.joined || apart())
+    }
+
     /// Its outline `by` units past the design (a drawn one: its own) with
     /// `gap` round the design cut out of it, following it as `fit` says, as
     /// it would be (design units).
     pub fn drawn(&self, by: f64, gap: Option<f64>, fit: Fit) -> BezPath {
         match (&self.edge, gap) {
             (Some(edge), _) => cut_from(edge, &self.outline, gap),
-            _ if self.linked => around_path(&self.outline, gap.map_or(by, |g| by.max(g + BAND)), gap, fit),
+            _ if self.linked => around_path(&self.outline, reach(by, gap), gap, fit),
             _ => grown(&self.outline, by),
         }
     }

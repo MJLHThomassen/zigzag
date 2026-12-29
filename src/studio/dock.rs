@@ -238,7 +238,8 @@ struct AroundTo {
 /// reaches past the design (`around`, design units, one for each object),
 /// and for one linked to it (`gaps`, likewise) whether the design is cut
 /// out of it and with how much room, and how closely it follows it
-/// (`fits`, likewise). What's changed goes in `to`: shown until it's let go.
+/// (`fits`, likewise; `joins`: there are pieces to join). What's changed
+/// goes in `to`: shown until it's let go.
 /// An `applique` made by Add Appliqué Around has the appliqué's rows: always
 /// filled. A `background`'s (its edge margin, design units) are its Edge
 /// margin and Gap.
@@ -249,6 +250,7 @@ fn around_rows(
     around: &[f64],
     gaps: &[Option<f64>],
     fits: &[zigzag::document::Fit],
+    joins: bool,
     drawn: Option<&str>,
     background: Option<f64>,
     to: &mut AroundTo,
@@ -323,7 +325,7 @@ fn around_rows(
     if let (Some(&gap), false) = (gaps.first(), applique) {
         inside_rows(fm, gap, gaps, drawn.is_none() && background.is_none(), to);
     }
-    fit_rows(fm, fits, to);
+    fit_rows(fm, fits, joins, to);
     fm.divider();
 }
 
@@ -378,28 +380,31 @@ fn inside_rows(fm: &mut Form, gap: Option<f64>, gaps: &[Option<f64>], filled: bo
 }
 
 /// How closely a shape around a design follows it: whether the pieces it's
-/// in are joined, and how smooth its edge is. Nothing for one that has an
-/// edge of its own (no `fits`).
-fn fit_rows(fm: &mut Form, fits: &[zigzag::document::Fit], to: &mut AroundTo) {
+/// in are joined (nothing for one with no pieces to join: not `joins`), and
+/// how smooth its edge is. Nothing for one that has an edge of its own (no
+/// `fits`).
+fn fit_rows(fm: &mut Form, fits: &[zigzag::document::Fit], joins: bool, to: &mut AroundTo) {
     let Some(first) = fits.first() else {
         return;
     };
-    fm.row(tr("Pieces"), |ui, _| {
-        let mut joined = first.joined;
-        if theme::segmented_tips_of(
-            ui,
-            "around-pieces",
-            &mut joined,
-            &[(false, tr("Separate")), (true, tr("Joined"))],
-            &[
-                tr("Objects further apart each have a piece of their own"),
-                tr("One shape round all of them, with bridges between those further apart"),
-            ],
-            fits.iter().any(|f| f.joined != first.joined),
-        ) {
-            to.joined = Some(joined);
-        }
-    });
+    if joins {
+        fm.row(tr("Pieces"), |ui, _| {
+            let mut joined = first.joined;
+            if theme::segmented_tips_of(
+                ui,
+                "around-pieces",
+                &mut joined,
+                &[(false, tr("Separate")), (true, tr("Joined"))],
+                &[
+                    tr("Objects further apart each have a piece of their own"),
+                    tr("One shape round all of them, with bridges between those further apart"),
+                ],
+                fits.iter().any(|f| f.joined != first.joined),
+            ) {
+                to.joined = Some(joined);
+            }
+        });
+    }
     let mut smooth = Some(first.smooth);
     let many = fits.iter().any(|f| f.smooth != first.smooth);
     let (r, set) = theme::value_row_of(
@@ -7053,6 +7058,7 @@ impl Studio {
         };
         let gaps = if around.is_empty() { Vec::new() } else { self.ws.around_gaps() };
         let fits = if around.is_empty() { Vec::new() } else { self.ws.around_fits() };
+        let joins = self.ws.around_joins();
         // (Only one made by Add Appliqué Around has the appliqué's rows: a
         // shape put around otherwise keeps a shape's, whatever it's sewn as.)
         // (Cut out all the same, as a fill, say: a shape's, so it can be
@@ -7071,7 +7077,7 @@ impl Studio {
             let mut around_to = AroundTo::default();
             let of: Vec<usize> = subjects.iter().map(|&j| self.ed.doc.shapes[j].uid).collect();
             theme::basic_form(ui, "around-form", (self.active_tab(), of), how, |fm| {
-                around_rows(fm, applique_around, &around, &gaps, &fits, drawn.as_deref(), background, &mut around_to);
+                around_rows(fm, applique_around, &around, &gaps, &fits, joins, drawn.as_deref(), background, &mut around_to);
             });
             self.show_around_to(around_to);
         }
@@ -7225,7 +7231,7 @@ impl Studio {
         }
         let mut rows = |fm: &mut Form| {
         if around_here {
-            around_rows(fm, applique_around, &around, &gaps, &fits, drawn.as_deref(), background, &mut around_to);
+            around_rows(fm, applique_around, &around, &gaps, &fits, joins, drawn.as_deref(), background, &mut around_to);
         }
         match current {
             Kind::Fill => {

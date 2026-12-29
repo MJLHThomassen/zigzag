@@ -32,6 +32,8 @@ pub struct Found {
     asked: Option<(u64, Vec<usize>)>,
     /// None: not all of them were put around a design.
     pieces: Option<Vec<Around>>,
+    /// Whether any of them has pieces to join ([`Around::joins`]).
+    joins: bool,
 }
 
 /// A distance or gap in hand.
@@ -82,9 +84,9 @@ impl Workspace {
         }
         let asked = Some((ed.doc.rev(), uids));
         if self.around_found.asked != asked {
-            let pieces = ed.doc.arounds(indices);
-            self.around_found =
-                Found { asked, pieces: (pieces.len() == indices.len()).then_some(pieces) };
+            let pieces = Some(ed.doc.arounds(indices)).filter(|p| p.len() == indices.len());
+            let joins = pieces.iter().flatten().any(Around::joins);
+            self.around_found = Found { asked, pieces, joins };
         }
         self.around_found.pieces.iter().flatten().map(|a| a.by).collect()
     }
@@ -110,6 +112,13 @@ impl Workspace {
     pub fn around_fits(&self) -> Vec<Fit> {
         let pieces = self.around_found.pieces.as_ref().filter(|p| p.iter().all(Around::fits));
         pieces.into_iter().flatten().map(|a| self.around.as_ref().map_or(a.fit, |h| h.fit(a.fit))).collect()
+    }
+
+    /// Whether any of the shapes last asked for is in pieces that can be
+    /// joined, or is joined, as they were before anything was changed: not
+    /// so while one's dragged, or the panel's rows would come and go.
+    pub fn around_joins(&self) -> bool {
+        self.around_found.joins
     }
 
     /// Whether every one of the pieces last asked for was made by Add

@@ -173,7 +173,7 @@ const SETTINGS: &[(&str, &str)] = &[
     ("applique_place_twice", "**Stitch** panel, [[Placement line]] row (an appliqué): the [[Sew twice]] box."),
     ("around_distance_mm", "**Stitch** panel, [[Distance]] row (a shape put around objects)."),
     ("around_gap_mm", "**Stitch** panel, [[Inside]] and [[Gap]] rows (a shape put around objects)."),
-    ("around_joined", "**Stitch** panel, [[Pieces]] row (a shape or an appliqué put around objects)."),
+    ("around_joined", "**Stitch** panel, [[Pieces]] row (a shape or an appliqué put around objects too far apart for one outline)."),
     ("around_smoothness_pct", "**Stitch** panel, [[Smoothness]] row (a shape or an appliqué put around objects)."),
     ("background_margin_mm", "**Stitch** panel, [[Edge margin]] row (the Background)."),
     ("applique_distance_mm", "**Stitch** panel, [[Distance]] row (an appliqué put around a design)."),

@@ -180,6 +180,29 @@ fn every_shape_of_a_design_is_kept_but_not_everything() {
     assert_eq!((kept.points, kept.all.len()), (points, all));
 }
 
+/// The panel asks before offering to join them.
+#[test]
+fn only_a_shape_in_pieces_has_any_to_join() {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="80mm" viewBox="0 0 80 80">
+      <circle id="a_fill" cx="20" cy="40" r="6" fill="#336699"/><circle id="b_fill" cx="50" cy="40" r="6" fill="#aa0000"/></svg>"##;
+    let mut d = Document::from_svg(svg, "t", None).unwrap();
+    // 18 mm between them.
+    let at = d.add_shape_around(&[0, 1], 30.0, None, None).unwrap();
+    let joins = |d: &Document| d.arounds(&[at])[0].joins();
+    assert!(joins(&d), "two pieces");
+    d.set_around_fit(&[at], None, Some(100.0)).unwrap();
+    assert!(joins(&d), "however smooth each is");
+    d.set_around(&[at], 100.0).unwrap();
+    assert!(!joins(&d), "one outline round both");
+    d.set_around_fit(&[at], Some(true), None).unwrap();
+    assert!(joins(&d), "joined: it can be set back");
+    d.set_around_fit(&[at], Some(false), None).unwrap();
+    // A wide gap takes the edge out with it.
+    d.set_around(&[at], 30.0).unwrap();
+    d.set_around_gap(&[at], Some(95.0)).unwrap();
+    assert!(!joins(&d), "{:?}", d.arounds(&[at]));
+}
+
 #[test]
 fn a_piece_is_as_wide_as_the_largest_circle_in_it() {
     let bar = |w: f64, h: f64| bar(0.0, 0.0, w, h);
