@@ -2,6 +2,19 @@
 
 ## 0.1.29 — unreleased
 
+- **Trace Image** has a **Cross Stitch** mode: a picture becomes a grid of
+  crosses, in 2 to 20 threads of its own colors or of a thread chart. Set
+  the cross size, ignore specks, sew each cross once, twice or three times,
+  draw or erase single crosses in the preview (the other mouse button erases
+  too), and leave a color out. It's placed as one group, a Cross-stitch
+  object for each thread; resize it and its crosses grow with it. Agents:
+  `cross_stitch` in `trace_image`.
+- Cross-stitch goes on over a corner that two crosses share, instead of
+  cutting the thread there or sewing a straight line across, on every
+  object: it did only with a **Start** or an **End** point. Existing designs
+  sew the same crosses, with fewer trims.
+- **Sewn** in the Stitch panel sews a cross-stitch object's crosses once,
+  twice or three times. Agents: `cross_times` in `set_object`.
 - **Stitch › 3D Layers** sews smaller satins under the satins selected, so
   they bulge (one, two or three, set in the Stitch panel once it's on): for
   a teddy bear's eyes, nose or mouth. The layers follow the satin when it's

@@ -6,6 +6,7 @@
 //! its picture with it, to be resized and set otherwise there.
 
 mod controls;
+mod cross;
 mod foreground;
 mod lines;
 mod models;
@@ -15,10 +16,12 @@ use saved::Foreground;
 use crate::app::Studio;
 use crate::theme::{self, space};
 use eframe::egui::{self, Color32, Key, Vec2};
+use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 use std::sync::mpsc::{Receiver, channel};
 use zigzag::photo::{FlashOptions, LIGHT_THREAD, Photo};
+use zigzag::trace::cross::{CrossOptions, cross};
 use zigzag::trace::{Image, ImageEdits, LineDrawing, LineFinder, MaskOptions, SketchCache, TraceOptions, Traced};
 use zigzag::{i18n::tr, tr, trn};
 
@@ -35,6 +38,7 @@ pub enum Target {
 pub enum Mode {
     Shapes,
     Photo,
+    Cross,
 }
 
 /// What the window made of the image.
@@ -42,6 +46,7 @@ pub enum Mode {
 pub enum Made {
     Shapes(Traced),
     Photo(Photo),
+    Cross(zigzag::trace::cross::Crossed),
 }
 
 impl Made {
@@ -49,13 +54,24 @@ impl Made {
         match self {
             Made::Shapes(t) => t.shapes == 0 && t.lines == 0,
             Made::Photo(p) => p.stitches == 0,
+            // (Not when it was all left out, or erased, by hand.)
+            Made::Cross(c) => c.colors.is_empty(),
         }
     }
 
-    fn svg(&self) -> &str {
+    /// Whether there's anything to place.
+    fn sews(&self) -> bool {
         match self {
-            Made::Shapes(t) => &t.svg,
-            Made::Photo(p) => &p.svg,
+            Made::Cross(c) => c.crosses() > 0,
+            _ => true,
+        }
+    }
+
+    fn svg(&self) -> Cow<'_, str> {
+        match self {
+            Made::Shapes(t) => Cow::Borrowed(&t.svg),
+            Made::Photo(p) => Cow::Borrowed(&p.svg),
+            Made::Cross(c) => Cow::Owned(c.svg()),
         }
     }
 }
@@ -72,6 +88,7 @@ struct Want {
     cleanup: Option<MaskOptions>,
     finder: Option<LineFinder>,
     drawing: Option<LineDrawing>,
+    cross: Option<CrossOptions>,
 }
 
 impl Want {
@@ -173,6 +190,14 @@ enum View {
 type Preview = Result<(Made, egui::ColorImage), String>;
 type Done = (u64, Preview, Option<Prepared>);
 
+/// What sewing what's traced comes to.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Counts {
+    changes: usize,
+    trims: usize,
+    stitches: usize,
+}
+
 /// The Line Drawing's threshold to start with: halfway.
 const THRESHOLD: f64 = 128.;
 
@@ -216,6 +241,11 @@ pub struct TraceUi {
     /// in Photo (plain). Otherwise the subject is looked for.
     plain: (bool, bool),
     drawing: bool,
+    /// For cross-stitch; its width, threads and background are the shapes'.
+    cross: CrossOptions,
+    /// How much bigger its crosses are where it's placed than here.
+    cross_scale: f64,
+    hand: cross::Hand,
     satin: bool,
     satin_mm: f64,
     threshold: f64,
@@ -251,8 +281,8 @@ pub struct TraceUi {
     started: f64,
     /// What sewing the traced shapes comes to, worked out after the trace
     /// (a plan takes longer): thread changes and trims, for request `n`.
-    counting: Option<Receiver<(u64, (usize, usize))>>,
-    counts: Option<(u64, (usize, usize))>,
+    counting: Option<Receiver<(u64, Counts)>>,
+    counts: Option<(u64, Counts)>,
     asked: u64,
     shown: u64,
     traced: Option<Want>,
@@ -292,7 +322,7 @@ impl TraceUi {
 
     fn remove_background(&self) -> bool {
         match self.mode {
-            Mode::Shapes => self.opts.remove_background,
+            Mode::Shapes | Mode::Cross => self.opts.remove_background,
             Mode::Photo => self.flash.remove_background,
         }
     }
@@ -300,7 +330,7 @@ impl TraceUi {
     /// A plain background can go by color unless a model was explicitly chosen.
     fn needs_mask(&self) -> bool {
         self.models.explicit_model().is_some() || match self.mode {
-            Mode::Shapes => !self.plain.0,
+            Mode::Shapes | Mode::Cross => !self.plain.0,
             Mode::Photo => !self.plain.1,
         }
     }
@@ -329,6 +359,7 @@ impl TraceUi {
             cleanup: if isolate { self.cleanup } else { None },
             edits: self.edits,
             isolate,
+            cross: (self.mode == Mode::Cross).then(|| CrossOptions { remove_background: opts.remove_background, ..self.cross_options() }),
             drawing: (self.mode == Mode::Shapes && self.drawing).then_some(LineDrawing {
                 threshold: if finder.is_some() { 128 } else { self.threshold as u8 },
                 satin_mm: self.satin.then_some(self.satin_mm),
@@ -657,6 +688,9 @@ impl Studio {
             edits: ImageEdits::default(),
             plain: (opts.remove_background, flash.remove_background),
             drawing: false,
+            cross: CrossOptions::default(),
+            cross_scale: 1.,
+            hand: Default::default(),
             satin: false,
             satin_mm: 1.5,
             threshold: THRESHOLD,
@@ -723,6 +757,7 @@ impl Studio {
                 Err(_) => t.counting = None,
             }
         }
+        t.keep_edits();
         let want = t.want();
         if let Some((n, rx)) = &t.running {
             if t.traced.as_ref().is_some_and(|old| old.finder.is_some() && !old.same_blurs(&want)) {
@@ -781,7 +816,7 @@ impl Studio {
             return;
         }
         let threads = match want.threads {
-            Some(source) if want.mode == Mode::Shapes => self.trace_threads(source),
+            Some(source) if want.mode != Mode::Photo => self.trace_threads(source),
             _ => want.opts.threads.clone(),
         };
         let settings = self.ed.doc.settings.clone();
@@ -815,7 +850,7 @@ impl Studio {
         let stop = t.models.stop.clone();
         let (tx, rx) = channel();
         let (count_tx, count_rx) = channel();
-        t.counting = (want.mode == Mode::Shapes).then_some(count_rx);
+        t.counting = (want.mode != Mode::Photo).then_some(count_rx);
         let repaint = ctx.clone();
         std::thread::spawn(move || {
             // Resolve a saved mask before considering model inference. Cache
@@ -858,9 +893,20 @@ impl Studio {
                     .map(Made::Shapes)
                     .map_err(|e| format!("{e:#}"))
                     .and_then(|m| {
-                        let img = rasterize(m.svg(), PREVIEW).ok_or(tr("couldn't draw the preview"))?;
+                        let img = rasterize(&m.svg(), PREVIEW).ok_or(tr("couldn't draw the preview"))?;
                         Ok((m, img))
                     }),
+                Mode::Cross => {
+                    let o = CrossOptions {
+                        threads: opts.threads.clone(),
+                        remove_background: opts.remove_background,
+                        ..want.cross.clone().unwrap_or_default()
+                    };
+                    cross(&src.image, &o).map_err(|e| format!("{e:#}")).and_then(|c| {
+                        let img = cross::rasterize_cross(&c, PREVIEW).ok_or(tr("couldn't draw the preview"))?;
+                        Ok((Made::Cross(c), img))
+                    })
+                }
                 Mode::Photo => {
                     let pic = src.picture.get_or_init(|| zigzag::photo::Picture::of(&src.image));
                     zigzag::photo::flash_preview(pic, &src.photo_options(&want.flash))
@@ -881,6 +927,7 @@ impl Studio {
             let removing = match want.mode {
                 Mode::Shapes => want.isolate || (opts.remove_background && want.drawing.is_none()),
                 Mode::Photo => want.flash.remove_background,
+                Mode::Cross => want.isolate || opts.remove_background,
             };
             // A retry without the mask has different pixels.
             let uncut_blurs = SketchCache::default();
@@ -899,7 +946,7 @@ impl Studio {
             // The shapes' plan, for what sewing them comes to, after the
             // picture's shown (sent on: a later request may be waiting).
             let svg = match &r {
-                Ok((Made::Shapes(t), _)) => Some(t.svg.clone()),
+                Ok((m @ (Made::Shapes(_) | Made::Cross(_)), _)) if m.sews() => Some(m.svg().into_owned()),
                 _ => None,
             };
             if tx.send((n, r, whole)).is_err() {
@@ -912,7 +959,11 @@ impl Studio {
             {
                 doc.settings = settings;
                 let d = doc.plan();
-                let _ = count_tx.send((n, (d.blocks.len().saturating_sub(1), d.trim_count())));
+                let _ = count_tx.send((n, Counts {
+                    changes: d.blocks.len().saturating_sub(1),
+                    trims: d.trim_count(),
+                    stitches: d.stitch_count(),
+                }));
                 repaint.request_repaint();
             }
         });
@@ -1000,7 +1051,7 @@ impl Studio {
                     ui.vertical(|ui| {
                         ui.set_width(width);
                         ui.set_min_height(height);
-                        let result = if t.mode == Mode::Photo { tr("Stitched") } else { tr("Traced") };
+                        let result = if t.mode == Mode::Shapes { tr("Traced") } else { tr("Stitched") };
                         if theme::segmented(ui, "trace-view", &mut t.view, &[
                             (View::Result, result), (View::Edited, tr("Edited")), (View::Original, tr("Original")),
                         ]) {
@@ -1043,13 +1094,15 @@ impl Studio {
                             ui.painter_at(r).add(egui::epaint::RectShape::filled(visible, radius, tint).with_texture(id, part));
                             if t.cropping() {
                                 t.drag_crop(ui, img);
+                            } else if t.view == View::Result && !first {
+                                t.draw_crosses(ui, img, r, cloth);
                             }
                         }
                         let time = ui.input(|i| i.time);
                         if busy && t.view != View::Original && (first || time - t.started >= SAY_AFTER) {
                             // (Painted, not put: put there, the rows under the
                             // picture went up under it, and the window with them.)
-                            let doing = if t.finds_subject() && t.mask.missing() { tr("Removing the background…") } else if t.mode == Mode::Photo { tr("Stitching the preview…") } else { tr("Tracing…") };
+                            let doing = if t.finds_subject() && t.mask.missing() { tr("Removing the background…") } else if t.mode != Mode::Shapes { tr("Stitching the preview…") } else { tr("Tracing…") };
                             working(ui.painter(), r.center(), doing, time);
                         }
                         t.picture_tools(ui, r);
@@ -1081,7 +1134,7 @@ impl Studio {
                                     parts.push(trn!("{n} line", "{n} lines", n = r.lines));
                                 }
                                 // What sewing it comes to (once planned).
-                                if let Some((n, (changes, trims))) = t.counts
+                                if let Some((n, Counts { changes, trims, .. })) = t.counts
                                     && n == t.shown
                                 {
                                     parts.push(trn!("{n} thread change", "{n} thread changes", n = changes));
@@ -1091,10 +1144,25 @@ impl Studio {
                                 parts.push(tr(r.method).to_string());
                                 parts.join(" · ")
                             }
+                            Some(Ok(Made::Cross(c))) => {
+                                let crosses = c.crosses();
+                                let mut parts = vec![
+                                    trn!("{n} color", "{n} colors", n = c.sewn().len()),
+                                    trn!("{count} cross", "{count} crosses", n = crosses, count = crate::sew::n(crosses)),
+                                ];
+                                if let Some((n, Counts { trims, stitches, .. })) = t.counts
+                                    && n == t.shown
+                                {
+                                    parts.push(trn!("{count} stitch", "{count} stitches", n = stitches, count = crate::sew::n(stitches)));
+                                    parts.push(trn!("{n} trim", "{n} trims", n = trims));
+                                    parts.push(tr!("about {minutes} min", minutes = (stitches as f64 / crate::app::SPM).ceil() as u64));
+                                }
+                                parts.join(" · ")
+                            }
                             Some(Err(e)) => tr(e).to_string(),
                             None => tr("Tracing…").into(),
                         };
-                        let line = if t.zoom.is_zoomed() && matches!(t.result, Some(Ok(_))) {
+                        let line = if t.zoom.is_zoomed() && t.hand.tool.is_none() && matches!(t.result, Some(Ok(_))) {
                             format!("{} · {line}", tr("Drag to pan"))
                         } else {
                             line
@@ -1113,6 +1181,7 @@ impl Studio {
                         ui.horizontal(|ui| {
                             ui.set_min_height(theme::LIST_SWATCH);
                             ui.spacing_mut().item_spacing.x = space::XS;
+                            t.cross_swatches(ui);
                             let colors: &[[u8; 3]] = match &t.result {
                                 Some(Ok(Made::Shapes(r))) => &r.colors,
                                 Some(Ok(Made::Photo(p))) => std::slice::from_ref(&p.thread),
@@ -1151,7 +1220,7 @@ impl Studio {
                     egui::Layout::right_to_left(egui::Align::Center),
                     |ui| {
                         let accent = theme::pal_ui(ui).accent;
-                        let ready = !cropping && !t.cropping() && matches!(t.result, Some(Ok(_)))
+                        let ready = !cropping && !t.cropping() && t.result.as_ref().is_some_and(|r| r.as_ref().is_ok_and(Made::sews))
                             && t.running.is_none()
                             && t.traced.as_ref() == Some(&t.want());
                         let label = match t.target {
@@ -1200,6 +1269,12 @@ impl Studio {
                 file = path.display(),
                 colors = trn!("{n} color", "{n} colors", n = r.colors.len()),
                 objects = trn!("{n} object", "{n} objects", n = r.shapes + r.lines)
+            ),
+            Made::Cross(c) => tr!(
+                "{file} ({colors}, {objects})",
+                file = path.display(),
+                colors = trn!("{n} color", "{n} colors", n = c.sewn().len()),
+                objects = trn!("{count} cross", "{count} crosses", n = c.crosses(), count = crate::sew::n(c.crosses()))
             ),
             Made::Photo(p) => tr!(
                 "{file} ({stitches})",
@@ -1331,7 +1406,7 @@ mod tests {
     fn traced(h: &Harness<'_, Studio>) -> Traced {
         match h.state().trace.as_ref().unwrap().result.clone().unwrap().unwrap() {
             Made::Shapes(t) => t,
-            Made::Photo(_) => panic!("stitched as a photo"),
+            made => panic!("not shapes: {made:?}"),
         }
     }
 
@@ -2900,5 +2975,87 @@ mod tests {
             h.run_steps(3);
             assert!(members.iter().all(|&i| !h.state().flagged(&[i], flag)));
         }
+    }
+
+    /// A flower-like picture as crosses: placed as one linked group, drawn
+    /// in by hand, and opened again as it was left, at the size it's become.
+    #[test]
+    fn a_picture_is_made_into_crosses_drawn_in_and_reopened() {
+        let dir = std::env::temp_dir().join(format!("zigzag-trace-cross-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let png = logo_png(&dir);
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400., 1000.))
+            .with_step_dt(1.0 / 60.0)
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
+        open(&mut h, &png, Target::Place);
+        wait_for_trace(&mut h);
+        h.get_by_label("Cross Stitch").click();
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        let crossed = |h: &Harness<'_, Studio>| match &h.state().trace.as_ref().unwrap().result {
+            Some(Ok(Made::Cross(c))) => c.clone(),
+            r => panic!("{r:?}"),
+        };
+        let first = crossed(&h);
+        assert_eq!((first.colors.len(), first.rows * 2), (2, first.cols));
+        // Rub across the top left with the eraser: nothing's there. Draw there.
+        h.get_by_label("Draw Crosses").click();
+        h.run_steps(2);
+        let preview = h.get_by_label("Draw Crosses").rect().left_top();
+        let from = preview + egui::vec2(20., 60.);
+        h.hover_at(from);
+        h.run_steps(1);
+        h.drag_at(from);
+        h.run_steps(1);
+        h.hover_at(from + egui::vec2(40., 0.));
+        h.run_steps(1);
+        h.drop_at(from + egui::vec2(40., 0.));
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        let drawn = crossed(&h);
+        assert!(drawn.crosses() > first.crosses() + 1, "{} {}", drawn.crosses(), first.crosses());
+        h.get_by_label("Undo").click();
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        assert_eq!(crossed(&h).cells, first.cells);
+        // One color left out, and back in.
+        h.get_by_label("Leave Out").click();
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        assert_eq!(crossed(&h).sewn(), first.colors[1..]);
+        h.get_by_label("Sew This Color").click();
+        h.state_mut().trace.as_mut().unwrap().cross.edits.insert(0, Some(first.colors[0]));
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        h.get_by_label("Place").click();
+        h.run_steps(3);
+        assert!(h.state().trace.is_none());
+        let id = h.state().ed.doc.trace_id(0).expect("still linked to its picture").to_string();
+        assert_eq!(h.state().ed.doc.trace_members(&id).len(), 2);
+        // Half as big again, saved and read back, its crosses are too.
+        h.state_mut().ed.doc.transform(&[0, 1], zigzag::geom::scale_about(Default::default(), 1.5, 1.5)).unwrap();
+        let svg = h.state().ed.doc.to_svg().unwrap();
+        h.state_mut().set_document(zigzag::document::Document::from_svg(&svg, "t", None).unwrap());
+        let cell = |h: &Harness<'_, Studio>| h.state().ed.doc.shapes[0].params.cross_cell();
+        assert!((cell(&h) - 3.0).abs() < 0.01, "{}", cell(&h));
+        h.state_mut().edit_trace(0);
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        assert_eq!(crossed(&h).cells[0], Some(first.colors[0]), "what was drawn is kept");
+        assert!((h.state().trace.as_ref().unwrap().cross_scale - 1.5).abs() < 0.01);
+        h.get_by_label("Apply").click();
+        h.run_steps(3);
+        assert_eq!(h.state().ed.doc.shapes.len(), 2);
+        assert!((cell(&h) - 3.0).abs() < 0.01, "applied again as big: {}", cell(&h));
+        // Bigger crosses are others: what was drawn is let go of.
+        h.state_mut().edit_trace(0);
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        h.state_mut().trace.as_mut().unwrap().cross.cell_mm = 4.0;
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        assert!(h.state().trace.as_ref().unwrap().cross.edits.is_empty());
+        assert!(crossed(&h).cols < first.cols);
     }
 }

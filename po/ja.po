@@ -139,7 +139,7 @@ msgstr "ミシンに送信…"
 msgid "Edit"
 msgstr "編集"
 
-#: src/studio/commands.rs src/studio/shortcuts.rs
+#: src/studio/commands.rs src/studio/shortcuts.rs src/studio/trace_ui/cross.rs
 msgid "Undo"
 msgstr "取り消す"
 
@@ -7158,6 +7158,10 @@ msgstr "セル"
 msgid "Size of each X"
 msgstr "各 X のサイズ"
 
+#: src/studio/dock.rs src/studio/trace_ui/cross.rs
+msgid "Sewn"
+msgstr "縫う回数"
+
 #: src/studio/dock.rs
 msgid "Stripes"
 msgstr "ストライプ"
@@ -7587,6 +7591,10 @@ msgstr "下縫いパスのステッチ長"
 #: src/studio/dock.rs
 msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
 msgstr "上縫いに対する下縫い列の角度（90°で直交）"
+
+#: src/studio/dock.rs
+msgid "How many times each cross is sewn, for a bolder one"
+msgstr "クロスを太く見せるために、1つを何回縫うか"
 
 #: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
@@ -12942,6 +12950,10 @@ msgid "Photo"
 msgstr "写真"
 
 #: src/studio/trace_ui/controls.rs
+msgid "Cross Stitch"
+msgstr "クロスステッチ"
+
+#: src/studio/trace_ui/controls.rs
 msgid "Line Drawing"
 msgstr "線画"
 
@@ -12993,7 +13005,7 @@ msgstr "最小"
 msgid "Threshold"
 msgstr "しきい値"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Colors"
 msgstr "色数"
 
@@ -13001,7 +13013,7 @@ msgstr "色数"
 msgid "Up to"
 msgstr "最大"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Ignore specks"
 msgstr "小点を無視"
 
@@ -13028,6 +13040,38 @@ msgstr "切り抜きをキャンセル"
 #: src/studio/trace_ui/controls.rs
 msgid "Apply crop"
 msgstr "切り抜きを適用"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Cross size"
+msgstr "クロス幅"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Fewer crosses than this in one color take the color around them"
+msgstr "同じ色のクロスがこの数より少ないと、周りの色になります"
+
+#: src/studio/trace_ui/cross.rs
+msgid "crosses"
+msgstr "クロス"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Draw Crosses"
+msgstr "クロスを描く"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Erase Crosses"
+msgstr "クロスを消す"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Color {n}"
+msgstr "色 {n}"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Sew This Color"
+msgstr "この色を縫う"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Leave Out"
+msgstr "除外"
 
 #: src/studio/trace_ui/lines.rs
 msgid "Method"
@@ -13154,12 +13198,12 @@ msgid "Trace Image"
 msgstr "画像トレース"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "ステッチ"
-
-#: src/studio/trace_ui.rs
 msgid "Traced"
 msgstr "トレース結果"
+
+#: src/studio/trace_ui.rs
+msgid "Stitched"
+msgstr "ステッチ"
 
 #: src/studio/trace_ui.rs
 msgid "Edited"
@@ -13186,6 +13230,11 @@ msgstr[0] "{n} 個のシェイプ"
 msgid "{n} thread change"
 msgid_plural "{n} thread changes"
 msgstr[0] "糸替え {n} 回"
+
+#: src/studio/trace_ui.rs
+msgid "{count} cross"
+msgid_plural "{count} crosses"
+msgstr[0] "クロス {count} 個"
 
 #: src/studio/trace_ui.rs
 msgid "+{n}"

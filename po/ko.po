@@ -139,7 +139,7 @@ msgstr "자수기로 보내기…"
 msgid "Edit"
 msgstr "편집"
 
-#: src/studio/commands.rs src/studio/shortcuts.rs
+#: src/studio/commands.rs src/studio/shortcuts.rs src/studio/trace_ui/cross.rs
 msgid "Undo"
 msgstr "실행 취소"
 
@@ -7158,6 +7158,10 @@ msgstr "셀"
 msgid "Size of each X"
 msgstr "각 X의 크기"
 
+#: src/studio/dock.rs src/studio/trace_ui/cross.rs
+msgid "Sewn"
+msgstr "박기"
+
 #: src/studio/dock.rs
 msgid "Stripes"
 msgstr "줄무늬"
@@ -7587,6 +7591,10 @@ msgstr "밑땀 패스의 땀 길이"
 #: src/studio/dock.rs
 msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
 msgstr "윗채우기에 대한 밑땀 줄의 각도(90°는 직각으로 교차)"
+
+#: src/studio/dock.rs
+msgid "How many times each cross is sewn, for a bolder one"
+msgstr "각 십자를 몇 번 박을지, 여러 번이면 더 굵어집니다"
 
 #: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
@@ -12942,6 +12950,10 @@ msgid "Photo"
 msgstr "사진"
 
 #: src/studio/trace_ui/controls.rs
+msgid "Cross Stitch"
+msgstr "크로스 스티치"
+
+#: src/studio/trace_ui/controls.rs
 msgid "Line Drawing"
 msgstr "선화"
 
@@ -12993,7 +13005,7 @@ msgstr "최소"
 msgid "Threshold"
 msgstr "임계값"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Colors"
 msgstr "색상"
 
@@ -13001,7 +13013,7 @@ msgstr "색상"
 msgid "Up to"
 msgstr "최대"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Ignore specks"
 msgstr "작은 점 무시"
 
@@ -13028,6 +13040,38 @@ msgstr "자르기 취소"
 #: src/studio/trace_ui/controls.rs
 msgid "Apply crop"
 msgstr "자르기 적용"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Cross size"
+msgstr "십자 크기"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Fewer crosses than this in one color take the color around them"
+msgstr "한 색의 십자가 이보다 적으면 주변 색이 됩니다"
+
+#: src/studio/trace_ui/cross.rs
+msgid "crosses"
+msgstr "개"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Draw Crosses"
+msgstr "십자 그리기"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Erase Crosses"
+msgstr "십자 지우기"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Color {n}"
+msgstr "색상 {n}"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Sew This Color"
+msgstr "이 색 박기"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Leave Out"
+msgstr "제외"
 
 #: src/studio/trace_ui/lines.rs
 msgid "Method"
@@ -13154,12 +13198,12 @@ msgid "Trace Image"
 msgstr "이미지 따라 그리기"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "스티치"
-
-#: src/studio/trace_ui.rs
 msgid "Traced"
 msgstr "따라 그림"
+
+#: src/studio/trace_ui.rs
+msgid "Stitched"
+msgstr "스티치"
 
 #: src/studio/trace_ui.rs
 msgid "Edited"
@@ -13186,6 +13230,11 @@ msgstr[0] "모양 {n}개"
 msgid "{n} thread change"
 msgid_plural "{n} thread changes"
 msgstr[0] "실 교체 {n}회"
+
+#: src/studio/trace_ui.rs
+msgid "{count} cross"
+msgid_plural "{count} crosses"
+msgstr[0] "십자 {count}개"
 
 #: src/studio/trace_ui.rs
 msgid "+{n}"

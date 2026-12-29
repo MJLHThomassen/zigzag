@@ -24,6 +24,43 @@ pub(super) fn dimensions(f: &mut theme::Form, width_mm: &mut f64, aspect: f64) {
     });
 }
 
+/// The threads the picture's colors become: its own, a chart or a palette.
+pub(super) fn threads_row(
+    f: &mut theme::Form,
+    threads: &mut Option<crate::palettes::Source>,
+    o: &mut TraceOptions,
+    thread_choices: &[(Option<crate::palettes::Source>, String)],
+) {
+    f.row(tr("Threads"), |ui, l| {
+        let name = |s: Option<crate::palettes::Source>| {
+            thread_choices
+                .iter()
+                .find(|(c, _)| *c == s)
+                .map(|(_, n)| n.clone())
+                .unwrap_or_default()
+        };
+        egui::ComboBox::from_id_salt("trace-threads")
+            .width(ui.available_width())
+            .height(360.0)
+            .selected_text(name(*threads))
+            .truncate()
+            .show_ui(ui, |ui| {
+                for (k, (c, n)) in thread_choices.iter().enumerate() {
+                    // (The picture's own, the charts, your palettes.)
+                    if k == 1 || matches!(c, Some(crate::palettes::Source::Mine(0))) {
+                        ui.separator();
+                    }
+                    if ui.selectable_value(threads, *c, n).clicked() {
+                        // Drop any embedded palette when choosing new threads.
+                        o.threads.clear();
+                    }
+                }
+            })
+            .response
+            .labelled_by(l);
+    });
+}
+
 /// A slider for `value` and its number, with a line at its `default`: see
 /// [`theme::slider_home`].
 pub(super) fn slider(
@@ -59,6 +96,7 @@ impl TraceUi {
         let modes = [
             ((Mode::Shapes, false), tr("Shapes")),
             ((Mode::Photo, false), tr("Photo")),
+            ((Mode::Cross, false), tr("Cross Stitch")),
             ((Mode::Shapes, true), tr("Line Drawing")),
         ];
         let selector = ui.vertical_centered(|ui| {
@@ -91,6 +129,8 @@ impl TraceUi {
                 by_color,
                 self.editing.is_some(),
             );
+        } else if self.mode == Mode::Cross {
+            self.cross_form(ui, thread_choices);
         } else {
             self.shape_options(ui, thread_choices);
         }
@@ -238,34 +278,7 @@ impl TraceUi {
                         .labelled_by(l);
                 });
             }
-            f.row(tr("Threads"), |ui, l| {
-                let name = |s: Option<crate::palettes::Source>| {
-                    thread_choices
-                        .iter()
-                        .find(|(c, _)| *c == s)
-                        .map(|(_, n)| n.clone())
-                        .unwrap_or_default()
-                };
-                egui::ComboBox::from_id_salt("trace-threads")
-                    .width(ui.available_width())
-                    .height(360.0)
-                    .selected_text(name(self.threads))
-                    .truncate()
-                    .show_ui(ui, |ui| {
-                        for (k, (c, n)) in thread_choices.iter().enumerate() {
-                            // (The picture's own, the charts, your palettes.)
-                            if k == 1 || matches!(c, Some(crate::palettes::Source::Mine(0))) {
-                                ui.separator();
-                            }
-                            if ui.selectable_value(&mut self.threads, *c, n).clicked() {
-                                // Drop any embedded palette when choosing new threads.
-                                o.threads.clear();
-                            }
-                        }
-                    })
-                    .response
-                    .labelled_by(l);
-            });
+            threads_row(f, &mut self.threads, o, thread_choices);
             // Apply retains the existing frame. Resize it on the canvas.
             if self.editing.is_none() {
                 dimensions(f, &mut o.width_mm, self.aspect);
@@ -292,6 +305,8 @@ impl TraceUi {
         self.threads = self.initial_threads;
         self.edits = ImageEdits { crop: self.edits.crop, ..Default::default() };
         self.drawing = false;
+        self.cross = Default::default();
+        self.hand = Default::default();
         self.line_settings = Default::default();
         self.background_open = None;
         self.adjustments_open = false;
@@ -368,6 +383,7 @@ impl TraceUi {
             }
             return;
         }
+        self.hand_tools(ui, preview);
         let dot = |rect: egui::Rect| {
             let at = rect.right_top() + egui::vec2(-4., 4.);
             ui.painter().circle(at, 4., theme::pal_ui(ui).accent, egui::Stroke::new(1., Color32::WHITE));

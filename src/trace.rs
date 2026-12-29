@@ -12,6 +12,7 @@ use anyhow::{Result, anyhow};
 use crate::geom::{FillRule, P};
 use vectorcraft_trace::{Method, Mode, Palette, Raster, TraceError, TraceParams, TraceResult};
 
+pub mod cross;
 mod image;
 mod sketch;
 mod mask;

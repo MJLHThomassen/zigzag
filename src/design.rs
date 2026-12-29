@@ -4565,7 +4565,8 @@ fn pattern_runs(
     let point = |t: Option<f64>| t.and_then(|t| outline_at(&shape.geometry, t));
     let (start, end) = (point(p.start), point(p.end));
     let pieces = |lines: Vec<Polyline>| -> Vec<Piece> {
-        if start.is_none() && end.is_none() {
+        // (Cross-stitch's lines are closed to be begun anywhere, always.)
+        if kind != Kind::Cross && start.is_none() && end.is_none() {
             return lines.into_iter().map(Piece::reversible).collect();
         }
         let whole: Vec<(Polyline, bool)> = lines.into_iter().map(|l| (l, false)).collect();
@@ -4589,12 +4590,16 @@ fn pattern_runs(
             ShapeRuns::new(vec![pieces(lines)], area)
         }
         Kind::Cross => {
-            let cell = mm(p.cross_cell()).max(10.0);
-            let rows = if start.is_some() || end.is_some() {
-                patterns::cross_loops(rings, rule, cell)
-            } else {
-                patterns::cross_stitch(rings, rule, cell)
+            let mut rows = match p.grid {
+                Some(sides) => patterns::cross_grid(rings, rule, sides.map(mm)),
+                None => patterns::cross_loops(rings, rule, mm(p.cross_cell()).max(10.0)),
             };
+            for row in &mut rows {
+                let once = row.len();
+                for _ in 1..p.cross_times() {
+                    row.extend_from_within(1..once);
+                }
+            }
             ShapeRuns::new(vec![pieces(rows)], area)
         }
         Kind::Tartan => {

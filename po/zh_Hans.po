@@ -139,7 +139,7 @@ msgstr "发送到机器…"
 msgid "Edit"
 msgstr "编辑"
 
-#: src/studio/commands.rs src/studio/shortcuts.rs
+#: src/studio/commands.rs src/studio/shortcuts.rs src/studio/trace_ui/cross.rs
 msgid "Undo"
 msgstr "撤销"
 
@@ -7158,6 +7158,10 @@ msgstr "格"
 msgid "Size of each X"
 msgstr "每个 X 的大小"
 
+#: src/studio/dock.rs src/studio/trace_ui/cross.rs
+msgid "Sewn"
+msgstr "缝制"
+
 #: src/studio/dock.rs
 msgid "Stripes"
 msgstr "条纹"
@@ -7587,6 +7591,10 @@ msgstr "底针走线的针步长度"
 #: src/studio/dock.rs
 msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
 msgstr "底针行相对于表层填充的角度；90° 为垂直交叉"
+
+#: src/studio/dock.rs
+msgid "How many times each cross is sewn, for a bolder one"
+msgstr "每个十字缝几遍，遍数越多越粗"
 
 #: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
@@ -12942,6 +12950,10 @@ msgid "Photo"
 msgstr "照片"
 
 #: src/studio/trace_ui/controls.rs
+msgid "Cross Stitch"
+msgstr "十字绣"
+
+#: src/studio/trace_ui/controls.rs
 msgid "Line Drawing"
 msgstr "线稿"
 
@@ -12993,7 +13005,7 @@ msgstr "最小"
 msgid "Threshold"
 msgstr "阈值"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Colors"
 msgstr "颜色"
 
@@ -13001,7 +13013,7 @@ msgstr "颜色"
 msgid "Up to"
 msgstr "最多"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Ignore specks"
 msgstr "忽略杂点"
 
@@ -13028,6 +13040,38 @@ msgstr "取消裁剪"
 #: src/studio/trace_ui/controls.rs
 msgid "Apply crop"
 msgstr "应用裁剪"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Cross size"
+msgstr "十字大小"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Fewer crosses than this in one color take the color around them"
+msgstr "同色十字少于此数时，改用周围的颜色"
+
+#: src/studio/trace_ui/cross.rs
+msgid "crosses"
+msgstr "个十字"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Draw Crosses"
+msgstr "画十字"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Erase Crosses"
+msgstr "擦除十字"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Color {n}"
+msgstr "颜色 {n}"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Sew This Color"
+msgstr "缝此颜色"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Leave Out"
+msgstr "略去"
 
 #: src/studio/trace_ui/lines.rs
 msgid "Method"
@@ -13154,12 +13198,12 @@ msgid "Trace Image"
 msgstr "描摹图像"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "绣制效果"
-
-#: src/studio/trace_ui.rs
 msgid "Traced"
 msgstr "已描摹"
+
+#: src/studio/trace_ui.rs
+msgid "Stitched"
+msgstr "绣制效果"
 
 #: src/studio/trace_ui.rs
 msgid "Edited"
@@ -13186,6 +13230,11 @@ msgstr[0] "{n} 个形状"
 msgid "{n} thread change"
 msgid_plural "{n} thread changes"
 msgstr[0] "换线 {n} 次"
+
+#: src/studio/trace_ui.rs
+msgid "{count} cross"
+msgid_plural "{count} crosses"
+msgstr[0] "{count} 个十字"
 
 #: src/studio/trace_ui.rs
 msgid "+{n}"

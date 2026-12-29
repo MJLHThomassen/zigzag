@@ -76,6 +76,8 @@ pub enum Icon {
     Gear,
     /// Rename.
     Pencil,
+    /// An arrow back round to the left: undo.
+    Undo,
     /// Panels, for the icon strip: stacked layers, a zigzag, a transform
     /// box, swatches, a page.
     Layers,
@@ -270,6 +272,7 @@ impl Icon {
             "Globe" => Icon::Globe,
             "Gear" => Icon::Gear,
             "Pencil" => Icon::Pencil,
+            "Undo" => Icon::Undo,
             "Layers" => Icon::Layers,
             "Stitch" => Icon::Stitch,
             "Transform" => Icon::Transform,
@@ -1263,6 +1266,17 @@ pub fn draw(out: &mut Overlay, r: Rect, icon: Icon, c: Color32, pixels_per_point
             p.circle_filled(at(0.5, 0.43), side * 0.04, c);
             p.circle_stroke(at(0.22, 0.79), side * 0.14, s);
             p.circle_stroke(at(0.78, 0.79), side * 0.14, s);
+        }
+        Icon::Undo => {
+            // Along, round the end and back under itself; the head on the left.
+            let mut v = vec![at(0.12, 0.34), at(0.62, 0.34)];
+            v.extend((1..=12).map(|k| {
+                let a = k as f32 / 12.0 * PI;
+                at(0.62 + 0.24 * a.sin(), 0.58 - 0.24 * a.cos())
+            }));
+            v.push(at(0.34, 0.82));
+            p.add(Shape::line(v, s));
+            line(&[(0.32, 0.14), (0.12, 0.34), (0.32, 0.54)]);
         }
         Icon::Eraser => {
             // The eraser, its rubbing end filled, over the gap it has left.

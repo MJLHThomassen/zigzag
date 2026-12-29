@@ -136,7 +136,7 @@ msgstr ""
 msgid "Edit"
 msgstr ""
 
-#: src/studio/commands.rs src/studio/shortcuts.rs
+#: src/studio/commands.rs src/studio/shortcuts.rs src/studio/trace_ui/cross.rs
 msgid "Undo"
 msgstr ""
 
@@ -7245,6 +7245,10 @@ msgstr ""
 msgid "Size of each X"
 msgstr ""
 
+#: src/studio/dock.rs src/studio/trace_ui/cross.rs
+msgid "Sewn"
+msgstr ""
+
 #: src/studio/dock.rs
 msgid "Stripes"
 msgstr ""
@@ -7676,6 +7680,10 @@ msgstr ""
 
 #: src/studio/dock.rs
 msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "How many times each cross is sewn, for a bolder one"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -13088,6 +13096,10 @@ msgid "Photo"
 msgstr ""
 
 #: src/studio/trace_ui/controls.rs
+msgid "Cross Stitch"
+msgstr ""
+
+#: src/studio/trace_ui/controls.rs
 msgid "Line Drawing"
 msgstr ""
 
@@ -13139,7 +13151,7 @@ msgstr ""
 msgid "Threshold"
 msgstr ""
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Colors"
 msgstr ""
 
@@ -13147,7 +13159,7 @@ msgstr ""
 msgid "Up to"
 msgstr ""
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Ignore specks"
 msgstr ""
 
@@ -13173,6 +13185,38 @@ msgstr ""
 
 #: src/studio/trace_ui/controls.rs
 msgid "Apply crop"
+msgstr ""
+
+#: src/studio/trace_ui/cross.rs
+msgid "Cross size"
+msgstr ""
+
+#: src/studio/trace_ui/cross.rs
+msgid "Fewer crosses than this in one color take the color around them"
+msgstr ""
+
+#: src/studio/trace_ui/cross.rs
+msgid "crosses"
+msgstr ""
+
+#: src/studio/trace_ui/cross.rs
+msgid "Draw Crosses"
+msgstr ""
+
+#: src/studio/trace_ui/cross.rs
+msgid "Erase Crosses"
+msgstr ""
+
+#: src/studio/trace_ui/cross.rs
+msgid "Color {n}"
+msgstr ""
+
+#: src/studio/trace_ui/cross.rs
+msgid "Sew This Color"
+msgstr ""
+
+#: src/studio/trace_ui/cross.rs
+msgid "Leave Out"
 msgstr ""
 
 #: src/studio/trace_ui/lines.rs
@@ -13300,11 +13344,11 @@ msgid "Trace Image"
 msgstr ""
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
+msgid "Traced"
 msgstr ""
 
 #: src/studio/trace_ui.rs
-msgid "Traced"
+msgid "Stitched"
 msgstr ""
 
 #: src/studio/trace_ui.rs
@@ -13332,6 +13376,12 @@ msgstr[1] ""
 #: src/studio/trace_ui.rs
 msgid "{n} thread change"
 msgid_plural "{n} thread changes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/studio/trace_ui.rs
+msgid "{count} cross"
+msgid_plural "{count} crosses"
 msgstr[0] ""
 msgstr[1] ""
 

@@ -290,6 +290,7 @@ impl Document {
         let members = self.trace_members(&id);
         anyhow::ensure!(!members.is_empty(), "Trace frame could not be read");
         if let Some(pos) = pos {
+            let units = self.px_to_units();
             // Keep the original sewing slot even when explicit order tokens
             // put the new elements at the end of the SVG's sewing order.
             let moved: HashSet<_> = members.iter().map(|&i| self.shapes[i].uid).collect();
@@ -300,8 +301,15 @@ impl Document {
                 &elements_by_id(&svg::parse_xml(&self.xml)?),
                 std::slice::from_ref(&id),
             )?;
-            let placement = affine_mul(parents[&id], matrix);
+            let placement = affine_mul(units, affine_mul(parents[&id], matrix));
+            // The frame's turn and stretch, without the square's aspect.
+            let mut m = placement;
+            m[0] /= w;
+            m[1] /= w;
+            m[2] /= h;
+            m[3] /= h;
             for s in &mut new {
+                s.params.turn_grid(m);
                 if s.photo.is_none()
                     && let Some(&color) = recolored.get(&s.paint)
                 {
@@ -314,12 +322,6 @@ impl Document {
                 if matches!(s.geometry, Geometry::Fill { .. })
                     && s.params.kind.unwrap_or(Kind::Fill) == Kind::Fill
                 {
-                    // Remove the square's aspect before turning the new fill.
-                    let mut m = placement;
-                    m[0] /= w;
-                    m[1] /= w;
-                    m[2] /= h;
-                    m[3] /= h;
                     s.params.angle = Some(edit::turned_angle(s.params.fill_angle(), m));
                 }
             }

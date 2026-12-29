@@ -145,7 +145,7 @@ msgstr "Надіслати на машину…"
 msgid "Edit"
 msgstr "Редагування"
 
-#: src/studio/commands.rs src/studio/shortcuts.rs
+#: src/studio/commands.rs src/studio/shortcuts.rs src/studio/trace_ui/cross.rs
 msgid "Undo"
 msgstr "Скасувати"
 
@@ -7583,6 +7583,10 @@ msgstr "Комірка"
 msgid "Size of each X"
 msgstr "Розмір кожного хрестика"
 
+#: src/studio/dock.rs src/studio/trace_ui/cross.rs
+msgid "Sewn"
+msgstr "Прошито"
+
 #: src/studio/dock.rs
 msgid "Stripes"
 msgstr "Смуги"
@@ -8021,6 +8025,10 @@ msgstr "Довжина стібка проходів настилу"
 #: src/studio/dock.rs
 msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
 msgstr "Кут рядів настилу відносно верхньої заливки; 90° проходить упоперек"
+
+#: src/studio/dock.rs
+msgid "How many times each cross is sewn, for a bolder one"
+msgstr "Скільки разів прошивається кожен хрестик, щоб він був виразнішим"
 
 #: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
@@ -13729,6 +13737,10 @@ msgid "Photo"
 msgstr "Фото"
 
 #: src/studio/trace_ui/controls.rs
+msgid "Cross Stitch"
+msgstr "Хрестик"
+
+#: src/studio/trace_ui/controls.rs
 msgid "Line Drawing"
 msgstr "Лінійний малюнок"
 
@@ -13780,7 +13792,7 @@ msgstr "Мінімум"
 msgid "Threshold"
 msgstr "Поріг"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Colors"
 msgstr "Кольори"
 
@@ -13788,7 +13800,7 @@ msgstr "Кольори"
 msgid "Up to"
 msgstr "До"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Ignore specks"
 msgstr "Без цяток"
 
@@ -13815,6 +13827,38 @@ msgstr "Скасувати кадрування"
 #: src/studio/trace_ui/controls.rs
 msgid "Apply crop"
 msgstr "Застосувати кадрування"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Cross size"
+msgstr "Розмір"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Fewer crosses than this in one color take the color around them"
+msgstr "Менше хрестиків одного кольору, ніж тут, набувають кольору довкола"
+
+#: src/studio/trace_ui/cross.rs
+msgid "crosses"
+msgstr "хрест."
+
+#: src/studio/trace_ui/cross.rs
+msgid "Draw Crosses"
+msgstr "Малювати хрестики"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Erase Crosses"
+msgstr "Стирати хрестики"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Color {n}"
+msgstr "Колір {n}"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Sew This Color"
+msgstr "Шити цей колір"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Leave Out"
+msgstr "Пропустити"
 
 #: src/studio/trace_ui/lines.rs
 msgid "Method"
@@ -13943,12 +13987,12 @@ msgid "Trace Image"
 msgstr "Трасувати зображення"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "Вишито"
-
-#: src/studio/trace_ui.rs
 msgid "Traced"
 msgstr "Трасовано"
+
+#: src/studio/trace_ui.rs
+msgid "Stitched"
+msgstr "Вишито"
 
 #: src/studio/trace_ui.rs
 msgid "Edited"
@@ -13981,6 +14025,13 @@ msgid_plural "{n} thread changes"
 msgstr[0] "Замін нитки: {n}"
 msgstr[1] "Замін нитки: {n}"
 msgstr[2] "Замін нитки: {n}"
+
+#: src/studio/trace_ui.rs
+msgid "{count} cross"
+msgid_plural "{count} crosses"
+msgstr[0] "{count} хрестик"
+msgstr[1] "{count} хрестики"
+msgstr[2] "{count} хрестиків"
 
 #, python-brace-format
 #: src/studio/trace_ui.rs

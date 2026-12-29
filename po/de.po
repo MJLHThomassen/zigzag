@@ -137,7 +137,7 @@ msgstr "An Maschine senden…"
 msgid "Edit"
 msgstr "Bearbeiten"
 
-#: src/studio/commands.rs src/studio/shortcuts.rs
+#: src/studio/commands.rs src/studio/shortcuts.rs src/studio/trace_ui/cross.rs
 msgid "Undo"
 msgstr "Rückgängig"
 
@@ -7246,6 +7246,10 @@ msgstr "Zelle"
 msgid "Size of each X"
 msgstr "Größe jedes X"
 
+#: src/studio/dock.rs src/studio/trace_ui/cross.rs
+msgid "Sewn"
+msgstr "Genäht"
+
 #: src/studio/dock.rs
 msgid "Stripes"
 msgstr "Streifen"
@@ -7678,6 +7682,10 @@ msgstr "Stichlänge der Unterlage-Durchgänge"
 #: src/studio/dock.rs
 msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
 msgstr "Winkel der Unterlage-Reihen relativ zum Deckfüllstich; 90° verläuft quer dazu"
+
+#: src/studio/dock.rs
+msgid "How many times each cross is sewn, for a bolder one"
+msgstr "Wie oft jedes Kreuz genäht wird, für ein kräftigeres"
 
 #: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
@@ -13090,6 +13098,10 @@ msgid "Photo"
 msgstr "Foto"
 
 #: src/studio/trace_ui/controls.rs
+msgid "Cross Stitch"
+msgstr "Kreuzstich"
+
+#: src/studio/trace_ui/controls.rs
 msgid "Line Drawing"
 msgstr "Linienzeichnung"
 
@@ -13141,7 +13153,7 @@ msgstr "Kleinster"
 msgid "Threshold"
 msgstr "Schwelle"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Colors"
 msgstr "Farben"
 
@@ -13149,7 +13161,7 @@ msgstr "Farben"
 msgid "Up to"
 msgstr "Bis"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Ignore specks"
 msgstr "Ohne Flecken"
 
@@ -13176,6 +13188,38 @@ msgstr "Zuschneiden abbrechen"
 #: src/studio/trace_ui/controls.rs
 msgid "Apply crop"
 msgstr "Zuschnitt anwenden"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Cross size"
+msgstr "Kreuzgröße"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Fewer crosses than this in one color take the color around them"
+msgstr "Weniger Kreuze als hier in einer Farbe nehmen die Farbe um sie herum an"
+
+#: src/studio/trace_ui/cross.rs
+msgid "crosses"
+msgstr "Kreuze"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Draw Crosses"
+msgstr "Kreuze zeichnen"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Erase Crosses"
+msgstr "Kreuze radieren"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Color {n}"
+msgstr "Farbe {n}"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Sew This Color"
+msgstr "Farbe nähen"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Leave Out"
+msgstr "Weglassen"
 
 #: src/studio/trace_ui/lines.rs
 msgid "Method"
@@ -13302,12 +13346,12 @@ msgid "Trace Image"
 msgstr "Bild nachzeichnen"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "Gestickt"
-
-#: src/studio/trace_ui.rs
 msgid "Traced"
 msgstr "Nachgezeichnet"
+
+#: src/studio/trace_ui.rs
+msgid "Stitched"
+msgstr "Gestickt"
 
 #: src/studio/trace_ui.rs
 msgid "Edited"
@@ -13336,6 +13380,12 @@ msgid "{n} thread change"
 msgid_plural "{n} thread changes"
 msgstr[0] "{n} Garnwechsel"
 msgstr[1] "{n} Garnwechsel"
+
+#: src/studio/trace_ui.rs
+msgid "{count} cross"
+msgid_plural "{count} crosses"
+msgstr[0] "{count} Kreuz"
+msgstr[1] "{count} Kreuze"
 
 #: src/studio/trace_ui.rs
 msgid "+{n}"
