@@ -7730,6 +7730,34 @@ msgid "Layout"
 msgstr "배치"
 
 #: src/studio/dock.rs
+msgid "Align to"
+msgstr "맞춤 기준"
+
+#: src/studio/dock.rs
+msgid "Page"
+msgstr "페이지"
+
+#: src/studio/dock.rs
+msgid "The pattern starts at the shape's top-left corner"
+msgstr "패턴이 모양의 왼쪽 위 모서리에서 시작합니다"
+
+#: src/studio/dock.rs
+msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
+msgstr "함께 그린 모양은 같은 천에서 자른 조각처럼 하나의 패턴을 공유합니다"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "이동"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "패턴을 오른쪽으로 옮긴 거리"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "패턴을 아래로 옮긴 거리"
+
+#: src/studio/dock.rs
 msgid "Pattern only"
 msgstr "패턴만"
 
@@ -8301,10 +8329,6 @@ msgstr[0] "모퉁이 {n}개를 뾰족하게 했습니다."
 #: src/studio/layout.rs
 msgid "Offset Path"
 msgstr "패스 이동"
-
-#: src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "이동"
 
 #: src/studio/layout.rs
 msgid "Offset distance"

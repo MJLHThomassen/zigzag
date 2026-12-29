@@ -2,6 +2,7 @@
 //! stitchable lines as well, so a pasted object works without its library.
 use super::{Document, Settings, decode_ignored, encode_ignored};
 use crate::params::{Kind, Params, format_motif, parse_motif};
+use crate::stitch::motif::Align;
 use std::sync::LazyLock;
 
 pub type Lines = Vec<Vec<(f64, f64)>>;
@@ -145,8 +146,12 @@ impl Pattern {
         format!("{},{},{}", self.id, label, format_motif(&self.lines))
     }
 
-    /// Sew this pattern, at the size it's drawn.
+    /// Sew this pattern, at the size it's drawn. A shape that had none has it
+    /// lined up with its own corner; one that had keeps what it's lined up with.
     pub fn apply(&self, p: &mut Params) {
+        if p.motif.is_none() {
+            p.align = Some(Align::Shape);
+        }
         let (_, (w, h)) = bounds(&self.lines);
         self.put(p, w.max(h).clamp(1.5, 30.) / w.max(h), false);
     }
@@ -216,6 +221,8 @@ impl Params {
         self.motif = None;
         self.layout = None;
         self.tile = None;
+        self.align = None;
+        self.offset = None;
         self.only_pattern = None;
     }
 }

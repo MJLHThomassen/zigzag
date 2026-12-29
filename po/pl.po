@@ -7916,6 +7916,34 @@ msgid "Layout"
 msgstr "Układ"
 
 #: src/studio/dock.rs
+msgid "Align to"
+msgstr "Wyrównaj do"
+
+#: src/studio/dock.rs
+msgid "Page"
+msgstr "Strona"
+
+#: src/studio/dock.rs
+msgid "The pattern starts at the shape's top-left corner"
+msgstr "Wzór zaczyna się w lewym górnym rogu kształtu"
+
+#: src/studio/dock.rs
+msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
+msgstr "Kształty narysowane razem mają wspólny wzór, jak kawałki wycięte z tej samej tkaniny"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "Przesunięcie"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "O ile wzór jest przesunięty w prawo"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "O ile wzór jest przesunięty w dół"
+
+#: src/studio/dock.rs
 msgid "Pattern only"
 msgstr "Tylko wzór"
 
@@ -8513,10 +8541,6 @@ msgstr[2] "Wyostrzono {n} narożników."
 #: src/studio/layout.rs
 msgid "Offset Path"
 msgstr "Przesuń ścieżkę"
-
-#: src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "Przesunięcie"
 
 #: src/studio/layout.rs
 msgid "Offset distance"

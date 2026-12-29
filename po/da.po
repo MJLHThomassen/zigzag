@@ -7821,6 +7821,34 @@ msgid "Layout"
 msgstr "Layout"
 
 #: src/studio/dock.rs
+msgid "Align to"
+msgstr "Justér til"
+
+#: src/studio/dock.rs
+msgid "Page"
+msgstr "Side"
+
+#: src/studio/dock.rs
+msgid "The pattern starts at the shape's top-left corner"
+msgstr "Mønstret begynder i formens øverste venstre hjørne"
+
+#: src/studio/dock.rs
+msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
+msgstr "Former, der er tegnet sammen, deler ét mønster, som stykker klippet af samme stof"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "Forskydning"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "Hvor langt mønstret er flyttet til højre"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "Hvor langt mønstret er flyttet ned"
+
+#: src/studio/dock.rs
 msgid "Pattern only"
 msgstr "Kun mønster"
 
@@ -8405,10 +8433,6 @@ msgstr[1] "Gjorde {n} hjørner skarpe."
 #: src/studio/layout.rs
 msgid "Offset Path"
 msgstr "Forskyd sti"
-
-#: src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "Forskydning"
 
 #: src/studio/layout.rs
 msgid "Offset distance"

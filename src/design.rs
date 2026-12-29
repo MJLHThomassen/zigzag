@@ -2743,12 +2743,29 @@ pub fn shape_motif(p: &Params) -> Option<crate::stitch::motif::Motif> {
     m.usable().then_some(m)
 }
 
-/// Where a motif fill's first copy goes: the top-left corner of the shape as
-/// it's drawn (whatever lies over it), so the copies line up with its edges.
-fn motif_origin(shape: &Shape) -> P {
-    let Geometry::Fill { rings, .. } = &shape.geometry else { return shape.origin };
-    let b = outline_bounds(rings);
-    if b.min.x.is_finite() && b.min.y.is_finite() { b.min } else { shape.origin }
+/// Where a shape's pattern has its first copy: the corner it's lined up
+/// with (see [`Params::pattern_align`]), and its offset from there. The
+/// shape is taken as it's drawn, whatever lies over it.
+fn pattern_origin(shape: &Shape) -> P {
+    use crate::stitch::motif::Align;
+    let mut at = shape.origin;
+    if shape.params.pattern_align() == Align::Shape
+        && let Geometry::Fill { rings, .. } = &shape.geometry
+    {
+        let b = outline_bounds(rings);
+        if b.min.x.is_finite() && b.min.y.is_finite() {
+            at = b.min;
+        }
+    }
+    let (x, y) = shape.params.pattern_offset();
+    at + P::new(mm(x), mm(y))
+}
+
+/// A fill's texture where it goes on its shape, for rows laid out from the
+/// shape's origin: they stay where they'd be without a pattern.
+fn texture_motif(shape: &Shape) -> Option<crate::stitch::motif::Motif> {
+    let m = shape_motif(&shape.params)?;
+    Some(m.moved(pattern_origin(shape) - shape.origin))
 }
 
 /// A drawing as a motif's lines (mm, to a thousandth, from its top-left
@@ -2873,7 +2890,7 @@ fn fill_runs(
             groups.push(u);
         }
     }
-    let top_pattern = shape_motif(p);
+    let top_pattern = texture_motif(shape);
     let top = FillParams {
         angle,
         spacing: mm(p.fill_spacing(f)),
@@ -4765,7 +4782,7 @@ fn shape_runs(
         (_, Kind::Blanket) => ShapeRuns::new(vec![blanket_pieces(shape, geometry)], None),
         (_, Kind::Couching) => couching_runs(shape, geometry, notes),
         (Geometry::Fill { rings, rule }, Kind::Fill) => {
-            if let Some(m) = shape_motif(p) {
+            if let Some(m) = texture_motif(shape) {
                 if !m.fits(rings, shape.origin, Some((p.fill_angle().to_radians(), mm(p.fill_spacing(f))))) {
                     notes.push(say!(MOTIF_LIMIT));
                 }
@@ -4784,7 +4801,7 @@ fn shape_runs(
                 notes.push(say!(NO_MOTIF));
                 return fill_runs(rings, *rule, shape, opt, end_point(shape));
             };
-            let origin = motif_origin(shape);
+            let origin = pattern_origin(shape);
             if !m.fits(rings, origin, None) {
                 notes.push(say!(MOTIF_LIMIT));
                 return ShapeRuns::new(Vec::new(), None);
@@ -14280,6 +14297,7 @@ mod tests {
             (2.5, 2.5), (2.5, 5.0), (2.5, 2.5), (5.0, 2.5),
         ]]);
         s.params.layout = Some(crate::stitch::motif::Layout::Grid);
+        s.params.align = Some(crate::stitch::motif::Align::Shape);
         let d = plan("t", &[s], &PlanOptions::default());
         assert_eq!(d.trim_count(), 0);
         ring.push(ring[0]);
@@ -14295,6 +14313,51 @@ mod tests {
         }
         // And none of it is outside.
         assert!(pts.iter().all(|p| p.x >= x - 0.5 && p.x <= x + 400.5));
+    }
+
+    #[test]
+    fn a_pattern_is_laid_from_the_page_or_its_shape_and_can_be_offset() {
+        use crate::stitch::motif::Align;
+        // Upright lines 5 mm apart, on a shape whose left edge is between two.
+        let made = |kind: Kind, align: Option<Align>, offset: Option<(f64, f64)>| {
+            let ring: Vec<P> = sq(0.0, 0.0, 300.0).into_iter().map(|q| q + P::new(12.0, 33.0)).collect();
+            let mut s = shape(fill(ring), kind, [0, 0, 0]);
+            s.params.motif = Some(vec![vec![(2.0, 0.0), (2.0, 3.5)], vec![(2.0, 3.5), (3.0, 3.5)]]);
+            s.params.tile = Some((5.0, 5.0));
+            s.params.layout = Some(crate::stitch::motif::Layout::Grid);
+            s.params.only_pattern = Some(true);
+            s.params.spacing = (kind == Kind::Fill).then_some(0.5);
+            s.params.underlay = Some(false);
+            s.params.pull = Some(0.0);
+            (s.params.align, s.params.offset) = (align, offset);
+            plan("t", &[s], &PlanOptions::default())
+        };
+        // How far right of a whole number of tiles most needle points are.
+        let phase = |d: &Design| {
+            let mut bins = [0; 50];
+            for p in all_points(d) {
+                if p.x > 20.0 && p.x < 300.0 {
+                    bins[(p.x.round() as i64).rem_euclid(50) as usize] += 1;
+                }
+            }
+            (0..50).max_by_key(|&k| bins[k]).unwrap()
+        };
+        for kind in [Kind::Fill, Kind::Motif] {
+            let old = made(kind, None, None);
+            assert_eq!(phase(&old), 0, "{kind:?}");
+            assert!(all_points(&old) == all_points(&made(kind, Some(Align::Page), Some((0.0, 0.0)))));
+            assert_eq!(phase(&made(kind, Some(Align::Shape), None)), 12, "{kind:?}");
+            assert_eq!(phase(&made(kind, None, Some((1.5, 0.0)))), 15, "{kind:?}");
+            assert_eq!(phase(&made(kind, Some(Align::Shape), Some((-0.7, 0.0)))), 5, "{kind:?}");
+            // Two whole tiles on is the same pattern, and half a tile down isn't.
+            let down = made(kind, None, Some((0.0, 2.5)));
+            assert!(all_points(&old) != all_points(&down), "{kind:?}");
+            let whole = made(kind, None, Some((10.0, -10.0)));
+            assert_eq!(phase(&whole), 0, "{kind:?}");
+            if kind == Kind::Fill {
+                assert!(all_points(&old) == all_points(&whole));
+            }
+        }
     }
 
     #[test]

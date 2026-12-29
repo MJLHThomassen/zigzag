@@ -7155,6 +7155,7 @@ impl Studio {
                 if fm.basic() {
                     motif_rows(fm, pr, &mixed, &warnings);
                     repeat_spacing(fm, pr, &mixed, &warnings);
+                    pattern_place(fm, pr, &mixed);
                     only_pattern_row(fm, pr, &mixed);
                     // (Above, the pattern's settings; below, the fill's.)
                     if pr.motif.is_some() {
@@ -7310,6 +7311,7 @@ impl Studio {
                         tr("Longest stitch along the motif"),
                     );
                     repeat_spacing(fm, pr, &mixed, &warnings);
+                    pattern_place(fm, pr, &mixed);
                 }
             }
             Kind::Satin => {
@@ -11058,6 +11060,50 @@ fn motif_rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, warnings: &[(Warnin
                 }
             }
         });
+    });
+}
+
+/// What the pattern is lined up with, and how far it's moved from there: for
+/// both Pattern Fill modes.
+fn pattern_place(fm: &mut Form, pr: &mut Params, mixed: &Mixed) {
+    use zigzag::stitch::motif::Align;
+    if mixed.has(Setting::Motif) || design::shape_motif(pr).is_none() {
+        return;
+    }
+    fm.row(tr("Align to"), |ui, _| {
+        let mut to = pr.pattern_align();
+        if mixed_choice(mixed, Setting::PatternAlign, |many| {
+            theme::segmented_tips_of(
+                ui,
+                "pattern-align",
+                &mut to,
+                &[(Align::Shape, tr("Shape")), (Align::Page, tr("Page"))],
+                &[
+                    tr("The pattern starts at the shape's top-left corner"),
+                    tr("Shapes drawn together share one pattern, like pieces cut from the same cloth"),
+                ],
+                many,
+            )
+        }) {
+            pr.align = Some(to);
+        }
+    });
+    fm.row(tr("Offset"), |ui, lid| {
+        let (mut x, mut y) = pr.pattern_offset();
+        let most = zigzag::params::MAX_PATTERN_OFFSET;
+        let (a, x_set) = theme::length_of(ui, &mut x, mixed.has(Setting::OffsetX), -most..=most, 0.1);
+        a.labelled_by(lid).on_hover_text(tr("How far the pattern is moved to the right"));
+        let (b, y_set) = theme::length_of(ui, &mut y, mixed.has(Setting::OffsetY), -most..=most, 0.1);
+        b.on_hover_text(tr("How far the pattern is moved down"));
+        if x_set {
+            mixed.set(Setting::OffsetX, true);
+        }
+        if y_set {
+            mixed.set(Setting::OffsetY, true);
+        }
+        if x_set || y_set {
+            pr.offset = ((x, y) != (0.0, 0.0)).then_some((x, y));
+        }
     });
 }
 

@@ -97,6 +97,33 @@ impl Layout {
     }
 }
 
+/// Where a pattern's first copy is laid from.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Align {
+    /// The page's corner (the shape's own origin, which moves with it):
+    /// shapes drawn together share one pattern, as cut from one cloth.
+    #[default]
+    Page,
+    /// The top-left corner of the shape, so whole copies start at its edges.
+    Shape,
+}
+
+impl Align {
+    pub fn name(self) -> &'static str {
+        match self {
+            Align::Page => "page",
+            Align::Shape => "shape",
+        }
+    }
+    pub fn parse(s: &str) -> Option<Align> {
+        match s {
+            "page" => Some(Align::Page),
+            "shape" => Some(Align::Shape),
+            _ => None,
+        }
+    }
+}
+
 /// A motif in design units: its lines, drawn in a tile `w`×`h` from (0, 0),
 /// and how the tiles are laid out.
 #[derive(Clone, Debug, PartialEq)]
@@ -120,6 +147,19 @@ impl Motif {
             && self.w.is_finite()
             && self.h.is_finite()
             && self.lines.iter().any(|l| l.len() >= 2)
+    }
+
+    /// The same pattern moved by `by`, still laid out from the same origin.
+    /// (Every layout repeats after two columns and two rows.)
+    pub fn moved(mut self, by: P) -> Motif {
+        let (sx, sy) = self.layout.steps(self.w, self.h);
+        let by = P::new(by.x.rem_euclid(2.0 * sx), by.y.rem_euclid(2.0 * sy));
+        if by != P::default() {
+            for q in self.lines.iter_mut().flatten() {
+                *q = *q + by;
+            }
+        }
+        self
     }
 
     fn line_bounds(&self) -> (P, P) {
@@ -261,8 +301,9 @@ fn bounds(rings: &[Polyline]) -> Option<(P, P)> {
 
 /// Motif fill: copies of the motif chained along each row of tiles (one
 /// copy's end straight to the next one's start), cut where they cross the
-/// outline (so the copies reach it all the way round), sewn as running stitch at most `len` long. Rows go back and forth. Bits shorter
-/// than `min_run` are left out.
+/// outline (so the copies reach it all the way round), sewn as running stitch
+/// at most `len` long. Rows go back and forth. Bits shorter than `min_run`
+/// are left out.
 pub fn motif_fill(
     rings: &[Polyline],
     rule: FillRule,

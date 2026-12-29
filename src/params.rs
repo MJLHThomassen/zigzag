@@ -66,6 +66,9 @@
 //!   colors=LIST  multicolor satin: thread colors across the column (RRGGBB+RRGGBB…)
 //!   sett=LIST  tartan stripes: COLOR:MM+COLOR:MM… (mirrored to a symmetric sett)
 //!   cell=MM    cross-stitch cell size
+//!   align=A    a pattern is laid from the page's corner (page) or the shape's own
+//!              (shape). Unset: the page's
+//!   offset=X:Y how far a pattern is moved from there, right and down, mm
 //!   contrast=N photo: flatter (to −100) or starker (to 100) than the picture
 //!   sews=light photo: the thread is the picture's light, for dark cloth
 //!              (sews=dark: its dark, for light cloth)
@@ -750,6 +753,12 @@ pub struct Params {
     pub tile: Option<(f64, f64)>,
     /// How the motif's tiles are laid out. Unset: brick. `layout=grid`.
     pub layout: Option<crate::stitch::motif::Layout>,
+    /// What a pattern's first copy is lined up with. Unset: the page, as
+    /// designs from before there was a choice are. `align=shape`.
+    pub align: Option<crate::stitch::motif::Align>,
+    /// How far a pattern is moved from there, mm: right and down.
+    /// `offset=X:Y`.
+    pub offset: Option<(f64, f64)>,
     /// On a patterned fill: needle points only where the motif is, and
     /// where a stitch would be longer than `len` without one (see
     /// [`Params::pattern_only`]). `needles=pattern`; `needles=all` says
@@ -1101,6 +1110,10 @@ pub fn odd_passes(n: f64) -> u32 {
     (n.clamp(1.0, 5.0) as u32) | 1
 }
 
+/// The furthest a pattern is moved from what it's lined up with, mm: as far
+/// as its copies can be apart.
+pub const MAX_PATTERN_OFFSET: f64 = 50.0;
+
 /// The most points a thread's way (`via=`) is read with.
 pub const MAX_VIA: usize = 2_000;
 
@@ -1138,7 +1151,7 @@ impl Params {
         keep!(overlap, rails, centerlines, start, end, spiral, follow, rows);
         keep!(open, rings, bends, middle, sequence, from, back, style, colors, sett);
         keep!(stops, feather_side, feather_position, motif, pattern_id, guide);
-        keep!(tile, layout, only_pattern, dark, no_background, via, trim, join);
+        keep!(tile, layout, align, offset, only_pattern, dark, no_background, via, trim, join);
         keep!(blanket_stitch, prong_side, prong_strokes, blanket_passes, blanket_pitch);
         keep!(step, applique_tack, applique_cover, applique_material);
         keep!(applique_place_twice, agent_set, letters, trim_before, hide);
@@ -1247,6 +1260,8 @@ impl Params {
             guide,
             tile,
             layout,
+            align: _, // (Said below: unset is the page.)
+            offset: _,
             only_pattern,
             contrast,
             dark,
@@ -1363,6 +1378,9 @@ impl Params {
         hline(guide.as_deref(), h);
         tile.map(|(w, ht)| (fbits(w), fbits(ht))).hash(h);
         layout.hash(h);
+        self.pattern_align().hash(h);
+        let (x, y) = self.pattern_offset();
+        (fbits(x), fbits(y)).hash(h);
         only_pattern.hash(h);
         hopt_f64(*contrast, h);
         dark.hash(h);
@@ -1420,6 +1438,16 @@ impl Params {
     pub fn usual_fill_len(&self, f: &Fabric) -> f64 {
         if self.pattern_only() { defaults::PATTERN_LEN } else { f.fill_len }
     }
+    /// What a pattern is lined up with (see [`Params::align`]).
+    pub fn pattern_align(&self) -> crate::stitch::motif::Align {
+        self.align.unwrap_or_default()
+    }
+
+    /// How far a pattern is moved from there, mm.
+    pub fn pattern_offset(&self) -> (f64, f64) {
+        self.offset.unwrap_or_default()
+    }
+
     /// A patterned fill with no needle points but its pattern's. (One that
     /// fades has no pattern to keep to: it's an ordinary fill.)
     pub fn pattern_only(&self) -> bool {
@@ -2126,6 +2154,8 @@ impl Params {
             guide: child.guide.clone(),
             tile: child.tile.or(self.tile),
             layout: child.layout.or(self.layout),
+            align: child.align.or(self.align),
+            offset: child.offset.or(self.offset),
             only_pattern: child.only_pattern.or(self.only_pattern),
             contrast: child.contrast.or(self.contrast),
             dark: child.dark.or(self.dark),
@@ -2357,6 +2387,14 @@ impl Params {
                 })
             }
             "layout" => self.layout = crate::stitch::motif::Layout::parse(v),
+            "align" => self.align = crate::stitch::motif::Align::parse(v),
+            "offset" => {
+                self.offset = v.split_once(':').and_then(|(x, y)| {
+                    let n = |t: &str| t.parse::<f64>().ok().filter(|v| v.is_finite());
+                    let held = |v: f64| v.clamp(-MAX_PATTERN_OFFSET, MAX_PATTERN_OFFSET);
+                    Some((held(n(x)?), held(n(y)?)))
+                })
+            }
             "needles" => {
                 self.only_pattern = match v {
                     "pattern" => Some(true),
@@ -2637,6 +2675,12 @@ impl Params {
         }
         if let Some(l) = self.layout {
             t.push(format!("layout={}", l.name()));
+        }
+        if let Some(a) = self.align {
+            t.push(format!("align={}", a.name()));
+        }
+        if let Some((x, y)) = self.offset {
+            t.push(format!("offset={}:{}", fmt_num(x), fmt_num(y)));
         }
         if let Some(only) = self.only_pattern {
             t.push(format!("needles={}", if only { "pattern" } else { "all" }));
@@ -3064,6 +3108,8 @@ mod tests {
             ]),
             tile: Some((3.0, 2.75)),
             layout: Some(crate::stitch::motif::Layout::HexColumn),
+            align: Some(crate::stitch::motif::Align::Shape),
+            offset: Some((-1.5, 2.25)),
             only_pattern: Some(true),
             blanket_stitch: Some(BlanketStitch::V),
             prong_side: Some(ProngSide::Outside),

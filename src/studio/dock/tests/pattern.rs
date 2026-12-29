@@ -548,6 +548,45 @@ fn a_divider_parts_a_textures_settings_from_its_fills() {
     assert!(parted > row + 15.0, "{parted} from Pattern only to Angle, {row} from row to row");
 }
 
+/// A new Pattern Fill is lined up with its shape; one from before there was
+/// a choice, with the page. Both modes can be changed.
+#[test]
+fn a_pattern_is_lined_up_with_its_shape_or_the_page() {
+    use zigzag::stitch::motif::Align;
+    for kind in [Kind::Fill, Kind::Motif] {
+        let mut doc = three_squares();
+        let p = &mut doc.shapes[0].params;
+        zigzag::document::patterns::STARTERS[0].apply(p);
+        assert_eq!(p.align, Some(Align::Shape));
+        p.kind = Some(kind);
+        // (Another pattern leaves an old one's where it was.)
+        let p = &mut doc.shapes[1].params;
+        p.motif = Some(vec![vec![(0., 0.), (4., 2.)]]);
+        zigzag::document::patterns::STARTERS[1].apply(p);
+        assert_eq!((p.align, p.pattern_align()), (None, Align::Page));
+        let mut h = compact_harness(PanelId::Stitch, doc);
+        h.state_mut().set_selection(&[0]);
+        h.run_steps(6);
+        assert!(h.query_all_by_label("Offset").count() > 0, "{kind:?}");
+        h.get_by_label("Page").click();
+        h.run_steps(6);
+        assert_eq!(h.state().ed.doc.shapes[0].params.align, Some(Align::Page), "{kind:?}");
+    }
+}
+
+#[test]
+fn setting_one_offset_leaves_each_shape_its_other() {
+    let mut doc = three_squares();
+    for (s, offset) in doc.shapes.iter_mut().zip([(1.0, 2.0), (1.0, -3.0)]) {
+        zigzag::document::patterns::STARTERS[0].apply(&mut s.params);
+        s.params.offset = Some(offset);
+    }
+    let was = doc.shapes[0].params.clone();
+    let now = Params { offset: Some((4.0, 2.0)), ..was.clone() };
+    crate::app::share_changes(&mut doc.shapes[1], &was, &now, Some(Setting::OffsetX));
+    assert_eq!(doc.shapes[1].params.offset, Some((4.0, -3.0)));
+}
+
 #[test]
 fn a_texture_can_be_only_its_pattern_with_longer_stitches() {
     let mut doc = three_squares();

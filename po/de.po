@@ -7821,6 +7821,34 @@ msgid "Layout"
 msgstr "Anordnung"
 
 #: src/studio/dock.rs
+msgid "Align to"
+msgstr "Ausrichten an"
+
+#: src/studio/dock.rs
+msgid "Page"
+msgstr "Seite"
+
+#: src/studio/dock.rs
+msgid "The pattern starts at the shape's top-left corner"
+msgstr "Das Muster beginnt in der linken oberen Ecke der Form"
+
+#: src/studio/dock.rs
+msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
+msgstr "Zusammen gezeichnete Formen teilen sich ein Muster, wie Stücke aus demselben Stoff"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "Versatz"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "Wie weit das Muster nach rechts verschoben ist"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "Wie weit das Muster nach unten verschoben ist"
+
+#: src/studio/dock.rs
 msgid "Pattern only"
 msgstr "Nur Muster"
 
@@ -8405,10 +8433,6 @@ msgstr[1] "{n} Ecken spitz gemacht."
 #: src/studio/layout.rs
 msgid "Offset Path"
 msgstr "Pfad verschieben"
-
-#: src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "Versatz"
 
 #: src/studio/layout.rs
 msgid "Offset distance"

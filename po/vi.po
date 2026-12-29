@@ -7730,6 +7730,34 @@ msgid "Layout"
 msgstr "Cách xếp"
 
 #: src/studio/dock.rs
+msgid "Align to"
+msgstr "Căn theo"
+
+#: src/studio/dock.rs
+msgid "Page"
+msgstr "Trang"
+
+#: src/studio/dock.rs
+msgid "The pattern starts at the shape's top-left corner"
+msgstr "Hoa văn bắt đầu từ góc trên bên trái của hình"
+
+#: src/studio/dock.rs
+msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
+msgstr "Các hình vẽ cùng nhau dùng chung một hoa văn, như các mảnh cắt từ cùng một tấm vải"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "Dời"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "Hoa văn được dời sang phải bao xa"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "Hoa văn được dời xuống bao xa"
+
+#: src/studio/dock.rs
 msgid "Pattern only"
 msgstr "Chỉ hoa văn"
 
@@ -8301,10 +8329,6 @@ msgstr[0] "Đã làm nhọn {n} góc."
 #: src/studio/layout.rs
 msgid "Offset Path"
 msgstr "Offset đường nét"
-
-#: src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "Dời"
 
 #: src/studio/layout.rs
 msgid "Offset distance"

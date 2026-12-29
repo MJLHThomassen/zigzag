@@ -7823,6 +7823,34 @@ msgid "Layout"
 msgstr "লেআউট"
 
 #: src/studio/dock.rs
+msgid "Align to"
+msgstr "যার সাথে সারিবদ্ধ"
+
+#: src/studio/dock.rs
+msgid "Page"
+msgstr "পৃষ্ঠা"
+
+#: src/studio/dock.rs
+msgid "The pattern starts at the shape's top-left corner"
+msgstr "প্যাটার্ন শেপের উপরের বাম কোণ থেকে শুরু হয়"
+
+#: src/studio/dock.rs
+msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
+msgstr "একসাথে আঁকা শেপগুলো একটিই প্যাটার্ন ভাগ করে, একই কাপড় থেকে কাটা টুকরোর মতো"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "অফসেট"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "প্যাটার্ন ডানদিকে কতটা সরানো"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "প্যাটার্ন নিচে কতটা সরানো"
+
+#: src/studio/dock.rs
 msgid "Pattern only"
 msgstr "শুধু প্যাটার্ন"
 
@@ -8407,10 +8435,6 @@ msgstr[1] "{n}টি কোনা চোখা করা হয়েছে।"
 #: src/studio/layout.rs
 msgid "Offset Path"
 msgstr "অফসেট পাথ"
-
-#: src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "অফসেট"
 
 #: src/studio/layout.rs
 msgid "Offset distance"

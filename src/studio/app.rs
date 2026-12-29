@@ -4459,6 +4459,9 @@ pub(crate) enum Setting {
     Motif,
     Tile,
     Layout,
+    PatternAlign,
+    OffsetX,
+    OffsetY,
     OnlyPattern,
     Contrast,
     Sews,
@@ -4467,7 +4470,7 @@ pub(crate) enum Setting {
 }
 
 impl Setting {
-    pub(crate) const ALL: [Setting; 65] = [
+    pub(crate) const ALL: [Setting; 68] = [
         Setting::Angle,
         Setting::Spacing,
         Setting::Len,
@@ -4528,6 +4531,9 @@ impl Setting {
         Setting::Motif,
         Setting::Tile,
         Setting::Layout,
+        Setting::PatternAlign,
+        Setting::OffsetX,
+        Setting::OffsetY,
         Setting::OnlyPattern,
         Setting::Contrast,
         Setting::Sews,
@@ -4749,6 +4755,15 @@ impl Setting {
             Setting::Layout => {
                 both(&|s| s.params.motif.is_some())
                     && p.layout.unwrap_or_default() != q.layout.unwrap_or_default()
+            }
+            Setting::PatternAlign => {
+                both(&|s| s.params.motif.is_some()) && p.pattern_align() != q.pattern_align()
+            }
+            Setting::OffsetX => {
+                both(&|s| s.params.motif.is_some()) && p.pattern_offset().0 != q.pattern_offset().0
+            }
+            Setting::OffsetY => {
+                both(&|s| s.params.motif.is_some()) && p.pattern_offset().1 != q.pattern_offset().1
             }
             Setting::OnlyPattern => {
                 both(&|s| s.params.motif.is_some())
@@ -4987,7 +5002,18 @@ pub(crate) fn share_changes_with(
         } else {
             share!(tile: Tile, layout: Layout);
         }
-        share!(only_pattern: OnlyPattern);
+        share!(align: PatternAlign, only_pattern: OnlyPattern);
+        // (Across and down apart: setting one leaves each its own other.)
+        let ((nx, ny), (wx, wy), mut at) = (now.pattern_offset(), was.pattern_offset(), p.pattern_offset());
+        if nx != wx || set == Some(Setting::OffsetX) {
+            at.0 = nx;
+        }
+        if ny != wy || set == Some(Setting::OffsetY) {
+            at.1 = ny;
+        }
+        if at != p.pattern_offset() {
+            p.offset = (at != (0.0, 0.0)).then_some(at);
+        }
     }
 }
 
@@ -7516,6 +7542,11 @@ pub(crate) mod tests {
             (S::Underlay, &satin, Params { satin_underlay: Some(1), ..satin.clone() }),
             (S::Underlay, &satin, Params { underlay: Some(false), ..satin.clone() }),
             (S::Motif, &fill, motif.clone()),
+            (S::PatternAlign, &motif, Params {
+                align: Some(zigzag::stitch::motif::Align::Shape), ..motif.clone()
+            }),
+            (S::OffsetX, &motif, Params { offset: Some((1.5, 0.0)), ..motif.clone() }),
+            (S::OffsetY, &motif, Params { offset: Some((0.0, -1.5)), ..motif.clone() }),
             (S::Tile, &motif, Params { tile: Some((5.0, 5.0)), ..motif.clone() }),
             (S::Border, &satin, border.clone()),
             (S::Width, &border, Params { width: Some(5.5), ..border.clone() }),

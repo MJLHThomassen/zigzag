@@ -8164,6 +8164,34 @@ msgid "Layout"
 msgstr "Компонування"
 
 #: src/studio/dock.rs
+msgid "Align to"
+msgstr "Вирівняти за"
+
+#: src/studio/dock.rs
+msgid "Page"
+msgstr "Сторінка"
+
+#: src/studio/dock.rs
+msgid "The pattern starts at the shape's top-left corner"
+msgstr "Візерунок починається у верхньому лівому куті фігури"
+
+#: src/studio/dock.rs
+msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
+msgstr "Фігури, намальовані разом, мають спільний візерунок, як шматки, вирізані з однієї тканини"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "Зміщення"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "Наскільки візерунок зсунуто вправо"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "Наскільки візерунок зсунуто вниз"
+
+#: src/studio/dock.rs
 msgid "Pattern only"
 msgstr "Лише візерунок"
 
@@ -8812,10 +8840,6 @@ msgstr[2] "Відновлено гострих кутів: {n}."
 #: src/studio/layout.rs
 msgid "Offset Path"
 msgstr "Зміщення контуру"
-
-#: src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "Зміщення"
 
 #: src/studio/layout.rs
 msgid "Offset distance"

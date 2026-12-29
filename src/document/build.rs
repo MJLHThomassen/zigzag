@@ -2036,7 +2036,7 @@ mod tests {
             "ripplereverse=1", "lean=20", "pads=2", "padstep=75", "padangle=30", "st=25", "en=75", "cell=2", "fade=60", "stops=own:0+e05020:100", "stagger=3", "random=10",
             "feather=2", "featherside=start", "featherposition=outside", "even=1", "overlap", "cut", "mitred", "seq=zigzag", "from=tl",
             "ends=start", "nib=flat", "nibturn=30", "corner=cap", "style=zigzag", "colors=ff0000+00ff00",
-            "sett=ff0000:2+00ff00:3", "motif=0:0+2:2", "tile=5:5", "layout=brick", "needles=pattern", "contrast=20", "sews=light", "nobg",
+            "sett=ff0000:2+00ff00:3", "motif=0:0+2:2", "tile=5:5", "layout=brick", "align=shape", "offset=1:2", "needles=pattern", "contrast=20", "sews=light", "nobg",
             "tol=20", "u=0", "ul=center", "fu=walk", "ss=0", "t=ff0000", "join=jump",
         ];
         let mut tried = 0;

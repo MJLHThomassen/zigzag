@@ -7823,6 +7823,34 @@ msgid "Layout"
 msgstr "Disposition"
 
 #: src/studio/dock.rs
+msgid "Align to"
+msgstr "Aligner sur"
+
+#: src/studio/dock.rs
+msgid "Page"
+msgstr "Page"
+
+#: src/studio/dock.rs
+msgid "The pattern starts at the shape's top-left corner"
+msgstr "Le motif commence dans le coin supérieur gauche de la forme"
+
+#: src/studio/dock.rs
+msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
+msgstr "Les formes dessinées ensemble partagent un même motif, comme des pièces coupées dans le même tissu"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "Décalage"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "De combien le motif est décalé vers la droite"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "De combien le motif est décalé vers le bas"
+
+#: src/studio/dock.rs
 msgid "Pattern only"
 msgstr "Motif seul"
 
@@ -8407,10 +8435,6 @@ msgstr[1] "{n} angles rendus vifs."
 #: src/studio/layout.rs
 msgid "Offset Path"
 msgstr "Décalage du tracé"
-
-#: src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "Décalage"
 
 #: src/studio/layout.rs
 msgid "Offset distance"

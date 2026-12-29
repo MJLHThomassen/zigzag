@@ -7823,6 +7823,34 @@ msgid "Layout"
 msgstr "Disposição"
 
 #: src/studio/dock.rs
+msgid "Align to"
+msgstr "Alinhar a"
+
+#: src/studio/dock.rs
+msgid "Page"
+msgstr "Página"
+
+#: src/studio/dock.rs
+msgid "The pattern starts at the shape's top-left corner"
+msgstr "O padrão começa no canto superior esquerdo da forma"
+
+#: src/studio/dock.rs
+msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
+msgstr "Formas desenhadas juntas compartilham um só padrão, como peças cortadas do mesmo tecido"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "Deslocamento"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "Quanto o padrão é deslocado para a direita"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "Quanto o padrão é deslocado para baixo"
+
+#: src/studio/dock.rs
 msgid "Pattern only"
 msgstr "Só o padrão"
 
@@ -8407,10 +8435,6 @@ msgstr[1] "{n} cantos em ponta."
 #: src/studio/layout.rs
 msgid "Offset Path"
 msgstr "Deslocar demarcador"
-
-#: src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "Deslocamento"
 
 #: src/studio/layout.rs
 msgid "Offset distance"

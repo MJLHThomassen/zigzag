@@ -889,6 +889,8 @@ pub fn with_more_props(mut tool: Value) -> Value {
         "satin_position_pct": { "type": ["number", "null"], "description": "Where a satin stroke or border sits on its line, 0 to 100: 0 all outside the edge, 50 centered on it (the default; null puts it back), 100 all inside. On a closed shape or a border, 100 is always inside. On an open line, 100 is left of the way it runs from its start to its end (a line drawn left to right goes up), and 100 − x puts it on the other side. An appliqué's cover takes it too, held to 25 to 75 (less on a cover under 3 mm wide) so it always covers the fabric's raw edge and the tack-down, which stay on the edge; get_design gives the position it's sewn at. A satin between two rails, and the columns of a filled shape, aren't moved by it." },
         "tile_mm": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "The motif's tile [width, height] in mm: how far apart its copies are (2 to 50). Null: the motif's own size, so copies touch." },
         "layout": { "type": ["string", "null"], "enum": ["grid", "brick", "brickcol", "hex", "hexcol", null], "description": "How the motif's tiles are laid out: grid, brick (every other row shifted half a tile; the default), brickcol (columns shifted), hex or hexcol." },
+        "motif_align": { "type": ["string", "null"], "enum": ["shape", "page", null], "description": "What a motif's copies are lined up with. shape: the object's top-left corner, so whole copies start at its edges (what an object given its first motif gets). page (null): the page's corner, so objects drawn together share one pattern, as cut from one cloth. For a fill's texture and for kind motif." },
+        "motif_offset_mm": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "How far a motif's copies are moved from what they're lined up with (motif_align), [right, down] in mm (-50 to 50; PE-Design's H-Offset and V-Offset). Null: not moved." },
         "pattern_only": { "type": ["boolean", "null"], "description": "On a fill with a motif: needle points only where the motif is, and where a stitch would be longer than length_mm without one (12 unless it's set, the longest machines take). The motif shows clearly, in long loose stitches that can snag: lower length_mm to shorten them. Off (the default): the fill's own needle points too." },
         "direction_mm": { "description": "Fill: a direction line its rows follow instead of one angle (along a leaf, round a bend, in waves): the points [[x, y], …] (mm from the hoop center) of a line laid across or along the fill, two to 64 of them; a point it curves through is [x, y, in_x, in_y, out_x, out_y], its two handles each from the point. The rows lie along the line where it passes and turn with it. Two plain points are just an angle. \"follow\": the line is laid down the middle of the shape, end to end, so the rows run the way the shape does (Follow Shape; not for a ring, which has no ends). \"arc\", \"peak\" or \"wave\": a line of that shape laid across the fill at its angle, from side to side through its middle, so its rows run in arcs (an arc of a circle, as far round as its rows follow, up to half a circle), chevrons or an S; the same again on that fill lays it the other way (the Stitch panel's Arc, Peak and Wave). [] or null: no line, rows straight at the fill's angle (Straight there). get_design gives a fill's line back as `direction_mm`.", "oneOf": [{ "type": "array", "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 6 }, "maxItems": 64 }, { "type": "string", "enum": ["follow", "arc", "peak", "wave"] }, { "type": "null" }] },
         "contour_corners": { "type": ["string", "null"], "enum": ["round", "sharp", null], "description": "Contour that follows the shape or echoes, in even rows: how they pass a corner into the shape, as at the top of a heart (for echo, a corner of the hole they go round): round it in a curve, or with a sharp corner of their own (which may divide a spiral, a heart into two). Null: round where the corner is sharper than square; for echo, round." },
@@ -1484,6 +1486,10 @@ impl Workspace {
                 "layout".into(),
                 json!(p.layout.unwrap_or_default().name()),
             );
+            settings.insert("motif_align".into(), json!(p.pattern_align().name()));
+            if p.pattern_offset() != (0.0, 0.0) {
+                settings.insert("motif_offset_mm".into(), json!(p.pattern_offset()));
+            }
             if kind == Kind::Fill {
                 settings.insert("pattern_only".into(), json!(p.pattern_only()));
             }
@@ -4307,6 +4313,9 @@ impl Workspace {
                 p.colors = Some(colors);
             }
         }
+        // (Its own motif, or one its group gives it.)
+        let grouped = shape.groups.iter().any(|id| crate::params::Params::parse(id).motif.is_some());
+        let had_motif = p.motif.is_some() || grouped;
         if args.get("motif").is_some() {
             p.pattern_id = None;
         }
@@ -4416,10 +4425,36 @@ impl Workspace {
                 )
             }
         }
+        if !had_motif && p.motif.is_some() {
+            p.align = Some(crate::stitch::motif::Align::Shape);
+        }
+        match args.get("motif_align") {
+            None => {}
+            Some(Value::Null) => p.align = None,
+            Some(v) => {
+                p.align = Some(
+                    v.as_str()
+                        .and_then(crate::stitch::motif::Align::parse)
+                        .ok_or("motif_align must be shape, page or null")?,
+                )
+            }
+        }
+        match args.get("motif_offset_mm") {
+            None => {}
+            Some(Value::Null) => p.offset = None,
+            Some(v) => {
+                let most = crate::params::MAX_PATTERN_OFFSET;
+                let xy = v
+                    .as_array()
+                    .filter(|a| a.len() == 2)
+                    .and_then(|a| Some((a[0].as_f64()?, a[1].as_f64()?)))
+                    .filter(|(x, y)| x.abs() <= most && y.abs() <= most)
+                    .ok_or("motif_offset_mm must be [right, down] in mm, each -50 to 50, or null")?;
+                p.offset = (xy != (0.0, 0.0)).then_some(xy);
+            }
+        }
         if let Some(v) = flag("pattern_only")? {
-            // (Its own motif, or one its group gives it.)
-            let motif = p.motif.is_some()
-                || shape.groups.iter().any(|id| crate::params::Params::parse(id).motif.is_some());
+            let motif = p.motif.is_some() || grouped;
             if v == Some(true) && !(p.kind.unwrap_or(Kind::Fill) == Kind::Fill && motif) {
                 return Err(format!(
                     "{} isn't a fill with a pattern: pattern_only is for one that has a motif",
@@ -7291,6 +7326,31 @@ mod tests {
         ws.tool_set_object(&mut ed, &json!({"object": 0, "motif": null})).unwrap();
         let p = &ed.doc.shapes[0].params;
         assert_eq!((p.motif.is_some(), p.layout, p.tile, p.only_pattern), (false, None, None, None));
+        assert_eq!((p.align, p.offset), (None, None));
+    }
+
+    #[test]
+    fn an_agent_lines_a_motif_up_and_moves_it() {
+        use crate::stitch::motif::Align;
+        let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="40mm" viewBox="0 0 40 40">
+            <rect id="new" width="15" height="15" fill="red"/>
+            <rect id="old_motif=0:2+2:0+4:2" x="20" width="15" height="15" fill="red"/></svg>"#;
+        let mut ed = Editor::new(Document::from_svg(svg, "plain", None).unwrap());
+        ed.planner.timed = false;
+        ed.names = ed.doc.object_names();
+        let mut ws = Workspace::default();
+        let motif = json!([[[0, 2], [2, 0], [4, 2]]]);
+        for i in [0, 1] {
+            ws.tool_set_object(&mut ed, &json!({"object": i, "motif": motif, "motif_offset_mm": [1.5, -2]})).unwrap();
+        }
+        // Its first motif is lined up with the object; another stays where it was.
+        let p = |ed: &Editor, i: usize| (ed.doc.shapes[i].params.align, ed.doc.shapes[i].params.offset);
+        assert_eq!(p(&ed, 0), (Some(Align::Shape), Some((1.5, -2.0))));
+        assert_eq!(p(&ed, 1), (None, Some((1.5, -2.0))));
+        ws.tool_set_object(&mut ed, &json!({"object": 0, "motif_align": "page", "motif_offset_mm": null})).unwrap();
+        assert_eq!(p(&ed, 0), (Some(Align::Page), None));
+        let no = ws.tool_set_object(&mut ed, &json!({"object": 0, "motif_offset_mm": [60, 0]})).unwrap_err();
+        assert!(no.contains("motif_offset_mm"), "{no}");
     }
 
     #[test]
