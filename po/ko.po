@@ -411,6 +411,14 @@ msgstr "패턴 만들기…"
 msgid "Add Shape Around"
 msgstr "주위에 도형 추가"
 
+#: src/studio/commands.rs
+msgid "Use as Shape Around"
+msgstr "주위 도형으로 사용"
+
+#: src/studio/commands.rs
+msgid "Add Background"
+msgstr "배경 추가"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "도형 연결 해제"
@@ -550,6 +558,10 @@ msgstr "스티치 편집 내용 버리기"
 #: src/studio/commands.rs
 msgid "Break into Columns"
 msgstr "열로 나누기"
+
+#: src/studio/commands.rs
+msgid "3D Layers"
+msgstr "3D 층"
 
 #: src/studio/commands.rs
 msgid "Add Appliqué Around"
@@ -1431,7 +1443,7 @@ msgstr "크로스 스티치"
 msgid "Manual"
 msgstr "수동"
 
-#: src/studio/bean.rs src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "끔"
 
@@ -1629,10 +1641,6 @@ msgstr "작은 글자로 보임(높이 {limit} mm 미만): 채우기로는 읽�
 #: src/issue_text.rs
 msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
 msgstr "채우기에는 좁음: 폭이 {size} mm입니다. 새틴이 더 깔끔합니다."
-
-#: src/issue_text.rs
-msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Lower Passes or Bean stitch."
-msgstr "무거운 선: 같은 바늘구멍에 실 {n}가닥. 천이 잘리거나 실이 끊어질 수 있습니다. 횟수나 빈 스티치를 줄이세요."
 
 #: src/issue_text.rs
 msgid "Gap under {limit} mm: thread will close it up."
@@ -3015,7 +3023,7 @@ msgstr "런 스티치 선을 그렸습니다."
 msgid "Brush style"
 msgstr "브러시 스타일"
 
-#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
+#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/pads.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
 msgid "Angle"
 msgstr "각도"
 
@@ -3467,7 +3475,7 @@ msgstr "이미 모퉁이입니다. 드래그하면 핸들을 끌어낼 수 있�
 msgid "Took the handle in."
 msgstr "핸들을 거두었습니다."
 
-#: src/editor/tools/path_edit.rs
+#: src/editor/tools/path_edit.rs src/studio/app.rs
 msgid "This object has no points to edit."
 msgstr "이 오브젝트에는 편집할 점이 없습니다."
 
@@ -4995,70 +5003,6 @@ msgstr "{file}을(를) 첨부할 수 없습니다: {error}"
 msgid "Couldn't attach that: {error}"
 msgstr "첨부할 수 없습니다: {error}"
 
-#: src/studio/bean.rs
-msgid "Bean stitch"
-msgstr "빈 스티치"
-
-#: src/studio/bean.rs src/studio/patterns.rs
-msgid "Pattern"
-msgstr "패턴"
-
-#: src/studio/bean.rs
-msgid "Each stitch is sewn once"
-msgstr "각 스티치를 한 번 박습니다"
-
-#: src/studio/bean.rs
-msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
-msgstr "다음으로 넘어가기 전에 각 스티치를 3번 박습니다: 앞, 뒤, 앞"
-
-#: src/studio/bean.rs
-msgid "Each stitch is sewn 5 times before the next"
-msgstr "다음으로 넘어가기 전에 각 스티치를 5번 박습니다"
-
-#: src/studio/bean.rs
-msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
-msgstr "선을 따라 반복되는 패턴으로 각 스티치를 몇 번 박을지 고릅니다"
-
-#: src/studio/bean.rs
-msgid "Sewn once"
-msgstr "한 번 박음"
-
-#: src/studio/bean.rs
-msgid "3 times: forward, back, forward"
-msgstr "3번: 앞, 뒤, 앞"
-
-#: src/studio/bean.rs
-msgid "{n} times"
-msgstr "{n}번"
-
-#: src/studio/bean.rs
-msgid "Stitch {n}"
-msgstr "스티치 {n}"
-
-#: src/studio/bean.rs
-msgid "Remove stitch {n}"
-msgstr "스티치 {n} 제거"
-
-#: src/studio/bean.rs
-msgid "Remove this stitch"
-msgstr "이 스티치 제거"
-
-#: src/studio/bean.rs
-msgid "Insert a stitch before stitch {n}"
-msgstr "스티치 {n} 앞에 스티치 삽입"
-
-#: src/studio/bean.rs
-msgid "Insert a stitch here"
-msgstr "여기에 스티치 삽입"
-
-#: src/studio/bean.rs
-msgid "Repeats every {length}"
-msgstr "{length}마다 반복"
-
-#: src/studio/bean.rs
-msgid "Add a stitch"
-msgstr "스티치 추가"
-
 #: src/studio/browse.rs
 msgid "couldn't be read"
 msgstr "읽을 수 없습니다"
@@ -5268,6 +5212,22 @@ msgstr "제한을 내보냄: {file}."
 msgid "Couldn't write {file}: {error}."
 msgstr "{file}을(를) 기록할 수 없습니다: {error}."
 
+#: src/studio/chrome.rs
+msgid "Minimize Window"
+msgstr "창 최소화"
+
+#: src/studio/chrome.rs
+msgid "Restore Window"
+msgstr "창 이전 크기로 복원"
+
+#: src/studio/chrome.rs
+msgid "Maximize Window"
+msgstr "창 최대화"
+
+#: src/studio/chrome.rs
+msgid "Close Window"
+msgstr "창 닫기"
+
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "가상 분할"
@@ -5332,7 +5292,7 @@ msgstr "실 굵기"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "미리보기에만 적용됩니다. 스티치 간격과 기계용 파일은 변경되지 않습니다."
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "재설정"
 
@@ -5991,12 +5951,28 @@ msgid "How far it reaches past the objects it's around"
 msgstr "둘러싼 개체 바깥으로 나가는 거리"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "배경"
+
+#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "주위 아플리케"
 
 #: src/studio/dock.rs
+msgid "Shape Around: {objects}"
+msgstr "주위 도형: {objects}"
+
+#: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "주위 도형"
+
+#: src/studio/dock.rs
+msgid "Edge margin"
+msgstr "가장자리 여백"
+
+#: src/studio/dock.rs
+msgid "How far in from the hoop's edge it stops"
+msgstr "후프 가장자리에서 얼마나 안쪽에서 멈추는지"
 
 #: src/studio/dock.rs
 msgid "Distance"
@@ -6423,6 +6399,10 @@ msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr "연결되어 있지만 둘러싸던 개체가 없습니다: 그대로 둡니다."
 
 #: src/studio/dock.rs
+msgid "Goes around {objects}"
+msgstr "{objects} 주위를 둘러쌈"
+
+#: src/studio/dock.rs
 msgid "Follows {objects}"
 msgstr "{objects} 따라감"
 
@@ -6742,16 +6722,32 @@ msgid "Shape"
 msgstr "모양"
 
 #: src/studio/dock.rs
+msgid "Echo"
+msgstr "에코"
+
+#: src/studio/dock.rs
 msgid "Circle"
 msgstr "원"
+
+#: src/studio/dock.rs
+msgid "Rays"
+msgstr "방사"
 
 #: src/studio/dock.rs
 msgid "The rows follow the shape's outline"
 msgstr "줄이 도형의 윤곽을 따라갑니다"
 
 #: src/studio/dock.rs
+msgid "The rows go round the holes in the shape"
+msgstr "줄이 도형의 구멍을 둘러쌉니다"
+
+#: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"
 msgstr "줄이 원을 그리며 윤곽에서 잘립니다"
+
+#: src/studio/dock.rs
+msgid "The rows run out from the middle, like rays of the sun"
+msgstr "줄이 햇살처럼 가운데에서 바깥으로 뻗어 나갑니다"
 
 #: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
@@ -6782,6 +6778,10 @@ msgid "The rows are the same distance apart everywhere"
 msgstr "줄 간격이 어디서나 같습니다"
 
 #: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr "각 줄은 구멍을 크게 한 복사본입니다. 구멍이 여러 개이거나 뚜렷한 중심이 없는 구멍이면 줄 간격이 고르게 됩니다."
+
+#: src/studio/dock.rs
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "각 줄은 윤곽을 줄인 모양이며 도형이 좁은 곳에서 더 촘촘합니다. H처럼 뚜렷한 가운데가 없는 도형은 균일한 줄이 됩니다."
 
@@ -6790,8 +6790,20 @@ msgid "Start"
 msgstr "시작"
 
 #: src/studio/dock.rs
+msgid "Holes"
+msgstr "구멍"
+
+#: src/studio/dock.rs
 msgid "Edge"
 msgstr "가장자리"
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr "구멍 둘레에서 시작해 바깥쪽으로 감깁니다"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr "윤곽선에서 시작해 구멍 쪽으로 안쪽으로 감깁니다"
 
 #: src/studio/dock.rs
 msgid "Starts in the middle and winds outward"
@@ -6839,6 +6851,14 @@ msgid "Sharp"
 msgstr "뾰족하게"
 
 #: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr "줄이 구멍의 모서리를 곡선으로 돌아갑니다"
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr "줄이 구멍의 모서리를 뾰족하게 유지합니다"
+
+#: src/studio/dock.rs
 msgid "The rows go round inner corners in a curve, like at the top of a heart"
 msgstr "하트 위쪽처럼 안쪽 모서리를 줄이 곡선으로 돕니다"
 
@@ -6863,12 +6883,36 @@ msgid "Click on the outline where the rings should be joined (drag the marker to
 msgstr "윤곽에서 고리를 연결할 곳을 클릭하세요(표시를 끌어 옮길 수 있음)"
 
 #: src/studio/dock.rs
+msgid "The rays start in the middle of the shape"
+msgstr "방사선이 도형의 가운데에서 시작합니다"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the rays should start"
+msgstr "도형 안의 표시를 방사선이 시작될 곳으로 끄세요"
+
+#: src/studio/dock.rs
 msgid "The circles go round the middle of the shape"
 msgstr "원이 도형의 가운데를 중심으로 돕니다"
 
 #: src/studio/dock.rs
 msgid "Drag the marker in the shape to where the circles should have their center"
 msgstr "도형 안의 표시를 원의 중심이 될 곳으로 끄세요"
+
+#: src/studio/dock.rs
+msgid "E stitch"
+msgstr "E 스티치"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "V 스티치"
+
+#: src/studio/dock.rs
+msgid "Straight prongs, square to the line"
+msgstr "선에 직각인 곧은 갈래"
+
+#: src/studio/dock.rs
+msgid "A V every so often, open at the line"
+msgstr "일정한 간격마다 V 모양, 선 쪽이 열림"
 
 #: src/studio/dock.rs
 msgid "Distance between prongs"
@@ -6881,6 +6925,66 @@ msgstr "갈래"
 #: src/studio/dock.rs
 msgid "Prong length"
 msgstr "갈래 길이"
+
+#: src/studio/dock.rs
+msgid "Prong side"
+msgstr "갈래 쪽"
+
+#: src/studio/dock.rs
+msgid "Normal"
+msgstr "기본"
+
+#: src/studio/dock.rs
+msgid "Flipped"
+msgstr "뒤집기"
+
+#: src/studio/dock.rs
+msgid "Prongs on their usual side of the line"
+msgstr "선의 기본 쪽에 갈래"
+
+#: src/studio/dock.rs
+msgid "Prongs on the other side of the line"
+msgstr "선의 반대쪽에 갈래"
+
+#: src/studio/dock.rs
+msgid "Outside"
+msgstr "바깥쪽"
+
+#: src/studio/dock.rs
+msgid "Prongs point into the shape"
+msgstr "갈래가 도형 안쪽을 향함"
+
+#: src/studio/dock.rs
+msgid "Prongs point out of the shape"
+msgstr "갈래가 도형 바깥쪽을 향함"
+
+#: src/studio/dock.rs
+msgid "Run passes"
+msgstr "선 횟수"
+
+#: src/studio/dock.rs
+msgid "How many times each stitch is sewn before the next, the Vs' too"
+msgstr "다음 땀으로 넘어가기 전에 각 땀을 박는 횟수(V의 땀도 포함)"
+
+#: src/studio/dock.rs
+msgid "How many times each stitch along the line is sewn before the next"
+msgstr "다음 땀으로 넘어가기 전에 선을 따라 각 땀을 박는 횟수"
+
+#: src/studio/dock.rs
+msgid "Stroke passes"
+msgstr "갈래 횟수"
+
+#: src/studio/dock.rs
+msgid "How many times each prong is sewn, in and back"
+msgstr "각 갈래를 왕복으로 박는 횟수"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, and how wide each V is at the line"
+msgstr "선을 따라가는 스티치 길이와 선에서의 V 너비"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, between the prongs"
+msgstr "갈래 사이에서 선을 따라가는 스티치 길이"
 
 #: src/studio/dock.rs
 msgid "Couches one line of yarn round the shape's outline"
@@ -6969,14 +7073,6 @@ msgstr "카우칭 노루발 \"Y\"에 털실을 끼우고 분당 350땀으로 수
 #: src/studio/dock.rs
 msgid "Cover stitch"
 msgstr "덮개 스티치"
-
-#: src/studio/dock.rs
-msgid "E stitch"
-msgstr "E 스티치"
-
-#: src/studio/dock.rs
-msgid "V stitch"
-msgstr "V 스티치"
 
 #: src/studio/dock.rs
 msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."
@@ -7622,10 +7718,6 @@ msgid "Start and end follow the fill direction"
 msgstr "시작과 끝은 채우기 방향을 따릅니다"
 
 #: src/studio/dock.rs
-msgid "Outside"
-msgstr "바깥쪽"
-
-#: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."
 msgstr "크기 또는 반복 간격을 가로와 세로 모두 {size} 이상으로 늘리세요."
 
@@ -7927,6 +8019,10 @@ msgid "Remove Overlaps"
 msgstr "겹침 제거"
 
 #: src/studio/issue_spot.rs
+msgid "Remove Layer"
+msgstr "층 제거"
+
+#: src/studio/issue_spot.rs
 msgid "Cut Thread"
 msgstr "실 자르기"
 
@@ -8221,6 +8317,26 @@ msgstr "선택한 각 오브젝트 둘레에 새 모양(음수면 안쪽)을 만
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "선택 항목 주위에 도형을 추가했습니다."
+
+#: src/studio/layout.rs
+msgid "Background added: select it in Layers."
+msgstr "배경을 추가했습니다. 레이어에서 선택하세요."
+
+#: src/studio/layout.rs
+msgid "Couldn't add the background: {error}"
+msgstr "배경을 추가할 수 없습니다: {error}"
+
+#: src/studio/layout.rs
+msgid "Use “{shape}” as Shape Around"
+msgstr "“{shape}”을(를) 주위 도형으로 사용"
+
+#: src/studio/layout.rs
+msgid "It goes around the objects inside it now."
+msgstr "이제 안쪽 객체를 둘러쌉니다."
+
+#: src/studio/layout.rs
+msgid "Couldn't use it as a shape around: {error}"
+msgstr "주위 도형으로 사용할 수 없습니다: {error}"
 
 #: src/studio/layout.rs
 msgid "Unlinked: it no longer follows its objects."
@@ -9057,7 +9173,7 @@ msgstr "기타 가리기"
 msgid "Minimize"
 msgstr "최소화"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "확대/축소"
 
@@ -9116,6 +9232,58 @@ msgstr "ZigZag의 에이전트 패널을 확인하세요"
 #: src/studio/notify.rs
 msgid "{agent} ran out of time"
 msgstr "{agent} 시간이 다 됨"
+
+#: src/studio/pads.rs
+msgid "3D layers"
+msgstr "3D 층"
+
+#: src/studio/pads.rs
+msgid "The satin is sewn flat"
+msgstr "새틴을 평평하게 수놓습니다"
+
+#: src/studio/pads.rs
+msgid "A smaller satin is sewn under it, to raise it"
+msgstr "아래에 더 작은 새틴을 하나 수놓아 도드라지게 합니다"
+
+#: src/studio/pads.rs
+msgid "Two smaller satins are sewn under it, to raise it more"
+msgstr "아래에 더 작은 새틴을 두 개 수놓아 더 도드라지게 합니다"
+
+#: src/studio/pads.rs
+msgid "Three smaller satins are sewn under it: a lot of thread, for a wide satin"
+msgstr "아래에 더 작은 새틴을 세 개 수놓습니다. 실이 많이 들어 넓은 새틴에 알맞습니다"
+
+#: src/studio/pads.rs
+msgid "The satin and its padding from the side, drawn thicker than they are"
+msgstr "새틴과 그 아래 층을 옆에서 본 모습. 실제보다 두껍게 그렸습니다"
+
+#: src/studio/pads.rs
+msgid "Step"
+msgstr "단계"
+
+#: src/studio/pads.rs
+msgid "How big each layer is, against the one above it"
+msgstr "바로 위층에 대한 각 층의 크기"
+
+#: src/studio/pads.rs
+msgid "{n} of {all} layers fit: the next would be under {width} wide"
+msgstr "{all}개 층 중 {n}개가 들어갑니다. 다음 층은 폭이 {width}보다 좁아집니다"
+
+#: src/studio/pads.rs
+msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
+msgstr "새틴 스티치를 기준으로 층이 기울어지는 정도(양쪽으로 번갈아)"
+
+#: src/studio/pads.rs
+msgid "Show layer outlines"
+msgstr "층 윤곽선 표시"
+
+#: src/studio/pads.rs
+msgid "Outlines the layers under the satin on the canvas while it's selected"
+msgstr "새틴을 선택한 동안 그 아래 층의 윤곽선을 캔버스에 표시합니다"
+
+#: src/studio/pads.rs
+msgid "Layers: {sizes} of its size"
+msgstr "층: 원래 크기의 {sizes}"
 
 #: src/studio/palettes.rs
 msgid "{brand} Colors"
@@ -9303,6 +9471,10 @@ msgstr "내 패턴"
 #: src/studio/patterns.rs
 msgid "All"
 msgstr "전체"
+
+#: src/studio/patterns.rs
+msgid "Pattern"
+msgstr "패턴"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler drawing at least {size} across."
@@ -10424,10 +10596,6 @@ msgid "Shortcuts"
 msgstr "단축키"
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "확대/축소 키"
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr "키 {key}"
 
@@ -10518,6 +10686,14 @@ msgstr "현재 버전"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "지금 확인"
+
+#: src/studio/settings.rs
+msgid "Screen size"
+msgstr "화면 크기"
+
+#: src/studio/settings.rs
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "이 모니터의 대각선 크기(실제 크기 100%에 사용)"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -14378,6 +14554,10 @@ msgid "Connect {name}"
 msgstr "{name} 연결"
 
 #: src/studio/zoom.rs
+msgid "Zoom: 100% is your design's real size on this screen (calibrated)"
+msgstr "확대/축소: 100%는 이 화면에서 디자인의 실제 크기입니다 (보정됨)"
+
+#: src/studio/zoom.rs
 msgid "Zoom: 100% is your design's real size on this screen"
 msgstr "확대/축소: 100%는 이 화면에서 디자인의 실제 크기입니다"
 
@@ -14388,6 +14568,10 @@ msgstr "확대/축소: 이 디스플레이는 크기를 알려 주지 않아 100
 #: src/studio/zoom.rs
 msgid "Zoom %"
 msgstr "확대/축소 %"
+
+#: src/studio/zoom.rs
+msgid "Screen Size…"
+msgstr "화면 크기…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

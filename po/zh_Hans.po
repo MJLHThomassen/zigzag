@@ -411,6 +411,14 @@ msgstr "创建图样…"
 msgid "Add Shape Around"
 msgstr "在周围添加形状"
 
+#: src/studio/commands.rs
+msgid "Use as Shape Around"
+msgstr "用作周围形状"
+
+#: src/studio/commands.rs
+msgid "Add Background"
+msgstr "添加背景"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "取消形状链接"
@@ -550,6 +558,10 @@ msgstr "放弃针迹编辑"
 #: src/studio/commands.rs
 msgid "Break into Columns"
 msgstr "拆分为列"
+
+#: src/studio/commands.rs
+msgid "3D Layers"
+msgstr "3D 层"
 
 #: src/studio/commands.rs
 msgid "Add Appliqué Around"
@@ -1431,7 +1443,7 @@ msgstr "十字绣"
 msgid "Manual"
 msgstr "手动"
 
-#: src/studio/bean.rs src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "关"
 
@@ -1629,10 +1641,6 @@ msgstr "看起来是小字（高度不到 {limit} mm）：用填充绣会看不�
 #: src/issue_text.rs
 msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
 msgstr "对填充来说太窄：宽 {size} mm。用缎纹更整洁。"
-
-#: src/issue_text.rs
-msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Lower Passes or Bean stitch."
-msgstr "线条过重：同一针孔中有 {n} 根线。可能割破布料或断线。请减少遍数或豆针。"
 
 #: src/issue_text.rs
 msgid "Gap under {limit} mm: thread will close it up."
@@ -3015,7 +3023,7 @@ msgstr "已画出一条平针线。"
 msgid "Brush style"
 msgstr "画笔样式"
 
-#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
+#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/pads.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
 msgid "Angle"
 msgstr "角度"
 
@@ -3467,7 +3475,7 @@ msgstr "已经是角点：从它拖出即可拉出手柄。"
 msgid "Took the handle in."
 msgstr "已收回手柄。"
 
-#: src/editor/tools/path_edit.rs
+#: src/editor/tools/path_edit.rs src/studio/app.rs
 msgid "This object has no points to edit."
 msgstr "此对象没有可编辑的锚点。"
 
@@ -4995,70 +5003,6 @@ msgstr "无法附加 {file}：{error}"
 msgid "Couldn't attach that: {error}"
 msgstr "无法附加：{error}"
 
-#: src/studio/bean.rs
-msgid "Bean stitch"
-msgstr "豆针"
-
-#: src/studio/bean.rs src/studio/patterns.rs
-msgid "Pattern"
-msgstr "图样"
-
-#: src/studio/bean.rs
-msgid "Each stitch is sewn once"
-msgstr "每针绣一次"
-
-#: src/studio/bean.rs
-msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
-msgstr "每针绣 3 次再绣下一针：前、后、前"
-
-#: src/studio/bean.rs
-msgid "Each stitch is sewn 5 times before the next"
-msgstr "每针绣 5 次再绣下一针"
-
-#: src/studio/bean.rs
-msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
-msgstr "选择每针绣几次，组成沿线重复的图样"
-
-#: src/studio/bean.rs
-msgid "Sewn once"
-msgstr "绣一次"
-
-#: src/studio/bean.rs
-msgid "3 times: forward, back, forward"
-msgstr "3 次：前、后、前"
-
-#: src/studio/bean.rs
-msgid "{n} times"
-msgstr "{n} 次"
-
-#: src/studio/bean.rs
-msgid "Stitch {n}"
-msgstr "第 {n} 针"
-
-#: src/studio/bean.rs
-msgid "Remove stitch {n}"
-msgstr "移除第 {n} 针"
-
-#: src/studio/bean.rs
-msgid "Remove this stitch"
-msgstr "移除这一针"
-
-#: src/studio/bean.rs
-msgid "Insert a stitch before stitch {n}"
-msgstr "在第 {n} 针前插入一针"
-
-#: src/studio/bean.rs
-msgid "Insert a stitch here"
-msgstr "在此插入一针"
-
-#: src/studio/bean.rs
-msgid "Repeats every {length}"
-msgstr "每 {length} 重复一次"
-
-#: src/studio/bean.rs
-msgid "Add a stitch"
-msgstr "添加一针"
-
 #: src/studio/browse.rs
 msgid "couldn't be read"
 msgstr "无法读取"
@@ -5268,6 +5212,22 @@ msgstr "已将限制导出到 {file}。"
 msgid "Couldn't write {file}: {error}."
 msgstr "无法写入 {file}：{error}。"
 
+#: src/studio/chrome.rs
+msgid "Minimize Window"
+msgstr "最小化窗口"
+
+#: src/studio/chrome.rs
+msgid "Restore Window"
+msgstr "还原窗口"
+
+#: src/studio/chrome.rs
+msgid "Maximize Window"
+msgstr "最大化窗口"
+
+#: src/studio/chrome.rs
+msgid "Close Window"
+msgstr "关闭窗口"
+
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "虚拟分区"
@@ -5332,7 +5292,7 @@ msgstr "绣线粗细"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "仅用于预览。针迹间距和机器文件保持不变。"
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "重置"
 
@@ -5991,12 +5951,28 @@ msgid "How far it reaches past the objects it's around"
 msgstr "超出所围对象的距离"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "背景"
+
+#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "周围贴布"
 
 #: src/studio/dock.rs
+msgid "Shape Around: {objects}"
+msgstr "周围形状：{objects}"
+
+#: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "周围形状"
+
+#: src/studio/dock.rs
+msgid "Edge margin"
+msgstr "边缘留白"
+
+#: src/studio/dock.rs
+msgid "How far in from the hoop's edge it stops"
+msgstr "在离绣框边缘多远处停止"
 
 #: src/studio/dock.rs
 msgid "Distance"
@@ -6423,6 +6399,10 @@ msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr "已链接，但所围对象已不存在：保持原样。"
 
 #: src/studio/dock.rs
+msgid "Goes around {objects}"
+msgstr "围绕 {objects}"
+
+#: src/studio/dock.rs
 msgid "Follows {objects}"
 msgstr "跟随 {objects}"
 
@@ -6742,16 +6722,32 @@ msgid "Shape"
 msgstr "形状"
 
 #: src/studio/dock.rs
+msgid "Echo"
+msgstr "回声"
+
+#: src/studio/dock.rs
 msgid "Circle"
 msgstr "圆形"
+
+#: src/studio/dock.rs
+msgid "Rays"
+msgstr "放射"
 
 #: src/studio/dock.rs
 msgid "The rows follow the shape's outline"
 msgstr "各行沿着形状的轮廓"
 
 #: src/studio/dock.rs
+msgid "The rows go round the holes in the shape"
+msgstr "各行绕着形状的孔走"
+
+#: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"
 msgstr "各行绕成圆形，在轮廓处截断"
+
+#: src/studio/dock.rs
+msgid "The rows run out from the middle, like rays of the sun"
+msgstr "各行从中间向外散开，像太阳的光芒"
 
 #: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
@@ -6782,6 +6778,10 @@ msgid "The rows are the same distance apart everywhere"
 msgstr "各行之间的距离处处相同"
 
 #: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr "每一行都是孔的放大副本。绕多个孔，或绕没有明确中心的孔时，各行间距均匀。"
+
+#: src/studio/dock.rs
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "每一行都是缩小的轮廓，形状窄的地方更密。像 H 这样没有明确中心的形状会使用均匀的行。"
 
@@ -6790,8 +6790,20 @@ msgid "Start"
 msgstr "开始"
 
 #: src/studio/dock.rs
+msgid "Holes"
+msgstr "孔"
+
+#: src/studio/dock.rs
 msgid "Edge"
 msgstr "边缘"
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr "从孔的周围开始，向外盘绕"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr "从轮廓开始，向内盘绕到孔"
 
 #: src/studio/dock.rs
 msgid "Starts in the middle and winds outward"
@@ -6839,6 +6851,14 @@ msgid "Sharp"
 msgstr "尖角"
 
 #: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr "各行以弧线绕过孔的拐角"
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr "各行保持孔的拐角尖锐"
+
+#: src/studio/dock.rs
 msgid "The rows go round inner corners in a curve, like at the top of a heart"
 msgstr "各行以曲线绕过内角，例如心形的顶部"
 
@@ -6863,12 +6883,36 @@ msgid "Click on the outline where the rings should be joined (drag the marker to
 msgstr "在轮廓上点击要连接各环的位置（拖动标记可移动）"
 
 #: src/studio/dock.rs
+msgid "The rays start in the middle of the shape"
+msgstr "放射线从形状的中间开始"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the rays should start"
+msgstr "将形状内的标记拖到放射线应开始的位置"
+
+#: src/studio/dock.rs
 msgid "The circles go round the middle of the shape"
 msgstr "圆形围绕形状的中间"
 
 #: src/studio/dock.rs
 msgid "Drag the marker in the shape to where the circles should have their center"
 msgstr "将形状内的标记拖到圆心应在的位置"
+
+#: src/studio/dock.rs
+msgid "E stitch"
+msgstr "E 字针"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "V 字针"
+
+#: src/studio/dock.rs
+msgid "Straight prongs, square to the line"
+msgstr "直齿，与线条垂直"
+
+#: src/studio/dock.rs
+msgid "A V every so often, open at the line"
+msgstr "每隔一段一个 V 形，开口朝向线条"
 
 #: src/studio/dock.rs
 msgid "Distance between prongs"
@@ -6881,6 +6925,66 @@ msgstr "齿"
 #: src/studio/dock.rs
 msgid "Prong length"
 msgstr "齿长"
+
+#: src/studio/dock.rs
+msgid "Prong side"
+msgstr "齿的一侧"
+
+#: src/studio/dock.rs
+msgid "Normal"
+msgstr "正常"
+
+#: src/studio/dock.rs
+msgid "Flipped"
+msgstr "翻转"
+
+#: src/studio/dock.rs
+msgid "Prongs on their usual side of the line"
+msgstr "齿在线条的常规一侧"
+
+#: src/studio/dock.rs
+msgid "Prongs on the other side of the line"
+msgstr "齿在线条的另一侧"
+
+#: src/studio/dock.rs
+msgid "Outside"
+msgstr "外部"
+
+#: src/studio/dock.rs
+msgid "Prongs point into the shape"
+msgstr "齿指向形状内侧"
+
+#: src/studio/dock.rs
+msgid "Prongs point out of the shape"
+msgstr "齿指向形状外侧"
+
+#: src/studio/dock.rs
+msgid "Run passes"
+msgstr "线条遍数"
+
+#: src/studio/dock.rs
+msgid "How many times each stitch is sewn before the next, the Vs' too"
+msgstr "每一针在下一针之前缝几遍，V 形的针也一样"
+
+#: src/studio/dock.rs
+msgid "How many times each stitch along the line is sewn before the next"
+msgstr "沿线条的每一针在下一针之前缝几遍"
+
+#: src/studio/dock.rs
+msgid "Stroke passes"
+msgstr "齿的遍数"
+
+#: src/studio/dock.rs
+msgid "How many times each prong is sewn, in and back"
+msgstr "每个齿往返缝几遍"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, and how wide each V is at the line"
+msgstr "沿线条的针距，以及每个 V 在线条处的宽度"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, between the prongs"
+msgstr "齿之间沿线条的针距"
 
 #: src/studio/dock.rs
 msgid "Couches one line of yarn round the shape's outline"
@@ -6969,14 +7073,6 @@ msgstr "使用钉线绣压脚“Y”并将毛线穿过其中，以每分钟 350 
 #: src/studio/dock.rs
 msgid "Cover stitch"
 msgstr "包边针法"
-
-#: src/studio/dock.rs
-msgid "E stitch"
-msgstr "E 字针"
-
-#: src/studio/dock.rs
-msgid "V stitch"
-msgstr "V 字针"
 
 #: src/studio/dock.rs
 msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."
@@ -7622,10 +7718,6 @@ msgid "Start and end follow the fill direction"
 msgstr "起点和终点取决于填充方向"
 
 #: src/studio/dock.rs
-msgid "Outside"
-msgstr "外部"
-
-#: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."
 msgstr "将大小或重复间距在两个方向上都增至至少 {size}。"
 
@@ -7927,6 +8019,10 @@ msgid "Remove Overlaps"
 msgstr "去除重叠"
 
 #: src/studio/issue_spot.rs
+msgid "Remove Layer"
+msgstr "移除一层"
+
+#: src/studio/issue_spot.rs
 msgid "Cut Thread"
 msgstr "剪线"
 
@@ -8221,6 +8317,26 @@ msgstr "在每个所选对象周围生成一个新形状（为负值时在内侧
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "已在所选内容周围添加形状。"
+
+#: src/studio/layout.rs
+msgid "Background added: select it in Layers."
+msgstr "已添加背景：在图层中选择它。"
+
+#: src/studio/layout.rs
+msgid "Couldn't add the background: {error}"
+msgstr "无法添加背景：{error}"
+
+#: src/studio/layout.rs
+msgid "Use “{shape}” as Shape Around"
+msgstr "将“{shape}”用作周围形状"
+
+#: src/studio/layout.rs
+msgid "It goes around the objects inside it now."
+msgstr "它现在围绕着其中的对象。"
+
+#: src/studio/layout.rs
+msgid "Couldn't use it as a shape around: {error}"
+msgstr "无法用作周围形状：{error}"
 
 #: src/studio/layout.rs
 msgid "Unlinked: it no longer follows its objects."
@@ -9057,7 +9173,7 @@ msgstr "隐藏其他"
 msgid "Minimize"
 msgstr "最小化"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "缩放"
 
@@ -9116,6 +9232,58 @@ msgstr "请查看 ZigZag 中的智能体面板"
 #: src/studio/notify.rs
 msgid "{agent} ran out of time"
 msgstr "{agent} 时间已到"
+
+#: src/studio/pads.rs
+msgid "3D layers"
+msgstr "3D 层"
+
+#: src/studio/pads.rs
+msgid "The satin is sewn flat"
+msgstr "缎纹平绣"
+
+#: src/studio/pads.rs
+msgid "A smaller satin is sewn under it, to raise it"
+msgstr "在下面绣一层较小的缎纹，使其隆起"
+
+#: src/studio/pads.rs
+msgid "Two smaller satins are sewn under it, to raise it more"
+msgstr "在下面绣两层较小的缎纹，使其更加隆起"
+
+#: src/studio/pads.rs
+msgid "Three smaller satins are sewn under it: a lot of thread, for a wide satin"
+msgstr "在下面绣三层较小的缎纹：用线很多，适合较宽的缎纹"
+
+#: src/studio/pads.rs
+msgid "The satin and its padding from the side, drawn thicker than they are"
+msgstr "缎纹及其垫层的侧视图，画得比实际更厚"
+
+#: src/studio/pads.rs
+msgid "Step"
+msgstr "级差"
+
+#: src/studio/pads.rs
+msgid "How big each layer is, against the one above it"
+msgstr "每一层相对于上面一层的大小"
+
+#: src/studio/pads.rs
+msgid "{n} of {all} layers fit: the next would be under {width} wide"
+msgstr "{all} 层中可容纳 {n} 层：下一层的宽度会小于 {width}"
+
+#: src/studio/pads.rs
+msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
+msgstr "各层相对于缎纹针迹倾斜的角度，依次向一侧和另一侧倾斜"
+
+#: src/studio/pads.rs
+msgid "Show layer outlines"
+msgstr "显示各层轮廓"
+
+#: src/studio/pads.rs
+msgid "Outlines the layers under the satin on the canvas while it's selected"
+msgstr "选中缎纹时，在画布上显示其下各层的轮廓"
+
+#: src/studio/pads.rs
+msgid "Layers: {sizes} of its size"
+msgstr "各层：其大小的 {sizes}"
 
 #: src/studio/palettes.rs
 msgid "{brand} Colors"
@@ -9303,6 +9471,10 @@ msgstr "我的图样"
 #: src/studio/patterns.rs
 msgid "All"
 msgstr "全部"
+
+#: src/studio/patterns.rs
+msgid "Pattern"
+msgstr "图样"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler drawing at least {size} across."
@@ -10424,10 +10596,6 @@ msgid "Shortcuts"
 msgstr "快捷键"
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "缩放键"
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr "按键 {key}"
 
@@ -10518,6 +10686,14 @@ msgstr "此版本"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "立即检查"
+
+#: src/studio/settings.rs
+msgid "Screen size"
+msgstr "屏幕尺寸"
+
+#: src/studio/settings.rs
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "此显示器的对角线尺寸，用于实际大小 (100%)"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -14378,6 +14554,10 @@ msgid "Connect {name}"
 msgstr "连接 {name}"
 
 #: src/studio/zoom.rs
+msgid "Zoom: 100% is your design's real size on this screen (calibrated)"
+msgstr "缩放：100% 是设计在此屏幕上的实际大小（已校准）"
+
+#: src/studio/zoom.rs
 msgid "Zoom: 100% is your design's real size on this screen"
 msgstr "缩放：100% 是设计在此屏幕上的实际大小"
 
@@ -14388,6 +14568,10 @@ msgstr "缩放：此显示器未报告其尺寸，因此 100% 约为实际大小
 #: src/studio/zoom.rs
 msgid "Zoom %"
 msgstr "缩放 %"
+
+#: src/studio/zoom.rs
+msgid "Screen Size…"
+msgstr "屏幕尺寸…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

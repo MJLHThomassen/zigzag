@@ -57,7 +57,7 @@ enum Cmd {
         #[arg(long)]
         objects: bool,
         /// Place another file in the design, as File › Import does: a
-        /// machine file (PES, PEC, DST, EXP, JEF, VP3, ZHS or CSE) at the size it was
+        /// machine file (PES, PEC, DST, EXP, JEF, VP3, ZHS, BE or CSE) at the size it was
         /// digitized, or an SVG or image. Centered in the hoop, or FILE@X,Y
         /// for a center X mm right of and Y mm below the hoop's. Repeat for
         /// more; each is sewn after the ones before.
@@ -228,6 +228,9 @@ fn open_design(input: &Path) -> Result<Document> {
     if doc.incomplete {
         eprintln!("warning: {}: {}", input.display(), zigzag::document::INCOMPLETE_FILE);
     }
+    for note in &doc.notes {
+        eprintln!("note: {note}");
+    }
     Ok(doc)
 }
 
@@ -249,6 +252,8 @@ impl SettingsArgs {
                 bail!("unknown machine '{m}' (see `zigzag machines`)");
             };
             p.apply(&mut doc.settings, true);
+            // (A Background fills the hoop, which may be another now.)
+            doc.follow_background()?;
         }
         if let Some(m) = self.min_stitch {
             if !zigzag::document::MIN_STITCH_MM.contains(&m) {
@@ -1264,6 +1269,23 @@ mod tests {
         let s = machine_lines(p);
         assert!(s.contains("; sends over Bluetooth (Brother Skitch)"), "{s}");
         assert!(s.contains("; sewn from ZigZag"), "{s}");
+    }
+
+    /// `--machine` puts the design in another hoop, and its Background fills
+    /// that one.
+    #[test]
+    fn a_background_fills_the_machines_hoop() {
+        let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="40mm" viewBox="0 0 40 40"><rect id="a_fill" x="10" y="10" width="20" height="20"/></svg>"#;
+        let mut doc = Document::from_svg(svg, "a", None).unwrap();
+        doc.add_background(50.0, 30.0).unwrap();
+        let Cli { cmd: Cmd::Info { settings, .. }, .. } = Cli::parse_from(["zigzag", "info", "--machine", "janome-550e", "a.svg"]) else {
+            panic!("info")
+        };
+        let doc = settings.apply(doc).unwrap();
+        let hoop = doc.settings.hoop();
+        assert!(hoop.w > 101.0, "{hoop:?}");
+        let b = zigzag::svg::shapes_bounds(&doc.shapes[doc.background().unwrap()..][..1]);
+        assert!((b.width() / 10.0 - (hoop.w - 10.0)).abs() < 0.1, "{b:?} in {hoop:?}");
     }
 
     #[test]

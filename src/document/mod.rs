@@ -23,6 +23,7 @@ mod columns;
 mod cut;
 mod edit;
 mod effects;
+mod embrilliance;
 mod glyphs;
 mod groups;
 pub mod lettering;
@@ -45,7 +46,7 @@ mod uses;
 pub use stitch_trace::{Apart, CELL as TRACE_CELL, Doubt, Needle, Picture, Reading, SeenText, SewnAs, SewnText, StitchReader, StitchTrace, TextReader, TextReaders, TracedRun, TracedText, differing_cells};
 pub use stitches::NoStitchEdit;
 pub use applique::Sewn;
-pub use around::{Around, BAND as AROUND_BAND, Link, around_path, grown};
+pub use around::{Around, BACKGROUND_GAP, BACKGROUND_MARGIN, BAND as AROUND_BAND, Link, around_path, grown};
 pub use build::Face;
 pub use bucket::enclosed;
 pub use cleanup::{CleanUp, CleanUpReport};
@@ -570,6 +571,10 @@ pub struct Document {
     /// ([`crate::formats::read::StitchFile::incomplete`]), so stitches may
     /// be missing: whoever opened it says so.
     pub incomplete: bool,
+    /// What there is to say of the machine file last opened or placed here,
+    /// in plain words: the fonts that would make a .be file's lettering
+    /// editable, say.
+    pub notes: Vec<String>,
     /// What `path` held when this was just opened from it or saved to it,
     /// for whoever did that to take note of ([`Option::take`]).
     pub file: Option<FileContents>,
@@ -616,6 +621,11 @@ pub struct Document {
     /// Imported stitch geometry; native image edits keep this revision.
     /// In-place params/colors/settings are compared separately by Studio.
     plan_rev: u64,
+    /// The hoop a Background was last drawn in and the objects it was drawn
+    /// round (see [`Document::follow_background`]).
+    bg_from: Option<(crate::hoop::Hoop, Vec<usize>)>,
+    /// The Background as it was last worked out, and from what.
+    bg_made: Option<std::sync::Arc<around::Made>>,
 }
 
 /// A root transform measured at a revision, shared by a document's copies.
@@ -652,6 +662,7 @@ impl Document {
     }
 
     /// Open an SVG, a machine file (PES/PEC/DST/EXP/JEF/VP3/ZHS/CSE) as manual stitches,
+    /// an Embrilliance .be as the objects in it (see [`embrilliance`]),
     /// or a raster logo (PNG/JPEG/…) traced into shapes. Machine files and
     /// images get no save path, so they're never overwritten with SVG.
     pub fn open(path: &Path) -> Result<Document> {
@@ -667,6 +678,11 @@ impl Document {
         if crate::formats::READABLE_FORMATS.contains(&ext.as_str()) {
             let bytes =
                 std::fs::read(path).with_context(|| format!("reading {}", path.display()))?;
+            if ext == "be"
+                && let Some(d) = embrilliance::open(&bytes, &name)?
+            {
+                return Ok(d);
+            }
             let file = crate::formats::read::read_stitch_file_at(&bytes, path)?;
             file.check_vp3_import(&ext)?;
             let svg = crate::formats::read::import_svg(&file, &ext, None);
@@ -676,6 +692,9 @@ impl Document {
             d.settings.min_stitch_mm = *MIN_STITCH_MM.start();
             d.hoop_to_fit = true;
             d.incomplete = file.incomplete;
+            if ext == "be" {
+                d.notes = file.notes;
+            }
             return Ok(d);
         }
         if crate::trace::is_image(&ext) {
@@ -743,12 +762,21 @@ impl Document {
             renaming: None,
             rev: next_rev(),
             plan_rev: next_rev(),
+            bg_from: None,
+            bg_made: None,
             hoop_to_fit: false,
             incomplete: false,
+            notes: Vec::new(),
             file: None,
         };
-        d.import(&HashMap::new())?;
-        let mut b = svg::shapes_bounds(&d.shapes);
+        // (Read first without drawing linked shapes again: a Background is
+        // drawn round the hoop, which is only known once the offset is.)
+        d.import_xml(&HashMap::new())?;
+        // (A Background is always the hoop's: it doesn't say where the
+        // design is.)
+        let designed: Vec<Shape> = d.shapes.iter().filter(|s| !s.background).cloned().collect();
+        let mut b = svg::shapes_bounds(&designed);
+        drop(designed);
         let mut on_hoop = false;
         if !d.traces.is_empty()
             || (b.is_empty() && !d.references.is_empty())
@@ -791,6 +819,7 @@ impl Document {
             }
             translate(&mut d.shapes, -d.offset);
         }
+        d.refresh_all_links()?;
         d.adopt_foreign_lettering()?;
         Ok(d)
     }
@@ -816,6 +845,21 @@ impl Document {
     /// is now, if that's moved.
     fn import(&mut self, old_uids: &HashMap<(String, Part), usize>) -> Result<()> {
         self.import_xml(old_uids)?;
+        self.refresh_all_links()
+    }
+
+    /// Draw linked shapes again from where what they follow is now.
+    fn refresh_all_links(&mut self) -> Result<()> {
+        self.redraw_links()?;
+        // (Drawn as it was, the Background still learns what it goes round.)
+        let holes = self.bg_made.as_ref().map(|made| made.holes.clone());
+        for s in self.shapes.iter_mut().filter(|s| s.background) {
+            s.echo_holes = holes.clone();
+        }
+        Ok(())
+    }
+
+    fn redraw_links(&mut self) -> Result<()> {
         // (A shape around one that's around something else is drawn once
         // that one has been: again, as far as a chain of them goes.)
         for _ in 0..around::DEEPEST {
@@ -958,6 +1002,14 @@ impl Document {
                 None if s.params.kind == Some(crate::params::Kind::Photo) => s.params.kind = None,
                 None => {}
             }
+        }
+        // (What a linked shape's rows follow.)
+        let linked = self.linked_ids();
+        let backgrounds = self.background_ids();
+        for s in &mut shapes {
+            s.linked = linked.contains(&s.id);
+            s.background = backgrounds.contains(&s.id);
+            s.echo_holes = if s.background { self.bg_made.as_ref().map(|made| made.holes.clone()) } else { None };
         }
         translate(&mut shapes, -self.offset);
         self.shapes = shapes;
@@ -1437,6 +1489,7 @@ impl Document {
     /// the indices of the new shapes.
     pub fn place_file(&mut self, path: &Path, place: Placement) -> Result<Vec<usize>> {
         self.incomplete = false;
+        self.notes.clear();
         let ext = path
             .extension()
             .and_then(|e| e.to_str())
@@ -1448,6 +1501,9 @@ impl Document {
                 .file_stem()
                 .map(|s| s.to_string_lossy().into_owned())
                 .unwrap_or_default();
+            if ext == "be" {
+                return self.place_stitch_file(&bytes, &ext, &name, place);
+            }
             let file = crate::formats::read::read_stitch_file_at(&bytes, path)?;
             return self.place_stitches(&file, &ext, &name, place);
         }
@@ -1470,7 +1526,9 @@ impl Document {
     /// Place a machine file's stitches (`ext` names its format): manual
     /// stitches at the size they were digitized (scaled, they'd be longer or
     /// shorter than they were made to be), in one group named `name` (the
-    /// file's name), so the design comes in as one thing.
+    /// file's name), so the design comes in as one thing. (An Embrilliance
+    /// .be comes in as its objects, where they can be made: see
+    /// [`embrilliance`].)
     pub fn place_stitch_file(
         &mut self,
         bytes: &[u8],
@@ -1478,8 +1536,18 @@ impl Document {
         name: &str,
         place: Placement,
     ) -> Result<Vec<usize>> {
+        self.notes.clear();
+        if ext.eq_ignore_ascii_case("be")
+            && let Some(added) = embrilliance::place(self, bytes, name, place)?
+        {
+            return Ok(added);
+        }
         let file = crate::formats::read::read_stitch_file(bytes, ext)?;
-        self.place_stitches(&file, ext, name, place)
+        let added = self.place_stitches(&file, ext, name, place)?;
+        if ext.eq_ignore_ascii_case("be") {
+            self.notes = file.notes;
+        }
+        Ok(added)
     }
 
     fn place_stitches(
@@ -1854,9 +1922,13 @@ impl Document {
         let root = doc.root_element();
         // Where the design is on the hoop, if it isn't where it would be put
         // when it's opened: in the middle.
+        // (A Background is always centred on the hoop: it says nothing of
+        // where the design is, so a design with one always says.)
         let b = svg::shapes_bounds(&self.shapes);
         let c = b.center();
-        let centered = if b.is_empty() {
+        let centered = if self.background().is_some() {
+            false
+        } else if b.is_empty() {
             self.references.is_empty()
         } else {
             c.x.abs().max(c.y.abs()) < 0.499

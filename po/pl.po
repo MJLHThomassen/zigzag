@@ -411,6 +411,14 @@ msgstr "Utwórz wzór…"
 msgid "Add Shape Around"
 msgstr "Dodaj kształt wokół"
 
+#: src/studio/commands.rs
+msgid "Use as Shape Around"
+msgstr "Użyj jako kształt wokół"
+
+#: src/studio/commands.rs
+msgid "Add Background"
+msgstr "Dodaj tło"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "Odłącz kształt"
@@ -550,6 +558,10 @@ msgstr "Odrzuć zmiany ściegów"
 #: src/studio/commands.rs
 msgid "Break into Columns"
 msgstr "Podziel na kolumny"
+
+#: src/studio/commands.rs
+msgid "3D Layers"
+msgstr "Warstwy 3D"
 
 #: src/studio/commands.rs
 msgid "Add Appliqué Around"
@@ -1431,7 +1443,7 @@ msgstr "Krzyżyk"
 msgid "Manual"
 msgstr "Ręczny"
 
-#: src/studio/bean.rs src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Wył."
 
@@ -1643,10 +1655,6 @@ msgstr "Wygląda na małe litery (poniżej {limit} mm wysokości): w wypełnieni
 #: src/issue_text.rs
 msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
 msgstr "Za wąskie na wypełnienie: {size} mm szerokości. Satyna wygląda czyściej."
-
-#: src/issue_text.rs
-msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Lower Passes or Bean stitch."
-msgstr "Ciężka linia: {n} nitek w tych samych otworach igły. Mogą przeciąć tkaninę albo zerwać nić. Zmniejsz Przejścia lub Ścieg bean."
 
 #: src/issue_text.rs
 msgid "Gap under {limit} mm: thread will close it up."
@@ -3051,7 +3059,7 @@ msgstr "Narysowano linię ściegiem prostym."
 msgid "Brush style"
 msgstr "Styl pędzla"
 
-#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
+#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/pads.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
 msgid "Angle"
 msgstr "Kąt"
 
@@ -3535,7 +3543,7 @@ msgstr "To już narożnik: przeciągnij z niego, aby wyciągnąć uchwyty."
 msgid "Took the handle in."
 msgstr "Schowano uchwyt."
 
-#: src/editor/tools/path_edit.rs
+#: src/editor/tools/path_edit.rs src/studio/app.rs
 msgid "This object has no points to edit."
 msgstr "Ten obiekt nie ma punktów do edycji."
 
@@ -5131,70 +5139,6 @@ msgstr "Nie można dołączyć {file}: {error}"
 msgid "Couldn't attach that: {error}"
 msgstr "Nie można tego dołączyć: {error}"
 
-#: src/studio/bean.rs
-msgid "Bean stitch"
-msgstr "Ścieg bean"
-
-#: src/studio/bean.rs src/studio/patterns.rs
-msgid "Pattern"
-msgstr "Wzór"
-
-#: src/studio/bean.rs
-msgid "Each stitch is sewn once"
-msgstr "Każdy ścieg jest szyty raz"
-
-#: src/studio/bean.rs
-msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
-msgstr "Każdy ścieg jest szyty 3 razy przed następnym: w przód, w tył, w przód"
-
-#: src/studio/bean.rs
-msgid "Each stitch is sewn 5 times before the next"
-msgstr "Każdy ścieg jest szyty 5 razy przed następnym"
-
-#: src/studio/bean.rs
-msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
-msgstr "Wybierz, ile razy szyty jest każdy ścieg, we wzorze powtarzanym wzdłuż linii"
-
-#: src/studio/bean.rs
-msgid "Sewn once"
-msgstr "Szyty raz"
-
-#: src/studio/bean.rs
-msgid "3 times: forward, back, forward"
-msgstr "3 razy: w przód, w tył, w przód"
-
-#: src/studio/bean.rs
-msgid "{n} times"
-msgstr "{n} razy"
-
-#: src/studio/bean.rs
-msgid "Stitch {n}"
-msgstr "Ścieg {n}"
-
-#: src/studio/bean.rs
-msgid "Remove stitch {n}"
-msgstr "Usuń ścieg {n}"
-
-#: src/studio/bean.rs
-msgid "Remove this stitch"
-msgstr "Usuń ten ścieg"
-
-#: src/studio/bean.rs
-msgid "Insert a stitch before stitch {n}"
-msgstr "Wstaw ścieg przed ściegiem {n}"
-
-#: src/studio/bean.rs
-msgid "Insert a stitch here"
-msgstr "Wstaw ścieg tutaj"
-
-#: src/studio/bean.rs
-msgid "Repeats every {length}"
-msgstr "Powtarza się co {length}"
-
-#: src/studio/bean.rs
-msgid "Add a stitch"
-msgstr "Dodaj ścieg"
-
 #: src/studio/browse.rs
 msgid "couldn't be read"
 msgstr "nie można odczytać"
@@ -5414,6 +5358,22 @@ msgstr "Wyeksportowano limity do {file}."
 msgid "Couldn't write {file}: {error}."
 msgstr "Nie można zapisać {file}: {error}."
 
+#: src/studio/chrome.rs
+msgid "Minimize Window"
+msgstr "Minimalizuj okno"
+
+#: src/studio/chrome.rs
+msgid "Restore Window"
+msgstr "Przywróć okno"
+
+#: src/studio/chrome.rs
+msgid "Maximize Window"
+msgstr "Maksymalizuj okno"
+
+#: src/studio/chrome.rs
+msgid "Close Window"
+msgstr "Zamknij okno"
+
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "Wirtualne podziały"
@@ -5478,7 +5438,7 @@ msgstr "Grubość nici"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "Tylko podgląd. Odstępy między ściegami i pliki maszynowe pozostają bez zmian."
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "Resetuj"
 
@@ -6149,12 +6109,28 @@ msgid "How far it reaches past the objects it's around"
 msgstr "Jak daleko wychodzi poza obiekty, które otacza"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "Tło"
+
+#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "Aplikacja wokół"
 
 #: src/studio/dock.rs
+msgid "Shape Around: {objects}"
+msgstr "Kształt wokół: {objects}"
+
+#: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "Kształt wokół"
+
+#: src/studio/dock.rs
+msgid "Edge margin"
+msgstr "Margines od krawędzi"
+
+#: src/studio/dock.rs
+msgid "How far in from the hoop's edge it stops"
+msgstr "Jak daleko od krawędzi tamborka się kończy"
 
 #: src/studio/dock.rs
 msgid "Distance"
@@ -6589,6 +6565,10 @@ msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr "Połączony, ale obiekty, które otaczał, zniknęły: zostaje bez zmian."
 
 #: src/studio/dock.rs
+msgid "Goes around {objects}"
+msgstr "Otacza: {objects}"
+
+#: src/studio/dock.rs
 msgid "Follows {objects}"
 msgstr "Podąża za: {objects}"
 
@@ -6922,16 +6902,32 @@ msgid "Shape"
 msgstr "Kształt"
 
 #: src/studio/dock.rs
+msgid "Echo"
+msgstr "Echo"
+
+#: src/studio/dock.rs
 msgid "Circle"
 msgstr "Okrąg"
+
+#: src/studio/dock.rs
+msgid "Rays"
+msgstr "Promienie"
 
 #: src/studio/dock.rs
 msgid "The rows follow the shape's outline"
 msgstr "Rzędy biegną wzdłuż konturu kształtu"
 
 #: src/studio/dock.rs
+msgid "The rows go round the holes in the shape"
+msgstr "Rzędy biegną wokół otworów w kształcie"
+
+#: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"
 msgstr "Rzędy biegną po okręgach, uciętych na konturze"
+
+#: src/studio/dock.rs
+msgid "The rows run out from the middle, like rays of the sun"
+msgstr "Rzędy rozchodzą się od środka jak promienie słońca"
 
 #: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
@@ -6962,6 +6958,10 @@ msgid "The rows are the same distance apart everywhere"
 msgstr "Rzędy są wszędzie w tej samej odległości"
 
 #: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr "Każdy rząd to większa kopia otworu. Wokół kilku otworów lub otworu bez wyraźnego środka rzędy są równe."
+
+#: src/studio/dock.rs
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "Każdy rząd to mniejsza kopia konturu, gęściej tam, gdzie kształt jest wąski. Kształt bez wyraźnego środka, jak H, dostaje równe rzędy."
 
@@ -6970,8 +6970,20 @@ msgid "Start"
 msgstr "Start"
 
 #: src/studio/dock.rs
+msgid "Holes"
+msgstr "Otwory"
+
+#: src/studio/dock.rs
 msgid "Edge"
 msgstr "Krawędź"
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr "Zaczyna się wokół otworów i zwija na zewnątrz"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr "Zaczyna się przy obrysie i zwija do środka, do otworów"
 
 #: src/studio/dock.rs
 msgid "Starts in the middle and winds outward"
@@ -7019,6 +7031,14 @@ msgid "Sharp"
 msgstr "Ostre"
 
 #: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr "Rzędy obchodzą narożniki otworów łukiem"
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr "Rzędy zachowują ostre narożniki otworów"
+
+#: src/studio/dock.rs
 msgid "The rows go round inner corners in a curve, like at the top of a heart"
 msgstr "Rzędy omijają wewnętrzne narożniki łukiem, jak u góry serca"
 
@@ -7043,12 +7063,36 @@ msgid "Click on the outline where the rings should be joined (drag the marker to
 msgstr "Kliknij kontur w miejscu, gdzie pierścienie mają się łączyć (przeciągnij znacznik, aby go przesunąć)"
 
 #: src/studio/dock.rs
+msgid "The rays start in the middle of the shape"
+msgstr "Promienie zaczynają się w środku kształtu"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the rays should start"
+msgstr "Przeciągnij znacznik w kształcie tam, gdzie mają się zaczynać promienie"
+
+#: src/studio/dock.rs
 msgid "The circles go round the middle of the shape"
 msgstr "Okręgi biegną wokół środka kształtu"
 
 #: src/studio/dock.rs
 msgid "Drag the marker in the shape to where the circles should have their center"
 msgstr "Przeciągnij znacznik w kształcie tam, gdzie ma być środek okręgów"
+
+#: src/studio/dock.rs
+msgid "E stitch"
+msgstr "Ścieg E"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "Ścieg V"
+
+#: src/studio/dock.rs
+msgid "Straight prongs, square to the line"
+msgstr "Proste zęby, prostopadłe do linii"
+
+#: src/studio/dock.rs
+msgid "A V every so often, open at the line"
+msgstr "Co pewien odstęp V, otwarte od strony linii"
 
 #: src/studio/dock.rs
 msgid "Distance between prongs"
@@ -7061,6 +7105,66 @@ msgstr "Ząb"
 #: src/studio/dock.rs
 msgid "Prong length"
 msgstr "Długość zęba"
+
+#: src/studio/dock.rs
+msgid "Prong side"
+msgstr "Strona zębów"
+
+#: src/studio/dock.rs
+msgid "Normal"
+msgstr "Zwykła"
+
+#: src/studio/dock.rs
+msgid "Flipped"
+msgstr "Odwrócona"
+
+#: src/studio/dock.rs
+msgid "Prongs on their usual side of the line"
+msgstr "Zęby po zwykłej stronie linii"
+
+#: src/studio/dock.rs
+msgid "Prongs on the other side of the line"
+msgstr "Zęby po drugiej stronie linii"
+
+#: src/studio/dock.rs
+msgid "Outside"
+msgstr "Na zewnątrz"
+
+#: src/studio/dock.rs
+msgid "Prongs point into the shape"
+msgstr "Zęby skierowane do wnętrza kształtu"
+
+#: src/studio/dock.rs
+msgid "Prongs point out of the shape"
+msgstr "Zęby skierowane na zewnątrz kształtu"
+
+#: src/studio/dock.rs
+msgid "Run passes"
+msgstr "Przejścia linii"
+
+#: src/studio/dock.rs
+msgid "How many times each stitch is sewn before the next, the Vs' too"
+msgstr "Ile razy szyty jest każdy ścieg przed następnym, także ściegi V"
+
+#: src/studio/dock.rs
+msgid "How many times each stitch along the line is sewn before the next"
+msgstr "Ile razy szyty jest każdy ścieg wzdłuż linii przed następnym"
+
+#: src/studio/dock.rs
+msgid "Stroke passes"
+msgstr "Przejścia zęba"
+
+#: src/studio/dock.rs
+msgid "How many times each prong is sewn, in and back"
+msgstr "Ile razy szyty jest każdy ząb, tam i z powrotem"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, and how wide each V is at the line"
+msgstr "Ściegi wzdłuż linii oraz szerokość każdego V przy linii"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, between the prongs"
+msgstr "Ściegi wzdłuż linii, między zębami"
 
 #: src/studio/dock.rs
 msgid "Couches one line of yarn round the shape's outline"
@@ -7149,14 +7253,6 @@ msgstr "Haftuj stopką do couchingu „Y” z przewleczoną przez nią włóczk�
 #: src/studio/dock.rs
 msgid "Cover stitch"
 msgstr "Ścieg pokrycia"
-
-#: src/studio/dock.rs
-msgid "E stitch"
-msgstr "Ścieg E"
-
-#: src/studio/dock.rs
-msgid "V stitch"
-msgstr "Ścieg V"
 
 #: src/studio/dock.rs
 msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."
@@ -7808,10 +7904,6 @@ msgid "Start and end follow the fill direction"
 msgstr "Początek i koniec zależą od kierunku wypełnienia"
 
 #: src/studio/dock.rs
-msgid "Outside"
-msgstr "Na zewnątrz"
-
-#: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."
 msgstr "Zwiększ rozmiar lub rozstaw do co najmniej {size} w obu kierunkach."
 
@@ -8113,6 +8205,10 @@ msgstr "Krótkie ściegi"
 #: src/studio/issue_spot.rs
 msgid "Remove Overlaps"
 msgstr "Usuń nakładanie"
+
+#: src/studio/issue_spot.rs
+msgid "Remove Layer"
+msgstr "Usuń warstwę"
 
 #: src/studio/issue_spot.rs
 msgid "Cut Thread"
@@ -8433,6 +8529,26 @@ msgstr "Nowy kształt wokół każdego zaznaczonego obiektu (do środka, jeśli 
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "Dodano kształt wokół zaznaczenia."
+
+#: src/studio/layout.rs
+msgid "Background added: select it in Layers."
+msgstr "Dodano tło: zaznacz je w Warstwach."
+
+#: src/studio/layout.rs
+msgid "Couldn't add the background: {error}"
+msgstr "Nie udało się dodać tła: {error}"
+
+#: src/studio/layout.rs
+msgid "Use “{shape}” as Shape Around"
+msgstr "Użyj „{shape}” jako kształt wokół"
+
+#: src/studio/layout.rs
+msgid "It goes around the objects inside it now."
+msgstr "Teraz otacza obiekty w swoim wnętrzu."
+
+#: src/studio/layout.rs
+msgid "Couldn't use it as a shape around: {error}"
+msgstr "Nie można użyć jako kształtu wokół: {error}"
 
 #: src/studio/layout.rs
 msgid "Unlinked: it no longer follows its objects."
@@ -9277,7 +9393,7 @@ msgstr "Ukryj pozostałe"
 msgid "Minimize"
 msgstr "Minimalizuj"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "Zmień rozmiar"
 
@@ -9336,6 +9452,58 @@ msgstr "Sprawdź Panel agenta w ZigZag"
 #: src/studio/notify.rs
 msgid "{agent} ran out of time"
 msgstr "{agent}: czas minął"
+
+#: src/studio/pads.rs
+msgid "3D layers"
+msgstr "Warstwy 3D"
+
+#: src/studio/pads.rs
+msgid "The satin is sewn flat"
+msgstr "Satyna jest wyszywana płasko"
+
+#: src/studio/pads.rs
+msgid "A smaller satin is sewn under it, to raise it"
+msgstr "Pod spodem wyszywana jest mniejsza satyna, by ją unieść"
+
+#: src/studio/pads.rs
+msgid "Two smaller satins are sewn under it, to raise it more"
+msgstr "Pod spodem wyszywane są dwie mniejsze satyny, by unieść ją bardziej"
+
+#: src/studio/pads.rs
+msgid "Three smaller satins are sewn under it: a lot of thread, for a wide satin"
+msgstr "Pod spodem wyszywane są trzy mniejsze satyny: dużo nici, do szerokiej satyny"
+
+#: src/studio/pads.rs
+msgid "The satin and its padding from the side, drawn thicker than they are"
+msgstr "Satyna i jej wypełnienie z boku, narysowane grubiej niż w rzeczywistości"
+
+#: src/studio/pads.rs
+msgid "Step"
+msgstr "Stopień"
+
+#: src/studio/pads.rs
+msgid "How big each layer is, against the one above it"
+msgstr "Jak duża jest każda warstwa względem tej nad nią"
+
+#: src/studio/pads.rs
+msgid "{n} of {all} layers fit: the next would be under {width} wide"
+msgstr "Mieszczą się {n} z {all} warstw: następna miałaby mniej niż {width} szerokości"
+
+#: src/studio/pads.rs
+msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
+msgstr "Jak bardzo warstwy są pochylone względem ściegów satyny, na przemian w jedną i w drugą stronę"
+
+#: src/studio/pads.rs
+msgid "Show layer outlines"
+msgstr "Pokaż obrysy warstw"
+
+#: src/studio/pads.rs
+msgid "Outlines the layers under the satin on the canvas while it's selected"
+msgstr "Pokazuje na obszarze roboczym obrysy warstw pod satyną, gdy jest zaznaczona"
+
+#: src/studio/pads.rs
+msgid "Layers: {sizes} of its size"
+msgstr "Warstwy: {sizes} jej rozmiaru"
 
 #: src/studio/palettes.rs
 msgid "{brand} Colors"
@@ -9533,6 +9701,10 @@ msgstr "Moje wzory"
 #: src/studio/patterns.rs
 msgid "All"
 msgstr "Wszystkie"
+
+#: src/studio/patterns.rs
+msgid "Pattern"
+msgstr "Wzór"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler drawing at least {size} across."
@@ -10690,10 +10862,6 @@ msgid "Shortcuts"
 msgstr "Skróty"
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "Klawisze powiększenia"
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr "Klawisz {key}"
 
@@ -10784,6 +10952,14 @@ msgstr "Ta wersja"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Sprawdź teraz"
+
+#: src/studio/settings.rs
+msgid "Screen size"
+msgstr "Rozmiar ekranu"
+
+#: src/studio/settings.rs
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "Przekątna tego monitora, używana dla Rzeczywistego rozmiaru (100%)"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -14684,6 +14860,10 @@ msgid "Connect {name}"
 msgstr "Połącz {name}"
 
 #: src/studio/zoom.rs
+msgid "Zoom: 100% is your design's real size on this screen (calibrated)"
+msgstr "Powiększenie: 100% to rzeczywisty rozmiar projektu na tym ekranie (skalibrowano)"
+
+#: src/studio/zoom.rs
 msgid "Zoom: 100% is your design's real size on this screen"
 msgstr "Powiększenie: 100% to rzeczywisty rozmiar projektu na tym ekranie"
 
@@ -14694,6 +14874,10 @@ msgstr "Powiększenie: ten ekran nie podaje swojego rozmiaru, więc 100% to w pr
 #: src/studio/zoom.rs
 msgid "Zoom %"
 msgstr "Powiększenie %"
+
+#: src/studio/zoom.rs
+msgid "Screen Size…"
+msgstr "Rozmiar ekranu…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

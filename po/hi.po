@@ -411,6 +411,14 @@ msgstr "पैटर्न बनाएँ…"
 msgid "Add Shape Around"
 msgstr "चारों ओर आकार जोड़ें"
 
+#: src/studio/commands.rs
+msgid "Use as Shape Around"
+msgstr "चारों ओर आकार की तरह इस्तेमाल करें"
+
+#: src/studio/commands.rs
+msgid "Add Background"
+msgstr "पृष्ठभूमि जोड़ें"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "आकार का लिंक हटाएँ"
@@ -550,6 +558,10 @@ msgstr "स्टिच के बदलाव हटाएँ"
 #: src/studio/commands.rs
 msgid "Break into Columns"
 msgstr "कॉलम में बाँटें"
+
+#: src/studio/commands.rs
+msgid "3D Layers"
+msgstr "3D परतें"
 
 #: src/studio/commands.rs
 msgid "Add Appliqué Around"
@@ -1431,7 +1443,7 @@ msgstr "क्रॉस-स्टिच"
 msgid "Manual"
 msgstr "मैनुअल"
 
-#: src/studio/bean.rs src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "बंद"
 
@@ -1636,10 +1648,6 @@ msgstr "छोटी लेटरिंग जैसा लगता है ({li
 #: src/issue_text.rs
 msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
 msgstr "फ़िल के लिए पतला: {size} mm चौड़ा। साटन ज़्यादा साफ़ दिखता है।"
-
-#: src/issue_text.rs
-msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Lower Passes or Bean stitch."
-msgstr "भारी रेखा: सुई के उन्हीं छेदों में {n} धागे। वे कपड़ा काट सकते हैं या धागा तोड़ सकते हैं। पास या बीन स्टिच घटाएँ।"
 
 #: src/issue_text.rs
 msgid "Gap under {limit} mm: thread will close it up."
@@ -3033,7 +3041,7 @@ msgstr "रनिंग स्टिच की लाइन बनाई गई�
 msgid "Brush style"
 msgstr "ब्रश शैली"
 
-#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
+#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/pads.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
 msgid "Angle"
 msgstr "एंगल"
 
@@ -3501,7 +3509,7 @@ msgstr "यह पहले से कोना है: हैंडल नि�
 msgid "Took the handle in."
 msgstr "हैंडल अंदर किया गया।"
 
-#: src/editor/tools/path_edit.rs
+#: src/editor/tools/path_edit.rs src/studio/app.rs
 msgid "This object has no points to edit."
 msgstr "इस ऑब्जेक्ट में एडिट करने के लिए पॉइंट नहीं हैं।"
 
@@ -5063,70 +5071,6 @@ msgstr "{file} नहीं जुड़ सकी: {error}"
 msgid "Couldn't attach that: {error}"
 msgstr "वह नहीं जुड़ सका: {error}"
 
-#: src/studio/bean.rs
-msgid "Bean stitch"
-msgstr "बीन स्टिच"
-
-#: src/studio/bean.rs src/studio/patterns.rs
-msgid "Pattern"
-msgstr "पैटर्न"
-
-#: src/studio/bean.rs
-msgid "Each stitch is sewn once"
-msgstr "हर स्टिच एक बार सिला जाता है"
-
-#: src/studio/bean.rs
-msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
-msgstr "हर स्टिच अगले से पहले 3 बार सिला जाता है: आगे, पीछे, आगे"
-
-#: src/studio/bean.rs
-msgid "Each stitch is sewn 5 times before the next"
-msgstr "हर स्टिच अगले से पहले 5 बार सिला जाता है"
-
-#: src/studio/bean.rs
-msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
-msgstr "चुनें कि हर स्टिच कितनी बार सिला जाए, रेखा पर दोहराए जाने वाले पैटर्न में"
-
-#: src/studio/bean.rs
-msgid "Sewn once"
-msgstr "एक बार सिला"
-
-#: src/studio/bean.rs
-msgid "3 times: forward, back, forward"
-msgstr "3 बार: आगे, पीछे, आगे"
-
-#: src/studio/bean.rs
-msgid "{n} times"
-msgstr "{n} बार"
-
-#: src/studio/bean.rs
-msgid "Stitch {n}"
-msgstr "स्टिच {n}"
-
-#: src/studio/bean.rs
-msgid "Remove stitch {n}"
-msgstr "स्टिच {n} हटाएँ"
-
-#: src/studio/bean.rs
-msgid "Remove this stitch"
-msgstr "यह स्टिच हटाएँ"
-
-#: src/studio/bean.rs
-msgid "Insert a stitch before stitch {n}"
-msgstr "स्टिच {n} से पहले एक स्टिच डालें"
-
-#: src/studio/bean.rs
-msgid "Insert a stitch here"
-msgstr "यहाँ एक स्टिच डालें"
-
-#: src/studio/bean.rs
-msgid "Repeats every {length}"
-msgstr "हर {length} पर दोहराता है"
-
-#: src/studio/bean.rs
-msgid "Add a stitch"
-msgstr "एक स्टिच जोड़ें"
-
 #: src/studio/browse.rs
 msgid "couldn't be read"
 msgstr "पढ़ी नहीं जा सकी"
@@ -5341,6 +5285,22 @@ msgstr "लिमिट {file} में एक्सपोर्ट की ग�
 msgid "Couldn't write {file}: {error}."
 msgstr "{file} लिखी नहीं जा सकी: {error}।"
 
+#: src/studio/chrome.rs
+msgid "Minimize Window"
+msgstr "विंडो छोटा करें"
+
+#: src/studio/chrome.rs
+msgid "Restore Window"
+msgstr "विंडो पुनर्स्थापित करें"
+
+#: src/studio/chrome.rs
+msgid "Maximize Window"
+msgstr "विंडो बड़ा करें"
+
+#: src/studio/chrome.rs
+msgid "Close Window"
+msgstr "विंडो बंद करें"
+
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "वर्चुअल विभाजन"
@@ -5405,7 +5365,7 @@ msgstr "धागे की चौड़ाई"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "केवल पूर्वावलोकन के लिए। टाँकों की दूरी और मशीन की फ़ाइलें नहीं बदलतीं।"
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "रीसेट करें"
 
@@ -6070,12 +6030,28 @@ msgid "How far it reaches past the objects it's around"
 msgstr "जिन ऑब्जेक्ट को घेरता है उनसे कितना बाहर जाता है"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "पृष्ठभूमि"
+
+#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "चारों ओर ऐप्लिके"
 
 #: src/studio/dock.rs
+msgid "Shape Around: {objects}"
+msgstr "चारों ओर आकार: {objects}"
+
+#: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "चारों ओर आकार"
+
+#: src/studio/dock.rs
+msgid "Edge margin"
+msgstr "किनारे से दूरी"
+
+#: src/studio/dock.rs
+msgid "How far in from the hoop's edge it stops"
+msgstr "घेरे के किनारे से कितना अंदर यह रुकता है"
 
 #: src/studio/dock.rs
 msgid "Distance"
@@ -6506,6 +6482,10 @@ msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr "लिंक है, पर जिन ऑब्जेक्ट को घेरता था वे नहीं रहे: जैसा है वैसा रहता है।"
 
 #: src/studio/dock.rs
+msgid "Goes around {objects}"
+msgstr "{objects} के चारों ओर है"
+
+#: src/studio/dock.rs
 msgid "Follows {objects}"
 msgstr "{objects} के साथ चलता है"
 
@@ -6832,16 +6812,32 @@ msgid "Shape"
 msgstr "शेप"
 
 #: src/studio/dock.rs
+msgid "Echo"
+msgstr "इको"
+
+#: src/studio/dock.rs
 msgid "Circle"
 msgstr "वृत्त"
+
+#: src/studio/dock.rs
+msgid "Rays"
+msgstr "किरणें"
 
 #: src/studio/dock.rs
 msgid "The rows follow the shape's outline"
 msgstr "पंक्तियाँ आकृति की रूपरेखा के साथ चलती हैं"
 
 #: src/studio/dock.rs
+msgid "The rows go round the holes in the shape"
+msgstr "पंक्तियाँ आकृति के छेदों के चारों ओर चलती हैं"
+
+#: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"
 msgstr "पंक्तियाँ वृत्तों में घूमती हैं और रूपरेखा पर कट जाती हैं"
+
+#: src/studio/dock.rs
+msgid "The rows run out from the middle, like rays of the sun"
+msgstr "पंक्तियाँ सूरज की किरणों की तरह बीच से बाहर की ओर जाती हैं"
 
 #: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
@@ -6872,6 +6868,10 @@ msgid "The rows are the same distance apart everywhere"
 msgstr "पंक्तियों के बीच हर जगह समान दूरी रहती है"
 
 #: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr "हर पंक्ति छेद की एक बड़ी प्रति है। एक से ज़्यादा छेदों के चारों ओर, या बिना साफ़ बीच वाले छेद के चारों ओर, पंक्तियाँ बराबर दूरी पर होती हैं।"
+
+#: src/studio/dock.rs
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "हर पंक्ति रूपरेखा की छोटी प्रति है, जो आकृति के सँकरे हिस्से में पास-पास होती है। H जैसी आकृति, जिसका कोई साफ़ केंद्र नहीं, समान पंक्तियाँ पाती है।"
 
@@ -6880,8 +6880,20 @@ msgid "Start"
 msgstr "शुरू करें"
 
 #: src/studio/dock.rs
+msgid "Holes"
+msgstr "छेद"
+
+#: src/studio/dock.rs
 msgid "Edge"
 msgstr "किनारा"
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr "छेदों के चारों ओर से शुरू होकर बाहर की ओर घूमता है"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr "रूपरेखा से शुरू होकर अंदर छेदों तक घूमता है"
 
 #: src/studio/dock.rs
 msgid "Starts in the middle and winds outward"
@@ -6929,6 +6941,14 @@ msgid "Sharp"
 msgstr "नुकीले"
 
 #: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr "पंक्तियाँ छेदों के कोनों के चारों ओर गोलाई में घूमती हैं"
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr "पंक्तियाँ छेदों के कोनों को नुकीला रखती हैं"
+
+#: src/studio/dock.rs
 msgid "The rows go round inner corners in a curve, like at the top of a heart"
 msgstr "पंक्तियाँ भीतरी कोनों के चारों ओर मोड़ लेकर जाती हैं, जैसे दिल के ऊपर"
 
@@ -6953,12 +6973,36 @@ msgid "Click on the outline where the rings should be joined (drag the marker to
 msgstr "रूपरेखा पर वहाँ क्लिक करें जहाँ छल्ले जुड़ने चाहिए (निशान खींचकर हटाएँ)"
 
 #: src/studio/dock.rs
+msgid "The rays start in the middle of the shape"
+msgstr "किरणें आकृति के बीच से शुरू होती हैं"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the rays should start"
+msgstr "आकृति में निशान को वहाँ खींचें जहाँ से किरणें शुरू होनी चाहिए"
+
+#: src/studio/dock.rs
 msgid "The circles go round the middle of the shape"
 msgstr "वृत्त आकृति के बीच के चारों ओर घूमते हैं"
 
 #: src/studio/dock.rs
 msgid "Drag the marker in the shape to where the circles should have their center"
 msgstr "आकृति में निशान को वहाँ खींचें जहाँ वृत्तों का केंद्र होना चाहिए"
+
+#: src/studio/dock.rs
+msgid "E stitch"
+msgstr "E स्टिच"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "V स्टिच"
+
+#: src/studio/dock.rs
+msgid "Straight prongs, square to the line"
+msgstr "सीधे काँटे, रेखा से समकोण पर"
+
+#: src/studio/dock.rs
+msgid "A V every so often, open at the line"
+msgstr "थोड़ी-थोड़ी दूरी पर एक V, रेखा की ओर खुला"
 
 #: src/studio/dock.rs
 msgid "Distance between prongs"
@@ -6971,6 +7015,66 @@ msgstr "काँटा"
 #: src/studio/dock.rs
 msgid "Prong length"
 msgstr "काँटे की लंबाई"
+
+#: src/studio/dock.rs
+msgid "Prong side"
+msgstr "काँटों की तरफ़"
+
+#: src/studio/dock.rs
+msgid "Normal"
+msgstr "सामान्य"
+
+#: src/studio/dock.rs
+msgid "Flipped"
+msgstr "उल्टा"
+
+#: src/studio/dock.rs
+msgid "Prongs on their usual side of the line"
+msgstr "काँटे रेखा की सामान्य तरफ़"
+
+#: src/studio/dock.rs
+msgid "Prongs on the other side of the line"
+msgstr "काँटे रेखा की दूसरी तरफ़"
+
+#: src/studio/dock.rs
+msgid "Outside"
+msgstr "बाहर"
+
+#: src/studio/dock.rs
+msgid "Prongs point into the shape"
+msgstr "काँटे आकृति के अंदर की ओर"
+
+#: src/studio/dock.rs
+msgid "Prongs point out of the shape"
+msgstr "काँटे आकृति के बाहर की ओर"
+
+#: src/studio/dock.rs
+msgid "Run passes"
+msgstr "रेखा की बार"
+
+#: src/studio/dock.rs
+msgid "How many times each stitch is sewn before the next, the Vs' too"
+msgstr "अगले टाँके से पहले हर टाँका कितनी बार सिला जाता है, V के टाँके भी"
+
+#: src/studio/dock.rs
+msgid "How many times each stitch along the line is sewn before the next"
+msgstr "अगले टाँके से पहले रेखा का हर टाँका कितनी बार सिला जाता है"
+
+#: src/studio/dock.rs
+msgid "Stroke passes"
+msgstr "काँटे की बार"
+
+#: src/studio/dock.rs
+msgid "How many times each prong is sewn, in and back"
+msgstr "हर काँटा कितनी बार सिला जाता है, अंदर और वापस"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, and how wide each V is at the line"
+msgstr "रेखा के साथ के टाँके, और रेखा पर हर V की चौड़ाई"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, between the prongs"
+msgstr "काँटों के बीच, रेखा के साथ के टाँके"
 
 #: src/studio/dock.rs
 msgid "Couches one line of yarn round the shape's outline"
@@ -7059,14 +7163,6 @@ msgstr "काउचिंग फ़ुट \"Y\" से, उसमें सू�
 #: src/studio/dock.rs
 msgid "Cover stitch"
 msgstr "कवर स्टिच"
-
-#: src/studio/dock.rs
-msgid "E stitch"
-msgstr "E स्टिच"
-
-#: src/studio/dock.rs
-msgid "V stitch"
-msgstr "V स्टिच"
 
 #: src/studio/dock.rs
 msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."
@@ -7715,10 +7811,6 @@ msgid "Start and end follow the fill direction"
 msgstr "शुरुआत और अंत भराई की दिशा के अनुसार होते हैं"
 
 #: src/studio/dock.rs
-msgid "Outside"
-msgstr "बाहर"
-
-#: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."
 msgstr "साइज़ या दोहराव की दूरी को दोनों दिशाओं में कम से कम {size} तक बढ़ाएँ।"
 
@@ -8019,6 +8111,10 @@ msgstr "छोटे स्टिच"
 #: src/studio/issue_spot.rs
 msgid "Remove Overlaps"
 msgstr "ओवरलैप हटाएँ"
+
+#: src/studio/issue_spot.rs
+msgid "Remove Layer"
+msgstr "परत हटाएँ"
 
 #: src/studio/issue_spot.rs
 msgid "Cut Thread"
@@ -8327,6 +8423,26 @@ msgstr "हर चुने हुए ऑब्जेक्ट के चार�
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "चयन के चारों ओर आकार जोड़ा गया।"
+
+#: src/studio/layout.rs
+msgid "Background added: select it in Layers."
+msgstr "पृष्ठभूमि जोड़ी गई: इसे लेयर में चुनें।"
+
+#: src/studio/layout.rs
+msgid "Couldn't add the background: {error}"
+msgstr "पृष्ठभूमि नहीं जोड़ी जा सकी: {error}"
+
+#: src/studio/layout.rs
+msgid "Use “{shape}” as Shape Around"
+msgstr "“{shape}” को चारों ओर आकार की तरह इस्तेमाल करें"
+
+#: src/studio/layout.rs
+msgid "It goes around the objects inside it now."
+msgstr "अब यह अपने अंदर के ऑब्जेक्ट के चारों ओर है।"
+
+#: src/studio/layout.rs
+msgid "Couldn't use it as a shape around: {error}"
+msgstr "चारों ओर आकार की तरह इस्तेमाल नहीं हो सका: {error}"
 
 #: src/studio/layout.rs
 msgid "Unlinked: it no longer follows its objects."
@@ -9167,7 +9283,7 @@ msgstr "बाकी छिपाएँ"
 msgid "Minimize"
 msgstr "मिनिमाइज़ करें"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "ज़ूम"
 
@@ -9226,6 +9342,58 @@ msgstr "ZigZag में एजेंट पैनल देखें"
 #: src/studio/notify.rs
 msgid "{agent} ran out of time"
 msgstr "{agent} का समय खत्म हो गया"
+
+#: src/studio/pads.rs
+msgid "3D layers"
+msgstr "3D परतें"
+
+#: src/studio/pads.rs
+msgid "The satin is sewn flat"
+msgstr "साटन सपाट सिला जाता है"
+
+#: src/studio/pads.rs
+msgid "A smaller satin is sewn under it, to raise it"
+msgstr "इसे उभारने के लिए नीचे एक छोटा साटन सिला जाता है"
+
+#: src/studio/pads.rs
+msgid "Two smaller satins are sewn under it, to raise it more"
+msgstr "इसे और उभारने के लिए नीचे दो छोटे साटन सिले जाते हैं"
+
+#: src/studio/pads.rs
+msgid "Three smaller satins are sewn under it: a lot of thread, for a wide satin"
+msgstr "नीचे तीन छोटे साटन सिले जाते हैं: बहुत धागा लगता है, चौड़े साटन के लिए"
+
+#: src/studio/pads.rs
+msgid "The satin and its padding from the side, drawn thicker than they are"
+msgstr "साटन और उसकी निचली परतें बगल से, असल से मोटी दिखाई गई हैं"
+
+#: src/studio/pads.rs
+msgid "Step"
+msgstr "चरण"
+
+#: src/studio/pads.rs
+msgid "How big each layer is, against the one above it"
+msgstr "ऊपर वाली परत के मुकाबले हर परत कितनी बड़ी है"
+
+#: src/studio/pads.rs
+msgid "{n} of {all} layers fit: the next would be under {width} wide"
+msgstr "{all} में से {n} परतें समाती हैं: अगली {width} से कम चौड़ी होती"
+
+#: src/studio/pads.rs
+msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
+msgstr "साटन के टाँकों की तुलना में परतें कितनी तिरछी हैं, बारी-बारी से एक ओर और दूसरी ओर"
+
+#: src/studio/pads.rs
+msgid "Show layer outlines"
+msgstr "परतों की रूपरेखा दिखाएँ"
+
+#: src/studio/pads.rs
+msgid "Outlines the layers under the satin on the canvas while it's selected"
+msgstr "साटन चुना होने पर कैनवास पर उसके नीचे की परतों की रूपरेखा दिखाता है"
+
+#: src/studio/pads.rs
+msgid "Layers: {sizes} of its size"
+msgstr "परतें: इसके आकार का {sizes}"
 
 #: src/studio/palettes.rs
 msgid "{brand} Colors"
@@ -9418,6 +9586,10 @@ msgstr "मेरे पैटर्न"
 #: src/studio/patterns.rs
 msgid "All"
 msgstr "सभी"
+
+#: src/studio/patterns.rs
+msgid "Pattern"
+msgstr "पैटर्न"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler drawing at least {size} across."
@@ -10557,10 +10729,6 @@ msgid "Shortcuts"
 msgstr "शॉर्टकट"
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "ज़ूम कुंजियाँ"
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr "कुंजी {key}"
 
@@ -10651,6 +10819,14 @@ msgstr "यह वर्शन"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "अभी देखें"
+
+#: src/studio/settings.rs
+msgid "Screen size"
+msgstr "स्क्रीन का आकार"
+
+#: src/studio/settings.rs
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "इस मॉनिटर का विकर्ण आकार, वास्तविक आकार (100%) के लिए प्रयुक्त"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -14531,6 +14707,10 @@ msgid "Connect {name}"
 msgstr "{name} कनेक्ट करें"
 
 #: src/studio/zoom.rs
+msgid "Zoom: 100% is your design's real size on this screen (calibrated)"
+msgstr "ज़ूम: 100% इस स्क्रीन पर आपके डिज़ाइन का असली साइज़ है (कैलिब्रेटेड)"
+
+#: src/studio/zoom.rs
 msgid "Zoom: 100% is your design's real size on this screen"
 msgstr "ज़ूम: 100% इस स्क्रीन पर आपके डिज़ाइन का असली साइज़ है"
 
@@ -14541,6 +14721,10 @@ msgstr "ज़ूम: यह डिस्प्ले अपना साइज�
 #: src/studio/zoom.rs
 msgid "Zoom %"
 msgstr "ज़ूम %"
+
+#: src/studio/zoom.rs
+msgid "Screen Size…"
+msgstr "स्क्रीन का आकार…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

@@ -411,6 +411,14 @@ msgstr "Créer un motif…"
 msgid "Add Shape Around"
 msgstr "Ajouter une forme autour"
 
+#: src/studio/commands.rs
+msgid "Use as Shape Around"
+msgstr "Utiliser comme forme autour"
+
+#: src/studio/commands.rs
+msgid "Add Background"
+msgstr "Ajouter un fond"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "Délier la forme"
@@ -550,6 +558,10 @@ msgstr "Annuler les retouches de points"
 #: src/studio/commands.rs
 msgid "Break into Columns"
 msgstr "Diviser en colonnes"
+
+#: src/studio/commands.rs
+msgid "3D Layers"
+msgstr "Couches 3D"
 
 #: src/studio/commands.rs
 msgid "Add Appliqué Around"
@@ -1431,7 +1443,7 @@ msgstr "Point de croix"
 msgid "Manual"
 msgstr "Manuel"
 
-#: src/studio/bean.rs src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Désactivé"
 
@@ -1636,10 +1648,6 @@ msgstr "On dirait du petit lettrage (moins de {limit} mm de haut) : illisible en
 #: src/issue_text.rs
 msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
 msgstr "Étroit pour un remplissage : {size} mm de large. Un satin est plus net."
-
-#: src/issue_text.rs
-msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Lower Passes or Bean stitch."
-msgstr "Ligne lourde : {n} fils dans les mêmes trous d’aiguille. Ils peuvent couper le tissu ou casser le fil. Réduisez Passages ou Point bean."
 
 #: src/issue_text.rs
 msgid "Gap under {limit} mm: thread will close it up."
@@ -3033,7 +3041,7 @@ msgstr "Ligne en point droit dessinée."
 msgid "Brush style"
 msgstr "Style de pinceau"
 
-#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
+#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/pads.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
 msgid "Angle"
 msgstr "Angle"
 
@@ -3501,7 +3509,7 @@ msgstr "C’est déjà un angle : faites glisser depuis lui pour sortir des poig
 msgid "Took the handle in."
 msgstr "Poignée rentrée."
 
-#: src/editor/tools/path_edit.rs
+#: src/editor/tools/path_edit.rs src/studio/app.rs
 msgid "This object has no points to edit."
 msgstr "Cet objet n’a pas de points à modifier."
 
@@ -5063,70 +5071,6 @@ msgstr "Impossible de joindre {file} : {error}"
 msgid "Couldn't attach that: {error}"
 msgstr "Impossible de joindre cela : {error}"
 
-#: src/studio/bean.rs
-msgid "Bean stitch"
-msgstr "Point bean"
-
-#: src/studio/bean.rs src/studio/patterns.rs
-msgid "Pattern"
-msgstr "Motif"
-
-#: src/studio/bean.rs
-msgid "Each stitch is sewn once"
-msgstr "Chaque point est cousu une fois"
-
-#: src/studio/bean.rs
-msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
-msgstr "Chaque point est cousu 3 fois avant le suivant : avant, arrière, avant"
-
-#: src/studio/bean.rs
-msgid "Each stitch is sewn 5 times before the next"
-msgstr "Chaque point est cousu 5 fois avant le suivant"
-
-#: src/studio/bean.rs
-msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
-msgstr "Choisissez combien de fois chaque point est cousu, dans un motif répété le long de la ligne"
-
-#: src/studio/bean.rs
-msgid "Sewn once"
-msgstr "Cousu une fois"
-
-#: src/studio/bean.rs
-msgid "3 times: forward, back, forward"
-msgstr "3 fois : avant, arrière, avant"
-
-#: src/studio/bean.rs
-msgid "{n} times"
-msgstr "{n} fois"
-
-#: src/studio/bean.rs
-msgid "Stitch {n}"
-msgstr "Point {n}"
-
-#: src/studio/bean.rs
-msgid "Remove stitch {n}"
-msgstr "Supprimer le point {n}"
-
-#: src/studio/bean.rs
-msgid "Remove this stitch"
-msgstr "Supprimer ce point"
-
-#: src/studio/bean.rs
-msgid "Insert a stitch before stitch {n}"
-msgstr "Insérer un point avant le point {n}"
-
-#: src/studio/bean.rs
-msgid "Insert a stitch here"
-msgstr "Insérer un point ici"
-
-#: src/studio/bean.rs
-msgid "Repeats every {length}"
-msgstr "Se répète tous les {length}"
-
-#: src/studio/bean.rs
-msgid "Add a stitch"
-msgstr "Ajouter un point"
-
 #: src/studio/browse.rs
 msgid "couldn't be read"
 msgstr "n'a pas pu être lu"
@@ -5341,6 +5285,22 @@ msgstr "Limites exportées vers {file}."
 msgid "Couldn't write {file}: {error}."
 msgstr "Impossible d’écrire {file} : {error}."
 
+#: src/studio/chrome.rs
+msgid "Minimize Window"
+msgstr "Réduire la fenêtre"
+
+#: src/studio/chrome.rs
+msgid "Restore Window"
+msgstr "Restaurer la fenêtre"
+
+#: src/studio/chrome.rs
+msgid "Maximize Window"
+msgstr "Agrandir la fenêtre"
+
+#: src/studio/chrome.rs
+msgid "Close Window"
+msgstr "Fermer la fenêtre"
+
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "Divisions virtuelles"
@@ -5405,7 +5365,7 @@ msgstr "Épaisseur du fil"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "Aperçu uniquement. L’espacement des points et les fichiers machine restent inchangés."
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "Réinitialiser"
 
@@ -6070,12 +6030,28 @@ msgid "How far it reaches past the objects it's around"
 msgstr "Jusqu'où elle dépasse les objets qu'elle entoure"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "Fond"
+
+#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "Appliqué autour"
 
 #: src/studio/dock.rs
+msgid "Shape Around: {objects}"
+msgstr "Forme autour : {objects}"
+
+#: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "Forme autour"
+
+#: src/studio/dock.rs
+msgid "Edge margin"
+msgstr "Marge au bord"
+
+#: src/studio/dock.rs
+msgid "How far in from the hoop's edge it stops"
+msgstr "À quelle distance du bord du cadre il s’arrête"
 
 #: src/studio/dock.rs
 msgid "Distance"
@@ -6506,6 +6482,10 @@ msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr "Liée, mais les objets qu'elle entourait ont disparu : elle reste telle quelle."
 
 #: src/studio/dock.rs
+msgid "Goes around {objects}"
+msgstr "Entoure {objects}"
+
+#: src/studio/dock.rs
 msgid "Follows {objects}"
 msgstr "Suit {objects}"
 
@@ -6832,16 +6812,32 @@ msgid "Shape"
 msgstr "Forme"
 
 #: src/studio/dock.rs
+msgid "Echo"
+msgstr "Écho"
+
+#: src/studio/dock.rs
 msgid "Circle"
 msgstr "Cercle"
+
+#: src/studio/dock.rs
+msgid "Rays"
+msgstr "Rayons"
 
 #: src/studio/dock.rs
 msgid "The rows follow the shape's outline"
 msgstr "Les rangs suivent le contour de la forme"
 
 #: src/studio/dock.rs
+msgid "The rows go round the holes in the shape"
+msgstr "Les rangs entourent les trous de la forme"
+
+#: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"
 msgstr "Les rangs tournent en cercles, coupés au contour"
+
+#: src/studio/dock.rs
+msgid "The rows run out from the middle, like rays of the sun"
+msgstr "Les rangs partent du milieu, comme les rayons du soleil"
 
 #: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
@@ -6872,6 +6868,10 @@ msgid "The rows are the same distance apart everywhere"
 msgstr "Les rangs sont partout à la même distance"
 
 #: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr "Chaque rang est une copie agrandie du trou. Autour de plusieurs trous, ou d’un trou sans centre net, les rangs sont réguliers."
+
+#: src/studio/dock.rs
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "Chaque rang est une copie réduite du contour, plus serrée là où la forme est étroite. Une forme sans milieu net, comme un H, reçoit des rangs réguliers."
 
@@ -6880,8 +6880,20 @@ msgid "Start"
 msgstr "Démarrer"
 
 #: src/studio/dock.rs
+msgid "Holes"
+msgstr "Trous"
+
+#: src/studio/dock.rs
 msgid "Edge"
 msgstr "Bord"
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr "Commence autour des trous et s’enroule vers l’extérieur"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr "Commence au contour et s’enroule vers l’intérieur jusqu’aux trous"
 
 #: src/studio/dock.rs
 msgid "Starts in the middle and winds outward"
@@ -6929,6 +6941,14 @@ msgid "Sharp"
 msgstr "Vifs"
 
 #: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr "Les rangs contournent les coins des trous en arrondi"
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr "Les rangs gardent les coins des trous vifs"
+
+#: src/studio/dock.rs
 msgid "The rows go round inner corners in a curve, like at the top of a heart"
 msgstr "Les rangs contournent les angles rentrants en courbe, comme en haut d’un cœur"
 
@@ -6953,12 +6973,36 @@ msgid "Click on the outline where the rings should be joined (drag the marker to
 msgstr "Cliquez sur le contour là où les anneaux doivent être reliés (faites glisser le repère pour le déplacer)"
 
 #: src/studio/dock.rs
+msgid "The rays start in the middle of the shape"
+msgstr "Les rayons partent du milieu de la forme"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the rays should start"
+msgstr "Faites glisser le repère dans la forme là où les rayons doivent commencer"
+
+#: src/studio/dock.rs
 msgid "The circles go round the middle of the shape"
 msgstr "Les cercles tournent autour du milieu de la forme"
 
 #: src/studio/dock.rs
 msgid "Drag the marker in the shape to where the circles should have their center"
 msgstr "Faites glisser le repère dans la forme là où doit être le centre des cercles"
+
+#: src/studio/dock.rs
+msgid "E stitch"
+msgstr "Point E"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "Point V"
+
+#: src/studio/dock.rs
+msgid "Straight prongs, square to the line"
+msgstr "Des dents droites, perpendiculaires à la ligne"
+
+#: src/studio/dock.rs
+msgid "A V every so often, open at the line"
+msgstr "Un V à intervalles réguliers, ouvert vers la ligne"
 
 #: src/studio/dock.rs
 msgid "Distance between prongs"
@@ -6971,6 +7015,66 @@ msgstr "Dent"
 #: src/studio/dock.rs
 msgid "Prong length"
 msgstr "Longueur des dents"
+
+#: src/studio/dock.rs
+msgid "Prong side"
+msgstr "Côté des dents"
+
+#: src/studio/dock.rs
+msgid "Normal"
+msgstr "Normal"
+
+#: src/studio/dock.rs
+msgid "Flipped"
+msgstr "Inversé"
+
+#: src/studio/dock.rs
+msgid "Prongs on their usual side of the line"
+msgstr "Dents du côté habituel de la ligne"
+
+#: src/studio/dock.rs
+msgid "Prongs on the other side of the line"
+msgstr "Dents de l’autre côté de la ligne"
+
+#: src/studio/dock.rs
+msgid "Outside"
+msgstr "Extérieur"
+
+#: src/studio/dock.rs
+msgid "Prongs point into the shape"
+msgstr "Les dents pointent vers l’intérieur de la forme"
+
+#: src/studio/dock.rs
+msgid "Prongs point out of the shape"
+msgstr "Les dents pointent vers l’extérieur de la forme"
+
+#: src/studio/dock.rs
+msgid "Run passes"
+msgstr "Passes ligne"
+
+#: src/studio/dock.rs
+msgid "How many times each stitch is sewn before the next, the Vs' too"
+msgstr "Combien de fois chaque point est cousu avant le suivant, ceux des V aussi"
+
+#: src/studio/dock.rs
+msgid "How many times each stitch along the line is sewn before the next"
+msgstr "Combien de fois chaque point le long de la ligne est cousu avant le suivant"
+
+#: src/studio/dock.rs
+msgid "Stroke passes"
+msgstr "Passes dents"
+
+#: src/studio/dock.rs
+msgid "How many times each prong is sewn, in and back"
+msgstr "Combien de fois chaque dent est cousue, aller et retour"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, and how wide each V is at the line"
+msgstr "Les points le long de la ligne, et la largeur de chaque V sur la ligne"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, between the prongs"
+msgstr "Les points le long de la ligne, entre les dents"
 
 #: src/studio/dock.rs
 msgid "Couches one line of yarn round the shape's outline"
@@ -7059,14 +7163,6 @@ msgstr "Brodez avec le pied de couching « Y », la laine enfilée dedans, à 35
 #: src/studio/dock.rs
 msgid "Cover stitch"
 msgstr "Recouvrement"
-
-#: src/studio/dock.rs
-msgid "E stitch"
-msgstr "Point E"
-
-#: src/studio/dock.rs
-msgid "V stitch"
-msgstr "Point V"
 
 #: src/studio/dock.rs
 msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."
@@ -7715,10 +7811,6 @@ msgid "Start and end follow the fill direction"
 msgstr "Le début et la fin suivent le sens du remplissage"
 
 #: src/studio/dock.rs
-msgid "Outside"
-msgstr "Extérieur"
-
-#: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."
 msgstr "Augmentez la taille ou le pas du motif à au moins {size} dans les deux sens."
 
@@ -8019,6 +8111,10 @@ msgstr "Points courts"
 #: src/studio/issue_spot.rs
 msgid "Remove Overlaps"
 msgstr "Retirer les recouvrements"
+
+#: src/studio/issue_spot.rs
+msgid "Remove Layer"
+msgstr "Retirer une couche"
 
 #: src/studio/issue_spot.rs
 msgid "Cut Thread"
@@ -8327,6 +8423,26 @@ msgstr "Une nouvelle forme autour de chaque objet sélectionné (à l’intérie
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "Forme ajoutée autour de la sélection."
+
+#: src/studio/layout.rs
+msgid "Background added: select it in Layers."
+msgstr "Fond ajouté : sélectionnez-le dans Calques."
+
+#: src/studio/layout.rs
+msgid "Couldn't add the background: {error}"
+msgstr "Impossible d’ajouter le fond : {error}"
+
+#: src/studio/layout.rs
+msgid "Use “{shape}” as Shape Around"
+msgstr "Utiliser « {shape} » comme forme autour"
+
+#: src/studio/layout.rs
+msgid "It goes around the objects inside it now."
+msgstr "Elle entoure maintenant les objets qu’elle contient."
+
+#: src/studio/layout.rs
+msgid "Couldn't use it as a shape around: {error}"
+msgstr "Impossible de l’utiliser comme forme autour : {error}"
 
 #: src/studio/layout.rs
 msgid "Unlinked: it no longer follows its objects."
@@ -9167,7 +9283,7 @@ msgstr "Masquer les autres"
 msgid "Minimize"
 msgstr "Placer dans le Dock"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "Réduire/agrandir"
 
@@ -9226,6 +9342,58 @@ msgstr "Vérifiez le Panneau Agent dans ZigZag"
 #: src/studio/notify.rs
 msgid "{agent} ran out of time"
 msgstr "Temps écoulé pour {agent}"
+
+#: src/studio/pads.rs
+msgid "3D layers"
+msgstr "Couches 3D"
+
+#: src/studio/pads.rs
+msgid "The satin is sewn flat"
+msgstr "Le satin est brodé à plat"
+
+#: src/studio/pads.rs
+msgid "A smaller satin is sewn under it, to raise it"
+msgstr "Un satin plus petit est brodé dessous pour le relever"
+
+#: src/studio/pads.rs
+msgid "Two smaller satins are sewn under it, to raise it more"
+msgstr "Deux satins plus petits sont brodés dessous pour le relever davantage"
+
+#: src/studio/pads.rs
+msgid "Three smaller satins are sewn under it: a lot of thread, for a wide satin"
+msgstr "Trois satins plus petits sont brodés dessous : beaucoup de fil, pour un satin large"
+
+#: src/studio/pads.rs
+msgid "The satin and its padding from the side, drawn thicker than they are"
+msgstr "Le satin et son rembourrage vus de côté, dessinés plus épais qu'en réalité"
+
+#: src/studio/pads.rs
+msgid "Step"
+msgstr "Réduction"
+
+#: src/studio/pads.rs
+msgid "How big each layer is, against the one above it"
+msgstr "Taille de chaque couche par rapport à celle du dessus"
+
+#: src/studio/pads.rs
+msgid "{n} of {all} layers fit: the next would be under {width} wide"
+msgstr "{n} couches sur {all} tiennent : la suivante ferait moins de {width} de large"
+
+#: src/studio/pads.rs
+msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
+msgstr "De combien les couches sont inclinées par rapport aux points du satin, tantôt d'un côté, tantôt de l'autre"
+
+#: src/studio/pads.rs
+msgid "Show layer outlines"
+msgstr "Afficher le contour des couches"
+
+#: src/studio/pads.rs
+msgid "Outlines the layers under the satin on the canvas while it's selected"
+msgstr "Affiche sur le canevas le contour des couches sous le satin tant qu'il est sélectionné"
+
+#: src/studio/pads.rs
+msgid "Layers: {sizes} of its size"
+msgstr "Couches : {sizes} de sa taille"
 
 #: src/studio/palettes.rs
 msgid "{brand} Colors"
@@ -9418,6 +9586,10 @@ msgstr "Mes motifs"
 #: src/studio/patterns.rs
 msgid "All"
 msgstr "Tous"
+
+#: src/studio/patterns.rs
+msgid "Pattern"
+msgstr "Motif"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler drawing at least {size} across."
@@ -10557,10 +10729,6 @@ msgid "Shortcuts"
 msgstr "Raccourcis"
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "Touches de zoom"
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr "Touche {key}"
 
@@ -10651,6 +10819,14 @@ msgstr "Cette version"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Vérifier"
+
+#: src/studio/settings.rs
+msgid "Screen size"
+msgstr "Taille de l’écran"
+
+#: src/studio/settings.rs
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "Diagonale de cet écran, utilisée pour Taille réelle (100%)"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -14531,6 +14707,10 @@ msgid "Connect {name}"
 msgstr "Connecter {name}"
 
 #: src/studio/zoom.rs
+msgid "Zoom: 100% is your design's real size on this screen (calibrated)"
+msgstr "Zoom : 100 % est la taille réelle du motif sur cet écran (calibré)"
+
+#: src/studio/zoom.rs
 msgid "Zoom: 100% is your design's real size on this screen"
 msgstr "Zoom : 100 % est la taille réelle du motif sur cet écran"
 
@@ -14541,6 +14721,10 @@ msgstr "Zoom : cet écran n’indique pas sa taille, 100 % est donc environ la t
 #: src/studio/zoom.rs
 msgid "Zoom %"
 msgstr "Zoom %"
+
+#: src/studio/zoom.rs
+msgid "Screen Size…"
+msgstr "Taille de l’écran…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

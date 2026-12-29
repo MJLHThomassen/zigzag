@@ -411,6 +411,14 @@ msgstr "Desen oluştur…"
 msgid "Add Shape Around"
 msgstr "Etrafına şekil ekle"
 
+#: src/studio/commands.rs
+msgid "Use as Shape Around"
+msgstr "Etrafında şekil olarak kullan"
+
+#: src/studio/commands.rs
+msgid "Add Background"
+msgstr "Arka plan ekle"
+
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "Şeklin bağını kopar"
@@ -550,6 +558,10 @@ msgstr "Dikiş Düzenlemelerini At"
 #: src/studio/commands.rs
 msgid "Break into Columns"
 msgstr "Sütunlara Böl"
+
+#: src/studio/commands.rs
+msgid "3D Layers"
+msgstr "3D Katmanlar"
 
 #: src/studio/commands.rs
 msgid "Add Appliqué Around"
@@ -1431,7 +1443,7 @@ msgstr "Kanaviçe"
 msgid "Manual"
 msgstr "Elle"
 
-#: src/studio/bean.rs src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Kapalı"
 
@@ -1636,10 +1648,6 @@ msgstr "Küçük yazıya benziyor (yüksekliği {limit} mm’nin altında): dolg
 #: src/issue_text.rs
 msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
 msgstr "Dolgu için dar: {size} mm genişliğinde. Saten daha temiz durur."
-
-#: src/issue_text.rs
-msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Lower Passes or Bean stitch."
-msgstr "Ağır çizgi: aynı iğne deliklerinde {n} iplik. Kumaşı kesebilir veya ipliği koparabilirler. Geçiş veya Bean dikişi değerini düşürün."
 
 #: src/issue_text.rs
 msgid "Gap under {limit} mm: thread will close it up."
@@ -3033,7 +3041,7 @@ msgstr "Düz dikiş çizgisi çizildi."
 msgid "Brush style"
 msgstr "Fırça stili"
 
-#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
+#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/pads.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
 msgid "Angle"
 msgstr "Açı"
 
@@ -3501,7 +3509,7 @@ msgstr "Zaten köşe: tutamaç çıkarmak için ondan sürükleyin."
 msgid "Took the handle in."
 msgstr "Tutamaç geri alındı."
 
-#: src/editor/tools/path_edit.rs
+#: src/editor/tools/path_edit.rs src/studio/app.rs
 msgid "This object has no points to edit."
 msgstr "Bu nesnenin düzenlenecek noktası yok."
 
@@ -5063,70 +5071,6 @@ msgstr "{file} eklenemedi: {error}"
 msgid "Couldn't attach that: {error}"
 msgstr "Bu eklenemedi: {error}"
 
-#: src/studio/bean.rs
-msgid "Bean stitch"
-msgstr "Bean dikişi"
-
-#: src/studio/bean.rs src/studio/patterns.rs
-msgid "Pattern"
-msgstr "Desen"
-
-#: src/studio/bean.rs
-msgid "Each stitch is sewn once"
-msgstr "Her dikiş bir kez dikilir"
-
-#: src/studio/bean.rs
-msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
-msgstr "Her dikiş, sonrakinden önce 3 kez dikilir: ileri, geri, ileri"
-
-#: src/studio/bean.rs
-msgid "Each stitch is sewn 5 times before the next"
-msgstr "Her dikiş, sonrakinden önce 5 kez dikilir"
-
-#: src/studio/bean.rs
-msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
-msgstr "Çizgi boyunca yinelenen bir desende her dikişin kaç kez dikileceğini seçin"
-
-#: src/studio/bean.rs
-msgid "Sewn once"
-msgstr "Bir kez dikilir"
-
-#: src/studio/bean.rs
-msgid "3 times: forward, back, forward"
-msgstr "3 kez: ileri, geri, ileri"
-
-#: src/studio/bean.rs
-msgid "{n} times"
-msgstr "{n} kez"
-
-#: src/studio/bean.rs
-msgid "Stitch {n}"
-msgstr "Dikiş {n}"
-
-#: src/studio/bean.rs
-msgid "Remove stitch {n}"
-msgstr "{n}. dikişi kaldır"
-
-#: src/studio/bean.rs
-msgid "Remove this stitch"
-msgstr "Bu dikişi kaldır"
-
-#: src/studio/bean.rs
-msgid "Insert a stitch before stitch {n}"
-msgstr "{n}. dikişten önce dikiş ekle"
-
-#: src/studio/bean.rs
-msgid "Insert a stitch here"
-msgstr "Buraya dikiş ekle"
-
-#: src/studio/bean.rs
-msgid "Repeats every {length}"
-msgstr "Her {length} yinelenir"
-
-#: src/studio/bean.rs
-msgid "Add a stitch"
-msgstr "Dikiş ekle"
-
 #: src/studio/browse.rs
 msgid "couldn't be read"
 msgstr "okunamadı"
@@ -5341,6 +5285,22 @@ msgstr "Sınırlar dışa aktarıldı: {file}."
 msgid "Couldn't write {file}: {error}."
 msgstr "{file} yazılamadı: {error}."
 
+#: src/studio/chrome.rs
+msgid "Minimize Window"
+msgstr "Pencereyi küçült"
+
+#: src/studio/chrome.rs
+msgid "Restore Window"
+msgstr "Pencereyi geri yükle"
+
+#: src/studio/chrome.rs
+msgid "Maximize Window"
+msgstr "Pencereyi ekranı kapla"
+
+#: src/studio/chrome.rs
+msgid "Close Window"
+msgstr "Pencereyi kapat"
+
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "Sanal bölmeler"
@@ -5405,7 +5365,7 @@ msgstr "İplik kalınlığı"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "Yalnızca önizleme. Dikiş aralığı ve makine dosyaları değişmez."
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "Sıfırla"
 
@@ -6070,12 +6030,28 @@ msgid "How far it reaches past the objects it's around"
 msgstr "Çevrelediği nesnelerin ne kadar dışına taştığı"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "Arka plan"
+
+#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "Etrafında aplike"
 
 #: src/studio/dock.rs
+msgid "Shape Around: {objects}"
+msgstr "Etrafında şekil: {objects}"
+
+#: src/studio/dock.rs
 msgid "Shape Around"
 msgstr "Etrafında şekil"
+
+#: src/studio/dock.rs
+msgid "Edge margin"
+msgstr "Kenar payı"
+
+#: src/studio/dock.rs
+msgid "How far in from the hoop's edge it stops"
+msgstr "Kasnak kenarından ne kadar içeride durduğu"
 
 #: src/studio/dock.rs
 msgid "Distance"
@@ -6506,6 +6482,10 @@ msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr "Bağlı, ama çevrelediği nesneler artık yok: olduğu gibi kalır."
 
 #: src/studio/dock.rs
+msgid "Goes around {objects}"
+msgstr "{objects} etrafını sarar"
+
+#: src/studio/dock.rs
 msgid "Follows {objects}"
 msgstr "{objects} nesnesini izler"
 
@@ -6832,16 +6812,32 @@ msgid "Shape"
 msgstr "Şekil"
 
 #: src/studio/dock.rs
+msgid "Echo"
+msgstr "Yankı"
+
+#: src/studio/dock.rs
 msgid "Circle"
 msgstr "Daire"
+
+#: src/studio/dock.rs
+msgid "Rays"
+msgstr "Işınlar"
 
 #: src/studio/dock.rs
 msgid "The rows follow the shape's outline"
 msgstr "Sıralar şeklin dış hattını izler"
 
 #: src/studio/dock.rs
+msgid "The rows go round the holes in the shape"
+msgstr "Sıralar şeklin deliklerinin etrafından dolaşır"
+
+#: src/studio/dock.rs
 msgid "The rows go round in circles, cut off at the outline"
 msgstr "Sıralar daireler çizer ve dış hatta kesilir"
+
+#: src/studio/dock.rs
+msgid "The rows run out from the middle, like rays of the sun"
+msgstr "Sıralar güneş ışınları gibi ortadan dışarı doğru uzanır"
 
 #: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
@@ -6872,6 +6868,10 @@ msgid "The rows are the same distance apart everywhere"
 msgstr "Sıralar her yerde aynı aralıktadır"
 
 #: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr "Her sıra deliğin daha büyük bir kopyasıdır. Birden fazla deliğin ya da belirgin bir ortası olmayan bir deliğin çevresinde sıralar eşit aralıklıdır."
+
+#: src/studio/dock.rs
 msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
 msgstr "Her sıra dış hattın daha küçük bir kopyasıdır; şeklin dar olduğu yerde sıklaşır. H gibi belirgin bir ortası olmayan şekil eşit sıralar alır."
 
@@ -6880,8 +6880,20 @@ msgid "Start"
 msgstr "Başlat"
 
 #: src/studio/dock.rs
+msgid "Holes"
+msgstr "Delikler"
+
+#: src/studio/dock.rs
 msgid "Edge"
 msgstr "Kenar"
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr "Deliklerin çevresinden başlar ve dışa doğru sarılır"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr "Dış çizgiden başlar ve içe doğru deliklere kadar sarılır"
 
 #: src/studio/dock.rs
 msgid "Starts in the middle and winds outward"
@@ -6929,6 +6941,14 @@ msgid "Sharp"
 msgstr "Keskin"
 
 #: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr "Sıralar deliklerin köşelerini kavisle döner"
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr "Sıralar deliklerin köşelerini keskin tutar"
+
+#: src/studio/dock.rs
 msgid "The rows go round inner corners in a curve, like at the top of a heart"
 msgstr "Sıralar iç köşeleri bir kalbin üstündeki gibi eğriyle döner"
 
@@ -6953,12 +6973,36 @@ msgid "Click on the outline where the rings should be joined (drag the marker to
 msgstr "Halkaların birleşeceği yerde dış hatta tıklayın (taşımak için işareti sürükleyin)"
 
 #: src/studio/dock.rs
+msgid "The rays start in the middle of the shape"
+msgstr "Işınlar şeklin ortasından başlar"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the rays should start"
+msgstr "Şeklin içindeki işareti ışınların başlayacağı yere sürükleyin"
+
+#: src/studio/dock.rs
 msgid "The circles go round the middle of the shape"
 msgstr "Daireler şeklin ortası çevresinde döner"
 
 #: src/studio/dock.rs
 msgid "Drag the marker in the shape to where the circles should have their center"
 msgstr "Şeklin içindeki işareti dairelerin merkezinin olacağı yere sürükleyin"
+
+#: src/studio/dock.rs
+msgid "E stitch"
+msgstr "E dikişi"
+
+#: src/studio/dock.rs
+msgid "V stitch"
+msgstr "V dikişi"
+
+#: src/studio/dock.rs
+msgid "Straight prongs, square to the line"
+msgstr "Çizgiye dik, düz dişler"
+
+#: src/studio/dock.rs
+msgid "A V every so often, open at the line"
+msgstr "Belirli aralıklarla bir V, çizgi tarafı açık"
 
 #: src/studio/dock.rs
 msgid "Distance between prongs"
@@ -6971,6 +7015,66 @@ msgstr "Diş"
 #: src/studio/dock.rs
 msgid "Prong length"
 msgstr "Diş uzunluğu"
+
+#: src/studio/dock.rs
+msgid "Prong side"
+msgstr "Diş tarafı"
+
+#: src/studio/dock.rs
+msgid "Normal"
+msgstr "Normal"
+
+#: src/studio/dock.rs
+msgid "Flipped"
+msgstr "Ters"
+
+#: src/studio/dock.rs
+msgid "Prongs on their usual side of the line"
+msgstr "Dişler çizginin olağan tarafında"
+
+#: src/studio/dock.rs
+msgid "Prongs on the other side of the line"
+msgstr "Dişler çizginin öbür tarafında"
+
+#: src/studio/dock.rs
+msgid "Outside"
+msgstr "Dışarı"
+
+#: src/studio/dock.rs
+msgid "Prongs point into the shape"
+msgstr "Dişler şeklin içine bakar"
+
+#: src/studio/dock.rs
+msgid "Prongs point out of the shape"
+msgstr "Dişler şeklin dışına bakar"
+
+#: src/studio/dock.rs
+msgid "Run passes"
+msgstr "Çizgi geçişi"
+
+#: src/studio/dock.rs
+msgid "How many times each stitch is sewn before the next, the Vs' too"
+msgstr "Her dikişin bir sonrakinden önce kaç kez dikildiği, V’lerinki de"
+
+#: src/studio/dock.rs
+msgid "How many times each stitch along the line is sewn before the next"
+msgstr "Çizgi boyunca her dikişin bir sonrakinden önce kaç kez dikildiği"
+
+#: src/studio/dock.rs
+msgid "Stroke passes"
+msgstr "Diş geçişi"
+
+#: src/studio/dock.rs
+msgid "How many times each prong is sewn, in and back"
+msgstr "Her dişin kaç kez dikildiği, gidiş dönüş"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, and how wide each V is at the line"
+msgstr "Çizgi boyunca dikişler ve her V’nin çizgideki genişliği"
+
+#: src/studio/dock.rs
+msgid "The stitches along the line, between the prongs"
+msgstr "Çizgi boyunca, dişlerin arasındaki dikişler"
 
 #: src/studio/dock.rs
 msgid "Couches one line of yarn round the shape's outline"
@@ -7059,14 +7163,6 @@ msgstr "Couching ayağı \"Y\" ile, yün ipliği içinden geçirilmiş olarak, d
 #: src/studio/dock.rs
 msgid "Cover stitch"
 msgstr "Kaplama dikişi"
-
-#: src/studio/dock.rs
-msgid "E stitch"
-msgstr "E dikişi"
-
-#: src/studio/dock.rs
-msgid "V stitch"
-msgstr "V dikişi"
 
 #: src/studio/dock.rs
 msgid "The stitch over the fabric's raw edge. Satin: a dense column. E stitch and V stitch: a line along the edge with prongs into the piece, which hold it down themselves, so there is no tack-down."
@@ -7715,10 +7811,6 @@ msgid "Start and end follow the fill direction"
 msgstr "Başlangıç ve bitiş dolgu yönünü izler"
 
 #: src/studio/dock.rs
-msgid "Outside"
-msgstr "Dışarı"
-
-#: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."
 msgstr "Boyutu veya tekrar aralığını iki yönde de en az {size} değerine çıkarın."
 
@@ -8019,6 +8111,10 @@ msgstr "Kısa dikişler"
 #: src/studio/issue_spot.rs
 msgid "Remove Overlaps"
 msgstr "Örtüşmeleri kaldır"
+
+#: src/studio/issue_spot.rs
+msgid "Remove Layer"
+msgstr "Katmanı kaldır"
 
 #: src/studio/issue_spot.rs
 msgid "Cut Thread"
@@ -8327,6 +8423,26 @@ msgstr "Seçili her nesnenin çevresinde (negatifse içinde) yeni bir şekil, ne
 #: src/studio/layout.rs
 msgid "Shape added around the selection."
 msgstr "Seçimin etrafına şekil eklendi."
+
+#: src/studio/layout.rs
+msgid "Background added: select it in Layers."
+msgstr "Arka plan eklendi: Katmanlar'dan seçin."
+
+#: src/studio/layout.rs
+msgid "Couldn't add the background: {error}"
+msgstr "Arka plan eklenemedi: {error}"
+
+#: src/studio/layout.rs
+msgid "Use “{shape}” as Shape Around"
+msgstr "“{shape}” şeklini etrafında şekil olarak kullan"
+
+#: src/studio/layout.rs
+msgid "It goes around the objects inside it now."
+msgstr "Artık içindeki nesnelerin etrafını sarıyor."
+
+#: src/studio/layout.rs
+msgid "Couldn't use it as a shape around: {error}"
+msgstr "Etrafında şekil olarak kullanılamadı: {error}"
 
 #: src/studio/layout.rs
 msgid "Unlinked: it no longer follows its objects."
@@ -9167,7 +9283,7 @@ msgstr "Diğerlerini Gizle"
 msgid "Minimize"
 msgstr "Simge Durumuna Küçült"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "Büyüt"
 
@@ -9226,6 +9342,58 @@ msgstr "ZigZag içindeki Ajan Paneli'ni kontrol edin"
 #: src/studio/notify.rs
 msgid "{agent} ran out of time"
 msgstr "{agent} için süre doldu"
+
+#: src/studio/pads.rs
+msgid "3D layers"
+msgstr "3D katmanlar"
+
+#: src/studio/pads.rs
+msgid "The satin is sewn flat"
+msgstr "Saten düz dikilir"
+
+#: src/studio/pads.rs
+msgid "A smaller satin is sewn under it, to raise it"
+msgstr "Kabartmak için altına daha küçük bir saten dikilir"
+
+#: src/studio/pads.rs
+msgid "Two smaller satins are sewn under it, to raise it more"
+msgstr "Daha çok kabartmak için altına iki küçük saten dikilir"
+
+#: src/studio/pads.rs
+msgid "Three smaller satins are sewn under it: a lot of thread, for a wide satin"
+msgstr "Altına üç küçük saten dikilir: çok iplik ister, geniş bir saten içindir"
+
+#: src/studio/pads.rs
+msgid "The satin and its padding from the side, drawn thicker than they are"
+msgstr "Saten ve altındaki dolgunun yandan görünüşü, olduğundan kalın çizilmiştir"
+
+#: src/studio/pads.rs
+msgid "Step"
+msgstr "Adım"
+
+#: src/studio/pads.rs
+msgid "How big each layer is, against the one above it"
+msgstr "Her katmanın üstündekine göre büyüklüğü"
+
+#: src/studio/pads.rs
+msgid "{n} of {all} layers fit: the next would be under {width} wide"
+msgstr "{all} katmandan {n} tanesi sığıyor: sonraki {width} değerinden dar olurdu"
+
+#: src/studio/pads.rs
+msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
+msgstr "Katmanların saten dikişlerine göre ne kadar eğik olduğu, sırayla bir yana ve öbür yana"
+
+#: src/studio/pads.rs
+msgid "Show layer outlines"
+msgstr "Katman ana hatlarını göster"
+
+#: src/studio/pads.rs
+msgid "Outlines the layers under the satin on the canvas while it's selected"
+msgstr "Saten seçiliyken altındaki katmanların ana hatlarını tuvalde gösterir"
+
+#: src/studio/pads.rs
+msgid "Layers: {sizes} of its size"
+msgstr "Katmanlar: boyutunun {sizes} kadarı"
 
 #: src/studio/palettes.rs
 msgid "{brand} Colors"
@@ -9418,6 +9586,10 @@ msgstr "Desenlerim"
 #: src/studio/patterns.rs
 msgid "All"
 msgstr "Tümü"
+
+#: src/studio/patterns.rs
+msgid "Pattern"
+msgstr "Desen"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler drawing at least {size} across."
@@ -10557,10 +10729,6 @@ msgid "Shortcuts"
 msgstr "Kısayollar"
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "Yakınlaştırma Tuşları"
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr "Tuş {key}"
 
@@ -10651,6 +10819,14 @@ msgstr "Bu sürüm"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Şimdi Denetle"
+
+#: src/studio/settings.rs
+msgid "Screen size"
+msgstr "Ekran boyutu"
+
+#: src/studio/settings.rs
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "Bu monitörün köşegen boyutu, Gerçek Boyut (%100) için kullanılır"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -14531,6 +14707,10 @@ msgid "Connect {name}"
 msgstr "Bağlan: {name}"
 
 #: src/studio/zoom.rs
+msgid "Zoom: 100% is your design's real size on this screen (calibrated)"
+msgstr "Yakınlaştırma: %100, tasarımın bu ekrandaki gerçek boyutudur (kalibre edildi)"
+
+#: src/studio/zoom.rs
 msgid "Zoom: 100% is your design's real size on this screen"
 msgstr "Yakınlaştırma: %100, tasarımın bu ekrandaki gerçek boyutudur"
 
@@ -14541,6 +14721,10 @@ msgstr "Yakınlaştırma: bu ekran boyutunu bildirmiyor, bu yüzden %100 yaklaş
 #: src/studio/zoom.rs
 msgid "Zoom %"
 msgstr "Yakınlaştırma %"
+
+#: src/studio/zoom.rs
+msgid "Screen Size…"
+msgstr "Ekran boyutu…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

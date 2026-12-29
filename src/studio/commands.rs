@@ -135,11 +135,16 @@ pub enum Action {
     /// Stitch › Break into Columns: a satin shape as the columns it's sewn
     /// as, two-rail satins of their own to adjust.
     BreakIntoColumns,
+    /// Stitch › 3D Layers: smaller satins under the satins selected, to
+    /// raise them, or none again.
+    Layers3d,
     BreakApartApplique,
     AddAppliqueAround,
     /// Object › Add Shape Around: a shape around the selection, linked to
     /// it, so it follows it.
     AddShapeAround,
+    AddBackground,
+    UseAsShapeAround,
     /// Object › Unlink Shape: a shape put around a design stops following it.
     UnlinkShape,
     SewAppliqueTogether,
@@ -517,6 +522,8 @@ pub fn menus() -> Vec<(&'static str, Vec<Entry>)> {
                 Item(Action::CreatePattern, "Create Pattern…", None),
                 Sep,
                 Item(Action::AddShapeAround, "Add Shape Around", None),
+                Item(Action::UseAsShapeAround, "Use as Shape Around", None),
+                Item(Action::AddBackground, "Add Background", None),
                 Item(Action::UnlinkShape, "Unlink Shape", None),
             ],
         ),
@@ -589,6 +596,7 @@ pub fn menus() -> Vec<(&'static str, Vec<Entry>)> {
                 Item(Action::DiscardStitchEdits, "Discard Stitch Edits", None),
                 Sep,
                 Item(Action::BreakIntoColumns, "Break into Columns", None),
+                Item(Action::Layers3d, "3D Layers", None),
                 Sub(
                     "Appliqué",
                     vec![
@@ -978,6 +986,25 @@ pub struct MenuState {
     run_selected: usize,
 }
 
+/// Whether `a` moves the selection or changes its outline, which a
+/// Background's isn't: it's where the hoop is.
+fn moves_or_shapes(a: Action) -> bool {
+    matches!(
+        a,
+        Action::FlipH
+            | Action::FlipV
+            | Action::RotateLeft
+            | Action::RotateRight
+            | Action::CenterInHoop
+            | Action::TransformAgain
+            | Action::RotateDialog
+            | Action::OffsetPath
+            | Action::SimplifyPath
+            | Action::Distort(_)
+            | Action::RoundCorners
+    )
+}
+
 impl Studio {
     pub fn menu_state(&self) -> MenuState {
         let sel = self.sel_indices();
@@ -1060,7 +1087,7 @@ impl Studio {
         if self.library.open && matches!(a, Action::SelectAll | Action::Deselect) {
             return self.browse_can_select();
         }
-        if !offered(a) || (of_ai(a) && !self.ai()) {
+        if !offered(a) || (of_ai(a) && !self.ai()) || (moves_or_shapes(a) && self.ed.background_alone()) {
             return false;
         }
         let has_sel = ms.has_sel;
@@ -1124,8 +1151,11 @@ impl Studio {
             Action::BreakApartApplique => self.can_break_apart_applique(),
             Action::AddAppliqueAround | Action::AddShapeAround => has_objects,
             Action::UnlinkShape => self.can_unlink(),
+            Action::UseAsShapeAround => self.shape_around_edge().is_some(),
+            Action::AddBackground => self.ed.doc.background().is_none(),
             Action::SewAppliqueTogether | Action::SewAppliqueEachPiece => self.can_sew_applique_together(),
             Action::EditStitches => self.can_edit_stitches(),
+            Action::Layers3d => !self.raisable().is_empty(),
             Action::DiscardStitchEdits => self.has_stitch_edits(),
             Action::OffsetPath
             | Action::OutlineStroke
@@ -1178,7 +1208,7 @@ impl Studio {
         if self.library.open && matches!(a, Action::SelectAll | Action::Deselect) {
             return self.browse_can_select();
         }
-        if !offered(a) || (of_ai(a) && !self.ai()) {
+        if !offered(a) || (of_ai(a) && !self.ai()) || (moves_or_shapes(a) && self.ed.background_alone()) {
             return false;
         }
         let has_sel = !self.sel_indices().is_empty();
@@ -1270,8 +1300,11 @@ impl Studio {
             Action::BreakApartApplique => self.can_break_apart_applique(),
             Action::AddAppliqueAround | Action::AddShapeAround => has_objects,
             Action::UnlinkShape => self.can_unlink(),
+            Action::UseAsShapeAround => self.shape_around_edge().is_some(),
+            Action::AddBackground => self.ed.doc.background().is_none(),
             Action::SewAppliqueTogether | Action::SewAppliqueEachPiece => self.can_sew_applique_together(),
             Action::EditStitches => self.can_edit_stitches(),
+            Action::Layers3d => !self.raisable().is_empty(),
             Action::DiscardStitchEdits => self.has_stitch_edits(),
             Action::OffsetPath
             | Action::OutlineStroke
@@ -1334,6 +1367,10 @@ impl Studio {
             Action::ToggleGuides => !self.ws.view_tools.hide_guides,
             Action::LockGuides => self.ws.view_tools.lock_guides,
             Action::ToggleGrid => self.ws.view_tools.grid,
+            Action::Layers3d => {
+                let of = self.raisable();
+                !of.is_empty() && of.iter().all(|&i| self.ed.doc.shapes[i].params.satin_pads() > 0)
+            }
             Action::ToggleSnapToGrid => self.prefs.snap_to_grid,
             Action::ToggleSmartGuides => self.prefs.smart_guides,
             Action::Units(u) => self.dock.units == u,
@@ -1537,9 +1574,10 @@ impl Studio {
             Action::Deselect if self.library.open => self.browse_deselect_all(),
             Action::SelectAll => {
                 // Inside a group, Select All means everything in it.
-                // (Not what's locked or hidden.)
+                // (Not what's locked or hidden, nor the Background, which
+                // is picked in Layers.)
                 let idx: Vec<usize> = (0..self.ed.doc.shapes.len())
-                    .filter(|&i| self.in_scope(i) && self.free(i))
+                    .filter(|&i| self.in_scope(i) && self.free(i) && !self.ed.doc.shapes[i].background)
                     .collect();
                 self.set_selection(&idx);
                 self.ed.images = self
@@ -1641,9 +1679,12 @@ impl Studio {
             Action::NarrowToSatin => self.narrow_to_satin_selected(),
             Action::AddOutline => self.add_outline_selected(),
             Action::BreakIntoColumns => self.break_into_columns_selected(),
+            Action::Layers3d => self.toggle_layers_3d(),
             Action::BreakApartApplique => self.break_apart_applique_selected(Sewn::Apart),
             Action::AddAppliqueAround => self.add_applique_around_selected(),
             Action::AddShapeAround => self.add_shape_around_selected(),
+            Action::UseAsShapeAround => self.use_as_shape_around_selected(),
+            Action::AddBackground => self.add_background(),
             Action::UnlinkShape => self.unlink_selected(),
             Action::SewAppliqueTogether => self.break_apart_applique_selected(Sewn::Together),
             Action::SewAppliqueEachPiece => self.break_apart_applique_selected(Sewn::EachPiece),
@@ -2140,7 +2181,8 @@ impl Studio {
                     // The check is drawn, not typed: the fallback UI fonts
                     // (Arial on Windows) have no ✓ and show a box instead.
                     let checked = self.action_checked(*a).unwrap_or(false);
-                    let mut b = egui::Button::new(row(checked, tr(*label).into()));
+                    let text = self.menu_label(*a).unwrap_or_else(|| tr(*label).to_string());
+                    let mut b = egui::Button::new(row(checked, text.into()));
                     if let Some(sc) = self.shortcut_for_action(*a, *sc) {
                         b = b.shortcut_text(ctx.format_shortcut(&sc.egui()));
                     }
