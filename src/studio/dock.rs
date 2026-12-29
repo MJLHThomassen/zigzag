@@ -263,7 +263,8 @@ fn around_rows(
     let mm_of = |units: f64| (units * 10.0).round() / 100.0;
     // (A slider's steps can come out a hair off what it was given, 0.3 as
     // 0.30000000000000004: that's no change, or the shape would be redrawn
-    // on every frame.)
+    // on every frame. Nor is it when several differ: a row says when they've
+    // been set, if only to what the first one has.)
     let moved = |to: Option<f64>, was: f64| to.is_some_and(|to| ((to * 100.0).round() / 100.0 - was).abs() > 1e-9);
     let (usual, range, tip) = if applique {
         (USUAL_MM, RANGE_MM, tr("How far the fabric reaches past the design"))
@@ -314,7 +315,7 @@ fn around_rows(
         let many = around.iter().any(|d| (d - first).abs() > 1e-6);
         let (r, set) = theme::spread_row_of(fm, tr("Distance"), &mut mm, usual, range, " mm", 0.1, tip, many);
         // (Double-clicked back to its default: no value, written as that.)
-        if set || (r.changed() && (many || mm.is_none() || moved(mm, mm_of(first)))) {
+        if set || (r.changed() && (mm.is_none() || moved(mm, mm_of(first)))) {
             to.distance = Some(mm.unwrap_or(usual));
         }
     }
@@ -370,7 +371,7 @@ fn inside_rows(fm: &mut Form, gap: Option<f64>, gaps: &[Option<f64>], filled: bo
             tr("Room left round the objects it's around"),
             many,
         );
-        if set || (r.changed() && (many || moved(mm, mm_of(g)))) {
+        if set || (r.changed() && moved(mm, mm_of(g))) {
             to.gap = Some(Some(mm.unwrap_or(GAP_MM)));
         }
     }
@@ -413,7 +414,7 @@ fn fit_rows(fm: &mut Form, fits: &[zigzag::document::Fit], to: &mut AroundTo) {
         many,
     );
     // (Double-clicked back to its default: no value.)
-    if set || (r.changed() && (many || (smooth.unwrap_or(0.0) - first.smooth).abs() > 1e-9)) {
+    if set || (r.changed() && (smooth.unwrap_or(0.0) - first.smooth).abs() > 1e-9) {
         to.smooth = Some(smooth.unwrap_or(0.0));
     }
 }
