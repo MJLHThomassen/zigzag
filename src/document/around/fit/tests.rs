@@ -30,6 +30,17 @@ fn fitted(rings: Vec<Polyline>, fit: Fit) -> Vec<Polyline> {
     super::fitted(Arc::new(rings), fit).to_vec()
 }
 
+fn bar(x: f64, y: f64, w: f64, h: f64) -> Polyline {
+    vec![P::new(x, y), P::new(x + w, y), P::new(x + w, y + h), P::new(x, y + h)]
+}
+
+/// How far `now` reaches past the outermost sides of `was`.
+fn past(now: &[Polyline], was: &[Polyline]) -> f64 {
+    let (now, was) = (bounds_of(&now.concat()), bounds_of(&was.concat()));
+    let sides = [was.min.x - now.min.x, was.min.y - now.min.y, now.max.x - was.max.x, now.max.y - was.max.y];
+    sides.into_iter().fold(0.0, f64::max)
+}
+
 fn row() -> Vec<Polyline> {
     vec![circle(-340.0, 20.0, 120.0), star(0.0, 0.0, 130.0), circle(330.0, -30.0, 80.0)]
 }
@@ -54,10 +65,7 @@ fn joined_is_one_piece_and_only_ever_adds() {
         ("triangle", vec![circle(-190.0, 140.0, 110.0), circle(190.0, 140.0, 110.0), star(0.0, -200.0, 130.0)]),
         ("five", vec![star(-40.0, 20.0, 170.0), circle(-330.0, -160.0, 30.0), circle(-300.0, 180.0, 70.0), circle(270.0, -190.0, 80.0), circle(320.0, 140.0, 40.0)]),
         ("far", vec![circle(0.0, 0.0, 20.0), circle(900.0, 0.0, 20.0)]),
-        ("bars", vec![
-            vec![P::new(0.0, 0.0), P::new(400.0, 0.0), P::new(400.0, 10.0), P::new(0.0, 10.0)],
-            vec![P::new(0.0, 100.0), P::new(400.0, 100.0), P::new(400.0, 110.0), P::new(0.0, 110.0)],
-        ]),
+        ("bars", vec![bar(0.0, 0.0, 400.0, 10.0), bar(0.0, 100.0, 400.0, 10.0)]),
         ("grid", (0..100).map(|i| circle((i % 10) as f64 * 100.0, (i / 10) as f64 * 100.0, 15.0)).collect()),
     ];
     for (name, shapes) in sets {
@@ -86,6 +94,68 @@ fn a_bridge_is_half_as_wide_as_the_narrower_piece() {
     assert!(added.iter().flatten().all(|p| p.x > -5.0 && p.x < 260.0), "{:?}", added.iter().flatten().map(|p| p.x).fold((0.0f64, 0.0f64), |a, x| (a.0.min(x), a.1.max(x))));
 }
 
+/// However many pieces there are, and however thin: no bridge sticks out
+/// past what it joins.
+#[test]
+fn joined_reaches_no_further_than_the_pieces_do() {
+    let squares = |n: usize| (0..n).map(|i| bar(i as f64 * 200.0, 0.0, 100.0, 100.0)).collect::<Vec<_>>();
+    let sets = [
+        ("two", squares(2)),
+        ("forty", squares(40)),
+        ("forty-one", squares(41)),
+        ("sixty", squares(60)),
+        ("thin bars end to end", vec![bar(0.0, 0.0, 300.0, 1.0), bar(500.0, 0.0, 300.0, 1.0)]),
+        ("thin bars at a corner", vec![bar(0.0, 0.0, 300.0, 1.0), bar(400.0, 50.0, 1.0, 300.0)]),
+    ];
+    for (name, shapes) in sets {
+        for by in [1.0, 10.0, 30.0] {
+            let was = around(&shapes, by);
+            for smooth in [0.0, 60.0, 100.0] {
+                let out = past(&fitted(was.clone(), fit(true, smooth)), &was);
+                assert!(out < 0.05, "{name} at {by}, {smooth}%: {out} past them");
+            }
+            // All the way: the rubber band round the pieces themselves.
+            let (now, band) = (area(&fitted(was.clone(), fit(true, 100.0))), boolean::ring_area(&convex_hull(&was.concat())));
+            assert!((now - band).abs() < 1.0 + band * 1e-4, "{name} at {by}: {now} for {band}");
+        }
+    }
+}
+
+/// Many pieces are joined as few are: with one more of them, the rest look
+/// as they did.
+#[test]
+fn one_more_piece_changes_nothing_about_the_others() {
+    let stars = |n: usize| -> Vec<Polyline> {
+        (0..n).map(|i| star((i % 10) as f64 * 210.0, (i / 10) as f64 * 210.0, 80.0)).collect()
+    };
+    for smooth in [0.0, 60.0] {
+        let [less, more] = [40, 41].map(|n| fitted(around(&stars(n), 10.0), fit(true, smooth)));
+        // (The last is on its own below the others.)
+        let gone = boolean::difference(&less, FillRule::NonZero, &more);
+        let gone = boolean::offset(&gone, FillRule::EvenOdd, -0.5);
+        let above = |rings: &[Polyline]| boolean::clip_to_rect(rings, FillRule::NonZero, P::new(-100.0, -100.0), P::new(2100.0, 600.0));
+        let new = boolean::difference(&above(&more), FillRule::NonZero, &less);
+        let new = boolean::offset(&new, FillRule::EvenOdd, -0.5);
+        let all = area(&less);
+        assert!(area(&gone) + area(&new) < all * 0.01, "{smooth}%: {} gone, {} new, of {all}", area(&gone), area(&new));
+    }
+}
+
+/// With no hollow to fill it's the same outline, point for point: nothing
+/// where the wheel rolled along it, which a path fitted to it would follow.
+#[test]
+fn smoothing_adds_nothing_where_there_is_no_hollow() {
+    for (name, shape) in [("circle", circle(125.0, 21.0, 60.0)), ("bar", bar(3.0, 7.0, 290.0, 41.0)), ("dot", circle(0.3, 0.7, 2.0))] {
+        for by in [1.0, 30.0] {
+            let was = around(std::slice::from_ref(&shape), by);
+            for smooth in [3.0, 30.0, 60.0, 95.0] {
+                let now = fitted(was.clone(), fit(false, smooth));
+                assert_eq!((now.len(), now[0].len()), (1, was[0].len()), "{name} at {by}, {smooth}%");
+            }
+        }
+    }
+}
+
 /// What's drawn again after every change is kept, for more shapes than a
 /// design has, and not without end.
 #[test]
@@ -112,9 +182,9 @@ fn every_shape_of_a_design_is_kept_but_not_everything() {
 
 #[test]
 fn a_piece_is_as_wide_as_the_largest_circle_in_it() {
-    let bar = |w: f64, h: f64| vec![P::new(0.0, 0.0), P::new(w, 0.0), P::new(w, h), P::new(0.0, h)];
+    let bar = |w: f64, h: f64| bar(0.0, 0.0, w, h);
     for (ring, want) in [(circle(50.0, 9.0, 40.0), 80.0), (bar(400.0, 10.0), 10.0), (bar(3.0, 9000.0), 3.0), (bar(0.0, 5.0), 0.0)] {
-        let got = width_of(&ring);
+        let got = widest(&ring).1;
         assert!((got - want).abs() < 0.3 + want * 0.02, "{got} for {want}");
     }
 }
