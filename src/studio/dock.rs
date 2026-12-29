@@ -230,27 +230,42 @@ pub(crate) fn name_field(
     }
 }
 
+/// What's changed in a shape around's rows, each if it was.
+#[derive(Default)]
+struct AroundTo {
+    /// mm.
+    distance: Option<f64>,
+    /// mm; None: filled.
+    gap: Option<Option<f64>>,
+    /// A Background's edge margin, mm.
+    margin: Option<f64>,
+    joined: Option<bool>,
+    /// Percent.
+    smooth: Option<f64>,
+}
+
 /// A shape put around a design, first in its Stitch panel: how far it
 /// reaches past the design (`around`, design units, one for each object),
 /// and for one linked to it (`gaps`, likewise) whether the design is cut
-/// out of it and with how much room. What's moved goes in `distance` and
-/// `gap_to`, in mm: shown until it's let go. An `applique` made by Add
-/// Appliqué Around has the appliqué's rows: always filled. A
-/// `background`'s (its edge margin, design units) are its Edge margin and
-/// Gap, chosen in `margin_to` (mm) and `gap_to`.
+/// out of it and with how much room, and how closely it follows it
+/// (`fits`, likewise; `joins`: there are pieces to join). What's changed
+/// goes in `to`: shown until it's let go.
+/// An `applique` made by Add Appliqué Around has the appliqué's rows: always
+/// filled. A `background`'s (its edge margin, design units) are its Edge
+/// margin and Gap.
 #[allow(clippy::too_many_arguments)]
 fn around_rows(
     fm: &mut Form,
     applique: bool,
     around: &[f64],
     gaps: &[Option<f64>],
+    fits: &[zigzag::document::Fit],
+    joins: bool,
     drawn: Option<&str>,
     background: Option<f64>,
-    distance: &mut Option<f64>,
-    gap_to: &mut Option<Option<f64>>,
-    margin_to: &mut Option<f64>,
+    to: &mut AroundTo,
 ) {
-    use zigzag::editor::tools::around::{GAP_MM, GAP_SLIDER_MM, RANGE_MM, SHAPE_MM, SHAPE_RANGE_MM, USUAL_MM};
+    use zigzag::editor::tools::around::{RANGE_MM, SHAPE_MM, SHAPE_RANGE_MM, USUAL_MM};
     let Some(&first) = around.first() else {
         return;
     };
@@ -260,7 +275,8 @@ fn around_rows(
     let mm_of = |units: f64| (units * 10.0).round() / 100.0;
     // (A slider's steps can come out a hair off what it was given, 0.3 as
     // 0.30000000000000004: that's no change, or the shape would be redrawn
-    // on every frame.)
+    // on every frame. Nor is it when several differ: a row says when they've
+    // been set, if only to what the first one has.)
     let moved = |to: Option<f64>, was: f64| to.is_some_and(|to| ((to * 100.0).round() / 100.0 - was).abs() > 1e-9);
     let (usual, range, tip) = if applique {
         (USUAL_MM, RANGE_MM, tr("How far the fabric reaches past the design"))
@@ -302,7 +318,7 @@ fn around_rows(
         );
         // (Double-clicked back to its default: no value.)
         if set || (r.changed() && (mm.is_none() || moved(mm, mm_of(margin)))) {
-            *margin_to = Some(mm.unwrap_or(zigzag::document::BACKGROUND_MARGIN / 10.0));
+            to.margin = Some(mm.unwrap_or(zigzag::document::BACKGROUND_MARGIN / 10.0));
         }
     }
     // (A drawn shape used as one has its own edge: no distance.)
@@ -311,20 +327,30 @@ fn around_rows(
         let many = around.iter().any(|d| (d - first).abs() > 1e-6);
         let (r, set) = theme::spread_row_of(fm, tr("Distance"), &mut mm, usual, range, " mm", 0.1, tip, many);
         // (Double-clicked back to its default: no value, written as that.)
-        if set || (r.changed() && (many || mm.is_none() || moved(mm, mm_of(first)))) {
-            *distance = Some(mm.unwrap_or(usual));
+        if set || (r.changed() && (mm.is_none() || moved(mm, mm_of(first)))) {
+            to.distance = Some(mm.unwrap_or(usual));
         }
     }
     // (An appliqué's fabric goes under the whole design: always filled.)
-    let gap = match gaps.first() {
-        Some(&gap) if !applique => gap,
-        _ => return fm.divider(),
-    };
+    if let (Some(&gap), false) = (gaps.first(), applique) {
+        inside_rows(fm, gap, gaps, drawn.is_none() && background.is_none(), to);
+    }
+    fit_rows(fm, fits, joins, to);
+    fm.divider();
+}
+
+/// Whether a shape around a design has it cut out, and with how much room:
+/// `gap` is the first one's of `gaps` (design units; None: filled). One
+/// that can't be `filled` isn't asked, unless it is already.
+fn inside_rows(fm: &mut Form, gap: Option<f64>, gaps: &[Option<f64>], filled: bool, to: &mut AroundTo) {
+    use zigzag::editor::tools::around::{GAP_MM, GAP_SLIDER_MM};
+    let mm_of = |units: f64| (units * 10.0).round() / 100.0;
+    let moved = |to: Option<f64>, was: f64| to.is_some_and(|to| ((to * 100.0).round() / 100.0 - was).abs() > 1e-9);
     let mixed_inside = gaps.iter().any(|g| g.is_some() != gap.is_some());
     // (A drawn one is always cut out: filled, it would go around nothing,
     // its own outline the same as ever. Only one filled already can be
     // set back.)
-    let inside = (drawn.is_none() && background.is_none()) || gap.is_none() || mixed_inside;
+    let inside = filled || gap.is_none() || mixed_inside;
     inside.then(|| fm.row(tr("Inside"), |ui, _| {
         let mut cut = gap.is_some();
         if theme::segmented_tips_of(
@@ -338,7 +364,7 @@ fn around_rows(
             ],
             mixed_inside,
         ) {
-            *gap_to = Some(cut.then_some(GAP_MM));
+            to.gap = Some(cut.then_some(GAP_MM));
         }
     }));
     if let (Some(g), false) = (gap, mixed_inside) {
@@ -357,11 +383,55 @@ fn around_rows(
             tr("Room left round the objects it's around"),
             many,
         );
-        if set || (r.changed() && (many || moved(mm, mm_of(g)))) {
-            *gap_to = Some(Some(mm.unwrap_or(GAP_MM)));
+        if set || (r.changed() && moved(mm, mm_of(g))) {
+            to.gap = Some(Some(mm.unwrap_or(GAP_MM)));
         }
     }
-    fm.divider();
+}
+
+/// How closely a shape around a design follows it: whether the pieces it's
+/// in are joined (nothing for one with no pieces to join: not `joins`), and
+/// how smooth its edge is. Nothing for one that has an edge of its own (no
+/// `fits`).
+fn fit_rows(fm: &mut Form, fits: &[zigzag::document::Fit], joins: bool, to: &mut AroundTo) {
+    let Some(first) = fits.first() else {
+        return;
+    };
+    if joins {
+        fm.row(tr("Pieces"), |ui, _| {
+            let mut joined = first.joined;
+            if theme::segmented_tips_of(
+                ui,
+                "around-pieces",
+                &mut joined,
+                &[(false, tr("Separate")), (true, tr("Joined"))],
+                &[
+                    tr("Objects further apart each have a piece of their own"),
+                    tr("One shape round all of them, with bridges between those further apart"),
+                ],
+                fits.iter().any(|f| f.joined != first.joined),
+            ) {
+                to.joined = Some(joined);
+            }
+        });
+    }
+    let mut smooth = Some(first.smooth);
+    let many = fits.iter().any(|f| f.smooth != first.smooth);
+    let (r, set) = theme::value_row_of(
+        fm,
+        tr("Smoothness"),
+        &mut smooth,
+        0.0,
+        0.0..=100.0,
+        "%",
+        1.0,
+        tr("How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"),
+        many,
+    );
+    // (Double-clicked back to its default: no value.)
+    if set || (r.changed() && (smooth.unwrap_or(0.0) - first.smooth).abs() > 1e-9) {
+        to.smooth = Some(smooth.unwrap_or(0.0));
+    }
 }
 
 /// A layer's name in its row, inside `rect`: a name too long for it ends
@@ -1414,6 +1484,7 @@ impl DockState {
 }
 
 impl Studio {
+
     /// The name a panel's header shows: the Agent's is the agent's own
     /// ("Claude Code", "Codex").
     pub fn panel_name(&self, p: PanelId) -> &'static str {
@@ -1434,6 +1505,26 @@ fn body_id(lead: PanelId) -> egui::Id {
 pub const HEADER_H: f32 = 26.0;
 
 impl Studio {
+    /// Show what was changed in a shape around's rows, without writing it
+    /// (see `keep_around`).
+    fn show_around_to(&mut self, to: AroundTo) {
+        if let Some(mm) = to.margin {
+            self.ws.show_background_margin(&mut self.ed, mm * 10.0);
+        }
+        if let Some(mm) = to.distance {
+            self.ws.show_around(&mut self.ed, mm * 10.0);
+        }
+        if let Some(gap) = to.gap {
+            self.ws.show_around_gap(&mut self.ed, gap.map(|mm| mm * 10.0));
+        }
+        if let Some(joined) = to.joined {
+            self.ws.show_around_joined(&mut self.ed, joined);
+        }
+        if let Some(smooth) = to.smooth {
+            self.ws.show_around_smooth(&mut self.ed, smooth);
+        }
+    }
+
     /// A panel: a header bar that collapses it, then its body.
     fn panel(
         &mut self,
@@ -1780,6 +1871,33 @@ impl Studio {
                 p.secondary
             },
         );
+        // The Library's header: the glass shows its search field, or puts it
+        // away.
+        if id == PanelId::Library {
+            let on = self.shapes.searching() && !collapsed;
+            let srect = mrect.translate(Vec2::new(-24.0, 0.0));
+            let sresp = ui.interact(srect, ui.make_persistent_id("library-search"), Sense::click());
+            sresp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, tr("Search")));
+            if sresp.hovered() {
+                ui.painter().rect_filled(srect, 4.0, p.hover);
+            }
+            icons::paint(
+                ui.painter(),
+                Rect::from_center_size(srect.center(), Vec2::splat(13.0)),
+                Icon::Search,
+                if on {
+                    p.accent
+                } else if sresp.hovered() {
+                    p.text
+                } else {
+                    p.secondary
+                },
+            );
+            if sresp.on_hover_text(tr("Search")).clicked() {
+                self.shapes.search(!on);
+                self.dock.collapsed[key.index()] = false;
+            }
+        }
         // The Agent's header: + starts a new chat.
         if id == PanelId::Agent {
             let nrect = Rect::from_center_size(
@@ -7012,6 +7130,8 @@ impl Studio {
             Vec::new()
         };
         let gaps = if around.is_empty() { Vec::new() } else { self.ws.around_gaps() };
+        let fits = if around.is_empty() { Vec::new() } else { self.ws.around_fits() };
+        let joins = self.ws.around_joins();
         // (Only one made by Add Appliqué Around has the appliqué's rows: a
         // shape put around otherwise keeps a shape's, whatever it's sewn as.)
         // (Cut out all the same, as a fill, say: a shape's, so it can be
@@ -7027,20 +7147,12 @@ impl Studio {
         // own rows, before how it's sewn.)
         let around_first = current == Kind::Motif && !around.is_empty();
         if around_first {
-            let (mut distance, mut gap_to, mut margin_to) = (None, None, None);
+            let mut around_to = AroundTo::default();
             let of: Vec<usize> = subjects.iter().map(|&j| self.ed.doc.shapes[j].uid).collect();
             theme::basic_form(ui, "around-form", (self.active_tab(), of), how, |fm| {
-                around_rows(fm, applique_around, &around, &gaps, drawn.as_deref(), background, &mut distance, &mut gap_to, &mut margin_to);
+                around_rows(fm, applique_around, &around, &gaps, &fits, joins, drawn.as_deref(), background, &mut around_to);
             });
-            if let Some(mm) = margin_to {
-                self.ws.show_background_margin(&mut self.ed, mm * 10.0);
-            }
-            if let Some(mm) = distance {
-                self.ws.show_around(&mut self.ed, mm * 10.0);
-            }
-            if let Some(gap) = gap_to {
-                self.ws.show_around_gap(&mut self.ed, gap.map(|mm| mm * 10.0));
-            }
+            self.show_around_to(around_to);
         }
         if current == Kind::Motif && self.pattern_controls(ui, &subjects) {
             return;
@@ -7145,9 +7257,7 @@ impl Studio {
         let mut place: Option<(crate::view_tools::Marker, bool)> = None;
         // (A Pattern Fill's are above its pattern: see there.)
         let around_here = !around_first;
-        let mut distance = None;
-        let mut gap_to: Option<Option<f64>> = None;
-        let mut margin_to: Option<f64> = None;
+        let mut around_to = AroundTo::default();
         // (A blanket stitch's prongs: the way an open line of them goes, end
         // to end, and which side they're on.)
         let prongs = {
@@ -7194,7 +7304,7 @@ impl Studio {
         }
         let mut rows = |fm: &mut Form| {
         if around_here {
-            around_rows(fm, applique_around, &around, &gaps, drawn.as_deref(), background, &mut distance, &mut gap_to, &mut margin_to);
+            around_rows(fm, applique_around, &around, &gaps, &fits, joins, drawn.as_deref(), background, &mut around_to);
         }
         match current {
             Kind::Fill => {
@@ -8240,18 +8350,31 @@ impl Studio {
             }
             Kind::Cross => {
                 if fm.basic() {
+                    let shown = pr.grid.map(|_| pr.cross_cell()).or(pr.cell);
+                    let mut cell = shown;
                     set_row(
                         fm,
                         &mixed,
                         Setting::Cell,
                         tr("Cell"),
-                        &mut pr.cell,
+                        &mut cell,
                         defaults::CROSS_CELL,
                         1.0..=8.0,
                         " mm",
                         0.1,
                         tr("Size of each X"),
                     );
+                    if cell != shown {
+                        pr.set_cross_cell(cell);
+                    }
+                    fm.row(tr("Sewn"), |ui, _| {
+                        let mut n = pr.cross_times();
+                        if mixed_choice(&mixed, Setting::CrossTimes, |many| {
+                            cross_times(ui, "cross-times", &mut n, many)
+                        }) {
+                            pr.times = (n != 1).then_some(n as u32);
+                        }
+                    });
                 }
             }
             Kind::Tartan => {
@@ -8418,15 +8541,7 @@ impl Studio {
                 self.ed.doc.shapes[j].params.set_fill_texture(texture);
             }
         }
-        if let Some(mm) = distance {
-            self.ws.show_around(&mut self.ed, mm * 10.0);
-        }
-        if let Some(gap) = gap_to {
-            self.ws.show_around_gap(&mut self.ed, gap.map(|mm| mm * 10.0));
-        }
-        if let Some(mm) = margin_to {
-            self.ws.show_background_margin(&mut self.ed, mm * 10.0);
-        }
+        self.show_around_to(around_to);
         if let Some((m, set)) = place {
             use crate::view_tools::Marker;
             self.ws.view_tools.marker_pick = (set && m == Marker::Join).then_some(m);
@@ -10560,6 +10675,12 @@ fn underlay_menu(
         .selected_text(&said)
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
     stitch_menu(ui, lid, menu, &said, |ui| automatic(ui).or(each(ui))).inner.flatten()
+}
+
+/// How many times each cross is sewn: `many` of the objects differ.
+pub(crate) fn cross_times(ui: &mut egui::Ui, id: &str, n: &mut usize, many: bool) -> bool {
+    let tip = tr("How many times each cross is sewn, for a bolder one");
+    theme::segmented_tips_of(ui, id, n, &[(1, tr("Single")), (2, tr("Double")), (3, tr("Triple"))], &[tip; 3], many)
 }
 
 /// A [`value_row`] for setting `s` of everything selected (see [`Mixed`]).

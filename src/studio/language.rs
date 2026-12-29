@@ -204,6 +204,7 @@ mod tests {
         for m in ["flat logo", "posterized"] {
             add(None, m, None, "src/trace.rs");
         }
+        add(None, zigzag::trace::cross::TOO_MANY, None, "src/trace/cross.rs");
         for p in zigzag::document::patterns::STARTERS.iter() {
             add(None, &p.name, None, "src/document/patterns.rs");
             add(None, &p.folder, None, "src/document/patterns.rs");
@@ -211,7 +212,8 @@ mod tests {
         for s in crate::shape_library::words() {
             add(None, s, None, "shapes/starter.json");
         }
-        for k in crate::widgets::ALL_KINDS {
+        // (And a traced photo's, which isn't one to choose.)
+        for k in crate::widgets::ALL_KINDS.into_iter().chain([zigzag::params::Kind::Photo]) {
             add(None, crate::widgets::kind_name(k), None, "src/studio/widgets.rs");
         }
         for k in crate::shapes::KINDS {

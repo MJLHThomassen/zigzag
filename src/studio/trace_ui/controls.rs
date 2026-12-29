@@ -1,4 +1,5 @@
 use super::*;
+use zigzag::i18n::trc;
 use crate::icons::Icon;
 use crate::crop_box::{GRAB, crop_on_screen, follow_crop, handles};
 pub(super) use crate::crop_box::{CropDrag, WHOLE};
@@ -7,6 +8,14 @@ pub(super) use crate::preview_zoom::PreviewZoom;
 use crate::preview_zoom::{square, tool, INSET};
 
 const SLIDER_WIDTH: f32 = 100.;
+
+/// How a photo is sewn.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Style {
+    Rows,
+    Cross,
+    Lines,
+}
 
 /// How far in what isn't in the form's columns starts: where "Ignore
 /// specks" does. (The English, in every language: they all start alike.)
@@ -21,6 +30,43 @@ pub(super) fn dimensions(f: &mut theme::Form, width_mm: &mut f64, aspect: f64) {
         ui.add(crate::units::drag_mm(width_mm, 5.0..=400.0, 0.5))
             .labelled_by(label);
         theme::caption(ui, format!("× {}", crate::units::fmt_mm(*width_mm * aspect)));
+    });
+}
+
+/// The threads the picture's colors become: its own, a chart or a palette.
+pub(super) fn threads_row(
+    f: &mut theme::Form,
+    threads: &mut Option<crate::palettes::Source>,
+    o: &mut TraceOptions,
+    thread_choices: &[(Option<crate::palettes::Source>, String)],
+) {
+    f.row(tr("Threads"), |ui, l| {
+        let name = |s: Option<crate::palettes::Source>| {
+            thread_choices
+                .iter()
+                .find(|(c, _)| *c == s)
+                .map(|(_, n)| n.clone())
+                .unwrap_or_default()
+        };
+        egui::ComboBox::from_id_salt("trace-threads")
+            .width(ui.available_width())
+            .height(360.0)
+            .selected_text(name(*threads))
+            .truncate()
+            .show_ui(ui, |ui| {
+                for (k, (c, n)) in thread_choices.iter().enumerate() {
+                    // (The picture's own, the charts, your palettes.)
+                    if k == 1 || matches!(c, Some(crate::palettes::Source::Mine(0))) {
+                        ui.separator();
+                    }
+                    if ui.selectable_value(threads, *c, n).clicked() {
+                        // Drop any embedded palette when choosing new threads.
+                        o.threads.clear();
+                    }
+                }
+            })
+            .response
+            .labelled_by(l);
     });
 }
 
@@ -51,26 +97,43 @@ fn disclosure(ui: &mut egui::Ui, label: &str, open: &mut bool, changed: bool) ->
 }
 
 impl TraceUi {
+    /// What the picture is made into: shapes, or a photo in one of its
+    /// styles.
     pub(super) fn mode_selector(&mut self, ui: &mut egui::Ui) {
-        // (A line drawing is shapes of another kind, with settings of its
-        // own: chosen here, above them.)
-        let mut kind = (self.mode, self.mode == Mode::Shapes && self.drawing);
-        // Center on the whole column, even when a scrollbar appears below.
-        let modes = [
-            ((Mode::Shapes, false), tr("Shapes")),
-            ((Mode::Photo, false), tr("Photo")),
-            ((Mode::Shapes, true), tr("Line Drawing")),
+        let mut style = self.style();
+        let styles = [
+            (None, tr("Shapes")),
+            (Some(Style::Rows), trc("photo style", "Rows")),
+            (Some(Style::Cross), trc("photo style", "Cross")),
+            (Some(Style::Lines), trc("photo style", "Line")),
         ];
-        let selector = ui.vertical_centered(|ui| {
-            theme::fitted(ui, OPTIONS_WIDTH, |ui| {
-                theme::segmented(ui, "trace-mode", &mut kind, &modes)
-            })
+        // Center on the whole column, even when a scrollbar appears below.
+        ui.vertical_centered(|ui| {
+            theme::fitted(ui, OPTIONS_WIDTH, |ui| theme::segmented(ui, "trace-mode", &mut style, &styles))
         });
-        if selector.inner {
-            (self.mode, self.drawing) = kind;
-            if !self.cropping() {
-                self.view = View::Result;
-            }
+        if style != self.style() {
+            self.set_style(style);
+        }
+    }
+
+    fn set_style(&mut self, style: Option<Style>) {
+        self.drawing = style == Some(Style::Lines);
+        self.mode = match style {
+            None | Some(Style::Lines) => Mode::Shapes,
+            Some(Style::Rows) => Mode::Photo,
+            Some(Style::Cross) => Mode::Cross,
+        };
+        if !self.cropping() {
+            self.view = View::Result;
+        }
+    }
+
+    /// How it's sewn as a photo; none as shapes.
+    fn style(&self) -> Option<Style> {
+        match self.mode {
+            Mode::Shapes => self.drawing.then_some(Style::Lines),
+            Mode::Photo => Some(Style::Rows),
+            Mode::Cross => Some(Style::Cross),
         }
     }
 
@@ -91,6 +154,8 @@ impl TraceUi {
                 by_color,
                 self.editing.is_some(),
             );
+        } else if self.mode == Mode::Cross {
+            self.cross_form(ui, thread_choices);
         } else {
             self.shape_options(ui, thread_choices);
         }
@@ -238,34 +303,7 @@ impl TraceUi {
                         .labelled_by(l);
                 });
             }
-            f.row(tr("Threads"), |ui, l| {
-                let name = |s: Option<crate::palettes::Source>| {
-                    thread_choices
-                        .iter()
-                        .find(|(c, _)| *c == s)
-                        .map(|(_, n)| n.clone())
-                        .unwrap_or_default()
-                };
-                egui::ComboBox::from_id_salt("trace-threads")
-                    .width(ui.available_width())
-                    .height(360.0)
-                    .selected_text(name(self.threads))
-                    .truncate()
-                    .show_ui(ui, |ui| {
-                        for (k, (c, n)) in thread_choices.iter().enumerate() {
-                            // (The picture's own, the charts, your palettes.)
-                            if k == 1 || matches!(c, Some(crate::palettes::Source::Mine(0))) {
-                                ui.separator();
-                            }
-                            if ui.selectable_value(&mut self.threads, *c, n).clicked() {
-                                // Drop any embedded palette when choosing new threads.
-                                o.threads.clear();
-                            }
-                        }
-                    })
-                    .response
-                    .labelled_by(l);
-            });
+            threads_row(f, &mut self.threads, o, thread_choices);
             // Apply retains the existing frame. Resize it on the canvas.
             if self.editing.is_none() {
                 dimensions(f, &mut o.width_mm, self.aspect);
@@ -292,6 +330,8 @@ impl TraceUi {
         self.threads = self.initial_threads;
         self.edits = ImageEdits { crop: self.edits.crop, ..Default::default() };
         self.drawing = false;
+        self.cross = Default::default();
+        self.hand = Default::default();
         self.line_settings = Default::default();
         self.background_open = None;
         self.adjustments_open = false;
@@ -368,6 +408,7 @@ impl TraceUi {
             }
             return;
         }
+        self.hand_tools(ui, preview);
         let dot = |rect: egui::Rect| {
             let at = rect.right_top() + egui::vec2(-4., 4.);
             ui.painter().circle(at, 4., theme::pal_ui(ui).accent, egui::Stroke::new(1., Color32::WHITE));

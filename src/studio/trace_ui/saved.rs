@@ -5,6 +5,8 @@ use crate::palettes::Source;
 use anyhow::{Context, Result, ensure};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use zigzag::document::{Document, SavedTrace, references::embedded_raster_data};
+use zigzag::params::Kind;
+use zigzag::trace::cross::Drawn;
 
 #[derive(serde::Serialize, serde::Deserialize)]
 struct Recipe {
@@ -28,6 +30,12 @@ struct Recipe {
     contrast: f64,
     dark: bool,
     tolerance: f64,
+    /// (Not in designs saved before there were any.)
+    #[serde(default)]
+    cross: CrossOptions,
+    /// The crosses drawn by hand.
+    #[serde(default)]
+    drawn: Vec<Drawn>,
 }
 
 fn bytes(source: &str) -> Result<Vec<u8>> {
@@ -151,6 +159,8 @@ impl TraceUi {
             contrast: self.flash.contrast,
             dark: self.flash.dark_fabric,
             tolerance: self.flash.background_tolerance,
+            cross: self.cross.clone(),
+            drawn: self.hand.drawn.clone(),
         };
         Ok(SavedTrace {
             original: self
@@ -177,6 +187,7 @@ impl TraceUi {
         }
         let added = match made {
             Made::Shapes(trace) => d.add_svg(&trace.svg, Default::default())?,
+            Made::Cross(c) => d.add_svg(&c.svg(), Default::default())?,
             Made::Photo(_) => {
                 let src = self.source().context("Missing photo")?;
                 let flash = src.photo_options(&self.want().flash);
@@ -194,8 +205,13 @@ impl TraceUi {
                 )?]
             }
         };
-        d.keep_trace(
+        let part = match made {
+            Made::Cross(c) => c.sewn_part().context("Nothing to sew")?,
+            _ => [0., 0., 1., 1.],
+        };
+        d.keep_trace_of(
             &added,
+            part,
             saved,
             self.editing.as_ref().map(|(id, _)| id.as_str()),
         )
@@ -208,7 +224,8 @@ impl Studio {
         // Its parts are ordinary objects from the start, to select and edit
         // one by one. Converting is a step of its own, so one Undo has the
         // trace back, linked to its picture. (A photo is one object, with
-        // settings of its own: it stays linked.)
+        // settings of its own: it stays linked. So do crosses, a picture
+        // as a whole, to come back to and draw in.)
         let parts = matches!(made, Made::Shapes(_));
         match t.target {
             Target::Open => {
@@ -265,6 +282,14 @@ impl Studio {
             .photo
             .as_ref()
             .map(|_| (FlashOptions::of(&shape.params), shape.color));
+        // How much bigger its crosses are now than when they were made, and
+        // how often they're sewn, and how big, if the Stitch panel's had them
+        // changed since.
+        let cross_scale = doc.trace_scale(&id).unwrap_or(1.);
+        let crosses = (shape.params.kind == Some(Kind::Cross)).then(|| {
+            let cell = shape.params.grid.is_none().then(|| shape.params.cross_cell() / cross_scale);
+            (shape.params.cross_times() as u32, cell)
+        });
         let threads = recipe
             .chart
             .as_deref()
@@ -316,6 +341,13 @@ impl Studio {
             let _ = t.mask.raw.set(Ok(None));
         }
         t.drawing = recipe.drawing;
+        t.cross = recipe.cross;
+        t.cross_scale = cross_scale;
+        t.hand.drawn = recipe.drawn;
+        if let Some((times, cell)) = crosses {
+            t.cross.times = times;
+            t.cross.cell_mm = cell.unwrap_or(t.cross.cell_mm);
+        }
         t.line_settings = recipe.lines;
         t.threshold = recipe.threshold;
         t.satin = recipe.satin;

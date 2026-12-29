@@ -202,7 +202,7 @@ pub(super) fn turned_angle(deg: f64, m: Affine) -> f64 {
 
 impl Document {
     /// px → design units (0.1 mm, hoop-centered).
-    fn px_to_units(&self) -> Affine {
+    pub(super) fn px_to_units(&self) -> Affine {
         [
             PX_TO_UNITS,
             0.0,
@@ -369,6 +369,13 @@ impl Document {
             .filter(|s| affected.contains(s.id.as_str()))
             .filter_map(|s| Some((s.uid, s.params.middle?)))
             .collect();
+        // (And cross-stitch cells laid out with their object.)
+        let grids: Vec<(usize, [f64; 4])> = self
+            .shapes
+            .iter()
+            .filter(|s| affected.contains(s.id.as_str()))
+            .filter_map(|s| Some((s.uid, s.params.grid?)))
+            .collect();
         // (And a stamp, which turns with its shape too: kept from the middle
         // of the shape's box, which isn't the turned box's. Its size is its
         // own, as every pattern's is.)
@@ -476,6 +483,12 @@ impl Document {
             if let Some(s) = self.shapes.iter_mut().find(|s| s.uid == uid) {
                 let q = affine_apply([m[0], m[1], m[2], m[3], 0.0, 0.0], P::new(x, y));
                 s.params.middle = Some(((q.x * 100.0).round() / 100.0, (q.y * 100.0).round() / 100.0));
+            }
+        }
+        for (uid, grid) in grids {
+            if let Some(s) = self.shapes.iter_mut().find(|s| s.uid == uid) {
+                s.params.grid = Some(grid);
+                s.params.turn_grid(m);
             }
         }
         for (uid, at, turn) in stamps {

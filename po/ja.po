@@ -139,7 +139,7 @@ msgstr "ミシンに送信…"
 msgid "Edit"
 msgstr "編集"
 
-#: src/studio/commands.rs src/studio/shortcuts.rs
+#: src/studio/commands.rs src/studio/shortcuts.rs src/studio/trace_ui/cross.rs
 msgid "Undo"
 msgstr "取り消す"
 
@@ -1219,6 +1219,10 @@ msgstr "フラットなロゴ"
 msgid "posterized"
 msgstr "ポスタリゼーション"
 
+#: src/trace/cross.rs
+msgid "that's too many crosses to sew. Make them bigger, or the picture smaller"
+msgstr "クロスが多すぎて縫えません。クロスを大きくするか、画像を小さくしてください"
+
 #: src/document/patterns.rs
 msgid "Waves"
 msgstr "波"
@@ -1367,7 +1371,7 @@ msgstr "立方体"
 msgid "Kites"
 msgstr "凧"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Mountains"
 msgstr "山"
 
@@ -1456,10 +1460,6 @@ msgid "Sparkle"
 msgstr "きらめき"
 
 #: shapes/starter.json
-msgid "Cross"
-msgstr "十字"
-
-#: shapes/starter.json
 msgid "Club"
 msgstr "クラブ"
 
@@ -1470,6 +1470,14 @@ msgstr "スペード"
 #: shapes/starter.json
 msgid "Diamond"
 msgstr "ひし形"
+
+#: shapes/starter.json
+msgid "Peace"
+msgstr "ピース"
+
+#: shapes/starter.json
+msgid "Heart in Hand"
+msgstr "手とハート"
 
 #: shapes/starter.json
 msgid "Flower"
@@ -1516,6 +1524,42 @@ msgid "Egg"
 msgstr "卵"
 
 #: shapes/starter.json
+msgid "Cat"
+msgstr "ネコ"
+
+#: shapes/starter.json
+msgid "Dog"
+msgstr "イヌ"
+
+#: shapes/starter.json
+msgid "Rabbit"
+msgstr "ウサギ"
+
+#: shapes/starter.json
+msgid "Horse"
+msgstr "ウマ"
+
+#: shapes/starter.json
+msgid "Cow"
+msgstr "ウシ"
+
+#: shapes/starter.json
+msgid "Paw Print"
+msgstr "肉球"
+
+#: shapes/starter.json
+msgid "Beetle"
+msgstr "カブトムシ"
+
+#: shapes/starter.json
+msgid "Shrimp"
+msgstr "エビ"
+
+#: shapes/starter.json
+msgid "Plume"
+msgstr "羽根"
+
+#: shapes/starter.json
 msgid "Tree"
 msgstr "木"
 
@@ -1534,10 +1578,6 @@ msgstr "サボテン"
 #: shapes/starter.json
 msgid "Acorn"
 msgstr "どんぐり"
-
-#: shapes/starter.json
-msgid "Carrot"
-msgstr "にんじん"
 
 #: shapes/starter.json
 msgid "Moon"
@@ -1564,6 +1604,278 @@ msgid "Flame"
 msgstr "炎"
 
 #: shapes/starter.json
+msgid "Potted Plant"
+msgstr "鉢植え"
+
+#: shapes/starter.json
+msgid "Wheat"
+msgstr "小麦"
+
+#: shapes/starter.json
+msgid "Sun"
+msgstr "太陽"
+
+#: shapes/starter.json
+msgid "Sun and Cloud"
+msgstr "太陽と雲"
+
+#: shapes/starter.json
+msgid "Rainbow"
+msgstr "虹"
+
+#: shapes/starter.json
+msgid "Planet"
+msgstr "惑星"
+
+#: shapes/starter.json
+msgid "Campfire"
+msgstr "キャンプファイヤー"
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr "にんじん"
+
+#: shapes/starter.json
+msgid "Food"
+msgstr "食べ物"
+
+#: shapes/starter.json
+msgid "Ice Cream"
+msgstr "ソフトクリーム"
+
+#: shapes/starter.json
+msgid "Popsicle"
+msgstr "アイスキャンディー"
+
+#: shapes/starter.json
+msgid "Cookie"
+msgstr "クッキー"
+
+#: shapes/starter.json
+msgid "Cake"
+msgstr "ケーキ"
+
+#: shapes/starter.json
+msgid "Cherries"
+msgstr "サクランボ"
+
+#: shapes/starter.json
+msgid "Tangerine"
+msgstr "ミカン"
+
+#: shapes/starter.json
+msgid "Avocado"
+msgstr "アボカド"
+
+#: shapes/starter.json
+msgid "Chili Pepper"
+msgstr "唐辛子"
+
+#: shapes/starter.json
+msgid "Pizza"
+msgstr "ピザ"
+
+#: shapes/starter.json
+msgid "Burger"
+msgstr "ハンバーガー"
+
+#: shapes/starter.json
+msgid "Cheese"
+msgstr "チーズ"
+
+#: shapes/starter.json
+msgid "Coffee Cup"
+msgstr "コーヒーカップ"
+
+#: shapes/starter.json
+msgid "Wine Glass"
+msgstr "ワイングラス"
+
+#: shapes/starter.json
+msgid "Beer Mug"
+msgstr "ビールジョッキ"
+
+#: shapes/starter.json
+msgid "Chef Hat"
+msgstr "コック帽"
+
+#: shapes/starter.json
+msgid "Soccer Ball"
+msgstr "サッカーボール"
+
+#: shapes/starter.json
+msgid "Sports"
+msgstr "スポーツ"
+
+#: shapes/starter.json
+msgid "Football"
+msgstr "アメリカンフットボール"
+
+#: shapes/starter.json
+msgid "Baseball"
+msgstr "野球ボール"
+
+#: shapes/starter.json
+msgid "Basketball"
+msgstr "バスケットボール"
+
+#: shapes/starter.json
+msgid "Volleyball"
+msgstr "バレーボール"
+
+#: shapes/starter.json
+msgid "Tennis Ball"
+msgstr "テニスボール"
+
+#: shapes/starter.json
+msgid "Dumbbell"
+msgstr "ダンベル"
+
+#: shapes/starter.json
+msgid "Sneaker"
+msgstr "スニーカー"
+
+#: shapes/starter.json
+msgid "Trophy"
+msgstr "トロフィー"
+
+#: shapes/starter.json
+msgid "Medal"
+msgstr "メダル"
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr "飛行機"
+
+#: shapes/starter.json
+msgid "Vehicles"
+msgstr "乗り物"
+
+#: shapes/starter.json
+msgid "Car"
+msgstr "車"
+
+#: shapes/starter.json
+msgid "Truck"
+msgstr "トラック"
+
+#: shapes/starter.json
+msgid "Tractor"
+msgstr "トラクター"
+
+#: shapes/starter.json
+msgid "Train"
+msgstr "電車"
+
+#: shapes/starter.json
+msgid "Bicycle"
+msgstr "自転車"
+
+#: shapes/starter.json
+msgid "Sailboat"
+msgstr "ヨット"
+
+#: shapes/starter.json
+msgid "Rocket"
+msgstr "ロケット"
+
+#: shapes/starter.json
+msgid "Smiley"
+msgstr "スマイル"
+
+#: shapes/starter.json
+msgid "Fun"
+msgstr "お楽しみ"
+
+#: shapes/starter.json
+msgid "Ghost"
+msgstr "おばけ"
+
+#: shapes/starter.json
+msgid "Robot"
+msgstr "ロボット"
+
+#: shapes/starter.json
+msgid "Alien"
+msgstr "宇宙人"
+
+#: shapes/starter.json
+msgid "UFO"
+msgstr "UFO"
+
+#: shapes/starter.json
+msgid "Skull"
+msgstr "ドクロ"
+
+#: shapes/starter.json
+msgid "Gift"
+msgstr "プレゼント"
+
+#: shapes/starter.json
+msgid "Gamepad"
+msgstr "ゲームコントローラー"
+
+#: shapes/starter.json
+msgid "Pinwheel"
+msgstr "風車(おもちゃ)"
+
+#: shapes/starter.json
+msgid "Castle"
+msgstr "城"
+
+#: shapes/starter.json
+msgid "Scissors"
+msgstr "はさみ"
+
+#: shapes/starter.json
+msgid "Hobbies"
+msgstr "趣味"
+
+#: shapes/starter.json
+msgid "Yarn"
+msgstr "毛糸"
+
+#: shapes/starter.json src/studio/sew.rs
+msgid "Needle"
+msgstr "針"
+
+#: shapes/starter.json
+msgid "Paintbrush"
+msgstr "絵筆"
+
+#: shapes/starter.json src/studio/palettes.rs
+msgid "Palette"
+msgstr "パレット"
+
+#: shapes/starter.json
+msgid "Camera"
+msgstr "カメラ"
+
+#: shapes/starter.json
+msgid "Open Book"
+msgstr "開いた本"
+
+#: shapes/starter.json
+msgid "Guitar"
+msgstr "ギター"
+
+#: shapes/starter.json
+msgid "Headphones"
+msgstr "ヘッドホン"
+
+#: shapes/starter.json
+msgid "Microphone"
+msgstr "マイク"
+
+#: shapes/starter.json
+msgid "Music Notes"
+msgstr "音符(連桁)"
+
+#: shapes/starter.json
+msgid "Hammer"
+msgstr "ハンマー"
+
+#: shapes/starter.json
 msgid "Balloon"
 msgstr "風船"
 
@@ -1588,16 +1900,48 @@ msgid "Anchor"
 msgstr "いかり"
 
 #: shapes/starter.json
-msgid "Airplane"
-msgstr "飛行機"
-
-#: shapes/starter.json
 msgid "Music Note"
 msgstr "音符"
 
 #: shapes/starter.json
 msgid "Flag"
 msgstr "旗"
+
+#: shapes/starter.json
+msgid "Barn"
+msgstr "納屋"
+
+#: shapes/starter.json
+msgid "Windmill"
+msgstr "風車"
+
+#: shapes/starter.json
+msgid "Cowboy Hat"
+msgstr "カウボーイハット"
+
+#: shapes/starter.json
+msgid "Key"
+msgstr "鍵"
+
+#: shapes/starter.json
+msgid "Light Bulb"
+msgstr "電球"
+
+#: shapes/starter.json
+msgid "Bell"
+msgstr "ベル"
+
+#: shapes/starter.json
+msgid "Tent"
+msgstr "テント"
+
+#: shapes/starter.json
+msgid "Lighthouse"
+msgstr "灯台"
+
+#: shapes/starter.json
+msgid "Compass"
+msgstr "コンパス"
 
 #: shapes/starter.json
 msgid "Shield"
@@ -1742,6 +2086,10 @@ msgstr "手動"
 #: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "オフ"
+
+#: src/studio/widgets.rs
+msgid "Photo"
+msgstr "写真"
 
 #: src/studio/shapes.rs src/studio/template_ui.rs
 msgid "Rectangle"
@@ -3360,7 +3708,7 @@ msgstr "2重"
 msgid "Triple"
 msgstr "3 重"
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr "滑らかさ"
 
@@ -6316,6 +6664,30 @@ msgid "Room left round the objects it's around"
 msgstr "囲んでいるオブジェクトの周りに残す余白"
 
 #: src/studio/dock.rs
+msgid "Pieces"
+msgstr "パーツ"
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr "分離"
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr "連結"
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr "離れたオブジェクトはそれぞれ別のパーツになります"
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr "全体を囲む1つの図形にし、離れたもの同士をブリッジでつなぎます"
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
+msgstr "縁がオブジェクト間のくぼみをどこまでまたぐか:100%では輪ゴムをかけたようになります"
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr "設定"
 
@@ -6342,6 +6714,10 @@ msgstr "エージェントを選択"
 #: src/studio/dock.rs
 msgid "{panel} menu"
 msgstr "{panel} メニュー"
+
+#: src/studio/dock.rs src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
+msgid "Search"
+msgstr "検索"
 
 #: src/studio/dock.rs
 msgid "New Chat"
@@ -7467,6 +7843,10 @@ msgstr "セル"
 msgid "Size of each X"
 msgstr "各 X のサイズ"
 
+#: src/studio/dock.rs src/studio/trace_ui/cross.rs
+msgid "Sewn"
+msgstr "縫う回数"
+
 #: src/studio/dock.rs
 msgid "Stripes"
 msgstr "ストライプ"
@@ -7896,6 +8276,10 @@ msgstr "下縫いパスのステッチ長"
 #: src/studio/dock.rs
 msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
 msgstr "上縫いに対する下縫い列の角度（90°で直交）"
+
+#: src/studio/dock.rs
+msgid "How many times each cross is sewn, for a bolder one"
+msgstr "クロスを太く見せるために、1つを何回縫うか"
 
 #: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
@@ -9627,10 +10011,6 @@ msgid "Bare fabric"
 msgstr "布地のまま"
 
 #: src/studio/palettes.rs
-msgid "Palette"
-msgstr "パレット"
-
-#: src/studio/palettes.rs
 msgid "Find a thread by its name or number"
 msgstr "名前か番号で糸を検索"
 
@@ -10206,10 +10586,6 @@ msgstr "参照画像を追加してロックしました。ロックの解除や
 #: src/studio/rehearse/live.rs
 msgid "Wi-Fi (experimental)"
 msgstr "Wi-Fi（試験機能）"
-
-#: src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
-msgid "Search"
-msgstr "検索"
 
 #: src/studio/rehearse/live.rs src/studio/wlan/connect/transfer.rs
 msgid "Copy diagnostics"
@@ -11608,10 +11984,6 @@ msgid "Trial Again"
 msgstr "もう一度試し縫い"
 
 #: src/studio/sew.rs
-msgid "Needle"
-msgstr "針"
-
-#: src/studio/sew.rs
 msgid "Back 100 stitches"
 msgstr "100 針戻る"
 
@@ -11699,6 +12071,18 @@ msgstr "Skitch ウインドウを表示"
 msgid "{description} (error {code})"
 msgstr "{description}（エラー {code}）"
 
+#: src/studio/shape_library/file.rs
+msgid "it's from a newer version of ZigZag"
+msgstr "より新しいバージョンの ZigZag のものです"
+
+#: src/studio/shape_library/file.rs
+msgid "Couldn't read the library ({error}); it's kept in {file}."
+msgstr "ライブラリを読み込めませんでした（{error}）。{file} に保存されています。"
+
+#: src/studio/shape_library.rs src/studio/shape_library/file.rs
+msgid "Couldn't save the library: {error}"
+msgstr "ライブラリを保存できませんでした: {error}"
+
 #: src/studio/shape_library/panel.rs
 msgid "Move to Folder"
 msgstr "フォルダに移動"
@@ -11718,10 +12102,6 @@ msgstr "マイ図形"
 #: src/studio/shape_library.rs
 msgid "Choose a simpler drawing."
 msgstr "もっと簡単な図を選んでください。"
-
-#: src/studio/shape_library.rs
-msgid "Couldn't save the library: {error}"
-msgstr "ライブラリを保存できませんでした: {error}"
 
 #: src/studio/shape_library.rs
 msgid "There's no outline to keep."
@@ -13311,11 +13691,18 @@ msgid_plural "Matched {n} objects to {name}."
 msgstr[0] "{n} 個のオブジェクトを {name} に合わせました。"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Photo"
-msgstr "写真"
+msgctxt "photo style"
+msgid "Rows"
+msgstr "列"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Line Drawing"
+msgctxt "photo style"
+msgid "Cross"
+msgstr "クロス"
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Line"
 msgstr "線画"
 
 #: src/studio/trace_ui/controls.rs
@@ -13366,7 +13753,7 @@ msgstr "最小"
 msgid "Threshold"
 msgstr "しきい値"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Colors"
 msgstr "色数"
 
@@ -13374,7 +13761,7 @@ msgstr "色数"
 msgid "Up to"
 msgstr "最大"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Ignore specks"
 msgstr "小点を無視"
 
@@ -13401,6 +13788,38 @@ msgstr "切り抜きをキャンセル"
 #: src/studio/trace_ui/controls.rs
 msgid "Apply crop"
 msgstr "切り抜きを適用"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Cross size"
+msgstr "クロス幅"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Fewer crosses than this in one color take the color around them"
+msgstr "同じ色のクロスがこの数より少ないと、周りの色になります"
+
+#: src/studio/trace_ui/cross.rs
+msgid "crosses"
+msgstr "クロス"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Draw Crosses"
+msgstr "クロスを描く"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Erase Crosses"
+msgstr "クロスを消す"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Color {n}"
+msgstr "色 {n}"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Sew This Color"
+msgstr "この色を縫う"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Leave Out"
+msgstr "除外"
 
 #: src/studio/trace_ui/lines.rs
 msgid "Method"
@@ -13527,12 +13946,12 @@ msgid "Trace Image"
 msgstr "画像トレース"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "ステッチ"
-
-#: src/studio/trace_ui.rs
 msgid "Traced"
 msgstr "トレース結果"
+
+#: src/studio/trace_ui.rs
+msgid "Stitched"
+msgstr "ステッチ"
 
 #: src/studio/trace_ui.rs
 msgid "Edited"
@@ -13559,6 +13978,11 @@ msgstr[0] "{n} 個のシェイプ"
 msgid "{n} thread change"
 msgid_plural "{n} thread changes"
 msgstr[0] "糸替え {n} 回"
+
+#: src/studio/trace_ui.rs
+msgid "{count} cross"
+msgid_plural "{count} crosses"
+msgstr[0] "クロス {count} 個"
 
 #: src/studio/trace_ui.rs
 msgid "+{n}"
