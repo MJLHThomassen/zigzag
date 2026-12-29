@@ -329,3 +329,50 @@ fn an_agent_places_keeps_and_changes_shapes() {
     ok(s.run_tool("edit_library", &serde_json::json!({ "shape": "Globe", "delete": true })));
     assert!(s.shapes.mine.is_empty());
 }
+
+/// A fill is filled whether its outline is closed in the file or not.
+#[test]
+fn a_fill_whose_outline_isnt_closed_is_kept_closed() {
+    for (d, points) in [("M10 10H40V40H10V10", 4), ("M10 10H40V40H10", 4), ("M10 40C10 10 40 10 40 40", 2), ("M10 10H40V40H10Z", 4)] {
+        let svg = format!(r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100"><path id="Leaf" fill="#060" d="{d}"/></svg>"##);
+        let mut s = Studio::with_file(None, None);
+        s.set_document(Document::from_svg(&svg, "Leaf", None).unwrap());
+        let key = s.keep_in_library(&[0], None, "").unwrap();
+        let item = s.shapes.get(key).unwrap();
+        assert!(item.fills() && item.path[0].anchors.len() == points, "{d}: {:?}", item.path);
+        let i = s.place_from_library(key, P::new(0.0, 0.0), 1.0, false).unwrap();
+        assert!(matches!(s.ed.doc.shapes[i].geometry, Geometry::Fill { .. }), "{d}");
+    }
+}
+
+fn parts(body: &str) -> (Document, BezPath) {
+    let svg = format!(r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100">{body}</svg>"##);
+    let d = Document::from_svg(&svg, "Parts", None).unwrap();
+    let all: Vec<usize> = (0..d.shapes.len()).collect();
+    let path = outline_of(&d, &all);
+    (d, path)
+}
+
+/// Several objects kept as one: what's on top of another shows in it.
+#[test]
+fn a_face_keeps_its_eyes() {
+    let head = r##"<path id="head" fill="#fc8" d="M10 10H40V40H10Z"/>"##;
+    let eyes = r##"<path id="l" fill="#000" d="M15 15H20V20H15Z"/><path id="r" fill="#000" d="M30 15H35V20H30Z"/>"##;
+    let (_, face) = parts(&format!("{head}{eyes}"));
+    assert!((area(&face) - 850.0).abs() < 0.5, "{}", area(&face));
+    // A pupil in an eye is solid again.
+    let (_, face) = parts(&format!(r##"{head}{eyes}<path id="p" fill="#fff" d="M16 16H18V18H16Z"/>"##));
+    assert!((area(&face) - 854.0).abs() < 0.5, "{}", area(&face));
+    // As a pattern it's all of its lines.
+    let mut l = ShapeLibrary::default();
+    let key = l.add("Face", "", face).unwrap();
+    assert_eq!(l.as_pattern(key).unwrap().lines.len(), 4);
+    // Two that overlap are one still, as are two that overlap on a third.
+    let (_, two) = parts(r##"<path id="a" fill="#f00" d="M10 10H40V40H10Z"/><path id="b" fill="#00f" d="M30 30H60V60H30Z"/>"##);
+    assert!((area(&two) - 1700.0).abs() < 0.5, "{}", area(&two));
+    let (_, petals) = parts(&format!(r##"{head}<path id="a" fill="#f00" d="M15 15H25V25H15Z"/><path id="b" fill="#f00" d="M20 20H30V30H20Z"/>"##));
+    assert!((area(&petals) - 900.0).abs() < 0.5, "{}", area(&petals));
+    // What's wholly under another isn't seen: it's left out.
+    let (_, over) = parts(&format!(r##"{eyes}<path id="hat" fill="#00f" d="M10 10H40V40H10Z"/>"##));
+    assert!(over.len() == 1 && (area(&over) - 900.0).abs() < 0.5);
+}

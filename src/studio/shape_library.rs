@@ -442,26 +442,34 @@ impl ShapeLibrary {
     }
 }
 
+/// The path's rings (or lines), as points.
+fn rings(path: &BezPath) -> Vec<Polyline> {
+    let ring = |sp: &bezier::SubPath| {
+        let ends = sp.segments();
+        ends.iter().flat_map(|&(a, b)| bezier::sample(&sp.cubic(a, b), 10)).collect()
+    };
+    path.iter().map(ring).collect()
+}
+
+/// How often the ring goes round `p`: one way counts up, the other down.
+fn turns(ring: &Polyline, p: P) -> i32 {
+    (0..ring.len())
+        .map(|k| (ring[k], ring[(k + 1) % ring.len()]))
+        .filter(|(a, b)| (a.y > p.y) != (b.y > p.y))
+        .filter(|(a, b)| p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x)
+        .map(|(a, b)| if b.y > a.y { 1 } else { -1 })
+        .sum()
+}
+
 /// The subpaths turned so that they fill the same by the nonzero rule as
 /// they do by `rule`, what's around everything going the one way round (so
 /// objects put together don't cancel each other out).
 fn wound(path: BezPath, rule: FillRule) -> BezPath {
-    let rings: Vec<Polyline> = path
-        .iter()
-        .map(|sp| {
-            let ends = sp.segments();
-            ends.iter().flat_map(|&(a, b)| bezier::sample(&sp.cubic(a, b), 10)).collect()
-        })
-        .collect();
+    let rings = rings(&path);
     let area = |r: &Polyline| -> f64 {
         (0..r.len()).map(|k| (r[k], r[(k + 1) % r.len()])).map(|(a, b)| a.x * b.y - b.x * a.y).sum()
     };
     let areas: Vec<f64> = rings.iter().map(area).collect();
-    let inside = |p: P, r: &Polyline| {
-        (0..r.len()).map(|k| (r[k], r[(k + 1) % r.len()])).fold(false, |c, (a, b)| {
-            c ^ ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x)
-        })
-    };
     let largest = areas.iter().copied().fold(0.0, |m: f64, a| if a.abs() > m.abs() { a } else { m });
     path.iter()
         .enumerate()
@@ -472,7 +480,9 @@ fn wound(path: BezPath, rule: FillRule) -> BezPath {
                     let depth = rings
                         .iter()
                         .enumerate()
-                        .filter(|&(j, r)| j != i && rings[i].first().is_some_and(|&p| inside(p, r)))
+                        .filter(|&(j, r)| {
+                            j != i && rings[i].first().is_some_and(|&p| turns(r, p) % 2 != 0)
+                        })
                         .count();
                     (areas[i] > 0.0) != (depth % 2 == 0)
                 }
@@ -480,6 +490,85 @@ fn wound(path: BezPath, rule: FillRule) -> BezPath {
             if turn && sp.closed { bezier::reversed(sp) } else { sp.clone() }
         })
         .collect()
+}
+
+/// One of the objects put together as one drawing.
+struct Part {
+    path: BezPath,
+    /// It hides what's under it.
+    fill: bool,
+}
+
+/// Several objects as one drawing. What's wholly on top of another is cut
+/// out of it, so a face keeps its eyes, and what's wholly under one is left
+/// out. (Two that are both on top of a third and overlap each other aren't
+/// cut out: turned about, they'd fill where they overlap.)
+fn together(parts: Vec<Part>) -> BezPath {
+    if parts.len() < 2 || parts.iter().flat_map(|p| &p.path).any(|sp| !sp.closed) {
+        return parts.into_iter().flat_map(|p| p.path).collect();
+    }
+    let rings: Vec<Vec<Polyline>> = parts.iter().map(|p| rings(&p.path)).collect();
+    let bounds: Vec<Bounds> = parts.iter().map(|p| bezier::bounds(&p.path)).collect();
+    // Whether all of `a` is on `b`, and whether any of it is.
+    let on = |a: usize, b: usize| {
+        let inside = |&p: &P| rings[b].iter().map(|r| turns(r, p)).sum::<i32>() != 0;
+        let mut points = rings[a].iter().flatten().map(inside);
+        let first = points.next() == Some(true);
+        let same = points.all(|on| on == first);
+        (first && same, first || !same)
+    };
+    // (Each with what it's on.)
+    let mut stacked = Vec::new();
+    let mut hidden = vec![false; parts.len()];
+    let mut crossing = Vec::new();
+    for b in 0..parts.len() {
+        for a in 0..b {
+            let (p, q) = (&bounds[a], &bounds[b]);
+            if p.min.x > q.max.x || q.min.x > p.max.x || p.min.y > q.max.y || q.min.y > p.max.y {
+                continue;
+            }
+            let (under, over) = (on(a, b), on(b, a));
+            if over.0 {
+                stacked.push((b, a));
+            } else if under.0 && parts[b].fill {
+                hidden[a] = true;
+            } else if under.0 {
+                // (It's seen inside a line that goes round it.)
+                stacked.push((a, b));
+            } else if under.1 || over.1 {
+                crossing.push((a, b));
+            }
+        }
+    }
+    let mut cut = vec![false; parts.len()];
+    for (over, _) in stacked.into_iter().filter(|(_, under)| !hidden[*under]) {
+        cut[over] = !cut[over];
+    }
+    let clash = |&(a, b): &(usize, usize)| cut[a] && cut[b] && !hidden[a] && !hidden[b];
+    for (a, b) in crossing.into_iter().filter(clash).collect::<Vec<_>>() {
+        (cut[a], cut[b]) = (false, false);
+    }
+    parts
+        .into_iter()
+        .enumerate()
+        .filter(|(i, _)| !hidden[*i])
+        .flat_map(|(i, p)| if cut[i] { p.path.iter().map(bezier::reversed).collect() } else { p.path })
+        .collect()
+}
+
+/// A fill's subpath closed, as it's filled: one that comes back to where it
+/// started without being closed has one point there, not two.
+fn closed(mut sp: bezier::SubPath) -> bezier::SubPath {
+    if !sp.closed
+        && sp.anchors.len() > 2
+        && let (Some(first), Some(last)) = (sp.anchors.first().copied(), sp.anchors.last().copied())
+        && (first.p - last.p).len() < 1e-3
+    {
+        sp.anchors.pop();
+        sp.anchors[0].h_in = first.p + (last.h_in - last.p);
+    }
+    sp.closed = true;
+    sp
 }
 
 /// The outline of these objects together, as one drawing: their curves,
@@ -490,19 +579,24 @@ pub(crate) fn outline_of(doc: &Document, indices: &[usize]) -> BezPath {
     let whole = |i: &usize| doc.shapes.get(*i).is_some_and(|s| !s.outline);
     let any = indices.iter().any(whole);
     let paths = doc.all_edit_paths();
-    let mut out: BezPath = Vec::new();
-    for &i in indices.iter().filter(|i| !any || whole(i)) {
+    let mut order: Vec<usize> = indices.iter().copied().filter(|i| !any || whole(i)).collect();
+    order.sort_unstable();
+    let mut parts = Vec::new();
+    for i in order {
         let Some(s) = doc.shapes.get(i).filter(|s| s.photo.is_none()) else { continue };
         let path = match paths.get(i).cloned().flatten() {
             Some(p) => p,
             None => doc.edit_path(i).unwrap_or_default(),
         };
-        let rule = match &s.geometry {
-            Geometry::Fill { rule, .. } => *rule,
-            Geometry::Stroke { .. } => FillRule::NonZero,
-        };
-        out.extend(wound(path, rule));
+        parts.push(match &s.geometry {
+            Geometry::Fill { rule, .. } => {
+                let path = path.into_iter().filter(|sp| sp.anchors.len() > 1).map(closed).collect();
+                Part { path: wound(path, *rule), fill: true }
+            }
+            Geometry::Stroke { .. } => Part { path: wound(path, FillRule::NonZero), fill: false },
+        });
     }
+    let mut out = together(parts);
     // (An open line in it makes it all lines, and the first is asked: see
     // `Document::add_drawing_path`.)
     out.sort_by_key(|sp| sp.closed);
