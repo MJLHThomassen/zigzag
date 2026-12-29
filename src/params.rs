@@ -71,6 +71,10 @@
 //!   offset=X:Y how far a pattern is moved from there, right and down, mm (with
 //!              layout=single: from the middle of the shape)
 //!   turn=DEG   how far the one copy of layout=single is turned, clockwise
+//!   grid=AX:AY:BX:BY  cross-stitch cells laid out with the object: the two
+//!              sides of one, mm, from a corner of its outline. They turn and
+//!              grow as it does. Unset: `cell` squares, the same everywhere
+//!   times=N    cross-stitch: sew each cross N times (1 to 3)
 //!   contrast=N photo: flatter (to −100) or starker (to 100) than the picture
 //!   sews=light photo: the thread is the picture's light, for dark cloth
 //!              (sews=dark: its dark, for light cloth)
@@ -720,6 +724,13 @@ pub struct Params {
     pub sett: Option<Vec<([u8; 3], f64)>>,
     /// Cross-stitch cell size, mm.
     pub cell: Option<f64>,
+    /// The two sides of a cross-stitch cell, mm, where its cells were laid
+    /// out with it (a picture made into crosses): they turn and grow as it
+    /// does, so it stays the same crosses. Set the cell size with
+    /// [`Params::set_cross_cell`], which lets go of this.
+    pub grid: Option<[f64; 4]>,
+    /// How many times each cross is sewn, 1 to 3.
+    pub times: Option<u32>,
     /// A fill that fades: its rows open up across the shape, from its
     /// spacing on one side to bare cloth on the other at 100 (percent;
     /// negative: from the other side; 0: not at all, said outright, as an
@@ -1153,12 +1164,12 @@ impl Params {
         min!(angle, spacing, len, pull, underlay_inset, underlay_spacing);
         min!(underlay_len, underlay_angle, satin_position, satin_brush_turn);
         min!(repeats, width, split, split_random, edge_a, edge_b, ripple_lines);
-        min!(pads, pad_step, pad_angle, lean, cell, fade, stagger, randomness, feather, contrast);
+        min!(pads, pad_step, pad_angle, lean, cell, times, fade, stagger, randomness, feather, contrast);
         min!(tolerance, join_at, satin_underlay, fill_underlay);
         keep!(kind, resume_fill, underlay, satin_brush, satin_corner, border);
         keep!(short_stitches, thread, order, ripple_reverse, even, cut, mitred);
         keep!(overlap, rails, centerlines, start, end, spiral, follow, rows);
-        keep!(open, rings, bends, middle, sequence, from, back, style, colors, sett);
+        keep!(open, rings, bends, middle, grid, sequence, from, back, style, colors, sett);
         keep!(stops, feather_side, feather_position, motif, pattern_id, guide);
         keep!(tile, layout, align, offset, turn, needles, dark, no_background, via, trim, join);
         keep!(blanket_stitch, prong_side, prong_strokes, blanket_passes, blanket_pitch);
@@ -1257,6 +1268,8 @@ impl Params {
             colors,
             sett,
             cell,
+            grid,
+            times,
             fade,
             stops,
             stagger,
@@ -1362,6 +1375,8 @@ impl Params {
             }
         }
         hopt_f64(*cell, h);
+        grid.map(|g| g.map(fbits)).hash(h);
+        times.hash(h);
         hopt_f64(*fade, h);
         stops.as_ref().map(Vec::len).hash(h);
         for FadeStop { color, at, opacity } in stops.iter().flatten() {
@@ -2085,7 +2100,33 @@ impl Params {
     }
     /// Cross-stitch cell, mm.
     pub fn cross_cell(&self) -> f64 {
-        self.cell.unwrap_or(defaults::CROSS_CELL)
+        match self.grid {
+            Some([ax, ay, bx, by]) => (ax * by - ay * bx).abs().sqrt(),
+            None => self.cell.unwrap_or(defaults::CROSS_CELL),
+        }
+    }
+
+    /// Cells of `mm`, laid out as any other shape's are.
+    pub fn set_cross_cell(&mut self, mm: Option<f64>) {
+        self.cell = mm;
+        self.grid = None;
+    }
+
+    /// How many times each cross is sewn.
+    pub fn cross_times(&self) -> usize {
+        self.times.unwrap_or(1).clamp(1, 3) as usize
+    }
+
+    /// Turn and stretch the cells laid out with the object by `m`'s linear
+    /// part, as the object itself is. (Their size is kept in `cell` as well,
+    /// for a ZigZag that doesn't know of `grid`: 1 mm at the least there.)
+    pub fn turn_grid(&mut self, m: [f64; 6]) {
+        if let Some([ax, ay, bx, by]) = self.grid {
+            let to = |x: f64, y: f64| (m[0] * x + m[2] * y, m[1] * x + m[3] * y);
+            let ((ax, ay), (bx, by)) = (to(ax, ay), to(bx, by));
+            self.grid = Some([ax, ay, bx, by]);
+            self.cell = Some(((self.cross_cell() * 100.0).round() / 100.0).max(1.0));
+        }
     }
     /// Meander line spacing, mm.
     pub fn meander_spacing(&self) -> f64 {
@@ -2176,6 +2217,7 @@ impl Params {
             bends: child.bends.or(self.bends),
             // (An object's own: places on it, not on its group.)
             middle: child.middle,
+            grid: child.grid,
             join_at: child.join_at,
             sequence: child.sequence.or(self.sequence),
             from: child.from.or(self.from),
@@ -2184,6 +2226,7 @@ impl Params {
             colors: child.colors.clone().or_else(|| self.colors.clone()),
             sett: child.sett.clone().or_else(|| self.sett.clone()),
             cell: child.cell.or(self.cell),
+            times: child.times.or(self.times),
             fade: child.fade.or(self.fade),
             // (A fade of its own, or none, is instead of the group's stops.)
             stops: child.stops.clone().or_else(|| self.stops.clone().filter(|_| child.fade.is_none())),
@@ -2413,6 +2456,8 @@ impl Params {
                 self.sett = st.filter(|s| !s.is_empty() && s.len() <= MAX_SETT);
             }
             "cell" => self.cell = num.filter(|v| *v >= 1.0),
+            "grid" => self.grid = parse_grid(v),
+            "times" => self.times = v.parse().ok().filter(|n| (1..=3).contains(n)),
             // (`fade=0` is kept: it's how an object in a group that fades
             // says it doesn't.)
             "stops" => self.stops = parse_stops(v),
@@ -2599,6 +2644,13 @@ impl Params {
         }
         if self.lock == Some(true) {
             t.push("lock=1".into());
+        }
+        if let Some([ax, ay, bx, by]) = self.grid {
+            let r = |v: f64| (v * 1e6).round() / 1e6;
+            t.push(format!("grid={}:{}:{}:{}", r(ax), r(ay), r(bx), r(by)));
+        }
+        if let Some(n) = self.times {
+            t.push(format!("times={n}"));
         }
         let mut num = |k: &str, v: Option<f64>| {
             if let Some(v) = v {
@@ -2916,6 +2968,13 @@ pub fn format_motif(lines: &[Vec<(f64, f64)>]) -> String {
         .join("/")
 }
 
+/// A cell's two sides as written, unless they make none.
+fn parse_grid(v: &str) -> Option<[f64; 4]> {
+    let mut n = v.split(':').map(|v| v.parse::<f64>().ok().filter(|v| v.is_finite() && v.abs() <= 1000.0));
+    let g = [n.next()??, n.next()??, n.next()??, n.next()??];
+    (n.next().is_none() && (g[0] * g[3] - g[1] * g[2]).abs() > 1e-4).then_some(g)
+}
+
 /// Where along an outline a saved start or end point is. 1 is the far end
 /// (what [`fmt_num`] makes of the 0.9999 a point there is kept as), not
 /// round to where the line begins.
@@ -3135,6 +3194,8 @@ mod tests {
             colors: Some(vec![[255, 0, 0], [0, 0, 255]]),
             sett: Some(vec![([10, 20, 30], 4.0), ([200, 200, 0], 1.5)]),
             cell: Some(3.0),
+            grid: Some([1.5, -0.25, 0.25, 1.5]),
+            times: Some(2),
             fade: Some(-60.0),
             stops: Some(vec![
                 FadeStop { color: None, at: 10.0, opacity: 100.0 },

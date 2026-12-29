@@ -8350,18 +8350,31 @@ impl Studio {
             }
             Kind::Cross => {
                 if fm.basic() {
+                    let shown = pr.grid.map(|_| pr.cross_cell()).or(pr.cell);
+                    let mut cell = shown;
                     set_row(
                         fm,
                         &mixed,
                         Setting::Cell,
                         tr("Cell"),
-                        &mut pr.cell,
+                        &mut cell,
                         defaults::CROSS_CELL,
                         1.0..=8.0,
                         " mm",
                         0.1,
                         tr("Size of each X"),
                     );
+                    if cell != shown {
+                        pr.set_cross_cell(cell);
+                    }
+                    fm.row(tr("Sewn"), |ui, _| {
+                        let mut n = pr.cross_times();
+                        if mixed_choice(&mixed, Setting::CrossTimes, |many| {
+                            cross_times(ui, "cross-times", &mut n, many)
+                        }) {
+                            pr.times = (n != 1).then_some(n as u32);
+                        }
+                    });
                 }
             }
             Kind::Tartan => {
@@ -10662,6 +10675,12 @@ fn underlay_menu(
         .selected_text(&said)
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
     stitch_menu(ui, lid, menu, &said, |ui| automatic(ui).or(each(ui))).inner.flatten()
+}
+
+/// How many times each cross is sewn: `many` of the objects differ.
+pub(crate) fn cross_times(ui: &mut egui::Ui, id: &str, n: &mut usize, many: bool) -> bool {
+    let tip = tr("How many times each cross is sewn, for a bolder one");
+    theme::segmented_tips_of(ui, id, n, &[(1, tr("Single")), (2, tr("Double")), (3, tr("Triple"))], &[tip; 3], many)
 }
 
 /// A [`value_row`] for setting `s` of everything selected (see [`Mixed`]).

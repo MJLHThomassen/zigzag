@@ -94,6 +94,10 @@ pub fn bounds(lines: &Lines) -> ((f64, f64), (f64, f64)) {
     ((x, y), (r - x, b - y))
 }
 
+/// How big a pattern is sewn, mm along its longer side: as the Stitch
+/// panel's Size allows at most.
+const SEWN_SIZE: (f64, f64) = (1.5, 30.);
+
 /// To a thousandth of a millimetre.
 fn round(v: f64) -> f64 {
     (v * 1000.).round() / 1000.
@@ -153,7 +157,7 @@ impl Pattern {
             p.align = Some(Align::Shape);
         }
         let (_, (w, h)) = bounds(&self.lines);
-        self.put(p, w.max(h).clamp(1.5, 30.) / w.max(h), false);
+        self.put(p, w.max(h).clamp(SEWN_SIZE.0, SEWN_SIZE.1) / w.max(h), false);
     }
 
     /// Sew this pattern in place of `was`, the drawing it's an edit of. Each
@@ -168,17 +172,19 @@ impl Pattern {
         let k = p.motif.as_ref().map_or(1., |lines| size(lines) / size(was));
         // (A size set in the panel is rounded, and so not quite the drawing's.)
         let k = if !k.is_finite() || k <= 0. || (k - 1.).abs() < 0.005 { 1. } else { k };
+        // (And no bigger than one is sewn, however big it's drawn.)
+        let k2 = k.min(SEWN_SIZE.1.max(size(was) * k) / size(&self.lines));
         // The tile it was given with the old drawing is given anew.
         let near = |a: (f64, f64), b: (f64, f64)| (a.0 - b.0).abs() < 0.02 && (a.1 - b.1).abs() < 0.02;
         let ((_, (w, h)), (_, (w2, h2))) = (bounds(was), bounds(&self.lines));
         if let Some(tile) = p.tile {
             if near(tile, (w * k, h * k + 1.5)) {
-                p.tile = Some((round(w2 * k), round(h2 * k + 1.5)));
+                p.tile = Some((round(w2 * k2), round(h2 * k2 + 1.5)));
             } else if near(tile, ((w * k).max(2.), (h * k).max(2.))) {
                 p.tile = None;
             }
         }
-        self.put(p, k, true);
+        self.put(p, k2, true);
     }
 
     fn put(&self, p: &mut Params, k: f64, keep_tile: bool) {
@@ -528,10 +534,16 @@ mod tests {
             *y /= 2.;
         }
         drawn.lines = vec![vec![(0., 5.), (0., 0.), (5., 0.), (5., 5.)]];
-        d.save_pattern(drawn).unwrap();
+        d.save_pattern(drawn.clone()).unwrap();
         for (s, size) in d.shapes.iter().zip([5., 2.5]) {
             assert_eq!(bounds(s.params.motif.as_ref().unwrap()).1, (size, size));
             assert_eq!(s.params.tile, None);
+        }
+        // Drawn bigger than a pattern can be, it's sewn as big as one can.
+        drawn.lines = vec![vec![(0., 80.), (0., 0.), (80., 0.), (80., 80.)]];
+        d.save_pattern(drawn).unwrap();
+        for s in &d.shapes {
+            assert_eq!(bounds(s.params.motif.as_ref().unwrap()).1, (30., 30.));
         }
         // And one's room between rows goes with a built-in's edited copy.
         let (was, p) = (&STARTERS[0], &mut d.shapes[0].params);

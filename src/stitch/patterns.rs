@@ -260,6 +260,9 @@ pub fn between_rails(
 /// are sewn. (Leaning all of a pass's arms the same way, as by hand, would
 /// need a stitch down the side of every cell, which by hand is behind the
 /// cloth and by machine is in plain sight.)
+///
+/// It's sewn as [`cross_loops`], which has the same crosses in fewer pieces.
+#[cfg(test)]
 pub fn cross_stitch(rings: &[Polyline], rule: FillRule, cell: f64) -> Vec<Polyline> {
     cross_runs(rings, rule, cell)
         .into_iter()
@@ -288,7 +291,7 @@ pub fn cross_stitch(rings: &[Polyline], rule: FillRule, cell: f64) -> Vec<Polyli
 
 /// Cross-stitch's cells, on a global grid so neighbouring shapes line up:
 /// each run of them side by side, as its row and its first and last column.
-fn cross_runs(rings: &[Polyline], rule: FillRule, cell: f64) -> Vec<(i64, i64, i64)> {
+pub(super) fn cross_runs(rings: &[Polyline], rule: FillRule, cell: f64) -> Vec<(i64, i64, i64)> {
     if !cell.is_finite() || cell <= 0.0 {
         return Vec::new();
     }
@@ -310,12 +313,13 @@ fn cross_runs(rings: &[Polyline], rule: FillRule, cell: f64) -> Vec<(i64, i64, i
     }
     let (c0, c1, r0, r1) = (c0 as i64, c1 as i64, r0 as i64, r1 as i64);
     let mut out = Vec::new();
+    let shape = crate::geom::Banded::new(rings, rule);
     for r in r0..r1 {
         let y0 = r as f64 * cell;
         let cells: Vec<i64> = (c0..c1)
             .filter(|&c| {
                 let x = c as f64 * cell;
-                point_inside(rings, rule, P::new(x + cell * 0.5, y0 + cell * 0.5))
+                shape.inside(P::new(x + cell * 0.5, y0 + cell * 0.5))
             })
             .collect();
         // Runs of adjacent cells share one out-and-back row.
@@ -393,6 +397,58 @@ pub fn cross_loops(rings: &[Polyline], rule: FillRule, cell: f64) -> Vec<Polylin
         out.push(line);
     }
     out
+}
+
+/// [`cross_loops`] on cells that aren't upright squares from the page's
+/// corner, but were laid out with the shape: `sides` is the two sides of
+/// one (units), and the shape's corners are where cells meet.
+pub fn cross_grid(rings: &[Polyline], rule: FillRule, sides: [f64; 4]) -> Vec<Polyline> {
+    let Some((flat, place)) = in_cells(rings, sides) else { return Vec::new() };
+    let mut lines = cross_loops(&flat, rule, 1.0);
+    lines.iter_mut().flatten().for_each(|p| *p = place(*p));
+    lines
+}
+
+/// `rings` in cells across and down, of those laid out with them, and where
+/// a place in those is on the cloth (see [`cross_grid`]).
+pub(super) fn in_cells(rings: &[Polyline], sides: [f64; 4]) -> Option<(Vec<Polyline>, impl Fn(P) -> P)> {
+    let [ax, ay, bx, by] = sides;
+    let det = ax * by - ay * bx;
+    if !det.is_finite() || det.abs() < 1e-6 {
+        return None;
+    }
+    let cells = |p: &P| P::new((p.x * by - p.y * bx) / det, (p.y * ax - p.x * ay) / det);
+    let mut flat: Vec<Polyline> = rings.iter().map(|r| r.iter().map(cells).collect()).collect();
+    // Where they meet is where most of the corners are: some may have been
+    // moved, or be where the shape was cut.
+    let phase = |along: fn(&P) -> f64| -> f64 {
+        const PARTS: i64 = 64;
+        let mut n = [0u32; PARTS as usize];
+        let part = |v: f64| ((v - v.floor()) * PARTS as f64).round() as i64 % PARTS;
+        for p in flat.iter().flatten() {
+            n[part(along(p)) as usize] += 1;
+        }
+        let most = (0..PARTS).max_by_key(|&k| (n[k as usize], -k)).unwrap_or(0);
+        // The mean of those, to better than a part of a cell.
+        let (mut sum, mut count) = (0.0, 0.0);
+        for p in flat.iter().flatten() {
+            let off = (along(p) - most as f64 / PARTS as f64 + 0.5).rem_euclid(1.0) - 0.5;
+            if off.abs() <= 1.0 / PARTS as f64 {
+                sum += off;
+                count += 1.0;
+            }
+        }
+        most as f64 / PARTS as f64 + if count > 0.0 { sum / count } else { 0.0 }
+    };
+    let at = P::new(phase(|p| p.x), phase(|p| p.y));
+    if !at.x.is_finite() || !at.y.is_finite() {
+        return None;
+    }
+    flat.iter_mut().flatten().for_each(|p| *p = *p - at);
+    Some((flat, move |p: P| {
+        let q = p + at;
+        P::new(q.x * ax + q.y * bx, q.x * ay + q.y * by)
+    }))
 }
 
 /// One tartan stripe: its colour and width (units).

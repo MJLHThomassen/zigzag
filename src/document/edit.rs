@@ -202,7 +202,7 @@ pub(super) fn turned_angle(deg: f64, m: Affine) -> f64 {
 
 impl Document {
     /// px → design units (0.1 mm, hoop-centered).
-    fn px_to_units(&self) -> Affine {
+    pub(super) fn px_to_units(&self) -> Affine {
         [
             PX_TO_UNITS,
             0.0,
@@ -378,6 +378,13 @@ impl Document {
             .filter(|s| affected.contains(s.id.as_str()) && m[..4] != [1.0, 0.0, 0.0, 1.0])
             .filter_map(|s| Some((s.uid, crate::design::stamp_middle(s)?, s.params.pattern_turn())))
             .collect();
+        // (And cross-stitch cells laid out with their object.)
+        let grids: Vec<(usize, [f64; 4])> = self
+            .shapes
+            .iter()
+            .filter(|s| affected.contains(s.id.as_str()))
+            .filter_map(|s| Some((s.uid, s.params.grid?)))
+            .collect();
         // A path with live corners that's stretched (scaled unevenly) keeps
         // its corners round, as a rounded rectangle does in Illustrator and
         // VectorCraft: once its element is stretched like any other, its
@@ -487,6 +494,12 @@ impl Document {
                 if (now - turn).abs() > 0.05 {
                     s.params.turn = Some(now).filter(|a| a.abs() > 0.05);
                 }
+            }
+        }
+        for (uid, grid) in grids {
+            if let Some(s) = self.shapes.iter_mut().find(|s| s.uid == uid) {
+                s.params.grid = Some(grid);
+                s.params.turn_grid(m);
             }
         }
         for (uid, line) in lines {

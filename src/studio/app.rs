@@ -4439,6 +4439,7 @@ pub(crate) enum Setting {
     Colors,
     Sett,
     Cell,
+    CrossTimes,
     Fade,
     Stagger,
     Randomness,
@@ -4512,6 +4513,7 @@ impl Setting {
         Setting::Colors,
         Setting::Sett,
         Setting::Cell,
+        Setting::CrossTimes,
         Setting::Fade,
         Setting::Stagger,
         Setting::Randomness,
@@ -4665,10 +4667,9 @@ impl Setting {
             Setting::Sett => {
                 kind == Kind::Tartan && p.tartan_sett(a.color) != q.tartan_sett(b.color)
             }
-            Setting::Cell => {
-                let cell = defaults::CROSS_CELL;
-                p.cell.unwrap_or(cell) != q.cell.unwrap_or(cell)
-            }
+            // (To what the panel shows of it.)
+            Setting::Cell => (p.cross_cell() - q.cross_cell()).abs() >= 0.005,
+            Setting::CrossTimes => kind == Kind::Cross && p.cross_times() != q.cross_times(),
             // (Set in the thread picker, but one that opens up has no underlay.)
             Setting::Fade => p.fill_opens() != q.fill_opens(),
             Setting::Stagger => p.fill_texture().stagger != q.fill_texture().stagger,
@@ -4937,7 +4938,7 @@ pub(crate) fn share_changes_with(
         short_stitches: ShortStitches, split: Split, split_random: SplitRandom, lean: Lean, even: Even, rows: Rows, rings: Rings,
         edge_a: EdgeA, edge_b: EdgeB, ripple_lines: RippleRows, ripple_reverse: RippleReverse,
         sequence: Sequence, back: Back,
-        style: Style, colors: Colors, sett: Sett, cell: Cell, fade: Fade,
+        style: Style, colors: Colors, sett: Sett, times: CrossTimes, fade: Fade,
         stagger: Stagger, randomness: Randomness, feather: Feather, feather_side: FeatherSide,
         feather_position: FeatherPosition,
         contrast: Contrast, dark: Sews, no_background: Background, tolerance: Tolerance,
@@ -4951,6 +4952,10 @@ pub(crate) fn share_changes_with(
         p.set_spiral(now.spiral == Some(true));
     } else {
         share!(follow: Follow, from: From);
+    }
+    // (Cells laid out with one of them are its own; a size set is all of theirs.)
+    if (now.cell, now.grid) != (was.cell, was.grid) || set == Some(Setting::Cell) {
+        p.set_cross_cell(now.grid.map(|_| now.cross_cell()).or(now.cell));
     }
     // (A line drawn across it for its rows to follow is each one's own;
     // an angle set in its place is all of theirs.)
@@ -7606,6 +7611,7 @@ pub(crate) mod tests {
             (S::BlanketPasses, &of(Kind::Blanket), Params { blanket_passes: Some(3), ..of(Kind::Blanket) }),
             (S::BlanketPitch, &of(Kind::Blanket), Params { blanket_pitch: Some(1.5), ..of(Kind::Blanket) }),
             (S::Cell, &of(Kind::Cross), Params { cell: Some(4.5), ..of(Kind::Cross) }),
+            (S::CrossTimes, &of(Kind::Cross), Params { times: Some(2), ..of(Kind::Cross) }),
             (
                 S::Sett,
                 &of(Kind::Tartan),

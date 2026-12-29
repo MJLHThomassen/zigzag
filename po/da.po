@@ -137,7 +137,7 @@ msgstr "Send til maskine …"
 msgid "Edit"
 msgstr "Rediger"
 
-#: src/studio/commands.rs src/studio/shortcuts.rs
+#: src/studio/commands.rs src/studio/shortcuts.rs src/studio/trace_ui/cross.rs
 msgid "Undo"
 msgstr "Fortryd"
 
@@ -1217,6 +1217,10 @@ msgstr "fladt logo"
 msgid "posterized"
 msgstr "posteriseret"
 
+#: src/trace/cross.rs
+msgid "that's too many crosses to sew. Make them bigger, or the picture smaller"
+msgstr "det er for mange kryds at sy. Gør dem større eller billedet mindre"
+
 #: src/document/patterns.rs
 msgid "Waves"
 msgstr "Bølger"
@@ -2080,6 +2084,10 @@ msgstr "Manuel"
 #: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Fra"
+
+#: src/studio/widgets.rs
+msgid "Photo"
+msgstr "Foto"
 
 #: src/studio/shapes.rs src/studio/template_ui.rs
 msgid "Rectangle"
@@ -7923,6 +7931,10 @@ msgstr "Celle"
 msgid "Size of each X"
 msgstr "Størrelsen på hvert kryds"
 
+#: src/studio/dock.rs src/studio/trace_ui/cross.rs
+msgid "Sewn"
+msgstr "Syet"
+
 #: src/studio/dock.rs
 msgid "Stripes"
 msgstr "Striber"
@@ -8355,6 +8367,10 @@ msgstr "Stinglængde i underlagets gennemløb"
 #: src/studio/dock.rs
 msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
 msgstr "Underlagsrækkernes vinkel i forhold til det øverste fyld; 90° løber på tværs"
+
+#: src/studio/dock.rs
+msgid "How many times each cross is sewn, for a bolder one"
+msgstr "Hvor mange gange hvert kryds syes, så det bliver kraftigere"
 
 #: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
@@ -13822,12 +13838,19 @@ msgstr[0] "Tilpassede {n} objekt til {name}."
 msgstr[1] "Tilpassede {n} objekter til {name}."
 
 #: src/studio/trace_ui/controls.rs
-msgid "Photo"
-msgstr "Foto"
+msgctxt "photo style"
+msgid "Rows"
+msgstr "Rækker"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Line Drawing"
-msgstr "Stregtegning"
+msgctxt "photo style"
+msgid "Cross"
+msgstr "Kors"
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Line"
+msgstr "Streg"
 
 #: src/studio/trace_ui/controls.rs
 msgid "Sew thin lines as lines"
@@ -13877,7 +13900,7 @@ msgstr "Mindste"
 msgid "Threshold"
 msgstr "Tærskel"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Colors"
 msgstr "Farver"
 
@@ -13885,7 +13908,7 @@ msgstr "Farver"
 msgid "Up to"
 msgstr "Op til"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Ignore specks"
 msgstr "Ignorér prikker"
 
@@ -13912,6 +13935,38 @@ msgstr "Annuller beskæring"
 #: src/studio/trace_ui/controls.rs
 msgid "Apply crop"
 msgstr "Anvend beskæring"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Cross size"
+msgstr "Krydsmål"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Fewer crosses than this in one color take the color around them"
+msgstr "Færre kryds end dette i én farve får farven omkring dem"
+
+#: src/studio/trace_ui/cross.rs
+msgid "crosses"
+msgstr "kryds"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Draw Crosses"
+msgstr "Tegn kryds"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Erase Crosses"
+msgstr "Slet kryds"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Color {n}"
+msgstr "Farve {n}"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Sew This Color"
+msgstr "Sy denne farve"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Leave Out"
+msgstr "Udelad"
 
 #: src/studio/trace_ui/lines.rs
 msgid "Method"
@@ -14038,12 +14093,12 @@ msgid "Trace Image"
 msgstr "Spor billede"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "Syet"
-
-#: src/studio/trace_ui.rs
 msgid "Traced"
 msgstr "Sporet"
+
+#: src/studio/trace_ui.rs
+msgid "Stitched"
+msgstr "Syet"
 
 #: src/studio/trace_ui.rs
 msgid "Edited"
@@ -14072,6 +14127,12 @@ msgid "{n} thread change"
 msgid_plural "{n} thread changes"
 msgstr[0] "{n} trådskift"
 msgstr[1] "{n} trådskift"
+
+#: src/studio/trace_ui.rs
+msgid "{count} cross"
+msgid_plural "{count} crosses"
+msgstr[0] "{count} kryds"
+msgstr[1] "{count} kryds"
 
 #: src/studio/trace_ui.rs
 msgid "+{n}"

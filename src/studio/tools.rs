@@ -405,7 +405,7 @@ pub fn tool_specs() -> Value {
                 "properties": {
                     "object": obj_schema(),
                     "objects": { "description": "In place of `object`: several objects to change the same way, in one undo step (a list of indexes or names, or \"all\").", "oneOf": [{ "type": "integer" }, { "type": "string" }, { "type": "array", "items": { "oneOf": [{ "type": "integer" }, { "type": "string" }] } }] },
-                    "cell_mm": { "type": ["number", "null"], "description": "Cross stitch: the size of each X's cell (1 to 10)." },
+                    "cell_mm": { "type": ["number", "null"], "description": "Cross stitch: the size of each X's cell (1 to 10). For a picture traced into crosses, leave it: resize the object instead, and its crosses keep to the picture." },
                     "fade": { "type": ["number", "null"], "description": "Fill: fades it across the shape, at right angles to its rows. Percent, 0 to 100 (0: no fade): the rows open up from the fill's spacing on one side to bare cloth on the other at 100 (50 ends at twice the spacing). Negative: from the other side. What's sewn under it shows through the open rows, so a darker or lighter shape laid on a base fill and faded reads as soft shading (shaded fills, a gradient); with nothing under it, cloth shows: a traced shape that sits in a hole of its base needs the base made whole beneath it first (combine_shapes unite of the base with a copy of it, the result set back to the base's color), never a separate layer of patches, which is cut to and from at every one. It sews without underlay and without a pattern." },
                     "kind": { "type": "string", "enum": ["fill", "satin", "run", "contour", "blanket", "couching", "applique", "meander", "ripple", "cross", "tartan", "motif", "photo", "manual", "skip"] },
                     "angle": { "type": ["number", "null"], "description": "Fill row direction in degrees (0 = horizontal, 90 = vertical). A fill's direction line goes round with it: an arc, peak or wave laid again at the new angle, any other line turned about the middle of its ends." },
@@ -947,7 +947,7 @@ pub fn tool_specs() -> Value {
                 "type": "object",
                 "properties": {
                     "path": { "type": "string", "description": "Absolute path of the image." },
-                    "colors": { "type": "integer", "description": "Thread colors, 2–10. Default: found automatically." },
+                    "colors": { "type": "integer", "description": "Thread colors, 2–10 (to 20 with cross_stitch). Default: found automatically." },
                     "width_mm": { "type": "number", "description": "Width of the whole image, mm (the traced shapes are narrower when a white margin is left out). Default: 80% of the hoop." },
                     "x_mm": { "type": "number", "description": "Center x (mm from hoop center). Default 0." },
                     "y_mm": { "type": "number", "description": "Center y. Default 0." },
@@ -955,6 +955,10 @@ pub fn tool_specs() -> Value {
                     "threads": { "type": "string", "enum": thread_chart_ids(true), "description": "Snap colors to this thread chart (madeira: Madeira Polyneon 40; the others by maker and line). Default none." },
                     "palette": { "description": "Threads to keep to: \"design\" (the threads the design already uses) or a list of #rrggbb. A traced color near one (within palette_reach) becomes it, so the trace adds no thread change for it; the rest are new colors (snapped to `threads` if given).", "oneOf": [{ "type": "string", "enum": ["design"] }, { "type": "array", "items": { "type": "string" } }] },
                     "palette_reach": { "type": "number", "description": "How different a color may look from a palette thread and still become it (CIEDE2000: 2 barely visible, 10 a shade off, 20 clearly different). Default 10." },
+                    "cross_stitch": { "type": "boolean", "description": "Make the picture into cross-stitch instead: a grid of crosses, one Cross stitch object per thread, in a group. Uses colors (2–20 here; default found automatically), width_mm, threads, palette (the only threads used, unless threads is given), remove_background and the cross_ settings; the others don't apply. Resize the result as a whole: its crosses grow with it. Default false." },
+                    "cross_mm": { "type": "number", "description": "With cross_stitch: the size of a cross, 1–10. Default 2." },
+                    "cross_specks": { "type": "integer", "description": "With cross_stitch: fewer crosses than this in one color, on their own, take the color around them. 1 keeps all. Default 3." },
+                    "cross_times": { "type": "integer", "description": "With cross_stitch: how many times each cross is sewn, 1–3. Default 1." },
                     "lines": { "type": "boolean", "description": "Trace thin lines as single lines (run/satin) instead of thin fills. Default false." },
                     "line_width_mm": { "type": "number", "description": "With lines: the widest line traced as a line. Default 1.5." },
                     "detail": { "type": "number", "description": "0–100, how closely outlines follow the pixels. Lower values also smooth fine texture in posterized fills when lines is off. Default 60." },

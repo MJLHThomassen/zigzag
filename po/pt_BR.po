@@ -139,7 +139,7 @@ msgstr "Enviar para a máquina…"
 msgid "Edit"
 msgstr "Editar"
 
-#: src/studio/commands.rs src/studio/shortcuts.rs
+#: src/studio/commands.rs src/studio/shortcuts.rs src/studio/trace_ui/cross.rs
 msgid "Undo"
 msgstr "Desfazer"
 
@@ -1219,6 +1219,10 @@ msgstr "logotipo chapado"
 msgid "posterized"
 msgstr "posterizado"
 
+#: src/trace/cross.rs
+msgid "that's too many crosses to sew. Make them bigger, or the picture smaller"
+msgstr "são cruzes demais para bordar. Aumente-as ou diminua a imagem"
+
 #: src/document/patterns.rs
 msgid "Waves"
 msgstr "Ondas"
@@ -2082,6 +2086,10 @@ msgstr "Manual"
 #: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Desativado"
+
+#: src/studio/widgets.rs
+msgid "Photo"
+msgstr "Foto"
 
 #: src/studio/shapes.rs src/studio/template_ui.rs
 msgid "Rectangle"
@@ -7925,6 +7933,10 @@ msgstr "Célula"
 msgid "Size of each X"
 msgstr "Tamanho de cada X"
 
+#: src/studio/dock.rs src/studio/trace_ui/cross.rs
+msgid "Sewn"
+msgstr "Costurado"
+
 #: src/studio/dock.rs
 msgid "Stripes"
 msgstr "Listras"
@@ -8357,6 +8369,10 @@ msgstr "Comprimento do ponto das passadas da base"
 #: src/studio/dock.rs
 msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
 msgstr "Ângulo das fileiras da base em relação ao preenchimento superior; 90° cruza perpendicularmente"
+
+#: src/studio/dock.rs
+msgid "How many times each cross is sewn, for a bolder one"
+msgstr "Quantas vezes cada cruz é costurada, para ficar mais marcada"
 
 #: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
@@ -13825,12 +13841,19 @@ msgstr[0] "{n} objeto ajustado a {name}."
 msgstr[1] "{n} objetos ajustados a {name}."
 
 #: src/studio/trace_ui/controls.rs
-msgid "Photo"
-msgstr "Foto"
+msgctxt "photo style"
+msgid "Rows"
+msgstr "Fileiras"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Line Drawing"
-msgstr "Desenho a traço"
+msgctxt "photo style"
+msgid "Cross"
+msgstr "Cruz"
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Line"
+msgstr "Traço"
 
 #: src/studio/trace_ui/controls.rs
 msgid "Sew thin lines as lines"
@@ -13880,7 +13903,7 @@ msgstr "Mínima"
 msgid "Threshold"
 msgstr "Limiar"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Colors"
 msgstr "Cores"
 
@@ -13888,7 +13911,7 @@ msgstr "Cores"
 msgid "Up to"
 msgstr "Até"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Ignore specks"
 msgstr "Ignorar ciscos"
 
@@ -13915,6 +13938,38 @@ msgstr "Cancelar corte"
 #: src/studio/trace_ui/controls.rs
 msgid "Apply crop"
 msgstr "Aplicar corte"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Cross size"
+msgstr "Tamanho"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Fewer crosses than this in one color take the color around them"
+msgstr "Menos cruzes que isto da mesma cor assumem a cor ao redor"
+
+#: src/studio/trace_ui/cross.rs
+msgid "crosses"
+msgstr "cruzes"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Draw Crosses"
+msgstr "Desenhar cruzes"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Erase Crosses"
+msgstr "Apagar cruzes"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Color {n}"
+msgstr "Cor {n}"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Sew This Color"
+msgstr "Costurar esta cor"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Leave Out"
+msgstr "Deixar de fora"
 
 #: src/studio/trace_ui/lines.rs
 msgid "Method"
@@ -14041,12 +14096,12 @@ msgid "Trace Image"
 msgstr "Traçar imagem"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "Bordado"
-
-#: src/studio/trace_ui.rs
 msgid "Traced"
 msgstr "Traçado"
+
+#: src/studio/trace_ui.rs
+msgid "Stitched"
+msgstr "Bordado"
 
 #: src/studio/trace_ui.rs
 msgid "Edited"
@@ -14075,6 +14130,12 @@ msgid "{n} thread change"
 msgid_plural "{n} thread changes"
 msgstr[0] "{n} troca de linha"
 msgstr[1] "{n} trocas de linha"
+
+#: src/studio/trace_ui.rs
+msgid "{count} cross"
+msgid_plural "{count} crosses"
+msgstr[0] "{count} cruz"
+msgstr[1] "{count} cruzes"
 
 #: src/studio/trace_ui.rs
 msgid "+{n}"

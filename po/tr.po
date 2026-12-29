@@ -139,7 +139,7 @@ msgstr "Makineye Gönder…"
 msgid "Edit"
 msgstr "Düzen"
 
-#: src/studio/commands.rs src/studio/shortcuts.rs
+#: src/studio/commands.rs src/studio/shortcuts.rs src/studio/trace_ui/cross.rs
 msgid "Undo"
 msgstr "Geri Al"
 
@@ -1219,6 +1219,10 @@ msgstr "düz logo"
 msgid "posterized"
 msgstr "posterleştirilmiş"
 
+#: src/trace/cross.rs
+msgid "that's too many crosses to sew. Make them bigger, or the picture smaller"
+msgstr "dikilemeyecek kadar çok çarpı var. Çarpıları büyütün ya da resmi küçültün"
+
 #: src/document/patterns.rs
 msgid "Waves"
 msgstr "Dalgalar"
@@ -2082,6 +2086,10 @@ msgstr "Elle"
 #: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Kapalı"
+
+#: src/studio/widgets.rs
+msgid "Photo"
+msgstr "Fotoğraf"
 
 #: src/studio/shapes.rs src/studio/template_ui.rs
 msgid "Rectangle"
@@ -7925,6 +7933,10 @@ msgstr "Hücre"
 msgid "Size of each X"
 msgstr "Her X’in boyutu"
 
+#: src/studio/dock.rs src/studio/trace_ui/cross.rs
+msgid "Sewn"
+msgstr "Dikiş"
+
 #: src/studio/dock.rs
 msgid "Stripes"
 msgstr "Çizgiler"
@@ -8357,6 +8369,10 @@ msgstr "Altlık geçişlerinin dikiş uzunluğu"
 #: src/studio/dock.rs
 msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
 msgstr "Üst dolguya göre altlık sıralarının açısı; 90° dik olarak geçer"
+
+#: src/studio/dock.rs
+msgid "How many times each cross is sewn, for a bolder one"
+msgstr "Daha belirgin olması için her çarpının kaç kez dikileceği"
 
 #: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
@@ -13825,12 +13841,19 @@ msgstr[0] "{n} nesne {name} paletiyle eşlendi."
 msgstr[1] "{n} nesne {name} paletiyle eşlendi."
 
 #: src/studio/trace_ui/controls.rs
-msgid "Photo"
-msgstr "Fotoğraf"
+msgctxt "photo style"
+msgid "Rows"
+msgstr "Sıralar"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Line Drawing"
-msgstr "Çizgi çizim"
+msgctxt "photo style"
+msgid "Cross"
+msgstr "Kanaviçe"
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Line"
+msgstr "Çizgi"
 
 #: src/studio/trace_ui/controls.rs
 msgid "Sew thin lines as lines"
@@ -13880,7 +13903,7 @@ msgstr "En küçük"
 msgid "Threshold"
 msgstr "Eşik"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Colors"
 msgstr "Renkler"
 
@@ -13888,7 +13911,7 @@ msgstr "Renkler"
 msgid "Up to"
 msgstr "En fazla"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Ignore specks"
 msgstr "Lekeleri yoksay"
 
@@ -13915,6 +13938,38 @@ msgstr "Kırpmayı iptal et"
 #: src/studio/trace_ui/controls.rs
 msgid "Apply crop"
 msgstr "Kırpmayı uygula"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Cross size"
+msgstr "Çarpı boyu"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Fewer crosses than this in one color take the color around them"
+msgstr "Bundan az sayıda aynı renkteki çarpı, çevresindeki rengi alır"
+
+#: src/studio/trace_ui/cross.rs
+msgid "crosses"
+msgstr "çarpı"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Draw Crosses"
+msgstr "Çarpı çiz"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Erase Crosses"
+msgstr "Çarpı sil"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Color {n}"
+msgstr "Renk {n}"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Sew This Color"
+msgstr "Bu rengi dik"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Leave Out"
+msgstr "Dışarıda bırak"
 
 #: src/studio/trace_ui/lines.rs
 msgid "Method"
@@ -14041,12 +14096,12 @@ msgid "Trace Image"
 msgstr "Görselin İzini Çıkar"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "Dikilmiş"
-
-#: src/studio/trace_ui.rs
 msgid "Traced"
 msgstr "İzi çıkarıldı"
+
+#: src/studio/trace_ui.rs
+msgid "Stitched"
+msgstr "Dikilmiş"
 
 #: src/studio/trace_ui.rs
 msgid "Edited"
@@ -14075,6 +14130,12 @@ msgid "{n} thread change"
 msgid_plural "{n} thread changes"
 msgstr[0] "{n} iplik değişimi"
 msgstr[1] "{n} iplik değişimi"
+
+#: src/studio/trace_ui.rs
+msgid "{count} cross"
+msgid_plural "{count} crosses"
+msgstr[0] "{count} çarpı"
+msgstr[1] "{count} çarpı"
 
 #: src/studio/trace_ui.rs
 msgid "+{n}"

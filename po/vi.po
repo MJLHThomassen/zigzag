@@ -139,7 +139,7 @@ msgstr "Gửi đến máy…"
 msgid "Edit"
 msgstr "Sửa"
 
-#: src/studio/commands.rs src/studio/shortcuts.rs
+#: src/studio/commands.rs src/studio/shortcuts.rs src/studio/trace_ui/cross.rs
 msgid "Undo"
 msgstr "Hoàn tác"
 
@@ -1219,6 +1219,10 @@ msgstr "logo phẳng"
 msgid "posterized"
 msgstr "giảm tông màu"
 
+#: src/trace/cross.rs
+msgid "that's too many crosses to sew. Make them bigger, or the picture smaller"
+msgstr "quá nhiều chữ thập để thêu. Hãy tăng cỡ chữ thập, hoặc thu nhỏ ảnh"
+
 #: src/document/patterns.rs
 msgid "Waves"
 msgstr "Sóng"
@@ -2082,6 +2086,10 @@ msgstr "Thủ công"
 #: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Tắt"
+
+#: src/studio/widgets.rs
+msgid "Photo"
+msgstr "Ảnh chụp"
 
 #: src/studio/shapes.rs src/studio/template_ui.rs
 msgid "Rectangle"
@@ -7835,6 +7843,10 @@ msgstr "Ô"
 msgid "Size of each X"
 msgstr "Kích thước mỗi chữ X"
 
+#: src/studio/dock.rs src/studio/trace_ui/cross.rs
+msgid "Sewn"
+msgstr "May"
+
 #: src/studio/dock.rs
 msgid "Stripes"
 msgstr "Sọc"
@@ -8264,6 +8276,10 @@ msgstr "Độ dài mũi thêu của các lượt lớp lót"
 #: src/studio/dock.rs
 msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
 msgstr "Góc của các hàng lớp lót so với phần tô trên cùng; 90° chạy vuông góc"
+
+#: src/studio/dock.rs
+msgid "How many times each cross is sewn, for a bolder one"
+msgstr "Số lần may mỗi chữ thập, để đậm hơn"
 
 #: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
@@ -13675,12 +13691,19 @@ msgid_plural "Matched {n} objects to {name}."
 msgstr[0] "Đã khớp {n} đối tượng với {name}."
 
 #: src/studio/trace_ui/controls.rs
-msgid "Photo"
-msgstr "Ảnh chụp"
+msgctxt "photo style"
+msgid "Rows"
+msgstr "Hàng"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Line Drawing"
-msgstr "Vẽ nét"
+msgctxt "photo style"
+msgid "Cross"
+msgstr "Chữ thập"
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Line"
+msgstr "Nét"
 
 #: src/studio/trace_ui/controls.rs
 msgid "Sew thin lines as lines"
@@ -13730,7 +13753,7 @@ msgstr "Nhỏ nhất"
 msgid "Threshold"
 msgstr "Ngưỡng"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Colors"
 msgstr "Màu"
 
@@ -13738,7 +13761,7 @@ msgstr "Màu"
 msgid "Up to"
 msgstr "Tối đa"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Ignore specks"
 msgstr "Bỏ đốm"
 
@@ -13765,6 +13788,38 @@ msgstr "Hủy cắt"
 #: src/studio/trace_ui/controls.rs
 msgid "Apply crop"
 msgstr "Áp dụng vùng cắt"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Cross size"
+msgstr "Cỡ chữ thập"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Fewer crosses than this in one color take the color around them"
+msgstr "Ít chữ thập cùng màu hơn số này sẽ lấy màu xung quanh"
+
+#: src/studio/trace_ui/cross.rs
+msgid "crosses"
+msgstr "chữ thập"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Draw Crosses"
+msgstr "Vẽ chữ thập"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Erase Crosses"
+msgstr "Xóa chữ thập"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Color {n}"
+msgstr "Màu {n}"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Sew This Color"
+msgstr "May màu này"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Leave Out"
+msgstr "Bỏ qua"
 
 #: src/studio/trace_ui/lines.rs
 msgid "Method"
@@ -13891,12 +13946,12 @@ msgid "Trace Image"
 msgstr "Dò nét ảnh"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "Đã thêu"
-
-#: src/studio/trace_ui.rs
 msgid "Traced"
 msgstr "Đã dò nét"
+
+#: src/studio/trace_ui.rs
+msgid "Stitched"
+msgstr "Đã thêu"
 
 #: src/studio/trace_ui.rs
 msgid "Edited"
@@ -13923,6 +13978,11 @@ msgstr[0] "{n} hình"
 msgid "{n} thread change"
 msgid_plural "{n} thread changes"
 msgstr[0] "{n} lần thay chỉ"
+
+#: src/studio/trace_ui.rs
+msgid "{count} cross"
+msgid_plural "{count} crosses"
+msgstr[0] "{count} chữ thập"
 
 #: src/studio/trace_ui.rs
 msgid "+{n}"

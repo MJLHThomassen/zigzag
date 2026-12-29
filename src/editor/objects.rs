@@ -89,6 +89,8 @@ pub fn give_settings(shape: &mut Shape, src: &Params) {
         .kind
         .filter(|&k| takes_kind(shape, k))
         .or(own.kind);
+    // (Laid out with this shape, so kept while the crosses are as big.)
+    let grid = own.grid.filter(|_| (own.cross_cell() - src.cross_cell()).abs() < 0.01);
     let given = Params {
         kind,
         thread: own.thread,
@@ -112,6 +114,8 @@ pub fn give_settings(shape: &mut Shape, src: &Params) {
         guide: own.guide,
         middle: own.middle,
         join_at: own.join_at,
+        grid,
+        cell: src.grid.map_or(src.cell, |_| Some(src.cross_cell())),
         ..src.clone()
     };
     // (Copied from a ripple between lines, say.)
