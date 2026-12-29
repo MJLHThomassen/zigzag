@@ -2842,6 +2842,27 @@ msgstr "Lục giác"
 msgid "Hex (columns)"
 msgstr "Lục giác (cột)"
 
+#: src/stitch/motif.rs
+msgctxt "layout"
+msgid "Single"
+msgstr "Đơn"
+
+#: src/stitch/motif.rs
+msgid "Everywhere"
+msgstr "Khắp nơi"
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Outside"
+msgstr "Bên ngoài"
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Inside"
+msgstr "Bên trong"
+
+#: src/stitch/motif.rs
+msgid "Pattern only"
+msgstr "Chỉ hoa văn"
+
 #: src/studio/share.rs
 msgid "Forever"
 msgstr "Vĩnh viễn"
@@ -5556,7 +5577,7 @@ msgstr "Chỉ như thật"
 msgid "Only when stitches are drawn on the GPU (Settings › General)."
 msgstr "Chỉ khi mũi thêu được vẽ bằng GPU (Cài đặt › Chung)."
 
-#: src/studio/chrome.rs
+#: src/studio/chrome.rs src/studio/dock.rs
 msgid "Needle points"
 msgstr "Điểm kim"
 
@@ -6269,10 +6290,6 @@ msgstr "Dừng cách mép khung bao xa"
 #: src/studio/dock.rs
 msgid "Distance"
 msgstr "Khoảng cách"
-
-#: src/studio/dock.rs
-msgid "Inside"
-msgstr "Bên trong"
 
 #: src/studio/dock.rs
 msgid "Cut out"
@@ -7243,10 +7260,6 @@ msgid "Prongs on the other side of the line"
 msgstr "Chân mũi ở phía kia của đường"
 
 #: src/studio/dock.rs
-msgid "Outside"
-msgstr "Bên ngoài"
-
-#: src/studio/dock.rs
 msgid "Prongs point into the shape"
 msgstr "Chân mũi hướng vào trong hình"
 
@@ -8025,6 +8038,18 @@ msgstr "Họa tiết lớn cỡ nào (cạnh dài)"
 msgid "Layout"
 msgstr "Cách xếp"
 
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "Dời"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "Hoa văn được dời sang phải bao xa"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "Hoa văn được dời xuống bao xa"
+
 #: src/studio/dock.rs
 msgid "Align to"
 msgstr "Căn theo"
@@ -8040,26 +8065,6 @@ msgstr "Hoa văn bắt đầu từ góc trên bên trái của hình"
 #: src/studio/dock.rs
 msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
 msgstr "Các hình vẽ cùng nhau dùng chung một hoa văn, như các mảnh cắt từ cùng một tấm vải"
-
-#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "Dời"
-
-#: src/studio/dock.rs
-msgid "How far the pattern is moved to the right"
-msgstr "Hoa văn được dời sang phải bao xa"
-
-#: src/studio/dock.rs
-msgid "How far the pattern is moved down"
-msgstr "Hoa văn được dời xuống bao xa"
-
-#: src/studio/dock.rs
-msgid "Pattern only"
-msgstr "Chỉ hoa văn"
-
-#: src/studio/dock.rs
-msgid "Needle points only on the pattern, and where a stitch would be longer than Length"
-msgstr "Chỉ đặt điểm kim trên hoa văn và ở chỗ mũi thêu sẽ dài hơn mức Dài"
 
 #: src/studio/dock.rs
 msgid "Repeat spacing"

@@ -2853,6 +2853,27 @@ msgstr "Hexágono"
 msgid "Hex (columns)"
 msgstr "Hexágono (columnas)"
 
+#: src/stitch/motif.rs
+msgctxt "layout"
+msgid "Single"
+msgstr "Único"
+
+#: src/stitch/motif.rs
+msgid "Everywhere"
+msgstr "En todo"
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Outside"
+msgstr "Fuera"
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Inside"
+msgstr "Dentro"
+
+#: src/stitch/motif.rs
+msgid "Pattern only"
+msgstr "Solo patrón"
+
 #: src/studio/share.rs
 msgid "Forever"
 msgstr "Siempre"
@@ -5629,7 +5650,7 @@ msgstr "Hilo realista"
 msgid "Only when stitches are drawn on the GPU (Settings › General)."
 msgstr "Solo cuando las puntadas se dibujan en la GPU (Ajustes › General)."
 
-#: src/studio/chrome.rs
+#: src/studio/chrome.rs src/studio/dock.rs
 msgid "Needle points"
 msgstr "Puntos de aguja"
 
@@ -6348,10 +6369,6 @@ msgstr "A qué distancia del borde del bastidor se detiene"
 #: src/studio/dock.rs
 msgid "Distance"
 msgstr "Distancia"
-
-#: src/studio/dock.rs
-msgid "Inside"
-msgstr "Dentro"
 
 #: src/studio/dock.rs
 msgid "Cut out"
@@ -7333,10 +7350,6 @@ msgid "Prongs on the other side of the line"
 msgstr "Púas en el otro lado de la línea"
 
 #: src/studio/dock.rs
-msgid "Outside"
-msgstr "Fuera"
-
-#: src/studio/dock.rs
 msgid "Prongs point into the shape"
 msgstr "Las púas apuntan hacia dentro de la forma"
 
@@ -8118,6 +8131,18 @@ msgstr "Tamaño del motivo (su lado más largo)"
 msgid "Layout"
 msgstr "Disposición"
 
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "Desplazamiento"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "Cuánto se desplaza el patrón hacia la derecha"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "Cuánto se desplaza el patrón hacia abajo"
+
 #: src/studio/dock.rs
 msgid "Align to"
 msgstr "Alinear con"
@@ -8133,26 +8158,6 @@ msgstr "El patrón empieza en la esquina superior izquierda de la forma"
 #: src/studio/dock.rs
 msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
 msgstr "Las formas dibujadas juntas comparten un mismo patrón, como piezas cortadas de la misma tela"
-
-#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "Desplazamiento"
-
-#: src/studio/dock.rs
-msgid "How far the pattern is moved to the right"
-msgstr "Cuánto se desplaza el patrón hacia la derecha"
-
-#: src/studio/dock.rs
-msgid "How far the pattern is moved down"
-msgstr "Cuánto se desplaza el patrón hacia abajo"
-
-#: src/studio/dock.rs
-msgid "Pattern only"
-msgstr "Solo patrón"
-
-#: src/studio/dock.rs
-msgid "Needle points only on the pattern, and where a stitch would be longer than Length"
-msgstr "Puntos de aguja solo en el patrón y donde una puntada superaría la longitud"
 
 #: src/studio/dock.rs
 msgid "Repeat spacing"

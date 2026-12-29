@@ -223,7 +223,8 @@ impl Params {
         self.tile = None;
         self.align = None;
         self.offset = None;
-        self.only_pattern = None;
+        self.turn = None;
+        self.needles = None;
     }
 }
 

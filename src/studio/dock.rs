@@ -7202,7 +7202,7 @@ impl Studio {
                     motif_rows(fm, pr, &mixed, &warnings);
                     repeat_spacing(fm, pr, &mixed, &warnings);
                     pattern_place(fm, pr, &mixed);
-                    only_pattern_row(fm, pr, &mixed);
+                    needles_row(fm, pr, &mixed);
                     // (Above, the pattern's settings; below, the fill's.)
                     if pr.motif.is_some() {
                         fm.divider();
@@ -8798,6 +8798,8 @@ impl Studio {
                 Marker::End => pr.end = None,
                 Marker::Join => pr.join_at = None,
                 Marker::Middle => pr.middle = None,
+                Marker::Stamp => pr.offset = None,
+                Marker::StampAhead | Marker::StampBehind => pr.turn = None,
             }
             pr.agent_set = None;
         }
@@ -8868,7 +8870,7 @@ impl Studio {
                         tr("Click on the object's outline where it should finish. Esc cancels.")
                     }
                     // (From their own rows.)
-                    Marker::Join | Marker::Middle => "",
+                    Marker::Join | Marker::Middle | Marker::Stamp | Marker::StampAhead | Marker::StampBehind => "",
                 }
                 .into();
             }
@@ -11065,7 +11067,7 @@ fn motif_rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, warnings: &[(Warnin
         tr("Size"),
         &mut size,
         f64::NAN,
-        1.0..=30.0,
+        1.0..=(if pr.stamp() { 100.0 } else { 30.0 }),
         " mm",
         0.1,
         tr("How big the motif is (its longer side)"),
@@ -11089,18 +11091,24 @@ fn motif_rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, warnings: &[(Warnin
         );
         pr.tile = pr.tile.map(|(w, h)| (round(w * k), round(h * k)));
     }
-    if pr.tile.is_none() {
+    if pr.tile.is_none() || pr.stamp() {
         motif_warning(fm, warnings, WarningAt::Size);
     }
     // (`Layout::label` is the library's: translated here.)
     fm.row(tr("Layout"), |ui, lid| {
-        let now = pr.layout.unwrap_or_default();
+        use zigzag::stitch::motif::Layout;
+        let now = pr.pattern_layout();
         let many = mixed.has(Setting::Layout);
-        let shown = if many { theme::MIXED } else { tr(now.label()) };
+        let name = |l: Layout| if l == Layout::Single { trc("layout", l.label()) } else { tr(l.label()) };
+        let shown = if many { theme::MIXED } else { name(now) };
         let menu = egui::ComboBox::from_id_salt("motif-layout").selected_text(shown);
         stitch_menu(ui, lid, menu, shown, |ui| {
-            for l in zigzag::stitch::motif::Layout::ALL {
-                if ui.selectable_label(!many && l == now, tr(l.label())).clicked() {
+            for l in Layout::ALL {
+                // (A motif fill's copies run on from one to the next.)
+                if l == Layout::Single && pr.kind == Some(Kind::Motif) {
+                    continue;
+                }
+                if ui.selectable_label(!many && l == now, name(l)).clicked() {
                     mixed.set(Setting::Layout, true);
                     pr.layout = (l != Default::default()).then_some(l);
                 }
@@ -11110,12 +11118,50 @@ fn motif_rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, warnings: &[(Warnin
 }
 
 /// What the pattern is lined up with, and how far it's moved from there: for
-/// both Pattern Fill modes.
+/// both Pattern Fill modes. A stamp is moved from the middle of its shape, and
+/// turned.
 fn pattern_place(fm: &mut Form, pr: &mut Params, mixed: &Mixed) {
-    use zigzag::stitch::motif::Align;
     if mixed.has(Setting::Motif) || design::shape_motif(pr).is_none() {
         return;
     }
+    let stamp = pr.stamp() && !mixed.has(Setting::Layout);
+    if stamp {
+        set_row(
+            fm,
+            mixed,
+            Setting::PatternTurn,
+            tr("Angle"),
+            &mut pr.turn,
+            0.0,
+            -180.0..=180.0,
+            "°",
+            1.0,
+            "",
+        );
+    } else {
+        align_row(fm, pr, mixed);
+    }
+    fm.row(tr("Offset"), |ui, lid| {
+        let (mut x, mut y) = pr.pattern_offset();
+        let most = if stamp { pr.most_pattern_offset() } else { zigzag::params::MAX_PATTERN_OFFSET };
+        let (a, x_set) = theme::length_of(ui, &mut x, mixed.has(Setting::OffsetX), -most..=most, 0.1);
+        a.labelled_by(lid).on_hover_text(tr("How far the pattern is moved to the right"));
+        let (b, y_set) = theme::length_of(ui, &mut y, mixed.has(Setting::OffsetY), -most..=most, 0.1);
+        b.on_hover_text(tr("How far the pattern is moved down"));
+        if x_set {
+            mixed.set(Setting::OffsetX, true);
+        }
+        if y_set {
+            mixed.set(Setting::OffsetY, true);
+        }
+        if x_set || y_set {
+            pr.offset = ((x, y) != (0.0, 0.0)).then_some((x, y));
+        }
+    });
+}
+
+fn align_row(fm: &mut Form, pr: &mut Params, mixed: &Mixed) {
+    use zigzag::stitch::motif::Align;
     fm.row(tr("Align to"), |ui, _| {
         let mut to = pr.pattern_align();
         if mixed_choice(mixed, Setting::PatternAlign, |many| {
@@ -11134,48 +11180,37 @@ fn pattern_place(fm: &mut Form, pr: &mut Params, mixed: &Mixed) {
             pr.align = Some(to);
         }
     });
-    fm.row(tr("Offset"), |ui, lid| {
-        let (mut x, mut y) = pr.pattern_offset();
-        let most = zigzag::params::MAX_PATTERN_OFFSET;
-        let (a, x_set) = theme::length_of(ui, &mut x, mixed.has(Setting::OffsetX), -most..=most, 0.1);
-        a.labelled_by(lid).on_hover_text(tr("How far the pattern is moved to the right"));
-        let (b, y_set) = theme::length_of(ui, &mut y, mixed.has(Setting::OffsetY), -most..=most, 0.1);
-        b.on_hover_text(tr("How far the pattern is moved down"));
-        if x_set {
-            mixed.set(Setting::OffsetX, true);
-        }
-        if y_set {
-            mixed.set(Setting::OffsetY, true);
-        }
-        if x_set || y_set {
-            pr.offset = ((x, y) != (0.0, 0.0)).then_some((x, y));
-        }
-    });
 }
 
-/// Whether a Texture has needle points off its pattern.
-fn only_pattern_row(fm: &mut Form, pr: &mut Params, mixed: &Mixed) {
+/// Which needle points a Texture has beside its pattern's.
+fn needles_row(fm: &mut Form, pr: &mut Params, mixed: &Mixed) {
     // (One that fades has no pattern to keep to.)
     if mixed.has(Setting::Motif) || pr.motif.is_none() || pr.fill_fade() != 0.0 {
         return;
     }
-    fm.row(tr("Pattern only"), |ui, lid| {
-        let mut on = pr.only_pattern == Some(true);
-        if theme::check_of(ui, &mut on, "", mixed.has(Setting::OnlyPattern))
-            .labelled_by(lid)
-            .on_hover_text(tr(
-                "Needle points only on the pattern, and where a stitch would be longer than Length",
-            ))
-            .changed()
-        {
-            mixed.set(Setting::OnlyPattern, true);
-            pr.only_pattern = Some(on);
-        }
+    fm.row(tr("Needle points"), |ui, lid| {
+        use zigzag::stitch::motif::Needles;
+        let now = pr.pattern_needles();
+        let many = mixed.has(Setting::Needles);
+        let shown = if many { theme::MIXED } else { tr(now.label()) };
+        // (Lines that aren't closed have no inside.)
+        let closed = pr.motif.as_ref().is_some_and(|m| zigzag::stitch::motif::closed(m));
+        let menu = egui::ComboBox::from_id_salt("needle-points").selected_text(shown);
+        stitch_menu(ui, lid, menu, shown, |ui| {
+            for n in Needles::ALL {
+                let on = closed || !n.sided();
+                let item = egui::Button::selectable(!many && n == now, tr(n.label()));
+                if ui.add_enabled(on, item).clicked() {
+                    mixed.set(Setting::Needles, true);
+                    pr.needles = Some(n);
+                }
+            }
+        });
     });
 }
 
 fn repeat_spacing(fm: &mut Form, pr: &mut Params, mixed: &Mixed, warnings: &[(WarningAt, String)]) {
-    if mixed.has(Setting::Motif) {
+    if mixed.has(Setting::Motif) || (pr.stamp() && !mixed.has(Setting::Layout)) {
         return;
     }
     let Some(m) = design::shape_motif(pr) else { return };

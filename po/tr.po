@@ -2853,6 +2853,27 @@ msgstr "Altıgen"
 msgid "Hex (columns)"
 msgstr "Altıgen (sütunlar)"
 
+#: src/stitch/motif.rs
+msgctxt "layout"
+msgid "Single"
+msgstr "Tek"
+
+#: src/stitch/motif.rs
+msgid "Everywhere"
+msgstr "Her yerde"
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Outside"
+msgstr "Dışarı"
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Inside"
+msgstr "İçeri"
+
+#: src/stitch/motif.rs
+msgid "Pattern only"
+msgstr "Yalnızca desen"
+
 #: src/studio/share.rs
 msgid "Forever"
 msgstr "Süresiz"
@@ -5629,7 +5650,7 @@ msgstr "Gerçekçi iplik"
 msgid "Only when stitches are drawn on the GPU (Settings › General)."
 msgstr "Yalnızca dikişler GPU ile çizildiğinde (Ayarlar › Genel)."
 
-#: src/studio/chrome.rs
+#: src/studio/chrome.rs src/studio/dock.rs
 msgid "Needle points"
 msgstr "İğne noktaları"
 
@@ -6348,10 +6369,6 @@ msgstr "Kasnak kenarından ne kadar içeride durduğu"
 #: src/studio/dock.rs
 msgid "Distance"
 msgstr "Mesafe"
-
-#: src/studio/dock.rs
-msgid "Inside"
-msgstr "İçeri"
 
 #: src/studio/dock.rs
 msgid "Cut out"
@@ -7333,10 +7350,6 @@ msgid "Prongs on the other side of the line"
 msgstr "Dişler çizginin öbür tarafında"
 
 #: src/studio/dock.rs
-msgid "Outside"
-msgstr "Dışarı"
-
-#: src/studio/dock.rs
 msgid "Prongs point into the shape"
 msgstr "Dişler şeklin içine bakar"
 
@@ -8118,6 +8131,18 @@ msgstr "Motifin büyüklüğü (uzun kenarı)"
 msgid "Layout"
 msgstr "Yerleşim"
 
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "Kaydır"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "Desenin sağa ne kadar kaydırıldığı"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "Desenin aşağı ne kadar kaydırıldığı"
+
 #: src/studio/dock.rs
 msgid "Align to"
 msgstr "Hizala"
@@ -8133,26 +8158,6 @@ msgstr "Desen, şeklin sol üst köşesinden başlar"
 #: src/studio/dock.rs
 msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
 msgstr "Birlikte çizilen şekiller, aynı kumaştan kesilmiş parçalar gibi tek bir deseni paylaşır"
-
-#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "Kaydır"
-
-#: src/studio/dock.rs
-msgid "How far the pattern is moved to the right"
-msgstr "Desenin sağa ne kadar kaydırıldığı"
-
-#: src/studio/dock.rs
-msgid "How far the pattern is moved down"
-msgstr "Desenin aşağı ne kadar kaydırıldığı"
-
-#: src/studio/dock.rs
-msgid "Pattern only"
-msgstr "Yalnızca desen"
-
-#: src/studio/dock.rs
-msgid "Needle points only on the pattern, and where a stitch would be longer than Length"
-msgstr "İğne noktaları yalnızca desende ve bir dikişin Uzunluk değerini aşacağı yerlerde"
 
 #: src/studio/dock.rs
 msgid "Repeat spacing"

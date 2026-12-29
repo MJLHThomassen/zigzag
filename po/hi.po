@@ -2853,6 +2853,27 @@ msgstr "हेक्स"
 msgid "Hex (columns)"
 msgstr "हेक्स (कॉलम)"
 
+#: src/stitch/motif.rs
+msgctxt "layout"
+msgid "Single"
+msgstr "सिंगल"
+
+#: src/stitch/motif.rs
+msgid "Everywhere"
+msgstr "हर जगह"
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Outside"
+msgstr "बाहर"
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Inside"
+msgstr "अंदर"
+
+#: src/stitch/motif.rs
+msgid "Pattern only"
+msgstr "केवल पैटर्न"
+
 #: src/studio/share.rs
 msgid "Forever"
 msgstr "हमेशा"
@@ -5629,7 +5650,7 @@ msgstr "असली जैसा धागा"
 msgid "Only when stitches are drawn on the GPU (Settings › General)."
 msgstr "सिर्फ़ तब, जब स्टिच GPU से दिखाए जाएँ (सेटिंग › जनरल)।"
 
-#: src/studio/chrome.rs
+#: src/studio/chrome.rs src/studio/dock.rs
 msgid "Needle points"
 msgstr "नीडल पॉइंट"
 
@@ -6348,10 +6369,6 @@ msgstr "घेरे के किनारे से कितना अंद�
 #: src/studio/dock.rs
 msgid "Distance"
 msgstr "दूरी"
-
-#: src/studio/dock.rs
-msgid "Inside"
-msgstr "अंदर"
 
 #: src/studio/dock.rs
 msgid "Cut out"
@@ -7333,10 +7350,6 @@ msgid "Prongs on the other side of the line"
 msgstr "काँटे रेखा की दूसरी तरफ़"
 
 #: src/studio/dock.rs
-msgid "Outside"
-msgstr "बाहर"
-
-#: src/studio/dock.rs
 msgid "Prongs point into the shape"
 msgstr "काँटे आकृति के अंदर की ओर"
 
@@ -8118,6 +8131,18 @@ msgstr "मोटिफ़ कितना बड़ा हो (उसकी ल
 msgid "Layout"
 msgstr "लेआउट"
 
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "ऑफ़सेट"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "पैटर्न दाईं ओर कितना खिसका है"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "पैटर्न नीचे कितना खिसका है"
+
 #: src/studio/dock.rs
 msgid "Align to"
 msgstr "इससे अलाइन करें"
@@ -8133,26 +8158,6 @@ msgstr "पैटर्न शेप के ऊपरी बाएँ कोन�
 #: src/studio/dock.rs
 msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
 msgstr "साथ बनाए गए शेप एक ही पैटर्न साझा करते हैं, जैसे एक ही कपड़े से काटे गए टुकड़े"
-
-#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "ऑफ़सेट"
-
-#: src/studio/dock.rs
-msgid "How far the pattern is moved to the right"
-msgstr "पैटर्न दाईं ओर कितना खिसका है"
-
-#: src/studio/dock.rs
-msgid "How far the pattern is moved down"
-msgstr "पैटर्न नीचे कितना खिसका है"
-
-#: src/studio/dock.rs
-msgid "Pattern only"
-msgstr "केवल पैटर्न"
-
-#: src/studio/dock.rs
-msgid "Needle points only on the pattern, and where a stitch would be longer than Length"
-msgstr "नीडल पॉइंट केवल पैटर्न पर, और वहाँ जहाँ स्टिच लंबाई से ज़्यादा लंबा होता"
 
 #: src/studio/dock.rs
 msgid "Repeat spacing"

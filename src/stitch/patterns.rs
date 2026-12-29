@@ -521,7 +521,7 @@ pub fn tartan(
                     // (As the cells are: on the canvas's grid.)
                     origin: P::default(),
                     pattern: None,
-                    pattern_only: None,
+                    needles: Default::default(),
                     fade: 0.0,
                     blend: None,
                 };

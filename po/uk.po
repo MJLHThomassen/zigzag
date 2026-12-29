@@ -2870,6 +2870,27 @@ msgstr "Шестикутники"
 msgid "Hex (columns)"
 msgstr "Шестикутники (стовпчики)"
 
+#: src/stitch/motif.rs
+msgctxt "layout"
+msgid "Single"
+msgstr "Один"
+
+#: src/stitch/motif.rs
+msgid "Everywhere"
+msgstr "Усюди"
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Outside"
+msgstr "Ззовні"
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Inside"
+msgstr "Усередині"
+
+#: src/stitch/motif.rs
+msgid "Pattern only"
+msgstr "Лише візерунок"
+
 #: src/studio/share.rs
 msgid "Forever"
 msgstr "Назавжди"
@@ -5908,7 +5929,7 @@ msgstr "Реалістичні нитки"
 msgid "Only when stitches are drawn on the GPU (Settings › General)."
 msgstr "Лише коли стібки відображаються за допомогою графічного процесора (Налаштування › Загальні)."
 
-#: src/studio/chrome.rs
+#: src/studio/chrome.rs src/studio/dock.rs
 msgid "Needle points"
 msgstr "Точки проколів"
 
@@ -6648,10 +6669,6 @@ msgstr "Як далеко від краю п’яльців воно закін�
 #: src/studio/dock.rs
 msgid "Distance"
 msgstr "Відстань"
-
-#: src/studio/dock.rs
-msgid "Inside"
-msgstr "Усередині"
 
 #: src/studio/dock.rs
 msgid "Cut out"
@@ -7668,10 +7685,6 @@ msgid "Prongs on the other side of the line"
 msgstr "Зубці на іншому боці лінії"
 
 #: src/studio/dock.rs
-msgid "Outside"
-msgstr "Ззовні"
-
-#: src/studio/dock.rs
 msgid "Prongs point into the shape"
 msgstr "Зубці спрямовані всередину фігури"
 
@@ -8459,6 +8472,18 @@ msgstr "Розмір мотиву (довша сторона)"
 msgid "Layout"
 msgstr "Компонування"
 
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "Зміщення"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "Наскільки візерунок зсунуто вправо"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "Наскільки візерунок зсунуто вниз"
+
 #: src/studio/dock.rs
 msgid "Align to"
 msgstr "Вирівняти за"
@@ -8474,26 +8499,6 @@ msgstr "Візерунок починається у верхньому ліво
 #: src/studio/dock.rs
 msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
 msgstr "Фігури, намальовані разом, мають спільний візерунок, як шматки, вирізані з однієї тканини"
-
-#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "Зміщення"
-
-#: src/studio/dock.rs
-msgid "How far the pattern is moved to the right"
-msgstr "Наскільки візерунок зсунуто вправо"
-
-#: src/studio/dock.rs
-msgid "How far the pattern is moved down"
-msgstr "Наскільки візерунок зсунуто вниз"
-
-#: src/studio/dock.rs
-msgid "Pattern only"
-msgstr "Лише візерунок"
-
-#: src/studio/dock.rs
-msgid "Needle points only on the pattern, and where a stitch would be longer than Length"
-msgstr "Точки проколів лише на візерунку й там, де стібок був би довшим за «Довжину»"
 
 #: src/studio/dock.rs
 msgid "Repeat spacing"

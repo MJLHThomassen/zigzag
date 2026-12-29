@@ -567,8 +567,8 @@ fn a_divider_parts_a_textures_settings_from_its_fills() {
     h.run_steps(6);
     let top = |h: &Harness<'_, Studio>, name: &str| h.query_all_by_label(name).next().expect(name).rect().top();
     let row = top(&h, "Spacing") - top(&h, "Angle");
-    let parted = top(&h, "Angle") - top(&h, "Pattern only");
-    assert!(parted > row + 15.0, "{parted} from Pattern only to Angle, {row} from row to row");
+    let parted = top(&h, "Angle") - top(&h, "Needle points");
+    assert!(parted > row + 15.0, "{parted} from Needle points to Angle, {row} from row to row");
 }
 
 /// A new Pattern Fill is lined up with its shape; one from before there was
@@ -610,6 +610,66 @@ fn setting_one_offset_leaves_each_shape_its_other() {
     assert_eq!(doc.shapes[1].params.offset, Some((4.0, -3.0)));
 }
 
+/// Choose `item` in the `row` menu.
+fn choose(h: &mut Harness<'_, Studio>, row: &str, item: &str) {
+    h.get_by_role_and_label(egui::accesskit::Role::ComboBox, row).click();
+    h.run_steps(6);
+    h.query_all_by_label(item).last().expect(item).click();
+    h.run_steps(6);
+}
+
+fn choose_needles(h: &mut Harness<'_, Studio>, item: &str) {
+    choose(h, "Needle points", item);
+}
+
+/// The first square with `motif` for a Texture, selected.
+fn texture(motif: Vec<(f64, f64)>) -> Harness<'static, Studio> {
+    let mut doc = three_squares();
+    let p = &mut doc.shapes[0].params;
+    p.motif = Some(vec![motif]);
+    p.align = Some(zigzag::stitch::motif::Align::Shape);
+    p.kind = Some(Kind::Fill);
+    let mut h = compact_harness(PanelId::Stitch, doc);
+    h.state_mut().set_selection(&[0]);
+    h.run_steps(6);
+    h
+}
+
+#[test]
+fn a_single_layout_swaps_what_copies_need_for_its_angle() {
+    use egui_kittest::kittest::NodeT;
+    use zigzag::stitch::motif::Layout;
+    let mut h = texture(vec![(3., 0.), (6., 3.), (3., 6.), (0., 3.), (3., 0.)]);
+    let there = |h: &Harness<'_, Studio>, row: &str| h.query_all_by_label(row).count() > 0;
+    // The fill's own angle, and the stamp's above it.
+    let angles = |h: &Harness<'_, Studio>| {
+        h.query_all_by_label("Angle").filter(|n| n.accesskit_node().role() == egui::accesskit::Role::Slider).count()
+    };
+    assert!(there(&h, "Align to") && there(&h, "Repeat spacing") && angles(&h) == 1);
+    choose(&mut h, "Layout", "Single");
+    assert_eq!(h.state().ed.doc.shapes[0].params.layout, Some(Layout::Single));
+    assert!(!there(&h, "Align to") && !there(&h, "Repeat spacing"));
+    assert!(angles(&h) == 2 && there(&h, "Offset") && there(&h, "Needle points"));
+    // A motif fill's copies are always many.
+    h.get_by_label("Motif").click();
+    h.run_steps(6);
+    assert!(there(&h, "Align to") && angles(&h) == 0);
+    h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Layout").click();
+    h.run_steps(6);
+    assert!(there(&h, "Hex") && !there(&h, "Single"));
+}
+
+#[test]
+fn only_closed_patterns_offer_their_inside_and_outside() {
+    use zigzag::stitch::motif::Needles;
+    let mut h = texture(vec![(3., 0.), (6., 3.), (3., 6.), (0., 3.), (3., 0.)]);
+    choose_needles(&mut h, "Outside");
+    assert_eq!(h.state().ed.doc.shapes[0].params.pattern_needles(), Needles::Outside);
+    let mut h = texture(vec![(0., 0.), (3., 6.), (6., 0.)]);
+    choose_needles(&mut h, "Outside");
+    assert_eq!(h.state().ed.doc.shapes[0].params.needles, None);
+}
+
 #[test]
 fn a_texture_can_be_only_its_pattern_with_longer_stitches() {
     let mut doc = three_squares();
@@ -620,19 +680,17 @@ fn a_texture_can_be_only_its_pattern_with_longer_stitches() {
     h.state_mut().set_selection(&[0]);
     h.run_steps(6);
     assert_eq!(h.query_all_by_label("Length").count(), 0, "an advanced one, unset");
-    h.get_by_label("Pattern only").click();
-    h.run_steps(6);
+    choose_needles(&mut h, "Pattern only");
     let p = &h.state().ed.doc.shapes[0].params;
     assert!(p.pattern_only() && p.len.is_none(), "{p:?}");
     assert_eq!(p.fill_len(&h.state().ed.doc.settings.fabric()), 12.0);
     assert!(h.query_all_by_label("Length").count() > 0);
-    h.get_by_label("Pattern only").click();
-    h.run_steps(6);
-    assert_eq!(h.state().ed.doc.shapes[0].params.only_pattern, Some(false));
+    choose_needles(&mut h, "Everywhere");
+    assert_eq!(h.state().ed.doc.shapes[0].params.needles, Some(zigzag::stitch::motif::Needles::All));
     // A motif fill has no needle points off it to leave out.
     h.get_by_label("Motif").click();
     h.run_steps(6);
-    assert!(h.query_by_label("Pattern only").is_none());
+    assert!(h.query_by_label("Needle points").is_none());
 }
 
 #[test]

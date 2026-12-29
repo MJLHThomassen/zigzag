@@ -2853,6 +2853,27 @@ msgstr "Esagoni"
 msgid "Hex (columns)"
 msgstr "Esagoni (colonne)"
 
+#: src/stitch/motif.rs
+msgctxt "layout"
+msgid "Single"
+msgstr "Singolo"
+
+#: src/stitch/motif.rs
+msgid "Everywhere"
+msgstr "Ovunque"
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Outside"
+msgstr "Esterno"
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Inside"
+msgstr "Interno"
+
+#: src/stitch/motif.rs
+msgid "Pattern only"
+msgstr "Solo motivo"
+
 #: src/studio/share.rs
 msgid "Forever"
 msgstr "Per sempre"
@@ -5629,7 +5650,7 @@ msgstr "Filo realistico"
 msgid "Only when stitches are drawn on the GPU (Settings › General)."
 msgstr "Solo quando i punti sono disegnati con la GPU (Impostazioni › Generali)."
 
-#: src/studio/chrome.rs
+#: src/studio/chrome.rs src/studio/dock.rs
 msgid "Needle points"
 msgstr "Punti dell'ago"
 
@@ -6348,10 +6369,6 @@ msgstr "Quanto dentro il bordo del telaio si ferma"
 #: src/studio/dock.rs
 msgid "Distance"
 msgstr "Distanza"
-
-#: src/studio/dock.rs
-msgid "Inside"
-msgstr "Interno"
 
 #: src/studio/dock.rs
 msgid "Cut out"
@@ -7333,10 +7350,6 @@ msgid "Prongs on the other side of the line"
 msgstr "Denti sull’altro lato della linea"
 
 #: src/studio/dock.rs
-msgid "Outside"
-msgstr "Esterno"
-
-#: src/studio/dock.rs
 msgid "Prongs point into the shape"
 msgstr "I denti puntano dentro la forma"
 
@@ -8118,6 +8131,18 @@ msgstr "Quanto è grande il motivo (il lato più lungo)"
 msgid "Layout"
 msgstr "Disposizione"
 
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "Spostamento"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "Di quanto il motivo è spostato a destra"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "Di quanto il motivo è spostato in basso"
+
 #: src/studio/dock.rs
 msgid "Align to"
 msgstr "Allinea a"
@@ -8133,26 +8158,6 @@ msgstr "Il motivo inizia nell'angolo in alto a sinistra della forma"
 #: src/studio/dock.rs
 msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
 msgstr "Le forme disegnate insieme condividono un solo motivo, come pezzi tagliati dalla stessa stoffa"
-
-#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "Spostamento"
-
-#: src/studio/dock.rs
-msgid "How far the pattern is moved to the right"
-msgstr "Di quanto il motivo è spostato a destra"
-
-#: src/studio/dock.rs
-msgid "How far the pattern is moved down"
-msgstr "Di quanto il motivo è spostato in basso"
-
-#: src/studio/dock.rs
-msgid "Pattern only"
-msgstr "Solo motivo"
-
-#: src/studio/dock.rs
-msgid "Needle points only on the pattern, and where a stitch would be longer than Length"
-msgstr "Punti dell'ago solo sul motivo e dove un punto supererebbe la lunghezza"
 
 #: src/studio/dock.rs
 msgid "Repeat spacing"

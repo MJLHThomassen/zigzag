@@ -2842,6 +2842,27 @@ msgstr "육각"
 msgid "Hex (columns)"
 msgstr "육각(열)"
 
+#: src/stitch/motif.rs
+msgctxt "layout"
+msgid "Single"
+msgstr "한 개"
+
+#: src/stitch/motif.rs
+msgid "Everywhere"
+msgstr "전체"
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Outside"
+msgstr "바깥쪽"
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Inside"
+msgstr "안쪽"
+
+#: src/stitch/motif.rs
+msgid "Pattern only"
+msgstr "패턴만"
+
 #: src/studio/share.rs
 msgid "Forever"
 msgstr "영구"
@@ -5556,7 +5577,7 @@ msgstr "사실적인 실"
 msgid "Only when stitches are drawn on the GPU (Settings › General)."
 msgstr "스티치를 GPU로 그릴 때만 사용할 수 있습니다(설정 › 일반)."
 
-#: src/studio/chrome.rs
+#: src/studio/chrome.rs src/studio/dock.rs
 msgid "Needle points"
 msgstr "바늘 땀"
 
@@ -6269,10 +6290,6 @@ msgstr "후프 가장자리에서 얼마나 안쪽에서 멈추는지"
 #: src/studio/dock.rs
 msgid "Distance"
 msgstr "거리"
-
-#: src/studio/dock.rs
-msgid "Inside"
-msgstr "안쪽"
 
 #: src/studio/dock.rs
 msgid "Cut out"
@@ -7243,10 +7260,6 @@ msgid "Prongs on the other side of the line"
 msgstr "선의 반대쪽에 갈래"
 
 #: src/studio/dock.rs
-msgid "Outside"
-msgstr "바깥쪽"
-
-#: src/studio/dock.rs
 msgid "Prongs point into the shape"
 msgstr "갈래가 도형 안쪽을 향함"
 
@@ -8025,6 +8038,18 @@ msgstr "모티프 크기(긴 쪽 기준)"
 msgid "Layout"
 msgstr "배치"
 
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "이동"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "패턴을 오른쪽으로 옮긴 거리"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "패턴을 아래로 옮긴 거리"
+
 #: src/studio/dock.rs
 msgid "Align to"
 msgstr "맞춤 기준"
@@ -8040,26 +8065,6 @@ msgstr "패턴이 모양의 왼쪽 위 모서리에서 시작합니다"
 #: src/studio/dock.rs
 msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
 msgstr "함께 그린 모양은 같은 천에서 자른 조각처럼 하나의 패턴을 공유합니다"
-
-#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "이동"
-
-#: src/studio/dock.rs
-msgid "How far the pattern is moved to the right"
-msgstr "패턴을 오른쪽으로 옮긴 거리"
-
-#: src/studio/dock.rs
-msgid "How far the pattern is moved down"
-msgstr "패턴을 아래로 옮긴 거리"
-
-#: src/studio/dock.rs
-msgid "Pattern only"
-msgstr "패턴만"
-
-#: src/studio/dock.rs
-msgid "Needle points only on the pattern, and where a stitch would be longer than Length"
-msgstr "바늘 땀을 패턴 위와 스티치가 길이보다 길어질 곳에만 둡니다"
 
 #: src/studio/dock.rs
 msgid "Repeat spacing"
