@@ -8504,6 +8504,10 @@ msgid "Start and end follow the fill direction"
 msgstr "Başlangıç ve bitiş dolgu yönünü izler"
 
 #: src/studio/dock.rs
+msgid "Increase Size to at least {size}."
+msgstr "Boyutu en az {size} değerine çıkarın."
+
+#: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."
 msgstr "Boyutu veya tekrar aralığını iki yönde de en az {size} değerine çıkarın."
 
@@ -8514,6 +8518,10 @@ msgstr "Motifin büyüklüğü (uzun kenarı)"
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Layout"
 msgstr "Yerleşim"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "Döndür"
 
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
 msgid "Offset"
@@ -9180,10 +9188,6 @@ msgstr "Oranlar kilitli"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "Oranları koru"
-
-#: src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "Döndür"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"

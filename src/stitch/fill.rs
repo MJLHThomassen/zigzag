@@ -166,6 +166,13 @@ impl FillParams {
         }
     }
 
+    /// The longest stitch once rows are bent along a line, which draws some
+    /// out, units: a pattern's can be as long as machines take before that.
+    /// (An ordinary fill's never are.)
+    fn longest_bent(&self) -> f64 {
+        if self.pattern.is_some() { 10.0 * crate::params::defaults::PATTERN_LEN } else { f64::INFINITY }
+    }
+
     /// `self`, for the rows of a shape taken straight, with the one copy of
     /// a stamp taken there too (`to`), so that it's as drawn once its rows
     /// are bent back. (Copies all over a shape follow its rows.)
@@ -1916,16 +1923,18 @@ fn guided_rows(
             }
             None => laid(&straight, &flat, &|q| by.back(q)),
         };
-        let rows: Vec<Polyline> = sections
+        // (Each with its needle points where the rows are straight.)
+        let rows: Vec<(Polyline, Polyline)> = sections
             .into_iter()
             .map(|section: Polyline| {
                 if let Some(area) = &area {
-                    return bend_underlay(&section, |q| by.back(q), area, p);
+                    return (bend_underlay(&section, |q| by.back(q), area, p), section);
                 }
                 // A needle point along a row (not where it turns at its
                 // end) that the inside of a bend has brought too close to
                 // the one before is left out.
                 let mut kept: Polyline = Vec::with_capacity(section.len());
+                let mut flats: Polyline = Vec::with_capacity(section.len());
                 for (k, &flat) in section.iter().enumerate() {
                     let q = by.back(flat);
                     let drawn_in = follows && by.turn_at(flat.x) * flat.y > 0.25;
@@ -1937,17 +1946,25 @@ fn guided_rows(
                         continue;
                     }
                     kept.push(q);
+                    flats.push(flat);
                 }
-                kept
+                (kept, flats)
             })
             .collect();
         // (No stitch longer than the outside of the tightest bend makes
         // one: or the shape wasn't taken there and back as one piece.)
         let most = p.longest().max(p.spacing) * (1.0 + ALONG_TIGHT) * 1.02 + 1.0;
-        rows.iter()
-            .flat_map(|r| r.windows(2))
-            .all(|w| w[0].dist(w[1]) <= most)
-            .then_some(rows)
+        if !rows.iter().flat_map(|(r, _)| r.windows(2)).all(|w| w[0].dist(w[1]) <= most) {
+            return None;
+        }
+        let longest = p.longest_bent();
+        let held = |(row, flat): (Polyline, Polyline)| {
+            if row.windows(2).all(|w| w[0].dist(w[1]) <= longest) {
+                return row;
+            }
+            keep_to_rows(&flat, |q| by.back(q), f64::INFINITY, p.min_stitch, longest)
+        };
+        Some(rows.into_iter().map(held).collect())
     };
     let moved = |bend: &Bend| -> Vec<Polyline> {
         // (Under rows that turn too far to lie across one another's way all
@@ -1974,7 +1991,7 @@ fn guided_rows(
                     let flat: Polyline =
                         section.iter().map(|&q| P::new((q - bend.from).dot(bend.u), (q - bend.from).dot(bend.n))).collect();
                     let back = |q: P| bend.bend(bend.from + bend.u * q.x + bend.n * q.y);
-                    keep_to_rows(&flat, back, 0.75 * p.spacing, p.min_stitch.max(1.0))
+                    keep_to_rows(&flat, back, 0.75 * p.spacing, p.min_stitch.max(1.0), p.longest_bent())
                 }
             })
             .collect()

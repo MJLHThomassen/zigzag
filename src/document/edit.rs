@@ -487,10 +487,18 @@ impl Document {
         }
         for (uid, at, turn) in stamps {
             if let Some(s) = self.shapes.iter_mut().find(|s| s.uid == uid) {
-                crate::design::put_stamp(s, affine_apply(m, at));
-                let (y, x) = turn.to_radians().sin_cos();
-                let d = affine_apply([m[0], m[1], m[2], m[3], 0.0, 0.0], P::new(x, y));
-                let now = (d.y.atan2(d.x).to_degrees() * 10.0).round() / 10.0;
+                crate::design::put_stamp(s, affine_apply(m, at), 0.01);
+                // (Turned as far as `m` turns, however it stretches. One that
+                // mirrors has the drawing mirrored, left to right, and what's
+                // left is a turn, the other way round.)
+                let mirrors = m[0] * m[3] - m[1] * m[2] < 0.0;
+                let (a, b) = if mirrors { (-m[0], -m[1]) } else { (m[0], m[1]) };
+                let by = (b - m[2]).atan2(a + m[3]).to_degrees();
+                let now = by + if mirrors { -turn } else { turn };
+                let now = 180.0 - (180.0 - (now * 10.0).round() / 10.0).rem_euclid(360.0);
+                if mirrors && let Some(lines) = &mut s.params.motif {
+                    *lines = super::patterns::mirrored(lines);
+                }
                 if (now - turn).abs() > 0.05 {
                     s.params.turn = Some(now).filter(|a| a.abs() > 0.05);
                 }

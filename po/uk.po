@@ -8845,6 +8845,10 @@ msgid "Start and end follow the fill direction"
 msgstr "Початок і кінець відповідають напрямку заповнення"
 
 #: src/studio/dock.rs
+msgid "Increase Size to at least {size}."
+msgstr "Збільште «Розмір» щонайменше до {size}."
+
+#: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."
 msgstr "Збільште «Розмір» або «Крок повтору» щонайменше до {size} в обох напрямках."
 
@@ -8855,6 +8859,10 @@ msgstr "Розмір мотиву (довша сторона)"
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Layout"
 msgstr "Компонування"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "Обертання"
 
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
 msgid "Offset"
@@ -9585,10 +9593,6 @@ msgstr "Пропорції зафіксовано"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "Зберігати пропорції"
-
-#: src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "Обертання"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"

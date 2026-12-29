@@ -615,12 +615,11 @@ fn texture(motif: Vec<(f64, f64)>) -> Harness<'static, Studio> {
 }
 
 #[test]
-fn a_single_layout_swaps_what_copies_need_for_its_angle() {
+fn a_single_layout_swaps_what_copies_need_for_its_turn() {
     use egui_kittest::kittest::NodeT;
     use zigzag::stitch::motif::Layout;
     let mut h = texture(vec![(3., 0.), (6., 3.), (3., 6.), (0., 3.), (3., 0.)]);
     let there = |h: &Harness<'_, Studio>, row: &str| h.query_all_by_label(row).count() > 0;
-    // The fill's own angle, and the stamp's above it.
     let angles = |h: &Harness<'_, Studio>| {
         h.query_all_by_label("Angle").filter(|n| n.accesskit_node().role() == egui::accesskit::Role::Slider).count()
     };
@@ -628,14 +627,38 @@ fn a_single_layout_swaps_what_copies_need_for_its_angle() {
     choose(&mut h, "Layout", "Single");
     assert_eq!(h.state().ed.doc.shapes[0].params.layout, Some(Layout::Single));
     assert!(!there(&h, "Align to") && !there(&h, "Repeat spacing"));
-    assert!(angles(&h) == 2 && there(&h, "Offset") && there(&h, "Needle points"));
+    assert!(angles(&h) == 1 && there(&h, "Rotate") && there(&h, "Offset") && there(&h, "Needle points"));
     // A motif fill's copies are always many.
     h.get_by_label("Motif").click();
     h.run_steps(6);
-    assert!(there(&h, "Align to") && angles(&h) == 0);
+    assert!(there(&h, "Align to") && !there(&h, "Rotate") && angles(&h) == 0);
     h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Layout").click();
     h.run_steps(6);
     assert!(there(&h, "Hex") && !there(&h, "Single"));
+}
+
+/// A motif fill among them has no stamp: it keeps its layout. And what a stamp
+/// is moved from its middle says nothing to copies.
+#[test]
+fn single_is_only_for_the_textures_of_a_selection() {
+    use zigzag::stitch::motif::Layout;
+    let mut doc = three_squares();
+    for (i, kind) in [(0, Kind::Fill), (1, Kind::Motif), (2, Kind::Fill)] {
+        let p = &mut doc.shapes[i].params;
+        p.motif = Some(vec![vec![(3., 0.), (6., 3.), (3., 6.), (0., 3.), (3., 0.)]]);
+        (p.kind, p.layout, p.offset) = (Some(kind), Some(Layout::Hex), Some((2., 1.)));
+    }
+    let was = doc.shapes[0].params.clone();
+    let mut now = was.clone();
+    now.set_layout(Some(Layout::Single));
+    assert_eq!(now.offset, None, "in the middle");
+    now.offset = Some((90., 0.));
+    for s in &mut doc.shapes[1..] {
+        crate::app::share_changes(s, &was, &now, Some(crate::app::Setting::Layout));
+    }
+    let of = |i: usize| (doc.shapes[i].params.layout, doc.shapes[i].params.offset);
+    assert_eq!(of(1), (Some(Layout::Hex), Some((2., 1.))));
+    assert_eq!(of(2), (Some(Layout::Single), Some((90., 0.))));
 }
 
 #[test]

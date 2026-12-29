@@ -4483,7 +4483,7 @@ pub(crate) enum Setting {
 }
 
 impl Setting {
-    pub(crate) const ALL: [Setting; 69] = [
+    pub(crate) const ALL: [Setting; 70] = [
         Setting::Angle,
         Setting::Spacing,
         Setting::Len,
@@ -5016,9 +5016,13 @@ pub(crate) fn share_changes_with(
                 .or_else(|| design::shape_motif(p).map(|m| (m.w / 10.0, m.h / 10.0)))
                 .unwrap_or((nw, nh));
             p.tile = Some(if axis == 0 { (nw, ch) } else { (cw, nh) });
-            share!(layout: Layout);
         } else {
-            share!(tile: Tile, layout: Layout);
+            share!(tile: Tile);
+        }
+        // (A motif fill has no stamp: it keeps the layout it has.)
+        let to_stamp = now.layout == Some(zigzag::stitch::motif::Layout::Single);
+        if (now.layout != was.layout || set == Some(Setting::Layout)) && !(to_stamp && p.kind == Some(Kind::Motif)) {
+            p.set_layout(now.layout);
         }
         share!(align: PatternAlign, turn: PatternTurn, needles: Needles);
         // (Across and down apart: setting one leaves each its own other.)
@@ -5029,7 +5033,8 @@ pub(crate) fn share_changes_with(
         if ny != wy || set == Some(Setting::OffsetY) {
             at.1 = ny;
         }
-        if at != p.pattern_offset() {
+        // (A stamp's is from its middle: it says nothing to copies.)
+        if at != p.pattern_offset() && p.stamp() == now.stamp() {
             p.offset = (at != (0.0, 0.0)).then_some(at);
         }
     }

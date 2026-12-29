@@ -8504,6 +8504,10 @@ msgid "Start and end follow the fill direction"
 msgstr "Le début et la fin suivent le sens du remplissage"
 
 #: src/studio/dock.rs
+msgid "Increase Size to at least {size}."
+msgstr "Augmentez la taille à au moins {size}."
+
+#: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."
 msgstr "Augmentez la taille ou le pas du motif à au moins {size} dans les deux sens."
 
@@ -8514,6 +8518,10 @@ msgstr "Taille du motif (son côté le plus long)"
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Layout"
 msgstr "Disposition"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "Rotation"
 
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
 msgid "Offset"
@@ -9180,10 +9188,6 @@ msgstr "Proportions verrouillées"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "Conserver les proportions"
-
-#: src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "Rotation"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"

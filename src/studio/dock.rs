@@ -7318,7 +7318,7 @@ impl Studio {
                         fm.divider();
                     }
                     laying = angle_row(fm, pr, &mixed, laid).or(laying.take());
-                    motif_warning(fm, &warnings, WarningAt::Angle);
+                    motif_warning(fm, &warnings, WarningAt::Angle, false);
                 }
                 if fm.basic() {
                     set_row(
@@ -11153,13 +11153,20 @@ fn fill_style_controls(fm: &mut Form, pr: &mut Params, mixed: &Mixed) {
     }
 }
 
-fn motif_warning(fm: &mut Form, warnings: &[(WarningAt, String)], at: WarningAt) {
+fn motif_warning(fm: &mut Form, warnings: &[(WarningAt, String)], at: WarningAt, stamp: bool) {
     for (where_, message) in warnings {
         if *where_ == at {
             fm.wide(|ui| {
                 let warn = pal_ui(ui).warning;
                 if at == WarningAt::Size {
-                    theme::callout(ui, warn, Icon::Warning, &tr!("Increase Size or Repeat spacing to at least {size} in both directions.", size = crate::units::fmt_mm(1.5)));
+                    // (A stamp has no copies to space.)
+                    let least = crate::units::fmt_mm(1.5);
+                    let say = if stamp {
+                        tr!("Increase Size to at least {size}.", size = least)
+                    } else {
+                        tr!("Increase Size or Repeat spacing to at least {size} in both directions.", size = least)
+                    };
+                    theme::callout(ui, warn, Icon::Warning, &say);
                 } else {
                     theme::callout_brief(ui, at, warn, Icon::Warning, &zigzag::checks::display_message(message));
                 }
@@ -11213,7 +11220,7 @@ fn motif_rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, warnings: &[(Warnin
         pr.tile = pr.tile.map(|(w, h)| (round(w * k), round(h * k)));
     }
     if pr.tile.is_none() || pr.stamp() {
-        motif_warning(fm, warnings, WarningAt::Size);
+        motif_warning(fm, warnings, WarningAt::Size, pr.stamp());
     }
     // (`Layout::label` is the library's: translated here.)
     fm.row(tr("Layout"), |ui, lid| {
@@ -11231,7 +11238,7 @@ fn motif_rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, warnings: &[(Warnin
                 }
                 if ui.selectable_label(!many && l == now, name(l)).clicked() {
                     mixed.set(Setting::Layout, true);
-                    pr.layout = (l != Default::default()).then_some(l);
+                    pr.set_layout((l != Default::default()).then_some(l));
                 }
             }
         });
@@ -11251,7 +11258,7 @@ fn pattern_place(fm: &mut Form, pr: &mut Params, mixed: &Mixed) {
             fm,
             mixed,
             Setting::PatternTurn,
-            tr("Angle"),
+            tr("Rotate"),
             &mut pr.turn,
             0.0,
             -180.0..=180.0,
@@ -11372,9 +11379,9 @@ fn repeat_spacing(fm: &mut Form, pr: &mut Params, mixed: &Mixed, warnings: &[(Wa
         }
     });
     if pr.tile.is_some() {
-        motif_warning(fm, warnings, WarningAt::Size);
+        motif_warning(fm, warnings, WarningAt::Size, pr.stamp());
     }
-    motif_warning(fm, warnings, WarningAt::Tile);
+    motif_warning(fm, warnings, WarningAt::Tile, false);
 }
 
 #[cfg(test)]

@@ -145,3 +145,57 @@ fn a_stamp_is_as_drawn_where_the_rows_curve() {
         assert!(near >= 30, "{guide}: {near}");
     }
 }
+
+/// Flipped, a stamp is the mirror of itself, wherever it was turned; stretched,
+/// it's turned as far as it was.
+#[test]
+fn a_stamp_flips_with_its_shape_and_isnt_turned_by_a_stretch() {
+    // A flag: its foot, the pole's top, and out to the right.
+    let flag = "motif=0:10+0:0+6:2+0:4";
+    let drawn = |d: &Document| -> Vec<P> {
+        let m = design::shape_motif(&d.shapes[0].params).unwrap();
+        let at = middle(d) - P::new(m.w, m.h) * 0.5;
+        m.lines.iter().flatten().map(|q| *q + at).collect()
+    };
+    for turn in [0, 30, 135, -90] {
+        let turned = if turn == 0 { String::new() } else { format!("_turn={turn}") };
+        let made = || boxed(40.0, 20.0, &format!("{flag}_layout=single_offset=5:3{turned}"));
+        let was = drawn(&made());
+        for (name, m) in [
+            ("across", [-1.0, 0.0, 0.0, 1.0, 0.0, 0.0]),
+            ("down", [1.0, 0.0, 0.0, -1.0, 0.0, 0.0]),
+            ("on its side", [0.0, 1.0, 1.0, 0.0, 0.0, 0.0]),
+            ("round", [-1.0, 0.0, 0.0, -1.0, 0.0, 0.0]),
+        ] {
+            let mut d = made();
+            d.transform(&[0], m).unwrap();
+            for (q, w) in drawn(&d).iter().zip(&was) {
+                let want = P::new(m[0] * w.x + m[2] * w.y, m[1] * w.x + m[3] * w.y);
+                assert!(q.dist(want) < 1.0, "{turn} {name}: {q:?} not {want:?}");
+            }
+            // Twice is as it was.
+            d.transform(&[0], m).unwrap();
+            assert_eq!(d.shapes[0].params, made().shapes[0].params, "{turn} {name}");
+        }
+        let mut d = made();
+        d.transform(&[0], [2.0, 0.0, 0.0, 1.0, 0.0, 0.0]).unwrap();
+        assert_eq!(d.shapes[0].params.pattern_turn(), turn as f64);
+    }
+}
+
+/// A row that bends draws the stitches on its outside out: past 12 mm they're
+/// sewn in two.
+#[test]
+fn a_smooth_side_has_no_stitch_too_long_where_the_rows_curve() {
+    let diamond = "motif=0:20+20:0+40:20+20:40+0:20";
+    for guide in ["0:20+8:33+40:20", "0:20+26:32+40:20", "0:20+20:10+40:20", "0:0+30:20+60:0"] {
+        for n in ["outside", "inside", "pattern"] {
+            for layout in ["single", "brick"] {
+                let d = boxed(60.0, 60.0, &format!("{diamond}_layout={layout}_needles={n}_guide={guide}"));
+                let longest = d.plan().blocks.iter().flat_map(|b| &b.runs).flat_map(|r| r.pts.windows(2))
+                    .map(|w| w[0].dist(w[1])).fold(0.0, f64::max);
+                assert!(longest > 70.0 && longest <= 120.0 + 1e-6, "{guide} {n} {layout}: {longest}");
+            }
+        }
+    }
+}

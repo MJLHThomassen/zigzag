@@ -81,12 +81,13 @@
 - **Pattern Fill** in **Texture** mode can be one stamp: choose **Single** in
   the **Layout** menu. It starts in the middle of the shape. Drag the yellow
   crosshair to move it (it catches at the middle, and a double-click puts it
-  back there). Its own **Angle** turns it, or drag an end of the arrow through
-  the crosshair. **Size** goes up to 100 mm.
+  back there). **Rotate** turns it, or drag an end of the arrow through the
+  crosshair. **Size** goes up to 100 mm. It turns and flips with its shape.
 - **Needle points** takes the place of **Pattern only**, with two more
   choices for patterns of closed lines, like the library's shapes.
   **Outside** leaves the pattern smooth on a textured ground, and **Inside**
-  the other way round. Designs you've already made sew the same.
+  the other way round. Designs you've already made sew the same, except that
+  a stitch that came out over 12 mm on curved rows is now sewn in two.
 - Agents: `motif_align`, `motif_offset_mm`, `motif_turn` and `pattern_needles`
   in `set_object`, and `single` for `layout`.
 - A pattern you draw bigger or smaller is sewn that much bigger or smaller

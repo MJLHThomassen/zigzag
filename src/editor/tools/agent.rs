@@ -896,7 +896,7 @@ pub fn with_more_props(mut tool: Value) -> Value {
         "motif_align": { "type": ["string", "null"], "enum": ["shape", "page", null], "description": "What a motif's copies are lined up with. shape: the object's top-left corner, so whole copies start at its edges (what an object given its first motif gets). page (null): the page's corner, so objects drawn together share one pattern, as cut from one cloth. For a fill's texture and for kind motif." },
         "motif_offset_mm": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "How far a motif's copies are moved from what they're lined up with (motif_align), [right, down] in mm (-50 to 50; PE-Design's H-Offset and V-Offset). A single motif (layout single): how far its middle is from the shape's, each -200 to 200. Null: not moved." },
         "pattern_needles": { "type": ["string", "null"], "enum": ["all", "outside", "inside", "pattern", null], "description": "On a fill with a motif: which needle points it has beside those on the motif's lines. all (the default): the fill's own, everywhere. outside: its own outside the motif's closed lines, and none inside, so the motif is smooth on a textured ground. inside: the other way round. pattern: none (as pattern_only). outside and inside are for a motif whose lines each end where they start. A smooth part has stitches of up to 12 mm, so one that's wider still has a few needle points, and long loose stitches can snag." },
-        "pattern_only": { "type": ["boolean", "null"], "description": "On a fill with a motif: needle points only where the motif is, and where a stitch would be longer than length_mm without one (12 unless it's set, the longest machines take). The motif shows clearly, in long loose stitches that can snag: lower length_mm to shorten them. Off (the default): the fill's own needle points too." },
+        "pattern_only": { "type": ["boolean", "null"], "description": "On a fill with a motif: needle points only where the motif is, and where a stitch would be longer than length_mm without one (12 unless it's set, the longest machines take). The motif shows clearly, in long loose stitches that can snag: lower length_mm to shorten them. Off (the default): the fill's own needle points too. pattern_needles says the same and more: given both, it's the one that counts." },
         "direction_mm": { "description": "Fill: a direction line its rows follow instead of one angle (along a leaf, round a bend, in waves): the points [[x, y], …] (mm from the hoop center) of a line laid across or along the fill, two to 64 of them; a point it curves through is [x, y, in_x, in_y, out_x, out_y], its two handles each from the point. The rows lie along the line where it passes and turn with it. Two plain points are just an angle. \"follow\": the line is laid down the middle of the shape, end to end, so the rows run the way the shape does (Follow Shape; not for a ring, which has no ends). \"arc\", \"peak\" or \"wave\": a line of that shape laid across the fill at its angle, from side to side through its middle, so its rows run in arcs (an arc of a circle, as far round as its rows follow, up to half a circle), chevrons or an S; the same again on that fill lays it the other way (the Stitch panel's Arc, Peak and Wave). [] or null: no line, rows straight at the fill's angle (Straight there). get_design gives a fill's line back as `direction_mm`.", "oneOf": [{ "type": "array", "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 6 }, "maxItems": 64 }, { "type": "string", "enum": ["follow", "arc", "peak", "wave"] }, { "type": "null" }] },
         "contour_corners": { "type": ["string", "null"], "enum": ["round", "sharp", null], "description": "Contour that follows the shape or echoes, in even rows: how they pass a corner into the shape, as at the top of a heart (for echo, a corner of the hole they go round): round it in a curve, or with a sharp corner of their own (which may divide a spiral, a heart into two). Null: round where the corner is sharper than square; for echo, round." },
         "contour_center_mm": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "Contour in circles: what they go round, as a point [x, y] in mm from the hoop center. It moves with the object. Null: the middle of the shape." },
@@ -4481,14 +4481,12 @@ impl Workspace {
         }
         match args.get("layout") {
             None => {}
-            Some(Value::Null) => p.layout = None,
-            Some(v) => {
-                p.layout = Some(
-                    v.as_str()
-                        .and_then(crate::stitch::motif::Layout::parse)
-                        .ok_or("layout must be grid, brick, brickcol, hex, hexcol or single")?,
-                )
-            }
+            Some(Value::Null) => p.set_layout(None),
+            Some(v) => p.set_layout(Some(
+                v.as_str()
+                    .and_then(crate::stitch::motif::Layout::parse)
+                    .ok_or("layout must be grid, brick, brickcol, hex, hexcol or single")?,
+            )),
         }
         if !had_motif && p.motif.is_some() {
             p.align = Some(crate::stitch::motif::Align::Shape);
@@ -4552,7 +4550,10 @@ impl Workspace {
                 p.needles = Some(n);
             }
         }
-        if let Some(v) = flag("pattern_only")? {
+        // (What `pattern_needles` says is said: get_design gives both.)
+        if let Some(v) = flag("pattern_only")?
+            && args.get("pattern_needles").is_none()
+        {
             let motif = p.motif.is_some() || grouped;
             if v == Some(true) && !(p.kind.unwrap_or(Kind::Fill) == Kind::Fill && motif) {
                 return Err(format!(
@@ -7429,12 +7430,20 @@ mod tests {
         for has in [r#""layout":"single""#, r#""motif_turn":30.0"#, r#""pattern_needles":"outside""#] {
             assert!(settings.contains(has), "{has} in {settings}");
         }
+        // (What it's moved is from its middle: copies start over.)
+        ws.tool_set_object(&mut ed, &json!({"object": 0, "layout": "single"})).unwrap();
+        assert_eq!(ed.doc.shapes[0].params.offset, Some((60.0, -4.0)), "as it was");
+        // Given both, as get_design gives them, the one that says more counts.
+        ws.tool_set_object(&mut ed, &json!({"object": 0, "pattern_only": false, "pattern_needles": "inside"})).unwrap();
+        assert_eq!(ed.doc.shapes[0].params.pattern_needles(), Needles::Inside);
         // An open line has no outside, and copies all over aren't turned.
         let open = json!([[[0, 0], [5, 5], [10, 0]]]);
         let no = ws.tool_set_object(&mut ed, &json!({"object": 0, "motif": open, "pattern_needles": "inside"})).unwrap_err();
         assert!(no.contains("no inside"), "{no}");
         let no = ws.tool_set_object(&mut ed, &json!({"object": 0, "layout": "grid", "motif_turn": 10})).unwrap_err();
         assert!(no.contains("motif_turn"), "{no}");
+        ws.tool_set_object(&mut ed, &json!({"object": 0, "layout": "grid"})).unwrap();
+        assert_eq!(ed.doc.shapes[0].params.offset, None);
     }
 
     #[test]

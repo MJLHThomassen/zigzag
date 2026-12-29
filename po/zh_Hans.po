@@ -8411,6 +8411,10 @@ msgid "Start and end follow the fill direction"
 msgstr "起点和终点取决于填充方向"
 
 #: src/studio/dock.rs
+msgid "Increase Size to at least {size}."
+msgstr "将大小增至至少 {size}。"
+
+#: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."
 msgstr "将大小或重复间距在两个方向上都增至至少 {size}。"
 
@@ -8421,6 +8425,10 @@ msgstr "花纹的大小（较长的一边）"
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Layout"
 msgstr "布局"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "旋转"
 
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
 msgid "Offset"
@@ -9074,10 +9082,6 @@ msgstr "已锁定比例"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "保持比例"
-
-#: src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "旋转"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"

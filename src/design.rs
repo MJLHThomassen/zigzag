@@ -2823,14 +2823,15 @@ pub fn stamp_reach(shape: &Shape) -> f64 {
     motif_size(&shape.params).map_or(0.0, |size| size.x.hypot(size.y))
 }
 
-/// Move a shape's stamp to have its middle at `at` (design units), to a
-/// tenth of a millimetre.
-pub fn put_stamp(shape: &mut Shape, at: P) {
+/// Move a shape's stamp to have its middle at `at` (design units), to so many
+/// millimetres (`to`: a tenth, as it's dragged).
+pub fn put_stamp(shape: &mut Shape, at: P, to: f64) {
     let Some(home) = stamp_home(shape) else { return };
     let most = crate::params::MAX_STAMP_OFFSET;
-    let held = |v: f64| (v.round() / 10.0).clamp(-most, most);
-    let to = (held(at.x - home.x), held(at.y - home.y));
-    shape.params.offset = (to != (0.0, 0.0)).then_some(to);
+    let steps = (1.0 / to).round();
+    let held = |v: f64| ((v / 10.0 * steps).round() / steps).clamp(-most, most);
+    let now = (held(at.x - home.x), held(at.y - home.y));
+    shape.params.offset = (now != (0.0, 0.0)).then_some(now);
 }
 
 /// A fill's texture where it goes on its shape, for rows laid out from the

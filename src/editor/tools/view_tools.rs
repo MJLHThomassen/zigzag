@@ -54,7 +54,7 @@ fn put_marker(s: &mut crate::svg::Shape, m: Marker, at: P) -> bool {
         return true;
     }
     if m == Marker::Stamp {
-        crate::design::put_stamp(s, at);
+        crate::design::put_stamp(s, at, 0.1);
         return true;
     }
     let Some(t) = crate::design::outline_param(&s.geometry, at) else {

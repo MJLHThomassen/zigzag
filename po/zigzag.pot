@@ -8501,6 +8501,10 @@ msgid "Start and end follow the fill direction"
 msgstr ""
 
 #: src/studio/dock.rs
+msgid "Increase Size to at least {size}."
+msgstr ""
+
+#: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."
 msgstr ""
 
@@ -8510,6 +8514,10 @@ msgstr ""
 
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Layout"
+msgstr ""
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
 msgstr ""
 
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
@@ -9176,10 +9184,6 @@ msgstr ""
 
 #: src/studio/layout.rs
 msgid "Keep proportions"
-msgstr ""
-
-#: src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
 msgstr ""
 
 #: src/studio/layout.rs

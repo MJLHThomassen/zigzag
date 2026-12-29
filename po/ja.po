@@ -8411,6 +8411,10 @@ msgid "Start and end follow the fill direction"
 msgstr "始点と終点は面縫いの方向に従います"
 
 #: src/studio/dock.rs
+msgid "Increase Size to at least {size}."
+msgstr "「サイズ」を{size}以上にしてください。"
+
+#: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."
 msgstr "「サイズ」または「繰り返し間隔」を縦横ともに{size}以上にしてください。"
 
@@ -8421,6 +8425,10 @@ msgstr "モチーフの大きさ（長い辺）"
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Layout"
 msgstr "レイアウト"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "回転"
 
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
 msgid "Offset"
@@ -9074,10 +9082,6 @@ msgstr "縦横比を固定中"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "縦横比を保持"
-
-#: src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "回転"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"

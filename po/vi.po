@@ -8411,6 +8411,10 @@ msgid "Start and end follow the fill direction"
 msgstr "Điểm đầu và cuối theo hướng thêu phủ"
 
 #: src/studio/dock.rs
+msgid "Increase Size to at least {size}."
+msgstr "Tăng kích thước lên ít nhất {size}."
+
+#: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."
 msgstr "Tăng kích thước hoặc khoảng lặp lên ít nhất {size} theo cả hai chiều."
 
@@ -8421,6 +8425,10 @@ msgstr "Họa tiết lớn cỡ nào (cạnh dài)"
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Layout"
 msgstr "Cách xếp"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "Xoay"
 
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
 msgid "Offset"
@@ -9074,10 +9082,6 @@ msgstr "Đã khóa tỉ lệ"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "Giữ tỉ lệ"
-
-#: src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "Xoay"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"

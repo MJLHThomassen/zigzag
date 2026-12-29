@@ -1496,6 +1496,17 @@ impl Params {
         self.layout.filter(|&l| l != Layout::Single || self.stamp()).unwrap_or_default()
     }
 
+    /// Lay a pattern's copies out like that. A stamp's offset is from the
+    /// middle of its shape and the copies' from its corner or the page's: it
+    /// starts over from the one to the other.
+    pub fn set_layout(&mut self, layout: Option<crate::stitch::motif::Layout>) {
+        let was = self.stamp();
+        self.layout = layout;
+        if self.stamp() != was {
+            self.offset = None;
+        }
+    }
+
     /// How far a stamp is turned, degrees.
     pub fn pattern_turn(&self) -> f64 {
         self.turn.filter(|_| self.stamp()).unwrap_or(0.0)

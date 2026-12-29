@@ -8504,6 +8504,10 @@ msgid "Start and end follow the fill direction"
 msgstr "শুরু ও শেষ ভরাটের দিক অনুসরণ করে"
 
 #: src/studio/dock.rs
+msgid "Increase Size to at least {size}."
+msgstr "মাপ অন্তত {size} পর্যন্ত বাড়ান।"
+
+#: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."
 msgstr "মাপ বা পুনরাবৃত্তির ফাঁক দুই দিকেই অন্তত {size} পর্যন্ত বাড়ান।"
 
@@ -8514,6 +8518,10 @@ msgstr "মোটিফ কত বড় (লম্বা পাশ)"
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Layout"
 msgstr "লেআউট"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "ঘোরান"
 
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
 msgid "Offset"
@@ -9180,10 +9188,6 @@ msgstr "অনুপাত লক করা"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "অনুপাত রাখুন"
-
-#: src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "ঘোরান"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"

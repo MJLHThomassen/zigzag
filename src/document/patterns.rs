@@ -103,6 +103,23 @@ fn round(v: f64) -> f64 {
     (v * 1000.).round() / 1000.
 }
 
+/// A drawing mirrored, left to right, in the same box.
+pub fn mirrored(lines: &Lines) -> Lines {
+    let ((x, _), (w, _)) = bounds(lines);
+    lines.iter().map(|l| l.iter().map(|&(px, py)| (round(2. * x + w - px), py)).collect()).collect()
+}
+
+/// Whether `lines` are `drawn` at `k` times its size.
+fn scaled(lines: &Lines, drawn: &Lines, k: f64) -> bool {
+    let ((x, y), _) = bounds(lines);
+    let ((dx, dy), _) = bounds(drawn);
+    let near = |a: f64, b: f64| (a - b * k).abs() < 0.03;
+    lines.len() == drawn.len()
+        && lines.iter().zip(drawn).all(|(l, d)| {
+            l.len() == d.len() && l.iter().zip(d).all(|(p, q)| near(p.0 - x, q.0 - dx) && near(p.1 - y, q.1 - dy))
+        })
+}
+
 impl Pattern {
     pub fn builtin(&self) -> bool {
         self.id > 0 && self.id < 100
@@ -184,7 +201,12 @@ impl Pattern {
                 p.tile = None;
             }
         }
+        // (A stamp flipped with its shape is still flipped.)
+        let flipped = p.motif.as_ref().is_some_and(|m| !scaled(m, was, k) && scaled(m, &mirrored(was), k));
         self.put(p, k2, true);
+        if flipped && let Some(lines) = &mut p.motif {
+            *lines = mirrored(lines);
+        }
     }
 
     fn put(&self, p: &mut Params, k: f64, keep_tile: bool) {
@@ -553,6 +575,26 @@ mod tests {
         copy.lines[0][8] = (10., 2.);
         copy.follow(p, &was.lines);
         assert_eq!((bounds(p.motif.as_ref().unwrap()).1, p.tile), ((10., 4.), Some((10., 5.5))));
+    }
+
+    #[test]
+    fn a_flipped_stamp_stays_flipped_when_its_pattern_is_redrawn() {
+        let mut was = STARTERS[0].clone();
+        was.lines = vec![vec![(0., 10.), (0., 0.), (6., 2.), (0., 4.)]];
+        let mut drawn = was.clone();
+        drawn.lines[0][2] = (8., 2.);
+        let mut p = Params::default();
+        was.apply(&mut p);
+        let half: Lines = was.lines.iter().map(|l| l.iter().map(|q| (q.0 / 2., q.1 / 2.)).collect()).collect();
+        for lines in [&was.lines, &half] {
+            for flip in [false, true] {
+                p.motif = Some(if flip { mirrored(lines) } else { lines.clone() });
+                drawn.follow(&mut p, &was.lines);
+                let now = p.motif.as_ref().unwrap();
+                assert_eq!(now[0][0].0 > now[0][2].0, flip, "{now:?}");
+                assert_eq!(bounds(now).1.0 / bounds(lines).1.0, 8. / 6.);
+            }
+        }
     }
 
     #[test]

@@ -8504,6 +8504,10 @@ msgid "Start and end follow the fill direction"
 msgstr "शुरुआत और अंत भराई की दिशा के अनुसार होते हैं"
 
 #: src/studio/dock.rs
+msgid "Increase Size to at least {size}."
+msgstr "साइज़ को कम से कम {size} तक बढ़ाएँ।"
+
+#: src/studio/dock.rs
 msgid "Increase Size or Repeat spacing to at least {size} in both directions."
 msgstr "साइज़ या दोहराव की दूरी को दोनों दिशाओं में कम से कम {size} तक बढ़ाएँ।"
 
@@ -8514,6 +8518,10 @@ msgstr "मोटिफ़ कितना बड़ा हो (उसकी ल
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Layout"
 msgstr "लेआउट"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "घुमाएँ"
 
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
 msgid "Offset"
@@ -9180,10 +9188,6 @@ msgstr "अनुपात लॉक है"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "अनुपात बनाए रखें"
-
-#: src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "घुमाएँ"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"
