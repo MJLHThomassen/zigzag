@@ -187,7 +187,7 @@ impl Outline {
 /// into triangles, three corners each, added to `out`. By trapezoids: the
 /// part is crossed level by level, from corner to corner, and what's
 /// between the same two edges from one level to the next is one piece.
-fn triangulate(rings: &[Polyline], out: &mut Vec<P>) {
+pub(crate) fn triangulate(rings: &[Polyline], out: &mut Vec<P>) {
     // Each edge from its upper end to its lower (level ones bound nothing).
     let mut edges: Vec<(P, P)> = Vec::new();
     for r in rings {

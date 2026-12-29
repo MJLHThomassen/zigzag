@@ -171,7 +171,7 @@ msgstr "একই জায়গায় পেস্ট"
 msgid "Duplicate"
 msgstr "ডুপ্লিকেট"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/share.rs src/studio/wlan/connect/files.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/shape_library/panel.rs src/studio/share.rs src/studio/wlan/connect/files.rs
 msgid "Delete"
 msgstr "মুছুন"
 
@@ -243,7 +243,7 @@ msgstr "গ্রুপ"
 msgid "Ungroup"
 msgstr "আনগ্রুপ"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs src/studio/shape_library/panel.rs
 msgid "Rename"
 msgstr "নাম বদলান"
 
@@ -355,7 +355,7 @@ msgstr "মার্জ"
 msgid "Crop"
 msgstr "ক্রপ"
 
-#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/shape_library/panel.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "Outline"
 msgstr "আউটলাইন"
 
@@ -406,6 +406,10 @@ msgstr "ইফেক্ট বাদ"
 #: src/studio/commands.rs src/studio/patterns.rs
 msgid "Create Pattern…"
 msgstr "প্যাটার্ন তৈরি করুন…"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Add to Library"
+msgstr "লাইব্রেরিতে যোগ করুন"
 
 #: src/studio/commands.rs
 msgid "Add Shape Around"
@@ -798,6 +802,10 @@ msgstr "লেয়ার"
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Sequence"
 msgstr "সিকোয়েন্স"
+
+#: src/studio/commands.rs src/studio/dock.rs src/studio/patterns.rs
+msgid "Library"
+msgstr "লাইব্রেরি"
 
 #: src/studio/chrome.rs src/studio/commands.rs
 msgid "Issues"
@@ -1255,7 +1263,7 @@ msgstr "তারা"
 msgid "Daisies"
 msgstr "ডেইজি"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Floral"
 msgstr "ফুল"
 
@@ -1263,7 +1271,7 @@ msgstr "ফুল"
 msgid "Leaves"
 msgstr "পাতা"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Nature"
 msgstr "প্রকৃতি"
 
@@ -1291,7 +1299,7 @@ msgstr "ঝিলিক"
 msgid "Rosebud"
 msgstr "গোলাপের কুঁড়ি"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Lotus"
 msgstr "পদ্ম"
 
@@ -1307,7 +1315,7 @@ msgstr "ল্যাভেন্ডার"
 msgid "Poppy"
 msgstr "পপি"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Clover"
 msgstr "ক্লোভার"
 
@@ -1363,7 +1371,7 @@ msgstr "ঘনক"
 msgid "Kites"
 msgstr "ঘুড়ি"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Mountains"
 msgstr "পাহাড়"
 
@@ -1431,6 +1439,634 @@ msgstr "চাঁদ"
 msgid "Ribbons"
 msgstr "ফিতার রেখা"
 
+#: shapes/starter.json
+msgid "Heart"
+msgstr "হৃদয়"
+
+#: shapes/starter.json
+msgid "Symbols"
+msgstr "প্রতীক"
+
+#: shapes/starter.json
+msgid "Folk Heart"
+msgstr "লোকজ হৃদয়"
+
+#: shapes/starter.json src/studio/shapes.rs
+msgid "Star"
+msgstr "তারা"
+
+#: shapes/starter.json
+msgid "Sparkle"
+msgstr "ঝিলিক"
+
+#: shapes/starter.json
+msgid "Club"
+msgstr "চিড়িতন"
+
+#: shapes/starter.json
+msgid "Spade"
+msgstr "ইস্কাপন"
+
+#: shapes/starter.json
+msgid "Diamond"
+msgstr "রুইতন"
+
+#: shapes/starter.json
+msgid "Peace"
+msgstr "শান্তি"
+
+#: shapes/starter.json
+msgid "Heart in Hand"
+msgstr "হাতে হৃদয়"
+
+#: shapes/starter.json
+msgid "Flower"
+msgstr "ফুল"
+
+#: shapes/starter.json
+msgid "Tulip"
+msgstr "টিউলিপ"
+
+#: shapes/starter.json
+msgid "Leaf"
+msgstr "পাতা"
+
+#: shapes/starter.json
+msgid "Sprig"
+msgstr "ছোট ডাল"
+
+#: shapes/starter.json
+msgid "Butterfly"
+msgstr "প্রজাপতি"
+
+#: shapes/starter.json
+msgid "Animals"
+msgstr "প্রাণী"
+
+#: shapes/starter.json
+msgid "Bird"
+msgstr "পাখি"
+
+#: shapes/starter.json
+msgid "Duck"
+msgstr "হাঁস"
+
+#: shapes/starter.json
+msgid "Fish"
+msgstr "মাছ"
+
+#: shapes/starter.json
+msgid "Bone"
+msgstr "হাড়"
+
+#: shapes/starter.json
+msgid "Egg"
+msgstr "ডিম"
+
+#: shapes/starter.json
+msgid "Cat"
+msgstr "বিড়াল"
+
+#: shapes/starter.json
+msgid "Dog"
+msgstr "কুকুর"
+
+#: shapes/starter.json
+msgid "Rabbit"
+msgstr "খরগোশ"
+
+#: shapes/starter.json
+msgid "Horse"
+msgstr "ঘোড়া"
+
+#: shapes/starter.json
+msgid "Cow"
+msgstr "গরু"
+
+#: shapes/starter.json
+msgid "Paw Print"
+msgstr "থাবার ছাপ"
+
+#: shapes/starter.json
+msgid "Beetle"
+msgstr "গুবরে পোকা"
+
+#: shapes/starter.json
+msgid "Shrimp"
+msgstr "চিংড়ি"
+
+#: shapes/starter.json
+msgid "Plume"
+msgstr "পালক"
+
+#: shapes/starter.json
+msgid "Tree"
+msgstr "গাছ"
+
+#: shapes/starter.json
+msgid "Pine Tree"
+msgstr "পাইন গাছ"
+
+#: shapes/starter.json
+msgid "Palm Tree"
+msgstr "পাম গাছ"
+
+#: shapes/starter.json
+msgid "Cactus"
+msgstr "ক্যাকটাস"
+
+#: shapes/starter.json
+msgid "Acorn"
+msgstr "ওক ফল"
+
+#: shapes/starter.json
+msgid "Moon"
+msgstr "চাঁদ"
+
+#: shapes/starter.json
+msgid "Cloud"
+msgstr "মেঘ"
+
+#: shapes/starter.json
+msgid "Raindrop"
+msgstr "বৃষ্টির ফোঁটা"
+
+#: shapes/starter.json
+msgid "Snowflake"
+msgstr "তুষারকণা"
+
+#: shapes/starter.json
+msgid "Lightning"
+msgstr "বিদ্যুৎ"
+
+#: shapes/starter.json
+msgid "Flame"
+msgstr "শিখা"
+
+#: shapes/starter.json
+msgid "Potted Plant"
+msgstr "টবের গাছ"
+
+#: shapes/starter.json
+msgid "Wheat"
+msgstr "গম"
+
+#: shapes/starter.json
+msgid "Sun"
+msgstr "সূর্য"
+
+#: shapes/starter.json
+msgid "Sun and Cloud"
+msgstr "সূর্য ও মেঘ"
+
+#: shapes/starter.json
+msgid "Rainbow"
+msgstr "রংধনু"
+
+#: shapes/starter.json
+msgid "Planet"
+msgstr "গ্রহ"
+
+#: shapes/starter.json
+msgid "Campfire"
+msgstr "ক্যাম্পফায়ার"
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr "গাজর"
+
+#: shapes/starter.json
+msgid "Food"
+msgstr "খাবার"
+
+#: shapes/starter.json
+msgid "Ice Cream"
+msgstr "আইসক্রিম"
+
+#: shapes/starter.json
+msgid "Popsicle"
+msgstr "কাঠি আইসক্রিম"
+
+#: shapes/starter.json
+msgid "Cookie"
+msgstr "কুকি"
+
+#: shapes/starter.json
+msgid "Cake"
+msgstr "কেক"
+
+#: shapes/starter.json
+msgid "Cherries"
+msgstr "চেরি"
+
+#: shapes/starter.json
+msgid "Tangerine"
+msgstr "কমলালেবু"
+
+#: shapes/starter.json
+msgid "Avocado"
+msgstr "অ্যাভোকাডো"
+
+#: shapes/starter.json
+msgid "Chili Pepper"
+msgstr "মরিচ"
+
+#: shapes/starter.json
+msgid "Pizza"
+msgstr "পিৎজা"
+
+#: shapes/starter.json
+msgid "Burger"
+msgstr "বার্গার"
+
+#: shapes/starter.json
+msgid "Cheese"
+msgstr "পনির"
+
+#: shapes/starter.json
+msgid "Coffee Cup"
+msgstr "কফির কাপ"
+
+#: shapes/starter.json
+msgid "Wine Glass"
+msgstr "ওয়াইন গ্লাস"
+
+#: shapes/starter.json
+msgid "Beer Mug"
+msgstr "বিয়ার মগ"
+
+#: shapes/starter.json
+msgid "Chef Hat"
+msgstr "শেফের টুপি"
+
+#: shapes/starter.json
+msgid "Soccer Ball"
+msgstr "ফুটবল"
+
+#: shapes/starter.json
+msgid "Sports"
+msgstr "খেলাধুলা"
+
+#: shapes/starter.json
+msgid "Football"
+msgstr "আমেরিকান ফুটবল"
+
+#: shapes/starter.json
+msgid "Baseball"
+msgstr "বেসবল"
+
+#: shapes/starter.json
+msgid "Basketball"
+msgstr "বাস্কেটবল"
+
+#: shapes/starter.json
+msgid "Volleyball"
+msgstr "ভলিবল"
+
+#: shapes/starter.json
+msgid "Tennis Ball"
+msgstr "টেনিস বল"
+
+#: shapes/starter.json
+msgid "Dumbbell"
+msgstr "ডাম্বেল"
+
+#: shapes/starter.json
+msgid "Sneaker"
+msgstr "স্নিকার"
+
+#: shapes/starter.json
+msgid "Trophy"
+msgstr "ট্রফি"
+
+#: shapes/starter.json
+msgid "Medal"
+msgstr "পদক"
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr "বিমান"
+
+#: shapes/starter.json
+msgid "Vehicles"
+msgstr "যানবাহন"
+
+#: shapes/starter.json
+msgid "Car"
+msgstr "গাড়ি"
+
+#: shapes/starter.json
+msgid "Truck"
+msgstr "ট্রাক"
+
+#: shapes/starter.json
+msgid "Tractor"
+msgstr "ট্রাক্টর"
+
+#: shapes/starter.json
+msgid "Train"
+msgstr "ট্রেন"
+
+#: shapes/starter.json
+msgid "Bicycle"
+msgstr "সাইকেল"
+
+#: shapes/starter.json
+msgid "Sailboat"
+msgstr "পালতোলা নৌকা"
+
+#: shapes/starter.json
+msgid "Rocket"
+msgstr "রকেট"
+
+#: shapes/starter.json
+msgid "Smiley"
+msgstr "স্মাইলি"
+
+#: shapes/starter.json
+msgid "Fun"
+msgstr "মজা"
+
+#: shapes/starter.json
+msgid "Ghost"
+msgstr "ভূত"
+
+#: shapes/starter.json
+msgid "Robot"
+msgstr "রোবট"
+
+#: shapes/starter.json
+msgid "Alien"
+msgstr "এলিয়েন"
+
+#: shapes/starter.json
+msgid "UFO"
+msgstr "ইউএফও"
+
+#: shapes/starter.json
+msgid "Skull"
+msgstr "খুলি"
+
+#: shapes/starter.json
+msgid "Gift"
+msgstr "উপহার"
+
+#: shapes/starter.json
+msgid "Gamepad"
+msgstr "গেম কন্ট্রোলার"
+
+#: shapes/starter.json
+msgid "Pinwheel"
+msgstr "চরকি"
+
+#: shapes/starter.json
+msgid "Castle"
+msgstr "দুর্গ"
+
+#: shapes/starter.json
+msgid "Scissors"
+msgstr "কাঁচি"
+
+#: shapes/starter.json
+msgid "Hobbies"
+msgstr "শখ"
+
+#: shapes/starter.json
+msgid "Yarn"
+msgstr "উল"
+
+#: shapes/starter.json src/studio/sew.rs
+msgid "Needle"
+msgstr "সুই"
+
+#: shapes/starter.json
+msgid "Paintbrush"
+msgstr "তুলি"
+
+#: shapes/starter.json src/studio/palettes.rs
+msgid "Palette"
+msgstr "প্যালেট"
+
+#: shapes/starter.json
+msgid "Camera"
+msgstr "ক্যামেরা"
+
+#: shapes/starter.json
+msgid "Open Book"
+msgstr "খোলা বই"
+
+#: shapes/starter.json
+msgid "Guitar"
+msgstr "গিটার"
+
+#: shapes/starter.json
+msgid "Headphones"
+msgstr "হেডফোন"
+
+#: shapes/starter.json
+msgid "Microphone"
+msgstr "মাইক্রোফোন"
+
+#: shapes/starter.json
+msgid "Music Notes"
+msgstr "সংগীতের স্বরলিপি"
+
+#: shapes/starter.json
+msgid "Hammer"
+msgstr "হাতুড়ি"
+
+#: shapes/starter.json
+msgid "Balloon"
+msgstr "বেলুন"
+
+#: shapes/starter.json
+msgid "Objects"
+msgstr "বস্তু"
+
+#: shapes/starter.json
+msgid "Crown"
+msgstr "মুকুট"
+
+#: shapes/starter.json
+msgid "House"
+msgstr "বাড়ি"
+
+#: shapes/starter.json
+msgid "Umbrella"
+msgstr "ছাতা"
+
+#: shapes/starter.json
+msgid "Anchor"
+msgstr "নোঙর"
+
+#: shapes/starter.json
+msgid "Music Note"
+msgstr "সুরচিহ্ন"
+
+#: shapes/starter.json
+msgid "Flag"
+msgstr "পতাকা"
+
+#: shapes/starter.json
+msgid "Barn"
+msgstr "গোলাঘর"
+
+#: shapes/starter.json
+msgid "Windmill"
+msgstr "বায়ুকল"
+
+#: shapes/starter.json
+msgid "Cowboy Hat"
+msgstr "কাউবয় টুপি"
+
+#: shapes/starter.json
+msgid "Key"
+msgstr "চাবি"
+
+#: shapes/starter.json
+msgid "Light Bulb"
+msgstr "বাতি"
+
+#: shapes/starter.json
+msgid "Bell"
+msgstr "ঘণ্টা"
+
+#: shapes/starter.json
+msgid "Tent"
+msgstr "তাঁবু"
+
+#: shapes/starter.json
+msgid "Lighthouse"
+msgstr "বাতিঘর"
+
+#: shapes/starter.json
+msgid "Compass"
+msgstr "কম্পাস"
+
+#: shapes/starter.json
+msgid "Shield"
+msgstr "ঢাল"
+
+#: shapes/starter.json
+msgid "Badges"
+msgstr "ব্যাজ"
+
+#: shapes/starter.json
+msgid "Crest"
+msgstr "কুলচিহ্ন"
+
+#: shapes/starter.json
+msgid "Arch"
+msgstr "খিলান"
+
+#: shapes/starter.json
+msgid "Bookmark"
+msgstr "বুকমার্ক"
+
+#: shapes/starter.json
+msgid "Plaque"
+msgstr "ফলক"
+
+#: shapes/starter.json
+msgid "Bracket"
+msgstr "বন্ধনী আকৃতি"
+
+#: shapes/starter.json
+msgid "Ticket"
+msgstr "টিকিট"
+
+#: shapes/starter.json
+msgid "Tag"
+msgstr "ট্যাগ"
+
+#: shapes/starter.json
+msgid "Ribbon"
+msgstr "ফিতা"
+
+#: shapes/starter.json
+msgid "Rocker"
+msgstr "বাঁকা পট্টি"
+
+#: shapes/starter.json
+msgid "Scallop"
+msgstr "ঢেউ কিনারা"
+
+#: shapes/starter.json
+msgid "Scalloped Oval"
+msgstr "ঢেউ কিনারার ডিম্বাকৃতি"
+
+#: shapes/starter.json
+msgid "Seal"
+msgstr "সিলমোহর"
+
+#: shapes/starter.json
+msgid "Quatrefoil"
+msgstr "চারপাতা"
+
+#: shapes/starter.json
+msgid "Corner 1"
+msgstr "কোণ 1"
+
+#: shapes/starter.json
+msgid "Puzzle"
+msgstr "ধাঁধা"
+
+#: shapes/starter.json
+msgid "Corner 2"
+msgstr "কোণ 2"
+
+#: shapes/starter.json
+msgid "Corner 3"
+msgstr "কোণ 3"
+
+#: shapes/starter.json
+msgid "Edge 1"
+msgstr "প্রান্ত 1"
+
+#: shapes/starter.json
+msgid "Edge 2"
+msgstr "প্রান্ত 2"
+
+#: shapes/starter.json
+msgid "Edge 3"
+msgstr "প্রান্ত 3"
+
+#: shapes/starter.json
+msgid "Edge 4"
+msgstr "প্রান্ত 4"
+
+#: shapes/starter.json
+msgid "Edge 5"
+msgstr "প্রান্ত 5"
+
+#: shapes/starter.json
+msgid "Edge 6"
+msgstr "প্রান্ত 6"
+
+#: shapes/starter.json
+msgid "Middle 1"
+msgstr "মাঝখান 1"
+
+#: shapes/starter.json
+msgid "Middle 2"
+msgstr "মাঝখান 2"
+
+#: shapes/starter.json
+msgid "Middle 3"
+msgstr "মাঝখান 3"
+
+#: shapes/starter.json
+msgid "Middle 4"
+msgstr "মাঝখান 4"
+
+#: shapes/starter.json
+msgid "Middle 5"
+msgstr "মাঝখান 5"
+
+#: shapes/starter.json
+msgid "Middle 6"
+msgstr "মাঝখান 6"
+
 #: src/studio/dock.rs src/studio/template_ui.rs src/studio/widgets.rs
 msgid "Contour"
 msgstr "কনট্যুর"
@@ -1466,10 +2102,6 @@ msgstr "উপবৃত্ত"
 #: src/studio/shapes.rs
 msgid "Polygon"
 msgstr "বহুভুজ"
-
-#: src/studio/shapes.rs
-msgid "Star"
-msgstr "তারা"
 
 #: src/studio/shapes.rs
 msgid "Line"
@@ -3749,7 +4381,7 @@ msgstr "তারা আঁকা হয়েছে ({what})।"
 msgid "Drew a line ({what})."
 msgstr "লাইন আঁকা হয়েছে ({what})।"
 
-#: src/editor/tools/shapes.rs src/studio/layout.rs
+#: src/editor/tools/shapes.rs src/studio/layout.rs src/studio/shape_library/panel.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "শেপ যোগ করা যায়নি: {error}"
 
@@ -3964,7 +4596,7 @@ msgstr "অ্যাকাউন্ট"
 msgid "Screen name"
 msgstr "স্ক্রিন নাম"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shape_library/panel.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
 msgid "Cancel"
 msgstr "বাতিল"
 
@@ -4320,6 +4952,14 @@ msgid "Combining shapes"
 msgstr "শেপ জুড়ছে"
 
 #: src/studio/agent.rs
+msgid "Saving"
+msgstr "সেভ করছে"
+
+#: src/studio/agent.rs
+msgid "Reading"
+msgstr "পড়ছে"
+
+#: src/studio/agent.rs
 msgid "Naming"
 msgstr "নাম দিচ্ছে"
 
@@ -4366,10 +5006,6 @@ msgstr "কোনা গোল করছে"
 #: src/studio/agent.rs
 msgid "Breaking into parts"
 msgstr "অংশে ভাগ করছে"
-
-#: src/studio/agent.rs
-msgid "Reading"
-msgstr "পড়ছে"
 
 #: src/studio/agent.rs
 msgid "Reshaping"
@@ -4446,10 +5082,6 @@ msgstr "সংস্করণ রাখছে"
 #: src/studio/agent.rs
 msgid "Comparing"
 msgstr "তুলনা করছে"
-
-#: src/studio/agent.rs
-msgid "Saving"
-msgstr "সেভ করছে"
 
 #: src/studio/agent.rs
 msgid "Waiting for the stitches, then asking the agent…"
@@ -4752,6 +5384,10 @@ msgstr "AI ফিচার বন্ধ আছে। সেটিংস › স�
 #: src/studio/ai.rs
 msgid "MCP server couldn't start on port {port}: {error}"
 msgstr "পোর্ট {port}-এ MCP সার্ভার চালু হতে পারেনি: {error}"
+
+#: src/studio/app.rs
+msgid "Couldn't read the library: {error}"
+msgstr "লাইব্রেরি পড়া যায়নি: {error}"
 
 #: src/studio/app.rs
 msgid "Stitches drawn by the CPU ({error})."
@@ -5627,7 +6263,7 @@ msgstr "রং যোগ করতে ক্লিক করুন। সরা�
 msgid "Gradient"
 msgstr "গ্রেডিয়েন্ট"
 
-#: src/studio/color_stops.rs
+#: src/studio/color_stops.rs src/studio/shape_library/panel.rs
 msgctxt "one color"
 msgid "Solid"
 msgstr "এক রং"
@@ -6026,10 +6662,6 @@ msgstr[0] "{n}টি পাথে {effect}।"
 msgstr[1] "{n}টি পাথে {effect}।"
 
 #: src/studio/dock.rs
-msgid "Layer name"
-msgstr "লেয়ারের নাম"
-
-#: src/studio/dock.rs
 msgid "How far the fabric reaches past the design"
 msgstr "কাপড় নকশার বাইরে কতটা ছড়াবে"
 
@@ -6144,6 +6776,10 @@ msgstr "এজেন্ট বাছুন"
 #: src/studio/dock.rs
 msgid "{panel} menu"
 msgstr "{panel} মেনু"
+
+#: src/studio/dock.rs src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
+msgid "Search"
+msgstr "খুঁজুন"
 
 #: src/studio/dock.rs
 msgid "New Chat"
@@ -6398,6 +7034,10 @@ msgstr "এই ব্লকের সুতা বদলান"
 #: src/studio/dock.rs
 msgid "Thread of block {n}"
 msgstr "ব্লক {n}-এর সুতা"
+
+#: src/studio/dock.rs
+msgid "Layer name"
+msgstr "লেয়ারের নাম"
 
 #: src/studio/dock.rs
 msgid "{label}: {n} layer, {stitches} stitches. Click to select what this thread sews here."
@@ -6839,7 +7479,7 @@ msgstr "প্রতি পাশে বাড়তি চওড়া; সা�
 msgid "Follow"
 msgstr "অনুসরণ"
 
-#: src/studio/dock.rs src/studio/template_ui.rs
+#: src/studio/dock.rs src/studio/shape_library.rs src/studio/template_ui.rs
 msgid "Shape"
 msgstr "শেপ"
 
@@ -8809,7 +9449,7 @@ msgstr "শেষ। আরও টেক্সট যোগ করতে T চ�
 msgid "Add Text"
 msgstr "টেক্সট যোগ"
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/shape_library/panel.rs
 msgid "Add to Design"
 msgstr "ডিজাইনে যোগ করুন"
 
@@ -9452,10 +10092,6 @@ msgid "Bare fabric"
 msgstr "খালি কাপড়"
 
 #: src/studio/palettes.rs
-msgid "Palette"
-msgstr "প্যালেট"
-
-#: src/studio/palettes.rs
 msgid "Find a thread by its name or number"
 msgstr "নাম বা নম্বর দিয়ে সুতা খুঁজুন"
 
@@ -9623,9 +10259,17 @@ msgstr "পরিষ্কার করা যায়নি: {error}"
 msgid "My patterns"
 msgstr "আমার প্যাটার্ন"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "All"
 msgstr "সব"
+
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "No matches"
+msgstr "কিছু মেলেনি"
+
+#: src/studio/patterns.rs
+msgid "In This Design"
+msgstr "এই ডিজাইনে"
 
 #: src/studio/patterns.rs
 msgid "Pattern"
@@ -9654,6 +10298,10 @@ msgstr "মোড"
 #: src/studio/patterns.rs
 msgid "Motif"
 msgstr "মোটিফ"
+
+#: src/studio/patterns.rs
+msgid "This drawing is too detailed for a pattern."
+msgstr "এই আঁকাটি প্যাটার্নের জন্য খুব বেশি সূক্ষ্ম।"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler SVG with visible lines or shapes."
@@ -9731,11 +10379,11 @@ msgstr "মূল প্যাটার্ন বদলে গেছে। এ�
 msgid "Pattern updated in {design}."
 msgstr "{design}-এ প্যাটার্ন আপডেট হয়েছে।"
 
-#: src/studio/patterns.rs src/studio/personalise.rs
+#: src/studio/patterns.rs src/studio/personalise.rs src/studio/shape_library/panel.rs
 msgid "Folder"
 msgstr "ফোল্ডার"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "Folder name"
 msgstr "ফোল্ডারের নাম"
 
@@ -9743,7 +10391,7 @@ msgstr "ফোল্ডারের নাম"
 msgid "Choose a folder"
 msgstr "ফোল্ডার বাছুন"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "New Folder…"
 msgstr "নতুন ফোল্ডার…"
 
@@ -10034,10 +10682,6 @@ msgstr "রেফারেন্স ছবি যোগ ও লক করা হ
 #: src/studio/rehearse/live.rs
 msgid "Wi-Fi (experimental)"
 msgstr "ওয়াই-ফাই (পরীক্ষামূলক)"
-
-#: src/studio/rehearse/live.rs src/studio/shortcuts.rs
-msgid "Search"
-msgstr "খুঁজুন"
 
 #: src/studio/rehearse/live.rs src/studio/wlan/connect/transfer.rs
 msgid "Copy diagnostics"
@@ -11446,10 +12090,6 @@ msgid "Trial Again"
 msgstr "আবার ট্রায়াল"
 
 #: src/studio/sew.rs
-msgid "Needle"
-msgstr "সুই"
-
-#: src/studio/sew.rs
 msgid "Back 100 stitches"
 msgstr "100 স্টিচ পেছনে"
 
@@ -11536,6 +12176,50 @@ msgstr "Skitch উইন্ডো দেখান"
 #: src/studio/sew.rs
 msgid "{description} (error {code})"
 msgstr "{description} (এরর কোড {code})"
+
+#: src/studio/shape_library/file.rs
+msgid "it's from a newer version of ZigZag"
+msgstr "এটি ZigZag-এর আরও নতুন সংস্করণের"
+
+#: src/studio/shape_library/file.rs
+msgid "Couldn't read the library ({error}); it's kept in {file}."
+msgstr "লাইব্রেরি পড়া যায়নি ({error}); এটি {file}-এ রাখা আছে।"
+
+#: src/studio/shape_library.rs src/studio/shape_library/file.rs
+msgid "Couldn't save the library: {error}"
+msgstr "লাইব্রেরি সংরক্ষণ করা যায়নি: {error}"
+
+#: src/studio/shape_library/panel.rs
+msgid "Move to Folder"
+msgstr "ফোল্ডারে সরান"
+
+#: src/studio/shape_library/panel.rs
+msgid "Shape name"
+msgstr "আকৃতির নাম"
+
+#: src/studio/shape_library/panel.rs
+msgid "Delete “{name}” from the library?"
+msgstr "লাইব্রেরি থেকে “{name}” মুছবেন?"
+
+#: src/studio/shape_library.rs
+msgid "My Shapes"
+msgstr "আমার আকৃতি"
+
+#: src/studio/shape_library.rs
+msgid "Choose a simpler drawing."
+msgstr "আরও সহজ একটি আঁকা বেছে নিন।"
+
+#: src/studio/shape_library.rs
+msgid "There's no outline to keep."
+msgstr "রাখার মতো কোনো রূপরেখা নেই।"
+
+#: src/studio/shape_library.rs
+msgid "Couldn't add it: {error}"
+msgstr "যোগ করা যায়নি: {error}"
+
+#: src/studio/shape_library.rs
+msgid "Added {name}."
+msgstr "{name} যোগ করা হয়েছে।"
 
 #: src/studio/share.rs
 msgid "This copy of ZigZag was built from source, so it doesn't connect to zigzag.diy. Sharing, signing in and Cloud Designs are in ZigZag's own releases."

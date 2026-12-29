@@ -158,6 +158,8 @@ pub enum Icon {
     /// The Shape tools.
     ShapeRect,
     ShapeEllipse,
+    /// A circle, a square and a triangle: the shape library.
+    Shapes,
     ShapePolygon,
     ShapeStar,
     ShapeLine,
@@ -320,6 +322,7 @@ impl Icon {
             "AlignRight" => Icon::AlignRight,
             "ShapeRect" => Icon::ShapeRect,
             "ShapeEllipse" => Icon::ShapeEllipse,
+            "Shapes" => Icon::Shapes,
             "ShapePolygon" => Icon::ShapePolygon,
             "ShapeStar" => Icon::ShapeStar,
             "ShapeLine" => Icon::ShapeLine,
@@ -1150,6 +1153,16 @@ pub fn draw(out: &mut Overlay, r: Rect, icon: Icon, c: Color32, pixels_per_point
                 s,
                 epaint::StrokeKind::Middle,
             );
+        }
+        Icon::Shapes => {
+            closed(&[(0.5, 0.1), (0.74, 0.46), (0.26, 0.46)], None);
+            p.rect_stroke(
+                Rect::from_min_max(at(0.12, 0.58), at(0.44, 0.9)),
+                0.0,
+                s,
+                epaint::StrokeKind::Middle,
+            );
+            p.circle_stroke(at(0.74, 0.74), side * 0.17, s);
         }
         Icon::ShapeEllipse => {
             p.circle_stroke(at(0.5, 0.5), side * 0.37, s);
