@@ -560,6 +560,10 @@ msgid "Break into Columns"
 msgstr "कॉलम में बाँटें"
 
 #: src/studio/commands.rs
+msgid "3D Layers"
+msgstr "3D परतें"
+
+#: src/studio/commands.rs
 msgid "Add Appliqué Around"
 msgstr "चारों ओर एप्लिक जोड़ें"
 
@@ -1439,7 +1443,7 @@ msgstr "क्रॉस-स्टिच"
 msgid "Manual"
 msgstr "मैनुअल"
 
-#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "बंद"
 
@@ -3037,7 +3041,7 @@ msgstr "रनिंग स्टिच की लाइन बनाई गई�
 msgid "Brush style"
 msgstr "ब्रश शैली"
 
-#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
+#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/pads.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
 msgid "Angle"
 msgstr "एंगल"
 
@@ -5361,7 +5365,7 @@ msgstr "धागे की चौड़ाई"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "केवल पूर्वावलोकन के लिए। टाँकों की दूरी और मशीन की फ़ाइलें नहीं बदलतीं।"
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "रीसेट करें"
 
@@ -8109,6 +8113,10 @@ msgid "Remove Overlaps"
 msgstr "ओवरलैप हटाएँ"
 
 #: src/studio/issue_spot.rs
+msgid "Remove Layer"
+msgstr "परत हटाएँ"
+
+#: src/studio/issue_spot.rs
 msgid "Cut Thread"
 msgstr "धागा काटें"
 
@@ -9275,7 +9283,7 @@ msgstr "बाकी छिपाएँ"
 msgid "Minimize"
 msgstr "मिनिमाइज़ करें"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "ज़ूम"
 
@@ -9334,6 +9342,58 @@ msgstr "ZigZag में एजेंट पैनल देखें"
 #: src/studio/notify.rs
 msgid "{agent} ran out of time"
 msgstr "{agent} का समय खत्म हो गया"
+
+#: src/studio/pads.rs
+msgid "3D layers"
+msgstr "3D परतें"
+
+#: src/studio/pads.rs
+msgid "The satin is sewn flat"
+msgstr "साटन सपाट सिला जाता है"
+
+#: src/studio/pads.rs
+msgid "A smaller satin is sewn under it, to raise it"
+msgstr "इसे उभारने के लिए नीचे एक छोटा साटन सिला जाता है"
+
+#: src/studio/pads.rs
+msgid "Two smaller satins are sewn under it, to raise it more"
+msgstr "इसे और उभारने के लिए नीचे दो छोटे साटन सिले जाते हैं"
+
+#: src/studio/pads.rs
+msgid "Three smaller satins are sewn under it: a lot of thread, for a wide satin"
+msgstr "नीचे तीन छोटे साटन सिले जाते हैं: बहुत धागा लगता है, चौड़े साटन के लिए"
+
+#: src/studio/pads.rs
+msgid "The satin and its padding from the side, drawn thicker than they are"
+msgstr "साटन और उसकी निचली परतें बगल से, असल से मोटी दिखाई गई हैं"
+
+#: src/studio/pads.rs
+msgid "Step"
+msgstr "चरण"
+
+#: src/studio/pads.rs
+msgid "How big each layer is, against the one above it"
+msgstr "ऊपर वाली परत के मुकाबले हर परत कितनी बड़ी है"
+
+#: src/studio/pads.rs
+msgid "{n} of {all} layers fit: the next would be under {width} wide"
+msgstr "{all} में से {n} परतें समाती हैं: अगली {width} से कम चौड़ी होती"
+
+#: src/studio/pads.rs
+msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
+msgstr "साटन के टाँकों की तुलना में परतें कितनी तिरछी हैं, बारी-बारी से एक ओर और दूसरी ओर"
+
+#: src/studio/pads.rs
+msgid "Show layer outlines"
+msgstr "परतों की रूपरेखा दिखाएँ"
+
+#: src/studio/pads.rs
+msgid "Outlines the layers under the satin on the canvas while it's selected"
+msgstr "साटन चुना होने पर कैनवास पर उसके नीचे की परतों की रूपरेखा दिखाता है"
+
+#: src/studio/pads.rs
+msgid "Layers: {sizes} of its size"
+msgstr "परतें: इसके आकार का {sizes}"
 
 #: src/studio/palettes.rs
 msgid "{brand} Colors"
@@ -10669,10 +10729,6 @@ msgid "Shortcuts"
 msgstr "शॉर्टकट"
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "ज़ूम कुंजियाँ"
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr "कुंजी {key}"
 
@@ -10763,6 +10819,14 @@ msgstr "यह वर्शन"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "अभी देखें"
+
+#: src/studio/settings.rs
+msgid "Screen size"
+msgstr "स्क्रीन का आकार"
+
+#: src/studio/settings.rs
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "इस मॉनिटर का विकर्ण आकार, वास्तविक आकार (100%) के लिए प्रयुक्त"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -14643,6 +14707,10 @@ msgid "Connect {name}"
 msgstr "{name} कनेक्ट करें"
 
 #: src/studio/zoom.rs
+msgid "Zoom: 100% is your design's real size on this screen (calibrated)"
+msgstr "ज़ूम: 100% इस स्क्रीन पर आपके डिज़ाइन का असली साइज़ है (कैलिब्रेटेड)"
+
+#: src/studio/zoom.rs
 msgid "Zoom: 100% is your design's real size on this screen"
 msgstr "ज़ूम: 100% इस स्क्रीन पर आपके डिज़ाइन का असली साइज़ है"
 
@@ -14653,6 +14721,10 @@ msgstr "ज़ूम: यह डिस्प्ले अपना साइज�
 #: src/studio/zoom.rs
 msgid "Zoom %"
 msgstr "ज़ूम %"
+
+#: src/studio/zoom.rs
+msgid "Screen Size…"
+msgstr "स्क्रीन का आकार…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

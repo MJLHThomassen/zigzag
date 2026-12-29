@@ -566,6 +566,10 @@ msgid "Break into Columns"
 msgstr "Розділити на колонки"
 
 #: src/studio/commands.rs
+msgid "3D Layers"
+msgstr "3D-шари"
+
+#: src/studio/commands.rs
 msgid "Add Appliqué Around"
 msgstr "Додати аплікацію навколо"
 
@@ -1445,7 +1449,7 @@ msgstr "Хрестик"
 msgid "Manual"
 msgstr "Вручну"
 
-#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Вимкнено"
 
@@ -3086,7 +3090,7 @@ msgstr "Намальовано лінію строчки."
 msgid "Brush style"
 msgstr "Стиль пензля"
 
-#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
+#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/pads.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
 msgid "Angle"
 msgstr "Кут"
 
@@ -5640,7 +5644,7 @@ msgstr "Товщина нитки"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "Лише для перегляду. Відстань між стібками й машинні файли не змінюються."
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "Скинути"
 
@@ -8474,6 +8478,10 @@ msgid "Remove Overlaps"
 msgstr "Видалити перекриття"
 
 #: src/studio/issue_spot.rs
+msgid "Remove Layer"
+msgstr "Видалити шар"
+
+#: src/studio/issue_spot.rs
 msgid "Cut Thread"
 msgstr "Обрізати нитку"
 
@@ -9730,7 +9738,7 @@ msgstr "Сховати інші"
 msgid "Minimize"
 msgstr "Згорнути"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "Масштабувати"
 
@@ -9789,6 +9797,58 @@ msgstr "Перевірте Панель агента в ZigZag"
 #: src/studio/notify.rs
 msgid "{agent} ran out of time"
 msgstr "{agent}: час вичерпано"
+
+#: src/studio/pads.rs
+msgid "3D layers"
+msgstr "3D-шари"
+
+#: src/studio/pads.rs
+msgid "The satin is sewn flat"
+msgstr "Сатин вишивається пласким"
+
+#: src/studio/pads.rs
+msgid "A smaller satin is sewn under it, to raise it"
+msgstr "Під ним вишивається менший сатин, щоб його підняти"
+
+#: src/studio/pads.rs
+msgid "Two smaller satins are sewn under it, to raise it more"
+msgstr "Під ним вишиваються два менші сатини, щоб підняти його ще більше"
+
+#: src/studio/pads.rs
+msgid "Three smaller satins are sewn under it: a lot of thread, for a wide satin"
+msgstr "Під ним вишиваються три менші сатини: багато нитки, для широкого сатину"
+
+#: src/studio/pads.rs
+msgid "The satin and its padding from the side, drawn thicker than they are"
+msgstr "Сатин і шари під ним збоку, намальовані товщими, ніж насправді"
+
+#: src/studio/pads.rs
+msgid "Step"
+msgstr "Крок"
+
+#: src/studio/pads.rs
+msgid "How big each layer is, against the one above it"
+msgstr "Розмір кожного шару відносно того, що над ним"
+
+#: src/studio/pads.rs
+msgid "{n} of {all} layers fit: the next would be under {width} wide"
+msgstr "Вміщується шарів: {n} з {all}. Наступний був би вужчим за {width}"
+
+#: src/studio/pads.rs
+msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
+msgstr "Наскільки шари нахилені відносно стібків сатину, почергово в один і в інший бік"
+
+#: src/studio/pads.rs
+msgid "Show layer outlines"
+msgstr "Показувати контури шарів"
+
+#: src/studio/pads.rs
+msgid "Outlines the layers under the satin on the canvas while it's selected"
+msgstr "Показує на полотні контури шарів під сатином, поки його вибрано"
+
+#: src/studio/pads.rs
+msgid "Layers: {sizes} of its size"
+msgstr "Шари: {sizes} його розміру"
 
 #, python-brace-format
 #: src/studio/palettes.rs
@@ -11205,10 +11265,6 @@ msgstr "Тема"
 msgid "Shortcuts"
 msgstr "Клавіатурні скорочення"
 
-#: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "Клавіші масштабування"
-
 #, python-brace-format
 #: src/studio/settings.rs
 msgid "Key {key}"
@@ -11304,6 +11360,14 @@ msgstr "Поточна версія"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Перевірити зараз"
+
+#: src/studio/settings.rs
+msgid "Screen size"
+msgstr "Розмір екрана"
+
+#: src/studio/settings.rs
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "Діагональ цього монітора, використовується для Реального розміру (100%)"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -15356,6 +15420,10 @@ msgid "Connect {name}"
 msgstr "Підключити {name}"
 
 #: src/studio/zoom.rs
+msgid "Zoom: 100% is your design's real size on this screen (calibrated)"
+msgstr "Масштабування: 100% відповідає фактичному розміру дизайну на цьому екрані (відкалібровано)"
+
+#: src/studio/zoom.rs
 msgid "Zoom: 100% is your design's real size on this screen"
 msgstr "Масштабування: 100% відповідає фактичному розміру дизайну на цьому екрані"
 
@@ -15366,6 +15434,10 @@ msgstr "Масштабування: фізичний розмір цього е�
 #: src/studio/zoom.rs
 msgid "Zoom %"
 msgstr "Масштаб, %"
+
+#: src/studio/zoom.rs
+msgid "Screen Size…"
+msgstr "Розмір екрана…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

@@ -557,6 +557,10 @@ msgid "Break into Columns"
 msgstr ""
 
 #: src/studio/commands.rs
+msgid "3D Layers"
+msgstr ""
+
+#: src/studio/commands.rs
 msgid "Add Appliqué Around"
 msgstr ""
 
@@ -1436,7 +1440,7 @@ msgstr ""
 msgid "Manual"
 msgstr ""
 
-#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr ""
 
@@ -3034,7 +3038,7 @@ msgstr ""
 msgid "Brush style"
 msgstr ""
 
-#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
+#: src/editor/tools/brush.rs src/studio/distort.rs src/studio/dock.rs src/studio/pads.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/trace_ui.rs
 msgid "Angle"
 msgstr ""
 
@@ -5358,7 +5362,7 @@ msgstr ""
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr ""
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr ""
 
@@ -8106,6 +8110,10 @@ msgid "Remove Overlaps"
 msgstr ""
 
 #: src/studio/issue_spot.rs
+msgid "Remove Layer"
+msgstr ""
+
+#: src/studio/issue_spot.rs
 msgid "Cut Thread"
 msgstr ""
 
@@ -9272,7 +9280,7 @@ msgstr ""
 msgid "Minimize"
 msgstr ""
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr ""
 
@@ -9330,6 +9338,58 @@ msgstr ""
 
 #: src/studio/notify.rs
 msgid "{agent} ran out of time"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "3D layers"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "The satin is sewn flat"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "A smaller satin is sewn under it, to raise it"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "Two smaller satins are sewn under it, to raise it more"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "Three smaller satins are sewn under it: a lot of thread, for a wide satin"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "The satin and its padding from the side, drawn thicker than they are"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "Step"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "How big each layer is, against the one above it"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "{n} of {all} layers fit: the next would be under {width} wide"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "Show layer outlines"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "Outlines the layers under the satin on the canvas while it's selected"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "Layers: {sizes} of its size"
 msgstr ""
 
 #: src/studio/palettes.rs
@@ -10665,10 +10725,6 @@ msgid "Shortcuts"
 msgstr ""
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr ""
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr ""
 
@@ -10758,6 +10814,14 @@ msgstr ""
 
 #: src/studio/settings.rs
 msgid "Check Now"
+msgstr ""
+
+#: src/studio/settings.rs
+msgid "Screen size"
+msgstr ""
+
+#: src/studio/settings.rs
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
 msgstr ""
 
 #: src/studio/settings.rs
@@ -14639,6 +14703,10 @@ msgid "Connect {name}"
 msgstr ""
 
 #: src/studio/zoom.rs
+msgid "Zoom: 100% is your design's real size on this screen (calibrated)"
+msgstr ""
+
+#: src/studio/zoom.rs
 msgid "Zoom: 100% is your design's real size on this screen"
 msgstr ""
 
@@ -14648,6 +14716,10 @@ msgstr ""
 
 #: src/studio/zoom.rs
 msgid "Zoom %"
+msgstr ""
+
+#: src/studio/zoom.rs
+msgid "Screen Size…"
 msgstr ""
 
 #: src/studio/zoom.rs
