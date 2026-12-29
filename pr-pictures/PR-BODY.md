@@ -14,7 +14,7 @@ Your shapes are saved in `shapes.json` in the settings folder. They aren't synce
 
 ![A drawing of your own added to the library, kept in a folder, and placed in another design as a satin outline](https://raw.githubusercontent.com/MJLHThomassen/zigzag/shape-library-screenshots/library-keep-your-own.png)
 
-![The Pattern menu with the library's shapes and patterns](https://raw.githubusercontent.com/MJLHThomassen/zigzag/shape-library-screenshots/library-pattern-menu.png)
+![The Pattern menu with the library, a fill of the Hearts pattern as Motif, and a fill of the Heart shape as Texture](https://raw.githubusercontent.com/MJLHThomassen/zigzag/shape-library-screenshots/library-fill-with-pattern.png)
 
 **Checked:** `cargo test --locked --features gui,connect-direct --no-fail-fast` passes on Linux, and I tried the app on Windows. All 69 shapes were sewn as a satin outline in ZigZag's stitch check without thread piling up. Nothing was sewn on a machine.
 
