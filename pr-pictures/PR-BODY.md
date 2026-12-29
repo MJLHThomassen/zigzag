@@ -12,7 +12,7 @@ Your shapes are saved in `shapes.json` in the settings folder. They aren't synce
 
 ![The Library panel with a solid heart and a tulip outline in satin](https://raw.githubusercontent.com/MJLHThomassen/zigzag/shape-library-screenshots/library-panel.png)
 
-![The menu of a shape of your own](https://raw.githubusercontent.com/MJLHThomassen/zigzag/shape-library-screenshots/library-own-shape.png)
+![A drawing of your own added to the library, kept in a folder, and placed in another design as a satin outline](https://raw.githubusercontent.com/MJLHThomassen/zigzag/shape-library-screenshots/library-keep-your-own.png)
 
 ![The Pattern menu with the library's shapes and patterns](https://raw.githubusercontent.com/MJLHThomassen/zigzag/shape-library-screenshots/library-pattern-menu.png)
 
