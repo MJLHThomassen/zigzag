@@ -3051,7 +3051,7 @@ msgstr "2重"
 msgid "Triple"
 msgstr "3 重"
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr "滑らかさ"
 
@@ -6009,6 +6009,30 @@ msgstr "すき間"
 #: src/studio/dock.rs
 msgid "Room left round the objects it's around"
 msgstr "囲んでいるオブジェクトの周りに残す余白"
+
+#: src/studio/dock.rs
+msgid "Pieces"
+msgstr "パーツ"
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr "分離"
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr "連結"
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr "離れたオブジェクトはそれぞれ別のパーツになります"
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr "全体を囲む1つの図形にし、離れたもの同士をブリッジでつなぎます"
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
+msgstr "縁がオブジェクト間のくぼみをどこまでまたぐか:100%では輪ゴムをかけたようになります"
 
 #: src/studio/dock.rs
 msgid "Setup"

@@ -881,6 +881,8 @@ pub fn with_more_props(mut tool: Value) -> Value {
         "around_distance_mm": { "type": ["number", "null"], "description": "How far a shape made by add_shape_around reaches past the objects it's around, mm (0.1 to 100, and at least 0.1 more than its gap; null: 3). For an appliqué made by add_applique_around it's the same as applique_distance_mm. Only for one that still follows its objects (get_design shows the setting then)." },
         "background_margin_mm": { "type": "number", "description": "For the Background (add_background): how far in from the hoop's edge it stops, mm (0 to 50)." },
         "around_gap_mm": { "type": ["number", "null"], "description": "For a shape made by add_shape_around (or use_as_shape_around, or the Background) that follows its objects: they're cut out of it with this much room round them, mm (0 to 20: 0 cuts right along them; a gap within 0.1 mm of its distance takes the distance out with it). null: it's filled under them too (not for use_as_shape_around's, which would then go around nothing)." },
+        "around_joined": { "type": ["boolean", "null"], "description": "For a shape made by add_shape_around or add_applique_around that follows its objects: true, objects too far apart for one outline are joined by bridges (each half as wide as the narrower of the two pieces it joins, the nearest two first), so it's one piece; false or null: a piece round each (the default)." },
+        "around_smoothness_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 100, "description": "For the same shapes: how far the edge runs past the hollows between the objects. 0 (the default; null puts it back) follows each of them; about 60 with around_joined suits a patch; 100 is straight from one outermost point to the next, like a rubber band. Never nearer the objects than its distance." },
         "applique_distance_mm": { "type": ["number", "null"], "description": "How far an appliqué made by add_applique_around reaches past the design it's under, mm (0.5 to 30; null: 3, the usual). It's drawn again from the design's outline as it was then, so it can go in as well as out. Only for one whose own outline hasn't been changed since (get_design shows the setting then)." },
         "padding_layers": { "type": ["integer", "null"], "minimum": 0, "maximum": 3, "description": "3D (raised) satin: how many smaller satins are sewn under this one, smallest first, so it bulges: a teddy bear's eye, pupil, nose or mouth. They follow the object when it's moved or reshaped and need no objects of their own. 2 suits a satin 4 to 7 mm wide; 3 can pile up too much thread (measure_stitching or the design's issues say so). A layer that would be under 1 mm wide is left out. 0 or null: none." },
         "padding_step_percent": { "type": ["number", "null"], "minimum": 50, "maximum": 85, "description": "How big each of a satin's padding_layers is against the one above it, percent (null: 66). 66 with 2 layers: 66% and 44% of the satin's width. Closer to 85 is fuller and steeper at the edges, with more thread piled up." },
@@ -966,6 +968,15 @@ fn around_mm(args: &Value, key: &str, applique: bool) -> Result<Option<f64>, Str
             Some(mm) => Ok(Some(mm)),
             None => Err(format!("`{key}` must be a number from {} to {}", range.start(), range.end())),
         },
+    }
+}
+
+/// How closely a shape follows the design it's around, as agents read it:
+/// nothing for one that has an edge of its own.
+fn fit_settings(a: &crate::document::Around, settings: &mut serde_json::Map<String, Value>) {
+    if a.fits() {
+        settings.insert("around_joined".into(), json!(a.fit.joined));
+        settings.insert("around_smoothness_pct".into(), json!(a.fit.smooth));
     }
 }
 
@@ -1172,6 +1183,7 @@ impl Workspace {
                 settings.insert("around_distance_mm".into(), json!((a.by * 10.0).round() / 100.0));
             }
             settings.insert("around_gap_mm".into(), json!(a.gap.map(|g| (g * 10.0).round() / 100.0)));
+            fit_settings(a, &mut settings);
         }
         match kind {
             Kind::Fill => {
@@ -1391,6 +1403,7 @@ impl Workspace {
                     if a.linked && a.gap.is_some() {
                         settings.insert("around_gap_mm".into(), json!(a.gap.map(|g| (g * 10.0).round() / 100.0)));
                     }
+                    fit_settings(a, &mut settings);
                 }
                 if cover == crate::params::AppliqueCover::Satin {
                     settings.insert("spacing_mm".into(), json!(p.satin_spacing(&f)));
@@ -4108,6 +4121,17 @@ impl Workspace {
         if gap.is_some() && !ed.doc.arounds(&[i]).iter().any(|a| a.linked) {
             return Err(format!("{} doesn't follow a design (unlinked or made before): it has no gap to set", ed.names[i]));
         }
+        let joined = flag("around_joined")?.map(|v| v.unwrap_or(false));
+        let smooth = num("around_smoothness_pct")?.map(|v| v.unwrap_or(0.0));
+        if smooth.is_some_and(|v| !(0.0..=100.0).contains(&v)) {
+            return Err("`around_smoothness_pct` must be a number from 0 to 100".into());
+        }
+        if (joined.is_some() || smooth.is_some()) && !ed.doc.arounds(&[i]).iter().any(|a| a.fits()) {
+            return Err(format!(
+                "{} isn't a shape that follows objects at a distance (add_shape_around, add_applique_around): around_joined and around_smoothness_pct are only for those",
+                ed.names[i]
+            ));
+        }
         if let Some(v) = flag("applique_material")? {
             p.applique_material = v.filter(|&x| x);
         }
@@ -4624,6 +4648,9 @@ impl Workspace {
             };
             if let Some(mm) = margin {
                 d.set_background_margin(&[idx], mm * 10.0)?;
+            }
+            if joined.is_some() || smooth.is_some() {
+                d.set_around_fit(&[idx], joined, smooth)?;
             }
             if let Some(pin) = &pin {
                 pin.apply(d);

@@ -11,6 +11,13 @@
   a small picture shows them from the side, and their outlines are on the
   canvas while the satin is selected. **Angle** is how far they slant. Where
   thread piles up in one, the issue's fix is **Remove Layer**.
+- A shape or an appliqué put around objects has two new rows in the Stitch
+  panel. **Pieces › Joined**, there when the objects are too far apart for
+  one outline, makes it one shape, with bridges between them. **Smoothness**
+  calms its edge, from following every nook (0%) to a rubber band round
+  everything (100%), and never comes nearer the objects than **Distance**:
+  for a patch, try Joined at about 60%. Agents: `around_joined` and
+  `around_smoothness_pct` in `set_object`.
 - **Trace Image → Photo** has a **Style**: **Rows** of one thread, as it had;
   **Cross**, new; and **Line**, the line drawing that had a tab of its own.
 - **Cross** makes a picture into cross-stitch: a grid of

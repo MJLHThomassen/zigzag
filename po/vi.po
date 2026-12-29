@@ -3051,7 +3051,7 @@ msgstr "Đôi"
 msgid "Triple"
 msgstr "Ba"
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr "Độ mượt"
 
@@ -6009,6 +6009,30 @@ msgstr "Khoảng hở"
 #: src/studio/dock.rs
 msgid "Room left round the objects it's around"
 msgstr "Khoảng chừa quanh các đối tượng nó bao"
+
+#: src/studio/dock.rs
+msgid "Pieces"
+msgstr "Các phần"
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr "Tách rời"
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr "Nối liền"
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr "Các đối tượng ở xa nhau có phần riêng"
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr "Một hình bao quanh tất cả, có cầu nối giữa những đối tượng ở xa nhau"
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
+msgstr "Mép chạy vượt qua các chỗ lõm giữa các đối tượng bao xa: ở 100%, như dây chun quấn quanh"
 
 #: src/studio/dock.rs
 msgid "Setup"

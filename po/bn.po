@@ -3069,7 +3069,7 @@ msgstr "দ্বিগুণ"
 msgid "Triple"
 msgstr "ট্রিপল"
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr "মসৃণতা"
 
@@ -6088,6 +6088,30 @@ msgstr "ফাঁক"
 #: src/studio/dock.rs
 msgid "Room left round the objects it's around"
 msgstr "ঘেরা অবজেক্টের চারপাশে রাখা জায়গা"
+
+#: src/studio/dock.rs
+msgid "Pieces"
+msgstr "অংশ"
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr "আলাদা"
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr "যুক্ত"
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr "দূরে থাকা প্রতিটি অবজেক্টের নিজস্ব অংশ থাকে"
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr "সবগুলোর চারপাশে একটিই আকৃতি, দূরেরগুলোর মাঝে সেতু সহ"
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
+msgstr "প্রান্তটি অবজেক্টের মাঝের খাঁজ কতটা পেরিয়ে যায়: ১০০%-এ চারপাশে রাবার ব্যান্ডের মতো"
 
 #: src/studio/dock.rs
 msgid "Setup"
