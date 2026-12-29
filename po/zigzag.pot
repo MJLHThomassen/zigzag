@@ -1448,6 +1448,10 @@ msgstr ""
 msgid "Off"
 msgstr ""
 
+#: src/studio/widgets.rs
+msgid "Photo"
+msgstr ""
+
 #: src/studio/shapes.rs src/studio/template_ui.rs
 msgid "Rectangle"
 msgstr ""
@@ -6864,7 +6868,7 @@ msgstr ""
 msgid "The rows run out from the middle, like rays of the sun"
 msgstr ""
 
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
+#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr ""
 
@@ -13118,10 +13122,6 @@ msgid "Matched {n} object to {name}."
 msgid_plural "Matched {n} objects to {name}."
 msgstr[0] ""
 msgstr[1] ""
-
-#: src/studio/trace_ui/controls.rs
-msgid "Photo"
-msgstr ""
 
 #: src/studio/trace_ui/controls.rs
 msgctxt "photo style"

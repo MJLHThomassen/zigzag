@@ -18,8 +18,9 @@
   everything (100%), and never comes nearer the objects than **Distance**:
   for a patch, try Joined at about 60%. Agents: `around_joined` and
   `around_smoothness_pct` in `set_object`.
-- **Trace Image → Photo** has a **Style**: **Rows** of one thread, as it had;
-  **Cross**, new; and **Line**, the line drawing that had a tab of its own.
+- **Trace Image** has all it does in one row: **Shapes**, **Rows** (a photo in
+  rows of one thread, which was **Photo**), **Cross**, new, and **Line** (which
+  was **Line Drawing**).
 - **Cross** makes a picture into cross-stitch: a grid of
   crosses, in 2 to 20 threads of its own colors or of a thread chart. Set
   the cross size, ignore specks, sew each cross once, twice or three times,

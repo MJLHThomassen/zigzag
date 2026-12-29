@@ -1451,6 +1451,10 @@ msgstr "Thủ công"
 msgid "Off"
 msgstr "Tắt"
 
+#: src/studio/widgets.rs
+msgid "Photo"
+msgstr "Ảnh chụp"
+
 #: src/studio/shapes.rs src/studio/template_ui.rs
 msgid "Rectangle"
 msgstr "Hình chữ nhật"
@@ -6777,7 +6781,7 @@ msgstr "Các hàng đi theo vòng tròn, cắt tại đường viền"
 msgid "The rows run out from the middle, like rays of the sun"
 msgstr "Các hàng tỏa ra từ giữa, như tia nắng mặt trời"
 
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
+#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "Kiểu"
 
@@ -12972,10 +12976,6 @@ msgstr "Mọi màu đều đã có trong {name}."
 msgid "Matched {n} object to {name}."
 msgid_plural "Matched {n} objects to {name}."
 msgstr[0] "Đã khớp {n} đối tượng với {name}."
-
-#: src/studio/trace_ui/controls.rs
-msgid "Photo"
-msgstr "Ảnh chụp"
 
 #: src/studio/trace_ui/controls.rs
 msgctxt "photo style"

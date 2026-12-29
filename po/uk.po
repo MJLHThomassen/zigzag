@@ -1457,6 +1457,10 @@ msgstr "Вручну"
 msgid "Off"
 msgstr "Вимкнено"
 
+#: src/studio/widgets.rs
+msgid "Photo"
+msgstr "Фото"
+
 #: src/studio/shapes.rs src/studio/template_ui.rs
 msgid "Rectangle"
 msgstr "Прямокутник"
@@ -7202,7 +7206,7 @@ msgstr "Ряди йдуть колами, обрізаними по контур
 msgid "The rows run out from the middle, like rays of the sun"
 msgstr "Ряди розходяться від середини, як промені сонця"
 
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
+#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "Стиль"
 
@@ -13759,10 +13763,6 @@ msgid_plural "Matched {n} objects to {name}."
 msgstr[0] "Кольори зіставлено з палітрою {name}. Об’єктів: {n}."
 msgstr[1] "Кольори зіставлено з палітрою {name}. Об’єктів: {n}."
 msgstr[2] "Кольори зіставлено з палітрою {name}. Об’єктів: {n}."
-
-#: src/studio/trace_ui/controls.rs
-msgid "Photo"
-msgstr "Фото"
 
 #: src/studio/trace_ui/controls.rs
 msgctxt "photo style"

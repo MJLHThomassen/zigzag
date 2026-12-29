@@ -241,8 +241,6 @@ pub struct TraceUi {
     /// in Photo (plain). Otherwise the subject is looked for.
     plain: (bool, bool),
     drawing: bool,
-    /// The style Photo was last in.
-    photo_style: controls::Style,
     /// For cross-stitch; its width, threads and background are the shapes'.
     cross: CrossOptions,
     /// How much bigger its crosses are where it's placed than here.
@@ -690,7 +688,6 @@ impl Studio {
             edits: ImageEdits::default(),
             plain: (opts.remove_background, flash.remove_background),
             drawing: false,
-            photo_style: Default::default(),
             cross: CrossOptions::default(),
             cross_scale: 1.,
             hand: Default::default(),
@@ -1449,7 +1446,7 @@ mod tests {
             assert!(matches!(t.target, Target::Place));
             assert!((t.aspect - 80.0 / 120.0).abs() < 1e-9, "{}", t.aspect);
         }
-        h.get_by_label("Photo").click();
+        h.get_by_role_and_label(egui::accesskit::Role::Tab, "Rows").click();
         h.run_steps(2);
         wait_for_trace(&mut h);
         h.get_by_label("Place").click();
@@ -1509,16 +1506,14 @@ mod tests {
                 .map(|n| n.rect())
                 .min_by(|a, b| a.top().total_cmp(&b.top()))
                 .expect("the window's Shapes");
-            let tabs = choice.union(h.get_by_label(tr("Photo")).rect());
+            // Every choice in the one row, whatever they're called.
+            let line = i18n::trc("photo style", "Line");
+            let line = h.query_by_role_and_label(egui::accesskit::Role::Tab, line).map(|n| n.rect());
+            let tabs = choice.union(line.unwrap_or_else(|| panic!("{code:?} {mode:?}: too wide for one row")));
+            assert!(tabs.width() <= OPTIONS_WIDTH, "{code:?} {mode:?}: {tabs:?}");
             assert!((right - tabs.center().x - OPTIONS_WIDTH / 2.).abs() < 1.5,
                 "{code:?} {mode:?}: {tabs:?}, panel ends at {right}");
             let at = last.left() - right;
-            if mode == Mode::Photo {
-                // Every style in the row, whatever they're called.
-                let line = i18n::trc("photo style", "Line");
-                let line = h.query_by_role_and_label(egui::accesskit::Role::Tab, line).map(|n| n.rect().right());
-                assert!(line.is_some_and(|line| line <= right + 0.5), "{code:?}: {line:?}, panel ends at {right}");
-            }
             if mode == Mode::Shapes {
                 h.get_by_label(tr("Adjust image")).click();
                 h.run_steps(3);
@@ -1671,9 +1666,9 @@ mod tests {
         wait_for_trace(&mut h);
         // As big as suits the hoop in front.
         assert_eq!(h.state().trace.as_ref().unwrap().opts.width_mm, 104.0);
-        // It opens as shapes, as ever: Photo is a choice.
+        // It opens as shapes, as ever: a photo is a choice.
         assert_eq!(h.state().trace.as_ref().unwrap().mode, Mode::Shapes);
-        h.get_by_label("Photo").click();
+        h.get_by_role_and_label(egui::accesskit::Role::Tab, "Rows").click();
         h.run_steps(2);
         wait_for_trace(&mut h);
         let t = h.state().trace.as_ref().unwrap();
@@ -2003,7 +1998,7 @@ mod tests {
         h.run_steps(3);
         assert!(h.state().trace.as_ref().unwrap().view == View::Edited);
         // (One choice, for Shapes and Photo.)
-        h.get_by_label("Photo").click();
+        h.get_by_role_and_label(egui::accesskit::Role::Tab, "Rows").click();
         h.run_steps(3);
         assert!(h.query_all_by_label("Hue").next().is_some());
         assert!(!h.state().trace.as_ref().unwrap().flash.remove_background);
@@ -2432,7 +2427,7 @@ mod tests {
         assert!(h.state().trace.as_ref().unwrap().preview.is_some());
         h.get_by_label(KEPT);
         // As a photo too, and it's placed whole.
-        h.get_by_label("Photo").click();
+        h.get_by_role_and_label(egui::accesskit::Role::Tab, "Rows").click();
         h.run_steps(3);
         wait_for_trace(&mut h);
         h.run_steps(3);
@@ -2464,7 +2459,7 @@ mod tests {
         h.run_steps(3);
         assert_eq!(traced(&h).colors, vec![[255, 0, 0]]);
         h.get_by_label("Couldn't remove the background: no rembg");
-        h.get_by_label("Photo").click();
+        h.get_by_role_and_label(egui::accesskit::Role::Tab, "Rows").click();
         h.run_steps(3);
         assert!(h.query_all_by_label("Tolerance").next().is_some());
     }
@@ -2491,7 +2486,6 @@ mod tests {
             h.get_by_role_and_label(egui::accesskit::Role::Tab, name).click();
             h.run_steps(3);
         };
-        style(&mut h, "Photo");
         style(&mut h, "Line");
         let top = h.get_by_role_and_label(egui::accesskit::Role::Tab, "Line").rect().bottom();
         assert!(h.get_by_role_and_label(egui::accesskit::Role::Label, "Method").rect().top() > top);
@@ -3061,18 +3055,16 @@ mod tests {
             .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
         open(&mut h, &png, Target::Place);
         wait_for_trace(&mut h);
-        for tab in ["Photo", "Cross"] {
-            h.get_by_role_and_label(egui::accesskit::Role::Tab, tab).click();
-            h.run_steps(2);
-        }
+        h.get_by_role_and_label(egui::accesskit::Role::Tab, "Cross").click();
+        h.run_steps(2);
         wait_for_trace(&mut h);
         h
     }
 
-    /// Shapes has no styles. Photo has three, in one row that stays put
-    /// whichever's chosen, and comes back in the one it was left in.
+    /// Shapes, which it opens on, and a photo's three styles are in one row
+    /// that stays put whichever's chosen.
     #[test]
-    fn photo_has_styles_and_keeps_the_one_its_in() {
+    fn shapes_and_the_photo_styles_are_one_row() {
         use egui::accesskit::Role;
         let dir = std::env::temp_dir().join(format!("zigzag-trace-styles-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
@@ -3095,18 +3087,20 @@ mod tests {
             let t = h.state().trace.as_ref().unwrap();
             (t.mode, t.drawing)
         };
-        let row = |h: &Harness<Studio>| h.query_by_role_and_label(Role::Tab, "Rows").map(|n| n.rect());
-        assert_eq!((now(&h), row(&h)), ((Mode::Shapes, false), None));
-        click(&mut h, "Photo");
-        assert_eq!(now(&h), (Mode::Photo, false));
+        let row = |h: &Harness<Studio>| {
+            ["Rows", "Cross", "Line"].map(|name| h.get_by_role_and_label(Role::Tab, name).rect())
+        };
         let at = row(&h);
-        assert!(at.is_some());
-        for (style, is) in [("Cross", (Mode::Cross, false)), ("Line", (Mode::Shapes, true)), ("Rows", (Mode::Photo, false))] {
+        assert!(at.iter().all(|r| r.y_range() == at[0].y_range()), "{at:?}");
+        assert_eq!(now(&h), (Mode::Shapes, false));
+        assert!(h.query_by_role_and_label(Role::Tab, "Photo").is_none());
+        for (style, is) in [
+            ("Rows", (Mode::Photo, false)),
+            ("Cross", (Mode::Cross, false)),
+            ("Line", (Mode::Shapes, true)),
+            ("Shapes", (Mode::Shapes, false)),
+        ] {
             click(&mut h, style);
-            assert_eq!((now(&h), row(&h)), (is, at), "{style}");
-            click(&mut h, "Shapes");
-            assert_eq!((now(&h), row(&h)), ((Mode::Shapes, false), None), "{style}");
-            click(&mut h, "Photo");
             assert_eq!((now(&h), row(&h)), (is, at), "{style}");
         }
     }

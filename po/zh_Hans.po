@@ -1451,6 +1451,10 @@ msgstr "手动"
 msgid "Off"
 msgstr "关"
 
+#: src/studio/widgets.rs
+msgid "Photo"
+msgstr "照片"
+
 #: src/studio/shapes.rs src/studio/template_ui.rs
 msgid "Rectangle"
 msgstr "矩形"
@@ -6777,7 +6781,7 @@ msgstr "各行绕成圆形，在轮廓处截断"
 msgid "The rows run out from the middle, like rays of the sun"
 msgstr "各行从中间向外散开，像太阳的光芒"
 
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
+#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "样式"
 
@@ -12972,10 +12976,6 @@ msgstr "每种颜色都已在 {name} 中。"
 msgid "Matched {n} object to {name}."
 msgid_plural "Matched {n} objects to {name}."
 msgstr[0] "已将 {n} 个对象匹配到 {name}。"
-
-#: src/studio/trace_ui/controls.rs
-msgid "Photo"
-msgstr "照片"
 
 #: src/studio/trace_ui/controls.rs
 msgctxt "photo style"

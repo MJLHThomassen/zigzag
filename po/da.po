@@ -1449,6 +1449,10 @@ msgstr "Manuel"
 msgid "Off"
 msgstr "Fra"
 
+#: src/studio/widgets.rs
+msgid "Photo"
+msgstr "Foto"
+
 #: src/studio/shapes.rs src/studio/template_ui.rs
 msgid "Rectangle"
 msgstr "Rektangel"
@@ -6865,7 +6869,7 @@ msgstr "Rækkerne går rundt i cirkler, afskåret ved konturen"
 msgid "The rows run out from the middle, like rays of the sun"
 msgstr "Rækkerne løber ud fra midten som solstråler"
 
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
+#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "Stil"
 
@@ -13119,10 +13123,6 @@ msgid "Matched {n} object to {name}."
 msgid_plural "Matched {n} objects to {name}."
 msgstr[0] "Tilpassede {n} objekt til {name}."
 msgstr[1] "Tilpassede {n} objekter til {name}."
-
-#: src/studio/trace_ui/controls.rs
-msgid "Photo"
-msgstr "Foto"
 
 #: src/studio/trace_ui/controls.rs
 msgctxt "photo style"

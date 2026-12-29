@@ -1451,6 +1451,10 @@ msgstr "ম্যানুয়াল"
 msgid "Off"
 msgstr "বন্ধ"
 
+#: src/studio/widgets.rs
+msgid "Photo"
+msgstr "ফটো"
+
 #: src/studio/shapes.rs src/studio/template_ui.rs
 msgid "Rectangle"
 msgstr "আয়তক্ষেত্র"
@@ -6867,7 +6871,7 @@ msgstr "সারিগুলো বৃত্তাকারে ঘোরে এ
 msgid "The rows run out from the middle, like rays of the sun"
 msgstr "সারিগুলো সূর্যের রশ্মির মতো মাঝখান থেকে বাইরে ছড়ায়"
 
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
+#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "স্টাইল"
 
@@ -13122,10 +13126,6 @@ msgid "Matched {n} object to {name}."
 msgid_plural "Matched {n} objects to {name}."
 msgstr[0] "{n}টি অবজেক্ট {name}-এর সঙ্গে মেলানো হয়েছে।"
 msgstr[1] "{n}টি অবজেক্ট {name}-এর সঙ্গে মেলানো হয়েছে।"
-
-#: src/studio/trace_ui/controls.rs
-msgid "Photo"
-msgstr "ফটো"
 
 #: src/studio/trace_ui/controls.rs
 msgctxt "photo style"

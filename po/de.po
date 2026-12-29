@@ -1449,6 +1449,10 @@ msgstr "Manuell"
 msgid "Off"
 msgstr "Aus"
 
+#: src/studio/widgets.rs
+msgid "Photo"
+msgstr "Foto"
+
 #: src/studio/shapes.rs src/studio/template_ui.rs
 msgid "Rectangle"
 msgstr "Rechteck"
@@ -6865,7 +6869,7 @@ msgstr "Die Reihen laufen im Kreis und enden am Umriss"
 msgid "The rows run out from the middle, like rays of the sun"
 msgstr "Die Reihen laufen von der Mitte nach außen, wie Sonnenstrahlen"
 
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
+#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "Stil"
 
@@ -13120,10 +13124,6 @@ msgid "Matched {n} object to {name}."
 msgid_plural "Matched {n} objects to {name}."
 msgstr[0] "{n} Objekt an {name} angepasst."
 msgstr[1] "{n} Objekte an {name} angepasst."
-
-#: src/studio/trace_ui/controls.rs
-msgid "Photo"
-msgstr "Foto"
 
 #: src/studio/trace_ui/controls.rs
 msgctxt "photo style"

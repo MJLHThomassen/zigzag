@@ -209,7 +209,8 @@ mod tests {
             add(None, &p.name, None, "src/document/patterns.rs");
             add(None, &p.folder, None, "src/document/patterns.rs");
         }
-        for k in crate::widgets::ALL_KINDS {
+        // (And a traced photo's, which isn't one to choose.)
+        for k in crate::widgets::ALL_KINDS.into_iter().chain([zigzag::params::Kind::Photo]) {
             add(None, crate::widgets::kind_name(k), None, "src/studio/widgets.rs");
         }
         for k in crate::shapes::KINDS {
