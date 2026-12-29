@@ -139,7 +139,7 @@ msgstr "자수기로 보내기…"
 msgid "Edit"
 msgstr "편집"
 
-#: src/studio/commands.rs src/studio/shortcuts.rs
+#: src/studio/commands.rs src/studio/shortcuts.rs src/studio/trace_ui/cross.rs
 msgid "Undo"
 msgstr "실행 취소"
 
@@ -1219,6 +1219,10 @@ msgstr "단순 로고"
 msgid "posterized"
 msgstr "포스터화"
 
+#: src/trace/cross.rs
+msgid "that's too many crosses to sew. Make them bigger, or the picture smaller"
+msgstr "십자가 너무 많아 수놓을 수 없습니다. 십자를 키우거나 그림을 줄이세요"
+
 #: src/document/patterns.rs
 msgid "Waves"
 msgstr "물결"
@@ -1367,7 +1371,7 @@ msgstr "정육면체"
 msgid "Kites"
 msgstr "연"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Mountains"
 msgstr "산"
 
@@ -1456,10 +1460,6 @@ msgid "Sparkle"
 msgstr "반짝임"
 
 #: shapes/starter.json
-msgid "Cross"
-msgstr "십자가"
-
-#: shapes/starter.json
 msgid "Club"
 msgstr "클로버 카드"
 
@@ -1470,6 +1470,14 @@ msgstr "스페이드"
 #: shapes/starter.json
 msgid "Diamond"
 msgstr "마름모"
+
+#: shapes/starter.json
+msgid "Peace"
+msgstr "평화"
+
+#: shapes/starter.json
+msgid "Heart in Hand"
+msgstr "손 위의 하트"
 
 #: shapes/starter.json
 msgid "Flower"
@@ -1516,6 +1524,42 @@ msgid "Egg"
 msgstr "달걀"
 
 #: shapes/starter.json
+msgid "Cat"
+msgstr "고양이"
+
+#: shapes/starter.json
+msgid "Dog"
+msgstr "개"
+
+#: shapes/starter.json
+msgid "Rabbit"
+msgstr "토끼"
+
+#: shapes/starter.json
+msgid "Horse"
+msgstr "말"
+
+#: shapes/starter.json
+msgid "Cow"
+msgstr "소"
+
+#: shapes/starter.json
+msgid "Paw Print"
+msgstr "발바닥"
+
+#: shapes/starter.json
+msgid "Beetle"
+msgstr "딱정벌레"
+
+#: shapes/starter.json
+msgid "Shrimp"
+msgstr "새우"
+
+#: shapes/starter.json
+msgid "Plume"
+msgstr "깃털"
+
+#: shapes/starter.json
 msgid "Tree"
 msgstr "나무"
 
@@ -1534,10 +1578,6 @@ msgstr "선인장"
 #: shapes/starter.json
 msgid "Acorn"
 msgstr "도토리"
-
-#: shapes/starter.json
-msgid "Carrot"
-msgstr "당근"
 
 #: shapes/starter.json
 msgid "Moon"
@@ -1564,6 +1604,278 @@ msgid "Flame"
 msgstr "불꽃"
 
 #: shapes/starter.json
+msgid "Potted Plant"
+msgstr "화분"
+
+#: shapes/starter.json
+msgid "Wheat"
+msgstr "밀"
+
+#: shapes/starter.json
+msgid "Sun"
+msgstr "해"
+
+#: shapes/starter.json
+msgid "Sun and Cloud"
+msgstr "해와 구름"
+
+#: shapes/starter.json
+msgid "Rainbow"
+msgstr "무지개"
+
+#: shapes/starter.json
+msgid "Planet"
+msgstr "행성"
+
+#: shapes/starter.json
+msgid "Campfire"
+msgstr "모닥불"
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr "당근"
+
+#: shapes/starter.json
+msgid "Food"
+msgstr "음식"
+
+#: shapes/starter.json
+msgid "Ice Cream"
+msgstr "아이스크림"
+
+#: shapes/starter.json
+msgid "Popsicle"
+msgstr "막대 아이스크림"
+
+#: shapes/starter.json
+msgid "Cookie"
+msgstr "쿠키"
+
+#: shapes/starter.json
+msgid "Cake"
+msgstr "케이크"
+
+#: shapes/starter.json
+msgid "Cherries"
+msgstr "체리"
+
+#: shapes/starter.json
+msgid "Tangerine"
+msgstr "귤"
+
+#: shapes/starter.json
+msgid "Avocado"
+msgstr "아보카도"
+
+#: shapes/starter.json
+msgid "Chili Pepper"
+msgstr "고추"
+
+#: shapes/starter.json
+msgid "Pizza"
+msgstr "피자"
+
+#: shapes/starter.json
+msgid "Burger"
+msgstr "햄버거"
+
+#: shapes/starter.json
+msgid "Cheese"
+msgstr "치즈"
+
+#: shapes/starter.json
+msgid "Coffee Cup"
+msgstr "커피잔"
+
+#: shapes/starter.json
+msgid "Wine Glass"
+msgstr "와인잔"
+
+#: shapes/starter.json
+msgid "Beer Mug"
+msgstr "맥주잔"
+
+#: shapes/starter.json
+msgid "Chef Hat"
+msgstr "요리사 모자"
+
+#: shapes/starter.json
+msgid "Soccer Ball"
+msgstr "축구공"
+
+#: shapes/starter.json
+msgid "Sports"
+msgstr "스포츠"
+
+#: shapes/starter.json
+msgid "Football"
+msgstr "미식축구공"
+
+#: shapes/starter.json
+msgid "Baseball"
+msgstr "야구공"
+
+#: shapes/starter.json
+msgid "Basketball"
+msgstr "농구공"
+
+#: shapes/starter.json
+msgid "Volleyball"
+msgstr "배구공"
+
+#: shapes/starter.json
+msgid "Tennis Ball"
+msgstr "테니스공"
+
+#: shapes/starter.json
+msgid "Dumbbell"
+msgstr "아령"
+
+#: shapes/starter.json
+msgid "Sneaker"
+msgstr "운동화"
+
+#: shapes/starter.json
+msgid "Trophy"
+msgstr "트로피"
+
+#: shapes/starter.json
+msgid "Medal"
+msgstr "메달"
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr "비행기"
+
+#: shapes/starter.json
+msgid "Vehicles"
+msgstr "탈것"
+
+#: shapes/starter.json
+msgid "Car"
+msgstr "자동차"
+
+#: shapes/starter.json
+msgid "Truck"
+msgstr "트럭"
+
+#: shapes/starter.json
+msgid "Tractor"
+msgstr "트랙터"
+
+#: shapes/starter.json
+msgid "Train"
+msgstr "기차"
+
+#: shapes/starter.json
+msgid "Bicycle"
+msgstr "자전거"
+
+#: shapes/starter.json
+msgid "Sailboat"
+msgstr "돛단배"
+
+#: shapes/starter.json
+msgid "Rocket"
+msgstr "로켓"
+
+#: shapes/starter.json
+msgid "Smiley"
+msgstr "스마일"
+
+#: shapes/starter.json
+msgid "Fun"
+msgstr "재미"
+
+#: shapes/starter.json
+msgid "Ghost"
+msgstr "유령"
+
+#: shapes/starter.json
+msgid "Robot"
+msgstr "로봇"
+
+#: shapes/starter.json
+msgid "Alien"
+msgstr "외계인"
+
+#: shapes/starter.json
+msgid "UFO"
+msgstr "UFO"
+
+#: shapes/starter.json
+msgid "Skull"
+msgstr "해골"
+
+#: shapes/starter.json
+msgid "Gift"
+msgstr "선물"
+
+#: shapes/starter.json
+msgid "Gamepad"
+msgstr "게임 컨트롤러"
+
+#: shapes/starter.json
+msgid "Pinwheel"
+msgstr "바람개비"
+
+#: shapes/starter.json
+msgid "Castle"
+msgstr "성"
+
+#: shapes/starter.json
+msgid "Scissors"
+msgstr "가위"
+
+#: shapes/starter.json
+msgid "Hobbies"
+msgstr "취미"
+
+#: shapes/starter.json
+msgid "Yarn"
+msgstr "털실"
+
+#: shapes/starter.json src/studio/sew.rs
+msgid "Needle"
+msgstr "바늘"
+
+#: shapes/starter.json
+msgid "Paintbrush"
+msgstr "그림붓"
+
+#: shapes/starter.json src/studio/palettes.rs
+msgid "Palette"
+msgstr "팔레트"
+
+#: shapes/starter.json
+msgid "Camera"
+msgstr "카메라"
+
+#: shapes/starter.json
+msgid "Open Book"
+msgstr "펼친 책"
+
+#: shapes/starter.json
+msgid "Guitar"
+msgstr "기타"
+
+#: shapes/starter.json
+msgid "Headphones"
+msgstr "헤드폰"
+
+#: shapes/starter.json
+msgid "Microphone"
+msgstr "마이크"
+
+#: shapes/starter.json
+msgid "Music Notes"
+msgstr "이음 음표"
+
+#: shapes/starter.json
+msgid "Hammer"
+msgstr "망치"
+
+#: shapes/starter.json
 msgid "Balloon"
 msgstr "풍선"
 
@@ -1588,16 +1900,48 @@ msgid "Anchor"
 msgstr "닻"
 
 #: shapes/starter.json
-msgid "Airplane"
-msgstr "비행기"
-
-#: shapes/starter.json
 msgid "Music Note"
 msgstr "음표"
 
 #: shapes/starter.json
 msgid "Flag"
 msgstr "깃발"
+
+#: shapes/starter.json
+msgid "Barn"
+msgstr "헛간"
+
+#: shapes/starter.json
+msgid "Windmill"
+msgstr "풍차"
+
+#: shapes/starter.json
+msgid "Cowboy Hat"
+msgstr "카우보이모자"
+
+#: shapes/starter.json
+msgid "Key"
+msgstr "열쇠"
+
+#: shapes/starter.json
+msgid "Light Bulb"
+msgstr "전구"
+
+#: shapes/starter.json
+msgid "Bell"
+msgstr "종"
+
+#: shapes/starter.json
+msgid "Tent"
+msgstr "텐트"
+
+#: shapes/starter.json
+msgid "Lighthouse"
+msgstr "등대"
+
+#: shapes/starter.json
+msgid "Compass"
+msgstr "나침반"
 
 #: shapes/starter.json
 msgid "Shield"
@@ -1742,6 +2086,10 @@ msgstr "수동"
 #: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "끔"
+
+#: src/studio/widgets.rs
+msgid "Photo"
+msgstr "사진"
 
 #: src/studio/shapes.rs src/studio/template_ui.rs
 msgid "Rectangle"
@@ -3360,7 +3708,7 @@ msgstr "두 번"
 msgid "Triple"
 msgstr "3회"
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr "매끄러움"
 
@@ -6316,6 +6664,30 @@ msgid "Room left round the objects it's around"
 msgstr "둘러싼 개체 주위에 남기는 여백"
 
 #: src/studio/dock.rs
+msgid "Pieces"
+msgstr "조각"
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr "분리"
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr "연결"
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr "멀리 떨어진 오브젝트는 각각 별도의 조각이 됩니다"
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr "전체를 둘러싸는 하나의 모양으로, 멀리 떨어진 것 사이는 다리로 연결합니다"
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
+msgstr "가장자리가 오브젝트 사이의 오목한 곳을 얼마나 건너뛰는지: 100%에서는 고무줄을 두른 것처럼 됩니다"
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr "설정"
 
@@ -6342,6 +6714,10 @@ msgstr "에이전트 선택"
 #: src/studio/dock.rs
 msgid "{panel} menu"
 msgstr "{panel} 메뉴"
+
+#: src/studio/dock.rs src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
+msgid "Search"
+msgstr "검색"
 
 #: src/studio/dock.rs
 msgid "New Chat"
@@ -7467,6 +7843,10 @@ msgstr "셀"
 msgid "Size of each X"
 msgstr "각 X의 크기"
 
+#: src/studio/dock.rs src/studio/trace_ui/cross.rs
+msgid "Sewn"
+msgstr "박기"
+
 #: src/studio/dock.rs
 msgid "Stripes"
 msgstr "줄무늬"
@@ -7896,6 +8276,10 @@ msgstr "밑땀 패스의 땀 길이"
 #: src/studio/dock.rs
 msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
 msgstr "윗채우기에 대한 밑땀 줄의 각도(90°는 직각으로 교차)"
+
+#: src/studio/dock.rs
+msgid "How many times each cross is sewn, for a bolder one"
+msgstr "각 십자를 몇 번 박을지, 여러 번이면 더 굵어집니다"
 
 #: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
@@ -9627,10 +10011,6 @@ msgid "Bare fabric"
 msgstr "맨 원단"
 
 #: src/studio/palettes.rs
-msgid "Palette"
-msgstr "팔레트"
-
-#: src/studio/palettes.rs
 msgid "Find a thread by its name or number"
 msgstr "이름이나 번호로 실 찾기"
 
@@ -10206,10 +10586,6 @@ msgstr "참조 이미지를 추가하고 잠갔습니다. 잠금을 해제하거
 #: src/studio/rehearse/live.rs
 msgid "Wi-Fi (experimental)"
 msgstr "Wi-Fi(실험용)"
-
-#: src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
-msgid "Search"
-msgstr "검색"
 
 #: src/studio/rehearse/live.rs src/studio/wlan/connect/transfer.rs
 msgid "Copy diagnostics"
@@ -11608,10 +11984,6 @@ msgid "Trial Again"
 msgstr "다시 시험"
 
 #: src/studio/sew.rs
-msgid "Needle"
-msgstr "바늘"
-
-#: src/studio/sew.rs
 msgid "Back 100 stitches"
 msgstr "100땀 뒤로"
 
@@ -11699,6 +12071,18 @@ msgstr "Skitch 윈도우 보기"
 msgid "{description} (error {code})"
 msgstr "{description}(오류 {code})"
 
+#: src/studio/shape_library/file.rs
+msgid "it's from a newer version of ZigZag"
+msgstr "더 새로운 ZigZag 버전에서 만든 파일입니다"
+
+#: src/studio/shape_library/file.rs
+msgid "Couldn't read the library ({error}); it's kept in {file}."
+msgstr "라이브러리를 읽을 수 없습니다({error}). {file}에 보관되어 있습니다."
+
+#: src/studio/shape_library.rs src/studio/shape_library/file.rs
+msgid "Couldn't save the library: {error}"
+msgstr "라이브러리를 저장할 수 없습니다: {error}"
+
 #: src/studio/shape_library/panel.rs
 msgid "Move to Folder"
 msgstr "폴더로 이동"
@@ -11718,10 +12102,6 @@ msgstr "내 도형"
 #: src/studio/shape_library.rs
 msgid "Choose a simpler drawing."
 msgstr "더 단순한 그림을 선택하세요."
-
-#: src/studio/shape_library.rs
-msgid "Couldn't save the library: {error}"
-msgstr "라이브러리를 저장할 수 없습니다: {error}"
 
 #: src/studio/shape_library.rs
 msgid "There's no outline to keep."
@@ -13311,11 +13691,18 @@ msgid_plural "Matched {n} objects to {name}."
 msgstr[0] "오브젝트 {n}개를 {name}에 맞췄습니다."
 
 #: src/studio/trace_ui/controls.rs
-msgid "Photo"
-msgstr "사진"
+msgctxt "photo style"
+msgid "Rows"
+msgstr "줄"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Line Drawing"
+msgctxt "photo style"
+msgid "Cross"
+msgstr "크로스"
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Line"
 msgstr "선화"
 
 #: src/studio/trace_ui/controls.rs
@@ -13366,7 +13753,7 @@ msgstr "최소"
 msgid "Threshold"
 msgstr "임계값"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Colors"
 msgstr "색상"
 
@@ -13374,7 +13761,7 @@ msgstr "색상"
 msgid "Up to"
 msgstr "최대"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Ignore specks"
 msgstr "작은 점 무시"
 
@@ -13401,6 +13788,38 @@ msgstr "자르기 취소"
 #: src/studio/trace_ui/controls.rs
 msgid "Apply crop"
 msgstr "자르기 적용"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Cross size"
+msgstr "십자 크기"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Fewer crosses than this in one color take the color around them"
+msgstr "한 색의 십자가 이보다 적으면 주변 색이 됩니다"
+
+#: src/studio/trace_ui/cross.rs
+msgid "crosses"
+msgstr "개"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Draw Crosses"
+msgstr "십자 그리기"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Erase Crosses"
+msgstr "십자 지우기"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Color {n}"
+msgstr "색상 {n}"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Sew This Color"
+msgstr "이 색 박기"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Leave Out"
+msgstr "제외"
 
 #: src/studio/trace_ui/lines.rs
 msgid "Method"
@@ -13527,12 +13946,12 @@ msgid "Trace Image"
 msgstr "이미지 따라 그리기"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "스티치"
-
-#: src/studio/trace_ui.rs
 msgid "Traced"
 msgstr "따라 그림"
+
+#: src/studio/trace_ui.rs
+msgid "Stitched"
+msgstr "스티치"
 
 #: src/studio/trace_ui.rs
 msgid "Edited"
@@ -13559,6 +13978,11 @@ msgstr[0] "모양 {n}개"
 msgid "{n} thread change"
 msgid_plural "{n} thread changes"
 msgstr[0] "실 교체 {n}회"
+
+#: src/studio/trace_ui.rs
+msgid "{count} cross"
+msgid_plural "{count} crosses"
+msgstr[0] "십자 {count}개"
 
 #: src/studio/trace_ui.rs
 msgid "+{n}"

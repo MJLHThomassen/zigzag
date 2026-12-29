@@ -139,7 +139,7 @@ msgstr "Gửi đến máy…"
 msgid "Edit"
 msgstr "Sửa"
 
-#: src/studio/commands.rs src/studio/shortcuts.rs
+#: src/studio/commands.rs src/studio/shortcuts.rs src/studio/trace_ui/cross.rs
 msgid "Undo"
 msgstr "Hoàn tác"
 
@@ -1219,6 +1219,10 @@ msgstr "logo phẳng"
 msgid "posterized"
 msgstr "giảm tông màu"
 
+#: src/trace/cross.rs
+msgid "that's too many crosses to sew. Make them bigger, or the picture smaller"
+msgstr "quá nhiều chữ thập để thêu. Hãy tăng cỡ chữ thập, hoặc thu nhỏ ảnh"
+
 #: src/document/patterns.rs
 msgid "Waves"
 msgstr "Sóng"
@@ -1367,7 +1371,7 @@ msgstr "Khối lập phương"
 msgid "Kites"
 msgstr "Diều"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Mountains"
 msgstr "Núi"
 
@@ -1456,10 +1460,6 @@ msgid "Sparkle"
 msgstr "Lấp lánh"
 
 #: shapes/starter.json
-msgid "Cross"
-msgstr "Chữ thập"
-
-#: shapes/starter.json
 msgid "Club"
 msgstr "Chuồn"
 
@@ -1470,6 +1470,14 @@ msgstr "Bích"
 #: shapes/starter.json
 msgid "Diamond"
 msgstr "Hình thoi"
+
+#: shapes/starter.json
+msgid "Peace"
+msgstr "Hòa bình"
+
+#: shapes/starter.json
+msgid "Heart in Hand"
+msgstr "Trái tim trên tay"
 
 #: shapes/starter.json
 msgid "Flower"
@@ -1516,6 +1524,42 @@ msgid "Egg"
 msgstr "Trứng"
 
 #: shapes/starter.json
+msgid "Cat"
+msgstr "Mèo"
+
+#: shapes/starter.json
+msgid "Dog"
+msgstr "Chó"
+
+#: shapes/starter.json
+msgid "Rabbit"
+msgstr "Thỏ"
+
+#: shapes/starter.json
+msgid "Horse"
+msgstr "Ngựa"
+
+#: shapes/starter.json
+msgid "Cow"
+msgstr "Bò"
+
+#: shapes/starter.json
+msgid "Paw Print"
+msgstr "Dấu chân thú"
+
+#: shapes/starter.json
+msgid "Beetle"
+msgstr "Bọ cánh cứng"
+
+#: shapes/starter.json
+msgid "Shrimp"
+msgstr "Tôm"
+
+#: shapes/starter.json
+msgid "Plume"
+msgstr "Lông vũ"
+
+#: shapes/starter.json
 msgid "Tree"
 msgstr "Cây"
 
@@ -1534,10 +1578,6 @@ msgstr "Xương rồng"
 #: shapes/starter.json
 msgid "Acorn"
 msgstr "Quả sồi"
-
-#: shapes/starter.json
-msgid "Carrot"
-msgstr "Cà rốt"
 
 #: shapes/starter.json
 msgid "Moon"
@@ -1564,6 +1604,278 @@ msgid "Flame"
 msgstr "Ngọn lửa"
 
 #: shapes/starter.json
+msgid "Potted Plant"
+msgstr "Cây trong chậu"
+
+#: shapes/starter.json
+msgid "Wheat"
+msgstr "Lúa mì"
+
+#: shapes/starter.json
+msgid "Sun"
+msgstr "Mặt trời"
+
+#: shapes/starter.json
+msgid "Sun and Cloud"
+msgstr "Mặt trời và mây"
+
+#: shapes/starter.json
+msgid "Rainbow"
+msgstr "Cầu vồng"
+
+#: shapes/starter.json
+msgid "Planet"
+msgstr "Hành tinh"
+
+#: shapes/starter.json
+msgid "Campfire"
+msgstr "Lửa trại"
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr "Cà rốt"
+
+#: shapes/starter.json
+msgid "Food"
+msgstr "Đồ ăn"
+
+#: shapes/starter.json
+msgid "Ice Cream"
+msgstr "Kem ốc quế"
+
+#: shapes/starter.json
+msgid "Popsicle"
+msgstr "Kem que"
+
+#: shapes/starter.json
+msgid "Cookie"
+msgstr "Bánh quy"
+
+#: shapes/starter.json
+msgid "Cake"
+msgstr "Bánh kem"
+
+#: shapes/starter.json
+msgid "Cherries"
+msgstr "Quả anh đào"
+
+#: shapes/starter.json
+msgid "Tangerine"
+msgstr "Quýt"
+
+#: shapes/starter.json
+msgid "Avocado"
+msgstr "Quả bơ"
+
+#: shapes/starter.json
+msgid "Chili Pepper"
+msgstr "Ớt"
+
+#: shapes/starter.json
+msgid "Pizza"
+msgstr "Pizza"
+
+#: shapes/starter.json
+msgid "Burger"
+msgstr "Bánh burger"
+
+#: shapes/starter.json
+msgid "Cheese"
+msgstr "Phô mai"
+
+#: shapes/starter.json
+msgid "Coffee Cup"
+msgstr "Tách cà phê"
+
+#: shapes/starter.json
+msgid "Wine Glass"
+msgstr "Ly rượu vang"
+
+#: shapes/starter.json
+msgid "Beer Mug"
+msgstr "Cốc bia"
+
+#: shapes/starter.json
+msgid "Chef Hat"
+msgstr "Mũ đầu bếp"
+
+#: shapes/starter.json
+msgid "Soccer Ball"
+msgstr "Bóng đá"
+
+#: shapes/starter.json
+msgid "Sports"
+msgstr "Thể thao"
+
+#: shapes/starter.json
+msgid "Football"
+msgstr "Bóng bầu dục Mỹ"
+
+#: shapes/starter.json
+msgid "Baseball"
+msgstr "Bóng chày"
+
+#: shapes/starter.json
+msgid "Basketball"
+msgstr "Bóng rổ"
+
+#: shapes/starter.json
+msgid "Volleyball"
+msgstr "Bóng chuyền"
+
+#: shapes/starter.json
+msgid "Tennis Ball"
+msgstr "Bóng tennis"
+
+#: shapes/starter.json
+msgid "Dumbbell"
+msgstr "Tạ tay"
+
+#: shapes/starter.json
+msgid "Sneaker"
+msgstr "Giày thể thao"
+
+#: shapes/starter.json
+msgid "Trophy"
+msgstr "Cúp"
+
+#: shapes/starter.json
+msgid "Medal"
+msgstr "Huy chương"
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr "Máy bay"
+
+#: shapes/starter.json
+msgid "Vehicles"
+msgstr "Phương tiện"
+
+#: shapes/starter.json
+msgid "Car"
+msgstr "Ô tô"
+
+#: shapes/starter.json
+msgid "Truck"
+msgstr "Xe tải"
+
+#: shapes/starter.json
+msgid "Tractor"
+msgstr "Máy kéo"
+
+#: shapes/starter.json
+msgid "Train"
+msgstr "Tàu hỏa"
+
+#: shapes/starter.json
+msgid "Bicycle"
+msgstr "Xe đạp"
+
+#: shapes/starter.json
+msgid "Sailboat"
+msgstr "Thuyền buồm"
+
+#: shapes/starter.json
+msgid "Rocket"
+msgstr "Tên lửa"
+
+#: shapes/starter.json
+msgid "Smiley"
+msgstr "Mặt cười"
+
+#: shapes/starter.json
+msgid "Fun"
+msgstr "Vui nhộn"
+
+#: shapes/starter.json
+msgid "Ghost"
+msgstr "Con ma"
+
+#: shapes/starter.json
+msgid "Robot"
+msgstr "Rô-bốt"
+
+#: shapes/starter.json
+msgid "Alien"
+msgstr "Người ngoài hành tinh"
+
+#: shapes/starter.json
+msgid "UFO"
+msgstr "UFO"
+
+#: shapes/starter.json
+msgid "Skull"
+msgstr "Đầu lâu"
+
+#: shapes/starter.json
+msgid "Gift"
+msgstr "Hộp quà"
+
+#: shapes/starter.json
+msgid "Gamepad"
+msgstr "Tay cầm chơi game"
+
+#: shapes/starter.json
+msgid "Pinwheel"
+msgstr "Chong chóng"
+
+#: shapes/starter.json
+msgid "Castle"
+msgstr "Lâu đài"
+
+#: shapes/starter.json
+msgid "Scissors"
+msgstr "Kéo"
+
+#: shapes/starter.json
+msgid "Hobbies"
+msgstr "Sở thích"
+
+#: shapes/starter.json
+msgid "Yarn"
+msgstr "Cuộn len"
+
+#: shapes/starter.json src/studio/sew.rs
+msgid "Needle"
+msgstr "Kim"
+
+#: shapes/starter.json
+msgid "Paintbrush"
+msgstr "Cọ vẽ"
+
+#: shapes/starter.json src/studio/palettes.rs
+msgid "Palette"
+msgstr "Bảng màu"
+
+#: shapes/starter.json
+msgid "Camera"
+msgstr "Máy ảnh"
+
+#: shapes/starter.json
+msgid "Open Book"
+msgstr "Sách mở"
+
+#: shapes/starter.json
+msgid "Guitar"
+msgstr "Đàn guitar"
+
+#: shapes/starter.json
+msgid "Headphones"
+msgstr "Tai nghe"
+
+#: shapes/starter.json
+msgid "Microphone"
+msgstr "Micrô"
+
+#: shapes/starter.json
+msgid "Music Notes"
+msgstr "Nốt nhạc đôi"
+
+#: shapes/starter.json
+msgid "Hammer"
+msgstr "Búa"
+
+#: shapes/starter.json
 msgid "Balloon"
 msgstr "Bóng bay"
 
@@ -1588,16 +1900,48 @@ msgid "Anchor"
 msgstr "Mỏ neo"
 
 #: shapes/starter.json
-msgid "Airplane"
-msgstr "Máy bay"
-
-#: shapes/starter.json
 msgid "Music Note"
 msgstr "Nốt nhạc"
 
 #: shapes/starter.json
 msgid "Flag"
 msgstr "Lá cờ"
+
+#: shapes/starter.json
+msgid "Barn"
+msgstr "Nhà kho"
+
+#: shapes/starter.json
+msgid "Windmill"
+msgstr "Cối xay gió"
+
+#: shapes/starter.json
+msgid "Cowboy Hat"
+msgstr "Mũ cao bồi"
+
+#: shapes/starter.json
+msgid "Key"
+msgstr "Chìa khóa"
+
+#: shapes/starter.json
+msgid "Light Bulb"
+msgstr "Bóng đèn"
+
+#: shapes/starter.json
+msgid "Bell"
+msgstr "Chuông"
+
+#: shapes/starter.json
+msgid "Tent"
+msgstr "Lều"
+
+#: shapes/starter.json
+msgid "Lighthouse"
+msgstr "Hải đăng"
+
+#: shapes/starter.json
+msgid "Compass"
+msgstr "La bàn"
 
 #: shapes/starter.json
 msgid "Shield"
@@ -1742,6 +2086,10 @@ msgstr "Thủ công"
 #: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Tắt"
+
+#: src/studio/widgets.rs
+msgid "Photo"
+msgstr "Ảnh chụp"
 
 #: src/studio/shapes.rs src/studio/template_ui.rs
 msgid "Rectangle"
@@ -3360,7 +3708,7 @@ msgstr "Đôi"
 msgid "Triple"
 msgstr "Ba"
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr "Độ mượt"
 
@@ -6316,6 +6664,30 @@ msgid "Room left round the objects it's around"
 msgstr "Khoảng chừa quanh các đối tượng nó bao"
 
 #: src/studio/dock.rs
+msgid "Pieces"
+msgstr "Các phần"
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr "Tách rời"
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr "Nối liền"
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr "Các đối tượng ở xa nhau có phần riêng"
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr "Một hình bao quanh tất cả, có cầu nối giữa những đối tượng ở xa nhau"
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
+msgstr "Mép chạy vượt qua các chỗ lõm giữa các đối tượng bao xa: ở 100%, như dây chun quấn quanh"
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr "Thiết lập"
 
@@ -6342,6 +6714,10 @@ msgstr "Chọn trợ lý"
 #: src/studio/dock.rs
 msgid "{panel} menu"
 msgstr "Menu {panel}"
+
+#: src/studio/dock.rs src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
+msgid "Search"
+msgstr "Tìm"
 
 #: src/studio/dock.rs
 msgid "New Chat"
@@ -7467,6 +7843,10 @@ msgstr "Ô"
 msgid "Size of each X"
 msgstr "Kích thước mỗi chữ X"
 
+#: src/studio/dock.rs src/studio/trace_ui/cross.rs
+msgid "Sewn"
+msgstr "May"
+
 #: src/studio/dock.rs
 msgid "Stripes"
 msgstr "Sọc"
@@ -7896,6 +8276,10 @@ msgstr "Độ dài mũi thêu của các lượt lớp lót"
 #: src/studio/dock.rs
 msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
 msgstr "Góc của các hàng lớp lót so với phần tô trên cùng; 90° chạy vuông góc"
+
+#: src/studio/dock.rs
+msgid "How many times each cross is sewn, for a bolder one"
+msgstr "Số lần may mỗi chữ thập, để đậm hơn"
 
 #: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
@@ -9627,10 +10011,6 @@ msgid "Bare fabric"
 msgstr "Vải trống"
 
 #: src/studio/palettes.rs
-msgid "Palette"
-msgstr "Bảng màu"
-
-#: src/studio/palettes.rs
 msgid "Find a thread by its name or number"
 msgstr "Tìm chỉ theo tên hoặc mã số"
 
@@ -10206,10 +10586,6 @@ msgstr "Đã thêm và khóa ảnh tham chiếu. Nhấp chuột phải vào ản
 #: src/studio/rehearse/live.rs
 msgid "Wi-Fi (experimental)"
 msgstr "Wi-Fi (thử nghiệm)"
-
-#: src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
-msgid "Search"
-msgstr "Tìm"
 
 #: src/studio/rehearse/live.rs src/studio/wlan/connect/transfer.rs
 msgid "Copy diagnostics"
@@ -11608,10 +11984,6 @@ msgid "Trial Again"
 msgstr "Chạy thử lại"
 
 #: src/studio/sew.rs
-msgid "Needle"
-msgstr "Kim"
-
-#: src/studio/sew.rs
 msgid "Back 100 stitches"
 msgstr "Lùi 100 mũi"
 
@@ -11699,6 +12071,18 @@ msgstr "Hiện cửa sổ Skitch"
 msgid "{description} (error {code})"
 msgstr "{description} (lỗi {code})"
 
+#: src/studio/shape_library/file.rs
+msgid "it's from a newer version of ZigZag"
+msgstr "tệp này từ phiên bản ZigZag mới hơn"
+
+#: src/studio/shape_library/file.rs
+msgid "Couldn't read the library ({error}); it's kept in {file}."
+msgstr "Không đọc được thư viện ({error}); nó được giữ trong {file}."
+
+#: src/studio/shape_library.rs src/studio/shape_library/file.rs
+msgid "Couldn't save the library: {error}"
+msgstr "Không lưu được thư viện: {error}"
+
 #: src/studio/shape_library/panel.rs
 msgid "Move to Folder"
 msgstr "Chuyển vào thư mục"
@@ -11718,10 +12102,6 @@ msgstr "Hình của tôi"
 #: src/studio/shape_library.rs
 msgid "Choose a simpler drawing."
 msgstr "Hãy chọn hình vẽ đơn giản hơn."
-
-#: src/studio/shape_library.rs
-msgid "Couldn't save the library: {error}"
-msgstr "Không lưu được thư viện: {error}"
 
 #: src/studio/shape_library.rs
 msgid "There's no outline to keep."
@@ -13311,12 +13691,19 @@ msgid_plural "Matched {n} objects to {name}."
 msgstr[0] "Đã khớp {n} đối tượng với {name}."
 
 #: src/studio/trace_ui/controls.rs
-msgid "Photo"
-msgstr "Ảnh chụp"
+msgctxt "photo style"
+msgid "Rows"
+msgstr "Hàng"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Line Drawing"
-msgstr "Vẽ nét"
+msgctxt "photo style"
+msgid "Cross"
+msgstr "Chữ thập"
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Line"
+msgstr "Nét"
 
 #: src/studio/trace_ui/controls.rs
 msgid "Sew thin lines as lines"
@@ -13366,7 +13753,7 @@ msgstr "Nhỏ nhất"
 msgid "Threshold"
 msgstr "Ngưỡng"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Colors"
 msgstr "Màu"
 
@@ -13374,7 +13761,7 @@ msgstr "Màu"
 msgid "Up to"
 msgstr "Tối đa"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Ignore specks"
 msgstr "Bỏ đốm"
 
@@ -13401,6 +13788,38 @@ msgstr "Hủy cắt"
 #: src/studio/trace_ui/controls.rs
 msgid "Apply crop"
 msgstr "Áp dụng vùng cắt"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Cross size"
+msgstr "Cỡ chữ thập"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Fewer crosses than this in one color take the color around them"
+msgstr "Ít chữ thập cùng màu hơn số này sẽ lấy màu xung quanh"
+
+#: src/studio/trace_ui/cross.rs
+msgid "crosses"
+msgstr "chữ thập"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Draw Crosses"
+msgstr "Vẽ chữ thập"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Erase Crosses"
+msgstr "Xóa chữ thập"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Color {n}"
+msgstr "Màu {n}"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Sew This Color"
+msgstr "May màu này"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Leave Out"
+msgstr "Bỏ qua"
 
 #: src/studio/trace_ui/lines.rs
 msgid "Method"
@@ -13527,12 +13946,12 @@ msgid "Trace Image"
 msgstr "Dò nét ảnh"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "Đã thêu"
-
-#: src/studio/trace_ui.rs
 msgid "Traced"
 msgstr "Đã dò nét"
+
+#: src/studio/trace_ui.rs
+msgid "Stitched"
+msgstr "Đã thêu"
 
 #: src/studio/trace_ui.rs
 msgid "Edited"
@@ -13559,6 +13978,11 @@ msgstr[0] "{n} hình"
 msgid "{n} thread change"
 msgid_plural "{n} thread changes"
 msgstr[0] "{n} lần thay chỉ"
+
+#: src/studio/trace_ui.rs
+msgid "{count} cross"
+msgid_plural "{count} crosses"
+msgstr[0] "{count} chữ thập"
 
 #: src/studio/trace_ui.rs
 msgid "+{n}"

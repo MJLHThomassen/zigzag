@@ -6,12 +6,14 @@
   Drag one onto the canvas, or double-click it: it's added like a shape just
   drawn, as a fill or, with **Outline** chosen, a line along its edge. **Object ›
   Add to Library** keeps the selected drawing there (its outline, not its
-  thread or stitches), to rename, put in folders and search for. It starts
-  with 69 shapes: hearts, flowers, animals, badges for appliqué, the pieces of
-  a jigsaw puzzle and more, and with the Pattern menu's patterns. The panel is hidden until you open it.
-- The Pattern menu lists the same library, with a search field, to fill with.
-  One you choose is saved in the design too, and a pattern you make is kept
-  in the library.
+  thread or stitches), to rename, put in folders and search for (the glass in
+  the panel's header). It starts with 150 shapes: hearts, flowers, animals,
+  food, sports, vehicles, badges for appliqué, the pieces of a jigsaw puzzle
+  and more, many of them from Phosphor Icons, and with the Pattern menu's
+  patterns. The panel is hidden until you open it.
+- The Pattern menu lists the same library, with a search field, to fill with:
+  patterns first, then shapes for a Texture. One you choose is saved in the
+  design too, and a pattern you make is kept in the library.
 - Agents: `list_library`, `add_from_library`, `save_to_library` and `edit_library`.
 - **Stitch › 3D Layers** sews smaller satins under the satins selected, so
   they bulge (one, two or three, set in the Stitch panel once it's on): for
@@ -22,6 +24,33 @@
   a small picture shows them from the side, and their outlines are on the
   canvas while the satin is selected. **Angle** is how far they slant. Where
   thread piles up in one, the issue's fix is **Remove Layer**.
+- A shape or an appliqué put around objects has two new rows in the Stitch
+  panel. **Pieces › Joined**, there when the objects are too far apart for
+  one outline, makes it one shape, with bridges between them. **Smoothness**
+  calms its edge, from following every nook (0%) to a rubber band round
+  everything (100%), and never comes nearer the objects than **Distance**:
+  for a patch, try Joined at about 60%. Agents: `around_joined` and
+  `around_smoothness_pct` in `set_object`.
+- **Trace Image** has all it does in one row: **Shapes**, **Rows** (a photo in
+  rows of one thread, which was **Photo**), **Cross**, new, and **Line** (which
+  was **Line Drawing**).
+- **Cross** makes a picture into cross-stitch: a grid of
+  crosses, in 2 to 20 threads of its own colors or of a thread chart. Set
+  the cross size, ignore specks, sew each cross once, twice or three times,
+  draw or erase single crosses in the preview (the other mouse button erases
+  too), and leave a color out. What you draw stays where it is in the
+  picture at another width or cross size. It's placed as one group, a
+  Cross-stitch object for each thread; resize it and its crosses grow with
+  it. **Edit Trace** opens it at the size it is now, sewn as the Stitch
+  panel has it. Agents: `cross_stitch` in `trace_image`.
+- Cross-stitch goes on over a corner that two crosses share, instead of
+  cutting the thread there or sewing a straight line across, on every
+  object: it did only with a **Start** or an **End** point. Each part
+  finishes beside what's sewn next in the same thread, so objects that touch
+  (a row or a square each, as in pixel art) are sewn on from one to the
+  next. Existing designs sew the same crosses, with fewer trims.
+- **Sewn** in the Stitch panel sews a cross-stitch object's crosses once,
+  twice or three times. Agents: `cross_times` in `set_object`.
 - Agents: `padding_layers`, `padding_step_percent` and `padding_angle` in `set_object`.
 - ZigZag is in Danish (Dansk).
 - On Linux, the window's title bar and ZigZag's toolbar are one bar, in the
@@ -41,8 +70,9 @@
 - **Pattern Fill** in **Motif** mode reaches its shape's edge all the way
   round: the pattern is cut exactly where it meets the outline, instead of
   leaving out every piece that crosses it, and the thread between rows
-  follows the outline, round its corners too. Motif fills in designs you've already made gain the
-  same pieces along their edges; their pattern stays where it was.
+  follows the outline, round its corners too. Motif fills in designs you've
+  already made gain the same pieces along their edges; their pattern stays
+  where it was.
 - **Pattern Fill** has **Align to**, in Texture and in Motif. **Shape**
   starts the pattern at the shape's top-left corner, and is what a new
   Pattern Fill has. **Page** lets shapes drawn together share one pattern,

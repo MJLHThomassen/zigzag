@@ -151,6 +151,21 @@ impl Document {
         })
     }
 
+    /// How much bigger a trace is now than what was put in its frame.
+    pub fn trace_scale(&self, id: &str) -> Option<f64> {
+        let doc = svg::parse_xml(&self.xml).ok()?;
+        let group = doc.descendants().find(|n| n.has_tag_name("g") && n.attribute("id") == Some(id))?;
+        let inner = group.children().find(|n| n.is_element())?;
+        // (Its own turns and stretches, and those of the groups it's in.)
+        let m = group.ancestors().filter(|n| n.has_tag_name("g")).chain([inner]);
+        let scale = m
+            .filter_map(|n| Some(edit::parse_transform(n.attribute("transform")?)))
+            .map(|m| (m[0] * m[3] - m[1] * m[2]).abs())
+            .product::<f64>()
+            .sqrt();
+        (scale.is_finite() && scale > 0.).then_some(scale)
+    }
+
     fn keep_picture(&mut self, data: Arc<str>) -> Result<String> {
         anyhow::ensure!(
             embedded_raster_data(&data).is_some(),
@@ -180,6 +195,20 @@ impl Document {
         saved: SavedTrace,
         replace: Option<&str>,
     ) -> Result<Vec<usize>> {
+        self.keep_trace_of(added, [0., 0., 1., 1.], saved, replace)
+    }
+
+    /// [`Document::keep_trace`], where what's added is only `part` of its
+    /// picture (left, top, right and bottom, as parts of its width and
+    /// height). The frame is the whole picture's: with more or less of it
+    /// sewn, the rest stays where it is.
+    pub fn keep_trace_of(
+        &mut self,
+        added: &[usize],
+        part: [f64; 4],
+        saved: SavedTrace,
+        replace: Option<&str>,
+    ) -> Result<Vec<usize>> {
         let first = *added.first().context("Nothing to trace")?;
         let uid = self.shapes.get(first).context("Missing trace")?.uid;
         let mut bounds = crate::geom::Bounds::empty();
@@ -192,6 +221,14 @@ impl Document {
             }
         }
         anyhow::ensure!(!bounds.is_empty(), "Empty trace");
+        if part != [0., 0., 1., 1.] {
+            let [left, top, right, bottom] = part;
+            anyhow::ensure!(left < right && top < bottom, "Invalid part of the picture");
+            let whole = P::new(bounds.width() / (right - left), bounds.height() / (bottom - top));
+            let corner = bounds.min - P::new(left * whole.x, top * whole.y);
+            bounds.add(corner);
+            bounds.add(corner + whole);
+        }
         let center = bounds.center();
         let w = bounds.width().max(1.) / 100.;
         let h = bounds.height().max(1.) / 100.;
@@ -290,6 +327,7 @@ impl Document {
         let members = self.trace_members(&id);
         anyhow::ensure!(!members.is_empty(), "Trace frame could not be read");
         if let Some(pos) = pos {
+            let units = self.px_to_units();
             // Keep the original sewing slot even when explicit order tokens
             // put the new elements at the end of the SVG's sewing order.
             let moved: HashSet<_> = members.iter().map(|&i| self.shapes[i].uid).collect();
@@ -300,8 +338,15 @@ impl Document {
                 &elements_by_id(&svg::parse_xml(&self.xml)?),
                 std::slice::from_ref(&id),
             )?;
-            let placement = affine_mul(parents[&id], matrix);
+            let placement = affine_mul(units, affine_mul(parents[&id], matrix));
+            // The frame's turn and stretch, without the square's aspect.
+            let mut m = placement;
+            m[0] /= w;
+            m[1] /= w;
+            m[2] /= h;
+            m[3] /= h;
             for s in &mut new {
+                s.params.turn_grid(m);
                 if s.photo.is_none()
                     && let Some(&color) = recolored.get(&s.paint)
                 {
@@ -314,12 +359,6 @@ impl Document {
                 if matches!(s.geometry, Geometry::Fill { .. })
                     && s.params.kind.unwrap_or(Kind::Fill) == Kind::Fill
                 {
-                    // Remove the square's aspect before turning the new fill.
-                    let mut m = placement;
-                    m[0] /= w;
-                    m[1] /= w;
-                    m[2] /= h;
-                    m[3] /= h;
                     s.params.angle = Some(edit::turned_angle(s.params.fill_angle(), m));
                 }
             }
@@ -533,6 +572,35 @@ mod tests {
             settings: "v=1".into(),
         };
         d.keep_trace(&added, saved, id).unwrap()
+    }
+
+    /// More or less of the picture sewn, the rest stays where it was, moved
+    /// and grown as it's been.
+    #[test]
+    fn a_retrace_with_more_of_the_picture_leaves_the_rest_where_it_is() {
+        // A square 10 x 10 mm in the middle of a picture of 40 x 20, and
+        // that with another in its top left corner.
+        let one = r##"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="20mm" viewBox="0 0 40 20"><path id="a" fill="#ff0000" d="M15 5H25V15H15Z"/></svg>"##;
+        let two = one.replace("</svg>", r##"<path id="b" fill="#0000ff" d="M0 0H5V5H0Z"/></svg>"##);
+        let saved = || SavedTrace { original: "data:image/png;base64,YQ==".into(), mask: None, settings: "v=1".into() };
+        let mut d = Document::empty();
+        let added = d.add_svg(one, Default::default()).unwrap();
+        d.keep_trace_of(&added, [0.375, 0.25, 0.625, 0.75], saved(), None).unwrap();
+        d.transform(&[0], crate::geom::scale_about(P::new(30., 10.), 1.5, 1.5)).unwrap();
+        let id = d.trace_id(0).unwrap().to_string();
+        assert!((d.trace_scale(&id).unwrap() - 1.5).abs() < 1e-3);
+        let red = |d: &Document| {
+            let red = d.shapes.iter().find(|s| s.color == [255, 0, 0]).unwrap();
+            svg::shapes_bounds(std::slice::from_ref(red))
+        };
+        let was = red(&d);
+        for (art, part) in [(two.as_str(), [0., 0., 0.625, 0.75]), (one, [0.375, 0.25, 0.625, 0.75])] {
+            let added = d.add_svg(art, Default::default()).unwrap();
+            d.keep_trace_of(&added, part, saved(), Some(&id)).unwrap();
+            let now = red(&d);
+            assert!(now.min.dist(was.min) < 0.1 && now.max.dist(was.max) < 0.1, "{was:?} {now:?}");
+            assert!((d.trace_scale(&id).unwrap() - 1.5).abs() < 1e-3);
+        }
     }
 
     #[test]

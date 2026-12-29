@@ -139,7 +139,7 @@ msgstr "मशीन पर भेजें…"
 msgid "Edit"
 msgstr "एडिट"
 
-#: src/studio/commands.rs src/studio/shortcuts.rs
+#: src/studio/commands.rs src/studio/shortcuts.rs src/studio/trace_ui/cross.rs
 msgid "Undo"
 msgstr "अनडू करें"
 
@@ -1219,6 +1219,10 @@ msgstr "फ़्लैट लोगो"
 msgid "posterized"
 msgstr "पोस्टराइज़्ड"
 
+#: src/trace/cross.rs
+msgid "that's too many crosses to sew. Make them bigger, or the picture smaller"
+msgstr "सिलने के लिए क्रॉस बहुत ज़्यादा हैं। इन्हें बड़ा करें, या तस्वीर छोटी करें"
+
 #: src/document/patterns.rs
 msgid "Waves"
 msgstr "लहरें"
@@ -1367,7 +1371,7 @@ msgstr "घन"
 msgid "Kites"
 msgstr "पतंगें"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Mountains"
 msgstr "पहाड़"
 
@@ -1456,10 +1460,6 @@ msgid "Sparkle"
 msgstr "चमक"
 
 #: shapes/starter.json
-msgid "Cross"
-msgstr "क्रॉस"
-
-#: shapes/starter.json
 msgid "Club"
 msgstr "चिड़ी"
 
@@ -1470,6 +1470,14 @@ msgstr "हुकुम"
 #: shapes/starter.json
 msgid "Diamond"
 msgstr "ईंट"
+
+#: shapes/starter.json
+msgid "Peace"
+msgstr "शांति"
+
+#: shapes/starter.json
+msgid "Heart in Hand"
+msgstr "हाथ में दिल"
 
 #: shapes/starter.json
 msgid "Flower"
@@ -1516,6 +1524,42 @@ msgid "Egg"
 msgstr "अंडा"
 
 #: shapes/starter.json
+msgid "Cat"
+msgstr "बिल्ली"
+
+#: shapes/starter.json
+msgid "Dog"
+msgstr "कुत्ता"
+
+#: shapes/starter.json
+msgid "Rabbit"
+msgstr "खरगोश"
+
+#: shapes/starter.json
+msgid "Horse"
+msgstr "घोड़ा"
+
+#: shapes/starter.json
+msgid "Cow"
+msgstr "गाय"
+
+#: shapes/starter.json
+msgid "Paw Print"
+msgstr "पंजे का निशान"
+
+#: shapes/starter.json
+msgid "Beetle"
+msgstr "भृंग"
+
+#: shapes/starter.json
+msgid "Shrimp"
+msgstr "झींगा"
+
+#: shapes/starter.json
+msgid "Plume"
+msgstr "पंख"
+
+#: shapes/starter.json
 msgid "Tree"
 msgstr "पेड़"
 
@@ -1534,10 +1578,6 @@ msgstr "कैक्टस"
 #: shapes/starter.json
 msgid "Acorn"
 msgstr "बलूत का फल"
-
-#: shapes/starter.json
-msgid "Carrot"
-msgstr "गाजर"
 
 #: shapes/starter.json
 msgid "Moon"
@@ -1564,6 +1604,278 @@ msgid "Flame"
 msgstr "लौ"
 
 #: shapes/starter.json
+msgid "Potted Plant"
+msgstr "गमले का पौधा"
+
+#: shapes/starter.json
+msgid "Wheat"
+msgstr "गेहूँ"
+
+#: shapes/starter.json
+msgid "Sun"
+msgstr "सूरज"
+
+#: shapes/starter.json
+msgid "Sun and Cloud"
+msgstr "सूरज और बादल"
+
+#: shapes/starter.json
+msgid "Rainbow"
+msgstr "इंद्रधनुष"
+
+#: shapes/starter.json
+msgid "Planet"
+msgstr "ग्रह"
+
+#: shapes/starter.json
+msgid "Campfire"
+msgstr "अलाव"
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr "गाजर"
+
+#: shapes/starter.json
+msgid "Food"
+msgstr "खाना"
+
+#: shapes/starter.json
+msgid "Ice Cream"
+msgstr "आइसक्रीम"
+
+#: shapes/starter.json
+msgid "Popsicle"
+msgstr "कुल्फ़ी"
+
+#: shapes/starter.json
+msgid "Cookie"
+msgstr "कुकी"
+
+#: shapes/starter.json
+msgid "Cake"
+msgstr "केक"
+
+#: shapes/starter.json
+msgid "Cherries"
+msgstr "चेरी"
+
+#: shapes/starter.json
+msgid "Tangerine"
+msgstr "संतरा"
+
+#: shapes/starter.json
+msgid "Avocado"
+msgstr "एवोकाडो"
+
+#: shapes/starter.json
+msgid "Chili Pepper"
+msgstr "मिर्च"
+
+#: shapes/starter.json
+msgid "Pizza"
+msgstr "पिज़्ज़ा"
+
+#: shapes/starter.json
+msgid "Burger"
+msgstr "बर्गर"
+
+#: shapes/starter.json
+msgid "Cheese"
+msgstr "चीज़"
+
+#: shapes/starter.json
+msgid "Coffee Cup"
+msgstr "कॉफ़ी कप"
+
+#: shapes/starter.json
+msgid "Wine Glass"
+msgstr "वाइन ग्लास"
+
+#: shapes/starter.json
+msgid "Beer Mug"
+msgstr "बीयर मग"
+
+#: shapes/starter.json
+msgid "Chef Hat"
+msgstr "शेफ़ की टोपी"
+
+#: shapes/starter.json
+msgid "Soccer Ball"
+msgstr "फ़ुटबॉल"
+
+#: shapes/starter.json
+msgid "Sports"
+msgstr "खेल"
+
+#: shapes/starter.json
+msgid "Football"
+msgstr "अमेरिकी फ़ुटबॉल"
+
+#: shapes/starter.json
+msgid "Baseball"
+msgstr "बेसबॉल"
+
+#: shapes/starter.json
+msgid "Basketball"
+msgstr "बास्केटबॉल"
+
+#: shapes/starter.json
+msgid "Volleyball"
+msgstr "वॉलीबॉल"
+
+#: shapes/starter.json
+msgid "Tennis Ball"
+msgstr "टेनिस बॉल"
+
+#: shapes/starter.json
+msgid "Dumbbell"
+msgstr "डंबल"
+
+#: shapes/starter.json
+msgid "Sneaker"
+msgstr "स्नीकर"
+
+#: shapes/starter.json
+msgid "Trophy"
+msgstr "ट्रॉफ़ी"
+
+#: shapes/starter.json
+msgid "Medal"
+msgstr "पदक"
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr "हवाई जहाज़"
+
+#: shapes/starter.json
+msgid "Vehicles"
+msgstr "वाहन"
+
+#: shapes/starter.json
+msgid "Car"
+msgstr "कार"
+
+#: shapes/starter.json
+msgid "Truck"
+msgstr "ट्रक"
+
+#: shapes/starter.json
+msgid "Tractor"
+msgstr "ट्रैक्टर"
+
+#: shapes/starter.json
+msgid "Train"
+msgstr "ट्रेन"
+
+#: shapes/starter.json
+msgid "Bicycle"
+msgstr "साइकिल"
+
+#: shapes/starter.json
+msgid "Sailboat"
+msgstr "पाल नाव"
+
+#: shapes/starter.json
+msgid "Rocket"
+msgstr "रॉकेट"
+
+#: shapes/starter.json
+msgid "Smiley"
+msgstr "स्माइली"
+
+#: shapes/starter.json
+msgid "Fun"
+msgstr "मस्ती"
+
+#: shapes/starter.json
+msgid "Ghost"
+msgstr "भूत"
+
+#: shapes/starter.json
+msgid "Robot"
+msgstr "रोबोट"
+
+#: shapes/starter.json
+msgid "Alien"
+msgstr "एलियन"
+
+#: shapes/starter.json
+msgid "UFO"
+msgstr "यूएफ़ओ"
+
+#: shapes/starter.json
+msgid "Skull"
+msgstr "खोपड़ी"
+
+#: shapes/starter.json
+msgid "Gift"
+msgstr "उपहार"
+
+#: shapes/starter.json
+msgid "Gamepad"
+msgstr "गेम कंट्रोलर"
+
+#: shapes/starter.json
+msgid "Pinwheel"
+msgstr "फिरकी"
+
+#: shapes/starter.json
+msgid "Castle"
+msgstr "किला"
+
+#: shapes/starter.json
+msgid "Scissors"
+msgstr "कैंची"
+
+#: shapes/starter.json
+msgid "Hobbies"
+msgstr "शौक"
+
+#: shapes/starter.json
+msgid "Yarn"
+msgstr "ऊन"
+
+#: shapes/starter.json src/studio/sew.rs
+msgid "Needle"
+msgstr "सुई"
+
+#: shapes/starter.json
+msgid "Paintbrush"
+msgstr "पेंटब्रश"
+
+#: shapes/starter.json src/studio/palettes.rs
+msgid "Palette"
+msgstr "पैलेट"
+
+#: shapes/starter.json
+msgid "Camera"
+msgstr "कैमरा"
+
+#: shapes/starter.json
+msgid "Open Book"
+msgstr "खुली किताब"
+
+#: shapes/starter.json
+msgid "Guitar"
+msgstr "गिटार"
+
+#: shapes/starter.json
+msgid "Headphones"
+msgstr "हेडफ़ोन"
+
+#: shapes/starter.json
+msgid "Microphone"
+msgstr "माइक्रोफ़ोन"
+
+#: shapes/starter.json
+msgid "Music Notes"
+msgstr "संगीत के स्वर"
+
+#: shapes/starter.json
+msgid "Hammer"
+msgstr "हथौड़ा"
+
+#: shapes/starter.json
 msgid "Balloon"
 msgstr "गुब्बारा"
 
@@ -1588,16 +1900,48 @@ msgid "Anchor"
 msgstr "लंगर"
 
 #: shapes/starter.json
-msgid "Airplane"
-msgstr "हवाई जहाज़"
-
-#: shapes/starter.json
 msgid "Music Note"
 msgstr "संगीत का सुर"
 
 #: shapes/starter.json
 msgid "Flag"
 msgstr "झंडा"
+
+#: shapes/starter.json
+msgid "Barn"
+msgstr "खलिहान"
+
+#: shapes/starter.json
+msgid "Windmill"
+msgstr "पवनचक्की"
+
+#: shapes/starter.json
+msgid "Cowboy Hat"
+msgstr "काउबॉय टोपी"
+
+#: shapes/starter.json
+msgid "Key"
+msgstr "चाबी"
+
+#: shapes/starter.json
+msgid "Light Bulb"
+msgstr "बल्ब"
+
+#: shapes/starter.json
+msgid "Bell"
+msgstr "घंटी"
+
+#: shapes/starter.json
+msgid "Tent"
+msgstr "तंबू"
+
+#: shapes/starter.json
+msgid "Lighthouse"
+msgstr "प्रकाशस्तंभ"
+
+#: shapes/starter.json
+msgid "Compass"
+msgstr "कम्पास"
 
 #: shapes/starter.json
 msgid "Shield"
@@ -1742,6 +2086,10 @@ msgstr "मैनुअल"
 #: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "बंद"
+
+#: src/studio/widgets.rs
+msgid "Photo"
+msgstr "फ़ोटो"
 
 #: src/studio/shapes.rs src/studio/template_ui.rs
 msgid "Rectangle"
@@ -3378,7 +3726,7 @@ msgstr "दोहरा"
 msgid "Triple"
 msgstr "ट्रिपल"
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr "स्मूदनेस"
 
@@ -6395,6 +6743,30 @@ msgid "Room left round the objects it's around"
 msgstr "घेरे गए ऑब्जेक्ट के चारों ओर छोड़ी गई जगह"
 
 #: src/studio/dock.rs
+msgid "Pieces"
+msgstr "हिस्से"
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr "अलग"
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr "जुड़े"
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr "दूर-दूर के ऑब्जेक्ट में से हर एक का अपना हिस्सा होता है"
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr "सबके चारों ओर एक ही आकृति, दूर वालों के बीच पुलों के साथ"
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
+msgstr "किनारा ऑब्जेक्ट के बीच के खाली गड्ढों को कितना पार करता है: 100% पर उनके चारों ओर रबर बैंड जैसा"
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr "सेटअप"
 
@@ -6421,6 +6793,10 @@ msgstr "एजेंट चुनें"
 #: src/studio/dock.rs
 msgid "{panel} menu"
 msgstr "{panel} मेन्यू"
+
+#: src/studio/dock.rs src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
+msgid "Search"
+msgstr "खोजें"
 
 #: src/studio/dock.rs
 msgid "New Chat"
@@ -7557,6 +7933,10 @@ msgstr "सेल"
 msgid "Size of each X"
 msgstr "हर X का साइज़"
 
+#: src/studio/dock.rs src/studio/trace_ui/cross.rs
+msgid "Sewn"
+msgstr "सिलाई"
+
 #: src/studio/dock.rs
 msgid "Stripes"
 msgstr "धारियाँ"
@@ -7989,6 +8369,10 @@ msgstr "नीचे के टाँकों के पास की टाँ
 #: src/studio/dock.rs
 msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
 msgstr "ऊपरी भराव के सापेक्ष नीचे के टाँकों की पंक्तियों का कोण; 90° इसके आर-पार चलता है"
+
+#: src/studio/dock.rs
+msgid "How many times each cross is sewn, for a bolder one"
+msgstr "हर क्रॉस कितनी बार सिला जाए, ताकि वह ज़्यादा उभरे"
 
 #: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
@@ -9737,10 +10121,6 @@ msgid "Bare fabric"
 msgstr "खाली कपड़ा"
 
 #: src/studio/palettes.rs
-msgid "Palette"
-msgstr "पैलेट"
-
-#: src/studio/palettes.rs
 msgid "Find a thread by its name or number"
 msgstr "नाम या नंबर से धागा खोजें"
 
@@ -10331,10 +10711,6 @@ msgstr "रेफ़रेंस इमेज जोड़कर लॉक क�
 #: src/studio/rehearse/live.rs
 msgid "Wi-Fi (experimental)"
 msgstr "वाई-फ़ाई (प्रायोगिक)"
-
-#: src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
-msgid "Search"
-msgstr "खोजें"
 
 #: src/studio/rehearse/live.rs src/studio/wlan/connect/transfer.rs
 msgid "Copy diagnostics"
@@ -11743,10 +12119,6 @@ msgid "Trial Again"
 msgstr "फिर से ट्रायल"
 
 #: src/studio/sew.rs
-msgid "Needle"
-msgstr "सुई"
-
-#: src/studio/sew.rs
 msgid "Back 100 stitches"
 msgstr "100 स्टिच पीछे"
 
@@ -11834,6 +12206,18 @@ msgstr "Skitch विंडो दिखाएँ"
 msgid "{description} (error {code})"
 msgstr "{description} (एरर {code})"
 
+#: src/studio/shape_library/file.rs
+msgid "it's from a newer version of ZigZag"
+msgstr "यह ZigZag के ज़्यादा नए वर्शन की है"
+
+#: src/studio/shape_library/file.rs
+msgid "Couldn't read the library ({error}); it's kept in {file}."
+msgstr "लाइब्रेरी नहीं पढ़ी जा सकी ({error}); वह {file} में रखी है।"
+
+#: src/studio/shape_library.rs src/studio/shape_library/file.rs
+msgid "Couldn't save the library: {error}"
+msgstr "लाइब्रेरी सहेजी नहीं जा सकी: {error}"
+
 #: src/studio/shape_library/panel.rs
 msgid "Move to Folder"
 msgstr "फ़ोल्डर में ले जाएँ"
@@ -11853,10 +12237,6 @@ msgstr "मेरी आकृतियाँ"
 #: src/studio/shape_library.rs
 msgid "Choose a simpler drawing."
 msgstr "कोई सरल चित्र चुनें।"
-
-#: src/studio/shape_library.rs
-msgid "Couldn't save the library: {error}"
-msgstr "लाइब्रेरी सहेजी नहीं जा सकी: {error}"
 
 #: src/studio/shape_library.rs
 msgid "There's no outline to keep."
@@ -13461,12 +13841,19 @@ msgstr[0] "{n} ऑब्जेक्ट को {name} से मिलाया 
 msgstr[1] "{n} ऑब्जेक्ट को {name} से मिलाया गया।"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Photo"
-msgstr "फ़ोटो"
+msgctxt "photo style"
+msgid "Rows"
+msgstr "पंक्तियाँ"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Line Drawing"
-msgstr "रेखाचित्र"
+msgctxt "photo style"
+msgid "Cross"
+msgstr "क्रॉस"
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Line"
+msgstr "रेखा"
 
 #: src/studio/trace_ui/controls.rs
 msgid "Sew thin lines as lines"
@@ -13516,7 +13903,7 @@ msgstr "सबसे छोटा"
 msgid "Threshold"
 msgstr "सीमा"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Colors"
 msgstr "रंग"
 
@@ -13524,7 +13911,7 @@ msgstr "रंग"
 msgid "Up to"
 msgstr "अधिकतम"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Ignore specks"
 msgstr "छोटे धब्बे छोड़ें"
 
@@ -13551,6 +13938,38 @@ msgstr "क्रॉप रद्द करें"
 #: src/studio/trace_ui/controls.rs
 msgid "Apply crop"
 msgstr "क्रॉप लागू करें"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Cross size"
+msgstr "क्रॉस आकार"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Fewer crosses than this in one color take the color around them"
+msgstr "एक रंग के इससे कम क्रॉस अपने आसपास का रंग ले लेते हैं"
+
+#: src/studio/trace_ui/cross.rs
+msgid "crosses"
+msgstr "क्रॉस"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Draw Crosses"
+msgstr "क्रॉस बनाएँ"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Erase Crosses"
+msgstr "क्रॉस मिटाएँ"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Color {n}"
+msgstr "रंग {n}"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Sew This Color"
+msgstr "यह रंग सिलें"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Leave Out"
+msgstr "छोड़ें"
 
 #: src/studio/trace_ui/lines.rs
 msgid "Method"
@@ -13677,12 +14096,12 @@ msgid "Trace Image"
 msgstr "इमेज ट्रेस करें"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "सिला हुआ"
-
-#: src/studio/trace_ui.rs
 msgid "Traced"
 msgstr "ट्रेस किया हुआ"
+
+#: src/studio/trace_ui.rs
+msgid "Stitched"
+msgstr "सिला हुआ"
 
 #: src/studio/trace_ui.rs
 msgid "Edited"
@@ -13711,6 +14130,12 @@ msgid "{n} thread change"
 msgid_plural "{n} thread changes"
 msgstr[0] "{n} बार धागा बदलना"
 msgstr[1] "{n} बार धागा बदलना"
+
+#: src/studio/trace_ui.rs
+msgid "{count} cross"
+msgid_plural "{count} crosses"
+msgstr[0] "{count} क्रॉस"
+msgstr[1] "{count} क्रॉस"
 
 #: src/studio/trace_ui.rs
 msgid "+{n}"

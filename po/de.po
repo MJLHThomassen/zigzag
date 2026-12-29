@@ -137,7 +137,7 @@ msgstr "An Maschine senden…"
 msgid "Edit"
 msgstr "Bearbeiten"
 
-#: src/studio/commands.rs src/studio/shortcuts.rs
+#: src/studio/commands.rs src/studio/shortcuts.rs src/studio/trace_ui/cross.rs
 msgid "Undo"
 msgstr "Rückgängig"
 
@@ -1217,6 +1217,10 @@ msgstr "flaches Logo"
 msgid "posterized"
 msgstr "posterisiert"
 
+#: src/trace/cross.rs
+msgid "that's too many crosses to sew. Make them bigger, or the picture smaller"
+msgstr "das sind zu viele Kreuze zum Sticken. Mach sie größer oder das Bild kleiner"
+
 #: src/document/patterns.rs
 msgid "Waves"
 msgstr "Wellen"
@@ -1365,7 +1369,7 @@ msgstr "Würfel"
 msgid "Kites"
 msgstr "Drachen"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Mountains"
 msgstr "Berge"
 
@@ -1454,10 +1458,6 @@ msgid "Sparkle"
 msgstr "Funkeln"
 
 #: shapes/starter.json
-msgid "Cross"
-msgstr "Kreuz"
-
-#: shapes/starter.json
 msgid "Club"
 msgstr "Kreuz (Karte)"
 
@@ -1468,6 +1468,14 @@ msgstr "Pik"
 #: shapes/starter.json
 msgid "Diamond"
 msgstr "Raute"
+
+#: shapes/starter.json
+msgid "Peace"
+msgstr "Frieden"
+
+#: shapes/starter.json
+msgid "Heart in Hand"
+msgstr "Herz in der Hand"
 
 #: shapes/starter.json
 msgid "Flower"
@@ -1514,6 +1522,42 @@ msgid "Egg"
 msgstr "Ei"
 
 #: shapes/starter.json
+msgid "Cat"
+msgstr "Katze"
+
+#: shapes/starter.json
+msgid "Dog"
+msgstr "Hund"
+
+#: shapes/starter.json
+msgid "Rabbit"
+msgstr "Hase"
+
+#: shapes/starter.json
+msgid "Horse"
+msgstr "Pferd"
+
+#: shapes/starter.json
+msgid "Cow"
+msgstr "Kuh"
+
+#: shapes/starter.json
+msgid "Paw Print"
+msgstr "Pfotenabdruck"
+
+#: shapes/starter.json
+msgid "Beetle"
+msgstr "Käfer"
+
+#: shapes/starter.json
+msgid "Shrimp"
+msgstr "Garnele"
+
+#: shapes/starter.json
+msgid "Plume"
+msgstr "Feder"
+
+#: shapes/starter.json
 msgid "Tree"
 msgstr "Baum"
 
@@ -1532,10 +1576,6 @@ msgstr "Kaktus"
 #: shapes/starter.json
 msgid "Acorn"
 msgstr "Eichel"
-
-#: shapes/starter.json
-msgid "Carrot"
-msgstr "Karotte"
 
 #: shapes/starter.json
 msgid "Moon"
@@ -1562,6 +1602,278 @@ msgid "Flame"
 msgstr "Flamme"
 
 #: shapes/starter.json
+msgid "Potted Plant"
+msgstr "Topfpflanze"
+
+#: shapes/starter.json
+msgid "Wheat"
+msgstr "Weizen"
+
+#: shapes/starter.json
+msgid "Sun"
+msgstr "Sonne"
+
+#: shapes/starter.json
+msgid "Sun and Cloud"
+msgstr "Sonne und Wolke"
+
+#: shapes/starter.json
+msgid "Rainbow"
+msgstr "Regenbogen"
+
+#: shapes/starter.json
+msgid "Planet"
+msgstr "Planet"
+
+#: shapes/starter.json
+msgid "Campfire"
+msgstr "Lagerfeuer"
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr "Karotte"
+
+#: shapes/starter.json
+msgid "Food"
+msgstr "Essen"
+
+#: shapes/starter.json
+msgid "Ice Cream"
+msgstr "Eiswaffel"
+
+#: shapes/starter.json
+msgid "Popsicle"
+msgstr "Eis am Stiel"
+
+#: shapes/starter.json
+msgid "Cookie"
+msgstr "Keks"
+
+#: shapes/starter.json
+msgid "Cake"
+msgstr "Torte"
+
+#: shapes/starter.json
+msgid "Cherries"
+msgstr "Kirschen"
+
+#: shapes/starter.json
+msgid "Tangerine"
+msgstr "Mandarine"
+
+#: shapes/starter.json
+msgid "Avocado"
+msgstr "Avocado"
+
+#: shapes/starter.json
+msgid "Chili Pepper"
+msgstr "Chilischote"
+
+#: shapes/starter.json
+msgid "Pizza"
+msgstr "Pizza"
+
+#: shapes/starter.json
+msgid "Burger"
+msgstr "Burger"
+
+#: shapes/starter.json
+msgid "Cheese"
+msgstr "Käse"
+
+#: shapes/starter.json
+msgid "Coffee Cup"
+msgstr "Kaffeetasse"
+
+#: shapes/starter.json
+msgid "Wine Glass"
+msgstr "Weinglas"
+
+#: shapes/starter.json
+msgid "Beer Mug"
+msgstr "Bierkrug"
+
+#: shapes/starter.json
+msgid "Chef Hat"
+msgstr "Kochmütze"
+
+#: shapes/starter.json
+msgid "Soccer Ball"
+msgstr "Fußball"
+
+#: shapes/starter.json
+msgid "Sports"
+msgstr "Sport"
+
+#: shapes/starter.json
+msgid "Football"
+msgstr "American Football"
+
+#: shapes/starter.json
+msgid "Baseball"
+msgstr "Baseball"
+
+#: shapes/starter.json
+msgid "Basketball"
+msgstr "Basketball"
+
+#: shapes/starter.json
+msgid "Volleyball"
+msgstr "Volleyball"
+
+#: shapes/starter.json
+msgid "Tennis Ball"
+msgstr "Tennisball"
+
+#: shapes/starter.json
+msgid "Dumbbell"
+msgstr "Hantel"
+
+#: shapes/starter.json
+msgid "Sneaker"
+msgstr "Turnschuh"
+
+#: shapes/starter.json
+msgid "Trophy"
+msgstr "Pokal"
+
+#: shapes/starter.json
+msgid "Medal"
+msgstr "Medaille"
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr "Flugzeug"
+
+#: shapes/starter.json
+msgid "Vehicles"
+msgstr "Fahrzeuge"
+
+#: shapes/starter.json
+msgid "Car"
+msgstr "Auto"
+
+#: shapes/starter.json
+msgid "Truck"
+msgstr "Lkw"
+
+#: shapes/starter.json
+msgid "Tractor"
+msgstr "Traktor"
+
+#: shapes/starter.json
+msgid "Train"
+msgstr "Zug"
+
+#: shapes/starter.json
+msgid "Bicycle"
+msgstr "Fahrrad"
+
+#: shapes/starter.json
+msgid "Sailboat"
+msgstr "Segelboot"
+
+#: shapes/starter.json
+msgid "Rocket"
+msgstr "Rakete"
+
+#: shapes/starter.json
+msgid "Smiley"
+msgstr "Smiley"
+
+#: shapes/starter.json
+msgid "Fun"
+msgstr "Spaß"
+
+#: shapes/starter.json
+msgid "Ghost"
+msgstr "Gespenst"
+
+#: shapes/starter.json
+msgid "Robot"
+msgstr "Roboter"
+
+#: shapes/starter.json
+msgid "Alien"
+msgstr "Alien"
+
+#: shapes/starter.json
+msgid "UFO"
+msgstr "UFO"
+
+#: shapes/starter.json
+msgid "Skull"
+msgstr "Totenkopf"
+
+#: shapes/starter.json
+msgid "Gift"
+msgstr "Geschenk"
+
+#: shapes/starter.json
+msgid "Gamepad"
+msgstr "Gamecontroller"
+
+#: shapes/starter.json
+msgid "Pinwheel"
+msgstr "Windrad"
+
+#: shapes/starter.json
+msgid "Castle"
+msgstr "Burg"
+
+#: shapes/starter.json
+msgid "Scissors"
+msgstr "Schere"
+
+#: shapes/starter.json
+msgid "Hobbies"
+msgstr "Hobbys"
+
+#: shapes/starter.json
+msgid "Yarn"
+msgstr "Wolle"
+
+#: shapes/starter.json src/studio/sew.rs
+msgid "Needle"
+msgstr "Nadel"
+
+#: shapes/starter.json
+msgid "Paintbrush"
+msgstr "Pinsel"
+
+#: shapes/starter.json src/studio/palettes.rs
+msgid "Palette"
+msgstr "Palette"
+
+#: shapes/starter.json
+msgid "Camera"
+msgstr "Kamera"
+
+#: shapes/starter.json
+msgid "Open Book"
+msgstr "Offenes Buch"
+
+#: shapes/starter.json
+msgid "Guitar"
+msgstr "Gitarre"
+
+#: shapes/starter.json
+msgid "Headphones"
+msgstr "Kopfhörer"
+
+#: shapes/starter.json
+msgid "Microphone"
+msgstr "Mikrofon"
+
+#: shapes/starter.json
+msgid "Music Notes"
+msgstr "Musiknoten"
+
+#: shapes/starter.json
+msgid "Hammer"
+msgstr "Hammer"
+
+#: shapes/starter.json
 msgid "Balloon"
 msgstr "Ballon"
 
@@ -1586,16 +1898,48 @@ msgid "Anchor"
 msgstr "Anker"
 
 #: shapes/starter.json
-msgid "Airplane"
-msgstr "Flugzeug"
-
-#: shapes/starter.json
 msgid "Music Note"
 msgstr "Musiknote"
 
 #: shapes/starter.json
 msgid "Flag"
 msgstr "Fahne"
+
+#: shapes/starter.json
+msgid "Barn"
+msgstr "Scheune"
+
+#: shapes/starter.json
+msgid "Windmill"
+msgstr "Windmühle"
+
+#: shapes/starter.json
+msgid "Cowboy Hat"
+msgstr "Cowboyhut"
+
+#: shapes/starter.json
+msgid "Key"
+msgstr "Schlüssel"
+
+#: shapes/starter.json
+msgid "Light Bulb"
+msgstr "Glühbirne"
+
+#: shapes/starter.json
+msgid "Bell"
+msgstr "Glocke"
+
+#: shapes/starter.json
+msgid "Tent"
+msgstr "Zelt"
+
+#: shapes/starter.json
+msgid "Lighthouse"
+msgstr "Leuchtturm"
+
+#: shapes/starter.json
+msgid "Compass"
+msgstr "Kompass"
 
 #: shapes/starter.json
 msgid "Shield"
@@ -1740,6 +2084,10 @@ msgstr "Manuell"
 #: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Aus"
+
+#: src/studio/widgets.rs
+msgid "Photo"
+msgstr "Foto"
 
 #: src/studio/shapes.rs src/studio/template_ui.rs
 msgid "Rectangle"
@@ -3376,7 +3724,7 @@ msgstr "Doppelt"
 msgid "Triple"
 msgstr "Dreifach"
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr "Glättung"
 
@@ -6393,6 +6741,30 @@ msgid "Room left round the objects it's around"
 msgstr "Platz um die Objekte, um die sie liegt"
 
 #: src/studio/dock.rs
+msgid "Pieces"
+msgstr "Teile"
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr "Getrennt"
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr "Verbunden"
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr "Weiter entfernte Objekte bekommen je ein eigenes Teil"
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr "Eine Form um alle, mit Brücken zwischen weiter entfernten Objekten"
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
+msgstr "Wie weit der Rand die Mulden zwischen Objekten überspannt: bei 100 % wie ein Gummiband darum"
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr "Einrichtung"
 
@@ -6419,6 +6791,10 @@ msgstr "Agent wählen"
 #: src/studio/dock.rs
 msgid "{panel} menu"
 msgstr "Menü „{panel}“"
+
+#: src/studio/dock.rs src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
+msgid "Search"
+msgstr "Suchen"
 
 #: src/studio/dock.rs
 msgid "New Chat"
@@ -7555,6 +7931,10 @@ msgstr "Zelle"
 msgid "Size of each X"
 msgstr "Größe jedes X"
 
+#: src/studio/dock.rs src/studio/trace_ui/cross.rs
+msgid "Sewn"
+msgstr "Genäht"
+
 #: src/studio/dock.rs
 msgid "Stripes"
 msgstr "Streifen"
@@ -7987,6 +8367,10 @@ msgstr "Stichlänge der Unterlage-Durchgänge"
 #: src/studio/dock.rs
 msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
 msgstr "Winkel der Unterlage-Reihen relativ zum Deckfüllstich; 90° verläuft quer dazu"
+
+#: src/studio/dock.rs
+msgid "How many times each cross is sewn, for a bolder one"
+msgstr "Wie oft jedes Kreuz genäht wird, für ein kräftigeres"
 
 #: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
@@ -9735,10 +10119,6 @@ msgid "Bare fabric"
 msgstr "Bloßer Stoff"
 
 #: src/studio/palettes.rs
-msgid "Palette"
-msgstr "Palette"
-
-#: src/studio/palettes.rs
 msgid "Find a thread by its name or number"
 msgstr "Garn nach Name oder Nummer suchen"
 
@@ -10329,10 +10709,6 @@ msgstr "Referenzbild hinzugefügt und gesperrt. Klicke es unter „Ebenen“ mit
 #: src/studio/rehearse/live.rs
 msgid "Wi-Fi (experimental)"
 msgstr "WLAN (experimentell)"
-
-#: src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
-msgid "Search"
-msgstr "Suchen"
 
 #: src/studio/rehearse/live.rs src/studio/wlan/connect/transfer.rs
 msgid "Copy diagnostics"
@@ -11741,10 +12117,6 @@ msgid "Trial Again"
 msgstr "Neuer Probelauf"
 
 #: src/studio/sew.rs
-msgid "Needle"
-msgstr "Nadel"
-
-#: src/studio/sew.rs
 msgid "Back 100 stitches"
 msgstr "100 Stiche zurück"
 
@@ -11832,6 +12204,18 @@ msgstr "Skitch-Fenster zeigen"
 msgid "{description} (error {code})"
 msgstr "{description} (Fehler {code})"
 
+#: src/studio/shape_library/file.rs
+msgid "it's from a newer version of ZigZag"
+msgstr "sie stammt aus einer neueren Version von ZigZag"
+
+#: src/studio/shape_library/file.rs
+msgid "Couldn't read the library ({error}); it's kept in {file}."
+msgstr "Bibliothek konnte nicht gelesen werden ({error}); sie liegt in {file}."
+
+#: src/studio/shape_library.rs src/studio/shape_library/file.rs
+msgid "Couldn't save the library: {error}"
+msgstr "Bibliothek konnte nicht gesichert werden: {error}"
+
 #: src/studio/shape_library/panel.rs
 msgid "Move to Folder"
 msgstr "In Ordner verschieben"
@@ -11851,10 +12235,6 @@ msgstr "Meine Formen"
 #: src/studio/shape_library.rs
 msgid "Choose a simpler drawing."
 msgstr "Wähle eine einfachere Zeichnung."
-
-#: src/studio/shape_library.rs
-msgid "Couldn't save the library: {error}"
-msgstr "Bibliothek konnte nicht gesichert werden: {error}"
 
 #: src/studio/shape_library.rs
 msgid "There's no outline to keep."
@@ -13459,12 +13839,19 @@ msgstr[0] "{n} Objekt an {name} angepasst."
 msgstr[1] "{n} Objekte an {name} angepasst."
 
 #: src/studio/trace_ui/controls.rs
-msgid "Photo"
-msgstr "Foto"
+msgctxt "photo style"
+msgid "Rows"
+msgstr "Reihen"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Line Drawing"
-msgstr "Linienzeichnung"
+msgctxt "photo style"
+msgid "Cross"
+msgstr "Kreuz"
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Line"
+msgstr "Linie"
 
 #: src/studio/trace_ui/controls.rs
 msgid "Sew thin lines as lines"
@@ -13514,7 +13901,7 @@ msgstr "Kleinster"
 msgid "Threshold"
 msgstr "Schwelle"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Colors"
 msgstr "Farben"
 
@@ -13522,7 +13909,7 @@ msgstr "Farben"
 msgid "Up to"
 msgstr "Bis"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Ignore specks"
 msgstr "Ohne Flecken"
 
@@ -13549,6 +13936,38 @@ msgstr "Zuschneiden abbrechen"
 #: src/studio/trace_ui/controls.rs
 msgid "Apply crop"
 msgstr "Zuschnitt anwenden"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Cross size"
+msgstr "Kreuzgröße"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Fewer crosses than this in one color take the color around them"
+msgstr "Weniger Kreuze als hier in einer Farbe nehmen die Farbe um sie herum an"
+
+#: src/studio/trace_ui/cross.rs
+msgid "crosses"
+msgstr "Kreuze"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Draw Crosses"
+msgstr "Kreuze zeichnen"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Erase Crosses"
+msgstr "Kreuze radieren"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Color {n}"
+msgstr "Farbe {n}"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Sew This Color"
+msgstr "Farbe nähen"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Leave Out"
+msgstr "Weglassen"
 
 #: src/studio/trace_ui/lines.rs
 msgid "Method"
@@ -13675,12 +14094,12 @@ msgid "Trace Image"
 msgstr "Bild nachzeichnen"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "Gestickt"
-
-#: src/studio/trace_ui.rs
 msgid "Traced"
 msgstr "Nachgezeichnet"
+
+#: src/studio/trace_ui.rs
+msgid "Stitched"
+msgstr "Gestickt"
 
 #: src/studio/trace_ui.rs
 msgid "Edited"
@@ -13709,6 +14128,12 @@ msgid "{n} thread change"
 msgid_plural "{n} thread changes"
 msgstr[0] "{n} Garnwechsel"
 msgstr[1] "{n} Garnwechsel"
+
+#: src/studio/trace_ui.rs
+msgid "{count} cross"
+msgid_plural "{count} crosses"
+msgstr[0] "{count} Kreuz"
+msgstr[1] "{count} Kreuze"
 
 #: src/studio/trace_ui.rs
 msgid "+{n}"

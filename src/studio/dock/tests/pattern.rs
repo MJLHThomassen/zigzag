@@ -26,27 +26,6 @@ fn a_small_tile_warns_once_by_size_or_the_explicit_tile() {
     assert!(h.query_by_label(warning).is_none());
 }
 
-/// A built-in pattern's swatch: the gallery has them last, after shapes
-/// that can have the same name.
-fn built_in<'h>(h: &'h Harness<'_, Studio>, name: &'h str) -> Option<egui_kittest::Node<'h>> {
-    h.query_all_by_label(name).last()
-}
-
-/// Bring the gallery's built-in patterns into view.
-fn scroll_to_built_in(h: &mut Harness<'_, Studio>) {
-    let over = h.get_by_label("Folk Heart").rect().center();
-    h.hover_at(over);
-    h.run_steps(2);
-    h.event(egui::Event::MouseWheel {
-        unit: egui::MouseWheelUnit::Point,
-        delta: Vec2::new(0., -230.),
-        phase: egui::TouchPhase::Move,
-        source: egui::MouseWheelSource::Wheel,
-        modifiers: egui::Modifiers::NONE,
-    });
-    h.run_steps(25);
-}
-
 #[test]
 fn pattern_fill_starters_are_pickable_and_edit_as_copies() {
     let mut h = compact_harness(PanelId::Stitch, three_squares());
@@ -63,9 +42,8 @@ fn pattern_fill_starters_are_pickable_and_edit_as_copies() {
         .expect("pattern gallery").click();
     h.run_steps(5);
     for p in zigzag::document::patterns::STARTERS.iter().skip(1) {
-        assert!(built_in(&h, &p.name).is_some(), "missing {}", p.name);
+        assert!(h.query_by_label(&p.name).is_some(), "missing {}", p.name);
     }
-    scroll_to_built_in(&mut h);
     h.get_by_label("Hearts").click();
     h.run_steps(5);
     assert_eq!(h.state().ed.doc.shapes[0].params.pattern_id, Some(5));
@@ -381,19 +359,20 @@ fn pattern_fill_gallery_draws_without_changing_mode_and_scrolls_under_its_header
     let add = h.get_by_label("Create Pattern…").rect();
     // (Saved in the design, and kept in the library.)
     let first = h.query_all_by_label("Pattern 1").next().unwrap().rect();
-    let last = h.get_by_label("Ribbons").rect();
+    let low = h.get_by_label("Moons").rect();
+    assert!(h.query_by_label("Ribbons").is_none(), "only the rows in view are there");
     h.hover_at(first.center());
     h.run_steps(2);
     h.event(egui::Event::MouseWheel {
         unit: egui::MouseWheelUnit::Point,
-        delta: Vec2::new(0., -600.),
+        delta: Vec2::new(0., -100.),
         phase: egui::TouchPhase::Move,
         source: egui::MouseWheelSource::Wheel,
         modifiers: egui::Modifiers::NONE,
     });
     h.run_steps(25);
     assert_eq!(h.get_by_label("Create Pattern…").rect(), add);
-    assert!(h.get_by_label("Ribbons").rect().top() < last.top() - 20.);
+    assert!(h.get_by_label("Moons").rect().top() < low.top() - 20.);
     h.get_by_label("Ribbons").click();
     h.run_steps(6);
     assert_eq!(h.state().ed.doc.shapes[0].params.pattern_id, Some(48));
@@ -721,7 +700,6 @@ fn pattern_fill_gallery_moves_designs_and_folders_without_applying_them() {
     h.run_steps(6);
     h.get_by_label("All").click();
     h.run_steps(6);
-    scroll_to_built_in(&mut h);
     move_onto(&mut h, "Hearts", "Chevrons");
     assert_eq!(h.state().ed.doc.settings.swatches()[1].name, "Hearts");
     let at = h.get_by_label("Hearts").rect().center();
@@ -777,7 +755,7 @@ fn pattern_fill_browses_folders_and_imports_one_svg_as_one_swatch() {
     h.get_by_label("Floral").click();
     h.run_steps(6);
     assert!(h.query_by_label("Daisies").is_some());
-    assert!(built_in(&h, "Clover").is_some());
+    assert!(h.query_by_label("Clover").is_some());
     assert!(h.query_by_label("Pebbles").is_none());
     h.get_by_label("Create Pattern…").click();
     h.run_steps(5);
@@ -914,4 +892,152 @@ fn a_motifs_size_bar_follows_a_slow_drag() {
     let biggest = seen.windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0, f64::max);
     eprintln!("sizes a point at a time: {seen:.2?}; {moves} moves in 16 points, biggest {biggest:.2} mm; ends {:.2}", size(&h));
     assert!(moves >= 10 && biggest < 0.6, "{moves} moves, biggest jump {biggest:.2} mm");
+}
+
+/// Patterns first, then the library's shapes, in rows of which only those in
+/// view are there. A Motif has only patterns.
+#[test]
+fn the_pattern_menu_lists_patterns_then_shapes_and_only_patterns_for_a_motif() {
+    let mut h = compact_harness(PanelId::Stitch, three_squares());
+    let heart = h.state().shapes.list(Some("Symbols"), "heart")[0];
+    let heart = h.state().shapes.as_pattern(heart).unwrap();
+    let wave = zigzag::document::patterns::Pattern { id: 0, name: "My Wave".into(), folder: "Quilts".into(), lines: vec![vec![(0., 0.), (5., 4.), (10., 0.)]] };
+    h.state_mut().keep_pattern(&wave, Vec::new(), true);
+    h.state_mut().set_selection(&[0]);
+    h.state_mut().set_kind_selected(Kind::Motif);
+    // (A shape chosen already, as a Texture say, stays.)
+    h.state_mut().structural(|d| {
+        let id = d.save_pattern(heart.clone())?;
+        let heart = d.pattern(id).unwrap().clone();
+        heart.apply(&mut d.shapes[0].params);
+        Ok(())
+    }).unwrap();
+    h.run_steps(6);
+    open_gallery(&mut h, "Heart");
+    let y = |h: &Harness<'_, Studio>, name: &str| h.query_by_label(name).map(|n| n.rect().top());
+    assert!(y(&h, "My Wave") <= y(&h, "Daisies") && y(&h, "Daisies").is_some());
+    assert!(y(&h, "Folk Heart").is_none() && y(&h, "Star").is_none());
+    // Its folders are those that patterns are in.
+    h.get_by_label("All").click();
+    h.run_steps(6);
+    assert!(h.query_by_label("Quilts").is_some() && h.query_by_label("Floral").is_some());
+    assert!(h.query_by_label("Animals").is_none());
+    h.get_by_label("Quilts").click();
+    h.run_steps(6);
+    assert!(y(&h, "My Wave").is_some() && y(&h, "Daisies").is_none());
+    h.key_press(egui::Key::Escape);
+    h.run_steps(6);
+
+    h.get_by_label("Texture").click();
+    h.run_steps(6);
+    assert_eq!(h.state().ed.doc.shapes[0].params.motif.as_ref().map(Vec::len), Some(1));
+    open_gallery(&mut h, "Heart");
+    // Animals come well after the rows in view.
+    assert!(y(&h, "My Wave") <= y(&h, "Daisies") && y(&h, "Fish").is_none());
+    let at = h.get_by_label("Daisies").rect().center();
+    h.hover_at(at);
+    h.run_steps(2);
+    h.event(egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: Vec2::new(0., -230.),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: egui::Modifiers::NONE,
+    });
+    h.run_steps(25);
+    assert!(y(&h, "Fish").is_some() && y(&h, "Daisies").is_none());
+}
+
+/// A folder dropped on another goes there, and the rest stay as they are,
+/// the library's too.
+#[test]
+fn a_folder_dragged_in_the_pattern_menu_moves_alone() {
+    let mut h = compact_harness(PanelId::Stitch, three_squares());
+    let mut p = zigzag::document::patterns::STARTERS[0].clone();
+    (p.id, p.name, p.folder) = (0, "Ripple".into(), "For Anna".into());
+    h.state_mut().keep_pattern(&p, Vec::new(), true);
+    h.state_mut().ed.doc.shapes[0].params.kind = Some(Kind::Fill);
+    p.apply(&mut h.state_mut().ed.doc.shapes[0].params);
+    h.state_mut().set_selection(&[0]);
+    h.run_steps(6);
+    open_gallery(&mut h, "Custom");
+    h.get_by_label("All").click();
+    h.run_steps(6);
+    let names = ["For Anna", "Floral", "Texture", "Borders", "Geometric", "Decorative", "Nature", "Symbols", "Animals", "Objects", "Badges", "Puzzle"];
+    // (In the menu: there's a Mode called Texture too.)
+    let at = |h: &Harness<'_, Studio>, name: &str| {
+        let left = h.get_by_label("Borders").rect().left();
+        h.query_all_by_label(name).map(|n| n.rect()).find(|r| r.left() == left).unwrap().center()
+    };
+    let order = |h: &Harness<'_, Studio>| {
+        let mut all: Vec<_> = names.iter().map(|n| (at(h, n).y, *n)).collect();
+        all.sort_by(|a, b| a.0.total_cmp(&b.0));
+        all.into_iter().map(|a| a.1).collect::<Vec<_>>()
+    };
+    assert_eq!(order(&h), names);
+    let mut drop = |from: &str, to: &str| {
+        let (a, b) = (at(&h, from), at(&h, to));
+        drag(&mut h, a, b);
+        h.run_steps(6);
+        let kept = h.state().ed.doc.to_svg().unwrap().contains("Anna");
+        (order(&h), kept)
+    };
+    let moved = |from: usize, to: usize, names: &[&'static str]| {
+        let mut names = names.to_vec();
+        let name = names.remove(from);
+        names.insert(to, name);
+        names
+    };
+    let first = moved(10, 7, &names);
+    // (The name of a folder of one's own stays out of the design.)
+    assert_eq!(drop("Badges", "Symbols"), (first.clone(), false));
+    let second = moved(1, 3, &first);
+    assert_eq!(drop("Floral", "Borders"), (second.clone(), false));
+    assert_eq!(drop("For Anna", "Texture"), (moved(0, 1, &second), true));
+}
+
+/// A pattern kept in the library is as it was last saved, not first, in
+/// that tab or in another later.
+#[test]
+fn a_pattern_kept_in_the_library_follows_its_drawing() {
+    let mut h = compact_harness(PanelId::Stitch, three_squares());
+    h.state_mut().set_selection(&[0]);
+    h.state_mut().set_kind_selected(Kind::Motif);
+    h.run_steps(6);
+    open_gallery(&mut h, "Waves");
+    h.get_by_label("Create Pattern…").click();
+    h.run_steps(6);
+    h.get_by_label("Create on Canvas").click();
+    h.run_steps(6);
+    let kept = |s: &Studio| {
+        let l = &s.shapes;
+        let keys: Vec<_> = l.list(None, "").iter().copied().filter(|&k| l.made_as(k).is_some()).collect();
+        assert_eq!(keys.len(), 1, "one copy of it");
+        (l.as_pattern(keys[0]).unwrap(), l.made_as(keys[0]))
+    };
+    draw_pattern(h.state_mut(), "M0 0 L50 30 L100 0");
+    assert!(h.state_mut().save(None));
+    assert_eq!(kept(h.state()).0.lines.len(), 1);
+    draw_pattern(h.state_mut(), "M0 50 L50 80 L100 50");
+    h.get_by_label("Save Pattern").click();
+    h.run_steps(6);
+    assert!(!h.state().is_pattern_tab());
+    assert_eq!(kept(h.state()).0.lines.len(), 2);
+    h.get_by_label("Edit Pattern").click();
+    h.run_steps(6);
+    h.get_by_label("Edit on Canvas").click();
+    h.run_steps(6);
+    draw_pattern(h.state_mut(), "M0 90 L50 120 L100 90");
+    assert!(h.state_mut().save(None));
+    let (pattern, made) = kept(h.state());
+    assert_eq!(pattern.lines.len(), 3);
+
+    // Chosen in another design, it's that design's to draw on.
+    let mut other = three_squares();
+    let id = crate::shape_library::add_pattern(&mut other, pattern.clone(), made).unwrap();
+    assert_eq!(crate::shape_library::add_pattern(&mut other, pattern, made).unwrap(), id);
+    let mut mine = other.pattern(id).unwrap().clone();
+    mine.lines.truncate(1);
+    h.state_mut().keep_pattern(&mine, Vec::new(), false);
+    assert_eq!(kept(h.state()).0.lines.len(), 3);
 }
