@@ -26,11 +26,10 @@ fn a_small_tile_warns_once_by_size_or_the_explicit_tile() {
     assert!(h.query_by_label(warning).is_none());
 }
 
-/// A built-in pattern's swatch, under the library's in the gallery, which
-/// can have a drawing of the same name.
+/// A built-in pattern's swatch: the gallery has them last, after shapes
+/// that can have the same name.
 fn built_in<'h>(h: &'h Harness<'_, Studio>, name: &'h str) -> Option<egui_kittest::Node<'h>> {
-    let heading = h.get_by_label("Built In").rect().top();
-    h.query_all_by_label(name).find(|n| n.rect().top() > heading)
+    h.query_all_by_label(name).last()
 }
 
 /// Bring the gallery's built-in patterns into view.

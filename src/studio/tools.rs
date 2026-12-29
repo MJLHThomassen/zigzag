@@ -556,7 +556,7 @@ pub fn tool_specs() -> Value {
         }),
         json!({
             "name": "list_library",
-            "description": "The shape library (Window › Library): the person's own shapes, kept between designs, and a set that comes with ZigZag (hearts, flowers, animals, badges, a jigsaw puzzle's pieces, …). Each has its name, folder and size; `mine` is one of the person's own.",
+            "description": "The shape library (Window › Library): the person's own shapes, kept between designs, and a set that comes with ZigZag (hearts, flowers, animals, badges, a jigsaw puzzle's pieces, the Pattern Fill patterns, …). Each has its name, folder and size; `mine` is one of the person's own.",
             "inputSchema": { "type": "object", "properties": { "search": { "type": "string", "description": "Only those with these words in their name or folder." } } },
             "annotations": { "readOnlyHint": true }
         }),

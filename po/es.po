@@ -9892,10 +9892,6 @@ msgid "In This Design"
 msgstr "En este diseño"
 
 #: src/studio/patterns.rs
-msgid "Built In"
-msgstr "Incluidos"
-
-#: src/studio/patterns.rs
 msgid "Pattern"
 msgstr "Patrón"
 

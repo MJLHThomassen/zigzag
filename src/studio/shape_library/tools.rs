@@ -8,6 +8,17 @@ use zigzag::geom::P;
 const NO_SHAPE: &str = "there's no such shape in the library: list_library has their names";
 
 impl ShapeLibrary {
+    /// The name an agent knows it by: a pattern with the name of a shape
+    /// says that it's the pattern.
+    fn agent_name(&self, key: Key, name: &str) -> String {
+        let twin = |k: &Key| self.pattern_id(*k).is_none() && self.name(*k) == self.name(key);
+        if self.pattern_id(key).is_some() && self.list(None, "").iter().any(twin) {
+            format!("{name} (pattern)")
+        } else {
+            name.to_owned()
+        }
+    }
+
     /// The shape an agent names: by its name as it's shown, or in English;
     /// one of the person's own first.
     fn named(&self, name: Option<&Value>) -> Result<Key, String> {
@@ -15,7 +26,10 @@ impl ShapeLibrary {
         let same = |a: &str| a.to_lowercase() == name.to_lowercase();
         self.list(None, "")
             .into_iter()
-            .find(|&k| same(self.name(k)) || self.get(k).is_some_and(|s| same(&s.name)))
+            .find(|&k| {
+                same(&self.agent_name(k, self.name(k)))
+                    || self.get(k).is_some_and(|s| same(&self.agent_name(k, &s.name)))
+            })
             .ok_or_else(|| NO_SHAPE.to_string())
     }
 
@@ -33,7 +47,7 @@ impl ShapeLibrary {
         let b = s.drawn().bounds;
         let mm = |v: f64| (v * 10.0).round() / 100.0;
         json!({
-            "name": self.name(key),
+            "name": self.agent_name(key, self.name(key)),
             "folder": folder_label(&s.folder),
             "mine": matches!(key, Key::Mine(_)),
             "width_mm": mm(b.width()),

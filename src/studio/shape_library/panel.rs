@@ -145,7 +145,7 @@ impl ShapeLibrary {
         let r = egui::ComboBox::from_id_salt("library-folder")
             .selected_text((crate::patterns::folder_icon(), shown.as_str()))
             .width(ui.available_width())
-            .height(320.0)
+            .height(390.0)
             .truncate()
             .show_ui(ui, |ui| {
                 ui.selectable_value(&mut pick, None, tr("All"));

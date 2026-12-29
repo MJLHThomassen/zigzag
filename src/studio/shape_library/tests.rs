@@ -52,13 +52,14 @@ fn area(path: &BezPath) -> f64 {
 
 #[test]
 fn every_starter_is_one_shape_that_can_be_a_pattern() {
-    assert_eq!(STARTERS.len(), 69);
+    let shapes: Vec<&Item> = STARTERS.iter().filter(|s| s.id == 0).collect();
+    assert_eq!(shapes.len(), 69);
     let l = ShapeLibrary::default();
     let mut d = doc();
     let n = d.shapes.len();
-    for (k, s) in STARTERS.iter().enumerate() {
+    for (k, &s) in shapes.iter().enumerate() {
         assert!(s.fills() && s.path.len() == 1, "{}", s.name);
-        assert_eq!(STARTERS.iter().filter(|t| t.name == s.name).count(), 1, "{}", s.name);
+        assert_eq!(shapes.iter().filter(|t| t.name == s.name).count(), 1, "{}", s.name);
         let p = l.as_pattern(Key::Starter(k)).unwrap_or_else(|| panic!("{}", s.name));
         assert!(p.valid());
         let (_, (w, h)) = zigzag::document::patterns::bounds(&p.lines);
@@ -70,7 +71,25 @@ fn every_starter_is_one_shape_that_can_be_a_pattern() {
         let i = d.add_drawing_path(&s.path, [0; 3], Kind::Fill).unwrap();
         d.rename(i, &s.name).unwrap_or_else(|e| panic!("{}: {e}", s.name));
     }
-    assert_eq!(d.shapes.len(), n + STARTERS.len() - 1);
+    assert_eq!(d.shapes.len(), n + shapes.len() - 1);
+}
+
+/// The Pattern menu's patterns are in the library too, as they are: lines,
+/// at their own size.
+#[test]
+fn the_built_in_patterns_are_in_the_library() {
+    let l = ShapeLibrary::default();
+    let patterns = &zigzag::document::patterns::STARTERS;
+    let mut d = doc();
+    for p in patterns.iter() {
+        let key = l.list(Some(&p.folder), "").into_iter().find(|&k| l.pattern_id(k) == Some(p.id));
+        let item = l.get(key.unwrap_or_else(|| panic!("{}", p.name))).unwrap();
+        let (_, (w, h)) = zigzag::document::patterns::bounds(&p.lines);
+        let b = item.drawn().bounds;
+        assert!((b.width() - w * 10.0).abs() < 0.1 && (b.height() - h * 10.0).abs() < 0.1, "{}", p.name);
+        d.add_drawing_line(&item.path, [0; 3], Kind::Run, 2.0).unwrap();
+    }
+    assert_eq!(l.list(None, "").len(), 69 + patterns.len());
 }
 
 /// All at one scale, a piece's body (a square between its tabs) is the
