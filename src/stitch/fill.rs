@@ -694,7 +694,7 @@ fn sections_sewn(
         } else {
             p.texture.needles(r.k, lo, hi, p.len, p.min_stitch)
         };
-        let Some(xs) = crossings.get(&r.k).or(only.then_some(&no_crossings)) else {
+        let Some(xs) = crossings.get(&r.k).or((only || trial_side().is_some()).then_some(&no_crossings)) else {
             return regular;
         };
         let start = xs.partition_point(|&x| x < lo);
@@ -706,6 +706,26 @@ fn sections_sewn(
             if pat.last().is_none_or(|&l| x - l >= p.min_stitch.max(1.0)) {
                 pat.push(x);
             }
+        }
+        // TRIAL: the rows' own points only inside (or outside) the pattern's
+        // closed lines; the other part keeps to the pattern.
+        if let Some(inside) = trial_side() {
+            let mut all = Vec::new();
+            let mut from = r.xa;
+            for (i, to) in pat.iter().copied().chain([r.xb]).enumerate() {
+                let mid = (from + to) * 0.5;
+                let within = xs.partition_point(|&x| x < mid) % 2 == 1;
+                if within == inside {
+                    all.extend(regular.iter().copied().filter(|&x| x > from + clear.min((to - from) * 0.5) && x < to - clear.min((to - from) * 0.5)));
+                } else {
+                    p.texture.between(r.k, from, to, 120.0, p.min_stitch, &mut all);
+                }
+                if i < pat.len() {
+                    all.push(to);
+                }
+                from = to;
+            }
+            return all;
         }
         if only {
             let mut all = Vec::with_capacity(pat.len());
@@ -878,7 +898,7 @@ fn sections_sewn(
                 let mut push = |q: P| {
                     // Split the (rare) over-long first/last stitch of a row.
                     let prev = *pts.last().unwrap();
-                    let n = (prev.dist(q) / p.len).ceil() as usize;
+                    let n = (prev.dist(q) / p.len.max(if trial_side().is_some() { 120.0 } else { 0.0 })).ceil() as usize;
                     for i in 1..n {
                         pts.push(prev.lerp(q, i as f64 / n as f64));
                     }
@@ -3045,4 +3065,13 @@ mod circle_tests {
         assert!(secs[0].iter().all(|q| q.len() <= 56.5));
         assert!(secs[0].windows(2).all(|w| w[0].dist(w[1]) <= 30.0 + 1e-6));
     }
+}
+
+fn trial_side() -> Option<bool> {
+    static SIDE: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new();
+    *SIDE.get_or_init(|| match std::env::var("ZZ_NEEDLES").as_deref() {
+        Ok("inside") => Some(true),
+        Ok("outside") => Some(false),
+        _ => None,
+    })
 }

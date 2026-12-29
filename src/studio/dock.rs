@@ -11164,6 +11164,15 @@ fn only_pattern_row(fm: &mut Form, pr: &mut Params, mixed: &Mixed) {
     if mixed.has(Setting::Motif) || pr.motif.is_none() || pr.fill_fade() != 0.0 {
         return;
     }
+    // TRIAL: a dummy, for pictures of the design.
+    if let Ok(side) = std::env::var("ZZ_NEEDLES") {
+        fm.row("Needle points", |ui, lid| {
+            let shown = if side == "outside" { "Outside" } else { "Inside" };
+            let menu = egui::ComboBox::from_id_salt("needle-points").selected_text(shown);
+            stitch_menu(ui, lid, menu, shown, |_| {});
+        });
+        return;
+    }
     fm.row(tr("Pattern only"), |ui, lid| {
         let mut on = pr.only_pattern == Some(true);
         if theme::check_of(ui, &mut on, "", mixed.has(Setting::OnlyPattern))
