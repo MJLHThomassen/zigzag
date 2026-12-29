@@ -161,8 +161,8 @@ impl Item {
 }
 
 /// What comes with ZigZag: shapes, then the Pattern menu's patterns. Most
-/// shapes are Phosphor's (see NOTICE), as one outline without holes; the
-/// rest are our own.
+/// shapes are Phosphor's (see NOTICE), some without their holes; the rest
+/// are our own. (No religious symbols.)
 static STARTERS: LazyLock<Vec<Item>> = LazyLock::new(|| {
     let list: Vec<serde_json::Value> =
         serde_json::from_str(include_str!("../../shapes/starter.json")).unwrap_or_default();

@@ -27,6 +27,8 @@ const TILES_MIN: f32 = ROW;
 #[derive(Default)]
 pub(super) struct PanelUi {
     query: String,
+    /// The search field is showing, and whether it was just opened.
+    searching: Option<bool>,
     /// The folder chosen (`None`: all of them).
     pub folder: Option<String>,
     /// The name being typed for one of yours: whose, the text, and whether
@@ -119,6 +121,17 @@ pub(crate) fn search_field(ui: &mut egui::Ui, query: &mut String) -> egui::Respo
 }
 
 impl ShapeLibrary {
+    pub(crate) fn searching(&self) -> bool {
+        self.ui.searching.is_some()
+    }
+
+    /// Show the search field, to be typed in, or put it away: everything's
+    /// listed again.
+    pub(crate) fn search(&mut self, on: bool) {
+        self.ui.searching = on.then_some(true);
+        self.ui.query.clear();
+    }
+
     /// Bring a shape just added into view, its name to be typed.
     pub(super) fn show_new(&mut self, key: Key, folder: String) {
         self.ui.query.clear();
@@ -268,7 +281,15 @@ impl Studio {
         let top = ui.cursor().top();
         ui.spacing_mut().item_spacing.y = theme::space::S;
         let mut act = None;
-        search_field(ui, &mut self.shapes.ui.query);
+        let l = &mut self.shapes.ui;
+        if let Some(fresh) = &mut l.searching {
+            let r = search_field(ui, &mut l.query);
+            if std::mem::take(fresh) {
+                r.request_focus();
+            }
+        }
+        // (The tiles give it the room: the panels under this one stay put.)
+        let search_h = ui.cursor().top() - top;
         let takes = self.takes_shapes();
         let mut outline = self.shapes.outline();
         let list = self.shapes.list(self.shapes.ui.folder.as_deref(), &self.shapes.ui.query);
@@ -305,18 +326,18 @@ impl Studio {
         let cols = (((width + GAP) / (TILE_W + GAP)) as usize).max(1);
         let tile_w = (width + GAP) / cols as f32 - GAP;
         let rows = count.div_ceil(cols);
-        let above = self.dock_ui.library_overhead;
+        let above = ui.cursor().top() - top + theme::pad().sum().y;
         // As the Layers list: all of its dock when it's alone there, else as
         // tall as its edge was dragged to. (One height whatever's found.)
         let height = match self.dock_ui.current() {
             Some(side @ (Place::Left | Place::Right)) if !self.dock_iconic(side) => {
                 match self.dock_ui.set_height() {
                     Some(h) => h - above,
-                    None if self.panels_in(side).len() > 1 => TILES_H,
+                    None if self.panels_in(side).len() > 1 => TILES_H - search_h,
                     None => self.dock_ui.column_height(side) - crate::dock::HEADER_H - above,
                 }
             }
-            _ => TILES_H + ROW,
+            _ => TILES_H + ROW - search_h,
         }
         .max(TILES_MIN);
         let l = &mut self.shapes;
@@ -328,7 +349,6 @@ impl Studio {
         if let Some(k) = l.ui.reveal.and_then(|key| list.iter().position(|&x| x == key)) {
             area = area.vertical_scroll_offset((k / cols) as f32 * ROW);
         }
-        let from = ui.cursor().top();
         ui.spacing_mut().item_spacing.y = 0.0;
         area.show_rows(ui, ROW, rows.max(1), |ui, range| {
             if count == 0 {
@@ -346,7 +366,7 @@ impl Studio {
             }
         });
         self.dock_ui.library_rows_h = rows as f32 * ROW;
-        self.dock_ui.library_overhead = (from - top + theme::pad().sum().y).max(0.0);
+        self.dock_ui.library_overhead = above;
         if let Some(act) = act {
             self.library_act(act);
         }

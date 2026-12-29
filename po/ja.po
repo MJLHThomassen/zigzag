@@ -1367,7 +1367,7 @@ msgstr "立方体"
 msgid "Kites"
 msgstr "凧"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Mountains"
 msgstr "山"
 
@@ -1456,10 +1456,6 @@ msgid "Sparkle"
 msgstr "きらめき"
 
 #: shapes/starter.json
-msgid "Cross"
-msgstr "十字"
-
-#: shapes/starter.json
 msgid "Club"
 msgstr "クラブ"
 
@@ -1470,6 +1466,14 @@ msgstr "スペード"
 #: shapes/starter.json
 msgid "Diamond"
 msgstr "ひし形"
+
+#: shapes/starter.json
+msgid "Peace"
+msgstr "ピース"
+
+#: shapes/starter.json
+msgid "Heart in Hand"
+msgstr "手とハート"
 
 #: shapes/starter.json
 msgid "Flower"
@@ -1516,6 +1520,42 @@ msgid "Egg"
 msgstr "卵"
 
 #: shapes/starter.json
+msgid "Cat"
+msgstr "ネコ"
+
+#: shapes/starter.json
+msgid "Dog"
+msgstr "イヌ"
+
+#: shapes/starter.json
+msgid "Rabbit"
+msgstr "ウサギ"
+
+#: shapes/starter.json
+msgid "Horse"
+msgstr "ウマ"
+
+#: shapes/starter.json
+msgid "Cow"
+msgstr "ウシ"
+
+#: shapes/starter.json
+msgid "Paw Print"
+msgstr "肉球"
+
+#: shapes/starter.json
+msgid "Beetle"
+msgstr "カブトムシ"
+
+#: shapes/starter.json
+msgid "Shrimp"
+msgstr "エビ"
+
+#: shapes/starter.json
+msgid "Plume"
+msgstr "羽根"
+
+#: shapes/starter.json
 msgid "Tree"
 msgstr "木"
 
@@ -1534,10 +1574,6 @@ msgstr "サボテン"
 #: shapes/starter.json
 msgid "Acorn"
 msgstr "どんぐり"
-
-#: shapes/starter.json
-msgid "Carrot"
-msgstr "にんじん"
 
 #: shapes/starter.json
 msgid "Moon"
@@ -1564,6 +1600,282 @@ msgid "Flame"
 msgstr "炎"
 
 #: shapes/starter.json
+msgid "Potted Plant"
+msgstr "鉢植え"
+
+#: shapes/starter.json
+msgid "Wheat"
+msgstr "小麦"
+
+#: shapes/starter.json
+msgid "Sun"
+msgstr "太陽"
+
+#: shapes/starter.json
+msgid "Sun and Cloud"
+msgstr "太陽と雲"
+
+#: shapes/starter.json
+msgid "Moon and Stars"
+msgstr "月と星"
+
+#: shapes/starter.json
+msgid "Rainbow"
+msgstr "虹"
+
+#: shapes/starter.json
+msgid "Planet"
+msgstr "惑星"
+
+#: shapes/starter.json
+msgid "Campfire"
+msgstr "キャンプファイヤー"
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr "にんじん"
+
+#: shapes/starter.json
+msgid "Food"
+msgstr "食べ物"
+
+#: shapes/starter.json
+msgid "Ice Cream"
+msgstr "ソフトクリーム"
+
+#: shapes/starter.json
+msgid "Popsicle"
+msgstr "アイスキャンディー"
+
+#: shapes/starter.json
+msgid "Cookie"
+msgstr "クッキー"
+
+#: shapes/starter.json
+msgid "Cake"
+msgstr "ケーキ"
+
+#: shapes/starter.json
+msgid "Cherries"
+msgstr "サクランボ"
+
+#: shapes/starter.json
+msgid "Tangerine"
+msgstr "ミカン"
+
+#: shapes/starter.json
+msgid "Avocado"
+msgstr "アボカド"
+
+#: shapes/starter.json
+msgid "Chili Pepper"
+msgstr "唐辛子"
+
+#: shapes/starter.json
+msgid "Pizza"
+msgstr "ピザ"
+
+#: shapes/starter.json
+msgid "Burger"
+msgstr "ハンバーガー"
+
+#: shapes/starter.json
+msgid "Cheese"
+msgstr "チーズ"
+
+#: shapes/starter.json
+msgid "Coffee Cup"
+msgstr "コーヒーカップ"
+
+#: shapes/starter.json
+msgid "Wine Glass"
+msgstr "ワイングラス"
+
+#: shapes/starter.json
+msgid "Beer Mug"
+msgstr "ビールジョッキ"
+
+#: shapes/starter.json
+msgid "Chef Hat"
+msgstr "コック帽"
+
+#: shapes/starter.json
+msgid "Soccer Ball"
+msgstr "サッカーボール"
+
+#: shapes/starter.json
+msgid "Sports"
+msgstr "スポーツ"
+
+#: shapes/starter.json
+msgid "Football"
+msgstr "アメリカンフットボール"
+
+#: shapes/starter.json
+msgid "Baseball"
+msgstr "野球ボール"
+
+#: shapes/starter.json
+msgid "Basketball"
+msgstr "バスケットボール"
+
+#: shapes/starter.json
+msgid "Volleyball"
+msgstr "バレーボール"
+
+#: shapes/starter.json
+msgid "Tennis Ball"
+msgstr "テニスボール"
+
+#: shapes/starter.json
+msgid "Dumbbell"
+msgstr "ダンベル"
+
+#: shapes/starter.json
+msgid "Sneaker"
+msgstr "スニーカー"
+
+#: shapes/starter.json
+msgid "Trophy"
+msgstr "トロフィー"
+
+#: shapes/starter.json
+msgid "Medal"
+msgstr "メダル"
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr "飛行機"
+
+#: shapes/starter.json
+msgid "Vehicles"
+msgstr "乗り物"
+
+#: shapes/starter.json
+msgid "Car"
+msgstr "車"
+
+#: shapes/starter.json
+msgid "Truck"
+msgstr "トラック"
+
+#: shapes/starter.json
+msgid "Tractor"
+msgstr "トラクター"
+
+#: shapes/starter.json
+msgid "Train"
+msgstr "電車"
+
+#: shapes/starter.json
+msgid "Bicycle"
+msgstr "自転車"
+
+#: shapes/starter.json
+msgid "Sailboat"
+msgstr "ヨット"
+
+#: shapes/starter.json
+msgid "Rocket"
+msgstr "ロケット"
+
+#: shapes/starter.json
+msgid "Smiley"
+msgstr "スマイル"
+
+#: shapes/starter.json
+msgid "Fun"
+msgstr "お楽しみ"
+
+#: shapes/starter.json
+msgid "Ghost"
+msgstr "おばけ"
+
+#: shapes/starter.json
+msgid "Robot"
+msgstr "ロボット"
+
+#: shapes/starter.json
+msgid "Alien"
+msgstr "宇宙人"
+
+#: shapes/starter.json
+msgid "UFO"
+msgstr "UFO"
+
+#: shapes/starter.json
+msgid "Skull"
+msgstr "ドクロ"
+
+#: shapes/starter.json
+msgid "Gift"
+msgstr "プレゼント"
+
+#: shapes/starter.json
+msgid "Game Controller"
+msgstr "ゲームコントローラー"
+
+#: shapes/starter.json
+msgid "Pinwheel"
+msgstr "風車(おもちゃ)"
+
+#: shapes/starter.json
+msgid "Castle"
+msgstr "城"
+
+#: shapes/starter.json
+msgid "Scissors"
+msgstr "はさみ"
+
+#: shapes/starter.json
+msgid "Hobbies"
+msgstr "趣味"
+
+#: shapes/starter.json
+msgid "Yarn"
+msgstr "毛糸"
+
+#: shapes/starter.json src/studio/sew.rs
+msgid "Needle"
+msgstr "針"
+
+#: shapes/starter.json
+msgid "Paintbrush"
+msgstr "絵筆"
+
+#: shapes/starter.json src/studio/palettes.rs
+msgid "Palette"
+msgstr "パレット"
+
+#: shapes/starter.json
+msgid "Camera"
+msgstr "カメラ"
+
+#: shapes/starter.json
+msgid "Open Book"
+msgstr "開いた本"
+
+#: shapes/starter.json
+msgid "Guitar"
+msgstr "ギター"
+
+#: shapes/starter.json
+msgid "Headphones"
+msgstr "ヘッドホン"
+
+#: shapes/starter.json
+msgid "Microphone"
+msgstr "マイク"
+
+#: shapes/starter.json
+msgid "Music Notes"
+msgstr "音符(連桁)"
+
+#: shapes/starter.json
+msgid "Hammer"
+msgstr "ハンマー"
+
+#: shapes/starter.json
 msgid "Balloon"
 msgstr "風船"
 
@@ -1588,16 +1900,48 @@ msgid "Anchor"
 msgstr "いかり"
 
 #: shapes/starter.json
-msgid "Airplane"
-msgstr "飛行機"
-
-#: shapes/starter.json
 msgid "Music Note"
 msgstr "音符"
 
 #: shapes/starter.json
 msgid "Flag"
 msgstr "旗"
+
+#: shapes/starter.json
+msgid "Barn"
+msgstr "納屋"
+
+#: shapes/starter.json
+msgid "Windmill"
+msgstr "風車"
+
+#: shapes/starter.json
+msgid "Cowboy Hat"
+msgstr "カウボーイハット"
+
+#: shapes/starter.json
+msgid "Key"
+msgstr "鍵"
+
+#: shapes/starter.json
+msgid "Light Bulb"
+msgstr "電球"
+
+#: shapes/starter.json
+msgid "Bell"
+msgstr "ベル"
+
+#: shapes/starter.json
+msgid "Tent"
+msgstr "テント"
+
+#: shapes/starter.json
+msgid "Lighthouse"
+msgstr "灯台"
+
+#: shapes/starter.json
+msgid "Compass"
+msgstr "コンパス"
 
 #: shapes/starter.json
 msgid "Shield"
@@ -6326,6 +6670,10 @@ msgstr "エージェントを選択"
 msgid "{panel} menu"
 msgstr "{panel} メニュー"
 
+#: src/studio/dock.rs src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
+msgid "Search"
+msgstr "検索"
+
 #: src/studio/dock.rs
 msgid "New Chat"
 msgstr "新規チャット"
@@ -9598,10 +9946,6 @@ msgid "Bare fabric"
 msgstr "布地のまま"
 
 #: src/studio/palettes.rs
-msgid "Palette"
-msgstr "パレット"
-
-#: src/studio/palettes.rs
 msgid "Find a thread by its name or number"
 msgstr "名前か番号で糸を検索"
 
@@ -10177,10 +10521,6 @@ msgstr "参照画像を追加してロックしました。ロックの解除や
 #: src/studio/rehearse/live.rs
 msgid "Wi-Fi (experimental)"
 msgstr "Wi-Fi（試験機能）"
-
-#: src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
-msgid "Search"
-msgstr "検索"
 
 #: src/studio/rehearse/live.rs src/studio/wlan/connect/transfer.rs
 msgid "Copy diagnostics"
@@ -11577,10 +11917,6 @@ msgstr "試し縫い"
 #: src/studio/sew.rs
 msgid "Trial Again"
 msgstr "もう一度試し縫い"
-
-#: src/studio/sew.rs
-msgid "Needle"
-msgstr "針"
 
 #: src/studio/sew.rs
 msgid "Back 100 stitches"

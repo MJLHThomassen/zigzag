@@ -1367,7 +1367,7 @@ msgstr "Küpler"
 msgid "Kites"
 msgstr "Uçurtmalar"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Mountains"
 msgstr "Dağlar"
 
@@ -1456,10 +1456,6 @@ msgid "Sparkle"
 msgstr "Parıltı"
 
 #: shapes/starter.json
-msgid "Cross"
-msgstr "Haç"
-
-#: shapes/starter.json
 msgid "Club"
 msgstr "Sinek"
 
@@ -1470,6 +1466,14 @@ msgstr "Maça"
 #: shapes/starter.json
 msgid "Diamond"
 msgstr "Karo"
+
+#: shapes/starter.json
+msgid "Peace"
+msgstr "Barış"
+
+#: shapes/starter.json
+msgid "Heart in Hand"
+msgstr "Elde kalp"
 
 #: shapes/starter.json
 msgid "Flower"
@@ -1516,6 +1520,42 @@ msgid "Egg"
 msgstr "Yumurta"
 
 #: shapes/starter.json
+msgid "Cat"
+msgstr "Kedi"
+
+#: shapes/starter.json
+msgid "Dog"
+msgstr "Köpek"
+
+#: shapes/starter.json
+msgid "Rabbit"
+msgstr "Tavşan"
+
+#: shapes/starter.json
+msgid "Horse"
+msgstr "At"
+
+#: shapes/starter.json
+msgid "Cow"
+msgstr "İnek"
+
+#: shapes/starter.json
+msgid "Paw Print"
+msgstr "Pati izi"
+
+#: shapes/starter.json
+msgid "Beetle"
+msgstr "Böcek"
+
+#: shapes/starter.json
+msgid "Shrimp"
+msgstr "Karides"
+
+#: shapes/starter.json
+msgid "Plume"
+msgstr "Tüy"
+
+#: shapes/starter.json
 msgid "Tree"
 msgstr "Ağaç"
 
@@ -1534,10 +1574,6 @@ msgstr "Kaktüs"
 #: shapes/starter.json
 msgid "Acorn"
 msgstr "Meşe Palamudu"
-
-#: shapes/starter.json
-msgid "Carrot"
-msgstr "Havuç"
 
 #: shapes/starter.json
 msgid "Moon"
@@ -1564,6 +1600,282 @@ msgid "Flame"
 msgstr "Alev"
 
 #: shapes/starter.json
+msgid "Potted Plant"
+msgstr "Saksı bitkisi"
+
+#: shapes/starter.json
+msgid "Wheat"
+msgstr "Buğday"
+
+#: shapes/starter.json
+msgid "Sun"
+msgstr "Güneş"
+
+#: shapes/starter.json
+msgid "Sun and Cloud"
+msgstr "Güneş ve bulut"
+
+#: shapes/starter.json
+msgid "Moon and Stars"
+msgstr "Ay ve yıldızlar"
+
+#: shapes/starter.json
+msgid "Rainbow"
+msgstr "Gökkuşağı"
+
+#: shapes/starter.json
+msgid "Planet"
+msgstr "Gezegen"
+
+#: shapes/starter.json
+msgid "Campfire"
+msgstr "Kamp ateşi"
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr "Havuç"
+
+#: shapes/starter.json
+msgid "Food"
+msgstr "Yiyecek"
+
+#: shapes/starter.json
+msgid "Ice Cream"
+msgstr "Külahta dondurma"
+
+#: shapes/starter.json
+msgid "Popsicle"
+msgstr "Çubuk dondurma"
+
+#: shapes/starter.json
+msgid "Cookie"
+msgstr "Kurabiye"
+
+#: shapes/starter.json
+msgid "Cake"
+msgstr "Pasta"
+
+#: shapes/starter.json
+msgid "Cherries"
+msgstr "Kirazlar"
+
+#: shapes/starter.json
+msgid "Tangerine"
+msgstr "Mandalina"
+
+#: shapes/starter.json
+msgid "Avocado"
+msgstr "Avokado"
+
+#: shapes/starter.json
+msgid "Chili Pepper"
+msgstr "Acı biber"
+
+#: shapes/starter.json
+msgid "Pizza"
+msgstr "Pizza"
+
+#: shapes/starter.json
+msgid "Burger"
+msgstr "Hamburger"
+
+#: shapes/starter.json
+msgid "Cheese"
+msgstr "Peynir"
+
+#: shapes/starter.json
+msgid "Coffee Cup"
+msgstr "Kahve fincanı"
+
+#: shapes/starter.json
+msgid "Wine Glass"
+msgstr "Şarap kadehi"
+
+#: shapes/starter.json
+msgid "Beer Mug"
+msgstr "Bira bardağı"
+
+#: shapes/starter.json
+msgid "Chef Hat"
+msgstr "Aşçı şapkası"
+
+#: shapes/starter.json
+msgid "Soccer Ball"
+msgstr "Futbol topu"
+
+#: shapes/starter.json
+msgid "Sports"
+msgstr "Spor"
+
+#: shapes/starter.json
+msgid "Football"
+msgstr "Amerikan futbolu"
+
+#: shapes/starter.json
+msgid "Baseball"
+msgstr "Beyzbol"
+
+#: shapes/starter.json
+msgid "Basketball"
+msgstr "Basketbol"
+
+#: shapes/starter.json
+msgid "Volleyball"
+msgstr "Voleybol"
+
+#: shapes/starter.json
+msgid "Tennis Ball"
+msgstr "Tenis topu"
+
+#: shapes/starter.json
+msgid "Dumbbell"
+msgstr "Dambıl"
+
+#: shapes/starter.json
+msgid "Sneaker"
+msgstr "Spor ayakkabı"
+
+#: shapes/starter.json
+msgid "Trophy"
+msgstr "Kupa"
+
+#: shapes/starter.json
+msgid "Medal"
+msgstr "Madalya"
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr "Uçak"
+
+#: shapes/starter.json
+msgid "Vehicles"
+msgstr "Taşıtlar"
+
+#: shapes/starter.json
+msgid "Car"
+msgstr "Araba"
+
+#: shapes/starter.json
+msgid "Truck"
+msgstr "Kamyon"
+
+#: shapes/starter.json
+msgid "Tractor"
+msgstr "Traktör"
+
+#: shapes/starter.json
+msgid "Train"
+msgstr "Tren"
+
+#: shapes/starter.json
+msgid "Bicycle"
+msgstr "Bisiklet"
+
+#: shapes/starter.json
+msgid "Sailboat"
+msgstr "Yelkenli"
+
+#: shapes/starter.json
+msgid "Rocket"
+msgstr "Roket"
+
+#: shapes/starter.json
+msgid "Smiley"
+msgstr "Gülen yüz"
+
+#: shapes/starter.json
+msgid "Fun"
+msgstr "Eğlence"
+
+#: shapes/starter.json
+msgid "Ghost"
+msgstr "Hayalet"
+
+#: shapes/starter.json
+msgid "Robot"
+msgstr "Robot"
+
+#: shapes/starter.json
+msgid "Alien"
+msgstr "Uzaylı"
+
+#: shapes/starter.json
+msgid "UFO"
+msgstr "UFO"
+
+#: shapes/starter.json
+msgid "Skull"
+msgstr "Kurukafa"
+
+#: shapes/starter.json
+msgid "Gift"
+msgstr "Hediye"
+
+#: shapes/starter.json
+msgid "Game Controller"
+msgstr "Oyun kumandası"
+
+#: shapes/starter.json
+msgid "Pinwheel"
+msgstr "Rüzgâr gülü"
+
+#: shapes/starter.json
+msgid "Castle"
+msgstr "Kale"
+
+#: shapes/starter.json
+msgid "Scissors"
+msgstr "Makas"
+
+#: shapes/starter.json
+msgid "Hobbies"
+msgstr "Hobiler"
+
+#: shapes/starter.json
+msgid "Yarn"
+msgstr "Yün"
+
+#: shapes/starter.json src/studio/sew.rs
+msgid "Needle"
+msgstr "İğne"
+
+#: shapes/starter.json
+msgid "Paintbrush"
+msgstr "Boya fırçası"
+
+#: shapes/starter.json src/studio/palettes.rs
+msgid "Palette"
+msgstr "Palet"
+
+#: shapes/starter.json
+msgid "Camera"
+msgstr "Kamera"
+
+#: shapes/starter.json
+msgid "Open Book"
+msgstr "Açık kitap"
+
+#: shapes/starter.json
+msgid "Guitar"
+msgstr "Gitar"
+
+#: shapes/starter.json
+msgid "Headphones"
+msgstr "Kulaklık"
+
+#: shapes/starter.json
+msgid "Microphone"
+msgstr "Mikrofon"
+
+#: shapes/starter.json
+msgid "Music Notes"
+msgstr "Müzik notaları"
+
+#: shapes/starter.json
+msgid "Hammer"
+msgstr "Çekiç"
+
+#: shapes/starter.json
 msgid "Balloon"
 msgstr "Balon"
 
@@ -1588,16 +1900,48 @@ msgid "Anchor"
 msgstr "Çapa"
 
 #: shapes/starter.json
-msgid "Airplane"
-msgstr "Uçak"
-
-#: shapes/starter.json
 msgid "Music Note"
 msgstr "Nota"
 
 #: shapes/starter.json
 msgid "Flag"
 msgstr "Bayrak"
+
+#: shapes/starter.json
+msgid "Barn"
+msgstr "Ahır"
+
+#: shapes/starter.json
+msgid "Windmill"
+msgstr "Yel değirmeni"
+
+#: shapes/starter.json
+msgid "Cowboy Hat"
+msgstr "Kovboy şapkası"
+
+#: shapes/starter.json
+msgid "Key"
+msgstr "Anahtar"
+
+#: shapes/starter.json
+msgid "Light Bulb"
+msgstr "Ampul"
+
+#: shapes/starter.json
+msgid "Bell"
+msgstr "Çan"
+
+#: shapes/starter.json
+msgid "Tent"
+msgstr "Çadır"
+
+#: shapes/starter.json
+msgid "Lighthouse"
+msgstr "Deniz feneri"
+
+#: shapes/starter.json
+msgid "Compass"
+msgstr "Pusula"
 
 #: shapes/starter.json
 msgid "Shield"
@@ -6405,6 +6749,10 @@ msgstr "Ajan Seç"
 msgid "{panel} menu"
 msgstr "{panel} menüsü"
 
+#: src/studio/dock.rs src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
+msgid "Search"
+msgstr "Ara"
+
 #: src/studio/dock.rs
 msgid "New Chat"
 msgstr "Yeni Sohbet"
@@ -9708,10 +10056,6 @@ msgid "Bare fabric"
 msgstr "Çıplak kumaş"
 
 #: src/studio/palettes.rs
-msgid "Palette"
-msgstr "Palet"
-
-#: src/studio/palettes.rs
 msgid "Find a thread by its name or number"
 msgstr "İpliği adına veya numarasına göre bul"
 
@@ -10302,10 +10646,6 @@ msgstr "Referans görüntüsü eklendi ve kilitlendi. Kilidini açmak veya opakl
 #: src/studio/rehearse/live.rs
 msgid "Wi-Fi (experimental)"
 msgstr "Wi-Fi (deneysel)"
-
-#: src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
-msgid "Search"
-msgstr "Ara"
 
 #: src/studio/rehearse/live.rs src/studio/wlan/connect/transfer.rs
 msgid "Copy diagnostics"
@@ -11712,10 +12052,6 @@ msgstr "Deneme Çalışması"
 #: src/studio/sew.rs
 msgid "Trial Again"
 msgstr "Yeniden Dene"
-
-#: src/studio/sew.rs
-msgid "Needle"
-msgstr "İğne"
 
 #: src/studio/sew.rs
 msgid "Back 100 stitches"

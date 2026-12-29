@@ -1364,7 +1364,7 @@ msgstr ""
 msgid "Kites"
 msgstr ""
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Mountains"
 msgstr ""
 
@@ -1453,10 +1453,6 @@ msgid "Sparkle"
 msgstr ""
 
 #: shapes/starter.json
-msgid "Cross"
-msgstr ""
-
-#: shapes/starter.json
 msgid "Club"
 msgstr ""
 
@@ -1466,6 +1462,14 @@ msgstr ""
 
 #: shapes/starter.json
 msgid "Diamond"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Peace"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Heart in Hand"
 msgstr ""
 
 #: shapes/starter.json
@@ -1513,6 +1517,42 @@ msgid "Egg"
 msgstr ""
 
 #: shapes/starter.json
+msgid "Cat"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Dog"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Rabbit"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Horse"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Cow"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Paw Print"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Beetle"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Shrimp"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Plume"
+msgstr ""
+
+#: shapes/starter.json
 msgid "Tree"
 msgstr ""
 
@@ -1530,10 +1570,6 @@ msgstr ""
 
 #: shapes/starter.json
 msgid "Acorn"
-msgstr ""
-
-#: shapes/starter.json
-msgid "Carrot"
 msgstr ""
 
 #: shapes/starter.json
@@ -1561,6 +1597,282 @@ msgid "Flame"
 msgstr ""
 
 #: shapes/starter.json
+msgid "Potted Plant"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Wheat"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Sun"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Sun and Cloud"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Moon and Stars"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Rainbow"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Planet"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Campfire"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Food"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Ice Cream"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Popsicle"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Cookie"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Cake"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Cherries"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Tangerine"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Avocado"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Chili Pepper"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Pizza"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Burger"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Cheese"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Coffee Cup"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Wine Glass"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Beer Mug"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Chef Hat"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Soccer Ball"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Sports"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Football"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Baseball"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Basketball"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Volleyball"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Tennis Ball"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Dumbbell"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Sneaker"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Trophy"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Medal"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Vehicles"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Car"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Truck"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Tractor"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Train"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Bicycle"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Sailboat"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Rocket"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Smiley"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Fun"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Ghost"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Robot"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Alien"
+msgstr ""
+
+#: shapes/starter.json
+msgid "UFO"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Skull"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Gift"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Game Controller"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Pinwheel"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Castle"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Scissors"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Hobbies"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Yarn"
+msgstr ""
+
+#: shapes/starter.json src/studio/sew.rs
+msgid "Needle"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Paintbrush"
+msgstr ""
+
+#: shapes/starter.json src/studio/palettes.rs
+msgid "Palette"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Camera"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Open Book"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Guitar"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Headphones"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Microphone"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Music Notes"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Hammer"
+msgstr ""
+
+#: shapes/starter.json
 msgid "Balloon"
 msgstr ""
 
@@ -1585,15 +1897,47 @@ msgid "Anchor"
 msgstr ""
 
 #: shapes/starter.json
-msgid "Airplane"
-msgstr ""
-
-#: shapes/starter.json
 msgid "Music Note"
 msgstr ""
 
 #: shapes/starter.json
 msgid "Flag"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Barn"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Windmill"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Cowboy Hat"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Key"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Light Bulb"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Bell"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Tent"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Lighthouse"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Compass"
 msgstr ""
 
 #: shapes/starter.json
@@ -6402,6 +6746,10 @@ msgstr ""
 msgid "{panel} menu"
 msgstr ""
 
+#: src/studio/dock.rs src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
+msgid "Search"
+msgstr ""
+
 #: src/studio/dock.rs
 msgid "New Chat"
 msgstr ""
@@ -9705,10 +10053,6 @@ msgid "Bare fabric"
 msgstr ""
 
 #: src/studio/palettes.rs
-msgid "Palette"
-msgstr ""
-
-#: src/studio/palettes.rs
 msgid "Find a thread by its name or number"
 msgstr ""
 
@@ -10298,10 +10642,6 @@ msgstr ""
 
 #: src/studio/rehearse/live.rs
 msgid "Wi-Fi (experimental)"
-msgstr ""
-
-#: src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
-msgid "Search"
 msgstr ""
 
 #: src/studio/rehearse/live.rs src/studio/wlan/connect/transfer.rs
@@ -11707,10 +12047,6 @@ msgstr ""
 
 #: src/studio/sew.rs
 msgid "Trial Again"
-msgstr ""
-
-#: src/studio/sew.rs
-msgid "Needle"
 msgstr ""
 
 #: src/studio/sew.rs

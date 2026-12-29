@@ -1780,6 +1780,33 @@ impl Studio {
                 p.secondary
             },
         );
+        // The Library's header: the glass shows its search field, or puts it
+        // away.
+        if id == PanelId::Library {
+            let on = self.shapes.searching() && !collapsed;
+            let srect = mrect.translate(Vec2::new(-24.0, 0.0));
+            let sresp = ui.interact(srect, ui.make_persistent_id("library-search"), Sense::click());
+            sresp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, tr("Search")));
+            if sresp.hovered() {
+                ui.painter().rect_filled(srect, 4.0, p.hover);
+            }
+            icons::paint(
+                ui.painter(),
+                Rect::from_center_size(srect.center(), Vec2::splat(13.0)),
+                Icon::Search,
+                if on {
+                    p.accent
+                } else if sresp.hovered() {
+                    p.text
+                } else {
+                    p.secondary
+                },
+            );
+            if sresp.on_hover_text(tr("Search")).clicked() {
+                self.shapes.search(!on);
+                self.dock.collapsed[key.index()] = false;
+            }
+        }
         // The Agent's header: + starts a new chat.
         if id == PanelId::Agent {
             let nrect = Rect::from_center_size(

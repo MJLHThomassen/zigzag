@@ -80,28 +80,28 @@ fn area(path: &BezPath) -> f64 {
         / 200.0
 }
 
+/// How many shapes come with ZigZag, not counting the patterns.
+const SHAPES: usize = 151;
+
 #[test]
-fn every_starter_is_one_shape_that_can_be_a_pattern() {
+fn every_starter_can_be_a_shape_and_a_pattern() {
     let shapes: Vec<&Item> = STARTERS.iter().filter(|s| s.id == 0).collect();
-    assert_eq!(shapes.len(), 69);
+    assert_eq!(shapes.len(), SHAPES);
     let l = ShapeLibrary::default();
     let mut d = doc();
     let n = d.shapes.len();
     for (k, &s) in shapes.iter().enumerate() {
-        assert!(s.fills() && s.path.len() == 1, "{}", s.name);
+        assert!(s.fills(), "{}", s.name);
         assert_eq!(shapes.iter().filter(|t| t.name == s.name).count(), 1, "{}", s.name);
         let p = l.as_pattern(Key::Starter(k)).unwrap_or_else(|| panic!("{}", s.name));
         assert!(p.valid());
         let (_, (w, h)) = zigzag::document::patterns::bounds(&p.lines);
         assert!((w.max(h) - PATTERN_MM).abs() < 0.1, "{} {w}×{h}", s.name);
-        // (It can be an object's name; "cross" is a stitch setting's.)
-        if s.name == "Cross" {
-            continue;
-        }
+        // (It can be an object's name.)
         let i = d.add_drawing_path(&s.path, [0; 3], Kind::Fill).unwrap();
         d.rename(i, &s.name).unwrap_or_else(|e| panic!("{}: {e}", s.name));
     }
-    assert_eq!(d.shapes.len(), n + shapes.len() - 1);
+    assert_eq!(d.shapes.len(), n + shapes.len());
 }
 
 /// The Pattern menu's patterns are in the library too, as they are: lines,
@@ -119,20 +119,25 @@ fn the_built_in_patterns_are_in_the_library() {
         assert!((b.width() - w * 10.0).abs() < 0.1 && (b.height() - h * 10.0).abs() < 0.1, "{}", p.name);
         d.add_drawing_line(&item.path, [0; 3], Kind::Run, 2.0).unwrap();
     }
-    assert_eq!(l.list(None, "").len(), 69 + patterns.len());
+    assert_eq!(l.list(None, "").len(), SHAPES + patterns.len());
 }
 
 /// Two points almost on top of each other are a kink that satin piles up
 /// at, most of all where an outline closes.
 #[test]
 fn no_shape_has_two_points_in_one_place() {
+    let mut close = Vec::new();
     for s in STARTERS.iter().filter(|s| s.id == 0) {
-        let a = &s.path[0].anchors;
-        for (k, p) in a.iter().enumerate() {
-            let gap = (a[(k + 1) % a.len()].p - p.p).len();
-            assert!(gap > STARTER_SCALE, "{} has a gap of {gap} at {:?}", s.name, p.p);
+        for a in s.path.iter().map(|sp| &sp.anchors) {
+            for (k, p) in a.iter().enumerate() {
+                let gap = (a[(k + 1) % a.len()].p - p.p).len();
+                if gap <= STARTER_SCALE {
+                    close.push(format!("{} has a gap of {gap:.2} at {:.1}, {:.1}", s.name, p.p.x, p.p.y));
+                }
+            }
         }
     }
+    assert!(close.is_empty(), "{close:#?}");
 }
 
 /// All at one scale, a piece's body (a square between its tabs) is the
@@ -339,7 +344,7 @@ fn search_finds_names_and_folders() {
     assert_eq!(names("TREE"), ["Tree", "Pine Tree", "Palm Tree"]);
     assert_eq!(names("puzzle corner").len(), 3);
     assert!(names("zzz").is_empty());
-    assert_eq!(l.list(Some("Animals"), "").len(), 6);
+    assert_eq!(l.list(Some("Animals"), "").len(), 15);
 }
 
 #[test]
@@ -405,6 +410,33 @@ fn outline_places_a_line_that_satin_follows() {
     let j = d.add_drawing_line(&path, [0; 3], Kind::Satin, 2.0).unwrap();
     let Geometry::Stroke { lines, .. } = &d.shapes[j].geometry else { panic!("a line") };
     assert!(lines.len() == 2 && lines.iter().all(|(_, closed)| *closed));
+}
+
+/// The search field is put away until the glass in the header is clicked,
+/// and what was searched for goes with it. The panel stays as tall.
+#[test]
+fn the_glass_shows_and_hides_the_search() {
+    let mut h = harness(false);
+    h.state_mut().dock.hidden[PanelId::Stitch.index()] = false;
+    h.run_steps(5);
+    let field = |h: &Harness<Studio>| h.query_by_role(egui::accesskit::Role::TextInput).is_some();
+    let glass = |h: &mut Harness<Studio>| {
+        h.get_by_role_and_label(egui::accesskit::Role::Button, "Search").click();
+        h.run_steps(4);
+    };
+    let under = |h: &Harness<Studio>| h.get_by_label("Stitch panel").rect().top();
+    assert!(!field(&h) && h.query_by_label("Heart").is_some());
+    let at = under(&h);
+    glass(&mut h);
+    assert!(field(&h));
+    // (It has the keyboard at once.)
+    h.event(egui::Event::Text("butterfly".into()));
+    h.run_steps(4);
+    assert!(h.query_by_label("Butterfly").is_some() && h.query_by_label("Heart").is_none());
+    assert_eq!(under(&h), at);
+    glass(&mut h);
+    assert!(!field(&h) && h.query_by_label("Heart").is_some());
+    assert_eq!(under(&h), at);
 }
 
 #[test]

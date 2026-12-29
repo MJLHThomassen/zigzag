@@ -1367,7 +1367,7 @@ msgstr "घन"
 msgid "Kites"
 msgstr "पतंगें"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Mountains"
 msgstr "पहाड़"
 
@@ -1456,10 +1456,6 @@ msgid "Sparkle"
 msgstr "चमक"
 
 #: shapes/starter.json
-msgid "Cross"
-msgstr "क्रॉस"
-
-#: shapes/starter.json
 msgid "Club"
 msgstr "चिड़ी"
 
@@ -1470,6 +1466,14 @@ msgstr "हुकुम"
 #: shapes/starter.json
 msgid "Diamond"
 msgstr "ईंट"
+
+#: shapes/starter.json
+msgid "Peace"
+msgstr "शांति"
+
+#: shapes/starter.json
+msgid "Heart in Hand"
+msgstr "हाथ में दिल"
 
 #: shapes/starter.json
 msgid "Flower"
@@ -1516,6 +1520,42 @@ msgid "Egg"
 msgstr "अंडा"
 
 #: shapes/starter.json
+msgid "Cat"
+msgstr "बिल्ली"
+
+#: shapes/starter.json
+msgid "Dog"
+msgstr "कुत्ता"
+
+#: shapes/starter.json
+msgid "Rabbit"
+msgstr "खरगोश"
+
+#: shapes/starter.json
+msgid "Horse"
+msgstr "घोड़ा"
+
+#: shapes/starter.json
+msgid "Cow"
+msgstr "गाय"
+
+#: shapes/starter.json
+msgid "Paw Print"
+msgstr "पंजे का निशान"
+
+#: shapes/starter.json
+msgid "Beetle"
+msgstr "भृंग"
+
+#: shapes/starter.json
+msgid "Shrimp"
+msgstr "झींगा"
+
+#: shapes/starter.json
+msgid "Plume"
+msgstr "पंख"
+
+#: shapes/starter.json
 msgid "Tree"
 msgstr "पेड़"
 
@@ -1534,10 +1574,6 @@ msgstr "कैक्टस"
 #: shapes/starter.json
 msgid "Acorn"
 msgstr "बलूत का फल"
-
-#: shapes/starter.json
-msgid "Carrot"
-msgstr "गाजर"
 
 #: shapes/starter.json
 msgid "Moon"
@@ -1564,6 +1600,282 @@ msgid "Flame"
 msgstr "लौ"
 
 #: shapes/starter.json
+msgid "Potted Plant"
+msgstr "गमले का पौधा"
+
+#: shapes/starter.json
+msgid "Wheat"
+msgstr "गेहूँ"
+
+#: shapes/starter.json
+msgid "Sun"
+msgstr "सूरज"
+
+#: shapes/starter.json
+msgid "Sun and Cloud"
+msgstr "सूरज और बादल"
+
+#: shapes/starter.json
+msgid "Moon and Stars"
+msgstr "चाँद और तारे"
+
+#: shapes/starter.json
+msgid "Rainbow"
+msgstr "इंद्रधनुष"
+
+#: shapes/starter.json
+msgid "Planet"
+msgstr "ग्रह"
+
+#: shapes/starter.json
+msgid "Campfire"
+msgstr "अलाव"
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr "गाजर"
+
+#: shapes/starter.json
+msgid "Food"
+msgstr "खाना"
+
+#: shapes/starter.json
+msgid "Ice Cream"
+msgstr "आइसक्रीम"
+
+#: shapes/starter.json
+msgid "Popsicle"
+msgstr "कुल्फ़ी"
+
+#: shapes/starter.json
+msgid "Cookie"
+msgstr "कुकी"
+
+#: shapes/starter.json
+msgid "Cake"
+msgstr "केक"
+
+#: shapes/starter.json
+msgid "Cherries"
+msgstr "चेरी"
+
+#: shapes/starter.json
+msgid "Tangerine"
+msgstr "संतरा"
+
+#: shapes/starter.json
+msgid "Avocado"
+msgstr "एवोकाडो"
+
+#: shapes/starter.json
+msgid "Chili Pepper"
+msgstr "मिर्च"
+
+#: shapes/starter.json
+msgid "Pizza"
+msgstr "पिज़्ज़ा"
+
+#: shapes/starter.json
+msgid "Burger"
+msgstr "बर्गर"
+
+#: shapes/starter.json
+msgid "Cheese"
+msgstr "चीज़"
+
+#: shapes/starter.json
+msgid "Coffee Cup"
+msgstr "कॉफ़ी कप"
+
+#: shapes/starter.json
+msgid "Wine Glass"
+msgstr "वाइन ग्लास"
+
+#: shapes/starter.json
+msgid "Beer Mug"
+msgstr "बीयर मग"
+
+#: shapes/starter.json
+msgid "Chef Hat"
+msgstr "शेफ़ की टोपी"
+
+#: shapes/starter.json
+msgid "Soccer Ball"
+msgstr "फ़ुटबॉल"
+
+#: shapes/starter.json
+msgid "Sports"
+msgstr "खेल"
+
+#: shapes/starter.json
+msgid "Football"
+msgstr "अमेरिकी फ़ुटबॉल"
+
+#: shapes/starter.json
+msgid "Baseball"
+msgstr "बेसबॉल"
+
+#: shapes/starter.json
+msgid "Basketball"
+msgstr "बास्केटबॉल"
+
+#: shapes/starter.json
+msgid "Volleyball"
+msgstr "वॉलीबॉल"
+
+#: shapes/starter.json
+msgid "Tennis Ball"
+msgstr "टेनिस बॉल"
+
+#: shapes/starter.json
+msgid "Dumbbell"
+msgstr "डंबल"
+
+#: shapes/starter.json
+msgid "Sneaker"
+msgstr "स्नीकर"
+
+#: shapes/starter.json
+msgid "Trophy"
+msgstr "ट्रॉफ़ी"
+
+#: shapes/starter.json
+msgid "Medal"
+msgstr "पदक"
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr "हवाई जहाज़"
+
+#: shapes/starter.json
+msgid "Vehicles"
+msgstr "वाहन"
+
+#: shapes/starter.json
+msgid "Car"
+msgstr "कार"
+
+#: shapes/starter.json
+msgid "Truck"
+msgstr "ट्रक"
+
+#: shapes/starter.json
+msgid "Tractor"
+msgstr "ट्रैक्टर"
+
+#: shapes/starter.json
+msgid "Train"
+msgstr "ट्रेन"
+
+#: shapes/starter.json
+msgid "Bicycle"
+msgstr "साइकिल"
+
+#: shapes/starter.json
+msgid "Sailboat"
+msgstr "पाल नाव"
+
+#: shapes/starter.json
+msgid "Rocket"
+msgstr "रॉकेट"
+
+#: shapes/starter.json
+msgid "Smiley"
+msgstr "स्माइली"
+
+#: shapes/starter.json
+msgid "Fun"
+msgstr "मस्ती"
+
+#: shapes/starter.json
+msgid "Ghost"
+msgstr "भूत"
+
+#: shapes/starter.json
+msgid "Robot"
+msgstr "रोबोट"
+
+#: shapes/starter.json
+msgid "Alien"
+msgstr "एलियन"
+
+#: shapes/starter.json
+msgid "UFO"
+msgstr "यूएफ़ओ"
+
+#: shapes/starter.json
+msgid "Skull"
+msgstr "खोपड़ी"
+
+#: shapes/starter.json
+msgid "Gift"
+msgstr "उपहार"
+
+#: shapes/starter.json
+msgid "Game Controller"
+msgstr "गेम कंट्रोलर"
+
+#: shapes/starter.json
+msgid "Pinwheel"
+msgstr "फिरकी"
+
+#: shapes/starter.json
+msgid "Castle"
+msgstr "किला"
+
+#: shapes/starter.json
+msgid "Scissors"
+msgstr "कैंची"
+
+#: shapes/starter.json
+msgid "Hobbies"
+msgstr "शौक"
+
+#: shapes/starter.json
+msgid "Yarn"
+msgstr "ऊन"
+
+#: shapes/starter.json src/studio/sew.rs
+msgid "Needle"
+msgstr "सुई"
+
+#: shapes/starter.json
+msgid "Paintbrush"
+msgstr "पेंटब्रश"
+
+#: shapes/starter.json src/studio/palettes.rs
+msgid "Palette"
+msgstr "पैलेट"
+
+#: shapes/starter.json
+msgid "Camera"
+msgstr "कैमरा"
+
+#: shapes/starter.json
+msgid "Open Book"
+msgstr "खुली किताब"
+
+#: shapes/starter.json
+msgid "Guitar"
+msgstr "गिटार"
+
+#: shapes/starter.json
+msgid "Headphones"
+msgstr "हेडफ़ोन"
+
+#: shapes/starter.json
+msgid "Microphone"
+msgstr "माइक्रोफ़ोन"
+
+#: shapes/starter.json
+msgid "Music Notes"
+msgstr "संगीत के स्वर"
+
+#: shapes/starter.json
+msgid "Hammer"
+msgstr "हथौड़ा"
+
+#: shapes/starter.json
 msgid "Balloon"
 msgstr "गुब्बारा"
 
@@ -1588,16 +1900,48 @@ msgid "Anchor"
 msgstr "लंगर"
 
 #: shapes/starter.json
-msgid "Airplane"
-msgstr "हवाई जहाज़"
-
-#: shapes/starter.json
 msgid "Music Note"
 msgstr "संगीत का सुर"
 
 #: shapes/starter.json
 msgid "Flag"
 msgstr "झंडा"
+
+#: shapes/starter.json
+msgid "Barn"
+msgstr "खलिहान"
+
+#: shapes/starter.json
+msgid "Windmill"
+msgstr "पवनचक्की"
+
+#: shapes/starter.json
+msgid "Cowboy Hat"
+msgstr "काउबॉय टोपी"
+
+#: shapes/starter.json
+msgid "Key"
+msgstr "चाबी"
+
+#: shapes/starter.json
+msgid "Light Bulb"
+msgstr "बल्ब"
+
+#: shapes/starter.json
+msgid "Bell"
+msgstr "घंटी"
+
+#: shapes/starter.json
+msgid "Tent"
+msgstr "तंबू"
+
+#: shapes/starter.json
+msgid "Lighthouse"
+msgstr "प्रकाशस्तंभ"
+
+#: shapes/starter.json
+msgid "Compass"
+msgstr "कम्पास"
 
 #: shapes/starter.json
 msgid "Shield"
@@ -6405,6 +6749,10 @@ msgstr "एजेंट चुनें"
 msgid "{panel} menu"
 msgstr "{panel} मेन्यू"
 
+#: src/studio/dock.rs src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
+msgid "Search"
+msgstr "खोजें"
+
 #: src/studio/dock.rs
 msgid "New Chat"
 msgstr "नई चैट"
@@ -9708,10 +10056,6 @@ msgid "Bare fabric"
 msgstr "खाली कपड़ा"
 
 #: src/studio/palettes.rs
-msgid "Palette"
-msgstr "पैलेट"
-
-#: src/studio/palettes.rs
 msgid "Find a thread by its name or number"
 msgstr "नाम या नंबर से धागा खोजें"
 
@@ -10302,10 +10646,6 @@ msgstr "रेफ़रेंस इमेज जोड़कर लॉक क�
 #: src/studio/rehearse/live.rs
 msgid "Wi-Fi (experimental)"
 msgstr "वाई-फ़ाई (प्रायोगिक)"
-
-#: src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
-msgid "Search"
-msgstr "खोजें"
 
 #: src/studio/rehearse/live.rs src/studio/wlan/connect/transfer.rs
 msgid "Copy diagnostics"
@@ -11712,10 +12052,6 @@ msgstr "ट्रायल रन"
 #: src/studio/sew.rs
 msgid "Trial Again"
 msgstr "फिर से ट्रायल"
-
-#: src/studio/sew.rs
-msgid "Needle"
-msgstr "सुई"
 
 #: src/studio/sew.rs
 msgid "Back 100 stitches"

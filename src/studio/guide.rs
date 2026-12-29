@@ -45,7 +45,7 @@ fn panel_holds(p: PanelId) -> &'static str {
             "The design as it's sewn: a numbered bar for each color block with its thread, and the objects it sews under it. A tab beside **Layers**."
         }
         PanelId::Library => {
-            "Shapes kept between designs: the person's own, and a set to start with. Drag one onto the canvas, or double-click it, to add it; choose Solid or Outline first (patterns are always lines). The folder menu and the search field narrow the list. A right-click on one of the person's own renames it, moves it to a folder or deletes it. **Object › Add to Library** keeps what's selected there. Hidden until it's opened from the Window menu."
+            "Shapes kept between designs: the person's own, and a set to start with. Drag one onto the canvas, or double-click it, to add it; choose Solid or Outline first (patterns are always lines). The folder menu narrows the list, and so does the search field, which the magnifying glass in the panel's header shows and puts away. A right-click on one of the person's own renames it, moves it to a folder or deletes it. **Object › Add to Library** keeps what's selected there. Hidden until it's opened from the Window menu."
         }
         PanelId::Stitch => {
             "The selected object's stitch type, as a tile for each type, and under it that type's settings ([[Angle]], [[Spacing]], [[Length]], [[Underlay]] and so on: see the settings topic). Below those, its [[Sewing]] row: a [[Start]] menu (where its sewing starts, and a cut before it) and an [[End]] menu (where it finishes, how the thread connects to the next object and whether to stop the machine), each showing the marks of what's set."

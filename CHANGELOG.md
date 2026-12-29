@@ -6,9 +6,11 @@
   Drag one onto the canvas, or double-click it: it's added like a shape just
   drawn, as a fill or, with **Outline** chosen, a line along its edge. **Object ›
   Add to Library** keeps the selected drawing there (its outline, not its
-  thread or stitches), to rename, put in folders and search for. It starts
-  with 69 shapes: hearts, flowers, animals, badges for appliqué, the pieces of
-  a jigsaw puzzle and more, and with the Pattern menu's patterns. The panel is hidden until you open it.
+  thread or stitches), to rename, put in folders and search for (the glass in
+  the panel's header). It starts with 151 shapes: hearts, flowers, animals,
+  food, sports, vehicles, badges for appliqué, the pieces of a jigsaw puzzle
+  and more, many of them from Phosphor Icons, and with the Pattern menu's
+  patterns. The panel is hidden until you open it.
 - The Pattern menu lists the same library, with a search field, to fill with:
   patterns first, then shapes for a Texture. One you choose is saved in the
   design too, and a pattern you make is kept in the library.
