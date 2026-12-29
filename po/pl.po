@@ -6933,7 +6933,7 @@ msgstr "Rzędy biegną po okręgach, uciętych na konturze"
 msgid "The rows run out from the middle, like rays of the sun"
 msgstr "Rzędy rozchodzą się od środka jak promienie słońca"
 
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
+#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
 msgid "Style"
 msgstr "Styl"
 
@@ -13254,12 +13254,19 @@ msgid "Photo"
 msgstr "Zdjęcie"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Cross Stitch"
+msgctxt "photo style"
+msgid "Continuous"
+msgstr "Ciągły"
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Cross"
 msgstr "Krzyżyk"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Line Drawing"
-msgstr "Rysunek liniowy"
+msgctxt "photo style"
+msgid "Line"
+msgstr "Linia"
 
 #: src/studio/trace_ui/controls.rs
 msgid "Sew thin lines as lines"

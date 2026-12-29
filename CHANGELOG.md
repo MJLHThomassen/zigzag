@@ -2,7 +2,10 @@
 
 ## 0.1.29 — unreleased
 
-- **Trace Image** has a **Cross Stitch** mode: a picture becomes a grid of
+- **Trace Image → Photo** has a **Style**: **Continuous**, the rows of one
+  thread it had; **Cross**, new; and **Line**, the line drawing that had a
+  tab of its own.
+- **Cross** makes a picture into cross-stitch: a grid of
   crosses, in 2 to 20 threads of its own colors or of a thread chart. Set
   the cross size, ignore specks, sew each cross once, twice or three times,
   draw or erase single crosses in the preview (the other mouse button erases

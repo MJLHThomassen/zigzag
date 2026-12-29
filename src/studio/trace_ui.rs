@@ -241,6 +241,8 @@ pub struct TraceUi {
     /// in Photo (plain). Otherwise the subject is looked for.
     plain: (bool, bool),
     drawing: bool,
+    /// The style Photo was last in.
+    photo_style: controls::Style,
     /// For cross-stitch; its width, threads and background are the shapes'.
     cross: CrossOptions,
     /// How much bigger its crosses are where it's placed than here.
@@ -688,6 +690,7 @@ impl Studio {
             edits: ImageEdits::default(),
             plain: (opts.remove_background, flash.remove_background),
             drawing: false,
+            photo_style: Default::default(),
             cross: CrossOptions::default(),
             cross_scale: 1.,
             hand: Default::default(),
@@ -1506,7 +1509,7 @@ mod tests {
                 .map(|n| n.rect())
                 .min_by(|a, b| a.top().total_cmp(&b.top()))
                 .expect("the window's Shapes");
-            let tabs = choice.union(h.get_by_label(tr("Line Drawing")).rect());
+            let tabs = choice.union(h.get_by_label(tr("Photo")).rect());
             assert!((right - tabs.center().x - OPTIONS_WIDTH / 2.).abs() < 1.5,
                 "{code:?} {mode:?}: {tabs:?}, panel ends at {right}");
             let at = last.left() - right;
@@ -1998,7 +2001,7 @@ mod tests {
         h.run_steps(3);
         assert!(h.query_all_by_label("Hue").next().is_some());
         assert!(!h.state().trace.as_ref().unwrap().flash.remove_background);
-        h.get_by_label("Line Drawing").click();
+        h.get_by_role_and_label(egui::accesskit::Role::Tab, "Line").click();
         h.run_steps(3);
         assert!(h.query_all_by_label("Hue").next().is_some());
         h.get_by_label("Adjust image").click();
@@ -2477,15 +2480,18 @@ mod tests {
         h.state_mut()
             .open_pasted_image(&egui::ColorImage::new([200, 100], pixels));
         wait_for_trace(&mut h);
-        // Chosen above all that it changes, and left for Shapes again.
-        h.get_by_label("Line Drawing").click();
-        h.run_steps(3);
-        let top = h.get_by_label("Line Drawing").rect().bottom();
+        // Chosen above all that it changes, and left for another style.
+        let style = |h: &mut Harness<Studio>, name: &str| {
+            h.get_by_role_and_label(egui::accesskit::Role::Tab, name).click();
+            h.run_steps(3);
+        };
+        style(&mut h, "Photo");
+        style(&mut h, "Line");
+        let top = h.get_by_role_and_label(egui::accesskit::Role::Tab, "Line").rect().bottom();
         assert!(h.get_by_role_and_label(egui::accesskit::Role::Label, "Method").rect().top() > top);
         assert!(h.query_by_label("Sew thin lines as lines").is_none());
-        for (name, drawing) in [("Photo", false), ("Line Drawing", true)] {
-            h.get_by_label(name).click();
-            h.run_steps(3);
+        for (name, drawing) in [("Continuous", false), ("Line", true)] {
+            style(&mut h, name);
             assert_eq!(h.state().trace.as_ref().unwrap().drawing, drawing);
         }
         wait_for_trace(&mut h);
@@ -3049,10 +3055,54 @@ mod tests {
             .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
         open(&mut h, &png, Target::Place);
         wait_for_trace(&mut h);
-        h.get_by_label("Cross Stitch").click();
-        h.run_steps(2);
+        for tab in ["Photo", "Cross"] {
+            h.get_by_role_and_label(egui::accesskit::Role::Tab, tab).click();
+            h.run_steps(2);
+        }
         wait_for_trace(&mut h);
         h
+    }
+
+    /// Shapes has no styles. Photo has three, in one row that stays put
+    /// whichever's chosen, and comes back in the one it was left in.
+    #[test]
+    fn photo_has_styles_and_keeps_the_one_its_in() {
+        use egui::accesskit::Role;
+        let dir = std::env::temp_dir().join(format!("zigzag-trace-styles-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let png = logo_png(&dir);
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400., 1000.))
+            .with_step_dt(1.0 / 60.0)
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
+        open(&mut h, &png, Target::Place);
+        wait_for_trace(&mut h);
+        // (The status bar has a Shapes of its own, lower down.)
+        let click = |h: &mut Harness<Studio>, name: &str| {
+            h.query_all_by_role_and_label(Role::Tab, name)
+                .min_by(|a, b| a.rect().top().total_cmp(&b.rect().top()))
+                .unwrap()
+                .click();
+            h.run_steps(3);
+        };
+        let now = |h: &Harness<Studio>| {
+            let t = h.state().trace.as_ref().unwrap();
+            (t.mode, t.drawing)
+        };
+        let row = |h: &Harness<Studio>| h.query_by_role_and_label(Role::Tab, "Continuous").map(|n| n.rect());
+        assert_eq!((now(&h), row(&h)), ((Mode::Shapes, false), None));
+        click(&mut h, "Photo");
+        assert_eq!(now(&h), (Mode::Photo, false));
+        let at = row(&h);
+        assert!(at.is_some());
+        for (style, is) in [("Cross", (Mode::Cross, false)), ("Line", (Mode::Shapes, true)), ("Continuous", (Mode::Photo, false))] {
+            click(&mut h, style);
+            assert_eq!((now(&h), row(&h)), (is, at), "{style}");
+            click(&mut h, "Shapes");
+            assert_eq!((now(&h), row(&h)), ((Mode::Shapes, false), None), "{style}");
+            click(&mut h, "Photo");
+            assert_eq!((now(&h), row(&h)), (is, at), "{style}");
+        }
     }
 
     /// The crosses the window has made.

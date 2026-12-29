@@ -6753,7 +6753,7 @@ msgstr "줄이 원을 그리며 윤곽에서 잘립니다"
 msgid "The rows run out from the middle, like rays of the sun"
 msgstr "줄이 햇살처럼 가운데에서 바깥으로 뻗어 나갑니다"
 
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
+#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
 msgid "Style"
 msgstr "스타일"
 
@@ -12954,11 +12954,18 @@ msgid "Photo"
 msgstr "사진"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Cross Stitch"
-msgstr "크로스 스티치"
+msgctxt "photo style"
+msgid "Continuous"
+msgstr "연속"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Line Drawing"
+msgctxt "photo style"
+msgid "Cross"
+msgstr "크로스"
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Line"
 msgstr "선화"
 
 #: src/studio/trace_ui/controls.rs

@@ -7178,7 +7178,7 @@ msgstr "Ряди йдуть колами, обрізаними по контур
 msgid "The rows run out from the middle, like rays of the sun"
 msgstr "Ряди розходяться від середини, як промені сонця"
 
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
+#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
 msgid "Style"
 msgstr "Стиль"
 
@@ -13741,12 +13741,19 @@ msgid "Photo"
 msgstr "Фото"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Cross Stitch"
+msgctxt "photo style"
+msgid "Continuous"
+msgstr "Суцільний"
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Cross"
 msgstr "Хрестик"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Line Drawing"
-msgstr "Лінійний малюнок"
+msgctxt "photo style"
+msgid "Line"
+msgstr "Лінія"
 
 #: src/studio/trace_ui/controls.rs
 msgid "Sew thin lines as lines"

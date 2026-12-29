@@ -6843,7 +6843,7 @@ msgstr "De rijen gaan rond in cirkels en stoppen bij de omtrek"
 msgid "The rows run out from the middle, like rays of the sun"
 msgstr "De rijen lopen vanuit het midden naar buiten, als zonnestralen"
 
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
+#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
 msgid "Style"
 msgstr "Stijl"
 
@@ -13104,12 +13104,19 @@ msgid "Photo"
 msgstr "Foto"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Cross Stitch"
-msgstr "Kruissteek"
+msgctxt "photo style"
+msgid "Continuous"
+msgstr "Doorlopend"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Line Drawing"
-msgstr "Lijntekening"
+msgctxt "photo style"
+msgid "Cross"
+msgstr "Kruis"
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Line"
+msgstr "Lijn"
 
 #: src/studio/trace_ui/controls.rs
 msgid "Sew thin lines as lines"

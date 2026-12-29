@@ -6753,7 +6753,7 @@ msgstr "Các hàng đi theo vòng tròn, cắt tại đường viền"
 msgid "The rows run out from the middle, like rays of the sun"
 msgstr "Các hàng tỏa ra từ giữa, như tia nắng mặt trời"
 
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
+#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
 msgid "Style"
 msgstr "Kiểu"
 
@@ -12954,12 +12954,19 @@ msgid "Photo"
 msgstr "Ảnh chụp"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Cross Stitch"
+msgctxt "photo style"
+msgid "Continuous"
+msgstr "Liên tục"
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Cross"
 msgstr "Chữ thập"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Line Drawing"
-msgstr "Vẽ nét"
+msgctxt "photo style"
+msgid "Line"
+msgstr "Nét"
 
 #: src/studio/trace_ui/controls.rs
 msgid "Sew thin lines as lines"

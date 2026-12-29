@@ -6843,7 +6843,7 @@ msgstr "पंक्तियाँ वृत्तों में घूमत
 msgid "The rows run out from the middle, like rays of the sun"
 msgstr "पंक्तियाँ सूरज की किरणों की तरह बीच से बाहर की ओर जाती हैं"
 
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
+#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
 msgid "Style"
 msgstr "स्टाइल"
 
@@ -13104,12 +13104,19 @@ msgid "Photo"
 msgstr "फ़ोटो"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Cross Stitch"
-msgstr "क्रॉस-स्टिच"
+msgctxt "photo style"
+msgid "Continuous"
+msgstr "लगातार"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Line Drawing"
-msgstr "रेखाचित्र"
+msgctxt "photo style"
+msgid "Cross"
+msgstr "क्रॉस"
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Line"
+msgstr "रेखा"
 
 #: src/studio/trace_ui/controls.rs
 msgid "Sew thin lines as lines"

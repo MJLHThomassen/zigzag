@@ -6753,7 +6753,7 @@ msgstr "列が円を描き、輪郭で切れます"
 msgid "The rows run out from the middle, like rays of the sun"
 msgstr "列が太陽の光のように中央から外へ広がります"
 
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
+#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
 msgid "Style"
 msgstr "スタイル"
 
@@ -12954,11 +12954,18 @@ msgid "Photo"
 msgstr "写真"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Cross Stitch"
-msgstr "クロスステッチ"
+msgctxt "photo style"
+msgid "Continuous"
+msgstr "連続"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Line Drawing"
+msgctxt "photo style"
+msgid "Cross"
+msgstr "クロス"
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Line"
 msgstr "線画"
 
 #: src/studio/trace_ui/controls.rs

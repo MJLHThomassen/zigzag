@@ -6753,7 +6753,7 @@ msgstr "各行绕成圆形，在轮廓处截断"
 msgid "The rows run out from the middle, like rays of the sun"
 msgstr "各行从中间向外散开，像太阳的光芒"
 
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
+#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
 msgid "Style"
 msgstr "样式"
 
@@ -12954,11 +12954,18 @@ msgid "Photo"
 msgstr "照片"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Cross Stitch"
+msgctxt "photo style"
+msgid "Continuous"
+msgstr "连续"
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Cross"
 msgstr "十字绣"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Line Drawing"
+msgctxt "photo style"
+msgid "Line"
 msgstr "线稿"
 
 #: src/studio/trace_ui/controls.rs

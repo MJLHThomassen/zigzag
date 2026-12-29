@@ -1,4 +1,5 @@
 use super::*;
+use zigzag::i18n::trc;
 use crate::icons::Icon;
 use crate::crop_box::{GRAB, crop_on_screen, follow_crop, handles};
 pub(super) use crate::crop_box::{CropDrag, WHOLE};
@@ -7,6 +8,15 @@ pub(super) use crate::preview_zoom::PreviewZoom;
 use crate::preview_zoom::{square, tool, INSET};
 
 const SLIDER_WIDTH: f32 = 100.;
+
+/// How a photo is sewn.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub(super) enum Style {
+    #[default]
+    Rows,
+    Cross,
+    Lines,
+}
 
 /// How far in what isn't in the form's columns starts: where "Ignore
 /// specks" does. (The English, in every language: they all start alike.)
@@ -88,27 +98,59 @@ fn disclosure(ui: &mut egui::Ui, label: &str, open: &mut bool, changed: bool) ->
 }
 
 impl TraceUi {
+    /// Shapes or Photo.
     pub(super) fn mode_selector(&mut self, ui: &mut egui::Ui) {
-        // (A line drawing is shapes of another kind, with settings of its
-        // own: chosen here, above them.)
-        let mut kind = (self.mode, self.mode == Mode::Shapes && self.drawing);
+        let was = self.style().is_some();
+        let mut photo = was;
         // Center on the whole column, even when a scrollbar appears below.
-        let modes = [
-            ((Mode::Shapes, false), tr("Shapes")),
-            ((Mode::Photo, false), tr("Photo")),
-            ((Mode::Cross, false), tr("Cross Stitch")),
-            ((Mode::Shapes, true), tr("Line Drawing")),
-        ];
-        let selector = ui.vertical_centered(|ui| {
+        ui.vertical_centered(|ui| {
             theme::fitted(ui, OPTIONS_WIDTH, |ui| {
-                theme::segmented(ui, "trace-mode", &mut kind, &modes)
+                theme::segmented(ui, "trace-mode", &mut photo, &[(false, tr("Shapes")), (true, tr("Photo"))])
             })
         });
-        if selector.inner {
-            (self.mode, self.drawing) = kind;
-            if !self.cropping() {
-                self.view = View::Result;
-            }
+        if photo != was {
+            // Photo comes back in the style it was left in.
+            self.set_style(photo.then_some(self.photo_style));
+        }
+    }
+
+    /// The first row of Photo's options, in each style.
+    fn style_row(&mut self, ui: &mut egui::Ui) {
+        let Some(mut style) = self.style() else { return };
+        let styles = [
+            (Style::Rows, trc("photo style", "Continuous")),
+            (Style::Cross, trc("photo style", "Cross")),
+            (Style::Lines, trc("photo style", "Line")),
+        ];
+        theme::form(ui, "trace-style", |f| {
+            f.row(tr("Style"), |ui, _| {
+                theme::segmented(ui, "photo-style", &mut style, &styles);
+            });
+        });
+        if Some(style) != self.style() {
+            self.set_style(Some(style));
+        }
+    }
+
+    fn set_style(&mut self, style: Option<Style>) {
+        self.photo_style = style.or(self.style()).unwrap_or_default();
+        self.drawing = style == Some(Style::Lines);
+        self.mode = match style {
+            None | Some(Style::Lines) => Mode::Shapes,
+            Some(Style::Rows) => Mode::Photo,
+            Some(Style::Cross) => Mode::Cross,
+        };
+        if !self.cropping() {
+            self.view = View::Result;
+        }
+    }
+
+    /// The style it's in under Photo; none under Shapes.
+    fn style(&self) -> Option<Style> {
+        match self.mode {
+            Mode::Shapes => self.drawing.then_some(Style::Lines),
+            Mode::Photo => Some(Style::Rows),
+            Mode::Cross => Some(Style::Cross),
         }
     }
 
@@ -119,6 +161,7 @@ impl TraceUi {
     ) {
         ui.set_width(OPTIONS_WIDTH - 14.);
         ui.spacing_mut().item_spacing.y = space::S;
+        self.style_row(ui);
         if self.mode == Mode::Photo {
             let by_color = !self.finds_subject() || matches!(self.mask.raw.get(), Some(Err(_)));
             photo_options(

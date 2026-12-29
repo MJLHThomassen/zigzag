@@ -6843,7 +6843,7 @@ msgstr "Les rangs tournent en cercles, coupés au contour"
 msgid "The rows run out from the middle, like rays of the sun"
 msgstr "Les rangs partent du milieu, comme les rayons du soleil"
 
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
+#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
 msgid "Style"
 msgstr "Style"
 
@@ -13104,12 +13104,19 @@ msgid "Photo"
 msgstr "Photo"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Cross Stitch"
-msgstr "Point de croix"
+msgctxt "photo style"
+msgid "Continuous"
+msgstr "Continu"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Line Drawing"
-msgstr "Dessin au trait"
+msgctxt "photo style"
+msgid "Cross"
+msgstr "Croix"
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Line"
+msgstr "Trait"
 
 #: src/studio/trace_ui/controls.rs
 msgid "Sew thin lines as lines"

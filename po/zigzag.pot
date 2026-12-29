@@ -6840,7 +6840,7 @@ msgstr ""
 msgid "The rows run out from the middle, like rays of the sun"
 msgstr ""
 
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
+#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs src/studio/trace_ui/controls.rs
 msgid "Style"
 msgstr ""
 
@@ -13100,11 +13100,18 @@ msgid "Photo"
 msgstr ""
 
 #: src/studio/trace_ui/controls.rs
-msgid "Cross Stitch"
+msgctxt "photo style"
+msgid "Continuous"
 msgstr ""
 
 #: src/studio/trace_ui/controls.rs
-msgid "Line Drawing"
+msgctxt "photo style"
+msgid "Cross"
+msgstr ""
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Line"
 msgstr ""
 
 #: src/studio/trace_ui/controls.rs
