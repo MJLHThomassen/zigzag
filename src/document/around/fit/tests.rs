@@ -26,6 +26,10 @@ fn fit(joined: bool, smooth: f64) -> Fit {
     Fit { joined, smooth }
 }
 
+fn fitted(rings: Vec<Polyline>, fit: Fit) -> Vec<Polyline> {
+    super::fitted(Arc::new(rings), fit).to_vec()
+}
+
 fn row() -> Vec<Polyline> {
     vec![circle(-340.0, 20.0, 120.0), star(0.0, 0.0, 130.0), circle(330.0, -30.0, 80.0)]
 }
@@ -80,6 +84,30 @@ fn a_bridge_is_half_as_wide_as_the_narrower_piece() {
     let added = boolean::difference(&now, FillRule::NonZero, &was);
     let added = boolean::offset(&added, FillRule::EvenOdd, -0.3);
     assert!(added.iter().flatten().all(|p| p.x > -5.0 && p.x < 260.0), "{:?}", added.iter().flatten().map(|p| p.x).fold((0.0f64, 0.0f64), |a, x| (a.0.min(x), a.1.max(x))));
+}
+
+/// What's drawn again after every change is kept, for more shapes than a
+/// design has, and not without end.
+#[test]
+fn every_shape_of_a_design_is_kept_but_not_everything() {
+    let shapes: Vec<Arc<Vec<Polyline>>> = (0..80).map(|i| Arc::new(around(&row(), 20.0 + i as f64 * 0.01))).collect();
+    let draw = || shapes.iter().map(|s| super::fitted(s.clone(), fit(true, 60.0))).collect::<Vec<_>>();
+    let (first, again) = (draw(), draw());
+    assert!(first.iter().zip(&again).all(|(a, b)| Arc::ptr_eq(a, b)), "none of them made twice");
+
+    let ring = Arc::new(vec![circle(0.0, 0.0, 10.0)]);
+    let one = size_of(&ring);
+    let mut kept = Kept { all: BTreeMap::new(), points: 0, uses: 0 };
+    for key in 0..1000 {
+        kept.put(key, ring.clone(), one * 100);
+        assert!(kept.get(0).is_some(), "used all along: kept");
+        assert!(kept.points <= one * 100 && kept.points == kept.all.len() * one, "{}", kept.points);
+    }
+    assert!(kept.get(999).is_some() && kept.get(500).is_none(), "the oldest went");
+    // The same again takes no more room.
+    let (points, all) = (kept.points, kept.all.len());
+    kept.put(999, ring.clone(), one * 100);
+    assert_eq!((kept.points, kept.all.len()), (points, all));
 }
 
 #[test]

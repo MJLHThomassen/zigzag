@@ -406,19 +406,13 @@ pub(super) fn rekey(here: &str, pieces: &mut [String]) {
 /// no holes). `fit`: how closely it follows it, its outer edge alone.
 pub fn around_path(outline: &BezPath, by: f64, gap: Option<f64>, fit: Fit) -> BezPath {
     let rings = rings_of(outline);
-    let out = fit::fitted(solid(boolean::offset_round(&rings, FillRule::NonZero, by)), fit);
+    let out = fit::fitted(fit::reaching(&rings, by), fit);
     let rings = match gap {
-        Some(gap) if gap < by => {
-            let inner = if gap > 0.0 {
-                solid(boolean::offset_round(&rings, FillRule::NonZero, gap))
-            } else {
-                solid(rings)
-            };
-            boolean::difference(&out, FillRule::NonZero, &inner)
-        }
+        Some(gap) if gap > 0.0 && gap < by => boolean::difference(&out, FillRule::NonZero, &fit::reaching(&rings, gap)),
+        Some(gap) if gap < by => boolean::difference(&out, FillRule::NonZero, &solid(rings)),
         // (Nothing left between the gap and the edge.)
-        Some(_) => Vec::new(),
-        None => out,
+        Some(_) => return Vec::new(),
+        None => return bezier::from_rings(&out, RESULT_TOL),
     };
     bezier::from_rings(&rings, RESULT_TOL)
 }

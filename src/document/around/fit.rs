@@ -9,6 +9,7 @@
 use super::solid;
 use crate::boolean::{self, PathOp};
 use crate::geom::{Bounds, FillRule, P, Polyline, convex_hull, cross, point_inside};
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 /// How closely a shape follows the design it's around. The default is
@@ -41,37 +42,99 @@ const ARC_TOL: f64 = 0.2;
 /// A hollow rounded this many times wider than the design is straight.
 const STRAIGHT: f64 = 40.0;
 
-/// `rings`, each a solid piece apart from the others, as `fit` has them.
-pub(super) fn fitted(rings: Vec<Polyline>, fit: Fit) -> Vec<Polyline> {
-    if fit.is_exact() || rings.is_empty() {
-        return rings;
-    }
-    let key = key_of(&rings, fit);
-    if let Some(done) = kept(key) {
-        return done.to_vec();
-    }
-    // (Kept on their own too: only the smoothness changes while it's
-    // dragged.)
-    let whole = if fit.joined && rings.len() > 1 {
-        let key = key_of(&rings, Fit { smooth: 0.0, ..fit });
-        kept(key).unwrap_or_else(|| keep(key, joined(rings)))
-    } else {
-        Arc::new(rings)
-    };
-    keep(key, smoothed(&whole, fit.smooth)).to_vec()
+/// `rings` reaching `by` units further out all round, their corners rounded
+/// and their holes filled.
+pub(super) fn reaching(rings: &[Polyline], by: f64) -> Arc<Vec<Polyline>> {
+    kept(rings, Made::Reaching(by), || solid(boolean::offset_round(rings, FillRule::NonZero, by)))
 }
 
-/// The last few worked out, by what they were worked out from: a document
-/// draws its linked shapes again after every change, most of them to what
-/// matters elsewhere.
-static KEPT: Mutex<Vec<(u64, Arc<Vec<Polyline>>)>> = Mutex::new(Vec::new());
-const KEEP: usize = 32;
+/// `rings`, each a solid piece apart from the others, as `fit` has them.
+pub(super) fn fitted(rings: Arc<Vec<Polyline>>, fit: Fit) -> Arc<Vec<Polyline>> {
+    // (Kept joined too: only the smoothness changes while it's dragged.)
+    let whole = if fit.joined && rings.len() > 1 { kept(&rings, Made::Joined, || joined(rings.to_vec())) } else { rings };
+    if fit.smooth <= 0.0 || whole.is_empty() {
+        return whole;
+    }
+    kept(&whole, Made::Smoothed(fit.smooth), || smoothed(&whole, fit.smooth))
+}
 
-fn key_of(rings: &[Polyline], fit: Fit) -> u64 {
+/// What's kept of an outline.
+#[derive(Clone, Copy)]
+enum Made {
+    Reaching(f64),
+    Joined,
+    Smoothed(f64),
+}
+
+/// What was worked out last, by what it was worked out from: a document
+/// draws all its linked shapes again after every change, most of them to
+/// what matters elsewhere.
+static KEPT: Mutex<Kept> = Mutex::new(Kept { all: BTreeMap::new(), points: 0, uses: 0 });
+/// As many points as are kept: 32 MB of them, some hundreds of the most
+/// detailed shapes there are, thousands of plain ones.
+const KEEP: usize = 2_000_000;
+
+struct Kept {
+    /// Each one, and when it was last used.
+    all: BTreeMap<u64, (u64, Arc<Vec<Polyline>>)>,
+    points: usize,
+    uses: u64,
+}
+
+impl Kept {
+    fn get(&mut self, key: u64) -> Option<Arc<Vec<Polyline>>> {
+        self.uses += 1;
+        let (used, found) = self.all.get_mut(&key)?;
+        *used = self.uses;
+        Some(found.clone())
+    }
+
+    /// Kept, and those not used for longest let go once there are more than
+    /// `most` points: a quarter of them, so it's seldom done.
+    fn put(&mut self, key: u64, rings: Arc<Vec<Polyline>>, most: usize) {
+        self.uses += 1;
+        self.points += size_of(&rings);
+        if let Some((_, was)) = self.all.insert(key, (self.uses, rings)) {
+            self.points -= size_of(&was);
+        }
+        if self.points <= most {
+            return;
+        }
+        let mut oldest: Vec<(u64, u64)> = self.all.iter().map(|(&key, &(used, _))| (used, key)).collect();
+        oldest.sort_unstable();
+        for (_, key) in oldest {
+            if self.points <= most / 4 * 3 {
+                break;
+            }
+            self.points -= self.all.remove(&key).map_or(0, |(_, was)| size_of(&was));
+        }
+    }
+}
+
+/// How many points `rings` take the room of.
+fn size_of(rings: &[Polyline]) -> usize {
+    8 + rings.iter().map(|r| r.len() + 2).sum::<usize>()
+}
+
+/// What's `made` of `rings`, by `make` if it isn't kept.
+fn kept(rings: &[Polyline], made: Made, make: impl FnOnce() -> Vec<Polyline>) -> Arc<Vec<Polyline>> {
+    let key = key_of(rings, made);
+    let all = || KEPT.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(found) = all().get(key) {
+        return found;
+    }
+    let new = Arc::new(make());
+    all().put(key, new.clone(), KEEP);
+    new
+}
+
+fn key_of(rings: &[Polyline], made: Made) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
-    fit.joined.hash(&mut h);
-    fit.smooth.to_bits().hash(&mut h);
+    std::mem::discriminant(&made).hash(&mut h);
+    if let Made::Reaching(v) | Made::Smoothed(v) = made {
+        v.to_bits().hash(&mut h);
+    }
     for r in rings {
         r.len().hash(&mut h);
         r.iter().for_each(|p| [p.x, p.y].map(f64::to_bits).hash(&mut h));
@@ -79,32 +142,10 @@ fn key_of(rings: &[Polyline], fit: Fit) -> u64 {
     h.finish()
 }
 
-fn kept(key: u64) -> Option<Arc<Vec<Polyline>>> {
-    let mut all = KEPT.lock().unwrap_or_else(|e| e.into_inner());
-    let at = all.iter().position(|(k, _)| *k == key)?;
-    let found = all.remove(at);
-    let out = found.1.clone();
-    all.push(found);
-    Some(out)
-}
-
-fn keep(key: u64, rings: Vec<Polyline>) -> Arc<Vec<Polyline>> {
-    let rings = Arc::new(rings);
-    let mut all = KEPT.lock().unwrap_or_else(|e| e.into_inner());
-    if all.len() >= KEEP {
-        all.remove(0);
-    }
-    all.push((key, rings.clone()));
-    rings
-}
-
 /// `rings` with each one's hollows filled out, `smooth` percent of the way
 /// from as it is to a rubber band round it. What a wheel rolling round the
 /// outside can't reach is filled: the smoother, the larger the wheel.
 fn smoothed(rings: &[Polyline], smooth: f64) -> Vec<Polyline> {
-    if smooth <= 0.0 {
-        return rings.to_vec();
-    }
     // (As large for every piece, so they look alike.)
     let across = across(rings);
     let wheel = 0.25 * across * (smooth / (100.0 - smooth).max(1e-9)).powf(1.5);
