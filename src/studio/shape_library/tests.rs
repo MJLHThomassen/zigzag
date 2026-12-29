@@ -35,6 +35,36 @@ fn harness(compact: bool) -> Harness<'static, Studio> {
     h
 }
 
+/// Your own shapes, the newest first.
+fn mine(l: &ShapeLibrary) -> Vec<&Item> {
+    l.shelf.shapes().collect()
+}
+
+/// An empty folder of the test's own, and the library's file in it.
+fn file_for(test: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("zigzag-shapes-{test}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir.join("shapes.json")
+}
+
+/// Wait for the library to be saved, and how that went.
+fn settle(l: &mut ShapeLibrary) -> Result<Option<String>, String> {
+    let went = l.saved(Duration::from_secs(20));
+    assert!(!l.file.as_ref().unwrap().saving(), "it's still saving");
+    went
+}
+
+/// A square this many mm wide.
+fn square(mm: f64) -> BezPath {
+    bezier::transform(&bezier::from_svg_d("M0 0H1V1H0Z"), [mm * 10.0, 0.0, 0.0, mm * 10.0, 0.0, 0.0])
+}
+
+fn id_of(key: Key) -> u64 {
+    let Key::Mine(id) = key else { panic!("{key:?}") };
+    id
+}
+
 fn starter(name: &str) -> Key {
     Key::Starter(STARTERS.iter().position(|s| s.name == name).unwrap())
 }
@@ -82,7 +112,7 @@ fn the_built_in_patterns_are_in_the_library() {
     let patterns = &zigzag::document::patterns::STARTERS;
     let mut d = doc();
     for p in patterns.iter() {
-        let key = l.list(Some(&p.folder), "").into_iter().find(|&k| l.pattern_id(k) == Some(p.id));
+        let key = l.list(Some(&p.folder), "").iter().copied().find(|&k| l.pattern_id(k) == Some(p.id));
         let item = l.get(key.unwrap_or_else(|| panic!("{}", p.name))).unwrap();
         let (_, (w, h)) = zigzag::document::patterns::bounds(&p.lines);
         let b = item.drawn().bounds;
@@ -140,44 +170,172 @@ fn a_drawing_keeps_its_curves_and_holes_and_nothing_else() {
 }
 
 #[test]
-fn the_library_is_kept_and_a_file_that_cant_be_read_isnt_written_over() {
-    let dir = std::env::temp_dir().join(format!("zigzag-shapes-{}", std::process::id()));
-    let file = dir.join("shapes.json");
-    let _ = std::fs::remove_dir_all(&dir);
-    let mut a = ShapeLibrary::load_from(Some(file.clone()));
-    let mut b = ShapeLibrary::load_from(Some(file.clone()));
+fn the_library_is_kept_between_windows() {
+    let file = file_for("kept");
+    let mut a = ShapeLibrary::load_from(file.clone());
+    let mut b = ShapeLibrary::load_from(file.clone());
     let path = outline_of(&doc(), &[0]);
-    let Key::Mine(id) = a.add("Pond", "", path.clone()).unwrap() else { panic!() };
+    let id = id_of(a.add("Pond", "", path.clone(), None).unwrap());
+    settle(&mut a).unwrap();
     // Another window's is kept, and has a name of its own.
-    let second = b.add("Pond", "Baby", path.clone()).unwrap();
-    assert_eq!(b.name(second), "Pond 2");
-    a.set_outline(true).unwrap();
-    a.rename(id, "  Lake ").unwrap();
-    a.move_to(id, folder_typed("Animals")).unwrap();
-    let c = ShapeLibrary::load_from(Some(file.clone()));
-    assert!(c.outline);
-    assert_eq!(c.mine.iter().map(|s| (&*s.name, &*s.folder)).collect::<Vec<_>>(), [("Pond 2", "Baby"), ("Lake", "Animals")]);
-    assert!((area(&c.mine[1].path) - 800.0).abs() < 0.5);
-    assert_eq!(c.folders()[..2], ["Baby", "Symbols"]);
-    a.delete(id).unwrap();
-    assert_eq!(a.mine.len(), 1);
+    let second = b.add("Pond", "Baby", path, None).unwrap();
+    settle(&mut b).unwrap();
+    assert_eq!((b.name(second), b.name(Key::Mine(id))), ("Pond 2", "Pond"));
+    a.set_outline(true);
+    a.rename(id, "  Lake ");
+    a.move_to(id, folder_typed("Animals"));
+    settle(&mut a).unwrap();
+    let c = ShapeLibrary::load_from(file.clone());
+    assert!(c.outline());
+    assert_eq!(mine(&c).iter().map(|s| (&*s.name, &*s.folder)).collect::<Vec<_>>(), [("Pond 2", "Baby"), ("Lake", "Animals")]);
+    assert!((area(&mine(&c)[1].path) - 800.0).abs() < 0.5);
+    assert_eq!(c.folders(false)[..2], ["Baby", "Symbols"]);
+    a.delete(id);
+    assert_eq!(mine(&a).len(), 1);
+    // What's still being written when the app closes is finished.
+    a.finish();
+    assert_eq!(mine(&ShapeLibrary::load_from(file.clone())).len(), 1);
+    std::fs::remove_dir_all(file.parent().unwrap()).unwrap();
+}
 
-    std::fs::write(&file, "{ not json").unwrap();
-    let mut broken = ShapeLibrary::load_from(Some(file.clone()));
-    assert!(broken.unread.is_some());
-    assert!(broken.add("Pond", "", path).is_err());
-    assert!(broken.mine.is_empty());
-    assert_eq!(std::fs::read_to_string(&file).unwrap(), "{ not json");
-    // Numbers that aren't sane don't come in.
-    std::fs::write(&file, r#"{"shapes":[{"id":1,"name":"x","folder":"","d":"M0 0L1e30 0L5 5Z"},{"id":2,"name":"y","folder":"","d":""}]}"#).unwrap();
-    assert!(ShapeLibrary::load_from(Some(file)).mine.is_empty());
-    let _ = std::fs::remove_dir_all(&dir);
+/// Two windows saving at the same moment each keep the other's shapes.
+#[test]
+fn windows_saving_at_once_lose_nothing() {
+    let file = file_for("at-once");
+    let save = |who: usize| {
+        let mut l = ShapeLibrary::load_from(file.clone());
+        for k in 0..20 {
+            l.add(&format!("{who} {k}"), "", square(10.0), None).unwrap();
+            settle(&mut l).unwrap();
+        }
+    };
+    std::thread::scope(|s| {
+        s.spawn(|| save(1));
+        s.spawn(|| save(2));
+    });
+    assert_eq!(mine(&ShapeLibrary::load_from(file.clone())).len(), 40);
+    std::fs::remove_dir_all(file.parent().unwrap()).unwrap();
+}
+
+/// A later ZigZag's fields, and entries this one can't show, are written
+/// back as they were, in their places.
+#[test]
+fn what_this_version_doesnt_know_stays_in_the_file() {
+    let file = file_for("unknown");
+    let d = "M0 0H10V10.0001H0Z";
+    let lace: String = (0..20_002).map(|k| format!("L{} {}", k % 200, k / 200)).collect();
+    let others = [
+        serde_json::json!({ "id": "abc", "name": "Text for an id", "d": d }),
+        serde_json::json!({ "id": 2, "name": "Parts", "parts": [{ "d": d }] }),
+        serde_json::json!({ "id": 3, "name": "Far too many points", "d": format!("M0 0{lace}Z") }),
+        serde_json::json!({ "id": 4, "name": "Numbers that aren't sane", "d": "M0 0L1e30 0L5 5Z" }),
+        serde_json::json!("not even an object"),
+    ];
+    let good = serde_json::json!({ "id": 1, "name": "Good", "folder": "", "d": d, "tags": ["a"], "thread": 1005 });
+    let mut list = others.to_vec();
+    list.insert(2, good);
+    let text = serde_json::json!({ "shapes": list, "folders": ["An empty one"] });
+    std::fs::write(&file, text.to_string()).unwrap();
+    let mut l = ShapeLibrary::load_from(file.clone());
+    assert_eq!((l.unread.as_deref(), mine(&l).len()), (None, 1));
+    l.rename(1, "Better");
+    l.set_outline(true);
+    assert_eq!(settle(&mut l), Ok(None));
+    let now: serde_json::Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    assert_eq!((&now["version"], &now["folders"]), (&1.into(), &text["folders"]));
+    list[2]["name"] = "Better".into();
+    assert_eq!(now["shapes"], serde_json::Value::Array(list));
+
+    // Two with one id are two shapes.
+    let twins = serde_json::json!({ "shapes": [{ "id": 1, "name": "One", "d": d }, { "id": 1, "name": "Two", "d": d }] });
+    std::fs::write(&file, twins.to_string()).unwrap();
+    let mut l = ShapeLibrary::load_from(file.clone());
+    l.delete(1);
+    settle(&mut l).unwrap();
+    let l = ShapeLibrary::load_from(file.clone());
+    assert_eq!(mine(&l).iter().map(|s| &*s.name).collect::<Vec<_>>(), ["Two"]);
+    std::fs::remove_dir_all(file.parent().unwrap()).unwrap();
+}
+
+#[test]
+fn a_damaged_library_is_kept_under_another_name() {
+    let file = file_for("damaged");
+    let dir = file.parent().unwrap();
+    for (k, bad) in ["{ not json", "", "null", r#"{"shapes":{"1":{}}}"#].into_iter().enumerate() {
+        std::fs::write(&file, bad).unwrap();
+        let mut l = ShapeLibrary::load_from(file.clone());
+        assert!(l.unread.is_some(), "{bad:?}");
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), bad, "nothing's written till there's something to save");
+        // It keeps no one from working.
+        l.set_outline(true);
+        assert!(l.outline());
+        let said = settle(&mut l).unwrap().expect("it says where the old one is");
+        let kept = dir.join(if k == 0 { "shapes-unreadable.json".into() } else { format!("shapes-unreadable-{}.json", k + 1) });
+        assert!(said.contains(&kept.display().to_string()), "{said}");
+        assert_eq!(std::fs::read_to_string(&kept).unwrap(), bad);
+        assert!(ShapeLibrary::load_from(file.clone()).outline());
+    }
+    // Damaged while it's open: what was in it is in the window still.
+    let mut l = ShapeLibrary::load_from(file.clone());
+    l.add("Pond", "", square(10.0), None).unwrap();
+    settle(&mut l).unwrap();
+    std::fs::write(&file, "{").unwrap();
+    l.add("Lake", "", square(10.0), None).unwrap();
+    assert!(settle(&mut l).unwrap().is_some());
+    assert_eq!(mine(&ShapeLibrary::load_from(file.clone())).len(), 2);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// One this version could spoil, or that can't be written, is left as it
+/// is: the window works all the same.
+#[test]
+fn outline_switches_when_the_library_cant_be_saved() {
+    let file = file_for("newer");
+    let newer = r#"{"version":2,"items":[1,2,3]}"#;
+    std::fs::write(&file, newer).unwrap();
+    let mut s = harness(false);
+    s.state_mut().shapes = ShapeLibrary::load_from(file.clone());
+    s.run_steps(3);
+    s.get_by_label("Outline").click();
+    s.run_steps(3);
+    assert!(s.state().shapes.outline());
+    let said = settle(&mut s.state_mut().shapes);
+    let status = &s.state().ws.status;
+    assert!(said.is_err() || status.contains("Couldn't save the library"), "{said:?} {status}");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), newer);
+    // Once it can be saved, so is what couldn't be.
+    std::fs::remove_file(&file).unwrap();
+    let l = &mut s.state_mut().shapes;
+    l.add("Pond", "", square(10.0), None).unwrap();
+    assert_eq!(settle(l), Ok(None));
+    let l = ShapeLibrary::load_from(file.clone());
+    assert!(l.outline() && mine(&l).len() == 1);
+    std::fs::remove_dir_all(file.parent().unwrap()).unwrap();
+}
+
+#[test]
+fn names_stay_apart_and_short_enough() {
+    let mut l = ShapeLibrary::default();
+    let long = "N".repeat(80);
+    for _ in 0..3 {
+        l.add(&long, "", square(10.0), None).unwrap();
+    }
+    let names: std::collections::HashSet<_> = mine(&l).iter().map(|s| s.name.clone()).collect();
+    assert_eq!(names.len(), 3);
+    assert!(names.iter().all(|n| n.chars().count() <= NAME_CHARS), "{names:?}");
+    // One renamed to another's name gets a number too, and keeps it.
+    l.add("Rose", "", square(10.0), None).unwrap();
+    let id = id_of(l.add("Logo", "", square(10.0), None).unwrap());
+    l.rename(id, "rose");
+    assert_eq!(l.name(Key::Mine(id)), "rose 2");
+    l.rename(id, "Rose 2");
+    assert_eq!(l.name(Key::Mine(id)), "Rose 2");
 }
 
 #[test]
 fn search_finds_names_and_folders() {
     let l = ShapeLibrary::default();
-    let names = |q| l.list(None, q).into_iter().map(|k| l.name(k).to_owned()).collect::<Vec<_>>();
+    let names = |q| l.list(None, q).iter().map(|&k| l.name(k).to_owned()).collect::<Vec<_>>();
     assert_eq!(names("TREE"), ["Tree", "Pine Tree", "Palm Tree"]);
     assert_eq!(names("puzzle corner").len(), 3);
     assert!(names("zzz").is_empty());
@@ -225,7 +383,7 @@ fn outline_places_a_line_that_satin_follows() {
     let mut h = harness(true);
     h.get_by_label("Outline").click();
     h.run_steps(3);
-    assert!(h.state().shapes.outline);
+    assert!(h.state().shapes.outline());
     let at = P::new(0.0, 0.0);
     let i = h.state_mut().place_from_library(starter("Star"), at, 1.0, true).unwrap();
     let d = &h.state().ed.doc;
@@ -263,7 +421,7 @@ fn add_to_library_opens_the_panel_to_name_it() {
     h.run_steps(2);
     h.key_press(egui::Key::Enter);
     h.run_steps(3);
-    assert_eq!(h.state().shapes.mine[0].name, "Bouncy");
+    assert_eq!(mine(&h.state().shapes)[0].name, "Bouncy");
     assert!(h.query_by_label("Bouncy").is_some());
 
     // Its menu: a folder of its own, and out again.
@@ -277,15 +435,15 @@ fn add_to_library_opens_the_panel_to_name_it() {
     h.run_steps(2);
     h.key_press(egui::Key::Enter);
     h.run_steps(3);
-    assert_eq!(h.state().shapes.mine[0].folder, "Baby");
+    assert_eq!(mine(&h.state().shapes)[0].folder, "Baby");
     h.get_by_label("Bouncy").click_secondary();
     h.run_steps(5);
     h.get_by_label("Delete").click();
     h.run_steps(5);
-    assert_eq!(h.state().shapes.mine.len(), 1, "asked first");
+    assert_eq!(mine(&h.state().shapes).len(), 1, "asked first");
     h.get_by_label("Delete").click();
     h.run_steps(5);
-    assert!(h.state().shapes.mine.is_empty());
+    assert!(mine(&h.state().shapes).is_empty());
     assert_eq!(h.state().ed.doc.shapes.len(), 3, "the design keeps it");
 }
 
@@ -296,11 +454,36 @@ fn a_library_shape_fills_with_and_is_saved_in_the_design_once() {
     let p = s.shapes.as_pattern(starter("Heart")).unwrap();
     let id = s.ed.doc.save_pattern(p.clone()).unwrap();
     assert_eq!(s.ed.doc.pattern(id).unwrap().folder, "Symbols");
-    // A pattern that's made goes in the library, once.
-    s.keep_pattern(&p, Vec::new());
-    s.keep_pattern(&p, Vec::new());
-    assert_eq!(s.shapes.mine.len(), 1);
-    assert!(s.shapes.mine[0].fills());
+    // A pattern that's made goes in the library, once: from another design
+    // it has another id.
+    for id in [id, 100] {
+        s.keep_pattern(&Pattern { id, ..p.clone() }, Vec::new(), true);
+    }
+    assert_eq!(mine(&s.shapes).len(), 1);
+    // (Its line goes all the way round still.)
+    assert!(mine(&s.shapes)[0].path.iter().all(|sp| sp.closed));
+}
+
+/// A pattern of one's own is the size it was drawn, however wide, and lines
+/// in the library whatever the picker says.
+#[test]
+fn a_pattern_of_ones_own_comes_back_as_it_was_drawn() {
+    let mut s = Studio::with_file(None, None);
+    s.set_document(doc());
+    for w in [8.0, 14.0, 20.0, 40.0] {
+        let lines = vec![vec![(0.0, 0.0), (w / 2.0, 4.0), (w, 0.0)], vec![(0.0, 6.0), (4.0, 6.0), (4.0, 9.0), (0.0, 6.0)]];
+        let p = Pattern { id: 100 + w as u64, name: format!("Wave {w}"), folder: String::new(), lines };
+        s.keep_pattern(&p, Vec::new(), true);
+        let key = Key::Mine(mine(&s.shapes)[0].id);
+        let back = s.shapes.as_pattern(key).unwrap();
+        let ((_, (a, b)), (_, (c, d))) = (zigzag::document::patterns::bounds(&p.lines), zigzag::document::patterns::bounds(&back.lines));
+        assert!((a - c).abs() < 0.01 && (b - d).abs() < 0.01, "{a}×{b} came back {c}×{d}");
+        assert!(!s.shapes.get(key).unwrap().fills());
+    }
+    // A shape is still made pattern-sized.
+    let big = s.shapes.add("Big", "", square(40.0), None).unwrap();
+    let (_, (w, _)) = zigzag::document::patterns::bounds(&s.shapes.as_pattern(big).unwrap().lines);
+    assert!((w - PATTERN_MM).abs() < 0.01, "{w}");
 }
 
 #[test]
@@ -324,10 +507,8 @@ fn an_agent_places_keeps_and_changes_shapes() {
     }
     ok(s.run_tool("save_to_library", &serde_json::json!({ "objects": ["Ball"], "folder": "Toys" })));
     ok(s.run_tool("edit_library", &serde_json::json!({ "shape": "Ball", "name": "Globe", "folder": "Nature" })));
-    assert_eq!((&*s.shapes.mine[0].name, &*s.shapes.mine[0].folder), ("Globe", "Nature"));
+    assert_eq!((&*mine(&s.shapes)[0].name, &*mine(&s.shapes)[0].folder), ("Globe", "Nature"));
     assert!(s.run_tool("edit_library", &serde_json::json!({ "shape": "Heart", "name": "x" })).is_error);
-    ok(s.run_tool("edit_library", &serde_json::json!({ "shape": "Globe", "delete": true })));
-    assert!(s.shapes.mine.is_empty());
 }
 
 /// A fill is filled whether its outline is closed in the file or not.
@@ -365,7 +546,7 @@ fn a_face_keeps_its_eyes() {
     assert!((area(&face) - 854.0).abs() < 0.5, "{}", area(&face));
     // As a pattern it's all of its lines.
     let mut l = ShapeLibrary::default();
-    let key = l.add("Face", "", face).unwrap();
+    let key = l.add("Face", "", face, None).unwrap();
     assert_eq!(l.as_pattern(key).unwrap().lines.len(), 4);
     // Two that overlap are one still, as are two that overlap on a third.
     let (_, two) = parts(r##"<path id="a" fill="#f00" d="M10 10H40V40H10Z"/><path id="b" fill="#00f" d="M30 30H60V60H30Z"/>"##);
@@ -375,4 +556,98 @@ fn a_face_keeps_its_eyes() {
     // What's wholly under another isn't seen: it's left out.
     let (_, over) = parts(&format!(r##"{eyes}<path id="hat" fill="#00f" d="M10 10H40V40H10Z"/>"##));
     assert!(over.len() == 1 && (area(&over) - 900.0).abs() < 0.5);
+}
+
+/// While the canvas shows something other than the design, nothing's added
+/// to it by hand.
+#[test]
+fn nothing_is_added_while_the_design_isnt_what_is_shown() {
+    let mut h = harness(false);
+    let s = h.state_mut();
+    s.agent.log.push(crate::agent::Entry::You("make it satin".into()));
+    s.begin_turn("make it satin".into(), 0);
+    s.run_mcp_call("set_object", &serde_json::json!({ "object": "Ball", "kind": "satin" }));
+    s.agent.log.push(crate::agent::Entry::Done(String::new()));
+    h.run_steps(3);
+    let id = h.state().review.turns[0].id;
+    let n = h.state().ed.doc.shapes.len();
+    let twice = |h: &mut Harness<'_, Studio>| {
+        for _ in 0..2 {
+            h.get_by_label("Heart").click();
+            h.step();
+        }
+        h.run_steps(3);
+        h.state().ed.doc.shapes.len() - n
+    };
+    h.state_mut().review.showing = Some(crate::review::Showing::Before(id));
+    h.run_steps(3);
+    assert_eq!(twice(&mut h), 0);
+    h.get_by_label("Heart").click_secondary();
+    h.run_steps(5);
+    h.get_by_label("Add to Design").click();
+    h.run_steps(5);
+    assert_eq!(h.state().ed.doc.shapes.len(), n);
+    h.key_press(egui::Key::Escape);
+    h.state_mut().review.showing = None;
+    h.run_steps(30);
+    assert_eq!(twice(&mut h), 1);
+}
+
+#[test]
+fn a_tile_is_used_from_the_keyboard() {
+    let mut h = harness(false);
+    let n = h.state().ed.doc.shapes.len();
+    h.get_by_label("Heart").focus();
+    h.run_steps(2);
+    h.key_press(egui::Key::Enter);
+    h.run_steps(3);
+    assert_eq!(h.state().ed.doc.shapes.len(), n + 1);
+}
+
+/// Solid and Outline are for shapes: with only patterns listed, they're
+/// grayed.
+#[test]
+fn the_picker_is_grayed_for_patterns() {
+    use egui_kittest::kittest::NodeT;
+    let mut h = harness(false);
+    let grayed = |h: &mut Harness<'_, Studio>, folder: Option<&str>| {
+        h.state_mut().shapes.ui.folder = folder.map(str::to_owned);
+        h.run_steps(3);
+        h.get_by_label("Outline").accesskit_node().is_disabled()
+    };
+    assert!(!grayed(&mut h, None));
+    assert!(!grayed(&mut h, Some("Animals")));
+    assert!(grayed(&mut h, Some("Borders")));
+}
+
+/// However many there are, only those in view are drawn, each as fine as it
+/// can be seen, and they're listed again only when something changes.
+#[test]
+fn a_library_of_thousands_is_listed_once_and_drawn_in_view() {
+    let mut h = harness(false);
+    let few = h.output().shapes.len();
+    let ring = |points: usize| -> BezPath {
+        let at = |k: usize| (k as f64 / points as f64 * std::f64::consts::TAU).sin_cos();
+        let anchors = (0..points).map(|k| bezier::Anchor::corner(P::new(at(k).0 * 300.0, at(k).1 * 300.0))).collect();
+        vec![bezier::SubPath { anchors, closed: true }]
+    };
+    let entries = (0..2000)
+        .map(|k| Item::new(k + 1, &format!("Ring {k}"), "", ring(12)).unwrap())
+        .map(|s| Entry::Shape(Box::new(s)))
+        .collect();
+    let l = &mut h.state_mut().shapes;
+    l.shelf.entries = entries;
+    l.changed();
+    h.run_steps(5);
+    let many = h.output().shapes.len();
+    assert!(many < few + 60, "{many} painted, {few} before");
+    let l = &h.state().shapes;
+    assert!(Rc::ptr_eq(&l.list(None, "ring"), &l.list(None, "ring ")));
+    assert_eq!(l.list(None, "ring 1999")[..], [Key::Mine(2000)]);
+    let before = l.list(None, "");
+    h.state_mut().shapes.delete(1);
+    assert_eq!(h.state().shapes.list(None, "").len() + 1, before.len());
+    let round = Item::new(1, "Round", "", ring(20_000)).unwrap();
+    assert!(round.drawn().lines[0].0.len() < 200, "{}", round.drawn().lines[0].0.len());
+    assert!((area(&round.path) - std::f64::consts::PI * 900.0).abs() < 6.0);
 }

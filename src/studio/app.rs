@@ -2316,6 +2316,7 @@ impl eframe::App for Studio {
         }
         // Quitting from the menu bar ends the app without a closing frame.
         self.flush_session();
+        self.shapes.finish();
         if let Some(g) = &self.gpu {
             g.borrow_mut().destroy();
         }
@@ -3119,6 +3120,7 @@ impl Studio {
         self.floating_panels(&ctx);
         self.torn_toolbars(&ctx);
         self.library_drag(&ctx);
+        self.library_saved(&ctx);
         self.panel_drag(&ctx);
         if self.lettering.explorer.is_none() {
             self.text_window(&ctx);

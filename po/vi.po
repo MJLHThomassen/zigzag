@@ -11670,6 +11670,18 @@ msgstr "Hiện cửa sổ Skitch"
 msgid "{description} (error {code})"
 msgstr "{description} (lỗi {code})"
 
+#: src/studio/shape_library/file.rs
+msgid "it's from a newer version of ZigZag"
+msgstr "tệp này từ phiên bản ZigZag mới hơn"
+
+#: src/studio/shape_library/file.rs
+msgid "Couldn't read the library ({error}); it's kept in {file}."
+msgstr "Không đọc được thư viện ({error}); nó được giữ trong {file}."
+
+#: src/studio/shape_library.rs src/studio/shape_library/file.rs
+msgid "Couldn't save the library: {error}"
+msgstr "Không lưu được thư viện: {error}"
+
 #: src/studio/shape_library/panel.rs
 msgid "Move to Folder"
 msgstr "Chuyển vào thư mục"
@@ -11689,10 +11701,6 @@ msgstr "Hình của tôi"
 #: src/studio/shape_library.rs
 msgid "Choose a simpler drawing."
 msgstr "Hãy chọn hình vẽ đơn giản hơn."
-
-#: src/studio/shape_library.rs
-msgid "Couldn't save the library: {error}"
-msgstr "Không lưu được thư viện: {error}"
 
 #: src/studio/shape_library.rs
 msgid "There's no outline to keep."

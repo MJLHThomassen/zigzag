@@ -12362,6 +12362,18 @@ msgstr "Показати вікно Skitch"
 msgid "{description} (error {code})"
 msgstr "{description} (помилка {code})"
 
+#: src/studio/shape_library/file.rs
+msgid "it's from a newer version of ZigZag"
+msgstr "він із новішої версії ZigZag"
+
+#: src/studio/shape_library/file.rs
+msgid "Couldn't read the library ({error}); it's kept in {file}."
+msgstr "Не вдалося прочитати бібліотеку ({error}); її збережено у {file}."
+
+#: src/studio/shape_library.rs src/studio/shape_library/file.rs
+msgid "Couldn't save the library: {error}"
+msgstr "Не вдалося зберегти бібліотеку: {error}"
+
 #: src/studio/shape_library/panel.rs
 msgid "Move to Folder"
 msgstr "Перемістити до папки"
@@ -12381,10 +12393,6 @@ msgstr "Мої форми"
 #: src/studio/shape_library.rs
 msgid "Choose a simpler drawing."
 msgstr "Виберіть простіший малюнок."
-
-#: src/studio/shape_library.rs
-msgid "Couldn't save the library: {error}"
-msgstr "Не вдалося зберегти бібліотеку: {error}"
 
 #: src/studio/shape_library.rs
 msgid "There's no outline to keep."

@@ -38,8 +38,6 @@ pub(super) struct PanelUi {
     reveal: Option<Key>,
     /// Asked about before it's deleted.
     deleting: Option<u64>,
-    /// What's listed, for the search and folder it was listed for.
-    list: Vec<Key>,
 }
 
 /// A shape being dragged.
@@ -135,7 +133,7 @@ impl ShapeLibrary {
 
     /// The menu of folders: yours, then those that come with ZigZag.
     fn folder_menu(&mut self, ui: &mut egui::Ui) {
-        let folders = self.folders();
+        let folders = self.folders(false);
         // (The last thing in it was moved or deleted.)
         if self.ui.folder.as_ref().is_some_and(|f| !folders.contains(f)) {
             self.ui.folder = None;
@@ -171,12 +169,12 @@ impl ShapeLibrary {
         self.ui.folder = pick;
     }
 
-    /// A tile's own menu.
-    fn tile_menu(&self, ui: &mut egui::Ui, key: Key) -> Option<Act> {
+    /// A tile's own menu. `takes`: there's a design to add it to.
+    fn tile_menu(&self, ui: &mut egui::Ui, key: Key, takes: bool) -> Option<Act> {
         let mut act = None;
         ui.set_min_width(200.0);
         ui.spacing_mut().item_spacing.y = 0.0;
-        if menu_row(ui, RowIcon::Icon(Icon::Plus), tr("Add to Design"), "", false, true).clicked() {
+        if menu_row(ui, RowIcon::Icon(Icon::Plus), tr("Add to Design"), "", false, takes).clicked() {
             act = Some(Act::Place(key));
         }
         if let (Key::Mine(id), Some(item)) = (key, self.get(key)) {
@@ -214,7 +212,7 @@ impl ShapeLibrary {
     }
 
     /// One tile: the shape, and its name under it.
-    fn tile(&mut self, ui: &mut egui::Ui, key: Key, rect: Rect) -> Option<Act> {
+    fn tile(&mut self, ui: &mut egui::Ui, key: Key, rect: Rect, takes: bool) -> Option<Act> {
         let p = theme::pal_ui(ui);
         let square = Rect::from_min_size(rect.min, Vec2::new(rect.width(), TILE_H));
         let id = ui.make_persistent_id(("library", key));
@@ -223,11 +221,11 @@ impl ShapeLibrary {
         r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &name));
         ui.painter().rect_filled(square, 5.0, p.control);
         let editing = matches!((&self.ui.renaming, key), (Some(e), Key::Mine(id)) if e.0 == id);
-        if r.hovered() || r.dragged() || r.context_menu_opened() || editing {
-            let stroke = Stroke::new(if editing { 2.0 } else { 1.0 }, p.accent);
+        if r.hovered() || r.dragged() || r.context_menu_opened() || r.has_focus() || editing {
+            let stroke = Stroke::new(if editing || r.has_focus() { 2.0 } else { 1.0 }, p.accent);
             ui.painter().rect_stroke(square, 5.0, stroke, egui::StrokeKind::Inside);
         }
-        paint_in(ui.painter(), self, key, self.outline, square.shrink(9.0), p.text, 1.4);
+        paint_in(ui.painter(), self, key, self.outline(), square.shrink(9.0), p.text, 1.4);
         let label = Rect::from_min_max(Pos2::new(rect.left(), square.bottom()), rect.max);
         let mut act = None;
         let mut cut = false;
@@ -252,10 +250,12 @@ impl ShapeLibrary {
             self.ui.reveal = None;
         }
         r.dnd_set_drag_payload(ShapeDrag(key));
-        if r.double_clicked() {
+        // (Or Return with the keyboard on it, or an assistive tool's click.)
+        let pressed = r.clicked() && !r.clicked_by(egui::PointerButton::Primary);
+        if takes && (r.double_clicked() || pressed) {
             act = Some(Act::Place(key));
         }
-        r.context_menu(|ui| act = self.tile_menu(ui, key).or(act.take()));
+        r.context_menu(|ui| act = self.tile_menu(ui, key, takes).or(act.take()));
         if cut {
             r.on_hover_text(name);
         }
@@ -269,13 +269,17 @@ impl Studio {
         ui.spacing_mut().item_spacing.y = theme::space::S;
         let mut act = None;
         search_field(ui, &mut self.shapes.ui.query);
-        let mut outline = self.shapes.outline;
+        let takes = self.takes_shapes();
+        let mut outline = self.shapes.outline();
+        let list = self.shapes.list(self.shapes.ui.folder.as_deref(), &self.shapes.ui.query);
+        // (Patterns are lines either way.)
+        let solid = list.is_empty() || !list.iter().all(|&key| self.shapes.is_pattern(key));
         ui.allocate_ui_with_layout(
             Vec2::new(ui.available_width(), 24.0),
             egui::Layout::right_to_left(egui::Align::Center),
             |ui| {
                 let options = [(false, zigzag::i18n::trc("one color", "Solid")), (true, tr("Outline"))];
-                theme::segmented(ui, "library-style", &mut outline, &options);
+                ui.add_enabled_ui(solid, |ui| theme::segmented(ui, "library-style", &mut outline, &options));
                 // A new folder's name is typed where the folders are.
                 let l = &mut self.shapes;
                 if let Some((id, text, fresh)) = &mut l.ui.new_folder {
@@ -290,13 +294,12 @@ impl Studio {
                 }
             },
         );
-        if outline != self.shapes.outline {
-            let r = self.shapes.set_outline(outline);
-            self.library_saved(r);
+        if outline != self.shapes.outline() {
+            self.shapes.set_outline(outline);
         }
-        let l = &mut self.shapes;
-        l.ui.list = l.list(l.ui.folder.as_deref(), &l.ui.query);
-        let count = l.ui.list.len();
+        // (In the folder just chosen.)
+        let list = self.shapes.list(self.shapes.ui.folder.as_deref(), &self.shapes.ui.query);
+        let count = list.len();
         let bar = ui.spacing().scroll.bar_width + ui.spacing().scroll.bar_inner_margin;
         let width = (ui.available_width() - bar).max(TILE_W);
         let cols = (((width + GAP) / (TILE_W + GAP)) as usize).max(1);
@@ -322,7 +325,7 @@ impl Studio {
             .max_height(height)
             .min_scrolled_height(height)
             .auto_shrink([false, false]);
-        if let Some(k) = l.ui.reveal.and_then(|key| l.ui.list.iter().position(|&x| x == key)) {
+        if let Some(k) = l.ui.reveal.and_then(|key| list.iter().position(|&x| x == key)) {
             area = area.vertical_scroll_offset((k / cols) as f32 * ROW);
         }
         let from = ui.cursor().top();
@@ -335,10 +338,10 @@ impl Studio {
             for row in range {
                 let (line, _) = ui.allocate_exact_size(Vec2::new(width, ROW), Sense::hover());
                 for col in 0..cols {
-                    let Some(&key) = l.ui.list.get(row * cols + col) else { break };
+                    let Some(&key) = list.get(row * cols + col) else { break };
                     let at = line.min + Vec2::new(col as f32 * (tile_w + GAP), 0.0);
                     let rect = Rect::from_min_size(at, Vec2::new(tile_w, TILE_H + NAME_H));
-                    act = l.tile(ui, key, rect).or(act.take());
+                    act = l.tile(ui, key, rect, takes).or(act.take());
                 }
             }
         });
@@ -350,34 +353,25 @@ impl Studio {
     }
 
     fn library_act(&mut self, act: Act) {
-        let r = match act {
+        match act {
             Act::Place(key) => {
                 let at = self.ws.view.to_design(self.ws.canvas_rect, self.ws.canvas_rect.center());
                 self.drop_shape(key, at);
-                return;
             }
             Act::Rename(id) => {
                 let name = self.shapes.name(Key::Mine(id)).to_owned();
                 self.shapes.ui.renaming = Some((id, name, true));
-                return;
             }
-            Act::NewFolder(id) => {
-                self.shapes.ui.new_folder = Some((id, String::new(), true));
-                return;
-            }
-            Act::Delete(id) => {
-                self.shapes.ui.deleting = Some(id);
-                return;
-            }
+            Act::NewFolder(id) => self.shapes.ui.new_folder = Some((id, String::new(), true)),
+            Act::Delete(id) => self.shapes.ui.deleting = Some(id),
             Act::Named(id, name) => self.shapes.rename(id, &name),
             Act::Move(id, folder) => self.shapes.move_to(id, folder),
-        };
-        self.library_saved(r);
+        }
     }
 
     /// Place a shape by hand, ready to be moved and sized.
     fn drop_shape(&mut self, key: Key, at: P) {
-        let outline = self.shapes.outline;
+        let outline = self.shapes.outline();
         match self.place_from_library(key, at, 1.0, outline) {
             Ok(_) => self.set_tool(crate::app::Tool::Select),
             Err(e) => {
@@ -406,7 +400,7 @@ impl Studio {
         let layer = egui::LayerId::new(egui::Order::Tooltip, egui::Id::unique("library-drag"));
         let [r, g, b] = self.ed.new_shape_color();
         let color = Color32::from_rgba_unmultiplied(r, g, b, 150);
-        let (l, outline) = (&self.shapes, self.shapes.outline);
+        let (l, outline) = (&self.shapes, self.shapes.outline());
         if over {
             let painter = ctx.layer_painter(layer).with_clip_rect(rect);
             let (view, middle) = (&self.ws.view, self.ws.view.to_design(rect, at));
@@ -446,8 +440,7 @@ impl Studio {
         if let Some(yes) = answer {
             self.shapes.ui.deleting = None;
             if yes {
-                let r = self.shapes.delete(id);
-                self.library_saved(r);
+                self.shapes.delete(id);
             }
         }
     }

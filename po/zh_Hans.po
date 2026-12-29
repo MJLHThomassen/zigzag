@@ -11670,6 +11670,18 @@ msgstr "显示 Skitch 窗口"
 msgid "{description} (error {code})"
 msgstr "{description}（错误 {code}）"
 
+#: src/studio/shape_library/file.rs
+msgid "it's from a newer version of ZigZag"
+msgstr "它来自更新版本的 ZigZag"
+
+#: src/studio/shape_library/file.rs
+msgid "Couldn't read the library ({error}); it's kept in {file}."
+msgstr "无法读取图库（{error}）；它保存在 {file}。"
+
+#: src/studio/shape_library.rs src/studio/shape_library/file.rs
+msgid "Couldn't save the library: {error}"
+msgstr "无法保存图库：{error}"
+
 #: src/studio/shape_library/panel.rs
 msgid "Move to Folder"
 msgstr "移到文件夹"
@@ -11689,10 +11701,6 @@ msgstr "我的形状"
 #: src/studio/shape_library.rs
 msgid "Choose a simpler drawing."
 msgstr "请选择更简单的图形。"
-
-#: src/studio/shape_library.rs
-msgid "Couldn't save the library: {error}"
-msgstr "无法保存图库：{error}"
 
 #: src/studio/shape_library.rs
 msgid "There's no outline to keep."

@@ -11803,6 +11803,18 @@ msgstr "Skitch-Fenster zeigen"
 msgid "{description} (error {code})"
 msgstr "{description} (Fehler {code})"
 
+#: src/studio/shape_library/file.rs
+msgid "it's from a newer version of ZigZag"
+msgstr "sie stammt aus einer neueren Version von ZigZag"
+
+#: src/studio/shape_library/file.rs
+msgid "Couldn't read the library ({error}); it's kept in {file}."
+msgstr "Bibliothek konnte nicht gelesen werden ({error}); sie liegt in {file}."
+
+#: src/studio/shape_library.rs src/studio/shape_library/file.rs
+msgid "Couldn't save the library: {error}"
+msgstr "Bibliothek konnte nicht gesichert werden: {error}"
+
 #: src/studio/shape_library/panel.rs
 msgid "Move to Folder"
 msgstr "In Ordner verschieben"
@@ -11822,10 +11834,6 @@ msgstr "Meine Formen"
 #: src/studio/shape_library.rs
 msgid "Choose a simpler drawing."
 msgstr "Wähle eine einfachere Zeichnung."
-
-#: src/studio/shape_library.rs
-msgid "Couldn't save the library: {error}"
-msgstr "Bibliothek konnte nicht gesichert werden: {error}"
 
 #: src/studio/shape_library.rs
 msgid "There's no outline to keep."

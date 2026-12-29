@@ -11670,6 +11670,18 @@ msgstr "Skitch 윈도우 보기"
 msgid "{description} (error {code})"
 msgstr "{description}(오류 {code})"
 
+#: src/studio/shape_library/file.rs
+msgid "it's from a newer version of ZigZag"
+msgstr "더 새로운 ZigZag 버전에서 만든 파일입니다"
+
+#: src/studio/shape_library/file.rs
+msgid "Couldn't read the library ({error}); it's kept in {file}."
+msgstr "라이브러리를 읽을 수 없습니다({error}). {file}에 보관되어 있습니다."
+
+#: src/studio/shape_library.rs src/studio/shape_library/file.rs
+msgid "Couldn't save the library: {error}"
+msgstr "라이브러리를 저장할 수 없습니다: {error}"
+
 #: src/studio/shape_library/panel.rs
 msgid "Move to Folder"
 msgstr "폴더로 이동"
@@ -11689,10 +11701,6 @@ msgstr "내 도형"
 #: src/studio/shape_library.rs
 msgid "Choose a simpler drawing."
 msgstr "더 단순한 그림을 선택하세요."
-
-#: src/studio/shape_library.rs
-msgid "Couldn't save the library: {error}"
-msgstr "라이브러리를 저장할 수 없습니다: {error}"
 
 #: src/studio/shape_library.rs
 msgid "There's no outline to keep."

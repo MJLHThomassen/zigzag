@@ -11805,6 +11805,18 @@ msgstr "Skitch উইন্ডো দেখান"
 msgid "{description} (error {code})"
 msgstr "{description} (এরর কোড {code})"
 
+#: src/studio/shape_library/file.rs
+msgid "it's from a newer version of ZigZag"
+msgstr "এটি ZigZag-এর আরও নতুন সংস্করণের"
+
+#: src/studio/shape_library/file.rs
+msgid "Couldn't read the library ({error}); it's kept in {file}."
+msgstr "লাইব্রেরি পড়া যায়নি ({error}); এটি {file}-এ রাখা আছে।"
+
+#: src/studio/shape_library.rs src/studio/shape_library/file.rs
+msgid "Couldn't save the library: {error}"
+msgstr "লাইব্রেরি সংরক্ষণ করা যায়নি: {error}"
+
 #: src/studio/shape_library/panel.rs
 msgid "Move to Folder"
 msgstr "ফোল্ডারে সরান"
@@ -11824,10 +11836,6 @@ msgstr "আমার আকৃতি"
 #: src/studio/shape_library.rs
 msgid "Choose a simpler drawing."
 msgstr "আরও সহজ একটি আঁকা বেছে নিন।"
-
-#: src/studio/shape_library.rs
-msgid "Couldn't save the library: {error}"
-msgstr "লাইব্রেরি সংরক্ষণ করা যায়নি: {error}"
 
 #: src/studio/shape_library.rs
 msgid "There's no outline to keep."

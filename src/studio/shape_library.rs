@@ -2,6 +2,7 @@
 //! start with. Drag one onto the canvas for a shape, or choose it in the
 //! Pattern menu for a pattern. Only the outline is kept: what's placed is
 //! like a shape just drawn. The panel is in `panel.rs`.
+mod file;
 mod panel;
 #[cfg(test)]
 mod tests;
@@ -10,8 +11,13 @@ mod tools;
 pub(crate) use panel::{paint_in, search_field};
 
 use crate::app::Studio;
-use std::path::{Path, PathBuf};
-use std::sync::{LazyLock, OnceLock};
+use file::{Entry, Shelf};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::sync::{Arc, LazyLock, OnceLock};
+use std::time::Duration;
 use zigzag::bezier::{self, BezPath};
 use zigzag::document::Document;
 use zigzag::document::patterns::Pattern;
@@ -23,8 +29,10 @@ use zigzag::tr;
 /// The most letters a name, and a folder's, has (as a pattern's do).
 const NAME_CHARS: usize = 64;
 const FOLDER_CHARS: usize = 48;
-/// The most points a drawing has: past it, drawing the tiles would lag.
+/// The most points a drawing has.
 const POINTS: usize = 20_000;
+/// How finely one is drawn in the window: a part of its size.
+const FINE: f64 = 1.0 / 1000.0;
 /// The furthest a point is from the middle, design units (10 m).
 const REACH: f64 = 1e5;
 /// The starters are drawn on a grid of 256, all 40 mm wide: at one scale,
@@ -50,6 +58,11 @@ pub(crate) struct Item {
     folder: String,
     /// Its outline (design units), in the middle of (0, 0).
     path: BezPath,
+    /// It's a pattern: lines, whatever the picker says, at the size it was
+    /// drawn. Its id in the design it was made in, which it follows.
+    pattern: Option<u64>,
+    /// It as it is in the file, with what this version doesn't know.
+    file: serde_json::Map<String, serde_json::Value>,
     drawn: OnceLock<Drawn>,
 }
 
@@ -86,24 +99,47 @@ impl Item {
             name: if name.is_empty() { tr("Shape").into() } else { name },
             folder: folder.trim().chars().take(FOLDER_CHARS).collect(),
             path: bezier::transform(&path, [1.0, 0.0, 0.0, 1.0, -c.x, -c.y]),
+            pattern: None,
+            file: Default::default(),
             drawn: OnceLock::new(),
         })
     }
 
+    /// Its lines, and whether each is closed.
+    fn lines(&self) -> Vec<(Polyline, bool)> {
+        self.path
+            .iter()
+            .map(|sp| {
+                let mut pts: Polyline = vec![sp.anchors[0].p];
+                for (a, b) in sp.segments() {
+                    pts.extend(bezier::sample(&sp.cubic(a, b), 10).into_iter().skip(1));
+                }
+                if sp.closed && pts.len() > 1 && pts.first() == pts.last() {
+                    pts.pop();
+                }
+                (pts, sp.closed)
+            })
+            .collect()
+    }
+
+    fn bounds(&self) -> Bounds {
+        bezier::bounds(&self.path)
+    }
+
     pub fn drawn(&self) -> &Drawn {
         self.drawn.get_or_init(|| {
+            let bounds = self.bounds();
+            let fine = bounds.width().max(bounds.height()) * FINE;
             let lines: Vec<(Polyline, bool)> = self
-                .path
-                .iter()
-                .map(|sp| {
-                    let mut pts: Polyline = vec![sp.anchors[0].p];
-                    for (a, b) in sp.segments() {
-                        pts.extend(bezier::sample(&sp.cubic(a, b), 10).into_iter().skip(1));
-                    }
-                    if sp.closed && pts.len() > 1 && pts.first() == pts.last() {
-                        pts.pop();
-                    }
-                    (pts, sp.closed)
+                .lines()
+                .into_iter()
+                .filter_map(|(l, closed)| {
+                    let l = if closed {
+                        zigzag::boolean::simplify_rings(&[l], fine).pop()?
+                    } else {
+                        zigzag::design::simplify_line(&l, fine)
+                    };
+                    Some((l, closed))
                 })
                 .collect();
             let mut triangles = Vec::new();
@@ -113,14 +149,14 @@ impl Item {
                     crate::shapes_view::triangulate(&part, &mut triangles);
                 }
             }
-            Drawn { triangles, lines, bounds: bezier::bounds(&self.path) }
+            Drawn { triangles, lines, bounds }
         })
     }
 
-    /// Whether it has an area: a drawing with an open line in it is always
-    /// lines.
+    /// Whether it has an area: a pattern, or a drawing with an open line in
+    /// it, is always lines.
     fn fills(&self) -> bool {
-        self.path.iter().all(|sp| sp.closed)
+        self.pattern.is_none() && self.path.iter().all(|sp| sp.closed)
     }
 }
 
@@ -139,7 +175,8 @@ static STARTERS: LazyLock<Vec<Item>> = LazyLock::new(|| {
     // (Its id is the pattern's; a shape's is 0.)
     let patterns = zigzag::document::patterns::STARTERS
         .iter()
-        .filter_map(|p| Item::new(p.id, &p.name, &p.folder, path_of(p)));
+        .filter_map(|p| Item::new(p.id, &p.name, &p.folder, path_of(p)))
+        .map(|p| Item { pattern: Some(p.id), ..p });
     shapes.chain(patterns).collect()
 });
 
@@ -213,98 +250,100 @@ pub(crate) fn found(query: &str, name: &str, folder: &str) -> bool {
 
 #[derive(Default)]
 pub(crate) struct ShapeLibrary {
-    /// Yours, the newest first.
-    mine: Vec<Item>,
-    /// The picker's Outline is on: shown and placed as outlines.
-    pub outline: bool,
-    path: Option<PathBuf>,
+    /// What's in the file, with what's been done since.
+    shelf: Shelf,
+    /// Where each of yours is in it, by its id.
+    at: HashMap<u64, usize>,
+    /// The file (`None`: kept nowhere, as in tests).
+    file: Option<file::File>,
     /// Why its file couldn't be read, if it couldn't.
     pub unread: Option<String>,
+    /// What's been listed since anything changed.
+    lists: RefCell<Lists>,
     ui: panel::PanelUi,
+}
+
+#[derive(Default)]
+struct Lists {
+    /// The language it was all listed in: names are searched as shown.
+    language: &'static str,
+    /// By folder and search.
+    keys: HashMap<(Option<String>, String), Rc<[Key]>>,
+    /// With all of the folders, and with only those that patterns are in.
+    folders: [Option<Rc<[String]>>; 2],
 }
 
 impl ShapeLibrary {
     /// Your shapes from last time; saved from now on.
     pub fn load() -> ShapeLibrary {
-        Self::load_from(crate::dock::config_file("shapes.json"))
+        crate::dock::config_file("shapes.json").map(Self::load_from).unwrap_or_default()
     }
 
-    fn load_from(path: Option<PathBuf>) -> ShapeLibrary {
-        let mut l = ShapeLibrary { path, ..Default::default() };
-        if let Err(e) = l.read() {
-            l.unread = Some(format!("{e:#}"));
-        }
+    fn load_from(path: PathBuf) -> ShapeLibrary {
+        let (shelf, file, unread) = file::File::open(path);
+        let mut l = ShapeLibrary { shelf, file, unread, ..Default::default() };
+        l.changed();
         l
     }
 
-    /// What's in the file, if there is one: another window may have saved
-    /// to it since. A file that can't be read is an error, so that it's
-    /// never written over.
-    fn read(&mut self) -> anyhow::Result<()> {
-        use anyhow::Context;
-        let Some(path) = &self.path else { return Ok(()) };
-        let text = match std::fs::read_to_string(path) {
-            Ok(t) => t,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-            Err(e) => return Err(e).with_context(|| path.display().to_string()),
-        };
-        let v: serde_json::Value =
-            serde_json::from_str(&text).with_context(|| path.display().to_string())?;
-        self.outline = v["outline"].as_bool().unwrap_or(false);
-        self.mine = v["shapes"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|e| {
-                // (Kept in mm.)
-                let path = bezier::from_svg_d(e["d"].as_str()?);
-                let path = bezier::transform(&path, [10.0, 0.0, 0.0, 10.0, 0.0, 0.0]);
-                let text = |k: &str| e[k].as_str().unwrap_or_default();
-                Item::new(e["id"].as_u64()?, text("name"), text("folder"), path)
+    fn changed(&mut self) {
+        let entries = self.shelf.entries.iter().enumerate();
+        self.at = entries
+            .filter_map(|(k, e)| match e {
+                Entry::Shape(s) => Some((s.id, k)),
+                Entry::Other(_) => None,
             })
             .collect();
-        Ok(())
+        self.lists.take();
     }
 
-    fn write(&self, path: &Path) -> anyhow::Result<()> {
-        let shapes: Vec<_> = self
-            .mine
-            .iter()
-            .map(|s| {
-                let mm = bezier::transform(&s.path, [0.1, 0.0, 0.0, 0.1, 0.0, 0.0]);
-                serde_json::json!({
-                    "id": s.id, "name": s.name, "folder": s.folder, "d": bezier::to_svg_d(&mm),
-                })
-            })
-            .collect();
-        let v = serde_json::json!({ "shapes": shapes, "outline": self.outline });
-        if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir)?;
+    /// Change the library here at once, and its file as soon as that's
+    /// written.
+    fn change(&mut self, f: impl Fn(&mut Shelf) + Send + Sync + 'static) {
+        f(&mut self.shelf);
+        self.changed();
+        if let Some(file) = &mut self.file {
+            file.save(Arc::new(f));
         }
-        zigzag::safe_write::write(path, serde_json::to_string_pretty(&v)?.as_bytes())?;
-        Ok(())
     }
 
-    /// Change the library and save it. If it can't be saved, it stays as it
-    /// was.
-    fn change<R>(&mut self, f: impl FnOnce(&mut Self) -> R) -> anyhow::Result<R> {
-        let was = (self.mine.clone(), self.outline);
-        let done = self.read().map(|()| f(self)).and_then(|r| {
-            if let Some(path) = self.path.clone() {
-                self.write(&path)?;
+    /// How the saves since it was last asked went, waiting `patience` for
+    /// each that hasn't ended: what there is to say, and as an error if the
+    /// last couldn't be saved.
+    fn saved(&mut self, patience: Duration) -> Result<Option<String>, String> {
+        let mut went = Ok(None);
+        while let Some(file) = self.file.as_mut().filter(|f| f.saving())
+            && let Some((said, news)) = file.answer(patience)
+        {
+            if let Some(shelf) = news {
+                self.shelf = shelf;
+                self.changed();
             }
-            Ok(r)
-        });
-        if done.is_err() {
-            (self.mine, self.outline) = was;
+            went = match (said, went) {
+                (Ok(None), Ok(before)) => Ok(before),
+                (said, _) => said,
+            };
         }
-        done
+        went
+    }
+
+    /// The app is closing: finish what's being written.
+    pub fn finish(&mut self) {
+        self.file = None;
+    }
+
+    /// The picker's Outline is on: shown and placed as outlines.
+    pub fn outline(&self) -> bool {
+        self.shelf.outline
     }
 
     pub fn get(&self, key: Key) -> Option<&Item> {
         match key {
             Key::Starter(k) => STARTERS.get(k),
-            Key::Mine(id) => self.mine.iter().find(|s| s.id == id),
+            Key::Mine(id) => match self.shelf.entries.get(*self.at.get(&id)?)? {
+                Entry::Shape(s) => Some(s),
+                Entry::Other(_) => None,
+            },
         }
     }
 
@@ -316,64 +355,92 @@ impl ShapeLibrary {
         }
     }
 
+    /// The lists made since anything changed, in the language it's in now.
+    fn lists(&self) -> std::cell::RefMut<'_, Lists> {
+        let mut lists = self.lists.borrow_mut();
+        let language = zigzag::i18n::language();
+        // (Nor every search there's been.)
+        if lists.language != language || lists.keys.len() > 32 {
+            *lists = Lists { language, ..Default::default() };
+        }
+        lists
+    }
+
     /// All of them, yours first, that are in `folder` (`None`: any) and
     /// match what's typed.
-    pub fn list(&self, folder: Option<&str>, query: &str) -> Vec<Key> {
-        let mine = self.mine.iter().map(|s| (Key::Mine(s.id), s));
-        mine.chain(STARTERS.iter().enumerate().map(|(k, s)| (Key::Starter(k), s)))
-            .filter(|(key, s)| {
-                folder.is_none_or(|f| s.folder == f)
-                    && found(query, self.name(*key), folder_label(&s.folder))
-            })
-            .map(|(key, _)| key)
-            .collect()
+    pub fn list(&self, folder: Option<&str>, query: &str) -> Rc<[Key]> {
+        let mut lists = self.lists();
+        let asked = (folder.map(str::to_owned), query.trim().to_owned());
+        let made = lists.keys.entry(asked).or_insert_with_key(|(_, query)| {
+            let mine = self.shelf.shapes().map(|s| (Key::Mine(s.id), s, &*s.name));
+            let starters = STARTERS.iter().enumerate().map(|(k, s)| (Key::Starter(k), s, tr(&s.name)));
+            mine.chain(starters)
+                .filter(|(_, s, name)| {
+                    folder.is_none_or(|f| s.folder == f)
+                        && (query.is_empty() || found(query, name, folder_label(&s.folder)))
+                })
+                .map(|(key, ..)| key)
+                .collect()
+        });
+        made.clone()
     }
 
     /// The folders your shapes are in that didn't come with ZigZag, the
     /// first one always.
     fn my_folders(&self) -> Vec<String> {
-        let mut folders = vec![String::new()];
-        for s in &self.mine {
-            if !folders.contains(&s.folder) && !is_starter_folder(&s.folder) {
-                folders.push(s.folder.clone());
-            }
-        }
-        folders[1..].sort_by_key(|f| f.to_lowercase());
-        folders
+        let mut folders: Vec<&str> = self.shelf.shapes().map(|s| &*s.folder).collect();
+        folders.sort_unstable();
+        folders.dedup();
+        folders.retain(|f| !f.is_empty() && !is_starter_folder(f));
+        folders.sort_by_key(|f| f.to_lowercase());
+        std::iter::once("").chain(folders).map(str::to_owned).collect()
     }
 
-    /// Every folder there is something in.
-    pub fn folders(&self) -> Vec<String> {
-        let mut folders = self.my_folders();
-        folders.retain(|f| self.mine.iter().any(|s| s.folder == *f));
-        folders.extend(starter_folders().into_iter().map(str::to_owned));
-        folders
+    /// Every folder there is something in, or a pattern (`patterns`).
+    pub fn folders(&self, patterns: bool) -> Rc<[String]> {
+        let mut lists = self.lists();
+        let made = lists.folders[usize::from(patterns)].get_or_insert_with(|| {
+            let shown = |s: &&Item| s.pattern.is_some() || !patterns;
+            let mine: std::collections::HashSet<&str> =
+                self.shelf.shapes().filter(shown).map(|s| &*s.folder).collect();
+            let mut folders = self.my_folders();
+            folders.retain(|f| mine.contains(&**f));
+            for s in STARTERS.iter().filter(shown) {
+                if !folders.contains(&s.folder) {
+                    folders.push(s.folder.clone());
+                }
+            }
+            folders.into()
+        });
+        made.clone()
     }
 
     /// Keep a drawing, at the front. Its name gets a number if there's one
-    /// of that name already.
-    pub fn add(&mut self, name: &str, folder: &str, path: BezPath) -> anyhow::Result<Key> {
+    /// of that name already. `pattern`: see [`Item::pattern`].
+    pub fn add(
+        &mut self,
+        name: &str,
+        folder: &str,
+        path: BezPath,
+        pattern: Option<u64>,
+    ) -> anyhow::Result<Key> {
         let mut item = Item::new(0, name, folder, path)
             .ok_or_else(|| anyhow::anyhow!("{}", tr("Choose a simpler drawing.")))?;
-        let id = self.change(|l| {
-            let base = item.name.clone();
-            let mut n = 2;
-            while l.mine.iter().any(|s| s.name == item.name) {
-                item.name = format!("{base} {n}");
-                n += 1;
-            }
-            use std::hash::{Hash, Hasher};
-            let mut hash = std::collections::hash_map::DefaultHasher::new();
-            std::time::SystemTime::now().hash(&mut hash);
-            item.name.hash(&mut hash);
-            item.id = hash.finish();
-            while l.mine.iter().any(|s| s.id == item.id) {
-                item.id = item.id.wrapping_add(1);
-            }
-            let id = item.id;
-            l.mine.insert(0, item);
-            id
-        })?;
+        item.pattern = pattern;
+        use std::hash::{Hash, Hasher};
+        let mut hash = std::collections::hash_map::DefaultHasher::new();
+        std::time::SystemTime::now().hash(&mut hash);
+        item.name.hash(&mut hash);
+        item.id = hash.finish();
+        while self.at.contains_key(&item.id) {
+            item.id = item.id.wrapping_add(1);
+        }
+        let id = item.id;
+        self.change(move |l| {
+            let mut item = item.clone();
+            item.name = l.free_name(&item.name, id);
+            l.entries.insert(0, Entry::Shape(Box::new(item)));
+        });
         Ok(Key::Mine(id))
     }
 
@@ -381,37 +448,66 @@ impl ShapeLibrary {
     fn has(&self, name: &str, path: &BezPath) -> bool {
         Item::new(0, name, "", path.clone()).is_some_and(|new| {
             let d = bezier::to_svg_d_to(&new.path, 1);
-            self.mine.iter().any(|s| s.name == new.name && bezier::to_svg_d_to(&s.path, 1) == d)
+            self.shelf.shapes().any(|s| s.name == new.name && bezier::to_svg_d_to(&s.path, 1) == d)
         })
     }
 
-    fn edit(&mut self, id: u64, f: impl FnOnce(&mut Item)) -> anyhow::Result<()> {
-        self.change(|l| {
-            if let Some(s) = l.mine.iter_mut().find(|s| s.id == id) {
+    fn edit(&mut self, id: u64, f: impl Fn(&mut Item) + Send + Sync + 'static) {
+        self.change(move |l| {
+            if let Some(s) = l.shape_mut(id) {
                 f(s);
             }
-        })
+        });
     }
 
-    pub fn rename(&mut self, id: u64, name: &str) -> anyhow::Result<()> {
+    /// Another name for one of yours, with a number if another has it.
+    pub fn rename(&mut self, id: u64, name: &str) {
         let name: String = name.trim().chars().take(NAME_CHARS).collect();
         if name.is_empty() || self.get(Key::Mine(id)).is_none_or(|s| s.name == name) {
-            return Ok(());
+            return;
         }
-        self.edit(id, |s| s.name = name)
+        self.change(move |l| {
+            let name = l.free_name(&name, id);
+            if let Some(s) = l.shape_mut(id) {
+                s.name = name;
+            }
+        });
     }
 
     /// Put it in a folder, by the name it's kept by (see `folder_typed`).
-    pub fn move_to(&mut self, id: u64, folder: String) -> anyhow::Result<()> {
-        self.edit(id, |s| s.folder = folder)
+    pub fn move_to(&mut self, id: u64, folder: String) {
+        self.edit(id, move |s| s.folder = folder.clone());
     }
 
-    pub fn delete(&mut self, id: u64) -> anyhow::Result<()> {
-        self.change(|l| l.mine.retain(|s| s.id != id))
+    /// Another drawing for one of yours (if it's still there).
+    fn redraw(&mut self, id: u64, path: BezPath) {
+        let Some(new) = Item::new(id, "", "", path) else { return };
+        if self.get(Key::Mine(id)).is_none_or(|s| s.path == new.path) {
+            return;
+        }
+        self.edit(id, move |s| {
+            s.path = new.path.clone();
+            s.drawn = OnceLock::new();
+            s.file.remove("d");
+        });
     }
 
-    pub fn set_outline(&mut self, on: bool) -> anyhow::Result<()> {
-        self.change(|l| l.outline = on)
+    pub fn delete(&mut self, id: u64) {
+        self.change(move |l| l.delete(id));
+    }
+
+    pub fn set_outline(&mut self, on: bool) {
+        self.change(move |l| l.outline = on);
+    }
+
+    /// Whether it's a pattern: one that comes with ZigZag, or one of yours.
+    pub fn is_pattern(&self, key: Key) -> bool {
+        self.get(key).is_some_and(|s| s.pattern.is_some())
+    }
+
+    /// The pattern's id in the design it was made in, if it's one of yours.
+    pub fn made_as(&self, key: Key) -> Option<u64> {
+        self.get(key).filter(|_| matches!(key, Key::Mine(_)))?.pattern
     }
 
     /// The pattern it is, if it's one of those that come with ZigZag.
@@ -425,10 +521,10 @@ impl ShapeLibrary {
     /// One repeat of it as a pattern (not in any design yet).
     pub fn as_pattern(&self, key: Key) -> Option<Pattern> {
         let item = self.get(key)?;
-        let d = item.drawn();
-        let size = d.bounds.width().max(d.bounds.height()) / 10.0;
-        let k = if size > PATTERN_MOST_MM { PATTERN_MM / size } else { 1.0 };
-        let lines = d.lines.iter().map(|(l, c)| (l.iter().map(|&p| p * k).collect(), *c)).collect();
+        let size = item.bounds().width().max(item.bounds().height()) / 10.0;
+        // (Your own pattern is the size you drew it.)
+        let k = if size > PATTERN_MOST_MM && item.pattern.is_none() { PATTERN_MM / size } else { 1.0 };
+        let lines = item.lines().iter().map(|(l, c)| (l.iter().map(|&p| p * k).collect(), *c)).collect();
         let mut lines =
             zigzag::design::motif_lines(&zigzag::svg::Geometry::Stroke { lines, width: 0.0 });
         zigzag::editor::tools::agent::simplify_pattern(&mut lines);
@@ -603,13 +699,38 @@ pub(crate) fn outline_of(doc: &Document, indices: &[usize]) -> BezPath {
     out
 }
 
+/// One of the library's in the design, as one of its patterns: the same
+/// one again if it has it already. `made`: see [`Item::pattern`].
+pub(crate) fn add_pattern(
+    doc: &mut Document,
+    new: Pattern,
+    made: Option<u64>,
+) -> anyhow::Result<u64> {
+    let same = |p: &&Pattern| p.name == new.name && p.lines == new.lines;
+    if let Some(p) = doc.settings.patterns.iter().find(same) {
+        return Ok(p.id);
+    }
+    let mut id = doc.save_pattern(new)?;
+    // (Drawn on here, it's this design's own. By the id it was made
+    // with, the library's would follow it.)
+    if made == Some(id)
+        && let Some(p) = doc.settings.patterns.last_mut()
+    {
+        id = id.wrapping_add(1).max(100);
+        p.id = id;
+    }
+    Ok(id)
+}
+
 impl Studio {
     /// Say so if the library couldn't be saved.
-    fn library_saved<T>(&mut self, r: anyhow::Result<T>) -> Option<T> {
-        r.map_err(|e| {
-            self.ws.status = tr!("Couldn't save the library: {error}", error = format!("{e:#}"));
-        })
-        .ok()
+    pub(crate) fn library_saved(&mut self, ctx: &eframe::egui::Context) {
+        if let Ok(Some(said)) | Err(said) = self.shapes.saved(Duration::ZERO) {
+            self.ws.status = said;
+        }
+        if self.shapes.file.as_ref().is_some_and(|f| f.saving()) {
+            ctx.request_repaint_after(Duration::from_millis(50));
+        }
     }
 
     /// The objects' outline, in the library. Its name is theirs.
@@ -624,7 +745,7 @@ impl Studio {
         let named = indices.first().and_then(|&i| self.ed.names.get(i));
         let named = named.map(|n| n.strip_suffix(" (outline)").unwrap_or(n).to_owned());
         let name = name.map(str::to_owned).or(named).unwrap_or_default();
-        self.shapes.add(&name, folder, path)
+        self.shapes.add(&name, folder, path, None)
     }
 
     /// Object › Add to Library: what's selected, its name to be typed.
@@ -650,13 +771,21 @@ impl Studio {
         }
     }
 
-    /// A pattern just made, kept in the library too: `path` as it's drawn,
-    /// if it was (else empty).
-    pub(crate) fn keep_pattern(&mut self, pattern: &Pattern, path: BezPath) {
+    /// A pattern just drawn and saved in the design: kept in the library if
+    /// it's `new`, and drawn again there if it was. `path` is it as it's
+    /// drawn, if there is that (else empty).
+    pub(crate) fn keep_pattern(&mut self, pattern: &Pattern, path: BezPath, new: bool) {
         let drawn = Some(path).filter(|p| !p.is_empty()).unwrap_or_else(|| path_of(pattern));
-        if !self.shapes.has(&pattern.name, &drawn) {
-            let r = self.shapes.add(&pattern.name, &pattern.folder, drawn);
-            self.library_saved(r);
+        if !new {
+            let kept = self.shapes.shelf.shapes().find(|s| s.pattern == Some(pattern.id));
+            if let Some(id) = kept.map(|s| s.id) {
+                self.shapes.redraw(id, drawn);
+            }
+        } else if !self.shapes.has(&pattern.name, &drawn) {
+            let r = self.shapes.add(&pattern.name, &pattern.folder, drawn, Some(pattern.id));
+            if let Err(e) = r {
+                self.ws.status = tr!("Couldn't save the library: {error}", error = format!("{e:#}"));
+            }
         }
     }
 

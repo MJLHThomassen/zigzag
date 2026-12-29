@@ -11805,6 +11805,18 @@ msgstr "Skitch विंडो दिखाएँ"
 msgid "{description} (error {code})"
 msgstr "{description} (एरर {code})"
 
+#: src/studio/shape_library/file.rs
+msgid "it's from a newer version of ZigZag"
+msgstr "यह ZigZag के ज़्यादा नए वर्शन की है"
+
+#: src/studio/shape_library/file.rs
+msgid "Couldn't read the library ({error}); it's kept in {file}."
+msgstr "लाइब्रेरी नहीं पढ़ी जा सकी ({error}); वह {file} में रखी है।"
+
+#: src/studio/shape_library.rs src/studio/shape_library/file.rs
+msgid "Couldn't save the library: {error}"
+msgstr "लाइब्रेरी सहेजी नहीं जा सकी: {error}"
+
 #: src/studio/shape_library/panel.rs
 msgid "Move to Folder"
 msgstr "फ़ोल्डर में ले जाएँ"
@@ -11824,10 +11836,6 @@ msgstr "मेरी आकृतियाँ"
 #: src/studio/shape_library.rs
 msgid "Choose a simpler drawing."
 msgstr "कोई सरल चित्र चुनें।"
-
-#: src/studio/shape_library.rs
-msgid "Couldn't save the library: {error}"
-msgstr "लाइब्रेरी सहेजी नहीं जा सकी: {error}"
 
 #: src/studio/shape_library.rs
 msgid "There's no outline to keep."

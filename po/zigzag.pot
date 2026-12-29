@@ -11801,6 +11801,18 @@ msgstr ""
 msgid "{description} (error {code})"
 msgstr ""
 
+#: src/studio/shape_library/file.rs
+msgid "it's from a newer version of ZigZag"
+msgstr ""
+
+#: src/studio/shape_library/file.rs
+msgid "Couldn't read the library ({error}); it's kept in {file}."
+msgstr ""
+
+#: src/studio/shape_library.rs src/studio/shape_library/file.rs
+msgid "Couldn't save the library: {error}"
+msgstr ""
+
 #: src/studio/shape_library/panel.rs
 msgid "Move to Folder"
 msgstr ""
@@ -11819,10 +11831,6 @@ msgstr ""
 
 #: src/studio/shape_library.rs
 msgid "Choose a simpler drawing."
-msgstr ""
-
-#: src/studio/shape_library.rs
-msgid "Couldn't save the library: {error}"
 msgstr ""
 
 #: src/studio/shape_library.rs

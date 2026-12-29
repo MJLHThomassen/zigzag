@@ -9,9 +9,9 @@
   thread or stitches), to rename, put in folders and search for. It starts
   with 69 shapes: hearts, flowers, animals, badges for appliqué, the pieces of
   a jigsaw puzzle and more, and with the Pattern menu's patterns. The panel is hidden until you open it.
-- The Pattern menu lists the same library, with a search field, to fill with.
-  One you choose is saved in the design too, and a pattern you make is kept
-  in the library.
+- The Pattern menu lists the same library, with a search field, to fill with:
+  patterns first, then shapes for a Texture. One you choose is saved in the
+  design too, and a pattern you make is kept in the library.
 - Agents: `list_library`, `add_from_library`, `save_to_library` and `edit_library`.
 - **Stitch › 3D Layers** sews smaller satins under the satins selected, so
   they bulge (one, two or three, set in the Stitch panel once it's on): for
