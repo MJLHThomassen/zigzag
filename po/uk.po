@@ -3223,9 +3223,9 @@ msgctxt "layout"
 msgid "Single"
 msgstr "Один"
 
-#: src/stitch/motif.rs
-msgid "Everywhere"
-msgstr "Усюди"
+#: src/stitch/motif.rs src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "All"
+msgstr "Усі"
 
 #: src/stitch/motif.rs src/studio/dock.rs
 msgid "Outside"
@@ -10762,10 +10762,6 @@ msgstr "Не вдалося очистити: {error}"
 #: src/studio/patterns.rs
 msgid "My patterns"
 msgstr "Мої візерунки"
-
-#: src/studio/patterns.rs src/studio/shape_library/panel.rs
-msgid "All"
-msgstr "Усі"
 
 #: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "No matches"

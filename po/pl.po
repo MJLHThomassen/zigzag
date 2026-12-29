@@ -3217,9 +3217,9 @@ msgctxt "layout"
 msgid "Single"
 msgstr "Pojedynczy"
 
-#: src/stitch/motif.rs
-msgid "Everywhere"
-msgstr "Wszędzie"
+#: src/stitch/motif.rs src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "All"
+msgstr "Wszystkie"
 
 #: src/stitch/motif.rs src/studio/dock.rs
 msgid "Outside"
@@ -10406,10 +10406,6 @@ msgstr "Nie można uporządkować: {error}"
 #: src/studio/patterns.rs
 msgid "My patterns"
 msgstr "Moje wzory"
-
-#: src/studio/patterns.rs src/studio/shape_library/panel.rs
-msgid "All"
-msgstr "Wszystkie"
 
 #: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "No matches"

@@ -3206,9 +3206,9 @@ msgctxt "layout"
 msgid "Single"
 msgstr "सिंगल"
 
-#: src/stitch/motif.rs
-msgid "Everywhere"
-msgstr "हर जगह"
+#: src/stitch/motif.rs src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "All"
+msgstr "सभी"
 
 #: src/stitch/motif.rs src/studio/dock.rs
 msgid "Outside"
@@ -10291,10 +10291,6 @@ msgstr "सफ़ाई नहीं हो सकी: {error}"
 #: src/studio/patterns.rs
 msgid "My patterns"
 msgstr "मेरे पैटर्न"
-
-#: src/studio/patterns.rs src/studio/shape_library/panel.rs
-msgid "All"
-msgstr "सभी"
 
 #: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "No matches"

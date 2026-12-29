@@ -620,18 +620,19 @@ fn a_single_layout_swaps_what_copies_need_for_its_turn() {
     use zigzag::stitch::motif::Layout;
     let mut h = texture(vec![(3., 0.), (6., 3.), (3., 6.), (0., 3.), (3., 0.)]);
     let there = |h: &Harness<'_, Studio>, row: &str| h.query_all_by_label(row).count() > 0;
-    let angles = |h: &Harness<'_, Studio>| {
-        h.query_all_by_label("Angle").filter(|n| n.accesskit_node().role() == egui::accesskit::Role::Slider).count()
+    // (Not the tool of that name, or the Transform panel's.)
+    let sliders = |h: &Harness<'_, Studio>, row: &str| {
+        h.query_all_by_label(row).filter(|n| n.accesskit_node().role() == egui::accesskit::Role::Slider).count()
     };
-    assert!(there(&h, "Align to") && there(&h, "Repeat spacing") && angles(&h) == 1);
+    assert!(there(&h, "Align to") && there(&h, "Repeat spacing") && sliders(&h, "Angle") == 1 && sliders(&h, "Rotate") == 0);
     choose(&mut h, "Layout", "Single");
     assert_eq!(h.state().ed.doc.shapes[0].params.layout, Some(Layout::Single));
     assert!(!there(&h, "Align to") && !there(&h, "Repeat spacing"));
-    assert!(angles(&h) == 1 && there(&h, "Rotate") && there(&h, "Offset") && there(&h, "Needle points"));
+    assert!(sliders(&h, "Angle") == 1 && sliders(&h, "Rotate") == 1 && there(&h, "Offset") && there(&h, "Needle points"));
     // A motif fill's copies are always many.
     h.get_by_label("Motif").click();
     h.run_steps(6);
-    assert!(there(&h, "Align to") && !there(&h, "Rotate") && angles(&h) == 0);
+    assert!(there(&h, "Align to") && sliders(&h, "Rotate") == 0 && sliders(&h, "Angle") == 0);
     h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Layout").click();
     h.run_steps(6);
     assert!(there(&h, "Hex") && !there(&h, "Single"));
@@ -687,7 +688,7 @@ fn a_texture_can_be_only_its_pattern_with_longer_stitches() {
     assert!(p.pattern_only() && p.len.is_none(), "{p:?}");
     assert_eq!(p.fill_len(&h.state().ed.doc.settings.fabric()), 12.0);
     assert!(h.query_all_by_label("Length").count() > 0);
-    choose_needles(&mut h, "Everywhere");
+    choose_needles(&mut h, "All");
     assert_eq!(h.state().ed.doc.shapes[0].params.needles, Some(zigzag::stitch::motif::Needles::All));
     // A motif fill has no needle points off it to leave out.
     h.get_by_label("Motif").click();

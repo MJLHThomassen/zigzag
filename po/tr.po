@@ -3206,9 +3206,9 @@ msgctxt "layout"
 msgid "Single"
 msgstr "Tek"
 
-#: src/stitch/motif.rs
-msgid "Everywhere"
-msgstr "Her yerde"
+#: src/stitch/motif.rs src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "All"
+msgstr "Tümü"
 
 #: src/stitch/motif.rs src/studio/dock.rs
 msgid "Outside"
@@ -10291,10 +10291,6 @@ msgstr "Temizlenemedi: {error}"
 #: src/studio/patterns.rs
 msgid "My patterns"
 msgstr "Desenlerim"
-
-#: src/studio/patterns.rs src/studio/shape_library/panel.rs
-msgid "All"
-msgstr "Tümü"
 
 #: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "No matches"

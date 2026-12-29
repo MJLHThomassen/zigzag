@@ -3206,9 +3206,9 @@ msgctxt "layout"
 msgid "Single"
 msgstr "একক"
 
-#: src/stitch/motif.rs
-msgid "Everywhere"
-msgstr "সর্বত্র"
+#: src/stitch/motif.rs src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "All"
+msgstr "সব"
 
 #: src/stitch/motif.rs src/studio/dock.rs
 msgid "Outside"
@@ -10291,10 +10291,6 @@ msgstr "পরিষ্কার করা যায়নি: {error}"
 #: src/studio/patterns.rs
 msgid "My patterns"
 msgstr "আমার প্যাটার্ন"
-
-#: src/studio/patterns.rs src/studio/shape_library/panel.rs
-msgid "All"
-msgstr "সব"
 
 #: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "No matches"

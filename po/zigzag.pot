@@ -3203,8 +3203,8 @@ msgctxt "layout"
 msgid "Single"
 msgstr ""
 
-#: src/stitch/motif.rs
-msgid "Everywhere"
+#: src/stitch/motif.rs src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "All"
 msgstr ""
 
 #: src/stitch/motif.rs src/studio/dock.rs
@@ -10287,10 +10287,6 @@ msgstr ""
 
 #: src/studio/patterns.rs
 msgid "My patterns"
-msgstr ""
-
-#: src/studio/patterns.rs src/studio/shape_library/panel.rs
-msgid "All"
 msgstr ""
 
 #: src/studio/patterns.rs src/studio/shape_library/panel.rs

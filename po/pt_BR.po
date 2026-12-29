@@ -3206,9 +3206,9 @@ msgctxt "layout"
 msgid "Single"
 msgstr "Único"
 
-#: src/stitch/motif.rs
-msgid "Everywhere"
-msgstr "Em toda parte"
+#: src/stitch/motif.rs src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "All"
+msgstr "Todos"
 
 #: src/stitch/motif.rs src/studio/dock.rs
 msgid "Outside"
@@ -10291,10 +10291,6 @@ msgstr "Não foi possível limpar: {error}"
 #: src/studio/patterns.rs
 msgid "My patterns"
 msgstr "Meus padrões"
-
-#: src/studio/patterns.rs src/studio/shape_library/panel.rs
-msgid "All"
-msgstr "Todos"
 
 #: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "No matches"

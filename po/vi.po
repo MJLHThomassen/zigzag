@@ -3195,9 +3195,9 @@ msgctxt "layout"
 msgid "Single"
 msgstr "Đơn"
 
-#: src/stitch/motif.rs
-msgid "Everywhere"
-msgstr "Khắp nơi"
+#: src/stitch/motif.rs src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "All"
+msgstr "Tất cả"
 
 #: src/stitch/motif.rs src/studio/dock.rs
 msgid "Outside"
@@ -10176,10 +10176,6 @@ msgstr "Không dọn được: {error}"
 #: src/studio/patterns.rs
 msgid "My patterns"
 msgstr "Hoa văn của tôi"
-
-#: src/studio/patterns.rs src/studio/shape_library/panel.rs
-msgid "All"
-msgstr "Tất cả"
 
 #: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "No matches"

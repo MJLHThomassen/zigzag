@@ -159,7 +159,7 @@ impl Needles {
     }
     pub fn label(self) -> &'static str {
         match self {
-            Needles::All => "Everywhere",
+            Needles::All => "All",
             Needles::Outside => "Outside",
             Needles::Inside => "Inside",
             Needles::Pattern => "Pattern only",

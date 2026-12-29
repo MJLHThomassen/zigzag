@@ -3195,8 +3195,8 @@ msgctxt "layout"
 msgid "Single"
 msgstr "单个"
 
-#: src/stitch/motif.rs
-msgid "Everywhere"
+#: src/stitch/motif.rs src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "All"
 msgstr "全部"
 
 #: src/stitch/motif.rs src/studio/dock.rs
@@ -10176,10 +10176,6 @@ msgstr "无法清理：{error}"
 #: src/studio/patterns.rs
 msgid "My patterns"
 msgstr "我的图样"
-
-#: src/studio/patterns.rs src/studio/shape_library/panel.rs
-msgid "All"
-msgstr "全部"
 
 #: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "No matches"

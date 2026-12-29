@@ -3195,9 +3195,9 @@ msgctxt "layout"
 msgid "Single"
 msgstr "1 個"
 
-#: src/stitch/motif.rs
-msgid "Everywhere"
-msgstr "全体"
+#: src/stitch/motif.rs src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "All"
+msgstr "すべて"
 
 #: src/stitch/motif.rs src/studio/dock.rs
 msgid "Outside"
@@ -10176,10 +10176,6 @@ msgstr "クリーンアップできませんでした：{error}"
 #: src/studio/patterns.rs
 msgid "My patterns"
 msgstr "マイパターン"
-
-#: src/studio/patterns.rs src/studio/shape_library/panel.rs
-msgid "All"
-msgstr "すべて"
 
 #: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "No matches"

@@ -3206,9 +3206,9 @@ msgctxt "layout"
 msgid "Single"
 msgstr "Enkel"
 
-#: src/stitch/motif.rs
-msgid "Everywhere"
-msgstr "Overal"
+#: src/stitch/motif.rs src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "All"
+msgstr "Alle"
 
 #: src/stitch/motif.rs src/studio/dock.rs
 msgid "Outside"
@@ -10291,10 +10291,6 @@ msgstr "Kan niet opruimen: {error}"
 #: src/studio/patterns.rs
 msgid "My patterns"
 msgstr "Mijn patronen"
-
-#: src/studio/patterns.rs src/studio/shape_library/panel.rs
-msgid "All"
-msgstr "Alle"
 
 #: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "No matches"

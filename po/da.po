@@ -3204,9 +3204,9 @@ msgctxt "layout"
 msgid "Single"
 msgstr "Enkelt"
 
-#: src/stitch/motif.rs
-msgid "Everywhere"
-msgstr "Overalt"
+#: src/stitch/motif.rs src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "All"
+msgstr "Alle"
 
 #: src/stitch/motif.rs src/studio/dock.rs
 msgid "Outside"
@@ -10289,10 +10289,6 @@ msgstr "Kunne ikke rydde op: {error}"
 #: src/studio/patterns.rs
 msgid "My patterns"
 msgstr "Mine mønstre"
-
-#: src/studio/patterns.rs src/studio/shape_library/panel.rs
-msgid "All"
-msgstr "Alle"
 
 #: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "No matches"
