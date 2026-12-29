@@ -2762,12 +2762,6 @@ fn pattern_origin(shape: &Shape) -> P {
         }
     }
     let (x, y) = shape.params.pattern_offset();
-    if shape.params.layout == Some(crate::stitch::motif::Layout::Single)
-        && let (Geometry::Fill { rings, .. }, Some(m)) = (&shape.geometry, shape_motif(&shape.params))
-    {
-        let b = outline_bounds(rings);
-        at = (b.min + b.max) * 0.5 - P::new(m.w, m.h) * 0.5;
-    }
     at + P::new(mm(x), mm(y))
 }
 

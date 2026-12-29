@@ -11116,12 +11116,7 @@ fn pattern_place(fm: &mut Form, pr: &mut Params, mixed: &Mixed) {
     if mixed.has(Setting::Motif) || design::shape_motif(pr).is_none() {
         return;
     }
-    let single = pr.layout == Some(zigzag::stitch::motif::Layout::Single);
-    if single {
-        let mut turn = std::env::var("ZZ_TURN").ok().and_then(|v| v.parse().ok());
-        value_row(fm, tr("Rotate"), &mut turn, 0.0, -180.0..=180.0, "°", 1.0, "");
-    }
-    if !single { fm.row(tr("Align to"), |ui, _| {
+    fm.row(tr("Align to"), |ui, _| {
         let mut to = pr.pattern_align();
         if mixed_choice(mixed, Setting::PatternAlign, |many| {
             theme::segmented_tips_of(
@@ -11138,7 +11133,7 @@ fn pattern_place(fm: &mut Form, pr: &mut Params, mixed: &Mixed) {
         }) {
             pr.align = Some(to);
         }
-    }); }
+    });
     fm.row(tr("Offset"), |ui, lid| {
         let (mut x, mut y) = pr.pattern_offset();
         let most = zigzag::params::MAX_PATTERN_OFFSET;
@@ -11180,7 +11175,7 @@ fn only_pattern_row(fm: &mut Form, pr: &mut Params, mixed: &Mixed) {
 }
 
 fn repeat_spacing(fm: &mut Form, pr: &mut Params, mixed: &Mixed, warnings: &[(WarningAt, String)]) {
-    if mixed.has(Setting::Motif) || pr.layout == Some(zigzag::stitch::motif::Layout::Single) {
+    if mixed.has(Setting::Motif) {
         return;
     }
     let Some(m) = design::shape_motif(pr) else { return };
