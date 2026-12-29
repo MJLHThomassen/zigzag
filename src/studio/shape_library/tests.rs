@@ -81,7 +81,7 @@ fn area(path: &BezPath) -> f64 {
 }
 
 /// How many shapes come with ZigZag, not counting the patterns.
-const SHAPES: usize = 151;
+const SHAPES: usize = 150;
 
 #[test]
 fn every_starter_can_be_a_shape_and_a_pattern() {

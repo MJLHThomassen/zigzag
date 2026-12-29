@@ -1614,10 +1614,6 @@ msgid "Sun and Cloud"
 msgstr "Sol og sky"
 
 #: shapes/starter.json
-msgid "Moon and Stars"
-msgstr "Måne og stjerner"
-
-#: shapes/starter.json
 msgid "Rainbow"
 msgstr "Regnbue"
 
@@ -1810,7 +1806,7 @@ msgid "Gift"
 msgstr "Gave"
 
 #: shapes/starter.json
-msgid "Game Controller"
+msgid "Gamepad"
 msgstr "Spilcontroller"
 
 #: shapes/starter.json

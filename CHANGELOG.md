@@ -7,7 +7,7 @@
   drawn, as a fill or, with **Outline** chosen, a line along its edge. **Object ›
   Add to Library** keeps the selected drawing there (its outline, not its
   thread or stitches), to rename, put in folders and search for (the glass in
-  the panel's header). It starts with 151 shapes: hearts, flowers, animals,
+  the panel's header). It starts with 150 shapes: hearts, flowers, animals,
   food, sports, vehicles, badges for appliqué, the pieces of a jigsaw puzzle
   and more, many of them from Phosphor Icons, and with the Pattern menu's
   patterns. The panel is hidden until you open it.

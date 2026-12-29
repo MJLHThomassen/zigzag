@@ -1616,10 +1616,6 @@ msgid "Sun and Cloud"
 msgstr "Słońce i chmura"
 
 #: shapes/starter.json
-msgid "Moon and Stars"
-msgstr "Księżyc i gwiazdy"
-
-#: shapes/starter.json
 msgid "Rainbow"
 msgstr "Tęcza"
 
@@ -1812,7 +1808,7 @@ msgid "Gift"
 msgstr "Prezent"
 
 #: shapes/starter.json
-msgid "Game Controller"
+msgid "Gamepad"
 msgstr "Kontroler do gier"
 
 #: shapes/starter.json

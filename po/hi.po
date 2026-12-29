@@ -1616,10 +1616,6 @@ msgid "Sun and Cloud"
 msgstr "सूरज और बादल"
 
 #: shapes/starter.json
-msgid "Moon and Stars"
-msgstr "चाँद और तारे"
-
-#: shapes/starter.json
 msgid "Rainbow"
 msgstr "इंद्रधनुष"
 
@@ -1812,7 +1808,7 @@ msgid "Gift"
 msgstr "उपहार"
 
 #: shapes/starter.json
-msgid "Game Controller"
+msgid "Gamepad"
 msgstr "गेम कंट्रोलर"
 
 #: shapes/starter.json

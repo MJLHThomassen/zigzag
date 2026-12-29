@@ -1616,10 +1616,6 @@ msgid "Sun and Cloud"
 msgstr "太陽と雲"
 
 #: shapes/starter.json
-msgid "Moon and Stars"
-msgstr "月と星"
-
-#: shapes/starter.json
 msgid "Rainbow"
 msgstr "虹"
 
@@ -1812,7 +1808,7 @@ msgid "Gift"
 msgstr "プレゼント"
 
 #: shapes/starter.json
-msgid "Game Controller"
+msgid "Gamepad"
 msgstr "ゲームコントローラー"
 
 #: shapes/starter.json

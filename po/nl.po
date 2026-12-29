@@ -1616,10 +1616,6 @@ msgid "Sun and Cloud"
 msgstr "Zon en wolk"
 
 #: shapes/starter.json
-msgid "Moon and Stars"
-msgstr "Maan en sterren"
-
-#: shapes/starter.json
 msgid "Rainbow"
 msgstr "Regenboog"
 
@@ -1812,7 +1808,7 @@ msgid "Gift"
 msgstr "Cadeau"
 
 #: shapes/starter.json
-msgid "Game Controller"
+msgid "Gamepad"
 msgstr "Gamecontroller"
 
 #: shapes/starter.json

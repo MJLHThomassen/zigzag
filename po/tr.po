@@ -1616,10 +1616,6 @@ msgid "Sun and Cloud"
 msgstr "Güneş ve bulut"
 
 #: shapes/starter.json
-msgid "Moon and Stars"
-msgstr "Ay ve yıldızlar"
-
-#: shapes/starter.json
 msgid "Rainbow"
 msgstr "Gökkuşağı"
 
@@ -1812,7 +1808,7 @@ msgid "Gift"
 msgstr "Hediye"
 
 #: shapes/starter.json
-msgid "Game Controller"
+msgid "Gamepad"
 msgstr "Oyun kumandası"
 
 #: shapes/starter.json

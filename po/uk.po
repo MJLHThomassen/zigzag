@@ -1622,10 +1622,6 @@ msgid "Sun and Cloud"
 msgstr "Сонце і хмара"
 
 #: shapes/starter.json
-msgid "Moon and Stars"
-msgstr "Місяць і зірки"
-
-#: shapes/starter.json
 msgid "Rainbow"
 msgstr "Веселка"
 
@@ -1818,7 +1814,7 @@ msgid "Gift"
 msgstr "Подарунок"
 
 #: shapes/starter.json
-msgid "Game Controller"
+msgid "Gamepad"
 msgstr "Ігровий контролер"
 
 #: shapes/starter.json

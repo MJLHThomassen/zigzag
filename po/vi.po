@@ -1616,10 +1616,6 @@ msgid "Sun and Cloud"
 msgstr "Mặt trời và mây"
 
 #: shapes/starter.json
-msgid "Moon and Stars"
-msgstr "Trăng và sao"
-
-#: shapes/starter.json
 msgid "Rainbow"
 msgstr "Cầu vồng"
 
@@ -1812,7 +1808,7 @@ msgid "Gift"
 msgstr "Hộp quà"
 
 #: shapes/starter.json
-msgid "Game Controller"
+msgid "Gamepad"
 msgstr "Tay cầm chơi game"
 
 #: shapes/starter.json
