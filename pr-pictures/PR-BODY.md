@@ -3,7 +3,7 @@ _Requested by **Maarten Thomassen** · [project thread](https://claude.ai/code/p
 
 A Pattern Fill in Texture mode can now be a single stamp: one copy of the pattern, placed where you want it. You can also choose which side of the pattern has needle points. This is the single stamp from #173.
 
-**This builds on #227 and #229, so please merge those first.** Until then this PR shows their commits too. The change itself is the last commit, and the PR stays a draft until they're in.
+It builds on #227 and #229, which are both merged, and it's up to date with `main`.
 
 ## Single stamp
 
