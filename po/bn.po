@@ -1211,6 +1211,10 @@ msgstr "ফ্ল্যাট লোগো"
 msgid "posterized"
 msgstr "পোস্টারাইজ করা"
 
+#: src/trace/cross.rs
+msgid "that's too many crosses to sew. Make them bigger, or the picture smaller"
+msgstr "সেলাই করার জন্য ক্রস বেশি হয়ে গেছে। ক্রস বড় করুন, বা ছবি ছোট করুন"
+
 #: src/document/patterns.rs
 msgid "Waves"
 msgstr "ঢেউ"

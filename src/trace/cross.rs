@@ -12,6 +12,8 @@ use std::fmt::Write as _;
 /// The most crosses across and down a picture may have together: a hoop
 /// of 400 mm filled with the smallest there are comes to this.
 const MOST: usize = 160_000;
+/// What's said of one with more.
+pub const TOO_MANY: &str = "that's too many crosses to sew. Make them bigger, or the picture smaller";
 
 /// Threads a picture can be made in.
 pub const COLORS: std::ops::RangeInclusive<u32> = 2..=20;
@@ -384,7 +386,7 @@ pub fn cross(img: &Image, o: &CrossOptions) -> Result<Crossed> {
     let (w, h) = img.size();
     let (cols, rows) = o.grid((w, h));
     if cols.saturating_mul(rows) > MOST {
-        bail!("that's too many crosses to sew. Make them bigger, or the picture smaller");
+        bail!(TOO_MANY);
     }
     let skip = bare(img, o.remove_background);
     let shades = Shades::of(img, &skip);

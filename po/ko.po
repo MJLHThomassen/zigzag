@@ -1211,6 +1211,10 @@ msgstr "단순 로고"
 msgid "posterized"
 msgstr "포스터화"
 
+#: src/trace/cross.rs
+msgid "that's too many crosses to sew. Make them bigger, or the picture smaller"
+msgstr "십자가 너무 많아 수놓을 수 없습니다. 십자를 키우거나 그림을 줄이세요"
+
 #: src/document/patterns.rs
 msgid "Waves"
 msgstr "물결"

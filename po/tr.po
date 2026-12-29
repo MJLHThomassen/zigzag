@@ -1211,6 +1211,10 @@ msgstr "düz logo"
 msgid "posterized"
 msgstr "posterleştirilmiş"
 
+#: src/trace/cross.rs
+msgid "that's too many crosses to sew. Make them bigger, or the picture smaller"
+msgstr "dikilemeyecek kadar çok çarpı var. Çarpıları büyütün ya da resmi küçültün"
+
 #: src/document/patterns.rs
 msgid "Waves"
 msgstr "Dalgalar"
