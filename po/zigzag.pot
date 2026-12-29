@@ -3694,7 +3694,7 @@ msgstr ""
 msgid "Triple"
 msgstr ""
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr ""
 
@@ -6712,6 +6712,30 @@ msgstr ""
 
 #: src/studio/dock.rs
 msgid "Room left round the objects it's around"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Pieces"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
 msgstr ""
 
 #: src/studio/dock.rs

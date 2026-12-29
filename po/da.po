@@ -3695,7 +3695,7 @@ msgstr "Dobbelt"
 msgid "Triple"
 msgstr "Tredobbelt"
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr "Udglatning"
 
@@ -6714,6 +6714,30 @@ msgstr "Mellemrum"
 #: src/studio/dock.rs
 msgid "Room left round the objects it's around"
 msgstr "Plads omkring objekterne, den ligger omkring"
+
+#: src/studio/dock.rs
+msgid "Pieces"
+msgstr "Dele"
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr "Adskilt"
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr "Samlet"
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr "Objekter længere fra hinanden får hver deres egen del"
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr "Én form rundt om dem alle, med broer mellem dem, der er længere fra hinanden"
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
+msgstr "Hvor langt kanten går forbi hulrummene mellem objekter: ved 100 % som en elastik rundt om dem"
 
 #: src/studio/dock.rs
 msgid "Setup"

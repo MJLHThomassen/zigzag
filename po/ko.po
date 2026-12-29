@@ -3679,7 +3679,7 @@ msgstr "두 번"
 msgid "Triple"
 msgstr "3회"
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr "매끄러움"
 
@@ -6637,6 +6637,30 @@ msgstr "간격"
 #: src/studio/dock.rs
 msgid "Room left round the objects it's around"
 msgstr "둘러싼 개체 주위에 남기는 여백"
+
+#: src/studio/dock.rs
+msgid "Pieces"
+msgstr "조각"
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr "분리"
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr "연결"
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr "멀리 떨어진 오브젝트는 각각 별도의 조각이 됩니다"
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr "전체를 둘러싸는 하나의 모양으로, 멀리 떨어진 것 사이는 다리로 연결합니다"
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
+msgstr "가장자리가 오브젝트 사이의 오목한 곳을 얼마나 건너뛰는지: 100%에서는 고무줄을 두른 것처럼 됩니다"
 
 #: src/studio/dock.rs
 msgid "Setup"

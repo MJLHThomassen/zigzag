@@ -3697,7 +3697,7 @@ msgstr "Doble"
 msgid "Triple"
 msgstr "Triple"
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr "Suavizado"
 
@@ -6716,6 +6716,30 @@ msgstr "Separación"
 #: src/studio/dock.rs
 msgid "Room left round the objects it's around"
 msgstr "Espacio que queda alrededor de los objetos que rodea"
+
+#: src/studio/dock.rs
+msgid "Pieces"
+msgstr "Partes"
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr "Separadas"
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr "Unidas"
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr "Los objetos más alejados tienen cada uno su propia parte"
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr "Una sola forma alrededor de todos, con puentes entre los más alejados"
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
+msgstr "Cuánto salva el borde los huecos entre objetos: al 100 %, como una goma elástica a su alrededor"
 
 #: src/studio/dock.rs
 msgid "Setup"

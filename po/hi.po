@@ -3697,7 +3697,7 @@ msgstr "दोहरा"
 msgid "Triple"
 msgstr "ट्रिपल"
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr "स्मूदनेस"
 
@@ -6716,6 +6716,30 @@ msgstr "अंतर"
 #: src/studio/dock.rs
 msgid "Room left round the objects it's around"
 msgstr "घेरे गए ऑब्जेक्ट के चारों ओर छोड़ी गई जगह"
+
+#: src/studio/dock.rs
+msgid "Pieces"
+msgstr "हिस्से"
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr "अलग"
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr "जुड़े"
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr "दूर-दूर के ऑब्जेक्ट में से हर एक का अपना हिस्सा होता है"
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr "सबके चारों ओर एक ही आकृति, दूर वालों के बीच पुलों के साथ"
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
+msgstr "किनारा ऑब्जेक्ट के बीच के खाली गड्ढों को कितना पार करता है: 100% पर उनके चारों ओर रबर बैंड जैसा"
 
 #: src/studio/dock.rs
 msgid "Setup"
