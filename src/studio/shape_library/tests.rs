@@ -1,4 +1,5 @@
 use super::*;
+use zigzag::svg::Geometry;
 use crate::commands::Action;
 use crate::dock::PanelId;
 use eframe::egui::{self, Vec2};
@@ -188,7 +189,7 @@ fn a_shape_dragged_onto_the_canvas_lands_at_the_pointer() {
 }
 
 #[test]
-fn outline_places_a_running_stitch() {
+fn outline_places_a_line_that_satin_follows() {
     let mut h = harness(true);
     h.get_by_label("Outline").click();
     h.run_steps(3);
@@ -197,7 +198,23 @@ fn outline_places_a_running_stitch() {
     let i = h.state_mut().place_from_library(starter("Star"), at, 1.0, true).unwrap();
     let d = &h.state().ed.doc;
     assert_eq!(d.shapes[i].params.kind, Some(Kind::Run));
-    assert!(d.plan().stitch_count() > 0);
+    assert!(matches!(d.shapes[i].geometry, Geometry::Stroke { .. }));
+    let run = d.plan().stitch_count();
+    h.state_mut().set_kind_selected(Kind::Satin);
+    let d = &h.state().ed.doc;
+    assert_eq!(d.shapes[i].params.kind, Some(Kind::Satin));
+    assert!(matches!(d.shapes[i].geometry, Geometry::Stroke { .. }));
+    assert!(d.plan().stitch_count() > run);
+    // Kept in the library again, it's the same shape: still closed.
+    let again = outline_of(d, &[i]);
+    assert!(!again.is_empty() && again.iter().all(|sp| sp.closed));
+    // One with more than one ring is all lines too.
+    let mut path = again.clone();
+    path.push(zigzag::bezier::transform(&again, [0.5, 0.0, 0.0, 0.5, 0.0, 0.0]).remove(0));
+    let mut d = d.clone();
+    let j = d.add_drawing_line(&path, [0; 3], Kind::Satin, 2.0).unwrap();
+    let Geometry::Stroke { lines, .. } = &d.shapes[j].geometry else { panic!("a line") };
+    assert!(lines.len() == 2 && lines.iter().all(|(_, closed)| *closed));
 }
 
 #[test]

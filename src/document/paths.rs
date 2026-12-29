@@ -683,7 +683,20 @@ impl Document {
         kind: Kind,
         width_mm: f64,
     ) -> Result<usize> {
-        self.insert_drawing(path, color, kind, width_mm, None)
+        let closed = path.first().is_some_and(|sp| sp.closed);
+        self.insert_drawing(path, color, kind, (!closed).then_some(width_mm), None)
+    }
+
+    /// As [`Document::add_drawing_stroke`], a closed path a line too: it
+    /// goes round and isn't filled, whatever it's sewn as.
+    pub fn add_drawing_line(
+        &mut self,
+        path: &BezPath,
+        color: [u8; 3],
+        kind: Kind,
+        width_mm: f64,
+    ) -> Result<usize> {
+        self.insert_drawing(path, color, kind, Some(width_mm), None)
     }
 
     pub fn add_radial_shape(&mut self, path: &BezPath, color: [u8; 3], inner: Option<f64>) -> Result<usize> {
@@ -696,7 +709,7 @@ impl Document {
         let ray = anchors[0].p - center;
         let shape = RadialShape { count, inner, center: center * 0.1, radius: ray.len() * 0.1,
             angle: ray.y.atan2(ray.x) };
-        self.insert_drawing(path, color, Kind::Fill, 0.5, Some(shape))
+        self.insert_drawing(path, color, Kind::Fill, None, Some(shape))
     }
 
     pub fn radial_shape(&self, index: usize) -> Option<RadialShape> {
@@ -729,12 +742,8 @@ impl Document {
         self.read_again()
     }
 
-    fn insert_drawing(&mut self, path: &BezPath, color: [u8; 3], kind: Kind, width_mm: f64, radial: Option<RadialShape>) -> Result<usize> {
-        let width_mm = if width_mm.is_finite() {
-            width_mm.clamp(0.1, 20.0)
-        } else {
-            0.5
-        };
+    /// `stroke_mm`: how wide a line it is, or none for a filled shape.
+    fn insert_drawing(&mut self, path: &BezPath, color: [u8; 3], kind: Kind, stroke_mm: Option<f64>, radial: Option<RadialShape>) -> Result<usize> {
         let closed = path.first().is_some_and(|sp| sp.closed);
         if path.is_empty() || path.iter().all(|sp| sp.anchors.len() < 2) {
             bail!("draw at least {} points", if closed { 3 } else { 2 });
@@ -747,12 +756,13 @@ impl Document {
             None => (bezier::to_svg_d(&bezier::transform(path, [0.1, 0.0, 0.0, 0.1, 0.0, 0.0])), String::new()),
         };
         let hex = format!("#{:02x}{:02x}{:02x}", color[0], color[1], color[2]);
-        let paint = if closed {
-            format!("fill=\"{hex}\"")
-        } else {
+        let paint = if let Some(width_mm) = stroke_mm {
+            let width_mm = if width_mm.is_finite() { width_mm.clamp(0.1, 20.0) } else { 0.5 };
             format!(
                 "fill=\"none\" stroke=\"{hex}\" stroke-width=\"{width_mm:.2}\" stroke-linejoin=\"round\" stroke-linecap=\"round\""
             )
+        } else {
+            format!("fill=\"{hex}\"")
         };
         self.next_group += 1;
         let n = self.next_group;
