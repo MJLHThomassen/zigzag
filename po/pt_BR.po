@@ -13105,8 +13105,8 @@ msgstr "Foto"
 
 #: src/studio/trace_ui/controls.rs
 msgctxt "photo style"
-msgid "Continuous"
-msgstr "Contínuo"
+msgid "Rows"
+msgstr "Fileiras"
 
 #: src/studio/trace_ui/controls.rs
 msgctxt "photo style"

@@ -13105,8 +13105,8 @@ msgstr "फ़ोटो"
 
 #: src/studio/trace_ui/controls.rs
 msgctxt "photo style"
-msgid "Continuous"
-msgstr "लगातार"
+msgid "Rows"
+msgstr "पंक्तियाँ"
 
 #: src/studio/trace_ui/controls.rs
 msgctxt "photo style"

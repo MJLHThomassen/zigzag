@@ -95,7 +95,7 @@ Laid out like Illustrator, styled like a Mac app.
 
 In **Trace Image → Shapes**, drag **Detail** left to smooth fine texture in posterized fills. Drag it right to follow the original edges more closely. At 100%, the tracer skips this extra smoothing. **Ignore specks** controls the size of isolated spots. Flat logos and thin-line tracing keep their original edge fitting.
 
-**Trace Image → Photo** has three styles: **Continuous**, one thread in rows across the picture; **Cross**, cross-stitch; and **Line**, a line drawing.
+**Trace Image → Photo** has three styles: **Rows**, one thread in rows across the picture; **Cross**, cross-stitch; and **Line**, a line drawing.
 
 **Cross** makes a picture into crosses, like a chart for sewing by hand. Choose how many colors, the threads they become, the width and the size of a cross; the grid is beside it (40 × 50). **Ignore specks** gives fewer crosses than that in one color, on their own, the color around them. **Sewn** goes over each cross once, twice or three times. In the preview, **Draw Crosses** and **Erase Crosses** (top left) change single crosses, in the color picked under the picture, and **Leave Out** drops that color. Draw with a color that's left out and it's sewn again. With another width or cross size, what you've drawn stays where it is in the picture. The crosses are placed as one group, still linked to the picture: resize it and they grow with it, and edit the trace to change it.
 

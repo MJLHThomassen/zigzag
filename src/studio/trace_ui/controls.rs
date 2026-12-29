@@ -1,5 +1,6 @@
 use super::*;
 use zigzag::i18n::trc;
+use zigzag::params::Kind;
 use crate::icons::Icon;
 use crate::crop_box::{GRAB, crop_on_screen, follow_crop, handles};
 pub(super) use crate::crop_box::{CropDrag, WHOLE};
@@ -118,13 +119,24 @@ impl TraceUi {
     fn style_row(&mut self, ui: &mut egui::Ui) {
         let Some(mut style) = self.style() else { return };
         let styles = [
-            (Style::Rows, trc("photo style", "Continuous")),
+            (Style::Rows, trc("photo style", "Rows")),
             (Style::Cross, trc("photo style", "Cross")),
             (Style::Lines, trc("photo style", "Line")),
         ];
         theme::form(ui, "trace-style", |f| {
             f.row(tr("Style"), |ui, _| {
-                theme::segmented(ui, "photo-style", &mut style, &styles);
+                let icon = |p: &egui::Painter, r: egui::Rect, style: Style, c: Color32| {
+                    let kind = match style {
+                        Style::Rows => Kind::Photo,
+                        Style::Cross => Kind::Cross,
+                        Style::Lines => Kind::Run,
+                    };
+                    crate::widgets::draw_kind_icon(p, r.shrink(1.5), kind, c);
+                };
+                let room = ui.available_width();
+                theme::fitted(ui, room, |ui| {
+                    theme::segmented_icons_of(ui, "photo-style", &mut style, &styles, &[], Some(&icon), false)
+                });
             });
         });
         if Some(style) != self.style() {

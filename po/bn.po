@@ -13105,8 +13105,8 @@ msgstr "ফটো"
 
 #: src/studio/trace_ui/controls.rs
 msgctxt "photo style"
-msgid "Continuous"
-msgstr "একটানা"
+msgid "Rows"
+msgstr "সারি"
 
 #: src/studio/trace_ui/controls.rs
 msgctxt "photo style"

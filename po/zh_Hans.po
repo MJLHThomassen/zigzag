@@ -12955,8 +12955,8 @@ msgstr "照片"
 
 #: src/studio/trace_ui/controls.rs
 msgctxt "photo style"
-msgid "Continuous"
-msgstr "连续"
+msgid "Rows"
+msgstr "行"
 
 #: src/studio/trace_ui/controls.rs
 msgctxt "photo style"

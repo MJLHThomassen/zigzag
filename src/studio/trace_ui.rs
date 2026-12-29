@@ -1513,6 +1513,12 @@ mod tests {
             assert!((right - tabs.center().x - OPTIONS_WIDTH / 2.).abs() < 1.5,
                 "{code:?} {mode:?}: {tabs:?}, panel ends at {right}");
             let at = last.left() - right;
+            if mode == Mode::Photo {
+                // Every style in the row, whatever they're called.
+                let line = i18n::trc("photo style", "Line");
+                let line = h.query_by_role_and_label(egui::accesskit::Role::Tab, line).map(|n| n.rect().right());
+                assert!(line.is_some_and(|line| line <= right + 0.5), "{code:?}: {line:?}, panel ends at {right}");
+            }
             if mode == Mode::Shapes {
                 h.get_by_label(tr("Adjust image")).click();
                 h.run_steps(3);
@@ -2490,7 +2496,7 @@ mod tests {
         let top = h.get_by_role_and_label(egui::accesskit::Role::Tab, "Line").rect().bottom();
         assert!(h.get_by_role_and_label(egui::accesskit::Role::Label, "Method").rect().top() > top);
         assert!(h.query_by_label("Sew thin lines as lines").is_none());
-        for (name, drawing) in [("Continuous", false), ("Line", true)] {
+        for (name, drawing) in [("Rows", false), ("Line", true)] {
             style(&mut h, name);
             assert_eq!(h.state().trace.as_ref().unwrap().drawing, drawing);
         }
@@ -3089,13 +3095,13 @@ mod tests {
             let t = h.state().trace.as_ref().unwrap();
             (t.mode, t.drawing)
         };
-        let row = |h: &Harness<Studio>| h.query_by_role_and_label(Role::Tab, "Continuous").map(|n| n.rect());
+        let row = |h: &Harness<Studio>| h.query_by_role_and_label(Role::Tab, "Rows").map(|n| n.rect());
         assert_eq!((now(&h), row(&h)), ((Mode::Shapes, false), None));
         click(&mut h, "Photo");
         assert_eq!(now(&h), (Mode::Photo, false));
         let at = row(&h);
         assert!(at.is_some());
-        for (style, is) in [("Cross", (Mode::Cross, false)), ("Line", (Mode::Shapes, true)), ("Continuous", (Mode::Photo, false))] {
+        for (style, is) in [("Cross", (Mode::Cross, false)), ("Line", (Mode::Shapes, true)), ("Rows", (Mode::Photo, false))] {
             click(&mut h, style);
             assert_eq!((now(&h), row(&h)), (is, at), "{style}");
             click(&mut h, "Shapes");

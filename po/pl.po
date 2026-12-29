@@ -13255,8 +13255,8 @@ msgstr "Zdjęcie"
 
 #: src/studio/trace_ui/controls.rs
 msgctxt "photo style"
-msgid "Continuous"
-msgstr "Ciągły"
+msgid "Rows"
+msgstr "Rzędy"
 
 #: src/studio/trace_ui/controls.rs
 msgctxt "photo style"

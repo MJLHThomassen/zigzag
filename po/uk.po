@@ -13742,8 +13742,8 @@ msgstr "Фото"
 
 #: src/studio/trace_ui/controls.rs
 msgctxt "photo style"
-msgid "Continuous"
-msgstr "Суцільний"
+msgid "Rows"
+msgstr "Ряди"
 
 #: src/studio/trace_ui/controls.rs
 msgctxt "photo style"

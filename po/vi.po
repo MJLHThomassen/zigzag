@@ -12955,8 +12955,8 @@ msgstr "Ảnh chụp"
 
 #: src/studio/trace_ui/controls.rs
 msgctxt "photo style"
-msgid "Continuous"
-msgstr "Liên tục"
+msgid "Rows"
+msgstr "Hàng"
 
 #: src/studio/trace_ui/controls.rs
 msgctxt "photo style"

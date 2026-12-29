@@ -13105,8 +13105,8 @@ msgstr "Fotoğraf"
 
 #: src/studio/trace_ui/controls.rs
 msgctxt "photo style"
-msgid "Continuous"
-msgstr "Kesintisiz"
+msgid "Rows"
+msgstr "Sıralar"
 
 #: src/studio/trace_ui/controls.rs
 msgctxt "photo style"
