@@ -9777,10 +9777,6 @@ msgid "In This Design"
 msgstr "Trong mẫu này"
 
 #: src/studio/patterns.rs
-msgid "Built In"
-msgstr "Có sẵn"
-
-#: src/studio/patterns.rs
 msgid "Pattern"
 msgstr "Hoa văn"
 

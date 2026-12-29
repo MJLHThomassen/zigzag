@@ -9892,10 +9892,6 @@ msgid "In This Design"
 msgstr "इस डिज़ाइन में"
 
 #: src/studio/patterns.rs
-msgid "Built In"
-msgstr "पहले से मौजूद"
-
-#: src/studio/patterns.rs
 msgid "Pattern"
 msgstr "पैटर्न"
 

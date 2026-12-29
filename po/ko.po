@@ -9777,10 +9777,6 @@ msgid "In This Design"
 msgstr "이 디자인"
 
 #: src/studio/patterns.rs
-msgid "Built In"
-msgstr "기본 제공"
-
-#: src/studio/patterns.rs
 msgid "Pattern"
 msgstr "패턴"
 

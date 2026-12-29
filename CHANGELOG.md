@@ -8,8 +8,8 @@
   Add to Library** keeps the selected drawing there (its outline, not its
   thread or stitches), to rename, put in folders and search for. It starts
   with 69 shapes: hearts, flowers, animals, badges for appliqué, the pieces of
-  a jigsaw puzzle and more. The panel is hidden until you open it.
-- The Pattern menu has a search field and the library's shapes, to fill with.
+  a jigsaw puzzle and more, and with the Pattern menu's patterns. The panel is hidden until you open it.
+- The Pattern menu lists the same library, with a search field, to fill with.
   One you choose is saved in the design too, and a pattern you make is kept
   in the library.
 - Agents: `list_library`, `add_from_library`, `save_to_library` and `edit_library`.

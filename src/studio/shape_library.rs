@@ -124,25 +124,43 @@ impl Item {
     }
 }
 
-/// The shapes that come with ZigZag. Most are Phosphor's (see NOTICE), as
-/// one outline without holes; the rest are our own.
+/// What comes with ZigZag: shapes, then the Pattern menu's patterns. Most
+/// shapes are Phosphor's (see NOTICE), as one outline without holes; the
+/// rest are our own.
 static STARTERS: LazyLock<Vec<Item>> = LazyLock::new(|| {
     let list: Vec<serde_json::Value> =
         serde_json::from_str(include_str!("../../shapes/starter.json")).unwrap_or_default();
     let k = STARTER_SCALE;
-    list.iter()
-        .filter_map(|v| {
-            let path = bezier::from_svg_d(v["d"].as_str()?);
-            let path = bezier::transform(&path, [k, 0.0, 0.0, k, 0.0, 0.0]);
-            Item::new(0, v["name"].as_str()?, v["folder"].as_str()?, path)
+    let shapes = list.iter().filter_map(|v| {
+        let path = bezier::from_svg_d(v["d"].as_str()?);
+        let path = bezier::transform(&path, [k, 0.0, 0.0, k, 0.0, 0.0]);
+        Item::new(0, v["name"].as_str()?, v["folder"].as_str()?, path)
+    });
+    // (Its id is the pattern's; a shape's is 0.)
+    let patterns = zigzag::document::patterns::STARTERS
+        .iter()
+        .filter_map(|p| Item::new(p.id, &p.name, &p.folder, path_of(p)));
+    shapes.chain(patterns).collect()
+});
+
+/// A pattern's lines as a path, design units.
+fn path_of(pattern: &Pattern) -> BezPath {
+    let corner = |&(x, y): &(f64, f64)| bezier::Anchor::corner(P::new(x * 10.0, y * 10.0));
+    pattern
+        .lines
+        .iter()
+        .map(|l| {
+            let closed = l.len() > 3 && l.first() == l.last();
+            let l = if closed { &l[1..] } else { &l[..] };
+            bezier::SubPath { anchors: l.iter().map(corner).collect(), closed }
         })
         .collect()
-});
+}
 
 /// The starters' names and folders, for the translations.
 #[cfg(test)]
 pub(crate) fn words() -> impl Iterator<Item = &'static str> {
-    STARTERS.iter().flat_map(|s| [s.name.as_str(), s.folder.as_str()])
+    STARTERS.iter().filter(|s| s.id == 0).flat_map(|s| [s.name.as_str(), s.folder.as_str()])
 }
 
 /// The starters' folders, in order.
@@ -396,6 +414,14 @@ impl ShapeLibrary {
         self.change(|l| l.outline = on)
     }
 
+    /// The pattern it is, if it's one of those that come with ZigZag.
+    pub fn pattern_id(&self, key: Key) -> Option<u64> {
+        match key {
+            Key::Starter(k) => STARTERS.get(k).map(|s| s.id).filter(|&id| id > 0),
+            Key::Mine(_) => None,
+        }
+    }
+
     /// One repeat of it as a pattern (not in any design yet).
     pub fn as_pattern(&self, key: Key) -> Option<Pattern> {
         let item = self.get(key)?;
@@ -533,18 +559,7 @@ impl Studio {
     /// A pattern just made, kept in the library too: `path` as it's drawn,
     /// if it was (else empty).
     pub(crate) fn keep_pattern(&mut self, pattern: &Pattern, path: BezPath) {
-        let drawn = Some(path).filter(|p| !p.is_empty()).unwrap_or_else(|| {
-            let corner = |&(x, y): &(f64, f64)| bezier::Anchor::corner(P::new(x * 10.0, y * 10.0));
-            pattern
-                .lines
-                .iter()
-                .map(|l| {
-                    let closed = l.len() > 3 && l.first() == l.last();
-                    let l = if closed { &l[1..] } else { &l[..] };
-                    bezier::SubPath { anchors: l.iter().map(corner).collect(), closed }
-                })
-                .collect()
-        });
+        let drawn = Some(path).filter(|p| !p.is_empty()).unwrap_or_else(|| path_of(pattern));
         if !self.shapes.has(&pattern.name, &drawn) {
             let r = self.shapes.add(&pattern.name, &pattern.folder, drawn);
             self.library_saved(r);
@@ -564,6 +579,9 @@ impl Studio {
         let item = self.shapes.get(key).ok_or_else(|| anyhow::anyhow!("no such shape"))?;
         let path = bezier::transform(&item.path, [scale, 0.0, 0.0, scale, at.x, at.y]);
         let fill = item.fills() && !outline;
+        // (How wide it is as satin: less for one as small as a pattern.)
+        let b = bezier::bounds(&path);
+        let width = (b.width().max(b.height()) / 100.0).clamp(0.5, OUTLINE_SATIN_WIDTH);
         let name = self.shapes.name(key).to_owned();
         let color = self.ed.new_shape_color();
         let mut placed = 0;
@@ -572,7 +590,7 @@ impl Studio {
             let i = if fill {
                 d.add_drawing_path(&path, color, Kind::Fill)?
             } else {
-                d.add_drawing_line(&path, color, Kind::Run, OUTLINE_SATIN_WIDTH)?
+                d.add_drawing_line(&path, color, Kind::Run, width)?
             };
             let uid = d.shapes[i].uid;
             // (A name with a word in it that's a stitch setting can't be

@@ -10363,10 +10363,6 @@ msgid "In This Design"
 msgstr "У цьому дизайні"
 
 #: src/studio/patterns.rs
-msgid "Built In"
-msgstr "Вбудовані"
-
-#: src/studio/patterns.rs
 msgid "Pattern"
 msgstr "Візерунок"
 
