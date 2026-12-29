@@ -2853,6 +2853,27 @@ msgstr "Zeshoek"
 msgid "Hex (columns)"
 msgstr "Zeshoek (kolommen)"
 
+#: src/stitch/motif.rs
+msgctxt "layout"
+msgid "Single"
+msgstr "Enkel"
+
+#: src/stitch/motif.rs
+msgid "Everywhere"
+msgstr "Overal"
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Outside"
+msgstr "Buiten"
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Inside"
+msgstr "Binnen"
+
+#: src/stitch/motif.rs
+msgid "Pattern only"
+msgstr "Alleen patroon"
+
 #: src/studio/share.rs
 msgid "Forever"
 msgstr "Altijd"
@@ -5629,7 +5650,7 @@ msgstr "Realistisch garen"
 msgid "Only when stitches are drawn on the GPU (Settings › General)."
 msgstr "Alleen als steken op de GPU worden getekend (Instellingen › Algemeen)."
 
-#: src/studio/chrome.rs
+#: src/studio/chrome.rs src/studio/dock.rs
 msgid "Needle points"
 msgstr "Naaldpunten"
 
@@ -6348,10 +6369,6 @@ msgstr "Hoe ver binnen de rand van het borduurraam het stopt"
 #: src/studio/dock.rs
 msgid "Distance"
 msgstr "Afstand"
-
-#: src/studio/dock.rs
-msgid "Inside"
-msgstr "Binnen"
 
 #: src/studio/dock.rs
 msgid "Cut out"
@@ -7333,10 +7350,6 @@ msgid "Prongs on the other side of the line"
 msgstr "Tanden aan de andere kant van de lijn"
 
 #: src/studio/dock.rs
-msgid "Outside"
-msgstr "Buiten"
-
-#: src/studio/dock.rs
 msgid "Prongs point into the shape"
 msgstr "Tanden wijzen de vorm in"
 
@@ -8118,6 +8131,22 @@ msgstr "Hoe groot het motief is (de langste kant)"
 msgid "Layout"
 msgstr "Indeling"
 
+#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "Roteer"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "Verschuiving"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "Hoe ver het patroon naar rechts is verschoven"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "Hoe ver het patroon omlaag is verschoven"
+
 #: src/studio/dock.rs
 msgid "Align to"
 msgstr "Uitlijnen op"
@@ -8133,26 +8162,6 @@ msgstr "Het patroon begint in de linkerbovenhoek van de vorm"
 #: src/studio/dock.rs
 msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
 msgstr "Vormen die samen getekend zijn delen één patroon, als stukken uit dezelfde stof"
-
-#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "Verschuiving"
-
-#: src/studio/dock.rs
-msgid "How far the pattern is moved to the right"
-msgstr "Hoe ver het patroon naar rechts is verschoven"
-
-#: src/studio/dock.rs
-msgid "How far the pattern is moved down"
-msgstr "Hoe ver het patroon omlaag is verschoven"
-
-#: src/studio/dock.rs
-msgid "Pattern only"
-msgstr "Alleen patroon"
-
-#: src/studio/dock.rs
-msgid "Needle points only on the pattern, and where a stitch would be longer than Length"
-msgstr "Alleen naaldpunten op het patroon, en waar een steek langer dan Lengte zou worden"
 
 #: src/studio/dock.rs
 msgid "Repeat spacing"
@@ -8791,10 +8800,6 @@ msgstr "Verhoudingen vergrendeld"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "Behoud verhoudingen"
-
-#: src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "Roteer"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"

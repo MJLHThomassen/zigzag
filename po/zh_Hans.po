@@ -2842,6 +2842,27 @@ msgstr "六边形"
 msgid "Hex (columns)"
 msgstr "六边形（列）"
 
+#: src/stitch/motif.rs
+msgctxt "layout"
+msgid "Single"
+msgstr "单个"
+
+#: src/stitch/motif.rs
+msgid "Everywhere"
+msgstr "全部"
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Outside"
+msgstr "外部"
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Inside"
+msgstr "内部"
+
+#: src/stitch/motif.rs
+msgid "Pattern only"
+msgstr "仅图样"
+
 #: src/studio/share.rs
 msgid "Forever"
 msgstr "永久"
@@ -5556,7 +5577,7 @@ msgstr "逼真绣线"
 msgid "Only when stitches are drawn on the GPU (Settings › General)."
 msgstr "仅在用 GPU 绘制针迹时可用（设置 › 通用）。"
 
-#: src/studio/chrome.rs
+#: src/studio/chrome.rs src/studio/dock.rs
 msgid "Needle points"
 msgstr "针点"
 
@@ -6269,10 +6290,6 @@ msgstr "在离绣框边缘多远处停止"
 #: src/studio/dock.rs
 msgid "Distance"
 msgstr "距离"
-
-#: src/studio/dock.rs
-msgid "Inside"
-msgstr "内部"
 
 #: src/studio/dock.rs
 msgid "Cut out"
@@ -7243,10 +7260,6 @@ msgid "Prongs on the other side of the line"
 msgstr "齿在线条的另一侧"
 
 #: src/studio/dock.rs
-msgid "Outside"
-msgstr "外部"
-
-#: src/studio/dock.rs
 msgid "Prongs point into the shape"
 msgstr "齿指向形状内侧"
 
@@ -8025,6 +8038,22 @@ msgstr "花纹的大小（较长的一边）"
 msgid "Layout"
 msgstr "布局"
 
+#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "旋转"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "偏移"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "图样向右移动的距离"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "图样向下移动的距离"
+
 #: src/studio/dock.rs
 msgid "Align to"
 msgstr "对齐到"
@@ -8040,26 +8069,6 @@ msgstr "图样从形状的左上角开始"
 #: src/studio/dock.rs
 msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
 msgstr "一起绘制的形状共用一个图样，就像从同一块布上裁下的布片"
-
-#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "偏移"
-
-#: src/studio/dock.rs
-msgid "How far the pattern is moved to the right"
-msgstr "图样向右移动的距离"
-
-#: src/studio/dock.rs
-msgid "How far the pattern is moved down"
-msgstr "图样向下移动的距离"
-
-#: src/studio/dock.rs
-msgid "Pattern only"
-msgstr "仅图样"
-
-#: src/studio/dock.rs
-msgid "Needle points only on the pattern, and where a stitch would be longer than Length"
-msgstr "仅在图样上落针，以及在针迹会超过“长度”的地方落针"
 
 #: src/studio/dock.rs
 msgid "Repeat spacing"
@@ -8685,10 +8694,6 @@ msgstr "已锁定比例"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "保持比例"
-
-#: src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "旋转"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"

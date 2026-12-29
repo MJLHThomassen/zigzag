@@ -2853,6 +2853,27 @@ msgstr "হেক্স"
 msgid "Hex (columns)"
 msgstr "হেক্স (কলাম)"
 
+#: src/stitch/motif.rs
+msgctxt "layout"
+msgid "Single"
+msgstr "একক"
+
+#: src/stitch/motif.rs
+msgid "Everywhere"
+msgstr "সর্বত্র"
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Outside"
+msgstr "বাইরে"
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Inside"
+msgstr "ভিতরে"
+
+#: src/stitch/motif.rs
+msgid "Pattern only"
+msgstr "শুধু প্যাটার্ন"
+
 #: src/studio/share.rs
 msgid "Forever"
 msgstr "সব সময়"
@@ -5629,7 +5650,7 @@ msgstr "আসল সুতার মতো"
 msgid "Only when stitches are drawn on the GPU (Settings › General)."
 msgstr "শুধু GPU দিয়ে স্টিচ আঁকা হলে (সেটিংস › সাধারণ)।"
 
-#: src/studio/chrome.rs
+#: src/studio/chrome.rs src/studio/dock.rs
 msgid "Needle points"
 msgstr "সুইয়ের পয়েন্ট"
 
@@ -6348,10 +6369,6 @@ msgstr "ফ্রেমের প্রান্ত থেকে কতটা �
 #: src/studio/dock.rs
 msgid "Distance"
 msgstr "দূরত্ব"
-
-#: src/studio/dock.rs
-msgid "Inside"
-msgstr "ভিতরে"
 
 #: src/studio/dock.rs
 msgid "Cut out"
@@ -7333,10 +7350,6 @@ msgid "Prongs on the other side of the line"
 msgstr "দাঁত রেখার অন্য পাশে"
 
 #: src/studio/dock.rs
-msgid "Outside"
-msgstr "বাইরে"
-
-#: src/studio/dock.rs
 msgid "Prongs point into the shape"
 msgstr "দাঁত আকৃতির ভেতরের দিকে"
 
@@ -8118,6 +8131,22 @@ msgstr "মোটিফ কত বড় (লম্বা পাশ)"
 msgid "Layout"
 msgstr "লেআউট"
 
+#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "ঘোরান"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "অফসেট"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "প্যাটার্ন ডানদিকে কতটা সরানো"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "প্যাটার্ন নিচে কতটা সরানো"
+
 #: src/studio/dock.rs
 msgid "Align to"
 msgstr "যার সাথে সারিবদ্ধ"
@@ -8133,26 +8162,6 @@ msgstr "প্যাটার্ন শেপের উপরের বাম �
 #: src/studio/dock.rs
 msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
 msgstr "একসাথে আঁকা শেপগুলো একটিই প্যাটার্ন ভাগ করে, একই কাপড় থেকে কাটা টুকরোর মতো"
-
-#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "অফসেট"
-
-#: src/studio/dock.rs
-msgid "How far the pattern is moved to the right"
-msgstr "প্যাটার্ন ডানদিকে কতটা সরানো"
-
-#: src/studio/dock.rs
-msgid "How far the pattern is moved down"
-msgstr "প্যাটার্ন নিচে কতটা সরানো"
-
-#: src/studio/dock.rs
-msgid "Pattern only"
-msgstr "শুধু প্যাটার্ন"
-
-#: src/studio/dock.rs
-msgid "Needle points only on the pattern, and where a stitch would be longer than Length"
-msgstr "সুইয়ের পয়েন্ট শুধু প্যাটার্নে, আর যেখানে স্টিচ দৈর্ঘ্যের চেয়ে লম্বা হতো"
 
 #: src/studio/dock.rs
 msgid "Repeat spacing"
@@ -8791,10 +8800,6 @@ msgstr "অনুপাত লক করা"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "অনুপাত রাখুন"
-
-#: src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "ঘোরান"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"

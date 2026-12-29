@@ -2851,6 +2851,27 @@ msgstr "Hex"
 msgid "Hex (columns)"
 msgstr "Sechseck (Spalten)"
 
+#: src/stitch/motif.rs
+msgctxt "layout"
+msgid "Single"
+msgstr "Einzeln"
+
+#: src/stitch/motif.rs
+msgid "Everywhere"
+msgstr "Überall"
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Outside"
+msgstr "Außen"
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Inside"
+msgstr "Innen"
+
+#: src/stitch/motif.rs
+msgid "Pattern only"
+msgstr "Nur Muster"
+
 #: src/studio/share.rs
 msgid "Forever"
 msgstr "Für immer"
@@ -5627,7 +5648,7 @@ msgstr "Realistisches Garn"
 msgid "Only when stitches are drawn on the GPU (Settings › General)."
 msgstr "Nur wenn Stiche mit der GPU gezeichnet werden (Einstellungen › Allgemein)."
 
-#: src/studio/chrome.rs
+#: src/studio/chrome.rs src/studio/dock.rs
 msgid "Needle points"
 msgstr "Einstichpunkte"
 
@@ -6346,10 +6367,6 @@ msgstr "Wie weit innerhalb des Rahmenrands es endet"
 #: src/studio/dock.rs
 msgid "Distance"
 msgstr "Abstand"
-
-#: src/studio/dock.rs
-msgid "Inside"
-msgstr "Innen"
 
 #: src/studio/dock.rs
 msgid "Cut out"
@@ -7331,10 +7348,6 @@ msgid "Prongs on the other side of the line"
 msgstr "Zacken auf der anderen Seite der Linie"
 
 #: src/studio/dock.rs
-msgid "Outside"
-msgstr "Außen"
-
-#: src/studio/dock.rs
 msgid "Prongs point into the shape"
 msgstr "Zacken zeigen in die Form"
 
@@ -8116,6 +8129,22 @@ msgstr "Wie groß das Motiv ist (seine längere Seite)"
 msgid "Layout"
 msgstr "Anordnung"
 
+#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
+msgstr "Drehen"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "Versatz"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "Wie weit das Muster nach rechts verschoben ist"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "Wie weit das Muster nach unten verschoben ist"
+
 #: src/studio/dock.rs
 msgid "Align to"
 msgstr "Ausrichten an"
@@ -8131,26 +8160,6 @@ msgstr "Das Muster beginnt in der linken oberen Ecke der Form"
 #: src/studio/dock.rs
 msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
 msgstr "Zusammen gezeichnete Formen teilen sich ein Muster, wie Stücke aus demselben Stoff"
-
-#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "Versatz"
-
-#: src/studio/dock.rs
-msgid "How far the pattern is moved to the right"
-msgstr "Wie weit das Muster nach rechts verschoben ist"
-
-#: src/studio/dock.rs
-msgid "How far the pattern is moved down"
-msgstr "Wie weit das Muster nach unten verschoben ist"
-
-#: src/studio/dock.rs
-msgid "Pattern only"
-msgstr "Nur Muster"
-
-#: src/studio/dock.rs
-msgid "Needle points only on the pattern, and where a stitch would be longer than Length"
-msgstr "Einstichpunkte nur auf dem Muster und dort, wo ein Stich länger als „Länge“ wäre"
 
 #: src/studio/dock.rs
 msgid "Repeat spacing"
@@ -8789,10 +8798,6 @@ msgstr "Proportionen gesperrt"
 #: src/studio/layout.rs
 msgid "Keep proportions"
 msgstr "Proportionen beibehalten"
-
-#: src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
-msgstr "Drehen"
 
 #: src/studio/layout.rs
 msgid "Rotation angle"

@@ -434,6 +434,60 @@ mod tests {
     }
 
     #[test]
+    fn a_stamps_crosshair_is_dragged_catches_the_middle_and_goes_back_to_it() {
+        use zigzag::params::Kind;
+        for tool in [Tool::Select, Tool::Direct] {
+            let badge = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/examples/badge.svg"));
+            // (Frames as quick as a screen's, for a double-click to be one.)
+            let mut h = Harness::builder()
+                .with_size(Vec2::new(1400.0, 860.0))
+                .with_step_dt(1.0 / 60.0)
+                .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(Some(badge), None));
+            h.run_steps(24);
+            h.set_size(Vec2::new(1400.0, 1000.0));
+            let sun = h.state().ed.names.iter().position(|n| n == "sun").unwrap();
+            h.state_mut().set_selection(&[sun]);
+            {
+                let s = h.state_mut();
+                let p = &mut s.ed.doc.shapes[sun].params;
+                (p.kind, p.motif) = (Some(Kind::Fill), Some(vec![vec![(0.0, 0.0), (4.0, 4.0), (0.0, 8.0)]]));
+                s.set_tool(tool);
+            }
+            h.run_steps(3);
+            let rect = h.state().ws.canvas_rect;
+            let stamp = |h: &egui_kittest::Harness<'_, Studio>| {
+                let s = h.state();
+                s.ws.marker_positions(&s.ed, rect).iter().find(|(m, _)| *m == Marker::Stamp).map(|(_, at)| *at)
+            };
+            let offset = |h: &egui_kittest::Harness<'_, Studio>| h.state().ed.doc.shapes[sun].params.offset;
+            assert_eq!(stamp(&h), None, "{tool:?}: it's all over the shape");
+            h.state_mut().ed.doc.shapes[sun].params.layout = Some(zigzag::stitch::motif::Layout::Single);
+            h.run_steps(3);
+            let home = stamp(&h).expect("the crosshair");
+            let outline = |h: &egui_kittest::Harness<'_, Studio>| crate::app::shape_bounds(&h.state().ed.doc.shapes[sun]).min;
+            let was = outline(&h);
+            let to = home + Vec2::new(40.0, -30.0);
+            drag(&mut h, home, to);
+            let now = stamp(&h).unwrap();
+            assert!(now.distance(to) < 4.0, "{tool:?}: {now:?}, not {to:?}");
+            let (x, y) = offset(&h).unwrap();
+            assert!(x > 0.0 && y < 0.0, "{tool:?}: {x} {y}");
+            assert_eq!(outline(&h), was, "{tool:?}: the shape stays");
+            // Let go near the middle, it's in the middle.
+            drag(&mut h, now, home + Vec2::new(3.0, 3.0));
+            assert_eq!(offset(&h), None, "{tool:?}");
+            // A double-click puts it back there, whatever lies under it.
+            drag(&mut h, home, to);
+            assert!(offset(&h).is_some());
+            let now = stamp(&h).unwrap();
+            crate::app::tests::double_click(&mut h, now);
+            h.run_steps(3);
+            assert_eq!(offset(&h), None, "{tool:?}");
+            assert_eq!(h.state().ws.tool, tool);
+        }
+    }
+
+    #[test]
     fn a_contours_center_and_joins_are_placed_and_dragged() {
         use zigzag::params::Kind;
         use zigzag::stitch::contour::{Follow, RingJoin};

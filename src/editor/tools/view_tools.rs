@@ -37,6 +37,8 @@ pub enum Marker {
     /// it's set, so an object is still dragged by its middle otherwise (a
     /// Background isn't dragged: always).
     Middle,
+    /// The middle of a fill's stamp (`Params::stamp`).
+    Stamp,
 }
 
 /// Give the object the marker `m` where `at` (design units) is, or on its
@@ -46,6 +48,10 @@ fn put_marker(s: &mut crate::svg::Shape, m: Marker, at: P) -> bool {
         s.params.middle = Some(crate::design::contour_middle_from(s, at));
         return true;
     }
+    if m == Marker::Stamp {
+        crate::design::put_stamp(s, at);
+        return true;
+    }
     let Some(t) = crate::design::outline_param(&s.geometry, at) else {
         return false;
     };
@@ -53,7 +59,7 @@ fn put_marker(s: &mut crate::svg::Shape, m: Marker, at: P) -> bool {
         Marker::Start => s.params.start = Some(t),
         Marker::End => s.params.end = Some(t),
         Marker::Join => s.params.join_at = Some(t),
-        Marker::Middle => {}
+        Marker::Middle | Marker::Stamp => {}
     }
     true
 }
@@ -181,6 +187,16 @@ impl Workspace {
             .then(|| crate::design::contour_middle(s))
             .flatten()
             .map(|at| (Marker::Middle, self.view.to_screen(rect, at)));
+        // (Where the fill's direction is shown, for the tools that move it:
+        // see `Workspace::angle_indicator`.)
+        let stamp = (matches!(self.tool, Tool::Select | Tool::Direct)
+            && p.fill_fade() == 0.0
+            && s.stitches.is_none()
+            && self.view_tools.stitch_edit.is_none()
+            && !(self.shows_shapes() || ed.doc.traced_path(i) || self.gradient_line || self.path_edit.lines_away))
+            .then(|| crate::design::stamp_middle(s))
+            .flatten()
+            .map(|at| (Marker::Stamp, self.view.to_screen(rect, at)));
         [(Marker::Start, p.start), (Marker::End, p.end), (Marker::Join, p.join_at.filter(|_| joined))]
             .into_iter()
             .filter_map(|(m, t)| {
@@ -188,6 +204,7 @@ impl Workspace {
                 Some((m, self.view.to_screen(rect, p)))
             })
             .chain(middle)
+            .chain(stamp)
             .collect()
     }
 
@@ -226,7 +243,7 @@ impl Workspace {
                     Marker::Start => tr("Sewing starts there. Drag the marker to move it.").into(),
                     Marker::End => tr("Sewing ends there. Drag the marker to move it.").into(),
                     Marker::Join => tr("The rings are joined as near there as they can be. Drag the marker to move it.").into(),
-                    Marker::Middle => tr("Drag the marker to move the center.").into(),
+                    Marker::Middle | Marker::Stamp => tr("Drag the marker to move the center.").into(),
                 };
             }
             return true;
@@ -238,7 +255,7 @@ impl Workspace {
         if self.tool == Tool::Direct && !ed.doc.shapes[i].background {
             // (A start or end may lie on a point of the outline, which that
             // tool is there to move.)
-            positions.retain(|(m, _)| matches!(m, Marker::Join | Marker::Middle));
+            positions.retain(|(m, _)| matches!(m, Marker::Join | Marker::Middle | Marker::Stamp));
         }
         let reach = self.grab_radius(8.0);
         let hit = |pos: Option<Pos2>| {
@@ -255,7 +272,14 @@ impl Workspace {
         }
         if let Some(m) = self.view_tools.marker_drag {
             if input.dragged_by(crate::editor::input::Button::Primary) {
-                if let Some(q) = at(input.interact_pointer_pos()) {
+                if let Some(mut q) = at(input.interact_pointer_pos()) {
+                    // (A stamp catches at the middle of its shape.)
+                    if m == Marker::Stamp
+                        && let Some(home) = crate::design::stamp_home(&ed.doc.shapes[i])
+                        && view.to_screen(rect, home).distance(view.to_screen(rect, q)) <= reach
+                    {
+                        q = home;
+                    }
                     put_marker(&mut ed.doc.shapes[i], m, q);
                 }
                 self.system_cursor = Some(crate::editor::workspace::SystemCursor::Grabbing);
@@ -264,6 +288,10 @@ impl Workspace {
             if input.drag_stopped() || !input.dragged_by(crate::editor::input::Button::Primary) {
                 self.view_tools.marker_drag = None;
             }
+            return true;
+        }
+        if input.double_clicked() && hit(input.interact_pointer_pos()) == Some(Marker::Stamp) {
+            ed.doc.shapes[i].params.offset = None;
             return true;
         }
         if hit(input.hover_pos()).is_some() {
@@ -280,6 +308,14 @@ impl Workspace {
         let mut dot = |m: Marker, s: Pos2, ghost: bool| {
             let c = marker_color(m, &p);
             let c = if ghost { c.gamma_multiply(0.5) } else { c };
+            if m == Marker::Stamp {
+                for (width, ink) in [(4.5, Color32::from_black_alpha(130)), (2.0, c)] {
+                    for d in [Vec2::new(10.0, 0.0), Vec2::new(0.0, 10.0)] {
+                        overlay.line_segment([s - d, s + d], Stroke::new(width, ink));
+                    }
+                }
+                return;
+            }
             if m == Marker::Middle {
                 // A cross in a ring: what the circles go round.
                 for (width, ink) in [(4.0, Color32::WHITE), (1.5, c)] {
@@ -398,6 +434,7 @@ pub fn marker_color(m: Marker, look: &crate::editor::overlay::Look) -> Color32 {
         Marker::Start => Color32::from_rgb(52, 199, 89),
         Marker::End => look.error,
         Marker::Join | Marker::Middle => look.accent,
+        Marker::Stamp => crate::editor::tools::path_edit::LINE_COLOR,
     }
 }
 

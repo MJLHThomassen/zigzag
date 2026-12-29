@@ -2850,6 +2850,27 @@ msgstr ""
 msgid "Hex (columns)"
 msgstr ""
 
+#: src/stitch/motif.rs
+msgctxt "layout"
+msgid "Single"
+msgstr ""
+
+#: src/stitch/motif.rs
+msgid "Everywhere"
+msgstr ""
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Outside"
+msgstr ""
+
+#: src/stitch/motif.rs src/studio/dock.rs
+msgid "Inside"
+msgstr ""
+
+#: src/stitch/motif.rs
+msgid "Pattern only"
+msgstr ""
+
 #: src/studio/share.rs
 msgid "Forever"
 msgstr ""
@@ -5626,7 +5647,7 @@ msgstr ""
 msgid "Only when stitches are drawn on the GPU (Settings › General)."
 msgstr ""
 
-#: src/studio/chrome.rs
+#: src/studio/chrome.rs src/studio/dock.rs
 msgid "Needle points"
 msgstr ""
 
@@ -6344,10 +6365,6 @@ msgstr ""
 
 #: src/studio/dock.rs
 msgid "Distance"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Inside"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -7330,10 +7347,6 @@ msgid "Prongs on the other side of the line"
 msgstr ""
 
 #: src/studio/dock.rs
-msgid "Outside"
-msgstr ""
-
-#: src/studio/dock.rs
 msgid "Prongs point into the shape"
 msgstr ""
 
@@ -8115,20 +8128,8 @@ msgstr ""
 msgid "Layout"
 msgstr ""
 
-#: src/studio/dock.rs
-msgid "Align to"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Page"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "The pattern starts at the shape's top-left corner"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
+#: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate"
 msgstr ""
 
 #: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
@@ -8144,11 +8145,19 @@ msgid "How far the pattern is moved down"
 msgstr ""
 
 #: src/studio/dock.rs
-msgid "Pattern only"
+msgid "Align to"
 msgstr ""
 
 #: src/studio/dock.rs
-msgid "Needle points only on the pattern, and where a stitch would be longer than Length"
+msgid "Page"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "The pattern starts at the shape's top-left corner"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -8787,10 +8796,6 @@ msgstr ""
 
 #: src/studio/layout.rs
 msgid "Keep proportions"
-msgstr ""
-
-#: src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate"
 msgstr ""
 
 #: src/studio/layout.rs
