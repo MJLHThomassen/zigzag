@@ -2,6 +2,15 @@
 
 ## 0.1.29 — unreleased
 
+- **Stitch › 3D Layers** sews smaller satins under the satins selected, so
+  they bulge (one, two or three, set in the Stitch panel once it's on): for
+  a teddy bear's eyes, nose or mouth. The layers follow the satin when it's
+  moved, resized or reshaped, bend with a curved one, slant to one side and
+  the other in turn so they cross each other, and are sewn in the same
+  thread without cuts. **Step** is how big each is against the one above it,
+  a small picture shows them from the side, and their outlines are on the
+  canvas while the satin is selected. **Angle** is how far they slant. Where
+  thread piles up in one, the issue's fix is **Remove Layer**.
 - **Trace Image → Photo** has a **Style**: **Rows** of one thread, as it had;
   **Cross**, new; and **Line**, the line drawing that had a tab of its own.
 - **Cross** makes a picture into cross-stitch: a grid of
@@ -21,15 +30,6 @@
   next. Existing designs sew the same crosses, with fewer trims.
 - **Sewn** in the Stitch panel sews a cross-stitch object's crosses once,
   twice or three times. Agents: `cross_times` in `set_object`.
-- **Stitch › 3D Layers** sews smaller satins under the satins selected, so
-  they bulge (one, two or three, set in the Stitch panel once it's on): for
-  a teddy bear's eyes, nose or mouth. The layers follow the satin when it's
-  moved, resized or reshaped, bend with a curved one, slant to one side and
-  the other in turn so they cross each other, and are sewn in the same
-  thread without cuts. **Step** is how big each is against the one above it,
-  a small picture shows them from the side, and their outlines are on the
-  canvas while the satin is selected. **Angle** is how far they slant. Where
-  thread piles up in one, the issue's fix is **Remove Layer**.
 - Agents: `padding_layers`, `padding_step_percent` and `padding_angle` in `set_object`.
 - ZigZag is in Danish (Dansk).
 - On Linux, the window's title bar and ZigZag's toolbar are one bar, in the
