@@ -1263,6 +1263,14 @@ fn route_along(inset: &TravelRings, from: P, to: P, max_len: f64) -> Option<Poly
     if len > max_len {
         return None;
     }
+    // (An end that's on the ring already isn't there twice.)
+    const SAME_SPOT: f64 = 0.001;
+    if path[0].dist(from) < SAME_SPOT {
+        path.remove(0);
+    }
+    if path.last().is_some_and(|q| q.dist(to) < SAME_SPOT) {
+        path.pop();
+    }
     path.insert(0, from);
     path.push(to);
     // Stitches every 3 mm along it (not one at each of the ring's points:
@@ -14553,6 +14561,28 @@ mod tests {
             for w in d.blocks.iter().flat_map(|b| &b.runs).flat_map(|r| r.pts.windows(2)) {
                 let by = w[1] - w[0];
                 assert!(by.x.abs().min(by.y.abs()) < 3.0, "offset {ox}, {oy}: {:?} to {:?}", w[0], w[1]);
+            }
+        }
+    }
+
+    #[test]
+    fn a_motif_fill_goes_from_its_start_to_its_end_without_a_stitch_on_the_spot() {
+        // Zigzags on a circle of 72 sides, begun and finished all round it.
+        let ring: Vec<P> = (0..72)
+            .map(|k| {
+                let (s, c) = (std::f64::consts::TAU * k as f64 / 72.0).sin_cos();
+                P::new(200.0 + 200.0 * c, 200.0 + 200.0 * s)
+            })
+            .collect();
+        for step in 0..60 {
+            let at = step as f64 / 60.0 + 0.005;
+            let mut s = shape(fill(ring.clone()), Kind::Motif, [0, 0, 0]);
+            s.params.motif = Some(vec![vec![(0.0, 1.0), (1.0, 0.0), (3.0, 2.0), (4.0, 1.0)]]);
+            s.params.start = Some(at);
+            s.params.end = Some((at + 0.37).fract());
+            let d = plan("t", &[s], &PlanOptions::default());
+            for w in d.blocks.iter().flat_map(|b| &b.runs).flat_map(|r| r.pts.windows(2)) {
+                assert!(w[0].dist(w[1]) > 1.0, "start {at}: {:?} to {:?}", w[0], w[1]);
             }
         }
     }

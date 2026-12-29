@@ -851,7 +851,7 @@ fn the_pattern_menu_lists_patterns_then_shapes_and_only_patterns_for_a_motif() {
     h.state_mut().structural(|d| {
         let id = d.save_pattern(heart.clone())?;
         let heart = d.pattern(id).unwrap().clone();
-        heart.apply(&mut d.shapes[0].params, false);
+        heart.apply(&mut d.shapes[0].params);
         Ok(())
     }).unwrap();
     h.run_steps(6);
@@ -899,7 +899,7 @@ fn a_folder_dragged_in_the_pattern_menu_moves_alone() {
     (p.id, p.name, p.folder) = (0, "Ripple".into(), "For Anna".into());
     h.state_mut().keep_pattern(&p, Vec::new(), true);
     h.state_mut().ed.doc.shapes[0].params.kind = Some(Kind::Fill);
-    p.apply(&mut h.state_mut().ed.doc.shapes[0].params, false);
+    p.apply(&mut h.state_mut().ed.doc.shapes[0].params);
     h.state_mut().set_selection(&[0]);
     h.run_steps(6);
     open_gallery(&mut h, "Custom");
