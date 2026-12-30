@@ -34,15 +34,19 @@ pub enum Layout {
     Hex,
     /// Hexagonal tiles in columns.
     HexColumn,
+    /// One copy, a stamp, from the middle of the shape: on a patterned
+    /// fill only (see `Params::stamp`).
+    Single,
 }
 
 impl Layout {
-    pub const ALL: [Layout; 5] = [
+    pub const ALL: [Layout; 6] = [
         Layout::Grid,
         Layout::Brick,
         Layout::BrickColumn,
         Layout::Hex,
         Layout::HexColumn,
+        Layout::Single,
     ];
     pub fn name(self) -> &'static str {
         match self {
@@ -51,6 +55,7 @@ impl Layout {
             Layout::BrickColumn => "brickcol",
             Layout::Hex => "hex",
             Layout::HexColumn => "hexcol",
+            Layout::Single => "single",
         }
     }
     pub fn label(self) -> &'static str {
@@ -60,6 +65,7 @@ impl Layout {
             Layout::BrickColumn => "Brick (columns)",
             Layout::Hex => "Hex",
             Layout::HexColumn => "Hex (columns)",
+            Layout::Single => "Single",
         }
     }
     pub fn parse(s: &str) -> Option<Layout> {
@@ -69,6 +75,7 @@ impl Layout {
             "brickcol" | "brickcolumn" | "brickbycolumn" => Layout::BrickColumn,
             "hex" | "hexrow" | "hexbyrow" => Layout::Hex,
             "hexcol" | "hexcolumn" | "hexbycolumn" => Layout::HexColumn,
+            "single" => Layout::Single,
             _ => return None,
         })
     }
@@ -84,6 +91,7 @@ impl Layout {
             Layout::BrickColumn => P::new(fi * w, (fj + odd(i)) * h),
             Layout::Hex => P::new((fi + odd(j)) * w, fj * h * 0.75),
             Layout::HexColumn => P::new(fi * w * 0.75, (fj + odd(i)) * h),
+            Layout::Single => P::default(),
         }
     }
 
@@ -124,6 +132,61 @@ impl Align {
     }
 }
 
+/// Where a patterned fill has needle points.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Needles {
+    /// On the pattern, and the fill's own all round it.
+    #[default]
+    All,
+    /// On the pattern, and the fill's own outside its lines: what's inside
+    /// them is smooth.
+    Outside,
+    /// On the pattern, and the fill's own inside its lines.
+    Inside,
+    /// On the pattern alone.
+    Pattern,
+}
+
+impl Needles {
+    pub const ALL: [Needles; 4] = [Needles::All, Needles::Outside, Needles::Inside, Needles::Pattern];
+    pub fn name(self) -> &'static str {
+        match self {
+            Needles::All => "all",
+            Needles::Outside => "outside",
+            Needles::Inside => "inside",
+            Needles::Pattern => "pattern",
+        }
+    }
+    pub fn label(self) -> &'static str {
+        match self {
+            Needles::All => "All",
+            Needles::Outside => "Outside",
+            Needles::Inside => "Inside",
+            Needles::Pattern => "Pattern only",
+        }
+    }
+    pub fn parse(s: &str) -> Option<Needles> {
+        Needles::ALL.into_iter().find(|n| n.name() == s)
+    }
+    /// Whether it tells the inside of a pattern from its outside, which
+    /// takes closed lines (see [`closed`]).
+    pub fn sided(self) -> bool {
+        matches!(self, Needles::Outside | Needles::Inside)
+    }
+}
+
+/// Whether each of a motif's lines (mm) ends where it starts, so that it
+/// has an inside.
+pub fn closed(lines: &[Vec<(f64, f64)>]) -> bool {
+    !lines.is_empty()
+        && lines.iter().all(|l| {
+            l.len() > 3 && {
+                let (a, b) = (l[0], l[l.len() - 1]);
+                (a.0 - b.0).hypot(a.1 - b.1) < 0.02
+            }
+        })
+}
+
 /// A motif in design units: its lines, drawn in a tile `w`×`h` from (0, 0),
 /// and how the tiles are laid out.
 #[derive(Clone, Debug, PartialEq)]
@@ -153,7 +216,11 @@ impl Motif {
     /// (Every layout repeats after two columns and two rows.)
     pub fn moved(mut self, by: P) -> Motif {
         let (sx, sy) = self.layout.steps(self.w, self.h);
-        let by = P::new(by.x.rem_euclid(2.0 * sx), by.y.rem_euclid(2.0 * sy));
+        let by = if self.layout == Layout::Single {
+            by
+        } else {
+            P::new(by.x.rem_euclid(2.0 * sx), by.y.rem_euclid(2.0 * sy))
+        };
         if by != P::default() {
             for q in self.lines.iter_mut().flatten() {
                 *q = *q + by;
@@ -178,6 +245,9 @@ impl Motif {
     fn covering(&self, lo: P, hi: P) -> Option<(i64, i64, i64, i64)> {
         if !self.usable() {
             return None;
+        }
+        if self.layout == Layout::Single {
+            return Some((0, 0, 0, 0));
         }
         let (sx, sy) = self.layout.steps(self.w, self.h);
         let (alo, ahi) = self.line_bounds();
@@ -248,6 +318,13 @@ impl Motif {
         let (c, s) = ((-angle).cos(), (-angle).sin());
         let mut out: std::collections::HashMap<i64, Vec<f64>> = Default::default();
         if !self.fits(rings, origin, Some((angle, spacing))) {
+            return out;
+        }
+        // (A stamp beside the shape gives it nothing.)
+        if self.layout == Layout::Single
+            && let (Some((lo, hi)), Some((a, b))) = (bounds(rings), bounds(&self.lines))
+            && (a.x + origin.x > hi.x || a.y + origin.y > hi.y || b.x + origin.x < lo.x || b.y + origin.y < lo.y)
+        {
             return out;
         }
         for (a, b) in self.tile_segments(rings, origin) {
@@ -382,7 +459,9 @@ pub fn warnings(m: &Motif, pattern: bool, angle: f64) -> Vec<(WarningAt, String)
         return out;
     }
     let small = 15.0; // 1.5 mm
-    if m.w < small || m.h < small {
+    // (A stamp has no copies to run into: a flat one can be as low as it is.)
+    let least = if m.layout == Layout::Single { m.w.max(m.h) } else { m.w.min(m.h) };
+    if least < small {
         out.push((WarningAt::Size, say!(MOTIF_SMALL, w = format!("{:.1}", m.w / 10.0), h = format!("{:.1}", m.h / 10.0))));
     }
     if pattern {

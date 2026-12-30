@@ -1008,10 +1008,12 @@ pub fn with_more_props(mut tool: Value) -> Value {
         "satin_brush_angle": { "type": ["number", "null"], "description": "The angle a flat or an oval satin_brush's edge is held at, degrees, like a calligraphy pen: 0 lying flat, 90 upright, anticlockwise as it's seen (45 leans like a slash). Lines across the edge sew at width_mm, lines along it thin. null: the brush's own (flat 45, oval 0). Choosing another satin_brush puts it back to that brush's own. Turning the object turns it too." },
         "satin_position_pct": { "type": ["number", "null"], "description": "Where a satin stroke or border sits on its line, 0 to 100: 0 all outside the edge, 50 centered on it (the default; null puts it back), 100 all inside. On a closed shape or a border, 100 is always inside. On an open line, 100 is left of the way it runs from its start to its end (a line drawn left to right goes up), and 100 − x puts it on the other side. An appliqué's cover takes it too, held to 25 to 75 (less on a cover under 3 mm wide) so it always covers the fabric's raw edge and the tack-down, which stay on the edge; get_design gives the position it's sewn at. A satin between two rails, and the columns of a filled shape, aren't moved by it." },
         "tile_mm": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "The motif's tile [width, height] in mm: how far apart its copies are (2 to 50). Null: the motif's own size, so copies touch." },
-        "layout": { "type": ["string", "null"], "enum": ["grid", "brick", "brickcol", "hex", "hexcol", null], "description": "How the motif's tiles are laid out: grid, brick (every other row shifted half a tile; the default), brickcol (columns shifted), hex or hexcol." },
+        "layout": { "type": ["string", "null"], "enum": ["grid", "brick", "brickcol", "hex", "hexcol", "single", null], "description": "How the motif's tiles are laid out: grid, brick (every other row shifted half a tile; the default), brickcol (columns shifted), hex or hexcol. single: one copy, a stamp in the middle of the shape, for a fill's texture only (kind motif is laid out in bricks then); motif_offset_mm moves it, motif_turn turns it, and tile_mm and motif_align do nothing." },
+        "motif_turn": { "type": ["number", "null"], "minimum": -180, "maximum": 180, "description": "How far a single motif (layout single) is turned about its middle, degrees, clockwise as it's seen. Null: as drawn." },
         "motif_align": { "type": ["string", "null"], "enum": ["shape", "page", null], "description": "What a motif's copies are lined up with. shape: the object's top-left corner, so whole copies start at its edges (what an object given its first motif gets). page (null): the page's corner, so objects drawn together share one pattern, as cut from one cloth. For a fill's texture and for kind motif." },
-        "motif_offset_mm": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "How far a motif's copies are moved from what they're lined up with (motif_align), [right, down] in mm (-50 to 50; PE-Design's H-Offset and V-Offset). Null: not moved." },
-        "pattern_only": { "type": ["boolean", "null"], "description": "On a fill with a motif: needle points only where the motif is, and where a stitch would be longer than length_mm without one (12 unless it's set, the longest machines take). The motif shows clearly, in long loose stitches that can snag: lower length_mm to shorten them. Off (the default): the fill's own needle points too." },
+        "motif_offset_mm": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "How far a motif's copies are moved from what they're lined up with (motif_align), [right, down] in mm (-50 to 50; PE-Design's H-Offset and V-Offset). A single motif (layout single): how far its middle is from the shape's, each -200 to 200. Null: not moved." },
+        "pattern_needles": { "type": ["string", "null"], "enum": ["all", "outside", "inside", "pattern", null], "description": "On a fill with a motif: which needle points it has beside those on the motif's lines. all (the default): the fill's own, everywhere. outside: its own outside the motif's closed lines, and none inside, so the motif is smooth on a textured ground. inside: the other way round. pattern: none (as pattern_only). outside and inside are for a motif whose lines each end where they start. A smooth part has stitches of up to 12 mm, so one that's wider still has a few needle points, and long loose stitches can snag." },
+        "pattern_only": { "type": ["boolean", "null"], "description": "On a fill with a motif: needle points only where the motif is, and where a stitch would be longer than length_mm without one (12 unless it's set, the longest machines take). The motif shows clearly, in long loose stitches that can snag: lower length_mm to shorten them. Off (the default): the fill's own needle points too. pattern_needles says the same and more: given both, it's the one that counts." },
         "direction_mm": { "description": "Fill: a direction line its rows follow instead of one angle (along a leaf, round a bend, in waves): the points [[x, y], …] (mm from the hoop center) of a line laid across or along the fill, two to 64 of them; a point it curves through is [x, y, in_x, in_y, out_x, out_y], its two handles each from the point. The rows lie along the line where it passes and turn with it. Two plain points are just an angle. \"follow\": the line is laid down the middle of the shape, end to end, so the rows run the way the shape does (Follow Shape; not for a ring, which has no ends). \"arc\", \"peak\" or \"wave\": a line of that shape laid across the fill at its angle, from side to side through its middle, so its rows run in arcs (an arc of a circle, as far round as its rows follow, up to half a circle), chevrons or an S; the same again on that fill lays it the other way (the Stitch panel's Arc, Peak and Wave). [] or null: no line, rows straight at the fill's angle (Straight there). get_design gives a fill's line back as `direction_mm`.", "oneOf": [{ "type": "array", "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 6 }, "maxItems": 64 }, { "type": "string", "enum": ["follow", "arc", "peak", "wave"] }, { "type": "null" }] },
         "contour_corners": { "type": ["string", "null"], "enum": ["round", "sharp", null], "description": "Contour that follows the shape or echoes, in even rows: how they pass a corner into the shape, as at the top of a heart (for echo, a corner of the hole they go round): round it in a curve, or with a sharp corner of their own (which may divide a spiral, a heart into two). Null: round where the corner is sharper than square; for echo, round." },
         "contour_center_mm": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "Contour in circles: what they go round, as a point [x, y] in mm from the hoop center. It moves with the object. Null: the middle of the shape." },
@@ -1668,14 +1670,21 @@ impl Workspace {
             }
             settings.insert(
                 "layout".into(),
-                json!(p.layout.unwrap_or_default().name()),
+                json!(p.pattern_layout().name()),
             );
-            settings.insert("motif_align".into(), json!(p.pattern_align().name()));
+            if p.stamp() {
+                if p.pattern_turn() != 0.0 {
+                    settings.insert("motif_turn".into(), json!(p.pattern_turn()));
+                }
+            } else {
+                settings.insert("motif_align".into(), json!(p.pattern_align().name()));
+            }
             if p.pattern_offset() != (0.0, 0.0) {
                 settings.insert("motif_offset_mm".into(), json!(p.pattern_offset()));
             }
             if kind == Kind::Fill {
                 settings.insert("pattern_only".into(), json!(p.pattern_only()));
+                settings.insert("pattern_needles".into(), json!(p.pattern_needles().name()));
             }
             let problems = crate::design::shape_motif(p)
                 .map(|m| {
@@ -4821,14 +4830,12 @@ impl Workspace {
         }
         match args.get("layout") {
             None => {}
-            Some(Value::Null) => p.layout = None,
-            Some(v) => {
-                p.layout = Some(
-                    v.as_str()
-                        .and_then(crate::stitch::motif::Layout::parse)
-                        .ok_or("layout must be grid, brick, brickcol, hex or hexcol")?,
-                )
-            }
+            Some(Value::Null) => p.set_layout(None),
+            Some(v) => p.set_layout(Some(
+                v.as_str()
+                    .and_then(crate::stitch::motif::Layout::parse)
+                    .ok_or("layout must be grid, brick, brickcol, hex, hexcol or single")?,
+            )),
         }
         if !had_motif && p.motif.is_some() {
             p.align = Some(crate::stitch::motif::Align::Shape);
@@ -4848,17 +4855,54 @@ impl Workspace {
             None => {}
             Some(Value::Null) => p.offset = None,
             Some(v) => {
-                let most = crate::params::MAX_PATTERN_OFFSET;
+                let most = p.most_pattern_offset();
                 let xy = v
                     .as_array()
                     .filter(|a| a.len() == 2)
                     .and_then(|a| Some((a[0].as_f64()?, a[1].as_f64()?)))
                     .filter(|(x, y)| x.abs() <= most && y.abs() <= most)
-                    .ok_or("motif_offset_mm must be [right, down] in mm, each -50 to 50, or null")?;
+                    .ok_or(format!("motif_offset_mm must be [right, down] in mm, each -{most} to {most}, or null"))?;
                 p.offset = (xy != (0.0, 0.0)).then_some(xy);
             }
         }
-        if let Some(v) = flag("pattern_only")? {
+        match args.get("motif_turn") {
+            None => {}
+            Some(Value::Null) => p.turn = None,
+            Some(v) => {
+                let turn = v.as_f64().filter(|a| a.abs() <= 180.0).ok_or("motif_turn must be -180 to 180 degrees, or null")?;
+                if turn != 0.0 && !p.stamp() && !grouped {
+                    return Err(format!("{} has no single motif: motif_turn is for a fill with layout single", ed.names[i]));
+                }
+                p.turn = (turn != 0.0).then_some(turn);
+            }
+        }
+        match args.get("pattern_needles") {
+            None => {}
+            Some(Value::Null) => p.needles = None,
+            Some(v) => {
+                let n = v
+                    .as_str()
+                    .and_then(crate::stitch::motif::Needles::parse)
+                    .ok_or("pattern_needles must be all, outside, inside, pattern or null")?;
+                if n != Default::default() && !(p.kind.unwrap_or(Kind::Fill) == Kind::Fill && (p.motif.is_some() || grouped)) {
+                    return Err(format!(
+                        "{} isn't a fill with a pattern: pattern_needles is for one that has a motif",
+                        ed.names[i]
+                    ));
+                }
+                if n.sided() && p.motif.as_ref().is_some_and(|m| !crate::stitch::motif::closed(m)) {
+                    return Err(format!(
+                        "{}'s motif has lines that don't end where they start, so it has no inside: pattern_needles can be all or pattern",
+                        ed.names[i]
+                    ));
+                }
+                p.needles = Some(n);
+            }
+        }
+        // (What `pattern_needles` says is said: get_design gives both.)
+        if let Some(v) = flag("pattern_only")?
+            && args.get("pattern_needles").is_none()
+        {
             let motif = p.motif.is_some() || grouped;
             if v == Some(true) && !(p.kind.unwrap_or(Kind::Fill) == Kind::Fill && motif) {
                 return Err(format!(
@@ -4866,7 +4910,8 @@ impl Workspace {
                     ed.names[i]
                 ));
             }
-            p.only_pattern = v;
+            use crate::stitch::motif::Needles;
+            p.needles = v.map(|only| if only { Needles::Pattern } else { Needles::All });
         }
         if let Some(v) = flag("spiral")? {
             p.set_spiral(v == Some(true));
@@ -7743,9 +7788,43 @@ mod tests {
         assert!(ed.doc.shapes[0].params.pattern_only());
         ws.tool_set_object(&mut ed, &json!({"object": 0, "pattern_only": false})).unwrap();
         let saved = read(&ed.doc.to_svg().unwrap());
-        assert_eq!(saved.shapes[0].params.only_pattern, Some(false));
+        assert_eq!(saved.shapes[0].params.needles, Some(crate::stitch::motif::Needles::All));
         ws.tool_set_object(&mut ed, &json!({"object": 0, "pattern_only": null})).unwrap();
-        assert_eq!(ed.doc.shapes[0].params.only_pattern, None);
+        assert_eq!(ed.doc.shapes[0].params.needles, None);
+    }
+
+    #[test]
+    fn a_single_motif_is_placed_turned_and_smooth_on_one_side() {
+        use crate::stitch::motif::{Layout, Needles};
+        let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="40mm" viewBox="0 0 40 40">
+            <rect id="a" width="30" height="30" fill="red"/></svg>"#;
+        let mut ed = Editor::new(Document::from_svg(svg, "plain", None).unwrap());
+        ed.planner.timed = false;
+        let mut ws = Workspace::default();
+        let closed = json!([[[5, 0], [10, 5], [5, 10], [0, 5], [5, 0]]]);
+        ws.tool_set_object(&mut ed, &json!({"object": 0, "motif": closed, "layout": "single", "motif_turn": 30,
+            "motif_offset_mm": [60, -4], "pattern_needles": "outside"})).unwrap();
+        let p = ed.doc.shapes[0].params.clone();
+        assert_eq!((p.layout, p.turn, p.offset), (Some(Layout::Single), Some(30.0), Some((60.0, -4.0))));
+        assert_eq!(p.pattern_needles(), Needles::Outside);
+        let settings = ws.object_json(&ed, 0).to_string();
+        for has in [r#""layout":"single""#, r#""motif_turn":30.0"#, r#""pattern_needles":"outside""#] {
+            assert!(settings.contains(has), "{has} in {settings}");
+        }
+        // (What it's moved is from its middle: copies start over.)
+        ws.tool_set_object(&mut ed, &json!({"object": 0, "layout": "single"})).unwrap();
+        assert_eq!(ed.doc.shapes[0].params.offset, Some((60.0, -4.0)), "as it was");
+        // Given both, as get_design gives them, the one that says more counts.
+        ws.tool_set_object(&mut ed, &json!({"object": 0, "pattern_only": false, "pattern_needles": "inside"})).unwrap();
+        assert_eq!(ed.doc.shapes[0].params.pattern_needles(), Needles::Inside);
+        // An open line has no outside, and copies all over aren't turned.
+        let open = json!([[[0, 0], [5, 5], [10, 0]]]);
+        let no = ws.tool_set_object(&mut ed, &json!({"object": 0, "motif": open, "pattern_needles": "inside"})).unwrap_err();
+        assert!(no.contains("no inside"), "{no}");
+        let no = ws.tool_set_object(&mut ed, &json!({"object": 0, "layout": "grid", "motif_turn": 10})).unwrap_err();
+        assert!(no.contains("motif_turn"), "{no}");
+        ws.tool_set_object(&mut ed, &json!({"object": 0, "layout": "grid"})).unwrap();
+        assert_eq!(ed.doc.shapes[0].params.offset, None);
     }
 
     #[test]
@@ -7758,7 +7837,7 @@ mod tests {
         let mut ws = Workspace::default();
         let no = ws.tool_set_object(&mut ed, &json!({"object": 0, "pattern_only": true})).unwrap_err();
         assert!(no.contains("pattern_only"), "{no}");
-        assert_eq!(ed.doc.shapes[0].params.only_pattern, None);
+        assert_eq!(ed.doc.shapes[0].params.needles, None);
         let motif = json!([[[0, 2], [2, 0], [4, 2], [2, 4], [0, 2]]]);
         ws.tool_set_object(&mut ed, &json!({"object": 0, "motif": motif, "layout": "brick", "pattern_only": true}))
             .unwrap();
@@ -7767,7 +7846,7 @@ mod tests {
         // Taking the motif away takes what was only the pattern's with it.
         ws.tool_set_object(&mut ed, &json!({"object": 0, "motif": null})).unwrap();
         let p = &ed.doc.shapes[0].params;
-        assert_eq!((p.motif.is_some(), p.layout, p.tile, p.only_pattern), (false, None, None, None));
+        assert_eq!((p.motif.is_some(), p.layout, p.tile, p.needles), (false, None, None, None));
         assert_eq!((p.align, p.offset), (None, None));
     }
 
