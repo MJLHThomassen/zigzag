@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- In French, jump stitches are "points de saut". "Points sautés" means
+  skipped stitches, a sewing fault.
+
 ### Pattern Fill
 
 - **Pattern Fill** in **Texture** mode can be one stamp: choose **Single** in
