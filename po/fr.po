@@ -6144,6 +6144,10 @@ msgstr "Bâti ajouté."
 msgid "Couldn't add the basting box: {error}"
 msgstr "Impossible d’ajouter le bâti : {error}"
 
+#: src/studio/bean.rs src/studio/rotate.rs
+msgid "Preview"
+msgstr "Aperçu"
+
 #: src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "Style"
@@ -11608,10 +11612,6 @@ msgstr "Les versions de l’agent s’affichent ici au fur et à mesure."
 #: src/studio/rotate.rs
 msgid "Copy (make a transformed copy)"
 msgstr "Copier (créer une copie transformée)"
-
-#: src/studio/rotate.rs
-msgid "Preview"
-msgstr "Aperçu"
 
 #: src/studio/rulers.rs
 msgid "Unlock guides in View to create a guide"

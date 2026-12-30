@@ -1,14 +1,14 @@
 //! A Run's Style, in the Stitch panel: how many times its line is sewn and
 //! each of its stitches, as one menu with the thread drawn beside each.
 //! Custom is a pattern sewn over and over along the line, typed as numbers
-//! or set with a bar for each of its stitches, and what it looks like sewn
-//! below them.
+//! or set with a bar for each of its stitches. A strip of cloth over all of
+//! it has a line sewn that way.
 
 use crate::app::{Mixed, Setting};
 use crate::icons::{self, Icon};
 use crate::theme::{self, Form, Pal, pal_ui};
 use crate::units;
-use eframe::egui::{self, Color32, Pos2, Rect, Sense, Shape, Stroke, Vec2};
+use eframe::egui::{self, Color32, Pos2, Rect, RectAlign, Sense, Shape, Stroke, Vec2};
 use zigzag::{i18n::tr, tr};
 use zigzag::params::{MAX_BEAN, MAX_BEAN_COUNT, Params, RunStyle, bean_ok};
 
@@ -27,9 +27,8 @@ const WIDEST_BAR: f32 = 40.0;
 const NUMBER: f32 = 19.0;
 /// The button that adds a stitch at the end.
 const ADD: f32 = 24.0;
-const PREVIEW: f32 = 40.0;
 const CAPTION: f32 = 15.0;
-const HEIGHT: f32 = PAD + STRIP + BARS + NUMBER + PAD + PREVIEW + PAD + CAPTION + PAD - 2.0;
+const HEIGHT: f32 = PAD + STRIP + BARS + NUMBER + PAD + CAPTION + PAD - 2.0;
 
 /// The preview's cloth and thread: the same in a light and a dark window.
 const LINEN: Color32 = Color32::from_rgb(235, 230, 219);
@@ -54,9 +53,23 @@ impl Default for Kept {
     }
 }
 
-/// The Style row, and for Custom its pattern under it. `len`: the
-/// stitches' length, mm; `of`: the objects it's for.
-pub(crate) fn rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, len: f64, of: egui::Id) {
+/// Where the line is shown sewn, across the panel, over a Run's settings:
+/// drawn by [`rows`], once it's known what's pointed at.
+pub(crate) fn cloth(fm: &mut Form) -> Rect {
+    let left = fm.ui.max_rect().left();
+    let mut cloth = Rect::NOTHING;
+    fm.wide(|ui| {
+        let (cell, r) = ui.allocate_exact_size(Vec2::new(ui.available_width(), sewn::TALL), Sense::hover());
+        r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, tr("Preview")));
+        cloth = Rect::from_min_max(Pos2::new(left.min(cell.left()), cell.top()), cell.max);
+    });
+    cloth
+}
+
+/// The Style row, and for Custom its pattern under it. `cloth`: where the
+/// line is shown; `len`: the stitches' length, mm; `of`: the objects it's
+/// for.
+pub(crate) fn rows(fm: &mut Form, cloth: Rect, pr: &mut Params, mixed: &Mixed, len: f64, of: egui::Id) {
     let id = egui::Id::unique("run-style");
     let bars = id.with("bars");
     let mut kept: Kept = fm.ui.data(|d| d.get_temp(id)).unwrap_or_default();
@@ -68,7 +81,7 @@ pub(crate) fn rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, len: f64, of: 
     let many = mixed.has(Setting::Repeats);
     // What Custom starts from: the pattern it has, where it has one.
     let start = if pr.is_redwork() || pr.run_bean() == [1] { kept.pattern.clone() } else { pr.run_bean().to_vec() };
-    let picked = fm.row(tr("Style"), |ui, lid| style_menu(ui, lid, now, many, &start));
+    let (picked, pointed) = fm.row(tr("Style"), |ui, lid| style_menu(ui, lid, now, many, &start));
     if let Some(style) = picked {
         mixed.set(Setting::Repeats, true);
         kept.chosen = (style == RunStyle::Custom).then_some(of);
@@ -79,6 +92,7 @@ pub(crate) fn rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, len: f64, of: 
         pr.set_run_style(style);
         now = style;
     }
+    let mut bar = None;
     if now == RunStyle::Custom && (!many || mixed.was_set() == Some(Setting::Repeats)) {
         let mut pattern = pr.run_bean().to_vec();
         // Open to begin with: it's what Custom is chosen for.
@@ -96,7 +110,7 @@ pub(crate) fn rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, len: f64, of: 
                     // (In a short panel, all of it into view.)
                     ui.scroll_to_rect(rect, None);
                 }
-                editor(ui, rect, &mut pattern, len);
+                bar = editor(ui, rect, &mut pattern, len);
             });
         }
         if pattern != pr.run_bean() {
@@ -115,6 +129,10 @@ pub(crate) fn rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, len: f64, of: 
             });
         }
         kept.pattern = pattern;
+    }
+    match pointed {
+        Some((style, menu)) if picked.is_none() => sewn::pointed(fm.ui, cloth, menu, style, &start),
+        _ => sewn::still(fm.ui, cloth, (!many || picked.is_some()).then_some(now), pr.run_bean(), bar),
     }
     fm.ui.data_mut(|d| d.insert_temp(id, kept));
 }
@@ -146,9 +164,9 @@ fn style_tip(style: RunStyle) -> &'static str {
 }
 
 /// The menu: each style's name, and its thread drawn at the right. The one
-/// clicked, if one was. `custom`: Custom's pattern, or the one it would start
+/// clicked, if one was, and the one pointed at, with where the menu is. `custom`: Custom's pattern, or the one it would start
 /// from.
-fn style_menu(ui: &mut egui::Ui, lid: egui::Id, now: RunStyle, many: bool, custom: &[u32]) -> Option<RunStyle> {
+fn style_menu(ui: &mut egui::Ui, lid: egui::Id, now: RunStyle, many: bool, custom: &[u32]) -> (Option<RunStyle>, Option<(RunStyle, Rect)>) {
     /// How long the drawing is in the menu, and in its button.
     const LONG: f32 = 64.0;
     const SHORT: f32 = 44.0;
@@ -178,7 +196,7 @@ fn style_menu(ui: &mut egui::Ui, lid: egui::Id, now: RunStyle, many: bool, custo
                 ui.spacing_mut().interact_size.y = 24.0;
                 ui.spacing_mut().item_spacing.y = 2.0;
                 ui.spacing_mut().icon_spacing = 16.0;
-                let mut picked = None;
+                let (mut picked, mut pointed) = (None, None);
                 for style in RunStyle::NAMED.into_iter().chain([RunStyle::Custom]) {
                     if matches!(style, RunStyle::Bean | RunStyle::Custom) {
                         ui.separator();
@@ -197,12 +215,19 @@ fn style_menu(ui: &mut egui::Ui, lid: egui::Id, now: RunStyle, many: bool, custo
                         let menu = [tr("Object"), tr("Path"), tr("Make Redwork")].join(" › ");
                         says = format!("{says}. {}", tr!("Join separate lines with {command}", command = menu));
                     }
-                    sewn::tip(&r, style, custom, &says);
+                    // (Beside the menu, clear of its other items.)
+                    let mut tip = egui::Tooltip::for_enabled(&r).gap(14.0);
+                    tip.popup = tip.popup.align(RectAlign::LEFT).align_alternatives(&[RectAlign::RIGHT]);
+                    tip.show(|ui| ui.label(says));
+                    if r.hovered() || r.has_focus() {
+                        pointed = Some(style);
+                    }
                     if r.clicked() {
                         picked = Some(style);
                     }
                 }
-                picked
+                let menu = ui.min_rect();
+                (picked, pointed.map(|style| (style, menu)))
             })
         })
         .inner;
@@ -212,7 +237,7 @@ fn style_menu(ui: &mut egui::Ui, lid: egui::Id, now: RunStyle, many: bool, custo
         info.current_text_value = Some(label.to_owned());
         info
     });
-    shown.inner.flatten()
+    shown.inner.unwrap_or_default()
 }
 
 /// Over some of the menu's styles.
@@ -355,7 +380,8 @@ fn places(area: Rect, n: usize) -> (Vec<Rect>, Rect, f32) {
     ((0..n).map(bar).collect(), add, gap)
 }
 
-fn editor(ui: &mut egui::Ui, rect: Rect, pattern: &mut Vec<u32>, len: f64) {
+/// The bars. The stitch pointed at, if one is.
+fn editor(ui: &mut egui::Ui, rect: Rect, pattern: &mut Vec<u32>, len: f64) -> Option<usize> {
     let p = pal_ui(ui);
     ui.painter().rect(
         rect,
@@ -464,14 +490,9 @@ fn editor(ui: &mut egui::Ui, rect: Rect, pattern: &mut Vec<u32>, len: f64) {
     }
     add_button(ui, add, full, &p, || insert = Some(bars.len()));
 
-    let cloth = Rect::from_min_size(
-        Pos2::new(area.left(), add.bottom() + NUMBER + PAD),
-        Vec2::new(area.width(), PREVIEW),
-    );
-    preview(ui, cloth, pattern, pointed);
     let every = format!("{} {}", units::field_text(len * pattern.len() as f64), units::current().suffix());
     ui.painter().text(
-        Pos2::new(area.left(), cloth.bottom() + PAD),
+        Pos2::new(area.left(), add.bottom() + NUMBER + PAD),
         egui::Align2::LEFT_TOP,
         tr!("Repeats every {length}", length = every),
         egui::FontId::proportional(12.0),
@@ -483,6 +504,7 @@ fn editor(ui: &mut egui::Ui, rect: Rect, pattern: &mut Vec<u32>, len: f64) {
     } else if let Some(k) = insert {
         pattern.insert(k, 1);
     }
+    pointed
 }
 
 fn blocks(ui: &egui::Ui, bar: Rect, n: u32, p: &Pal) {
@@ -509,44 +531,6 @@ fn add_button(ui: &mut egui::Ui, r: Rect, full: bool, p: &Pal, mut add: impl FnM
     icons::paint(ui.painter(), Rect::from_center_size(r.center(), Vec2::splat(11.0)), Icon::Plus, ink);
     if resp.clicked() {
         add();
-    }
-}
-
-/// The pattern as it's sewn, over at least twice: the first time in full,
-/// the rest fainter. A stitch sewn over again is that much thicker, a fine
-/// line between each thread of it and the next.
-fn preview(ui: &egui::Ui, cloth: Rect, pattern: &[u32], pointed: Option<usize>) {
-    /// Points each thread is wide.
-    const THICK: f32 = 2.0;
-    let painter = ui.painter().with_clip_rect(ui.clip_rect().intersect(cloth));
-    painter.rect_filled(cloth, 5.0, LINEN);
-    let shown = (2 * pattern.len()).max(8);
-    let line = cloth.shrink2(Vec2::new(12.0, 0.0));
-    let step = line.width() / shown as f32;
-    let y = cloth.center().y;
-    let x = |k: usize| line.left() + k as f32 * step;
-    for (k, &n) in pattern.iter().cycle().take(shown).enumerate() {
-        let faint = |c: Color32| if k < pattern.len() { c } else { theme::mix_rgb(LINEN, c, 0.45) };
-        let (a, b) = (x(k), x(k + 1));
-        let half = (n as f32 * THICK / 2.0 - 0.3).max(1.3);
-        let round = half.min(3.0);
-        let end = |at: f32, way: f32| {
-            (0..=8).map(move |i| {
-                let t = (i as f32 / 8.0 - 0.5) * std::f32::consts::PI;
-                Pos2::new(at + way * round * t.cos(), y + way * half * t.sin())
-            })
-        };
-        painter.add(Shape::convex_polygon(end(b, 1.0).chain(end(a, -1.0)).collect(), faint(THREAD), Stroke::NONE));
-        for i in 1..n {
-            let y = y + (i as f32 - n as f32 / 2.0) * THICK;
-            painter.hline(a..=b, y, Stroke::new(1.0, faint(STRAND)));
-        }
-    }
-    for k in 0..=shown {
-        painter.circle_filled(Pos2::new(x(k), y), 1.2, HOLE);
-    }
-    if let Some(k) = pointed.filter(|&k| k < pattern.len()) {
-        painter.hline(x(k)..=x(k + 1), cloth.bottom() - 2.0, Stroke::new(2.0, POINTED));
     }
 }
 

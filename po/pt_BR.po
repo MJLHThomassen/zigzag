@@ -6144,6 +6144,10 @@ msgstr "Alinhavo adicionado."
 msgid "Couldn't add the basting box: {error}"
 msgstr "Não foi possível adicionar o alinhavo: {error}"
 
+#: src/studio/bean.rs src/studio/rotate.rs
+msgid "Preview"
+msgstr "Visualizar"
+
 #: src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "Estilo"
@@ -11608,10 +11612,6 @@ msgstr "As versões do agente aparecem aqui à medida que ele as cria."
 #: src/studio/rotate.rs
 msgid "Copy (make a transformed copy)"
 msgstr "Cópia (criar uma cópia transformada)"
-
-#: src/studio/rotate.rs
-msgid "Preview"
-msgstr "Visualizar"
 
 #: src/studio/rulers.rs
 msgid "Unlock guides in View to create a guide"

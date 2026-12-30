@@ -6141,6 +6141,10 @@ msgstr ""
 msgid "Couldn't add the basting box: {error}"
 msgstr ""
 
+#: src/studio/bean.rs src/studio/rotate.rs
+msgid "Preview"
+msgstr ""
+
 #: src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr ""
@@ -11604,10 +11608,6 @@ msgstr ""
 
 #: src/studio/rotate.rs
 msgid "Copy (make a transformed copy)"
-msgstr ""
-
-#: src/studio/rotate.rs
-msgid "Preview"
 msgstr ""
 
 #: src/studio/rulers.rs

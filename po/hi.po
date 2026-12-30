@@ -6144,6 +6144,10 @@ msgstr "बेस्टिंग बॉक्स जोड़ा गया।"
 msgid "Couldn't add the basting box: {error}"
 msgstr "बेस्टिंग बॉक्स नहीं जोड़ा जा सका: {error}"
 
+#: src/studio/bean.rs src/studio/rotate.rs
+msgid "Preview"
+msgstr "प्रीव्यू"
+
 #: src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "स्टाइल"
@@ -11608,10 +11612,6 @@ msgstr "एजेंट जैसे-जैसे वर्शन बनात�
 #: src/studio/rotate.rs
 msgid "Copy (make a transformed copy)"
 msgstr "कॉपी (ट्रांसफ़ॉर्म की हुई कॉपी बनाएँ)"
-
-#: src/studio/rotate.rs
-msgid "Preview"
-msgstr "प्रीव्यू"
 
 #: src/studio/rulers.rs
 msgid "Unlock guides in View to create a guide"

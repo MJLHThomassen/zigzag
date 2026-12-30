@@ -3,7 +3,8 @@
 ## 0.1.30 — unreleased
 
 - A Run's **Style**, in place of Passes, is a menu with the thread drawn
-  beside each choice. New are **Bean** (each stitch sewn forward, back and
+  beside each choice, under a strip that shows it sewn: point at a style and a
+  needle sews it there, in its own order. New are **Bean** (each stitch sewn forward, back and
   forward before the next), **Beads**, **Dashes** and **Custom**: your own
   pattern of how many times each stitch is sewn, repeated along the line.
   Type it, such as 1 1 3 1 1 5, or drag a bar for each stitch and see it sewn.

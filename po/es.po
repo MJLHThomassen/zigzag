@@ -6144,6 +6144,10 @@ msgstr "Hilván añadido."
 msgid "Couldn't add the basting box: {error}"
 msgstr "No se pudo añadir el hilván: {error}"
 
+#: src/studio/bean.rs src/studio/rotate.rs
+msgid "Preview"
+msgstr "Vista previa"
+
 #: src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "Estilo"
@@ -11608,10 +11612,6 @@ msgstr "Las versiones del agente aparecen aquí a medida que las crea."
 #: src/studio/rotate.rs
 msgid "Copy (make a transformed copy)"
 msgstr "Copiar (hacer una copia transformada)"
-
-#: src/studio/rotate.rs
-msgid "Preview"
-msgstr "Vista previa"
 
 #: src/studio/rulers.rs
 msgid "Unlock guides in View to create a guide"

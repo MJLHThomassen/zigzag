@@ -6076,6 +6076,10 @@ msgstr "Đã thêm đường lược."
 msgid "Couldn't add the basting box: {error}"
 msgstr "Không thêm được đường lược: {error}"
 
+#: src/studio/bean.rs src/studio/rotate.rs
+msgid "Preview"
+msgstr "Xem trước"
+
 #: src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "Kiểu"
@@ -11475,10 +11479,6 @@ msgstr "Các phiên bản của trợ lý sẽ hiện ở đây khi được là
 #: src/studio/rotate.rs
 msgid "Copy (make a transformed copy)"
 msgstr "Sao chép (tạo một bản sao đã biến đổi)"
-
-#: src/studio/rotate.rs
-msgid "Preview"
-msgstr "Xem trước"
 
 #: src/studio/rulers.rs
 msgid "Unlock guides in View to create a guide"

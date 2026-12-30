@@ -6144,6 +6144,10 @@ msgstr "Imbastitura aggiunta."
 msgid "Couldn't add the basting box: {error}"
 msgstr "Impossibile aggiungere l’imbastitura: {error}"
 
+#: src/studio/bean.rs src/studio/rotate.rs
+msgid "Preview"
+msgstr "Anteprima"
+
 #: src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "Stile"
@@ -11608,10 +11612,6 @@ msgstr "Le versioni dell'agente appaiono qui man mano che le crea."
 #: src/studio/rotate.rs
 msgid "Copy (make a transformed copy)"
 msgstr "Copia (crea una copia trasformata)"
-
-#: src/studio/rotate.rs
-msgid "Preview"
-msgstr "Anteprima"
 
 #: src/studio/rulers.rs
 msgid "Unlock guides in View to create a guide"

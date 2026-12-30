@@ -6144,6 +6144,10 @@ msgstr "বেস্টিং বক্স যোগ হয়েছে।"
 msgid "Couldn't add the basting box: {error}"
 msgstr "বেস্টিং বক্স যোগ করা যায়নি: {error}"
 
+#: src/studio/bean.rs src/studio/rotate.rs
+msgid "Preview"
+msgstr "প্রিভিউ"
+
 #: src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "স্টাইল"
@@ -11608,10 +11612,6 @@ msgstr "এজেন্ট বানানোর সঙ্গে সঙ্গে
 #: src/studio/rotate.rs
 msgid "Copy (make a transformed copy)"
 msgstr "কপি (ট্রান্সফর্ম করা কপি বানান)"
-
-#: src/studio/rotate.rs
-msgid "Preview"
-msgstr "প্রিভিউ"
 
 #: src/studio/rulers.rs
 msgid "Unlock guides in View to create a guide"

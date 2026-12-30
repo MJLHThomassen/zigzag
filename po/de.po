@@ -6142,6 +6142,10 @@ msgstr "Heftnaht hinzugefügt."
 msgid "Couldn't add the basting box: {error}"
 msgstr "Heftnaht konnte nicht hinzugefügt werden: {error}"
 
+#: src/studio/bean.rs src/studio/rotate.rs
+msgid "Preview"
+msgstr "Vorschau"
+
 #: src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "Stil"
@@ -11606,10 +11610,6 @@ msgstr "Die Versionen des Agenten erscheinen hier, sobald er sie erstellt."
 #: src/studio/rotate.rs
 msgid "Copy (make a transformed copy)"
 msgstr "Kopieren (transformierte Kopie erstellen)"
-
-#: src/studio/rotate.rs
-msgid "Preview"
-msgstr "Vorschau"
 
 #: src/studio/rulers.rs
 msgid "Unlock guides in View to create a guide"

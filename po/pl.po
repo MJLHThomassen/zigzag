@@ -6212,6 +6212,10 @@ msgstr "Dodano fastrygę."
 msgid "Couldn't add the basting box: {error}"
 msgstr "Nie udało się dodać fastrygi: {error}"
 
+#: src/studio/bean.rs src/studio/rotate.rs
+msgid "Preview"
+msgstr "Podgląd"
+
 #: src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "Styl"
@@ -11741,10 +11745,6 @@ msgstr "Wersje agenta pojawiają się tutaj, gdy je tworzy."
 #: src/studio/rotate.rs
 msgid "Copy (make a transformed copy)"
 msgstr "Kopia (utwórz przekształconą kopię)"
-
-#: src/studio/rotate.rs
-msgid "Preview"
-msgstr "Podgląd"
 
 #: src/studio/rulers.rs
 msgid "Unlock guides in View to create a guide"
