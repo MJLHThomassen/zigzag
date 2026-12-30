@@ -48,13 +48,8 @@ pub struct FillParams {
     /// wherever a row crosses one of this motif's lines, tiled from
     /// `origin` (see [`crate::stitch::motif`]).
     pub pattern: Option<crate::stitch::motif::Motif>,
-    /// No needle points but the pattern's, and those it takes to keep
-    /// every stitch within `len` where the pattern leaves a gap. What it
-    /// holds is an ordinary fill's longest stitch, units: where the
-    /// pattern gives no needle point at all (its lines run along the rows,
-    /// or it doesn't fit), there's nothing to stand out, and the fill is
-    /// sewn as an ordinary one, no stitch longer than that.
-    pub pattern_only: Option<f64>,
+    /// Which needle points are sewn beside the pattern's.
+    pub needles: PatternNeedles,
     /// A fill that fades, −1 to 1 (0: not at all): the rows open up across
     /// the shape, from `spacing` apart on the side they start from to
     /// none at all on the far side at 1, the stitching thinning out to
@@ -143,7 +138,63 @@ impl Blend {
     }
 }
 
+/// The needle points of a patterned fill that aren't its pattern's.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum PatternNeedles {
+    /// The rows' own, everywhere.
+    #[default]
+    All,
+    /// None, but those it takes to keep every stitch within `len` where
+    /// the pattern leaves a gap. `usual` is an ordinary fill's longest
+    /// stitch, units: where the pattern gives no needle point at all (its
+    /// lines run along the rows, or it doesn't fit), there's nothing to
+    /// stand out, and the fill is sewn as an ordinary one, no stitch longer
+    /// than that.
+    Only { usual: f64 },
+    /// The rows' own `inside` the pattern's closed lines, or outside them.
+    /// On the other side the stitches run from line to line, no longer
+    /// than `longest` (units).
+    Side { inside: bool, longest: f64 },
+}
+
 impl FillParams {
+    /// The longest stitch along a row, units.
+    fn longest(&self) -> f64 {
+        match self.needles {
+            PatternNeedles::Side { longest, .. } => self.len.max(longest),
+            _ => self.len,
+        }
+    }
+
+    /// The longest stitch once rows are bent along a line, which draws some
+    /// out, units: a pattern's can be as long as machines take before that.
+    /// (An ordinary fill's never are.)
+    fn longest_bent(&self) -> f64 {
+        if self.pattern.is_some() { 10.0 * crate::params::defaults::PATTERN_LEN } else { f64::INFINITY }
+    }
+
+    /// `self`, for the rows of a shape taken straight, with the one copy of
+    /// a stamp taken there too (`to`), so that it's as drawn once its rows
+    /// are bent back. (Copies all over a shape follow its rows.)
+    fn with_stamp(mut self, from: P, to: impl Fn(P) -> P) -> FillParams {
+        let origin = self.origin;
+        if let Some(m) = self.pattern.as_mut().filter(|m| m.layout == crate::stitch::motif::Layout::Single) {
+            for line in &mut m.lines {
+                let ends = line.last().copied();
+                *line = line
+                    .windows(2)
+                    .flat_map(|w| {
+                        let pieces = (w[0].dist(w[1]) / BEND_PIECE).ceil().max(1.0) as usize;
+                        (0..pieces).map(move |j| w[0].lerp(w[1], j as f64 / pieces as f64))
+                    })
+                    .chain(ends)
+                    .map(|q| to(q + from) - origin)
+                    .collect();
+            }
+        }
+        self
+    }
+
     /// How many passes the rows are sewn in: one, row after row, where
     /// they're at least half the shortest stitch apart (a turn too short
     /// is made long enough by starting the next row a little way in: by
@@ -670,10 +721,10 @@ fn sections_sewn(
         .filter(|_| p.fade == 0.0)
         .map(|m| m.crossings(rings, p.origin, p.angle, p.spacing))
         .unwrap_or_default();
-    // (Only the pattern's, and it has none: see `FillParams::pattern_only`.)
+    // (Only the pattern's, and it has none: see `PatternNeedles::Only`.)
     let plain;
-    let p = match p.pattern_only {
-        Some(usual) if crossings.is_empty() && usual < p.len => {
+    let p = match p.needles {
+        PatternNeedles::Only { usual } if crossings.is_empty() && usual < p.len => {
             plain = FillParams { len: usual, ..p.clone() };
             &plain
         }
@@ -685,16 +736,28 @@ fn sections_sewn(
     // each other count once.
     let clear = (p.len * 0.3).max(p.min_stitch);
     let no_crossings = Vec::new();
+    // Where only one side of the pattern's lines has the rows' own needle
+    // points: how long a stitch is on the other, and whether `x` is there
+    // (inside is past an odd number of the lines a row crosses).
+    let side = match p.needles {
+        PatternNeedles::Side { inside, longest } if !crossings.is_empty() => Some((inside, longest.max(p.len))),
+        _ => None,
+    };
+    let smooth = |k: i64, x: f64| -> Option<f64> {
+        let (inside, longest) = side?;
+        let before = crossings.get(&k).map_or(0, |xs| xs.partition_point(|&c| c < x));
+        ((before % 2 == 1) != inside).then_some(longest)
+    };
     let needles = |r: &Row| -> Vec<f64> {
         let lo = r.xa + min_end;
         let hi = r.xb - min_end;
-        let only = p.pattern_only.is_some() && !crossings.is_empty();
+        let only = matches!(p.needles, PatternNeedles::Only { .. }) && !crossings.is_empty();
         let regular = if only {
             Vec::new()
         } else {
             p.texture.needles(r.k, lo, hi, p.len, p.min_stitch)
         };
-        let Some(xs) = crossings.get(&r.k).or(only.then_some(&no_crossings)) else {
+        let Some(xs) = crossings.get(&r.k).or((only || side.is_some()).then_some(&no_crossings)) else {
             return regular;
         };
         let start = xs.partition_point(|&x| x < lo);
@@ -706,6 +769,27 @@ fn sections_sewn(
             if pat.last().is_none_or(|&l| x - l >= p.min_stitch.max(1.0)) {
                 pat.push(x);
             }
+        }
+        if side.is_some() {
+            let mut all = Vec::with_capacity(regular.len() + pat.len());
+            let mut from = r.xa;
+            for (i, to) in pat.iter().copied().chain([r.xb]).enumerate() {
+                if let Some(longest) = smooth(r.k, (from + to) * 0.5) {
+                    p.texture.between(r.k, from, to, longest, p.min_stitch, &mut all);
+                } else {
+                    // (The row's ends aren't the pattern's: they clear
+                    // nothing.)
+                    let lo = if i == 0 { from } else { from + clear };
+                    let hi = if i == pat.len() { to } else { to - clear };
+                    let at = regular.partition_point(|&x| x < lo);
+                    all.extend(regular[at..].iter().copied().take_while(|&x| x <= hi));
+                }
+                if i < pat.len() {
+                    all.push(to);
+                }
+                from = to;
+            }
+            return all;
         }
         if only {
             let mut all = Vec::with_capacity(pat.len());
@@ -878,7 +962,8 @@ fn sections_sewn(
                 let mut push = |q: P| {
                     // Split the (rare) over-long first/last stitch of a row.
                     let prev = *pts.last().unwrap();
-                    let n = (prev.dist(q) / p.len).ceil() as usize;
+                    let len = smooth(r.k, (prev.x + q.x) * 0.5).unwrap_or(p.len);
+                    let n = (prev.dist(q) / len).ceil() as usize;
                     for i in 1..n {
                         pts.push(prev.lerp(q, i as f64 / n as f64));
                     }
@@ -1802,6 +1887,12 @@ fn guided_rows(
             origin: by.by(p.origin, None),
             len: p.len / (1.0 + ALONG_SHORTER * longer),
             texture,
+            needles: match p.needles {
+                PatternNeedles::Side { inside, longest } => {
+                    PatternNeedles::Side { inside, longest: longest / (1.0 + ALONG_SHORTER * longer) }
+                }
+                needles => needles,
+            },
             ..p.clone()
         };
         let close = ALONG_CLOSE * p.len;
@@ -1813,6 +1904,10 @@ fn guided_rows(
                 all.iter_mut().flatten().for_each(|q| *q = level.to(*q));
             }
             all
+        });
+        let flat = flat.with_stamp(p.origin, |q| {
+            let q = by.by(q, None);
+            level.as_ref().map_or(q, |level| level.to(q))
         });
         let flat = blended_over(flat, all);
         let sections = match &level {
@@ -1828,16 +1923,18 @@ fn guided_rows(
             }
             None => laid(&straight, &flat, &|q| by.back(q)),
         };
-        let rows: Vec<Polyline> = sections
+        // (Each with its needle points where the rows are straight.)
+        let rows: Vec<(Polyline, Polyline)> = sections
             .into_iter()
             .map(|section: Polyline| {
                 if let Some(area) = &area {
-                    return bend_underlay(&section, |q| by.back(q), area, p);
+                    return (bend_underlay(&section, |q| by.back(q), area, p), section);
                 }
                 // A needle point along a row (not where it turns at its
                 // end) that the inside of a bend has brought too close to
                 // the one before is left out.
                 let mut kept: Polyline = Vec::with_capacity(section.len());
+                let mut flats: Polyline = Vec::with_capacity(section.len());
                 for (k, &flat) in section.iter().enumerate() {
                     let q = by.back(flat);
                     let drawn_in = follows && by.turn_at(flat.x) * flat.y > 0.25;
@@ -1849,17 +1946,25 @@ fn guided_rows(
                         continue;
                     }
                     kept.push(q);
+                    flats.push(flat);
                 }
-                kept
+                (kept, flats)
             })
             .collect();
         // (No stitch longer than the outside of the tightest bend makes
         // one: or the shape wasn't taken there and back as one piece.)
-        let most = p.len.max(p.spacing) * (1.0 + ALONG_TIGHT) * 1.02 + 1.0;
-        rows.iter()
-            .flat_map(|r| r.windows(2))
-            .all(|w| w[0].dist(w[1]) <= most)
-            .then_some(rows)
+        let most = p.longest().max(p.spacing) * (1.0 + ALONG_TIGHT) * 1.02 + 1.0;
+        if !rows.iter().flat_map(|(r, _)| r.windows(2)).all(|w| w[0].dist(w[1]) <= most) {
+            return None;
+        }
+        let longest = p.longest_bent();
+        let held = |(row, flat): (Polyline, Polyline)| {
+            if row.windows(2).all(|w| w[0].dist(w[1]) <= longest) {
+                return row;
+            }
+            keep_to_rows(&flat, |q| by.back(q), f64::INFINITY, p.min_stitch, longest)
+        };
+        Some(rows.into_iter().map(held).collect())
     };
     let moved = |bend: &Bend| -> Vec<Polyline> {
         // (Under rows that turn too far to lie across one another's way all
@@ -1873,7 +1978,8 @@ fn guided_rows(
             angle: bend.u.y.atan2(bend.u.x) + across,
             origin: bend.origin(p.origin),
             ..p.clone()
-        };
+        }
+        .with_stamp(p.origin, |q| bend.straighten(q));
         let flat = blended_over(flat, whole.map(|w| bend.taken(w)));
         laid(&straight, &flat, &|q| bend.bend(q))
             .into_iter()
@@ -1885,7 +1991,7 @@ fn guided_rows(
                     let flat: Polyline =
                         section.iter().map(|&q| P::new((q - bend.from).dot(bend.u), (q - bend.from).dot(bend.n))).collect();
                     let back = |q: P| bend.bend(bend.from + bend.u * q.x + bend.n * q.y);
-                    keep_to_rows(&flat, back, 0.75 * p.spacing, p.min_stitch.max(1.0))
+                    keep_to_rows(&flat, back, 0.75 * p.spacing, p.min_stitch.max(1.0), p.longest_bent())
                 }
             })
             .collect()
@@ -2042,7 +2148,7 @@ mod tests {
             min_stitch: 0.0,
             origin: P::default(),
             pattern: None,
-            pattern_only: None,
+            needles: Default::default(),
             fade: 0.0,
             blend: None,
         }
@@ -3036,7 +3142,7 @@ mod circle_tests {
             min_stitch: 0.0,
             origin: P::default(),
             pattern: None,
-            pattern_only: None,
+            needles: Default::default(),
             fade: 0.0,
             blend: None,
         };

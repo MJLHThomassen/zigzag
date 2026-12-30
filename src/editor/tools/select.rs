@@ -198,6 +198,15 @@ impl Workspace {
         Some((vec![c - d, c + d], false))
     }
 
+    /// Whether `at` (on the screen) is on the crosshair of the selected
+    /// fill's stamp, or an end of its arrow.
+    pub fn over_stamp(&self, ed: &Editor, rect: Rect, at: Pos2) -> bool {
+        self.marker_positions(ed, rect).iter().any(|(m, s)| {
+            use crate::editor::tools::view_tools::Marker;
+            matches!(m, Marker::Stamp | Marker::StampAhead | Marker::StampBehind) && s.distance(at) <= self.grab_radius(8.0)
+        })
+    }
+
     /// Whether `at` (on the screen) is on the direction line shown across
     /// the selected fill: with the Selection tools, a double-click there
     /// is the Fill Angle tool, the line's points to edit.
@@ -430,6 +439,8 @@ impl Workspace {
             && self.view_tools.stitch_edit.is_none()
             && input.clicked()
             && let Some(at) = input.interact_pointer_pos()
+            // (A stamp's crosshair lies over the line's middle, and has the click.)
+            && !self.over_stamp(ed, rect, at)
         {
             let q = self.view.to_design(rect, at);
             let twice = input.double_clicked();

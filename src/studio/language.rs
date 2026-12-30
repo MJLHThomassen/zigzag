@@ -278,7 +278,12 @@ mod tests {
             add(Some("cloth"), c.title(), None, "src/cloth.rs");
         }
         for l in zigzag::stitch::motif::Layout::ALL {
-            add(None, l.label(), None, "src/stitch/motif.rs");
+            // ("Single" elsewhere is a line sewn once.)
+            let stamp = (l == zigzag::stitch::motif::Layout::Single).then_some("layout");
+            add(stamp, l.label(), None, "src/stitch/motif.rs");
+        }
+        for n in zigzag::stitch::motif::Needles::ALL {
+            add(None, n.label(), None, "src/stitch/motif.rs");
         }
         for p in crate::dock::ALL {
             add(None, p.title(), None, "src/studio/dock.rs");
