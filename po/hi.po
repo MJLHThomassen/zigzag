@@ -6246,12 +6246,12 @@ msgid "Join separate lines with {command}"
 msgstr "अलग रेखाएँ इससे जोड़ें: {command}"
 
 #: src/studio/bean.rs
-msgid "How many times each stitch is sewn, one number for each: 1 1 3 sews two stitches once and the next 3 times, over and over along the line"
-msgstr "हर टाँका कितनी बार सिला जाए, हर एक के लिए एक संख्या: 1 1 3 दो टाँके एक-एक बार और अगला 3 बार सिलता है, पूरी रेखा पर बार-बार"
-
-#: src/studio/bean.rs
 msgid "Type 1, 3, 5, 7 or 9 for each stitch, up to {n} of them"
 msgstr "हर टाँके के लिए 1, 3, 5, 7 या 9 लिखें, अधिकतम {n} संख्याएँ"
+
+#: src/studio/bean.rs
+msgid "How many times each stitch is sewn, one number for each: 1 1 3 sews two stitches once and the next 3 times, over and over along the line"
+msgstr "हर टाँका कितनी बार सिला जाए, हर एक के लिए एक संख्या: 1 1 3 दो टाँके एक-एक बार और अगला 3 बार सिलता है, पूरी रेखा पर बार-बार"
 
 #: src/studio/bean.rs
 msgid "Sewn once"

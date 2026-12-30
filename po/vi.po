@@ -6178,12 +6178,12 @@ msgid "Join separate lines with {command}"
 msgstr "Nối các đường rời bằng {command}"
 
 #: src/studio/bean.rs
-msgid "How many times each stitch is sewn, one number for each: 1 1 3 sews two stitches once and the next 3 times, over and over along the line"
-msgstr "Mỗi mũi được may bao nhiêu lần, mỗi mũi một số: 1 1 3 may hai mũi một lần và mũi tiếp theo 3 lần, lặp lại dọc theo đường"
-
-#: src/studio/bean.rs
 msgid "Type 1, 3, 5, 7 or 9 for each stitch, up to {n} of them"
 msgstr "Nhập 1, 3, 5, 7 hoặc 9 cho mỗi mũi, tối đa {n} số"
+
+#: src/studio/bean.rs
+msgid "How many times each stitch is sewn, one number for each: 1 1 3 sews two stitches once and the next 3 times, over and over along the line"
+msgstr "Mỗi mũi được may bao nhiêu lần, mỗi mũi một số: 1 1 3 may hai mũi một lần và mũi tiếp theo 3 lần, lặp lại dọc theo đường"
 
 #: src/studio/bean.rs
 msgid "Sewn once"

@@ -6246,12 +6246,12 @@ msgid "Join separate lines with {command}"
 msgstr "Voeg losse lijnen samen met {command}"
 
 #: src/studio/bean.rs
-msgid "How many times each stitch is sewn, one number for each: 1 1 3 sews two stitches once and the next 3 times, over and over along the line"
-msgstr "Hoe vaak elke steek wordt genaaid, één getal per steek: 1 1 3 naait twee steken één keer en de volgende 3 keer, steeds opnieuw langs de lijn"
-
-#: src/studio/bean.rs
 msgid "Type 1, 3, 5, 7 or 9 for each stitch, up to {n} of them"
 msgstr "Typ 1, 3, 5, 7 of 9 voor elke steek, hoogstens {n} getallen"
+
+#: src/studio/bean.rs
+msgid "How many times each stitch is sewn, one number for each: 1 1 3 sews two stitches once and the next 3 times, over and over along the line"
+msgstr "Hoe vaak elke steek wordt genaaid, één getal per steek: 1 1 3 naait twee steken één keer en de volgende 3 keer, steeds opnieuw langs de lijn"
 
 #: src/studio/bean.rs
 msgid "Sewn once"

@@ -6178,12 +6178,12 @@ msgid "Join separate lines with {command}"
 msgstr "따로 있는 선을 합치려면 {command}"
 
 #: src/studio/bean.rs
-msgid "How many times each stitch is sewn, one number for each: 1 1 3 sews two stitches once and the next 3 times, over and over along the line"
-msgstr "각 스티치를 박는 횟수를 하나씩 숫자로 적습니다. 1 1 3은 스티치 두 개를 한 번씩, 다음 것을 3번 박고 선을 따라 반복합니다"
-
-#: src/studio/bean.rs
 msgid "Type 1, 3, 5, 7 or 9 for each stitch, up to {n} of them"
 msgstr "스티치마다 1, 3, 5, 7, 9 중 하나를 입력하세요(최대 {n}개)"
+
+#: src/studio/bean.rs
+msgid "How many times each stitch is sewn, one number for each: 1 1 3 sews two stitches once and the next 3 times, over and over along the line"
+msgstr "각 스티치를 박는 횟수를 하나씩 숫자로 적습니다. 1 1 3은 스티치 두 개를 한 번씩, 다음 것을 3번 박고 선을 따라 반복합니다"
 
 #: src/studio/bean.rs
 msgid "Sewn once"

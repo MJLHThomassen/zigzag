@@ -16,8 +16,8 @@
   **Beads**, **Dashes** and **Custom**: your own pattern of how many times
   each stitch is sewn, repeated along the line. Type it, such as 1 1 3 1 1 5,
   or drag a bar for each stitch.
-  An Ink/Stitch file's bean stitch comes in too; a design already saved in
-  ZigZag sews as it did.
+- Bean stitch comes in from Ink/Stitch and Embrilliance files. A design
+  already saved in ZigZag sews as it did.
 - Running stitch sewn over again (Double, Triple or a bean stitch) is drawn
   with its threads side by side, so it looks as thick as it sews.
 - **Issues** warns of a running stitch with more than 9 threads in the same

@@ -6246,12 +6246,12 @@ msgid "Join separate lines with {command}"
 msgstr "আলাদা রেখা জুড়ুন এখানে: {command}"
 
 #: src/studio/bean.rs
-msgid "How many times each stitch is sewn, one number for each: 1 1 3 sews two stitches once and the next 3 times, over and over along the line"
-msgstr "প্রতিটি সেলাই কতবার সেলাই হবে, প্রতিটির জন্য একটি সংখ্যা: 1 1 3 দুটি সেলাই একবার করে ও পরেরটি 3 বার সেলাই করে, পুরো রেখা জুড়ে বারবার"
-
-#: src/studio/bean.rs
 msgid "Type 1, 3, 5, 7 or 9 for each stitch, up to {n} of them"
 msgstr "প্রতিটি সেলাইয়ের জন্য 1, 3, 5, 7 বা 9 লিখুন, সর্বোচ্চ {n}টি"
+
+#: src/studio/bean.rs
+msgid "How many times each stitch is sewn, one number for each: 1 1 3 sews two stitches once and the next 3 times, over and over along the line"
+msgstr "প্রতিটি সেলাই কতবার সেলাই হবে, প্রতিটির জন্য একটি সংখ্যা: 1 1 3 দুটি সেলাই একবার করে ও পরেরটি 3 বার সেলাই করে, পুরো রেখা জুড়ে বারবার"
 
 #: src/studio/bean.rs
 msgid "Sewn once"

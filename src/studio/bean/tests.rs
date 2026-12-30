@@ -166,33 +166,149 @@ fn bars_are_clicked_dragged_added_inserted_and_removed() {
     }
 }
 
+fn field(h: &Harness<'_, Studio>) -> Rect {
+    h.get_by_role_and_label(Role::TextInput, "Pattern").rect()
+}
+
+/// Type `text` in the pattern's field, in place of what's there, a letter
+/// at a time. It isn't left.
+fn type_it(h: &mut Harness<'_, Studio>, text: &str) {
+    let at = field(h).center();
+    click(h, at);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    h.run_steps(2);
+    for c in text.chars() {
+        h.event(egui::Event::Text(c.into()));
+        h.run_steps(2);
+    }
+    h.run_steps(4);
+}
+
 #[test]
 fn a_pattern_is_typed() {
-    let field = |h: &Harness<'_, Studio>| h.get_by_role_and_label(Role::TextInput, "Pattern").rect();
+    let wrong = "for each stitch, up to";
     for compact in [false, true] {
         let mut h = window(&["a_run_bean=1+5", "b_run_bean=1+5"], compact);
-        let type_it = |h: &mut Harness<'_, Studio>, text: &str| {
-            click(h, field(h).center());
-            h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
-            h.run_steps(2);
-            h.event(egui::Event::Text(text.into()));
-            h.run_steps(4);
-        };
+        let both = |h: &Harness<'_, Studio>| [bean(h, 0), bean(h, 1)];
+        let steps = h.state().ed.undo.len();
+        let replans = h.state().ed.replans;
         type_it(&mut h, "1 1 3 5 1");
-        assert_eq!([bean(&h, 0), bean(&h, 1)], [vec![1, 1, 3, 5, 1], vec![1, 1, 3, 5, 1]], "compact={compact}");
-        assert!(h.query_by_label_contains("for each stitch, up to").is_none());
+        // Its bars show it already. The lines have it once it's all typed,
+        // for one plan and one step to undo.
+        assert!(h.query_by_role_and_label(Role::Slider, "Stitch 5").is_some());
+        assert_eq!((both(&h), h.state().ed.undo.len()), ([vec![1, 5], vec![1, 5]], steps), "compact={compact}");
+        h.key_press(egui::Key::Enter);
+        h.run_steps(6);
+        assert_eq!(both(&h), [vec![1, 1, 3, 5, 1], vec![1, 1, 3, 5, 1]], "compact={compact}");
+        assert_eq!((h.state().ed.undo.len(), h.state().ed.replans), (steps + 1, replans + 1));
+        assert!(h.query_by_label_contains(wrong).is_none());
         // Not one: it says so, and the last one stands.
         type_it(&mut h, "1 2");
-        assert_eq!(bean(&h, 0), [1, 1, 3, 5, 1]);
-        assert!(h.query_by_label_contains("for each stitch, up to").is_some());
+        assert!(h.query_by_label_contains(wrong).is_some());
         h.key_press(egui::Key::Enter);
         h.run_steps(4);
-        assert!(h.query_by_label_contains("for each stitch, up to").is_none());
+        assert_eq!(bean(&h, 0), [1, 1, 3, 5, 1]);
+        assert!(h.query_by_label_contains(wrong).is_none());
+        // Escape leaves it as it was (and the lines, as from any field).
+        type_it(&mut h, "9");
+        h.key_press(egui::Key::Escape);
+        h.run_steps(4);
+        h.state_mut().set_selection(&[0, 1]);
+        h.run_steps(4);
+        assert_eq!((bean(&h, 0), h.state().ed.undo.len()), (vec![1, 1, 3, 5, 1], steps + 1));
         // One that's a style with a name is still typed on.
         type_it(&mut h, "3");
+        h.key_press(egui::Key::Enter);
+        h.run_steps(4);
         assert_eq!(bean(&h, 0), [3]);
+        type_it(&mut h, "3 1");
         assert!(h.query_by_role_and_label(Role::TextInput, "Pattern").is_some());
+        // A click on a bar is in what's typed, not the pattern before.
+        let b = bar(&h, 2);
+        click(&mut h, Pos2::new(b.center().x, b.bottom() - (BLOCK + BLOCK_GAP) - 5.0));
+        assert_eq!(bean(&h, 0), [3, 3]);
     }
+}
+
+#[test]
+fn a_pattern_typed_is_kept_on_going_to_another_object() {
+    use crate::commands::Action;
+    let middle = |h: &Harness<'_, Studio>| zigzag::svg::shapes_bounds(&h.state().ed.doc.shapes[..1]).center();
+    for dragged in [false, true] {
+        let mut h = window(&["a_run_bean=1+5", "b_run_bean=1+5"], false);
+        h.state_mut().set_selection(&[1]);
+        h.run_steps(6);
+        let (steps, was) = (h.state().ed.undo.len(), middle(&h));
+        type_it(&mut h, "1 3");
+        // The line over it, on the canvas: a click, or a drag of it at once.
+        let s = h.state();
+        let at = s.ws.view.to_screen(s.ws.canvas_rect, was) + Vec2::new(60.0, 0.0);
+        if dragged {
+            h.hover_at(at);
+            h.run_steps(2);
+            h.drag_at(at);
+            h.run_steps(1);
+            for k in 1..=4 {
+                h.hover_at(at - Vec2::new(0.0, 12.0 * k as f32));
+                h.run_steps(1);
+            }
+            h.drop_at(at - Vec2::new(0.0, 48.0));
+            h.run_steps(6);
+        } else {
+            click(&mut h, at);
+        }
+        assert_eq!(h.state().ed.subjects(), [0], "dragged {dragged}");
+        assert_eq!([bean(&h, 0), bean(&h, 1)], [vec![1, 5], vec![1, 3]], "dragged {dragged}");
+        assert_eq!(h.state().ed.undo.len(), steps + 1 + usize::from(dragged));
+        assert_eq!(middle(&h).dist(was) > 10.0, dragged);
+        if dragged {
+            // The move is undone by itself, and then the pattern.
+            h.state_mut().run_action(Action::Undo);
+            h.run_steps(4);
+            assert!(middle(&h).dist(was) < 0.1 && bean(&h, 1) == [1, 3]);
+        }
+        h.state_mut().run_action(Action::Undo);
+        h.run_steps(4);
+        assert_eq!(bean(&h, 1), [1, 5]);
+    }
+}
+
+#[test]
+fn a_pattern_that_isnt_one_has_one_thing_said_about_it() {
+    let mut h = window(&["a_run_bean=1+5"], false);
+    let says = |h: &Harness<'_, Studio>| {
+        ["How many times each stitch is sewn", "for each stitch, up to"].map(|s| h.query_by_label_contains(s).is_some())
+    };
+    let at = field(&h).center();
+    h.hover_at(at);
+    h.run_steps(60);
+    assert_eq!(says(&h), [true, false], "what it is");
+    type_it(&mut h, "1 2");
+    h.hover_at(at + Vec2::new(1.0, 0.0));
+    h.run_steps(60);
+    assert_eq!(says(&h), [false, true], "what's wrong, by itself");
+}
+
+#[test]
+fn a_line_sewn_over_five_times_is_shown_as_it_is() {
+    // From an Embrilliance file, say, that 0.1.29 opened.
+    let mut h = window(&["a_run_r=5"], false);
+    let says = |h: &Harness<'_, Studio>| h.get_by_role_and_label(Role::TextInput, "Pattern").value().unwrap_or_default();
+    assert_eq!((shown(&h).as_str(), says(&h).as_str()), ("Custom", "5"));
+    assert!(h.query_by_label("Passes").is_none(), "nothing more to say");
+    let p = &h.state().ed.doc.shapes[0].params;
+    assert_eq!((p.run_bean(), p.run_repeats()), (&[1][..], 5), "it's sewn as it was");
+    // Changed, it's the pattern there is to see, not that five times over.
+    type_it(&mut h, "5 1");
+    h.key_press(egui::Key::Enter);
+    h.run_steps(4);
+    let p = &h.state().ed.doc.shapes[0].params;
+    assert_eq!((p.run_bean(), p.run_repeats()), (&[5, 1][..], 1));
+
+    // An even number isn't a pattern's: it says how many.
+    let h = window(&["a_run_r=4"], false);
+    assert_eq!((shown(&h).as_str(), says(&h).as_str()), ("Custom", "1"));
+    assert!(h.query_by_role_and_label(Role::Tab, "4").is_some());
 }
 
 #[test]

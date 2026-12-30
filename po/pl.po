@@ -6314,12 +6314,12 @@ msgid "Join separate lines with {command}"
 msgstr "Połącz osobne linie: {command}"
 
 #: src/studio/bean.rs
-msgid "How many times each stitch is sewn, one number for each: 1 1 3 sews two stitches once and the next 3 times, over and over along the line"
-msgstr "Ile razy szyty jest każdy ścieg, jedna liczba na ścieg: 1 1 3 szyje dwa ściegi raz, a następny 3 razy, i tak wzdłuż całej linii"
-
-#: src/studio/bean.rs
 msgid "Type 1, 3, 5, 7 or 9 for each stitch, up to {n} of them"
 msgstr "Wpisz 1, 3, 5, 7 lub 9 dla każdego ściegu, najwyżej {n} liczb"
+
+#: src/studio/bean.rs
+msgid "How many times each stitch is sewn, one number for each: 1 1 3 sews two stitches once and the next 3 times, over and over along the line"
+msgstr "Ile razy szyty jest każdy ścieg, jedna liczba na ścieg: 1 1 3 szyje dwa ściegi raz, a następny 3 razy, i tak wzdłuż całej linii"
 
 #: src/studio/bean.rs
 msgid "Sewn once"
