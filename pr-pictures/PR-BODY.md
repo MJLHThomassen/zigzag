@@ -11,21 +11,23 @@ It builds on #227 and #229, which are both merged, and it's up to date with `mai
 
 - **Layout** has a new choice, **Single**. The copy starts in the middle of the shape.
 - Drag the yellow crosshair to move it. It snaps to the middle, and a double-click puts it back there.
-- The stamp has its own **Angle**, shown as an arrow like the fill's. Drag an end of the arrow to turn it, with Shift for steps of 15°.
+- **Rotate** turns the stamp. It shows as an arrow like the fill's: drag an end of the arrow to turn it, with Shift for steps of 15°.
 - **Size** goes up to 100 mm for a stamp. **Align to** and **Repeat spacing** are hidden, since one copy doesn't need them.
-- The stamp moves and turns with its shape. Resizing the shape leaves the stamp's size alone.
+- The stamp moves, turns and flips with its shape. Resizing or stretching the shape leaves the stamp's size and angle alone.
 
 Motif mode doesn't offer **Single**.
 
 ## Needle points
 
+_The pictures were taken before two names changed: **Angle** is now **Rotate**, and **Everywhere** is now **All**._
+
 ![The four choices](https://raw.githubusercontent.com/MJLHThomassen/zigzag/8fe165a8909bed2d9370b51c6e5ded6ef1cd7c5d/pr-pictures/needle-points.png)
 
-The **Pattern only** checkbox is now a menu, **Needle points**, in every layout: **Everywhere**, **Outside**, **Inside** and **Pattern only**. **Outside** keeps the inside of the pattern smooth, and **Inside** keeps the ground around it smooth.
+The **Pattern only** checkbox is now a menu, **Needle points**, in every layout: **All**, **Outside**, **Inside** and **Pattern only**. **Outside** keeps the inside of the pattern smooth, and **Inside** keeps the ground around it smooth.
 
 - **Outside** and **Inside** need a pattern of closed lines, such as the library's shapes. They're grayed out for open lines.
 - A smooth stitch is at most 12 mm, so wider areas still get some needle points.
-- Existing designs keep their setting and sew the same.
+- Existing designs keep their setting and sew the same, except that a stitch that came out over 12 mm on curved rows is now sewn in two.
 
 ## Files and agents
 
@@ -34,7 +36,7 @@ The **Pattern only** checkbox is now a menu, **Needle points**, in every layout:
 
 ## Testing
 
-The automated tests pass, with new ones for placing, turning, saving, both sides, stitch length, curved rows, the panel and dragging on the canvas. Maarten tried it in the app on Windows. It hasn't been sewn out on a machine.
+The automated tests pass, with new ones for placing, turning, saving, both sides, stitch length, curved rows, the panel and dragging on the canvas. Maarten tried it in the app on Windows, including the maintainer's fixes. It hasn't been sewn out on a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
