@@ -2449,8 +2449,7 @@ impl Workspace {
                 Hit::Corner(a) => p.get(a.0).and_then(|sp| sp.anchors.get(a.1)).map(|an| self.view.to_screen(rect, an.p)),
                 _ => None,
             }
-            // (Or as near: a point at the box's corner is under its handle.)
-            && pos.distance(ps) <= hd + 0.5
+            && pos.distance(ps) < hd
         {
             return None;
         }

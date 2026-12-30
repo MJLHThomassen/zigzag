@@ -245,7 +245,10 @@ impl Workspace {
         }
         let a = self.view.to_screen(rect, b.min);
         let c = self.view.to_screen(rect, b.max);
-        Some(Rect::from_two_pos(a, c))
+        // (Shown with the shape's points, just held with the Brush or the
+        // Pencil: a little outside, or its handles would be under them.)
+        let margin = if self.direct_shape_box(ed) { 4.0 } else { 0.0 };
+        Some(Rect::from_two_pos(a, c).expand(margin))
     }
 
     /// The handle under `pos`: a scale handle, or (as in Illustrator) the

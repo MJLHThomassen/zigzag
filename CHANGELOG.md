@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Resizing with the **Select** tool snaps to guides, and to the grid while
+  it shows (unless **View › Snap to Grid** is off), with Shift too. The
+  selection box now sits right on the shape's edges, so it lines up with
+  what they snapped to. Thanks to Maarten Thomassen.
+
 ## 0.1.29 — 2026-12-29
 
 Thank you to everyone who contributed to this release: Maarten Thomassen,
