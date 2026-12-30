@@ -6925,15 +6925,22 @@ impl Design {
         let replaced: Vec<_> = fills.iter().map(|(_, owners)| owners[0]).collect();
         preview.drop_shapes(&replaced);
         // A completely covered object has no block to replace.
+        // (Whose each stitch is goes along: a line sewn over again is drawn
+        // as thick as it is by that.)
         let mut blocks: Vec<_> = preview
             .blocks
             .into_iter()
             .zip(preview.block_shapes)
+            .zip(preview.stitch_shapes)
             .collect();
-        blocks.extend(fills);
-        blocks.sort_by_key(|(_, owners)| owners.first().map(|&i| rank[i]));
+        blocks.extend(fills.into_iter().map(|(block, owners)| {
+            let spans = vec![vec![(0, owners[0])]; block.runs.len()];
+            ((block, owners), spans)
+        }));
+        blocks.sort_by_key(|((_, owners), _)| owners.first().map(|&i| rank[i]));
+        let (blocks, spans): (Vec<_>, Vec<_>) = blocks.into_iter().unzip();
         (preview.blocks, preview.block_shapes) = blocks.into_iter().unzip();
-        preview.stitch_shapes.clear();
+        preview.stitch_shapes = spans;
         DragPreview { plan: preview, restored: targets }
     }
 }

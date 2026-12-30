@@ -643,7 +643,11 @@ pub fn side_by_side(d: &Design, k: usize) -> Option<Vec<P>> {
         return None;
     }
     let (blk, owners) = (d.blocks.get(k)?, d.stitch_shapes.get(k)?);
-    let again: HashSet<usize> = d.over_again.iter().copied().collect();
+    // (Most blocks have none of them: nothing to look for there.)
+    let again: HashSet<usize> = d.over_again.iter().copied().filter(|i| d.block_shapes.get(k).is_none_or(|b| b.contains(i))).collect();
+    if again.is_empty() {
+        return None;
+    }
     let place = |p: P| ((p.x * 100.0).round() as i64, (p.y * 100.0).round() as i64);
     // (The same whichever way it's sewn.)
     let mut ends: Vec<Option<(usize, [(i64, i64); 2])>> = Vec::new();
@@ -743,7 +747,12 @@ fn block_data(blk: &crate::design::Block, beside: Option<Vec<P>>) -> (Vec<f32>, 
     for r in &blk.runs {
         for s in r.pts.windows(2) {
             let by = beside.next().unwrap_or_default();
-            segs.extend(segments(s[0], s[1], by).flatten());
+            if by == P::default() {
+                // (Nearly all of a design's: straight there, all of itself.)
+                segs.extend_from_slice(&[s[0].x as f32, s[0].y as f32, s[1].x as f32, s[1].y as f32, 0., 0., 0., 0.]);
+            } else {
+                segs.extend(segments(s[0], s[1], by).flatten());
+            }
         }
         for p in &r.pts {
             pts.extend_from_slice(&[p.x as f32, p.y as f32]);
@@ -1113,6 +1122,11 @@ mod material_tests {
         let off = |p: P| ((p - a - by).x * (b - a).y - (p - a - by).y * (b - a).x).abs();
         let (p, q) = (way[way.len() / 2 - 1], way[way.len() / 2]);
         assert!(off(p) < 1e-6 && off(q) < 1e-6, "{way:?}");
+        // (A block's are told the short way, to the same numbers.)
+        let plain = line("a_run");
+        let run = &plain.blocks[0].runs[0].pts;
+        let told: Vec<f32> = run.windows(2).flat_map(|s| segments(s[0], s[1], P::default()).flatten().collect::<Vec<_>>()).collect();
+        assert_eq!(block_data(&plain.blocks[0], None).0, told);
         // One thread to the GPU: each segment knows how much is around it.
         let segs: Vec<[f32; SEGMENT]> = segments(a, b, by).collect();
         assert_eq!((segs.len(), segs[0][4], segs[segs.len() - 1][5]), (way.len() - 1, 0., 0.));
