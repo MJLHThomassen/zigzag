@@ -7,6 +7,8 @@ It builds on #227 and #229, which are both merged, and it's up to date with `mai
 
 ## Single stamp
 
+_The pictures were taken before two names changed: the stamp's **Angle** is now **Rotate**, and **Everywhere** is now **All**._
+
 ![A heart stamped once in an oval, with the Stitch panel](https://raw.githubusercontent.com/MJLHThomassen/zigzag/8fe165a8909bed2d9370b51c6e5ded6ef1cd7c5d/pr-pictures/single-stamp.png)
 
 - **Layout** has a new choice, **Single**. The copy starts in the middle of the shape.
@@ -18,8 +20,6 @@ It builds on #227 and #229, which are both merged, and it's up to date with `mai
 Motif mode doesn't offer **Single**.
 
 ## Needle points
-
-_The pictures were taken before two names changed: **Angle** is now **Rotate**, and **Everywhere** is now **All**._
 
 ![The four choices](https://raw.githubusercontent.com/MJLHThomassen/zigzag/8fe165a8909bed2d9370b51c6e5ded6ef1cd7c5d/pr-pictures/needle-points.png)
 
