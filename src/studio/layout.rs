@@ -2805,6 +2805,25 @@ mod tests {
     }
 
     #[test]
+    fn the_selection_box_is_on_the_objects_edges_and_leaves_the_middle_to_move_it() {
+        let mut h = studio();
+        let b = select(&mut h, "sun");
+        let rect = h.state().ws.canvas_rect;
+        let r = h.state().selection_screen_rect(rect).unwrap();
+        let on = |p: P| h.state().ws.view.to_screen(rect, p);
+        assert!(r.min.distance(on(b.min)) < 0.01 && r.max.distance(on(b.max)) < 0.01);
+
+        // Zoomed out till it's 10 points across.
+        let small = h.state().ws.view.scale * 10.0 / r.width();
+        h.state_mut().ws.view.scale = small;
+        let r = h.state().selection_screen_rect(rect).unwrap();
+        assert!((r.width() - 10.0).abs() < 0.1);
+        assert_eq!(h.state().handle_at(rect, r.center()), None, "the middle moves it");
+        assert_eq!(h.state().handle_at(rect, r.right_center()), Some(Handle::Scale(1, 0)));
+        assert_eq!(h.state().handle_at(rect, r.right_bottom()), Some(Handle::Scale(1, 1)));
+    }
+
+    #[test]
     fn rotate_zone_sits_just_outside_the_corners() {
         let mut h = studio();
         select(&mut h, "sun");
