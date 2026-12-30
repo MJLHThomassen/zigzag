@@ -2647,6 +2647,112 @@ mod tests {
         assert!(h.state().selection_bounds().center().dist(target) < 0.001);
     }
 
+    /// Drag the selection box's handle `(x, y)` with the mouse till the
+    /// pointer is at `to`.
+    fn drag_handle(h: &mut Harness<'_, Studio>, (x, y): (i8, i8), to: P) {
+        let rect = h.state().ws.canvas_rect;
+        let r = h.state().selection_screen_rect(rect).unwrap();
+        let at = r.center() + Vec2::new(x as f32 * r.width(), y as f32 * r.height()) / 2.0;
+        let to = h.state().ws.view.to_screen(rect, to);
+        drag(h, at, to);
+    }
+
+    #[test]
+    fn resizing_snaps_to_ruler_guides() {
+        use zigzag::document::Guide;
+        let upright = |x: f64| Guide { origin: P::new(x, 0.), angle: 90. };
+        let level = |y: f64| Guide { origin: P::new(0., y), angle: 0. };
+        let mut h = studio();
+        let b = select(&mut h, "sun");
+        let px = 10.0 / h.state().ws.view.scale as f64;
+        let (x, y) = (b.max.x + 40. * px, b.max.y + 40. * px);
+        let mid = b.center().y;
+        let undo = |h: &mut Harness<'_, Studio>| {
+            assert!(h.state_mut().apply_history(crate::app::History::Undo));
+            h.run_steps(2);
+        };
+        let guides = |h: &mut Harness<'_, Studio>, g: Vec<Guide>| {
+            h.state_mut().ed.doc.settings.guides = g;
+            h.run_steps(1);
+        };
+
+        // The right side, to the upright guide, though a level one is
+        // nearer the pointer.
+        guides(&mut h, vec![upright(x), level(mid + px)]);
+        drag_handle(&mut h, (1, 0), P::new(x + 4. * px, mid));
+        let now = h.state().selection_bounds();
+        assert!((now.max.x - x).abs() < 1e-3, "side: {} not {x}", now.max.x);
+        assert!((now.min.x - b.min.x).abs() < 1e-3 && (now.height() - b.height()).abs() < 1e-3);
+        undo(&mut h);
+
+        // A corner, to two guides.
+        guides(&mut h, vec![upright(x), level(y)]);
+        drag_handle(&mut h, (1, 1), P::new(x + 5. * px, y - 5. * px));
+        let now = h.state().selection_bounds();
+        assert!(now.max.dist(P::new(x, y)) < 1e-3, "corner: {:?}", now.max);
+        undo(&mut h);
+
+        // With proportions kept, the corner still lands on the guide.
+        guides(&mut h, vec![upright(x)]);
+        h.state_mut().layout.lock_aspect = true;
+        h.run_steps(1);
+        let k = (x - b.min.x) / b.width();
+        let at = P::new(x, b.min.y + b.height() * k);
+        drag_handle(&mut h, (1, 1), at + P::new(2. * px, 2. * px));
+        let now = h.state().selection_bounds();
+        assert!(now.max.dist(at) < 1e-3, "kept: {:?} not {at:?}", now.max);
+    }
+
+    #[test]
+    fn resizing_snaps_to_the_grid() {
+        let mut h = studio();
+        let b = select(&mut h, "sun");
+        h.state_mut().prefs.smart_guides = false;
+        h.state_mut().ws.view_tools.grid = true;
+        h.run_steps(1);
+        let step = h.state().guides().grid.unwrap();
+        let off = |v: f64| (v / step - (v / step).round()).abs() * step;
+        let to = P::new(
+            ((b.max.x / step).ceil() + 2.3) * step,
+            ((b.max.y / step).ceil() + 1.7) * step,
+        );
+        let undo = |h: &mut Harness<'_, Studio>| {
+            assert!(h.state_mut().apply_history(crate::app::History::Undo));
+            h.run_steps(2);
+        };
+
+        // A corner lands on a crossing of the grid, the other stays put.
+        drag_handle(&mut h, (1, 1), to);
+        let now = h.state().selection_bounds();
+        assert!(now.max.dist(h.state().ws.snap_to_grid(to)) < 1e-3, "{:?}", now.max);
+        assert!(now.min.dist(b.min) < 1e-3);
+        undo(&mut h);
+
+        // A side, on a line of it.
+        drag_handle(&mut h, (0, 1), P::new(b.center().x, to.y));
+        let now = h.state().selection_bounds();
+        assert!(off(now.max.y) < 1e-3 && (now.max.y - to.y).abs() <= step / 2. + 1e-3);
+        assert!((now.width() - b.width()).abs() < 1e-3);
+        undo(&mut h);
+
+        // Proportions kept: one of the two sides is on a line.
+        h.state_mut().layout.lock_aspect = true;
+        h.run_steps(1);
+        drag_handle(&mut h, (1, 1), to);
+        let now = h.state().selection_bounds();
+        assert!(off(now.max.x).min(off(now.max.y)) < 1e-3, "{:?}", now.max);
+        assert!((now.width() / now.height() - b.width() / b.height()).abs() < 1e-3);
+        undo(&mut h);
+        h.state_mut().layout.lock_aspect = false;
+
+        // View › Snap to Grid off: where it's let go.
+        h.state_mut().prefs.snap_to_grid = false;
+        h.run_steps(1);
+        drag_handle(&mut h, (1, 1), to);
+        let now = h.state().selection_bounds();
+        assert!(now.max.dist(to) < step * 0.1, "{:?} not {to:?}", now.max);
+    }
+
     #[test]
     fn smart_guides_snap_to_the_hoop_and_other_objects() {
         let mut h = studio();

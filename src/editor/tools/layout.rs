@@ -488,6 +488,7 @@ impl Workspace {
     pub fn update_drag(&mut self, ed: &mut Editor, p: P, mods: DragMods) {
         let lock = self.window().lock_aspect;
         let shapes = self.shows_shapes();
+        let grid = self.guides().grid.filter(|g| g.is_finite() && *g > 0.0);
         let Some(drag) = &mut self.drag else { return };
         let mut guides = Vec::new();
         let rulers = &drag.base.settings.guides;
@@ -578,23 +579,13 @@ impl Workspace {
                     side(*hx, b.min.x, b.max.x, true),
                     side(*hy, b.min.y, b.max.y, true),
                 );
-                let mut q = p;
-                if mods.snap {
-                    if *hx != 0
-                        && let Some((dx, _, _)) = snap_axis([q.x; 3], &drag.targets, true, mods.tol)
-                    {
-                        q.x += dx;
-                    }
-                    if *hy != 0
-                        && let Some((dy, _, _)) =
-                            snap_axis([q.y; 3], &drag.targets, false, mods.tol)
-                    {
-                        q.y += dy;
-                    }
+                let q = ResizeSnap {
+                    rulers: if use_rulers { rulers } else { &[] },
+                    grid,
+                    targets: if mods.snap { &drag.targets } else { &[] },
+                    tol: mods.tol,
                 }
-                if use_rulers && let Some((at, _)) = crate::editor::snap::ruler_snap(rulers, q, mods.tol, None) {
-                    q = at;
-                }
+                .snap(p, (*hx, *hy), anchor, grab, mods.shift || lock);
                 // Dragging past the far side flips, as in Illustrator.
                 let keep = |r: f64| {
                     if r.abs() < 0.02 {
@@ -896,6 +887,99 @@ pub fn snap_axis(
         }
     }
     best
+}
+
+/// What the side or corner being dragged to resize lands on, in the order
+/// a drawn point does: ruler guides, then the grid if it's on, else other
+/// objects and the hoop.
+struct ResizeSnap<'a> {
+    rulers: &'a [crate::document::Guide],
+    grid: Option<f64>,
+    targets: &'a [Bounds],
+    tol: f64,
+}
+
+impl ResizeSnap<'_> {
+    /// Where the handle goes for the pointer at `p`. `anchor`: the point
+    /// that stays put; `grab`: where the handle was; `keep`: proportions
+    /// are kept.
+    fn snap(&self, p: P, (hx, hy): (i8, i8), anchor: P, grab: P, keep: bool) -> P {
+        use crate::document::Guide;
+        use crate::editor::snap::ruler_snap;
+        // The grid's line nearest `v`. (Not the one the fixed side is on:
+        // that would leave the shape no size.)
+        let grid = |v: f64, fixed: f64| {
+            self.grid
+                .map(|g| (v / g).round() * g)
+                .filter(|l| (l - fixed).abs() > 1e-6)
+        };
+        let across = |x: f64| Guide { origin: P::new(x, 0.0), angle: 90.0 };
+        let down = |y: f64| Guide { origin: P::new(0.0, y), angle: 0.0 };
+
+        // A side goes straight in or out, and a corner with proportions
+        // kept goes along the diagonal: it lands where that crosses a line.
+        let diagonal = grab - anchor;
+        let way = match (hx != 0, hy != 0) {
+            (true, false) => Some(Guide { origin: grab, angle: 0.0 }),
+            (false, true) => Some(Guide { origin: grab, angle: 90.0 }),
+            _ if keep && diagonal.len() > 1e-6 => Some(Guide {
+                origin: anchor,
+                angle: diagonal.y.atan2(diagonal.x).to_degrees(),
+            }),
+            _ => None,
+        };
+        if let Some(way) = way {
+            let d = way.direction();
+            let q = way.origin + d * (p - way.origin).dot(d);
+            if let Some((at, _)) = ruler_snap(self.rulers, q, self.tol, Some(way)) {
+                return at;
+            }
+            let (lines, tol): (Vec<Guide>, f64) = if self.grid.is_some() {
+                let x = grid(q.x, anchor.x).map(across);
+                let y = grid(q.y, anchor.y).map(down);
+                (x.into_iter().chain(y).collect(), f64::INFINITY)
+            } else {
+                let lines = self.targets.iter().flat_map(|t| {
+                    let c = t.center();
+                    [t.min.x, c.x, t.max.x]
+                        .map(across)
+                        .into_iter()
+                        .chain([t.min.y, c.y, t.max.y].map(down))
+                });
+                (lines.collect(), self.tol)
+            };
+            return ruler_snap(&lines, q, tol, Some(way)).map_or(q, |(at, _)| at);
+        }
+
+        // A free corner: onto a guide, or two where they cross. One that's
+        // level or upright leaves the other direction to the grid or the
+        // objects.
+        let mut q = p;
+        let (mut free_x, mut free_y) = (true, true);
+        if let Some((at, _)) = ruler_snap(self.rulers, p, self.tol, None) {
+            // (Again from there: a second guide may be in reach of it.)
+            q = ruler_snap(self.rulers, at, self.tol, None).map_or(at, |(at, _)| at);
+            for g in self.rulers.iter().filter(|g| g.offset(q).abs() < 1e-6) {
+                let d = g.direction();
+                free_x &= d.x != 0.0 && d.y == 0.0;
+                free_y &= d.y != 0.0 && d.x == 0.0;
+            }
+        }
+        let axis = |v: f64, fixed: f64, x_axis: bool| {
+            if self.grid.is_some() {
+                grid(v, fixed).unwrap_or(v)
+            } else {
+                v + snap_axis([v; 3], self.targets, x_axis, self.tol).map_or(0.0, |(d, _, _)| d)
+            }
+        };
+        if free_x {
+            q.x = axis(q.x, anchor.x, true);
+        }
+        if free_y {
+            q.y = axis(q.y, anchor.y, false);
+        }
+        q
+    }
 }
 
 /// A guide line through `at` on one axis, spanning `a` and `b`.
