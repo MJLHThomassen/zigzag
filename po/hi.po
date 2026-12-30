@@ -207,7 +207,7 @@ msgstr "आर्टवर्क के रंग बदलें…"
 msgid "Keyboard Shortcuts…"
 msgstr "कीबोर्ड शॉर्टकट…"
 
-#: src/studio/commands.rs src/studio/teach.rs src/studio/theme_preview.rs
+#: src/studio/bean.rs src/studio/commands.rs src/studio/teach.rs src/studio/theme_preview.rs
 msgid "Object"
 msgstr "ऑब्जेक्ट"
 
@@ -263,7 +263,7 @@ msgstr "छिपाएँ"
 msgid "Show All"
 msgstr "सभी दिखाएँ"
 
-#: src/studio/commands.rs
+#: src/studio/bean.rs src/studio/commands.rs
 msgid "Path"
 msgstr "पाथ"
 
@@ -303,7 +303,7 @@ msgstr "कंपाउंड पाथ अलग करें"
 msgid "Merge Run Segments"
 msgstr "रनिंग खंड मर्ज करें"
 
-#: src/studio/commands.rs
+#: src/studio/bean.rs src/studio/commands.rs
 msgid "Make Redwork"
 msgstr "रेडवर्क बनाएँ"
 
@@ -2722,6 +2722,10 @@ msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
 msgstr "फ़िल के लिए पतला: {size} mm चौड़ा। साटन ज़्यादा साफ़ दिखता है।"
 
 #: src/issue_text.rs
+msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Choose a lighter Style."
+msgstr "भारी रेखा: सुई के उन्हीं छेदों में {n} धागे। वे कपड़ा काट सकते हैं या धागा तोड़ सकते हैं। हल्की शैली चुनें।"
+
+#: src/issue_text.rs
 msgid "Gap under {limit} mm: thread will close it up."
 msgstr "गैप {limit} mm से पतला: धागा इसे बंद कर देगा।"
 
@@ -3911,7 +3915,7 @@ msgctxt "hoop"
 msgid "oval"
 msgstr "अंडाकार"
 
-#: src/editor/machines.rs src/studio/dock.rs src/studio/patterns.rs
+#: src/editor/machines.rs src/studio/bean.rs src/studio/dock.rs src/studio/patterns.rs
 msgid "Custom"
 msgstr "कस्टम"
 
@@ -4094,15 +4098,15 @@ msgstr "चौड़ाई"
 msgid "Satin column width. Keep it under {limit}."
 msgstr "साटन कॉलम की चौड़ाई। इसे {limit} से कम रखें।"
 
-#: src/editor/tools/brush.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/taskbar.rs
+#: src/editor/tools/brush.rs src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/taskbar.rs
 msgid "Single"
 msgstr "सिंगल"
 
-#: src/editor/tools/brush.rs src/studio/dock.rs src/studio/taskbar.rs
+#: src/editor/tools/brush.rs src/studio/bean.rs src/studio/dock.rs src/studio/taskbar.rs
 msgid "Double"
 msgstr "दोहरा"
 
-#: src/editor/tools/brush.rs src/studio/dock.rs src/studio/taskbar.rs
+#: src/editor/tools/brush.rs src/studio/bean.rs src/studio/dock.rs src/studio/taskbar.rs
 msgid "Triple"
 msgstr "ट्रिपल"
 
@@ -6139,6 +6143,130 @@ msgstr "बेस्टिंग बॉक्स जोड़ा गया।"
 #: src/studio/basting.rs
 msgid "Couldn't add the basting box: {error}"
 msgstr "बेस्टिंग बॉक्स नहीं जोड़ा जा सका: {error}"
+
+#: src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
+msgid "Style"
+msgstr "स्टाइल"
+
+#: src/studio/bean.rs src/studio/patterns.rs
+msgid "Pattern"
+msgstr "पैटर्न"
+
+#: src/studio/bean.rs src/studio/dock.rs
+msgid "Options"
+msgstr "विकल्प"
+
+#: src/studio/bean.rs
+msgid "Passes"
+msgstr "पास"
+
+#: src/studio/bean.rs src/studio/taskbar.rs
+msgid "Redwork"
+msgstr "रेडवर्क"
+
+#: src/studio/bean.rs
+msgid "Bean"
+msgstr "बीन"
+
+#: src/studio/bean.rs
+msgid "Beads"
+msgstr "मोती"
+
+#: src/studio/bean.rs
+msgid "Dashes"
+msgstr "डैश"
+
+#: src/studio/bean.rs
+msgid "The line is sewn once"
+msgstr "रेखा एक बार सिली जाती है"
+
+#: src/studio/bean.rs
+msgid "The whole line is sewn out and back"
+msgstr "पूरी रेखा जाकर वापस सिली जाती है"
+
+#: src/studio/bean.rs
+msgid "The whole line is sewn three times: out, back and out again"
+msgstr "पूरी रेखा तीन बार सिली जाती है: जाना, लौटना और फिर जाना"
+
+#: src/studio/bean.rs
+msgid "For a drawing with branches: out along every line and back, in one go, with no trims"
+msgstr "शाखाओं वाली ड्रॉइंग के लिए: हर रेखा पर जाकर वापस, एक ही बार में, बिना ट्रिम के"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
+msgstr "हर स्टिच अगले से पहले 3 बार सिला जाता है: आगे, पीछे, आगे"
+
+#: src/studio/bean.rs
+msgid "Every third stitch is sewn 5 times, for a bead on the line"
+msgstr "हर तीसरा टाँका 5 बार सिला जाता है, रेखा पर मोती जैसा"
+
+#: src/studio/bean.rs
+msgid "Three bold stitches, then a single one, over and over"
+msgstr "तीन मोटे टाँके, फिर एक इकहरा, बार-बार"
+
+#: src/studio/bean.rs
+msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
+msgstr "चुनें कि हर स्टिच कितनी बार सिला जाए, रेखा पर दोहराए जाने वाले पैटर्न में"
+
+#: src/studio/bean.rs
+msgid "Whole line"
+msgstr "पूरी रेखा"
+
+#: src/studio/bean.rs
+msgid "Each stitch"
+msgstr "हर टाँका"
+
+#: src/studio/bean.rs
+msgid "Join separate lines with {command}"
+msgstr "अलग रेखाएँ इससे जोड़ें: {command}"
+
+#: src/studio/bean.rs
+msgid "How many times each stitch is sewn, one number for each: 1 1 3 sews two stitches once and the next 3 times, over and over along the line"
+msgstr "हर टाँका कितनी बार सिला जाए, हर एक के लिए एक संख्या: 1 1 3 दो टाँके एक-एक बार और अगला 3 बार सिलता है, पूरी रेखा पर बार-बार"
+
+#: src/studio/bean.rs
+msgid "Type 1, 3, 5, 7 or 9 for each stitch, up to {n} of them"
+msgstr "हर टाँके के लिए 1, 3, 5, 7 या 9 लिखें, अधिकतम {n} संख्याएँ"
+
+#: src/studio/bean.rs
+msgid "Sewn once"
+msgstr "एक बार सिला"
+
+#: src/studio/bean.rs
+msgid "3 times: forward, back, forward"
+msgstr "3 बार: आगे, पीछे, आगे"
+
+#: src/studio/bean.rs
+msgid "{n} times"
+msgstr "{n} बार"
+
+#: src/studio/bean.rs
+msgid "Stitch {n}"
+msgstr "स्टिच {n}"
+
+#: src/studio/bean.rs
+msgid "Remove stitch {n}"
+msgstr "स्टिच {n} हटाएँ"
+
+#: src/studio/bean.rs
+msgid "Remove this stitch"
+msgstr "यह स्टिच हटाएँ"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch before stitch {n}"
+msgstr "स्टिच {n} से पहले एक स्टिच डालें"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch here"
+msgstr "यहाँ एक स्टिच डालें"
+
+#: src/studio/bean.rs
+msgid "Repeats every {length}"
+msgstr "हर {length} पर दोहराता है"
+
+#: src/studio/bean.rs
+msgid "Add a stitch"
+msgstr "एक स्टिच जोड़ें"
 
 #: src/studio/browse.rs
 msgid "couldn't be read"
@@ -8261,14 +8389,6 @@ msgid "Row spacing within each stripe"
 msgstr "हर धारी में लाइनों की स्पेसिंग"
 
 #: src/studio/dock.rs
-msgid "Passes"
-msgstr "पास"
-
-#: src/studio/dock.rs src/studio/taskbar.rs
-msgid "Redwork"
-msgstr "रेडवर्क"
-
-#: src/studio/dock.rs
 msgid "Join gaps"
 msgstr "गैप जोड़ें"
 
@@ -8520,10 +8640,6 @@ msgid "Reverse"
 msgstr "उल्टा"
 
 #: src/studio/dock.rs
-msgid "Options"
-msgstr "विकल्प"
-
-#: src/studio/dock.rs
 msgid "S-stitch"
 msgstr "S-स्टिच"
 
@@ -8692,10 +8808,6 @@ msgstr "हर क्रॉस कितनी बार सिला जाए,
 #: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
 msgstr "या फ़िल एंगल टूल (G) से शेप पर ड्रैग करें"
-
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
-msgid "Style"
-msgstr "स्टाइल"
 
 #: src/studio/dock.rs
 msgid "Rings"
@@ -10774,10 +10886,6 @@ msgstr "कुछ नहीं मिला"
 #: src/studio/patterns.rs
 msgid "In This Design"
 msgstr "इस डिज़ाइन में"
-
-#: src/studio/patterns.rs
-msgid "Pattern"
-msgstr "पैटर्न"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler drawing at least {size} across."

@@ -8406,13 +8406,6 @@ impl Studio {
                         0.1,
                         "",
                     );
-                    fm.row(tr("Passes"), |ui, _| {
-                        let mut r = pr.passes();
-                        let of = [(Some(1), tr("Single")), (Some(2), tr("Double")), (Some(3), tr("Triple")), (None, tr("Redwork"))];
-                        if mixed_choice(&mixed, Setting::Repeats, |many| theme::segmented_of(ui, "passes", &mut r, &of, many)) {
-                            pr.set_passes(r);
-                        }
-                    });
                     crate::bean::rows(fm, pr, &mixed, pr.run_len(&f), egui::Id::unique(("bean-of", &of)));
                 }
                 if pr.is_redwork() && fm.advanced(pr.redwork_gap.is_some() || mixed.has(Setting::RedworkGap)) {
@@ -10091,7 +10084,7 @@ fn ripple_direction(ui: &mut egui::Ui, reverse: &mut bool, mixed: bool) -> bool 
 
 /// Bound the closed selector to the slider track. ComboBox::width alone
 /// sets a minimum, so long names could push the details button out of line.
-fn stitch_menu<R>(
+pub(crate) fn stitch_menu<R>(
     ui: &mut egui::Ui,
     lid: egui::Id,
     menu: egui::ComboBox<'_>,

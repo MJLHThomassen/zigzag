@@ -42,11 +42,16 @@ fn bar(h: &Harness<'_, Studio>, n: usize) -> Rect {
     h.get_by_role_and_label(Role::Slider, &format!("Stitch {n}")).rect()
 }
 
-/// Open the bars, folded away beside the pattern's numbers.
-fn unfold(h: &mut Harness<'_, Studio>) {
-    assert!(h.query_by_label("Stitch 1").is_none(), "folded to begin with");
-    h.get_by_role_and_label(Role::Button, "Options").click();
+/// Choose `style` in the Style menu.
+pub(crate) fn choose(h: &mut Harness<'_, Studio>, style: &str) {
+    h.get_by_role_and_label(Role::ComboBox, "Style").click();
     h.run_steps(6);
+    h.get_by_role_and_label(Role::Button, style).click();
+    h.run_steps(8);
+}
+
+fn shown(h: &Harness<'_, Studio>) -> String {
+    h.get_by_role_and_label(Role::ComboBox, "Style").value().unwrap_or_default()
 }
 
 fn click(h: &mut Harness<'_, Studio>, at: Pos2) {
@@ -59,30 +64,65 @@ fn click(h: &mut Harness<'_, Studio>, at: Pos2) {
 }
 
 #[test]
-fn the_row_chooses_how_every_stitch_is_sewn() {
-    let mut h = window(&["a_run", "b_run_bean=5"], false);
-    for (label, now) in [("3×", vec![3]), ("Pattern", vec![1, 1, 3, 1, 1, 5]), ("Off", vec![1])] {
-        h.get_by_role_and_label(Role::Tab, label).click();
-        h.run_steps(6);
-        // (Both of them, whichever was different.)
-        assert_eq!([bean(&h, 0), bean(&h, 1)], [now.clone(), now], "{label}");
+fn the_menu_chooses_how_the_line_is_sewn() {
+    for compact in [false, true] {
+        let mut h = window(&["a_run_r=2", "b_run_bean=5"], compact);
+        assert_eq!(shown(&h), theme::MIXED);
+        for style in RunStyle::NAMED {
+            choose(&mut h, style_name(style));
+            // (Both of them, whichever was different.)
+            for i in 0..2 {
+                assert_eq!(h.state().ed.doc.shapes[i].params.run_style(), style, "{i} compact={compact}");
+            }
+            assert_eq!(shown(&h), style_name(style));
+            assert!(h.query_by_label("Stitch 1").is_none(), "no pattern to set for {style:?}");
+        }
     }
-    assert!(h.query_by_label("Stitch 1").is_none(), "no bars while it's off");
-    h.get_by_role_and_label(Role::Tab, "Pattern").click();
+}
+
+#[test]
+fn custom_starts_from_the_style_it_was() {
+    let mut h = window(&["a_run"], false);
+    choose(&mut h, "Custom");
+    assert_eq!(bean(&h, 0), [1, 1, 3, 1, 1, 5]);
+    assert!(h.query_by_label("Stitch 1").is_some(), "its bars are there right away");
+    h.get_by_role_and_label(Role::Button, "Options").click();
     h.run_steps(6);
-    unfold(&mut h);
-    assert!(h.query_by_label("Stitch 1").is_some());
+    assert!(h.query_by_label("Stitch 1").is_none(), "and fold away");
+    choose(&mut h, "Beads");
+    choose(&mut h, "Custom");
+    // The same stitches, and Custom all the same.
+    assert_eq!(bean(&h, 0), [1, 1, 5]);
+    assert_eq!(shown(&h), "Custom");
+    choose(&mut h, "Triple");
+    choose(&mut h, "Custom");
+    assert_eq!((bean(&h, 0), h.state().ed.doc.shapes[0].params.run_repeats()), (vec![1, 1, 5], 1));
     h.get_by_label("Reset to Defaults").click();
     h.run_steps(6);
-    assert_eq!(bean(&h, 0), [1]);
-    assert!(h.query_by_label("Stitch 1").is_none(), "nor once it's reset");
+    assert_eq!((bean(&h, 0), shown(&h).as_str()), (vec![1], "Single"));
+    assert!(h.query_by_role_and_label(Role::TextInput, "Pattern").is_none());
+}
+
+#[test]
+fn a_pattern_sewn_over_again_keeps_its_passes() {
+    let mut h = window(&["a_run_r=2_bean=1+3"], false);
+    assert_eq!(shown(&h), "Custom");
+    h.get_by_label("Add a stitch").click();
+    h.run_steps(4);
+    let p = &h.state().ed.doc.shapes[0].params;
+    assert_eq!((p.run_bean(), p.run_repeats()), (&[1, 3, 1][..], 2));
+    // Once is as Custom is by itself: nothing left to say.
+    assert!(h.query_by_label("Passes").is_some());
+    h.get_by_role_and_label(Role::Tab, "Single").click();
+    h.run_steps(6);
+    assert_eq!(h.state().ed.doc.shapes[0].params.run_repeats(), 1);
+    assert!(h.query_by_label("Passes").is_none());
 }
 
 #[test]
 fn bars_are_clicked_dragged_added_inserted_and_removed() {
     for compact in [false, true] {
         let mut h = window(&["a_run_bean=1+1+3"], compact);
-        unfold(&mut h);
         // The third block up is 5 times.
         let b = bar(&h, 1);
         click(&mut h, Pos2::new(b.center().x, b.bottom() - 2.0 * (BLOCK + BLOCK_GAP) - 5.0));
@@ -148,7 +188,7 @@ fn a_pattern_is_typed() {
         h.key_press(egui::Key::Enter);
         h.run_steps(4);
         assert!(h.query_by_label_contains("for each stitch, up to").is_none());
-        // One that has a button of its own is still typed on.
+        // One that's a style with a name is still typed on.
         type_it(&mut h, "3");
         assert_eq!(bean(&h, 0), [3]);
         assert!(h.query_by_role_and_label(Role::TextInput, "Pattern").is_some());
@@ -165,6 +205,35 @@ fn a_pattern_is_read_as_it_is_written() {
     for text in ["", "2", "1 0 1", "11", "one", "1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1"] {
         assert_eq!(read(text), None, "{text}");
     }
+}
+
+#[test]
+fn the_needle_sews_each_style_in_its_own_order() {
+    let ways = |style| {
+        let s = sewn::sewing(style, &[1, 3]);
+        for w in s.stitches.windows(2) {
+            // Each goes on from the hole the last one ended in.
+            assert!((w[0][1].x - w[1][0].x).abs() < 9.0, "{style:?}: {w:?}");
+        }
+        s.stitches.iter().map(|[a, b]| if b.x > a.x { '>' } else { '<' }).collect::<String>()
+    };
+    assert_eq!(ways(RunStyle::Single), ">>>>");
+    assert_eq!(ways(RunStyle::Double), ">>>><<<<");
+    assert_eq!(ways(RunStyle::Triple), ">>>><<<<>>>>");
+    assert_eq!(ways(RunStyle::Bean), "><>><>><>><>");
+    assert_eq!(ways(RunStyle::Beads), ">>><><>>>><><>");
+    assert_eq!(ways(RunStyle::Dashes), ">><>><>><>");
+    assert_eq!(ways(RunStyle::Custom), ">><>>><>");
+    let s = sewn::sewing(RunStyle::Redwork, &[1]).stitches;
+    let (out, back) = ways(RunStyle::Redwork).chars().partition::<String, _>(|&c| c == '>');
+    assert_eq!(out.len(), back.len(), "every line out and back");
+    assert!(s[0][0].distance(s[s.len() - 1][1]) < 9.0, "it ends where it began");
+}
+
+#[test]
+fn a_thread_in_the_menu_runs_from_hole_to_hole() {
+    assert_eq!((bow(0.0), bow(0.5)), (0.0, 1.0));
+    assert!((0.0..1e-3).contains(&bow(1.0)), "{}", bow(1.0));
 }
 
 #[test]

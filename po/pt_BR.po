@@ -207,7 +207,7 @@ msgstr "Recolorir Arte…"
 msgid "Keyboard Shortcuts…"
 msgstr "Atalhos de teclado…"
 
-#: src/studio/commands.rs src/studio/teach.rs src/studio/theme_preview.rs
+#: src/studio/bean.rs src/studio/commands.rs src/studio/teach.rs src/studio/theme_preview.rs
 msgid "Object"
 msgstr "Objeto"
 
@@ -263,7 +263,7 @@ msgstr "Ocultar"
 msgid "Show All"
 msgstr "Mostrar tudo"
 
-#: src/studio/commands.rs
+#: src/studio/bean.rs src/studio/commands.rs
 msgid "Path"
 msgstr "Demarcador"
 
@@ -303,7 +303,7 @@ msgstr "Liberar demarcador composto"
 msgid "Merge Run Segments"
 msgstr "Mesclar segmentos de corrido"
 
-#: src/studio/commands.rs
+#: src/studio/bean.rs src/studio/commands.rs
 msgid "Make Redwork"
 msgstr "Criar redwork"
 
@@ -2722,6 +2722,10 @@ msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
 msgstr "Estreito para preenchimento: {size} mm de largura. Cetim fica mais limpo."
 
 #: src/issue_text.rs
+msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Choose a lighter Style."
+msgstr "Linha pesada: {n} fios nos mesmos furos da agulha. Eles podem cortar o tecido ou romper o fio. Escolha um Estilo mais leve."
+
+#: src/issue_text.rs
 msgid "Gap under {limit} mm: thread will close it up."
 msgstr "Vão de menos de {limit} mm: a linha vai fechá-lo."
 
@@ -3911,7 +3915,7 @@ msgctxt "hoop"
 msgid "oval"
 msgstr "oval"
 
-#: src/editor/machines.rs src/studio/dock.rs src/studio/patterns.rs
+#: src/editor/machines.rs src/studio/bean.rs src/studio/dock.rs src/studio/patterns.rs
 msgid "Custom"
 msgstr "Personalizado"
 
@@ -4094,15 +4098,15 @@ msgstr "Largura"
 msgid "Satin column width. Keep it under {limit}."
 msgstr "Largura da coluna de cetim. Mantenha abaixo de {limit}."
 
-#: src/editor/tools/brush.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/taskbar.rs
+#: src/editor/tools/brush.rs src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/taskbar.rs
 msgid "Single"
 msgstr "Simples"
 
-#: src/editor/tools/brush.rs src/studio/dock.rs src/studio/taskbar.rs
+#: src/editor/tools/brush.rs src/studio/bean.rs src/studio/dock.rs src/studio/taskbar.rs
 msgid "Double"
 msgstr "Duplo"
 
-#: src/editor/tools/brush.rs src/studio/dock.rs src/studio/taskbar.rs
+#: src/editor/tools/brush.rs src/studio/bean.rs src/studio/dock.rs src/studio/taskbar.rs
 msgid "Triple"
 msgstr "Triplo"
 
@@ -6139,6 +6143,130 @@ msgstr "Alinhavo adicionado."
 #: src/studio/basting.rs
 msgid "Couldn't add the basting box: {error}"
 msgstr "Não foi possível adicionar o alinhavo: {error}"
+
+#: src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
+msgid "Style"
+msgstr "Estilo"
+
+#: src/studio/bean.rs src/studio/patterns.rs
+msgid "Pattern"
+msgstr "Padrão"
+
+#: src/studio/bean.rs src/studio/dock.rs
+msgid "Options"
+msgstr "Opções"
+
+#: src/studio/bean.rs
+msgid "Passes"
+msgstr "Passadas"
+
+#: src/studio/bean.rs src/studio/taskbar.rs
+msgid "Redwork"
+msgstr "Redwork"
+
+#: src/studio/bean.rs
+msgid "Bean"
+msgstr "Bean"
+
+#: src/studio/bean.rs
+msgid "Beads"
+msgstr "Contas"
+
+#: src/studio/bean.rs
+msgid "Dashes"
+msgstr "Traços"
+
+#: src/studio/bean.rs
+msgid "The line is sewn once"
+msgstr "A linha é costurada uma vez"
+
+#: src/studio/bean.rs
+msgid "The whole line is sewn out and back"
+msgstr "A linha inteira é costurada em ida e volta"
+
+#: src/studio/bean.rs
+msgid "The whole line is sewn three times: out, back and out again"
+msgstr "A linha inteira é costurada três vezes: ida, volta e ida de novo"
+
+#: src/studio/bean.rs
+msgid "For a drawing with branches: out along every line and back, in one go, with no trims"
+msgstr "Para um desenho com ramos: ida e volta em cada linha, de uma só vez, sem cortes"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
+msgstr "Cada ponto é costurado 3 vezes antes do próximo: ida, volta, ida"
+
+#: src/studio/bean.rs
+msgid "Every third stitch is sewn 5 times, for a bead on the line"
+msgstr "Um a cada três pontos é costurado 5 vezes, como uma conta na linha"
+
+#: src/studio/bean.rs
+msgid "Three bold stitches, then a single one, over and over"
+msgstr "Três pontos grossos, depois um simples, repetidamente"
+
+#: src/studio/bean.rs
+msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
+msgstr "Escolha quantas vezes cada ponto é costurado, em um padrão que se repete ao longo da linha"
+
+#: src/studio/bean.rs
+msgid "Whole line"
+msgstr "Linha inteira"
+
+#: src/studio/bean.rs
+msgid "Each stitch"
+msgstr "Cada ponto"
+
+#: src/studio/bean.rs
+msgid "Join separate lines with {command}"
+msgstr "Una linhas separadas com {command}"
+
+#: src/studio/bean.rs
+msgid "How many times each stitch is sewn, one number for each: 1 1 3 sews two stitches once and the next 3 times, over and over along the line"
+msgstr "Quantas vezes cada ponto é costurado, um número para cada: 1 1 3 costura dois pontos uma vez e o seguinte 3 vezes, repetindo ao longo da linha"
+
+#: src/studio/bean.rs
+msgid "Type 1, 3, 5, 7 or 9 for each stitch, up to {n} of them"
+msgstr "Digite 1, 3, 5, 7 ou 9 para cada ponto, até {n} números"
+
+#: src/studio/bean.rs
+msgid "Sewn once"
+msgstr "Costurado uma vez"
+
+#: src/studio/bean.rs
+msgid "3 times: forward, back, forward"
+msgstr "3 vezes: ida, volta, ida"
+
+#: src/studio/bean.rs
+msgid "{n} times"
+msgstr "{n} vezes"
+
+#: src/studio/bean.rs
+msgid "Stitch {n}"
+msgstr "Ponto {n}"
+
+#: src/studio/bean.rs
+msgid "Remove stitch {n}"
+msgstr "Remover o ponto {n}"
+
+#: src/studio/bean.rs
+msgid "Remove this stitch"
+msgstr "Remover este ponto"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch before stitch {n}"
+msgstr "Inserir um ponto antes do ponto {n}"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch here"
+msgstr "Inserir um ponto aqui"
+
+#: src/studio/bean.rs
+msgid "Repeats every {length}"
+msgstr "Repete a cada {length}"
+
+#: src/studio/bean.rs
+msgid "Add a stitch"
+msgstr "Adicionar um ponto"
 
 #: src/studio/browse.rs
 msgid "couldn't be read"
@@ -8261,14 +8389,6 @@ msgid "Row spacing within each stripe"
 msgstr "Espaçamento das fileiras dentro de cada listra"
 
 #: src/studio/dock.rs
-msgid "Passes"
-msgstr "Passadas"
-
-#: src/studio/dock.rs src/studio/taskbar.rs
-msgid "Redwork"
-msgstr "Redwork"
-
-#: src/studio/dock.rs
 msgid "Join gaps"
 msgstr "Unir vãos"
 
@@ -8520,10 +8640,6 @@ msgid "Reverse"
 msgstr "Inversa"
 
 #: src/studio/dock.rs
-msgid "Options"
-msgstr "Opções"
-
-#: src/studio/dock.rs
 msgid "S-stitch"
 msgstr "Ponto S"
 
@@ -8692,10 +8808,6 @@ msgstr "Quantas vezes cada cruz é costurada, para ficar mais marcada"
 #: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
 msgstr "Ou arraste sobre a forma com a ferramenta Ângulo do preenchimento (G)"
-
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
-msgid "Style"
-msgstr "Estilo"
 
 #: src/studio/dock.rs
 msgid "Rings"
@@ -10774,10 +10886,6 @@ msgstr "Nenhum resultado"
 #: src/studio/patterns.rs
 msgid "In This Design"
 msgstr "Neste design"
-
-#: src/studio/patterns.rs
-msgid "Pattern"
-msgstr "Padrão"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler drawing at least {size} across."

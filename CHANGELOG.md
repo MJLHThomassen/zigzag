@@ -2,12 +2,13 @@
 
 ## 0.1.30 — unreleased
 
-- **Bean stitch**, under **Passes** in a Run's Stitch panel, sews each stitch
-  3 or 5 times (forward, back, forward) before the next. **Pattern** gives
-  each stitch its own count, repeated along the line: type it, such as
-  1 1 3 1 1 5, or click **…** beside it to drag a bar for each stitch and see
-  the pattern sewn. It multiplies with Passes. An Ink/Stitch file's bean
-  stitch comes in as one; a design already saved in ZigZag sews as it did.
+- A Run's **Style**, in place of Passes, is a menu with the thread drawn
+  beside each choice. New are **Bean** (each stitch sewn forward, back and
+  forward before the next), **Beads**, **Dashes** and **Custom**: your own
+  pattern of how many times each stitch is sewn, repeated along the line.
+  Type it, such as 1 1 3 1 1 5, or drag a bar for each stitch and see it sewn.
+  An Ink/Stitch file's bean stitch comes in too; a design already saved in
+  ZigZag sews as it did.
 - Running stitch sewn over again (Double, Triple or a bean stitch) is drawn
   with its threads side by side, so it looks as thick as it sews.
 - **Issues** warns of a running stitch with more than 9 threads in the same

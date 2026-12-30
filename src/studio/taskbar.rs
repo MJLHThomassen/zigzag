@@ -17,6 +17,7 @@ use crate::theme::{icon_button, pal_ui, space};
 use eframe::egui::{self, Color32, Rect, Sense, Stroke, Vec2};
 use zigzag::document::Pathfinder;
 use zigzag::i18n::{tr, trc};
+use zigzag::params::RunStyle;
 use zigzag::tr;
 
 /// Height of the bar's buttons.
@@ -269,11 +270,11 @@ impl Studio {
                         }));
                     }
                     Kind::Run => {
-                        let passes = s.params.passes();
+                        let style = s.params.run_style();
                         row.push(Item::Words {
                             id: "passes",
                             options: vec![tr("Single").into(), tr("Double").into(), tr("Triple").into(), tr("Redwork").into()],
-                            chosen: PASSES.iter().position(|&n| n == passes).unwrap_or(PASSES.len()),
+                            chosen: PASSES.iter().position(|&n| n == style).unwrap_or(PASSES.len()),
                         });
                     }
                     _ => {}
@@ -407,8 +408,8 @@ impl Studio {
                     }
                     Change::Set(_, w) => s.params.width = Some(*w),
                     Change::Choose(_, n) => {
-                        if let Some(&passes) = PASSES.get(*n) {
-                            s.params.set_passes(passes);
+                        if let Some(&style) = PASSES.get(*n) {
+                            s.params.set_run_style(style);
                         }
                     }
                     _ => {}
@@ -662,8 +663,9 @@ const OUTLINE_KINDS: [zigzag::params::Kind; 3] = [
     zigzag::params::Kind::Blanket,
 ];
 
-/// A running outline's passes: an even count returns to the first point.
-const PASSES: [Option<u32>; 4] = [Some(1), Some(2), Some(3), None];
+/// A running outline's styles here: the plain ones, for the bar to stay
+/// short. The rest are in the Stitch panel's Style menu.
+const PASSES: [RunStyle; 4] = [RunStyle::Single, RunStyle::Double, RunStyle::Triple, RunStyle::Redwork];
 
 /// One of the outline's stitch types, as its icon (lit when it's the one).
 pub(crate) fn kind_button(

@@ -1,8 +1,8 @@
-//! Bean stitch, in the Stitch panel's Run: how many times each stitch is
-//! sewn before the next. One number for all of them, or a pattern sewn over
-//! and over along the line, typed as numbers. Folded away beside those, a
-//! bar for each of its stitches, dragged to how many times it's sewn, and
-//! what it looks like sewn below them.
+//! A Run's Style, in the Stitch panel: how many times its line is sewn and
+//! each of its stitches, as one menu with the thread drawn beside each.
+//! Custom is a pattern sewn over and over along the line, typed as numbers
+//! or set with a bar for each of its stitches, and what it looks like sewn
+//! below them.
 
 use crate::app::{Mixed, Setting};
 use crate::icons::{self, Icon};
@@ -10,7 +10,9 @@ use crate::theme::{self, Form, Pal, pal_ui};
 use crate::units;
 use eframe::egui::{self, Color32, Pos2, Rect, Sense, Shape, Stroke, Vec2};
 use zigzag::{i18n::tr, tr};
-use zigzag::params::{MAX_BEAN, MAX_BEAN_COUNT, Params, bean_ok};
+use zigzag::params::{MAX_BEAN, MAX_BEAN_COUNT, Params, RunStyle, bean_ok};
+
+mod sewn;
 
 /// Around what's in the box.
 const PAD: f32 = 12.0;
@@ -36,21 +38,13 @@ const STRAND: Color32 = Color32::from_rgb(169, 198, 242);
 const HOLE: Color32 = Color32::from_rgb(22, 52, 95);
 const POINTED: Color32 = Color32::from_rgb(217, 72, 15);
 
-#[derive(Clone, Copy, PartialEq)]
-enum Sewn {
-    Off,
-    Three,
-    Five,
-    Pattern,
-}
-
 /// What the panel remembers of it, beyond the design.
 #[derive(Clone)]
 struct Kept {
-    /// The pattern last worked on: what Pattern brings back.
+    /// The pattern last worked on: what Custom brings back.
     pattern: Vec<u32>,
-    /// Pattern was chosen for these objects: it stays so when what's left
-    /// of the pattern is one that has a button of its own.
+    /// Custom was chosen for these objects: it stays so when what's left
+    /// of the pattern is a style with a name.
     chosen: Option<egui::Id>,
 }
 
@@ -60,56 +54,38 @@ impl Default for Kept {
     }
 }
 
-/// The row, and for a pattern its numbers under it, with its editor folded
-/// away beside them. `len`: the stitches' length, mm; `of`: the objects
-/// it's for.
+/// The Style row, and for Custom its pattern under it. `len`: the
+/// stitches' length, mm; `of`: the objects it's for.
 pub(crate) fn rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, len: f64, of: egui::Id) {
-    let id = egui::Id::unique("bean-stitch");
+    let id = egui::Id::unique("run-style");
+    let bars = id.with("bars");
     let mut kept: Kept = fm.ui.data(|d| d.get_temp(id)).unwrap_or_default();
-    let mut now = match pr.run_bean() {
-        _ if kept.chosen == Some(of) && pr.bean.is_some() => Sewn::Pattern,
-        [1] => Sewn::Off,
-        [3] => Sewn::Three,
-        [5] => Sewn::Five,
-        _ => Sewn::Pattern,
+    let mut now = match pr.run_style() {
+        // (Changed from elsewhere since, it's what it says it is.)
+        _ if kept.chosen == Some(of) && pr.bean.as_ref() == Some(&kept.pattern) => RunStyle::Custom,
+        style => style,
     };
-    fm.row(tr("Bean stitch"), |ui, _| {
-        let options =
-            [(Sewn::Off, tr("Off")), (Sewn::Three, "3×"), (Sewn::Five, "5×"), (Sewn::Pattern, tr("Pattern"))];
-        let tips = [
-            tr("Each stitch is sewn once"),
-            tr("Each stitch is sewn 3 times before the next: forward, back, forward"),
-            tr("Each stitch is sewn 5 times before the next"),
-            tr("Choose how many times each stitch is sewn, in a pattern that repeats along the line"),
-        ];
-        let chosen = theme::segmented_tips_of(ui, "bean-stitch", &mut now, &options, &tips, mixed.has(Setting::Bean));
-        mixed.set(Setting::Bean, chosen);
-        if chosen {
-            kept.chosen = (now == Sewn::Pattern).then_some(of);
-            pr.bean = Some(match now {
-                Sewn::Off => vec![1],
-                Sewn::Three => vec![3],
-                Sewn::Five => vec![5],
-                Sewn::Pattern => kept.pattern.clone(),
-            });
+    let many = mixed.has(Setting::Repeats);
+    // What Custom starts from: the pattern it has, where it has one.
+    let start = if pr.is_redwork() || pr.run_bean() == [1] { kept.pattern.clone() } else { pr.run_bean().to_vec() };
+    let picked = fm.row(tr("Style"), |ui, lid| style_menu(ui, lid, now, many, &start));
+    if let Some(style) = picked {
+        mixed.set(Setting::Repeats, true);
+        kept.chosen = (style == RunStyle::Custom).then_some(of);
+        if style == RunStyle::Custom && now != style {
+            pr.bean = Some(start.clone());
+            pr.set_passes(Some(1));
         }
-    });
-    if now == Sewn::Pattern && (!mixed.has(Setting::Bean) || mixed.was_set() == Some(Setting::Bean)) {
+        pr.set_run_style(style);
+        now = style;
+    }
+    if now == RunStyle::Custom && (!many || mixed.was_set() == Some(Setting::Repeats)) {
         let mut pattern = pr.run_bean().to_vec();
-        // (Folded until it's asked for, whatever the pattern: the numbers
-        // say all of it.)
-        let bars = id.with("bars");
-        let was_open = fm.ui.data(|d| d.get_temp(bars)).unwrap_or(false);
-        let (wrong, open) = fm.disclosure_row(tr("Pattern"), bars, Some(false), Some(tr("Options")), |ui, lid| {
+        // Open to begin with: it's what Custom is chosen for.
+        let was_open = fm.ui.data_mut(|d| *d.get_temp_mut_or(bars, true)) && picked.is_none();
+        let (_, open) = fm.disclosure_row(tr("Pattern"), bars, Some(false), Some(tr("Options")), |ui, lid| {
             numbers(ui, lid, of, &mut pattern)
         });
-        if wrong {
-            fm.wide(|ui| {
-                let text = tr!("Type 1, 3, 5, 7 or 9 for each stitch, up to {n} of them", n = MAX_BEAN);
-                let color = pal_ui(ui).error;
-                ui.add(egui::Label::new(egui::RichText::new(text).size(12.0).color(color)).wrap());
-            });
-        }
         if open {
             let left = fm.ui.max_rect().left();
             fm.wide(|ui| {
@@ -127,9 +103,176 @@ pub(crate) fn rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, len: f64, of: 
             kept.chosen = Some(of);
             pr.bean = Some(pattern.clone());
         }
+        // A design can sew a pattern over again from end to end too. No
+        // style does, so it only shows where one has it.
+        if pr.run_repeats() > 1 {
+            fm.row(tr("Passes"), |ui, _| {
+                let mut n = pr.run_repeats();
+                let of = [(1, tr("Single")), (2, tr("Double")), (3, tr("Triple"))];
+                if theme::segmented_of(ui, "run-passes", &mut n, &of, false) {
+                    pr.repeats = Some(n);
+                }
+            });
+        }
         kept.pattern = pattern;
     }
     fm.ui.data_mut(|d| d.insert_temp(id, kept));
+}
+
+fn style_name(style: RunStyle) -> &'static str {
+    match style {
+        RunStyle::Single => tr("Single"),
+        RunStyle::Double => tr("Double"),
+        RunStyle::Triple => tr("Triple"),
+        RunStyle::Redwork => tr("Redwork"),
+        RunStyle::Bean => tr("Bean"),
+        RunStyle::Beads => tr("Beads"),
+        RunStyle::Dashes => tr("Dashes"),
+        RunStyle::Custom => tr("Custom"),
+    }
+}
+
+fn style_tip(style: RunStyle) -> &'static str {
+    match style {
+        RunStyle::Single => tr("The line is sewn once"),
+        RunStyle::Double => tr("The whole line is sewn out and back"),
+        RunStyle::Triple => tr("The whole line is sewn three times: out, back and out again"),
+        RunStyle::Redwork => tr("For a drawing with branches: out along every line and back, in one go, with no trims"),
+        RunStyle::Bean => tr("Each stitch is sewn 3 times before the next: forward, back, forward"),
+        RunStyle::Beads => tr("Every third stitch is sewn 5 times, for a bead on the line"),
+        RunStyle::Dashes => tr("Three bold stitches, then a single one, over and over"),
+        RunStyle::Custom => tr("Choose how many times each stitch is sewn, in a pattern that repeats along the line"),
+    }
+}
+
+/// The menu: each style's name, and its thread drawn at the right. The one
+/// clicked, if one was. `custom`: Custom's pattern, or the one it would start
+/// from.
+fn style_menu(ui: &mut egui::Ui, lid: egui::Id, now: RunStyle, many: bool, custom: &[u32]) -> Option<RunStyle> {
+    /// How long the drawing is in the menu, and in its button.
+    const LONG: f32 = 64.0;
+    const SHORT: f32 = 44.0;
+    let label = if many { theme::MIXED } else { style_name(now) };
+    let narrow = theme::narrow(ui);
+    let width = ui.available_width().min(170.0);
+    let shown = ui
+        .scope(|ui| {
+            ui.set_width(width);
+            if narrow {
+                ui.spacing_mut().button_padding.x = 4.0;
+                ui.spacing_mut().icon_width = 10.0;
+            }
+            let font = egui::TextStyle::Button.resolve(ui.style());
+            let name = ui.painter().layout_no_wrap(label.to_owned(), font, Color32::PLACEHOLDER).size().x;
+            let s = ui.spacing();
+            // (No room for both in a narrow panel: its name says it.)
+            let fits = name + SHORT + 2.0 * s.button_padding.x + s.icon_width + 3.0 * s.icon_spacing <= width;
+            let menu = egui::ComboBox::from_id_salt("run-style").width(width).truncate().height(600.0);
+            let menu = if many || !fits {
+                menu.selected_text(label)
+            } else {
+                menu.selected_text((label, egui::Atom::grow(), style_drawing(now, custom, SHORT)))
+            };
+            menu.show_ui(ui, |ui| {
+                // (Close together, for all of it to show in a short window.)
+                ui.spacing_mut().interact_size.y = 24.0;
+                ui.spacing_mut().item_spacing.y = 2.0;
+                ui.spacing_mut().icon_spacing = 16.0;
+                let mut picked = None;
+                for style in RunStyle::NAMED.into_iter().chain([RunStyle::Custom]) {
+                    if matches!(style, RunStyle::Bean | RunStyle::Custom) {
+                        ui.separator();
+                    }
+                    // (What's sewn again: all that tells Triple from Bean.)
+                    match style {
+                        RunStyle::Single => heading(ui, tr("Whole line")),
+                        RunStyle::Bean => heading(ui, tr("Each stitch")),
+                        _ => {}
+                    }
+                    let item = (style_name(style), egui::Atom::grow(), style_drawing(style, custom, LONG));
+                    let r = ui.selectable_label(!many && now == style, item);
+                    let mut says = style_tip(style).to_owned();
+                    if style == RunStyle::Redwork {
+                        // (The same place in the menus as it's called there.)
+                        let menu = [tr("Object"), tr("Path"), tr("Make Redwork")].join(" › ");
+                        says = format!("{says}. {}", tr!("Join separate lines with {command}", command = menu));
+                    }
+                    sewn::tip(&r, style, custom, &says);
+                    if r.clicked() {
+                        picked = Some(style);
+                    }
+                }
+                picked
+            })
+        })
+        .inner;
+    let r = shown.response.labelled_by(lid).on_hover_text(if many { label } else { style_tip(now) });
+    r.widget_info(|| {
+        let mut info = egui::WidgetInfo::labeled(egui::Role::ComboBox, true, tr("Style"));
+        info.current_text_value = Some(label.to_owned());
+        info
+    });
+    shown.inner.flatten()
+}
+
+/// Over some of the menu's styles.
+fn heading(ui: &mut egui::Ui, text: &str) {
+    let left = ui.spacing().button_padding.x as i8;
+    let text = egui::RichText::new(text).font(theme::semibold(11.0)).color(pal_ui(ui).secondary);
+    egui::Frame::NONE.inner_margin(egui::Margin { left, top: 3, bottom: 1, right: 0 }).show(ui, |ui| ui.label(text));
+}
+
+/// The thread of `style`, `long` points of it, in the text's color.
+/// `custom`: Custom's pattern.
+fn style_drawing(style: RunStyle, custom: &[u32], long: f32) -> egui::Atom<'static> {
+    let threads: Vec<u32> = match style.sewn() {
+        Some((passes, bean)) => bean.iter().map(|n| n * passes.unwrap_or(2)).collect(),
+        None => custom.to_vec(),
+    };
+    egui::Atom::paint([long, 14.0], move |ui, args| {
+        let (p, r) = (ui.painter(), args.rect);
+        let stroke = Stroke::new(1.1, args.fallback_text_color);
+        let count = threads.len().clamp((long / 7.0) as usize, MAX_BEAN);
+        let step = r.width() / count as f32;
+        let at = |k: usize| Pos2::new(r.left() + k as f32 * step, r.center().y);
+        for (k, &n) in threads.iter().cycle().take(count).enumerate() {
+            stitch(p, at(k), at(k + 1), n, stroke);
+        }
+        if style == RunStyle::Redwork {
+            // (Its lines branch, and are all sewn in one go.)
+            for (k, up) in [(1, -1.0), (count / 2 + 1, 1.0)] {
+                p.line_segment([at(k), at(k + 1) + Vec2::new(step * 0.3, up * 6.0)], stroke);
+            }
+        }
+    })
+}
+
+/// How far out a thread bows, of all it does, `t` of the way along its
+/// stitch: none at the holes.
+fn bow(t: f32) -> f32 {
+    // (Rounded, the sine of half a turn is a hair under nothing.)
+    (t * std::f32::consts::PI).sin().max(0.0).sqrt()
+}
+
+/// One stitch from `a` to `b` with `n` threads in it, spread between its
+/// two holes.
+fn stitch(p: &egui::Painter, a: Pos2, b: Pos2, n: u32, stroke: Stroke) {
+    if n <= 1 {
+        p.line_segment([a, b], stroke);
+        return;
+    }
+    let half = (0.9 * n as f32).clamp(1.8, 6.0);
+    // (More than five would run together this small.)
+    let lines = n.min(5);
+    let side = (b - a).normalized().rot90();
+    for i in 0..lines {
+        let off = half * (2.0 * i as f32 / (lines - 1) as f32 - 1.0);
+        let line = (0..=10).map(|t| {
+            let t = t as f32 / 10.0;
+            a + (b - a) * t + side * off * bow(t)
+        });
+        p.add(Shape::line(line.collect(), stroke));
+    }
 }
 
 /// A pattern as it's typed: `1 1 3`.
@@ -147,8 +290,8 @@ fn read(text: &str) -> Option<Vec<u32>> {
 }
 
 /// The field the pattern is typed in. It's sewn as soon as what's typed is
-/// a pattern; until then the last one stands. Whether what's typed isn't one.
-fn numbers(ui: &mut egui::Ui, lid: egui::Id, of: egui::Id, pattern: &mut Vec<u32>) -> bool {
+/// a pattern; until then the last one stands, and it says what one is.
+fn numbers(ui: &mut egui::Ui, lid: egui::Id, of: egui::Id, pattern: &mut Vec<u32>) {
     let id = of.with("bean-numbers");
     // (As it's being typed. Otherwise the pattern there is.)
     let typed: Option<String> = ui.data(|d| d.get_temp(id)).filter(|_| ui.memory(|m| m.has_focus(id)));
@@ -166,7 +309,9 @@ fn numbers(ui: &mut egui::Ui, lid: egui::Id, of: egui::Id, pattern: &mut Vec<u32
         *pattern = now;
     }
     let typing = r.has_focus();
-    let wrong = typing && wrong(&text);
+    if typing && wrong(&text) {
+        r.show_tooltip_text(tr!("Type 1, 3, 5, 7 or 9 for each stitch, up to {n} of them", n = MAX_BEAN));
+    }
     ui.data_mut(|d| {
         if typing {
             d.insert_temp(id, text);
@@ -174,7 +319,6 @@ fn numbers(ui: &mut egui::Ui, lid: egui::Id, of: egui::Id, pattern: &mut Vec<u32
             d.remove::<String>(id);
         }
     });
-    wrong
 }
 
 /// What sewing a stitch `n` times is.
@@ -407,4 +551,4 @@ fn preview(ui: &egui::Ui, cloth: Rect, pattern: &[u32], pointed: Option<usize>) 
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

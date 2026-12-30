@@ -3,5 +3,5 @@
 # in src/studio/language.rs). These only go down.
 1 src/studio/about.rs
 1 src/studio/chrome.rs
-2 src/studio/dock.rs
+1 src/studio/dock.rs
 1 src/studio/settings.rs

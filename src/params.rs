@@ -1174,6 +1174,46 @@ pub const MAX_BEAN: usize = 16;
 /// The most times a bean stitch sews one stitch.
 pub const MAX_BEAN_COUNT: u32 = 9;
 
+/// The ways a running stitch is sewn that have a name: its passes and its
+/// bean stitch together, as the Stitch panel's Style menu has them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RunStyle {
+    Single,
+    Double,
+    Triple,
+    Redwork,
+    /// Every stitch three times before the next.
+    Bean,
+    /// Single stitches with a bead of five threads now and then.
+    Beads,
+    /// Bold dashes with a single stitch between them.
+    Dashes,
+    /// Any other: a pattern of one's own, or an Ink/Stitch file's.
+    Custom,
+}
+
+impl RunStyle {
+    /// All but Custom.
+    pub const NAMED: [RunStyle; 7] = {
+        use RunStyle::*;
+        [Single, Double, Triple, Redwork, Bean, Beads, Dashes]
+    };
+    /// Its passes (none said for redwork) and its bean stitch. None for
+    /// Custom, which can be any.
+    pub fn sewn(self) -> Option<(Option<u32>, &'static [u32])> {
+        Some(match self {
+            RunStyle::Single => (Some(1), &[1]),
+            RunStyle::Double => (Some(2), &[1]),
+            RunStyle::Triple => (Some(3), &[1]),
+            RunStyle::Redwork => (None, &[1]),
+            RunStyle::Bean => (Some(1), &[3]),
+            RunStyle::Beads => (Some(1), &[1, 1, 5]),
+            RunStyle::Dashes => (Some(1), &[1, 3, 3, 3]),
+            RunStyle::Custom => return None,
+        })
+    }
+}
+
 /// Whether `bean` can be a bean stitch's pattern: each stitch sewn an odd
 /// number of times, as an even one would end where the stitch began.
 pub fn bean_ok(bean: &[u32]) -> bool {
@@ -1735,6 +1775,30 @@ impl Params {
     pub fn set_passes(&mut self, passes: Option<u32>) {
         self.repeats = passes;
         self.redwork = passes.is_none().then_some(true);
+    }
+    /// What the panel calls the way its running stitch is sewn.
+    pub fn run_style(&self) -> RunStyle {
+        RunStyle::NAMED
+            .into_iter()
+            .find(|s| match s.sewn() {
+                // (Redwork sees to it all itself.)
+                Some((None, _)) => self.is_redwork(),
+                Some((passes, bean)) => self.passes() == passes && self.run_bean() == bean,
+                None => false,
+            })
+            .unwrap_or(RunStyle::Custom)
+    }
+    /// Sew its running stitch as `style` does. Custom is no one way: it
+    /// stays as it is.
+    pub fn set_run_style(&mut self, style: RunStyle) {
+        if let Some((passes, bean)) = style.sewn() {
+            self.set_passes(passes);
+            // (Said outright only where it says something else now: a line
+            // that never had a bean stitch keeps none in its id.)
+            if self.run_bean() != bean {
+                self.bean = Some(bean.to_vec());
+            }
+        }
     }
     /// Its running stitch is redwork: every line twice, in one piece.
     pub fn is_redwork(&self) -> bool {
@@ -3172,6 +3236,34 @@ pub fn decode_illustrator_id(id: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_running_stitch_style_is_its_passes_and_bean_stitch() {
+        // What designs already say is one of them as it is.
+        for (id, style) in [
+            ("a_run", RunStyle::Single),
+            ("a_run_r=2", RunStyle::Double),
+            ("a_run_r=3", RunStyle::Triple),
+            ("a_run_redwork=1", RunStyle::Redwork),
+            ("a_run_bean=3", RunStyle::Bean),
+            ("a_run_r=2_bean=3", RunStyle::Custom),
+            ("a_run_r=5", RunStyle::Custom),
+            ("a_run_bean=1+1+3", RunStyle::Custom),
+        ] {
+            assert_eq!(Params::parse(id).run_style(), style, "{id}");
+        }
+        for from in RunStyle::NAMED {
+            for to in RunStyle::NAMED {
+                let mut p = Params::default();
+                p.set_run_style(from);
+                p.set_run_style(to);
+                assert_eq!(p.run_style(), to, "{from:?}");
+                let said = p.clone();
+                p.set_run_style(RunStyle::Custom);
+                assert_eq!(p, said);
+            }
+        }
+    }
+
     #[test]
     fn a_photos_settings_are_kept_in_the_name() {
         let p = Params::parse("photo_a=45_s=1.2_contrast=-20_sews=light_nobg_tol=0.45");

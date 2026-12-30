@@ -207,7 +207,7 @@ msgstr "아트워크 다시 칠하기…"
 msgid "Keyboard Shortcuts…"
 msgstr "키보드 단축키…"
 
-#: src/studio/commands.rs src/studio/teach.rs src/studio/theme_preview.rs
+#: src/studio/bean.rs src/studio/commands.rs src/studio/teach.rs src/studio/theme_preview.rs
 msgid "Object"
 msgstr "오브젝트"
 
@@ -263,7 +263,7 @@ msgstr "숨기기"
 msgid "Show All"
 msgstr "모두 보기"
 
-#: src/studio/commands.rs
+#: src/studio/bean.rs src/studio/commands.rs
 msgid "Path"
 msgstr "패스"
 
@@ -303,7 +303,7 @@ msgstr "컴파운드 패스 풀기"
 msgid "Merge Run Segments"
 msgstr "런 세그먼트 병합"
 
-#: src/studio/commands.rs
+#: src/studio/bean.rs src/studio/commands.rs
 msgid "Make Redwork"
 msgstr "레드워크 만들기"
 
@@ -2715,6 +2715,10 @@ msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
 msgstr "채우기에는 좁음: 폭이 {size} mm입니다. 새틴이 더 깔끔합니다."
 
 #: src/issue_text.rs
+msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Choose a lighter Style."
+msgstr "무거운 선: 같은 바늘구멍에 실 {n}가닥. 천이 잘리거나 실이 끊어질 수 있습니다. 더 가벼운 스타일을 선택하세요."
+
+#: src/issue_text.rs
 msgid "Gap under {limit} mm: thread will close it up."
 msgstr "{limit} mm 미만의 틈: 실 때문에 막힙니다."
 
@@ -3896,7 +3900,7 @@ msgctxt "hoop"
 msgid "oval"
 msgstr "타원형"
 
-#: src/editor/machines.rs src/studio/dock.rs src/studio/patterns.rs
+#: src/editor/machines.rs src/studio/bean.rs src/studio/dock.rs src/studio/patterns.rs
 msgid "Custom"
 msgstr "사용자 지정"
 
@@ -4076,15 +4080,15 @@ msgstr "폭"
 msgid "Satin column width. Keep it under {limit}."
 msgstr "새틴 열의 폭. {limit} 미만으로 유지하십시오."
 
-#: src/editor/tools/brush.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/taskbar.rs
+#: src/editor/tools/brush.rs src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/taskbar.rs
 msgid "Single"
 msgstr "1회"
 
-#: src/editor/tools/brush.rs src/studio/dock.rs src/studio/taskbar.rs
+#: src/editor/tools/brush.rs src/studio/bean.rs src/studio/dock.rs src/studio/taskbar.rs
 msgid "Double"
 msgstr "두 번"
 
-#: src/editor/tools/brush.rs src/studio/dock.rs src/studio/taskbar.rs
+#: src/editor/tools/brush.rs src/studio/bean.rs src/studio/dock.rs src/studio/taskbar.rs
 msgid "Triple"
 msgstr "3회"
 
@@ -6071,6 +6075,130 @@ msgstr "시침질을 추가했습니다."
 #: src/studio/basting.rs
 msgid "Couldn't add the basting box: {error}"
 msgstr "시침질을 추가할 수 없습니다: {error}"
+
+#: src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
+msgid "Style"
+msgstr "스타일"
+
+#: src/studio/bean.rs src/studio/patterns.rs
+msgid "Pattern"
+msgstr "패턴"
+
+#: src/studio/bean.rs src/studio/dock.rs
+msgid "Options"
+msgstr "옵션"
+
+#: src/studio/bean.rs
+msgid "Passes"
+msgstr "횟수"
+
+#: src/studio/bean.rs src/studio/taskbar.rs
+msgid "Redwork"
+msgstr "레드워크"
+
+#: src/studio/bean.rs
+msgid "Bean"
+msgstr "빈"
+
+#: src/studio/bean.rs
+msgid "Beads"
+msgstr "구슬"
+
+#: src/studio/bean.rs
+msgid "Dashes"
+msgstr "대시"
+
+#: src/studio/bean.rs
+msgid "The line is sewn once"
+msgstr "선을 한 번 박습니다"
+
+#: src/studio/bean.rs
+msgid "The whole line is sewn out and back"
+msgstr "선 전체를 갔다가 돌아오며 박습니다"
+
+#: src/studio/bean.rs
+msgid "The whole line is sewn three times: out, back and out again"
+msgstr "선 전체를 세 번 박습니다: 갔다가, 돌아와서, 다시 갑니다"
+
+#: src/studio/bean.rs
+msgid "For a drawing with branches: out along every line and back, in one go, with no trims"
+msgstr "가지가 있는 그림에: 모든 선을 갔다가 돌아오며, 실을 자르지 않고 한 번에 박습니다"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
+msgstr "다음으로 넘어가기 전에 각 스티치를 3번 박습니다: 앞, 뒤, 앞"
+
+#: src/studio/bean.rs
+msgid "Every third stitch is sewn 5 times, for a bead on the line"
+msgstr "세 번째 스티치마다 5번 박아 선 위에 구슬처럼 만듭니다"
+
+#: src/studio/bean.rs
+msgid "Three bold stitches, then a single one, over and over"
+msgstr "굵은 스티치 세 개와 한 겹 스티치 하나를 반복합니다"
+
+#: src/studio/bean.rs
+msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
+msgstr "선을 따라 반복되는 패턴으로 각 스티치를 몇 번 박을지 고릅니다"
+
+#: src/studio/bean.rs
+msgid "Whole line"
+msgstr "선 전체"
+
+#: src/studio/bean.rs
+msgid "Each stitch"
+msgstr "스티치마다"
+
+#: src/studio/bean.rs
+msgid "Join separate lines with {command}"
+msgstr "따로 있는 선을 합치려면 {command}"
+
+#: src/studio/bean.rs
+msgid "How many times each stitch is sewn, one number for each: 1 1 3 sews two stitches once and the next 3 times, over and over along the line"
+msgstr "각 스티치를 박는 횟수를 하나씩 숫자로 적습니다. 1 1 3은 스티치 두 개를 한 번씩, 다음 것을 3번 박고 선을 따라 반복합니다"
+
+#: src/studio/bean.rs
+msgid "Type 1, 3, 5, 7 or 9 for each stitch, up to {n} of them"
+msgstr "스티치마다 1, 3, 5, 7, 9 중 하나를 입력하세요(최대 {n}개)"
+
+#: src/studio/bean.rs
+msgid "Sewn once"
+msgstr "한 번 박음"
+
+#: src/studio/bean.rs
+msgid "3 times: forward, back, forward"
+msgstr "3번: 앞, 뒤, 앞"
+
+#: src/studio/bean.rs
+msgid "{n} times"
+msgstr "{n}번"
+
+#: src/studio/bean.rs
+msgid "Stitch {n}"
+msgstr "스티치 {n}"
+
+#: src/studio/bean.rs
+msgid "Remove stitch {n}"
+msgstr "스티치 {n} 제거"
+
+#: src/studio/bean.rs
+msgid "Remove this stitch"
+msgstr "이 스티치 제거"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch before stitch {n}"
+msgstr "스티치 {n} 앞에 스티치 삽입"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch here"
+msgstr "여기에 스티치 삽입"
+
+#: src/studio/bean.rs
+msgid "Repeats every {length}"
+msgstr "{length}마다 반복"
+
+#: src/studio/bean.rs
+msgid "Add a stitch"
+msgstr "스티치 추가"
 
 #: src/studio/browse.rs
 msgid "couldn't be read"
@@ -8171,14 +8299,6 @@ msgid "Row spacing within each stripe"
 msgstr "각 줄무늬 안의 줄 간격"
 
 #: src/studio/dock.rs
-msgid "Passes"
-msgstr "횟수"
-
-#: src/studio/dock.rs src/studio/taskbar.rs
-msgid "Redwork"
-msgstr "레드워크"
-
-#: src/studio/dock.rs
 msgid "Join gaps"
 msgstr "간격 잇기"
 
@@ -8427,10 +8547,6 @@ msgid "Reverse"
 msgstr "역방향"
 
 #: src/studio/dock.rs
-msgid "Options"
-msgstr "옵션"
-
-#: src/studio/dock.rs
 msgid "S-stitch"
 msgstr "S 스티치"
 
@@ -8599,10 +8715,6 @@ msgstr "각 십자를 몇 번 박을지, 여러 번이면 더 굵어집니다"
 #: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
 msgstr "또는 채우기 각도 도구(G)로 모양 위를 드래그하세요"
-
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
-msgid "Style"
-msgstr "스타일"
 
 #: src/studio/dock.rs
 msgid "Rings"
@@ -10656,10 +10768,6 @@ msgstr "결과 없음"
 #: src/studio/patterns.rs
 msgid "In This Design"
 msgstr "이 디자인"
-
-#: src/studio/patterns.rs
-msgid "Pattern"
-msgstr "패턴"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler drawing at least {size} across."

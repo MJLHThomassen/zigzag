@@ -584,7 +584,7 @@ mod tests {
     }
 
     #[test]
-    fn redwork_is_chosen_under_passes_and_starts_on_any_of_its_lines() {
+    fn redwork_is_a_style_and_starts_on_any_of_its_lines() {
         use egui_kittest::kittest::Queryable;
         let mut h = studio(None);
         h.set_size(Vec2::new(1400.0, 1000.0));
@@ -600,8 +600,7 @@ mod tests {
         let runs = |h: &Harness<'_, Studio>| h.state().ed.doc.plan().blocks[0].runs.len();
         assert!(h.query_by_label("Join gaps").is_none(), "only redwork's");
         assert!(runs(&h) > 1);
-        h.get_by_label("Redwork").click();
-        h.run_steps(3);
+        crate::bean::tests::choose(&mut h, "Redwork");
         assert!(h.state().ed.doc.shapes[0].params.is_redwork());
         assert_eq!(runs(&h), 1);
         assert!(h.query_by_label("Join gaps").is_some());
@@ -625,8 +624,7 @@ mod tests {
         let first = h.state().ed.doc.plan().blocks[0].runs[0].pts[0];
         assert!(first.dist(second) < 12.0, "{first:?}, not {second:?}");
         // And back to a single run, its gap kept out of the way.
-        h.get_by_label("Single").click();
-        h.run_steps(3);
+        crate::bean::tests::choose(&mut h, "Single");
         let p = &h.state().ed.doc.shapes[0].params;
         assert!(!p.is_redwork() && p.run_repeats() == 1);
         assert!(h.query_by_label("Join gaps").is_none());
