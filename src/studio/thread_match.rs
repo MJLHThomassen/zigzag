@@ -90,10 +90,14 @@ fn search_index() -> &'static [ChartIndex] {
             .iter()
             .copied()
             .map(|brand| {
+                // (A maker of two words goes by the second: "new" is a
+                // color's, New Berry. See `makers_as_one_word`.)
+                let skip = two_word_maker(brand).map(|(first, _)| first);
                 let chart_words = brand
                     .chart_name()
                     .split_whitespace()
                     .map(|w| w.to_lowercase())
+                    .filter(|w| skip.as_ref() != Some(w))
                     .collect();
                 let entries = chart(brand)
                     .into_iter()
@@ -113,6 +117,34 @@ fn search_index() -> &'static [ChartIndex] {
             })
             .collect()
     })
+}
+
+/// A maker whose name is two words ("New brothread"), in lower case.
+fn two_word_maker(brand: Brand) -> Option<(String, String)> {
+    let Brand::Line(i) = brand else { return None };
+    let maker = zigzag::formats::thread_library::lines().get(i as usize)?.maker;
+    let (first, second) = maker.split_once(' ')?;
+    Some((first.to_lowercase(), second.to_lowercase()))
+}
+
+/// A search's words with each two-word maker cut to its second: "new
+/// brothread 800" and "newbrothread 800" are "brothread 800" (as typed so
+/// far, too: "new broth"). "new berry" stays.
+fn makers_as_one_word(words: &[String]) -> Vec<String> {
+    let makers: Vec<(String, String)> =
+        Brand::all_slice().iter().filter_map(|&b| two_word_maker(b)).collect();
+    let mut out = Vec::with_capacity(words.len());
+    for (i, w) in words.iter().enumerate() {
+        let next = words.get(i + 1);
+        if makers.iter().any(|(a, b)| a == w && next.is_some_and(|n| b.starts_with(n.as_str()))) {
+            continue;
+        }
+        let joined = makers.iter().find_map(|(a, b)| {
+            w.strip_prefix(a.as_str()).filter(|r| !r.is_empty() && b.starts_with(r))
+        });
+        out.push(joined.unwrap_or(w).to_string());
+    }
+    out
 }
 
 pub fn search_in(query: &str, open: Open, in_use: Brand, limit: usize) -> Searched {
@@ -198,14 +230,15 @@ fn run_search(
 }
 
 fn search_uncached(query: &str, open: Open, in_use: Brand, limit: usize) -> Searched {
-    let words: Vec<String> = query
+    let typed: Vec<String> = query
         .split(|c: char| c.is_whitespace() || c == ',')
         .filter(|w| !w.is_empty())
         .map(|w| w.to_lowercase())
         .collect();
-    if words.is_empty() {
+    if typed.is_empty() {
         return Searched::default();
     }
+    let words = makers_as_one_word(&typed);
     let index = search_index();
     let names_chart = |w: &str| {
         index
@@ -217,8 +250,9 @@ fn search_uncached(query: &str, open: Open, in_use: Brand, limit: usize) -> Sear
             .iter()
             .any(|ci| ci.chart_words.iter().any(|cw| cw == w))
     };
-    let (numbers, rest): (Vec<&String>, Vec<&String>) =
-        words.iter().partition(|w| w.chars().any(|c| c.is_ascii_digit()));
+    let is_number = |w: &&String| w.chars().any(|c| c.is_ascii_digit());
+    let (numbers, rest): (Vec<&String>, Vec<&String>) = words.iter().partition(is_number);
+    let as_typed: Vec<&String> = typed.iter().filter(|w| !is_number(w)).collect();
     // ("madeira" names charts; "sky blue" names threads; "madeira sky" both.
     // A maker word on its own lists nothing, whereas short color prefixes
     // like "co" (coral/cobalt) or "br" (brown/bright) still match thread names.)
@@ -229,7 +263,7 @@ fn search_uncached(query: &str, open: Open, in_use: Brand, limit: usize) -> Sear
         if maker_words.iter().all(|w| exact_chart_word(w)) {
             return Searched::default();
         }
-        return run_search(index, &[], &rest, &want, open, in_use, limit);
+        return run_search(index, &[], &as_typed, &want, open, in_use, limit);
     }
     let primary = run_search(index, &maker_words, &name_words, &want, open, in_use, limit);
     if !primary.threads.is_empty()
@@ -240,7 +274,7 @@ fn search_uncached(query: &str, open: Open, in_use: Brand, limit: usize) -> Sear
     }
     // Fall back to treating ambiguous non-exact prefixes as color-name words
     // (e.g. "dark br" when the user means "dark brown").
-    run_search(index, &[], &rest, &want, open, in_use, limit)
+    run_search(index, &[], &as_typed, &want, open, in_use, limit)
 }
 
 /// The nearest thread to `c` in chart `b`, and how far (ΔE).
@@ -772,6 +806,26 @@ mod tests {
         let f = search("marathon pumpkin", Brand::Brother, 6);
         assert!(f.iter().any(|t| t.number == Some("1333")), "{f:?}");
         assert!(search("madeira", Brand::Brother, 6).is_empty(), "a maker alone lists nothing");
+    }
+
+    /// New brothread is found however it's typed, and "new" on its own
+    /// still finds the colors named that in other charts.
+    #[test]
+    fn new_brothread_is_found_and_new_berry_still_is() {
+        let nb = line("new-brothread-polyester");
+        for q in ["new brothread n225", "New Brothread N225", "newbrothread n225", "brothread n225"] {
+            let f = search(q, Brand::Brother, 6);
+            assert_eq!(f.len(), 1, "{q}: {f:?}");
+            assert_eq!((f[0].brand, f[0].number), (nb, Some("N225")), "{q}");
+        }
+        assert!(search("new brothread carmine", Brand::Brother, 6).iter().all(|t| t.brand == nb));
+        assert!(search("new brothread", Brand::Brother, 6).is_empty(), "a maker alone lists nothing");
+        for q in ["new berry", "new b", "new"] {
+            let f = search(q, Brand::Brother, 40);
+            assert!(f.iter().any(|t| t.name == "New Berry"), "{q}: {f:?}");
+        }
+        let gold = search("new gold", Brand::Brother, 6);
+        assert!(!gold.is_empty() && gold.iter().all(|t| t.name == "New Gold"), "{gold:?}");
     }
 
     #[test]

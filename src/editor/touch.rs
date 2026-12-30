@@ -12,7 +12,7 @@
 //! reads as Escape, so a tool lets go of what it was doing rather than
 //! finishing it.
 
-use super::input::{Button, CanvasInput, Mods, PerButton};
+use super::input::{Button, CanvasInput, Mods, PerButton, Sample};
 use epaint::emath::{Pos2, Rect, Vec2};
 
 /// Further than this from where it went down (points), a press is a drag.
@@ -53,6 +53,8 @@ struct Event {
     phase: Phase,
     at: Pos2,
     time: f64,
+    pressure: Option<f32>,
+    id: Option<u64>,
 }
 
 /// A press under way.
@@ -74,6 +76,15 @@ struct Press {
 pub struct Touches {
     events: Vec<Event>,
     press: Option<Press>,
+    /// Everywhere the press has been that no drag has been told of yet.
+    trail: Vec<Sample>,
+    /// How hard the pen was last said to be pressed, and under what id.
+    pressed: (Option<f32>, Option<u64>),
+    /// Two readings of a pen's that weren't the same have come.
+    presses: bool,
+    said: Option<f32>,
+    /// Better readings of places a drag was told of already.
+    put_right: Vec<(u64, f32)>,
     kind: Option<Kind>,
     /// Where the touch (or the hovering Pencil) last was.
     at: Option<Pos2>,
@@ -92,7 +103,58 @@ impl Touches {
     /// canvas's own coordinates) at `time` (seconds, any steady clock).
     pub fn event(&mut self, kind: Kind, phase: Phase, at: Pos2, time: f64) {
         self.kind = Some(kind);
-        self.events.push(Event { kind, phase, at, time });
+        self.events.push(Event { kind, phase, at, time, pressure: None, id: None });
+    }
+
+    /// [`Self::event`] for a pen that says how hard it's pressed: 0, just
+    /// touching, to 1, as hard as it reads. Every reading counts, also the
+    /// ones between two frames (iOS's coalesced touches, Android's
+    /// historical ones). Under `id`, the pressure is a guess, to be put
+    /// right by [`Self::pen_update`]. As the pen lifts it isn't pressed any
+    /// more: that says nothing of the line, which ends as it was.
+    pub fn pen_event(&mut self, phase: Phase, at: Pos2, time: f64, pressure: f32, id: Option<u64>) {
+        self.kind = Some(Kind::Pencil);
+        let said = pressure.is_finite().then_some(pressure.clamp(0.0, 1.0));
+        let (pressure, id) = match phase {
+            Phase::Ended => self.pressed,
+            _ => (said, id),
+        };
+        self.hear(said.filter(|_| matches!(phase, Phase::Began | Phase::Moved)));
+        self.pressed = (pressure, id);
+        self.events.push(Event { kind: Kind::Pencil, phase, at, time, pressure, id });
+    }
+
+    /// How hard the pen really was pressed at the reading `id`.
+    pub fn pen_update(&mut self, id: u64, pressure: f32) {
+        if !pressure.is_finite() {
+            return;
+        }
+        let pressure = pressure.clamp(0.0, 1.0);
+        self.hear(Some(pressure));
+        if self.pressed.1 == Some(id) {
+            self.pressed.0 = Some(pressure);
+        }
+        let waiting = self.events.iter_mut().map(|e| (e.id, &mut e.pressure));
+        let told = self.trail.iter_mut().map(|s| (s.id, &mut s.pressure));
+        for (_, was) in waiting.chain(told).filter(|(of, _)| *of == Some(id)) {
+            *was = Some(pressure);
+        }
+        // (And where a drag has been told of it already.)
+        if self.press.is_some() {
+            self.put_right.push((id, pressure));
+        }
+    }
+
+    fn hear(&mut self, said: Option<f32>) {
+        let Some(p) = said else { return };
+        self.presses |= self.said.is_some_and(|was| was != p);
+        self.said = Some(p);
+    }
+
+    /// A pen that says how hard it's pressed has been used. (One that only
+    /// touches may say so too, but always the same.)
+    pub fn presses(&self) -> bool {
+        self.presses
     }
 
     /// Whether a touch is down (the window keeps drawing frames while one is).
@@ -119,7 +181,20 @@ impl Touches {
         let was_dragging = self.press.is_some_and(|p| p.dragging);
         let mut released_at: Option<Pos2> = None;
         let mut released_origin: Option<Pos2> = None;
-        for e in std::mem::take(&mut self.events) {
+        // (One press to a frame: a tool finishes a stroke before it's told of
+        // the next, however soon that came.)
+        let mut events = std::mem::take(&mut self.events);
+        let over = events.iter().position(|e| matches!(e.phase, Phase::Ended | Phase::Cancelled)).unwrap_or(events.len());
+        if let Some(next) = events[over..].iter().position(|e| e.phase == Phase::Began) {
+            self.events = events.split_off(over + next);
+        }
+        for e in events {
+            if e.phase == Phase::Began {
+                self.trail.clear();
+            }
+            if e.phase == Phase::Began || (self.press.is_some() && matches!(e.phase, Phase::Moved | Phase::Ended)) {
+                self.trail.push(Sample { at: e.at, pressure: e.pressure, id: e.id });
+            }
             match e.phase {
                 Phase::Began => {
                     self.press = Some(Press {
@@ -246,6 +321,15 @@ impl Touches {
         input.at = input.interact.or(released_at);
         input.buttons[Button::Primary.at()] = primary;
         input.drag_delta = if input.dragged { input.drag_delta } else { Vec2::ZERO };
+        if input.dragged || input.drag_stopped {
+            input.trail = std::mem::take(&mut self.trail);
+            input.put_right = std::mem::take(&mut self.put_right);
+        }
+        // (A press that can't become a drag any more has none to tell.)
+        if self.press.is_none_or(|p| p.long_touched) || input.escape {
+            self.trail.clear();
+            self.put_right.clear();
+        }
         input
     }
 }
@@ -304,6 +388,103 @@ mod tests {
         t.event(Kind::Pencil, Phase::Ended, at + Vec2::new(30.0, 5.0), 0.08);
         let i = frame(&mut t, 0.08);
         assert!(i.drag_stopped() && !i.clicked() && !i.primary_down());
+    }
+
+    #[test]
+    fn a_drag_has_every_place_the_pen_was_and_how_hard_it_was_pressed() {
+        let mut t = Touches::default();
+        let at = |x: f32| Pos2::new(100.0 + x, 100.0);
+        t.pen_event(Phase::Began, at(0.0), 0.0, 0.1, None);
+        assert!(frame(&mut t, 0.0).trail.is_empty(), "not a drag yet");
+        t.pen_event(Phase::Moved, at(2.0), 0.01, 0.2, None);
+        assert!(frame(&mut t, 0.01).trail.is_empty());
+        // Three readings in one frame: the drag begins with all since the press.
+        for (x, p) in [(5.0, 0.3), (9.0, 0.5), (14.0, 0.7)] {
+            t.pen_event(Phase::Moved, at(x), 0.02, p, None);
+        }
+        let i = frame(&mut t, 0.02);
+        assert!(i.drag_started());
+        let of = |i: &CanvasInput| i.trail.iter().map(|s| (s.at.x - 100.0, s.pressure)).collect::<Vec<_>>();
+        assert_eq!(of(&i), [0.0, 2.0, 5.0, 9.0, 14.0].into_iter().zip([0.1, 0.2, 0.3, 0.5, 0.7].map(Some)).collect::<Vec<_>>());
+        assert_eq!(i.trail.last().map(|s| s.at), i.interact_pointer_pos());
+        // After that, only what's new; the last with the lift.
+        assert!(frame(&mut t, 0.03).trail.is_empty());
+        t.pen_event(Phase::Moved, at(20.0), 0.04, 2.0, None);
+        t.pen_event(Phase::Ended, at(21.0), 0.04, f32::NAN, None);
+        let i = frame(&mut t, 0.04);
+        assert!(i.drag_stopped());
+        assert_eq!(of(&i), [(20.0, Some(1.0)), (21.0, Some(1.0))], "it ends as it was pressed");
+        // A finger's has no pressure, and none of the last one's places.
+        t.event(Kind::Finger, Phase::Began, at(50.0), 1.0);
+        t.event(Kind::Finger, Phase::Moved, at(80.0), 1.0);
+        assert_eq!(of(&frame(&mut t, 1.0)), [(50.0, None), (80.0, None)]);
+        t.event(Kind::Finger, Phase::Cancelled, at(80.0), 1.1);
+        assert!(frame(&mut t, 1.1).trail.is_empty());
+        t.pen_event(Phase::Hover, at(0.0), 1.2, 0.0, None);
+        assert!(frame(&mut t, 1.2).trail.is_empty());
+    }
+
+    #[test]
+    fn a_stroke_begun_as_the_last_one_ends_is_the_next_frames() {
+        let mut t = Touches::default();
+        let at = |x: f32| Pos2::new(100.0 + x, 100.0);
+        t.pen_event(Phase::Began, at(0.0), 0.0, 0.5, None);
+        t.pen_event(Phase::Moved, at(20.0), 0.0, 0.5, None);
+        frame(&mut t, 0.0);
+        t.pen_event(Phase::Moved, at(40.0), 0.02, 0.5, None);
+        t.pen_event(Phase::Ended, at(41.0), 0.02, 0.0, None);
+        t.pen_event(Phase::Began, at(0.0), 0.02, 0.7, None);
+        t.pen_event(Phase::Moved, at(30.0), 0.02, 0.7, None);
+        let i = frame(&mut t, 0.02);
+        assert!(i.drag_stopped && t.active());
+        assert_eq!(i.trail.iter().map(|s| s.at.x).collect::<Vec<_>>(), [140.0, 141.0]);
+        let i = frame(&mut t, 0.03);
+        assert!(i.drag_started && !i.drag_stopped);
+        assert_eq!(i.trail.iter().map(|s| s.at.x).collect::<Vec<_>>(), [100.0, 130.0]);
+    }
+
+    #[test]
+    fn a_pressure_that_was_a_guess_is_put_right() {
+        let mut t = Touches::default();
+        let at = |x: f32| Pos2::new(100.0 + x, 100.0);
+        // (Apple's Pencil: a third of an ordinary touch, till it's heard.)
+        t.pen_event(Phase::Began, at(0.0), 0.0, 0.33, Some(7));
+        t.pen_event(Phase::Moved, at(20.0), 0.0, 0.33, Some(8));
+        t.pen_update(7, 0.1);
+        let i = frame(&mut t, 0.0);
+        let pressed: Vec<_> = i.trail.iter().map(|s| s.pressure).collect();
+        assert_eq!(pressed, [Some(0.1), Some(0.33)]);
+        assert!(t.presses());
+        // Too late for the frame it was told in: said in the next.
+        t.pen_update(8, 0.2);
+        t.pen_update(9, f32::NAN);
+        let i = frame(&mut t, 0.02);
+        assert_eq!((i.trail.len(), &i.put_right[..]), (0, &[(8, 0.2)][..]));
+        t.pen_event(Phase::Ended, at(20.0), 0.03, 0.0, None);
+        assert!(frame(&mut t, 0.03).put_right.is_empty());
+        t.pen_update(8, 0.3);
+        t.pen_event(Phase::Began, at(0.0), 1.0, 0.5, None);
+        t.pen_event(Phase::Moved, at(30.0), 1.0, 0.5, None);
+        assert!(frame(&mut t, 1.0).put_right.is_empty(), "nothing of the last stroke's");
+        // Lifted at once, and heard of after: the end is as it was too.
+        t.pen_event(Phase::Ended, at(30.0), 1.1, 0.0, None);
+        frame(&mut t, 1.1);
+        t.pen_event(Phase::Began, at(0.0), 2.0, 0.33, Some(20));
+        t.pen_update(20, 0.6);
+        t.pen_event(Phase::Ended, at(30.0), 2.0, 0.0, None);
+        assert_eq!(frame(&mut t, 2.0).trail.last().unwrap().pressure, Some(0.6));
+    }
+
+    #[test]
+    fn a_pen_that_always_says_the_same_doesnt_say_how_hard_its_pressed() {
+        let mut t = Touches::default();
+        for k in 0..3 {
+            t.pen_event(Phase::Began, Pos2::ZERO, k as f64, 1.0, None);
+            t.pen_event(Phase::Moved, Pos2::new(20.0, 0.0), k as f64, 1.0, None);
+            t.pen_event(Phase::Ended, Pos2::new(20.0, 0.0), k as f64, 0.0, None);
+            frame(&mut t, k as f64);
+        }
+        assert!(!t.presses());
     }
 
     #[test]

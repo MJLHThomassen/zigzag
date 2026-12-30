@@ -107,7 +107,9 @@ impl Document {
                 old.stitches.as_ref().is_some_and(|then| **then == **now)
                     && (sewing_settings(&s.params, &old.params) != sewing_settings(&old.params, &s.params)
                         || !same_outline(s, old)
-                        || !same_guides(s, old))
+                        || !same_guides(s, old)
+                        || (s.params.satin_brush == Some(crate::stitch::satin::SatinBrush::Pressure)
+                            && s.pressure != old.pressure))
             })
             .map(|(i, _)| i)
             .collect();
@@ -127,6 +129,9 @@ fn sewing_settings(p: &Params, other: &Params) -> Params {
     let mut p = p.clone();
     (p.thread, p.order, p.via, p.trim, p.join) = (None, None, None, None, None);
     (p.agent_set, p.trim_before, p.hide, p.lock, p.stop, p.keep) = (None, None, None, None, None, None);
+    // Nor do the ways between its parts: one inside a run of edited
+    // stitches is written among them too (see `Document::set_way`).
+    p.ways = None;
     // Remembering which fill to restore never changes any needle points.
     p.resume_fill = None;
     if p.kind == Some(Kind::Skip) || other.kind == Some(Kind::Skip) {
@@ -419,5 +424,119 @@ mod tests {
         assert_eq!(d.stitches_editable(leaf), Err(NoStitchEdit::ManyThreads));
         d.shapes[leaf].params.kind = Some(Kind::Skip);
         assert_eq!(d.stitches_editable(leaf), Err(NoStitchEdit::NotSewn));
+    }
+
+    /// A fill in many parts, with holes, in one path.
+    fn parts_and_holes(spacing: f64, angle: f64, shortest: f64) -> (Document, usize) {
+        let mut d = String::from("M0 0h30v20h-30z");
+        for (x, y) in [(4.0, 4.0), (14.0, 5.0), (22.0, 9.0), (8.0, 12.0)] {
+            d += &format!("M{x} {y}v3.7h4.3v-3.7z");
+        }
+        for k in 0..6 {
+            d += &format!("M{} 23h3.4v{}h-3.4z", k * 5, 6 + k);
+        }
+        d += "M45 5a8 8 0 1 0 0.01 0zM45 9a4 4 0 1 1 -0.01 0zM36 24L58 22L50 36z";
+        let svg = format!(
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="70mm" height="50mm" viewBox="0 0 70 50">
+            <path id="parts" d="{d}" fill="#0a0" fill-rule="evenodd"/></svg>"##
+        );
+        let mut d = Document::from_svg(&svg, "t", None).unwrap();
+        d.settings.min_stitch_mm = shortest;
+        let i = at(&d, "parts");
+        (d.shapes[i].params.spacing, d.shapes[i].params.angle) = (Some(spacing), Some(angle));
+        d.sync().unwrap();
+        (d, i)
+    }
+
+    /// Object `i`'s stitches as planned, kept as they are as edited by hand.
+    fn keep(d: &mut Document, i: usize) -> crate::design::Design {
+        let plan = d.plan();
+        let (runs, layers): (Vec<_>, Vec<_>) = plan.shape_stitches_marked(i).into_iter().unzip();
+        let s = Stitches::stepped_at_origin(&runs, &layers, &plan.shape_stitch_stops(i), d.shapes[i].origin);
+        assert_eq!(s.as_ref().unwrap().count(), runs.iter().map(Vec::len).sum::<usize>());
+        d.set_stitches(i, s);
+        plan
+    }
+
+    /// Rows closer together than the shortest stitch turn in stitches of
+    /// just that length. Kept to a hundredth of a millimetre, half of them
+    /// are a hair shorter: they're sewn all the same, or the rows would
+    /// stop short of the outline.
+    #[test]
+    fn a_fills_own_stitches_kept_as_edited_are_sewn_the_same() {
+        for (spacing, angle, shortest) in [(0.25, 0.0, 0.3), (0.25, 17.0, 0.3), (0.25, 45.0, 0.3), (0.4, 30.0, 0.6)] {
+            let what = format!("{spacing} mm at {angle}°, {shortest} mm the shortest");
+            let (mut d, i) = parts_and_holes(spacing, angle, shortest);
+            let auto = keep(&mut d, i);
+            // (The case there is to get wrong.)
+            let least = d.plan_options().min_stitch;
+            let kept = d.shapes[i].stitches.as_ref().unwrap().placed(d.shapes[i].origin);
+            assert!(kept.iter().flat_map(|r| r.windows(2)).any(|w| w[0].dist(w[1]) < least), "{what}");
+
+            let edited = d.plan();
+            let (was, now) = (auto.shape_stitches(i), edited.shape_stitches(i));
+            let lens = |runs: &[Vec<P>]| runs.iter().map(Vec::len).collect::<Vec<_>>();
+            assert_eq!(lens(&now), lens(&was), "{what}");
+            for (a, b) in now.iter().flatten().zip(was.iter().flatten()) {
+                assert!(a.dist(*b) < 0.3, "{what}: {a:?} {b:?}");
+            }
+            let cuts = |d: &crate::design::Design| {
+                d.blocks.iter().flat_map(|b| &b.runs).map(|r| (r.pts.len(), r.trim_before)).collect::<Vec<_>>()
+            };
+            assert_eq!(cuts(&edited), cuts(&auto), "{what}");
+            // None shorter than the shortest for it, nor left out of a file.
+            assert!(now.iter().flat_map(|r| r.windows(2)).all(|w| w[0].dist(w[1]) >= least), "{what}");
+            let file = |p: &crate::design::Design| {
+                let o = crate::formats::StreamOptions::new(&d.settings.export_options(), 121.0);
+                crate::formats::commands(p, &o).len()
+            };
+            assert_eq!(file(&edited), file(&auto), "{what}");
+            // Saved and opened, and turned, too.
+            let mut again = Document::from_svg(&d.to_svg().unwrap(), "t", None).unwrap();
+            assert_eq!(lens(&again.plan().shape_stitches(i)), lens(&was), "{what}");
+            again.transform(&[i], crate::geom::rotate_about(P::default(), 23.7)).unwrap();
+            assert_eq!(lens(&again.plan().shape_stitches(i)), lens(&was), "{what}");
+        }
+    }
+
+    #[test]
+    fn a_needle_point_moved_changes_only_the_stitches_at_it() {
+        let (mut d, i) = parts_and_holes(0.25, 17.0, 0.3);
+        keep(&mut d, i);
+        let was = d.plan().shape_stitches(i);
+        let origin = d.shapes[i].origin;
+        let kept = d.shapes[i].stitches.as_ref().unwrap().placed(origin);
+        let mut sewn_with = |runs: &[Vec<P>]| {
+            d.set_stitches(i, Stitches::at_origin(runs, origin));
+            d.plan().shape_stitches(i)
+        };
+        let same = |a: &[P], b: &[P]| a.len() == b.len() && a.iter().zip(b).all(|(p, q)| p.dist(*q) < 1e-6);
+        // (A turn at a row's end, where stitches are the shortest there
+        // are, and points further along the rows.)
+        let run = &kept[0];
+        let turn = (100..run.len()).find(|&k| run[k].dist(run[k - 1]) < 3.0).unwrap();
+        for k in [turn - 1, turn, turn + 1, 57, run.len() / 2] {
+            // Moved 0.8 mm: every other needle point is where it was. (The
+            // one after it may be a hundredth of a millimetre or two off:
+            // it's as far as it has to be from the one before it.)
+            let mut runs = kept.clone();
+            runs[0][k] = runs[0][k] + P::new(0.0, 8.0);
+            let now = sewn_with(&runs);
+            assert_eq!(now.len(), was.len(), "{k}");
+            assert!(now[1..].iter().zip(&was[1..]).all(|(a, b)| same(a, b)), "{k}");
+            assert!(same(&now[0][..k], &was[0][..k]), "{k}");
+            assert!(now[0][k].dist(runs[0][k]) < 0.3, "{k}");
+            assert!(now[0][k + 1].dist(was[0][k + 1]) < 0.3, "{k}");
+            assert!(same(&now[0][k + 2..], &was[0][k + 2..]), "{k}");
+        }
+        // Moved to a tenth of a millimetre from the one before it, a stitch
+        // shorter than the shortest: it's merged, and nothing else is.
+        let k = run.len() / 2;
+        assert!(run[k].dist(run[k - 1]) > 6.0 && run[k + 1].dist(run[k]) > 6.0);
+        let mut runs = kept.clone();
+        runs[0][k] = run[k - 1] + (run[k] - run[k - 1]).norm();
+        let now = sewn_with(&runs);
+        assert!(same(&now[0][..k], &was[0][..k]));
+        assert!(same(&now[0][k..], &was[0][k + 1..]));
     }
 }

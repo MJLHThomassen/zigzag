@@ -434,7 +434,7 @@ impl Workspace {
         let set = {
             use std::hash::Hasher;
             let mut h = std::collections::hash_map::DefaultHasher::new();
-            s.params.hash_canonical(&mut h);
+            s.params.hash_pieces(&mut h);
             h.finish()
         };
         let mut kept = self.satin_guides.suggested.borrow_mut();
@@ -477,7 +477,7 @@ impl Workspace {
         let mut kept = self.satin_guides.divisions.borrow_mut();
         let (uid, rev) = (s.uid, ed.doc.rev());
         let mut h = std::collections::hash_map::DefaultHasher::new();
-        s.params.hash_canonical(&mut h);
+        s.params.hash_pieces(&mut h);
         let key = std::hash::Hasher::finish(&h);
         if let Some((owner, revision, set, guides)) = &*kept
             && (*owner, *revision, *set) == (uid, rev, key)

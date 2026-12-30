@@ -115,6 +115,13 @@ zigzag/
 Run the studio's tests with `cargo test --features gui` (plain `cargo test`
 skips them).
 
+No test starts an installed Codex, Claude Code or Antigravity, which would run
+on your own sign-in. A test that needs an agent writes a stand-in script in the
+temporary folder and points `ZIGZAG_CODEX`, `ZIGZAG_CLAUDE` or
+`ZIGZAG_ANTIGRAVITY` at it; nothing outside that folder is found or started.
+(Two ignored tests check the real programs, and only when run by hand with
+`ZIGZAG_REAL_AGENTS` or `ZIGZAG_REAL_AGY` set.)
+
 - **Letter census:** `tools/census/census.sh NAME` sets every letter and digit of about 50 popular fonts of every kind of type (`tools/census/fonts.txt`) as a satin and counts how many come out clean on every measure (no filled parts, stitches off the letter, extra cuts, travel in sight, bare cloth, off-square stitches, seams or satin piled three deep), with trims and letters sewn in one piece. It takes about half a minute; `quick` sweeps every 8th installed family and `full` all of them. Each process is stopped past 2 GB. `ZIGZAG_FONT_SIZE=11` sets letters about 8 mm tall. `tools/census/summary.py` compares runs in `target/census/`. To try a change, `tools/census/try.sh [VAR=VALUE …]` runs the popular fonts at 8 and 15 mm as sewn and with the settings given, in one go, and shows each against the last try (results for code that hasn't changed are kept). `tools/census/letter.sh FAMILY CHAR [8|15] [VAR=VALUE …]` plans one letter and says where each trim is and why (`ZIGZAG_TRIMS=1` does that for any `zigzag convert`); `tools/census/trims.py` sorts a census's trims that way, for a census run with `ZIGZAG_TRIMS=1`. `tools/census/sheet.py OUT.png [8|15] FAMILY=CHARS …` draws letters' stitches in a few settings side by side over their outlines, to judge by eye; `tools/census/judged.txt` is a set judged that way and `tools/census/judge.py` checks the census's faults against it (the census counts stitches crowded into one place, the narrow end of a fan, and needle points outside the letter, but judges fans poorly). They use the same incremental `trial` profile as the studio development command.
 
 - **App icons:** the embroidered icons live in `packaging/macos/AppIcon.png`

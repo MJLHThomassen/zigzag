@@ -233,6 +233,7 @@ impl Setup {
         if self.busy() || crate::teach::rehearse::stops_at("an agent's sign-in") {
             return;
         }
+        let program = crate::agent::startable(program);
         let started = if kind == AgentKind::Antigravity && cfg!(windows) {
             start_in_pty(agy_sign_in_pty(program, path.as_deref()), kind, ctx)
         } else {
@@ -904,7 +905,7 @@ pub fn sign_in_url(line: &str) -> Option<String> {
 /// Whether `kind` (at `program`) is signed in: `Some(false)` only when it
 /// plainly says it isn't; `None` when that can't be told.
 fn signed_in(kind: AgentKind, program: &PathBuf, path: Option<&str>) -> Option<bool> {
-    let mut cmd = Command::new(program);
+    let mut cmd = Command::new(crate::agent::startable(program));
     if let Some(p) = path {
         cmd.env("PATH", p);
     }

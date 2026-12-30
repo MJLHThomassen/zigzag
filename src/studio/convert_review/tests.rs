@@ -268,8 +268,8 @@ fn asked_before_the_stitches_are_in_it_goes_when_they_are() {
     s.ed.planner.pending = true;
     s.convert_ask(&ctx);
     assert!(s.agent.held.is_some() && s.convert.asked);
-    assert!(s.agent.prompt.contains("parity"), "the message went missing");
-    assert_eq!(s.agent.set_aside.as_deref(), Some("half a thought"));
+    assert!(s.agent.held.as_ref().unwrap().1.text.contains("parity"));
+    assert_eq!(s.agent.prompt, "half a thought");
 }
 
 fn told(r: &crate::mcp::ToolResult) -> serde_json::Value {

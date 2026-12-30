@@ -11,6 +11,76 @@ pub(super) enum HandTool {
     Erase,
 }
 
+// Absence of an edit and an explicit erasure are different. Only keep
+// the first previous value of each cell visited during a stroke.
+#[derive(Default)]
+struct Stroke {
+    before: std::collections::BTreeMap<(usize, u32), Option<Option<[u8; 3]>>>,
+    left_out: Option<[u8; 3]>,
+}
+
+impl Hand {
+    fn paint(&mut self, (grid, of): Grid, edits: Edits, projected: &mut Edits) -> bool {
+        if edits.is_empty() {
+            return false;
+        }
+        if self.drawn.last().is_none_or(|d| (d.grid, d.of) != (grid, of)) {
+            self.drawn.push(Drawn { grid, of, crosses: Edits::new() });
+        }
+        let layer = self.drawn.len() - 1;
+        let cells = &mut self.drawn[layer].crosses;
+        let current = self.on == Some((grid, of));
+        let mut changed = false;
+        for (k, color) in edits {
+            let old = cells.get(&k).copied();
+            if old == Some(color) {
+                continue;
+            }
+            if let Some(stroke) = &mut self.stroke {
+                stroke.before.entry((layer, k)).or_insert(old);
+            }
+            cells.insert(k, color);
+            if current {
+                projected.insert(k, color);
+            }
+            changed = true;
+        }
+        changed && !current
+    }
+
+    fn finish_stroke(&mut self) {
+        let Some(mut stroke) = self.stroke.take() else { return };
+        stroke.before.retain(|&(layer, k), old| self.drawn[layer].crosses.get(&k) != old.as_ref());
+        if stroke.before.is_empty() && stroke.left_out.is_none() {
+            return;
+        }
+        self.undo.push_back(stroke);
+        // Keep even a full grid's last stroke undoable.
+        let mut cells: usize = self.undo.iter().map(|s| s.before.len()).sum();
+        while self.undo.len() > 1 && (self.undo.len() > 256 || cells > 320_000) {
+            if let Some(old) = self.undo.pop_front() {
+                cells -= old.before.len();
+            }
+        }
+    }
+
+    fn undo_stroke(&mut self, left_out: &mut Vec<[u8; 3]>) {
+        let Some(stroke) = self.undo.pop_back() else { return };
+        left_out.extend(stroke.left_out);
+        for ((layer, k), old) in stroke.before {
+            let edits = &mut self.drawn[layer].crosses;
+            if let Some(color) = old {
+                edits.insert(k, color);
+            } else {
+                edits.remove(&k);
+            }
+        }
+        while self.drawn.last().is_some_and(|d| d.crosses.is_empty()) {
+            self.drawn.pop();
+        }
+    }
+}
+
 /// What's drawing crosses by hand is at.
 #[derive(Default)]
 pub(super) struct Hand {
@@ -19,9 +89,8 @@ pub(super) struct Hand {
     pub thread: Option<[u8; 3]>,
     /// What's been drawn, each time on another grid by itself.
     pub drawn: Vec<Drawn>,
-    /// What had been drawn before each stroke, and the thread it was drawn
-    /// with if that was left out until then.
-    undo: Vec<(Vec<Drawn>, Option<[u8; 3]>)>,
+    undo: std::collections::VecDeque<Stroke>,
+    stroke: Option<Stroke>,
     /// Where the stroke being drawn was last, in crosses.
     last: Option<(i64, i64)>,
     /// The grid [`CrossOptions::edits`] were last worked out for: how many
@@ -113,18 +182,33 @@ impl TraceUi {
     pub(super) fn draw(&mut self, crosses: Edits) {
         let Some(grid) = self.crossed().map(|c| (c.cols, c.rows)) else { return };
         let of = self.hand.shown.0;
-        match self.hand.drawn.last_mut().filter(|d| (d.grid, d.of) == (grid, of)) {
-            Some(d) => d.crosses.extend(crosses),
-            None if !crosses.is_empty() => self.hand.drawn.push(Drawn { grid, of, crosses }),
-            None => {}
+        if self.hand.paint((grid, of), crosses, &mut self.cross.edits) {
+            self.drawn_changed();
         }
-        self.drawn_changed();
     }
 
     /// What's been drawn has changed.
     pub(super) fn drawn_changed(&mut self) {
         self.hand.on = None;
         self.keep_edits();
+    }
+
+    /// Whether there's a stroke to undo.
+    pub(crate) fn can_undo_stroke(&self) -> bool {
+        self.mode == Mode::Cross && self.hand.stroke.is_none() && !self.hand.undo.is_empty()
+    }
+
+    /// Undo what was drawn or erased last.
+    pub(crate) fn undo_stroke(&mut self) {
+        if self.can_undo_stroke() {
+            self.hand.undo_stroke(&mut self.cross.left_out);
+            self.drawn_changed();
+        }
+    }
+
+    /// Put the pencil or the eraser away. False when neither's out.
+    pub(super) fn put_away(&mut self) -> bool {
+        self.mode == Mode::Cross && self.hand.tool.take().is_some()
     }
 
     /// The crosses that were being made are the ones in the preview now.
@@ -215,10 +299,8 @@ impl TraceUi {
         if !self.hand.undo.is_empty() {
             let button = tool(ui, at(2.), tr("Undo"), false, true);
             crate::icons::paint(ui.painter(), button.rect.shrink(6.), Icon::Undo, Color32::WHITE);
-            if button.clicked() && let Some((drawn, left_out)) = self.hand.undo.pop() {
-                self.hand.drawn = drawn;
-                self.cross.left_out.extend(left_out);
-                self.drawn_changed();
+            if button.clicked() {
+                self.undo_stroke();
             }
         }
     }
@@ -248,7 +330,7 @@ impl TraceUi {
                                 self.cross.left_out = out;
                                 self.cross.left_out.retain(|&t| Some(t) != back);
                             }
-                            self.hand.undo.push((self.hand.drawn.clone(), back));
+                            self.hand.stroke = Some(Stroke { left_out: back, ..Default::default() });
                             to
                         }
                     };
@@ -265,10 +347,8 @@ impl TraceUi {
                     }
                     self.draw(crosses);
                 }
-            } else if self.hand.last.take().is_some()
-                && self.hand.undo.last().is_some_and(|(drawn, back)| *drawn == self.hand.drawn && back.is_none())
-            {
-                self.hand.undo.pop();
+            } else if self.hand.last.take().is_some() {
+                self.hand.finish_stroke();
             }
         }
         // Until they're in the picture made in the background, what's
@@ -337,4 +417,30 @@ impl TraceUi {
             }
         }
     }
+}
+
+#[test]
+fn undo_keeps_only_touched_cells_and_distinguishes_erasures() {
+    let mut hand = Hand::default();
+    let grid = ((40, 40), [0, 0, 40, 40]);
+    hand.on = Some(grid);
+    let mut edits = Edits::new();
+    for k in 0..1000 {
+        hand.stroke = Some(Stroke::default());
+        assert!(!hand.paint(grid, [(k, None)].into(), &mut edits));
+        hand.finish_stroke();
+    }
+    assert_eq!(edits.len(), 1000);
+    assert_eq!(hand.undo.len(), 256);
+    assert!(hand.undo.iter().all(|s| s.before.len() == 1));
+    let red = [255, 0, 0];
+    hand.stroke = Some(Stroke { left_out: Some(red), ..Default::default() });
+    hand.paint(grid, [(999, Some(red)), (1000, Some(red))].into(), &mut edits);
+    hand.paint(grid, [(999, Some([0; 3]))].into(), &mut edits);
+    hand.finish_stroke();
+    let mut out = vec![];
+    hand.undo_stroke(&mut out);
+    assert_eq!(out, [red]);
+    assert_eq!(hand.drawn[0].crosses.get(&999), Some(&None));
+    assert!(!hand.drawn[0].crosses.contains_key(&1000));
 }

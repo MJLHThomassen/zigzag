@@ -81,7 +81,7 @@ fn area(path: &BezPath) -> f64 {
 }
 
 /// How many shapes come with ZigZag, not counting the patterns.
-const SHAPES: usize = 150;
+const SHAPES: usize = 250;
 
 #[test]
 fn every_starter_can_be_a_shape_and_a_pattern() {
@@ -538,8 +538,8 @@ fn an_agent_places_keeps_and_changes_shapes() {
         assert!(s.run_tool("add_from_library", &bad).is_error, "{bad}");
     }
     ok(s.run_tool("save_to_library", &serde_json::json!({ "objects": ["Ball"], "folder": "Toys" })));
-    ok(s.run_tool("edit_library", &serde_json::json!({ "shape": "Ball", "name": "Globe", "folder": "Nature" })));
-    assert_eq!((&*mine(&s.shapes)[0].name, &*mine(&s.shapes)[0].folder), ("Globe", "Nature"));
+    ok(s.run_tool("edit_library", &serde_json::json!({ "shape": "Ball", "name": "Juggling Ball", "folder": "Nature" })));
+    assert_eq!((&*mine(&s.shapes)[0].name, &*mine(&s.shapes)[0].folder), ("Juggling Ball", "Nature"));
     assert!(s.run_tool("edit_library", &serde_json::json!({ "shape": "Heart", "name": "x" })).is_error);
 }
 
@@ -654,6 +654,103 @@ fn nothing_is_added_while_the_design_isnt_what_is_shown() {
     assert_eq!(twice(&mut h), 1);
 }
 
+/// One click adds a shape, in the middle of the view; the rest of a double-
+/// click, however slow, adds no more. A click later on adds a copy, beside
+/// the first and not on top of it.
+#[test]
+fn one_click_on_a_tile_adds_one_shape() {
+    let mut h = harness(false);
+    let n = h.state().ed.doc.shapes.len();
+    let click = |h: &mut Harness<'_, Studio>, name: &str, then: usize| {
+        h.get_by_label(name).click();
+        h.run_steps(then);
+        h.state().ed.doc.shapes.len() - n
+    };
+    let middle = |h: &Harness<Studio>| {
+        let s = h.state();
+        let b = zigzag::editor::objects::shape_bounds(&s.ed.doc.shapes[s.sel_index().unwrap()]);
+        s.ws.view.to_screen(s.ws.canvas_rect, b.center()) - s.ws.canvas_rect.center()
+    };
+    assert_eq!(click(&mut h, "Heart", 25), 1);
+    assert!(middle(&h).length() < 3.0, "{:?}", middle(&h));
+    assert_eq!(click(&mut h, "Heart", 2), 1);
+    assert_eq!(click(&mut h, "Heart", 60), 1);
+    // Another shape straight after is its own click, and goes in the middle.
+    assert_eq!(click(&mut h, "Heart", 5), 2);
+    let copy = middle(&h);
+    assert!((copy - Vec2::splat(16.0)).length() < 3.0, "{copy:?}");
+    assert_eq!(click(&mut h, "Star", 60), 3);
+    assert!(middle(&h).length() < 3.0, "{:?}", middle(&h));
+    assert_eq!(click(&mut h, "Heart", 60), 4);
+    assert!((middle(&h) - Vec2::splat(32.0)).length() < 3.0, "{:?}", middle(&h));
+}
+
+/// A click that puts away a menu, or a name being typed, only does that.
+#[test]
+fn a_click_that_closes_a_menu_adds_nothing() {
+    let mut h = harness(false);
+    let n = h.state().ed.doc.shapes.len();
+    h.get_by_label("Star").click_secondary();
+    h.run_steps(5);
+    assert!(h.query_by_label("Add to Design").is_some());
+    h.get_by_label("Heart").click();
+    h.run_steps(60);
+    assert!(h.query_by_label("Add to Design").is_none());
+    assert_eq!(h.state().ed.doc.shapes.len(), n);
+    let key = h.state_mut().shapes.add("Mine", "", square(10.0), None).unwrap();
+    h.state_mut().shapes.ui.renaming = Some((id_of(key), "Mine".into(), true));
+    h.run_steps(5);
+    h.get_by_label("Heart").click();
+    h.run_steps(60);
+    assert!(h.state().shapes.ui.renaming.is_none());
+    assert_eq!(h.state().ed.doc.shapes.len(), n);
+    h.get_by_label("Heart").click();
+    h.run_steps(5);
+    assert_eq!(h.state().ed.doc.shapes.len(), n + 1);
+}
+
+/// Clicking the window to bring it forward adds nothing, whichever is told
+/// of first; nor does a drag let go of where it began.
+#[test]
+fn a_click_that_brings_the_window_forward_adds_nothing() {
+    let mut h = harness(false);
+    let n = h.state().ed.doc.shapes.len();
+    let at = h.get_by_label("Heart").rect().center();
+    let front = |h: &mut Harness<'_, Studio>, on: bool| {
+        h.input_mut().focused = on;
+        h.event(egui::Event::WindowFocused(on));
+    };
+    let press = |h: &mut Harness<'_, Studio>| {
+        h.hover_at(at);
+        h.drag_at(at);
+        h.step();
+    };
+    let done = |h: &mut Harness<'_, Studio>| {
+        h.drop_at(at);
+        h.run_steps(60);
+        h.state().ed.doc.shapes.len() - n
+    };
+    front(&mut h, false);
+    h.run_steps(5);
+    front(&mut h, true);
+    press(&mut h);
+    assert_eq!(done(&mut h), 0);
+    front(&mut h, false);
+    h.run_steps(5);
+    press(&mut h);
+    front(&mut h, true);
+    h.step();
+    assert_eq!(done(&mut h), 0);
+    press(&mut h);
+    h.hover_at(at + Vec2::new(30.0, 0.0));
+    h.run_steps(3);
+    h.hover_at(at);
+    h.run_steps(3);
+    assert_eq!(done(&mut h), 0);
+    press(&mut h);
+    assert_eq!(done(&mut h), 1);
+}
+
 #[test]
 fn a_tile_is_used_from_the_keyboard() {
     let mut h = harness(false);
@@ -663,6 +760,64 @@ fn a_tile_is_used_from_the_keyboard() {
     h.key_press(egui::Key::Enter);
     h.run_steps(3);
     assert_eq!(h.state().ed.doc.shapes.len(), n + 1);
+}
+
+/// Six go in a row in a dock as wide as it is to begin with.
+#[test]
+fn six_tiles_go_across() {
+    let h = harness(false);
+    let l = &h.state().shapes;
+    let top = |k: usize| h.get_by_label(l.name(l.listed().0[k])).rect().top();
+    assert!((1..6).all(|k| top(k) == top(0)) && top(6) > top(0));
+}
+
+/// Solid lists only what can be filled, Outline the line drawings too (the
+/// patterns, and one's own with an open line).
+#[test]
+fn solid_leaves_out_the_line_drawings() {
+    let mut h = harness(false);
+    let count = |h: &Harness<Studio>| h.state().shapes.listed().0.len();
+    let shows = |h: &mut Harness<'_, Studio>, query: &str| {
+        h.state_mut().shapes.ui.query = query.into();
+        h.run_steps(3);
+        (count(h), h.state().shapes.listed().1)
+    };
+    let patterns = zigzag::document::patterns::STARTERS.len();
+    assert_eq!(shows(&mut h, ""), (SHAPES, true));
+    // Found by name or in their own folder, the line drawings are there,
+    // which doesn't change what was chosen.
+    assert_eq!(shows(&mut h, "scallops"), (1, false));
+    assert!(h.query_by_label("Scallops").is_some() && !h.state().shapes.outline());
+    assert_eq!(shows(&mut h, "no such shape"), (0, true));
+    h.state_mut().shapes.ui.folder = Some("Borders".into());
+    let (borders, choice) = shows(&mut h, "");
+    assert!(borders > 0 && !choice && !h.state().shapes.outline());
+    h.state_mut().shapes.ui.folder = None;
+    h.run_steps(3);
+    assert_eq!(count(&h), SHAPES);
+    h.get_by_label("Outline").click();
+    h.run_steps(3);
+    assert_eq!(count(&h), SHAPES + patterns);
+    h.get_by_label("Solid").click();
+    h.run_steps(3);
+    assert_eq!(count(&h), SHAPES);
+
+    // A line drawing just kept is shown, to be named.
+    let line = bezier::from_svg_d("M0 0L300 100L500 0");
+    let l = &mut h.state_mut().shapes;
+    let key = l.add("Zigzag", "", line, None).unwrap();
+    l.show_new(key, String::new());
+    h.run_steps(5);
+    assert!(h.state().shapes.outline() && h.query_by_label("Shape name").is_some());
+    // A solid one leaves it as it was.
+    h.get_by_label("Solid").click();
+    h.run_steps(3);
+    let l = &mut h.state_mut().shapes;
+    let key = l.add("Box", "", square(20.0), None).unwrap();
+    l.show_new(key, String::new());
+    h.run_steps(5);
+    assert!(!h.state().shapes.outline() && h.query_by_label("Shape name").is_some());
+    assert_eq!(count(&h), SHAPES + 1);
 }
 
 /// Solid and Outline are for shapes: with only patterns listed, they're
@@ -711,4 +866,160 @@ fn a_library_of_thousands_is_listed_once_and_drawn_in_view() {
     let round = Item::new(1, "Round", "", ring(20_000)).unwrap();
     assert!(round.drawn().lines[0].0.len() < 200, "{}", round.drawn().lines[0].0.len());
     assert!((area(&round.path) - std::f64::consts::PI * 900.0).abs() < 6.0);
+}
+
+#[test]
+fn release_review_selected_outline_without_its_fill_is_kept() {
+    let d = Document::from_svg(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100">
+        <rect id="Body" x="5" y="5" width="10" height="10"/>
+        <circle id="Mark" cx="55" cy="55" r="10" fill="red" stroke="blue"/>
+    </svg>"#,
+        "drawing",
+        None,
+    )
+    .unwrap();
+    assert_eq!(d.shapes.len(), 3);
+    let outline = d.shapes.iter().position(|s| s.outline).unwrap();
+    assert_eq!(outline_of(&d, &[outline]).len(), 1);
+    let both = outline_of(&d, &[0, outline]);
+    assert_eq!(both.len(), 2, "unrelated fill plus selected outline");
+}
+
+#[test]
+fn release_review_implicit_library_name_does_not_hide_starter() {
+    let mut s = Studio::with_file(None, None);
+    s.set_document(doc());
+    let place = s.run_tool("add_from_library", &serde_json::json!({"shape":"Heart","width_mm":11}));
+    assert!(!place.is_error);
+    let keep = s.run_tool("save_to_library", &serde_json::json!({"objects":[3]}));
+    assert!(!keep.is_error);
+    let reply = s.run_tool("list_library", &serde_json::json!({"search":"Heart"}));
+    let text = zigzag::editor::tools::agent::text_of(&reply);
+    let v: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let hearts = v["shapes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|item| item["name"] == "Heart")
+        .count();
+    assert_eq!(hearts, 1, "two keys cannot both be placed by name: {text}");
+}
+
+#[test]
+fn an_agents_change_says_its_still_being_saved() {
+    let file = file_for("locked-save-review");
+    let mut s = Studio::with_file(None, None);
+    s.set_document(doc());
+    s.shapes = ShapeLibrary::load_from(file.clone());
+    let lock = std::fs::File::create(file.with_extension("lock")).unwrap();
+    lock.lock().unwrap();
+    let result = s.run_tool(
+        "save_to_library",
+        &serde_json::json!({"objects":["Ball"],"name":"Delayed"}),
+    );
+    let said: serde_json::Value = serde_json::from_str(&zigzag::editor::tools::agent::text_of(&result)).unwrap();
+    assert!(!result.is_error, "{said}");
+    assert_eq!((&said["save_status"], &said["name"]), (&"pending".into(), &"Delayed".into()));
+    let list = |s: &mut Studio| {
+        let result = s.run_tool("list_library", &serde_json::json!({"search":"Delayed"}));
+        let text = zigzag::editor::tools::agent::text_of(&result);
+        serde_json::from_str::<serde_json::Value>(&text).unwrap()
+    };
+    let during = list(&mut s);
+    // While the writer waits, another version writes a file this one must leave intact.
+    std::fs::write(&file, r#"{"version":999,"shapes":[]}"#).unwrap();
+    drop(lock);
+    let actual = settle(&mut s.shapes);
+    assert_eq!(during["save_status"], "pending");
+    assert_eq!(list(&mut s)["save_status"], "failed");
+    assert!(actual.is_err());
+    // (Known to have failed, a change isn't said to be made.)
+    let again = s.run_tool("edit_library", &serde_json::json!({"shape":"Delayed","folder":"Mine"}));
+    assert!(again.is_error || s.shapes.file.as_ref().unwrap().saving());
+    s.shapes.finish();
+    std::fs::remove_dir_all(file.parent().unwrap()).unwrap();
+}
+
+/// A step of a batch that saves to the library, however long its file
+/// takes, leaves the steps before it done.
+#[test]
+fn a_batch_that_saves_to_the_library_isnt_undone_while_its_written() {
+    let file = file_for("batch");
+    let mut s = Studio::with_file(None, None);
+    s.set_document(doc());
+    s.shapes = ShapeLibrary::load_from(file.clone());
+    let lock = std::fs::File::create(file.with_extension("lock")).unwrap();
+    lock.lock().unwrap();
+    let batch = serde_json::json!({"steps": [
+        {"tool": "set_object", "arguments": {"object": "Ball", "angle": 33}},
+        {"tool": "save_to_library", "arguments": {"objects": "Ball", "name": "Kept"}}]});
+    let result = s.run_tool("batch", &batch);
+    assert!(!result.is_error, "{}", zigzag::editor::tools::agent::text_of(&result));
+    let ball = s.ed.doc.shapes.iter().find(|x| x.id.starts_with("Ball")).unwrap();
+    assert_eq!(ball.params.angle, Some(33.0));
+    drop(lock);
+    settle(&mut s.shapes).unwrap();
+    s.shapes.finish();
+    assert!(std::fs::read_to_string(&file).unwrap().contains("Kept"));
+    std::fs::remove_dir_all(file.parent().unwrap()).unwrap();
+}
+
+#[test]
+fn release_review_reusing_a_pattern_after_a_local_edit_keeps_both() {
+    let mut s = Studio::with_file(None, None);
+    s.set_document(doc());
+    let mut p = Pattern {
+        id: 0,
+        name: "Tent".into(),
+        folder: String::new(),
+        lines: vec![vec![(0., 0.), (3., 4.), (6., 0.)]],
+    };
+    p.id = s.ed.doc.save_pattern(p.clone()).unwrap();
+    s.keep_pattern(&p, Vec::new(), true);
+    let entry = mine(&s.shapes)[0];
+    let saved = s.shapes.as_pattern(Key::Mine(entry.id)).unwrap();
+    let mut other = Document::empty();
+    let local = add_pattern(&mut other, saved.clone(), entry.pattern).unwrap();
+    assert_ne!(local, p.id);
+    let mut edited = other.pattern(local).unwrap().clone();
+    edited.lines[0][1].1 = 2.;
+    other.save_pattern(edited).unwrap();
+    let fresh = add_pattern(&mut other, saved.clone(), entry.pattern).unwrap();
+    assert_ne!(local, fresh, "reimport aliases the edited pattern");
+    assert_eq!(other.pattern(fresh).unwrap().lines, saved.lines);
+}
+
+#[test]
+fn release_review_failed_lock_does_not_allow_an_unprotected_write() {
+    let file = file_for("no-lock-review");
+    let mut library = ShapeLibrary::load_from(file.clone());
+    // Make only the lock path unavailable, leaving the library itself writable.
+    std::fs::create_dir(file.with_extension("lock")).unwrap();
+    library.add("Pond", "", square(10.0), None).unwrap();
+    let result = settle(&mut library);
+    library.finish();
+    let wrote = file.exists();
+    std::fs::remove_dir_all(file.parent().unwrap()).unwrap();
+    assert!(result.is_err() && !wrote, "writer result={result:?}, wrote={wrote}");
+}
+
+#[test]
+fn library_keys_reach_every_starter_and_survive_a_rename() {
+    use serde_json::json;
+    let mut s = Studio::with_file(None, None);
+    s.set_document(doc());
+    let list = s.run_tool("list_library", &json!({}));
+    let text = zigzag::editor::tools::agent::text_of(&list);
+    let list: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let keys: std::collections::HashSet<_> = list["shapes"].as_array().unwrap().iter()
+        .map(|item| item["key"].as_str().unwrap()).collect();
+    assert_eq!(keys.len(), STARTERS.len());
+    let saved = s.run_tool("save_to_library", &json!({"objects":["Ball"],"name":"Library sample"}));
+    let text = zigzag::editor::tools::agent::text_of(&saved);
+    let shape: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let key = &shape["key"];
+    assert!(!s.run_tool("edit_library", &json!({"shape":key,"name":"Round test"})).is_error);
+    assert!(!s.run_tool("add_from_library", &json!({"shape":key})).is_error);
+    assert!(!s.run_tool("add_from_library", &json!({"shape":"shape:Heart"})).is_error);
 }

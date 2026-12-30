@@ -732,6 +732,19 @@ pub fn echo_parts(rings: &[Polyline], rule: FillRule, spacing: f64, flexible: bo
     echo_parts_round(holes_of(rings, rule), rings, rule, spacing, flexible, bends)
 }
 
+/// Echo rows this near what they go round are grown from it itself.
+const NEAR: f64 = 5.0;
+
+/// How far off a point of an echo row may be left out, when rows are grown
+/// from it: 0.01 mm, and much less where corners are kept sharp, since a
+/// side turned that little moves its corner further the further out it is.
+const ROUND_TOL: f64 = 0.1;
+const SHARP_TOL: f64 = 0.02;
+
+/// How far inside a round corner the straight pieces it's made of may go:
+/// 0.025 mm.
+const ROUND_OFF: f64 = 0.25;
+
 /// [`echo_parts`] round `holes`, given: rows round them inside `rings`.
 /// (A Background's, round each object also where the edge margin cuts
 /// off what's cut out for it.)
@@ -781,15 +794,29 @@ pub fn echo_parts_round(
         }
         return vec![part];
     }
-    let around = boolean::Outline::new(&holes, FillRule::NonZero);
+    let mut around = boolean::Outline::new(&holes, FillRule::NonZero);
     let mut out: Vec<Part> = Vec::new();
     // (Each ring of the level before, with its part.)
     let mut before: Vec<(Polyline, usize)> = Vec::new();
+    // How far out `around` is, and the level before.
+    let (mut from, mut last) = (0.0, 0.0);
+    let tol = if bends == Bends::Round { ROUND_TOL } else { SHARP_TOL };
     for k in 0..most {
         let d = spacing * (k as f64 + 0.5);
+        // Twice as far out as what it's grown from: it's grown from the
+        // level before instead. Every point of an outline, moved out far
+        // past the ones beside it, crosses all of theirs, and one of a few
+        // hundred points took seconds. (Without the points its arcs and
+        // the outline's own detail don't need any more.)
+        if last >= NEAR && last >= 2.0 * from {
+            let rings: Vec<Polyline> = before.iter().map(|(ring, _)| ring.clone()).collect();
+            around = boolean::Outline::new(&boolean::simplify_rings(&rings, tol), FillRule::NonZero);
+            from = last;
+        }
+        last = d;
         let level: Vec<Polyline> = match bends {
-            Bends::Round => around.offset_round(d),
-            Bends::Sharp => around.offset_sharp(d),
+            Bends::Round => around.offset_round_within(d - from, ROUND_OFF),
+            Bends::Sharp => around.offset_sharp(d - from),
         }
         .into_iter()
         .filter(|r| r.len() >= 3)
@@ -1027,6 +1054,49 @@ mod tests {
         assert!(rows.iter().any(|(_, w)| !w), "the corners are cut off");
         assert!(rows.iter().flat_map(|(l, _)| l).all(|p| p.x.abs() <= 50.01 && p.y.abs() <= 50.01));
         assert!(echoes(&rings[..1], FillRule::EvenOdd, 10.0).is_empty(), "nothing to go round");
+    }
+
+    /// Far from a wavy hole, or from two, each row is still as far from it
+    /// as it should be, and goes round without flat sides.
+    #[test]
+    fn echoes_far_out_are_even_and_round() {
+        let blob = |c: P, n: usize| -> Polyline {
+            let at = |k: usize| std::f64::consts::TAU * k as f64 / n as f64;
+            (0..n).map(|k| c + P::new(at(k).cos(), at(k).sin()) * (100.0 + 10.0 * (12.0 * at(k)).sin())).collect()
+        };
+        let page = vec![P::new(0.0, 0.0), P::new(2000.0, 0.0), P::new(2000.0, 2000.0), P::new(0.0, 2000.0)];
+        let one = vec![blob(P::new(250.0, 250.0), 200)];
+        let two = vec![blob(P::new(250.0, 250.0), 60), blob(P::new(700.0, 300.0), 60)];
+        for holes in [one, two] {
+            let rings: Vec<Polyline> = [vec![page.clone()], holes.clone()].concat();
+            let away = |p: P| {
+                let sides = holes.iter().flat_map(|h| (0..h.len()).map(move |i| (h[i], h[(i + 1) % h.len()])));
+                let off = |(a, b): (P, P)| a.lerp(b, ((p - a).dot(b - a) / (b - a).dot(b - a)).clamp(0.0, 1.0)).dist(p);
+                sides.map(off).fold(f64::MAX, f64::min)
+            };
+            let parts = echo_parts(&rings, FillRule::EvenOdd, 25.0, false, Bends::Round);
+            let mut turned = 0.0f64;
+            for ring in parts.iter().flatten() {
+                let d = away(ring[0]);
+                let row = 25.0 * ((d / 25.0 - 0.5).round() + 0.5);
+                let way = (0..ring.len()).map(|k| crate::geom::cross(ring[k], ring[(k + 1) % ring.len()])).sum::<f64>();
+                for k in 0..ring.len() {
+                    let (a, b, c) = (ring[k], ring[(k + 1) % ring.len()], ring[(k + 2) % ring.len()]);
+                    for p in [a, a.lerp(b, 0.5)] {
+                        assert!((away(p) - row).abs() < 1.0, "{} units out, not {row}", away(p));
+                    }
+                    let (u, v) = (b - a, c - b);
+                    // (Where arcs meet in a dip, they do turn: the other way.)
+                    if row > 600.0 && u.len() > 5.0 && v.len() > 5.0 && crate::geom::cross(u, v) * way > 0.0 {
+                        turned = turned.max((u.dot(v) / (u.len() * v.len())).clamp(-1.0, 1.0).acos());
+                    }
+                }
+            }
+            // (To the page's far corner, over 200 mm away.)
+            let rows = parts.iter().flatten().count();
+            assert!(rows > 75, "only {rows} rows");
+            assert!(turned > 0.0 && turned < 0.12, "it turns {turned} at once");
+        }
     }
 
     #[test]

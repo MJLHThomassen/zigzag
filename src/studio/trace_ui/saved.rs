@@ -4,7 +4,7 @@ use super::*;
 use crate::palettes::Source;
 use anyhow::{Context, Result, ensure};
 use base64::{Engine, engine::general_purpose::STANDARD};
-use zigzag::document::{Document, SavedTrace, references::embedded_raster_data};
+use zigzag::document::{Document, references::embedded_raster_data};
 use zigzag::params::Kind;
 use zigzag::trace::cross::Drawn;
 
@@ -36,6 +36,10 @@ struct Recipe {
     /// The crosses drawn by hand.
     #[serde(default)]
     drawn: Vec<Drawn>,
+    /// For shapes: their frame is the whole picture's. (It was only as big
+    /// as they are in designs saved before this was, so not in those.)
+    #[serde(default)]
+    whole_frame: bool,
 }
 
 fn bytes(source: &str) -> Result<Vec<u8>> {
@@ -161,6 +165,7 @@ impl TraceUi {
             tolerance: self.flash.background_tolerance,
             cross: self.cross.clone(),
             drawn: self.hand.drawn.clone(),
+            whole_frame: self.whole_frame,
         };
         Ok(SavedTrace {
             original: self
@@ -179,10 +184,11 @@ impl TraceUi {
         made: &Made,
         saved: SavedTrace,
     ) -> Result<Vec<usize>> {
-        if let Some((_, rev)) = &self.editing {
+        // (What else is changed in the design meanwhile doesn't matter.)
+        if let Some((id, was)) = &self.editing {
             ensure!(
-                *rev == d.rev(),
-                "The design changed while the trace was open"
+                d.is_trace_group(id) && d.saved_trace(id)? == *was,
+                "The trace changed while it was open here"
             );
         }
         let added = match made {
@@ -207,6 +213,7 @@ impl TraceUi {
         };
         let part = match made {
             Made::Cross(c) => c.sewn_part().context("Nothing to sew")?,
+            Made::Shapes(t) if self.whole_frame => t.sewn_part().context("Nothing to sew")?,
             _ => [0., 0., 1., 1.],
         };
         d.keep_trace_of(
@@ -234,6 +241,11 @@ impl Studio {
                 doc.settings.hoop = self.hoop_dims();
                 doc.settings.hoop_preset = self.ed.doc.settings.hoop_preset.clone();
                 doc.settings.set_hoop_shape(self.ed.doc.settings.hoop().shape);
+                // Made for that fabric, so it's shown on it. (A design it's
+                // placed in keeps its own.)
+                if let Some(c) = t.fabric() {
+                    doc.settings.cloth = c;
+                }
                 let added = t.place(&mut doc, made, saved)?;
                 let id = added.first().and_then(|&i| doc.trace_id(i)).map(str::to_owned);
                 self.open_document(doc);
@@ -268,8 +280,8 @@ impl Studio {
         ensure!(self.trace.is_none(), "A trace is already open");
         let doc = &self.ed.doc;
         let id = doc.trace_id(index).context("Trace not found")?.to_owned();
-        let rev = doc.rev();
         let saved = doc.saved_trace(&id)?;
+        let was = saved.clone();
         let recipe: Recipe = serde_json::from_str(
             saved
                 .settings
@@ -310,6 +322,7 @@ impl Studio {
                 && (0.0..=100.).contains(&recipe.shape.detail)
                 && (0.0..=10.).contains(&recipe.shape.speckle_mm)
                 && (0.3..=5.).contains(&recipe.shape.line_width_mm)
+                && FABRIC_TOLERANCE.contains(&recipe.shape.fabric_tolerance)
                 && zigzag::photo::SPACING_MM.contains(&recipe.photo_spacing),
             "Invalid trace settings"
         );
@@ -322,9 +335,11 @@ impl Studio {
         }
         let _ = t.original_uri.set(saved.original);
         t.bytes = None;
-        t.editing = Some((id, rev));
+        t.editing = Some((id, was));
+        t.whole_frame = recipe.whole_frame || recipe.mode != Mode::Shapes;
         t.mode = recipe.mode;
         t.opts = recipe.shape;
+        t.fabric_color = t.opts.fabric.unwrap_or(t.fabric_color);
         t.initial_width = t.opts.width_mm;
         t.threads = threads;
         t.edits = recipe.edits;

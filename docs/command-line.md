@@ -59,6 +59,8 @@ escapes are decoded, and group settings apply to everything inside the group.
 | `fu=walk+rows` | fill underlay passes: an edge walk, rows or both (`fu=none`; the fabric decides unless set) |
 | `ss=0` | short stitches off |
 | `r=3` | running passes (3 = bean) |
+| `redwork=1` | running stitch sews the lines in one piece of thread, each exactly twice, finishing where it began |
+| `redgap=0.5` | redwork: lines no further apart than this are joined by a stitch (0–5 mm; 1 unless set, 0.5 between letters) |
 | `contour` `blanket` `couching` `applique` `manual` | the other stitch types |
 | `prongs=v` | a blanket stitch with Vs (V stitch) instead of straight prongs (`e`, the default) |
 | `prongside=outside` | a blanket's prongs outside the shape instead of `inside`; on an open line, the other side |

@@ -59,7 +59,7 @@ impl GroupTree {
                 TreeItem::Fragment(k) => out.push_str(&pieces[*k]),
                 TreeItem::Group(g) => {
                     // Same name, no settings (the objects carry their own).
-                    let words = svg::name_words(&g.id);
+                    let words = svg::name_tokens(&g.id);
                     let base = if words.is_empty() {
                         "group".to_string()
                     } else {
@@ -343,6 +343,23 @@ impl Document {
         // so the side it keeps is the other number. (A closed line's is
         // inside or out, which a mirror doesn't change.)
         let mirrored = m[0] * m[3] - m[1] * m[2] < 0.0;
+        // A nonuniform transform changes the distance of each anchor
+        // along a painted line. Keep an anchor's pressure at the anchor.
+        let mut pressures = HashMap::new();
+        if super::paths::even_scale(m).is_none()
+            && self.shapes.iter().any(|s| s.pressure.is_some() && affected.contains(s.id.as_str()))
+        {
+            let tree = self.parsed()?;
+            for (i, s) in self.shapes.iter().enumerate() {
+                if let Some(kept) = &s.pressure
+                    && affected.contains(s.id.as_str()) && !pressures.contains_key(&s.id)
+                    && let Ok((path, _)) = self.usvg_path(&tree, i)
+                    && let Some(moved) = kept.moved(&path, &crate::bezier::transform(&path, m))
+                {
+                    pressures.insert(s.id.clone(), std::sync::Arc::new(moved));
+                }
+            }
+        }
         let flipped: HashSet<usize> = if mirrored {
             self.shapes
                 .iter()
@@ -361,6 +378,13 @@ impl Document {
             .iter()
             .filter(|s| affected.contains(s.id.as_str()))
             .filter_map(|s| Some((s.uid, s.params.guide.clone()?)))
+            .collect();
+        // (And so do the ways drawn between its parts.)
+        let ways: Vec<(usize, Vec<Vec<crate::params::LinePoint>>)> = self
+            .shapes
+            .iter()
+            .filter(|s| affected.contains(s.id.as_str()))
+            .filter_map(|s| Some((s.uid, s.params.ways.clone()?)))
             .collect();
         // (And what a contour's circles go round.)
         let middles: Vec<(usize, (f64, f64))> = self
@@ -440,6 +464,25 @@ impl Document {
                     p.h_out = mm(turn, p.h_out);
                 }
             }
+            if let Some(pressure) = pressures.get(&s.id) {
+                s.pressure = Some(pressure.clone());
+            }
+            if mirrored && affected.contains(s.id.as_str()) && s.params.kind == Some(Kind::Blanket)
+                && let Geometry::Stroke { lines, .. } = &s.geometry
+            {
+                use crate::params::ProngSide;
+                let round = |(line, c): &(crate::geom::Polyline, bool)| crate::design::goes_round(line, *c);
+                if !lines.iter().any(round) {
+                    s.params.prong_side = Some(match s.params.prong_side {
+                        Some(ProngSide::Outside) => ProngSide::Inside,
+                        _ => ProngSide::Outside,
+                    });
+                } else if lines.iter().any(|l| !round(l) || (s.params.prong_side.is_none() && !(s.outline && l.1))) {
+                    // A compound line can have both directional prongs
+                    // and inside/outside prongs. Only the former flip.
+                    s.params.prong_mirror = (s.params.prong_mirror != Some(true)).then_some(true);
+                }
+            }
             if flipped.contains(&s.uid) {
                 s.params.satin_position = s.params.satin_position.map(|v| 100.0 - v);
             }
@@ -510,27 +553,27 @@ impl Document {
                 s.params.turn_grid(m);
             }
         }
+        let turned = |line: &[crate::params::LinePoint]| -> Vec<crate::params::LinePoint> {
+            let round = |v: f64| (v * 100.0).round() / 100.0;
+            let turned = |(x, y): (f64, f64)| {
+                let q = affine_apply([m[0], m[1], m[2], m[3], 0.0, 0.0], P::new(x, y));
+                (round(q.x), round(q.y))
+            };
+            line.iter()
+                .map(|q| {
+                    let (x, y) = turned((q.x, q.y));
+                    crate::params::LinePoint { x, y, h_in: turned(q.h_in), h_out: turned(q.h_out) }
+                })
+                .collect()
+        };
         for (uid, line) in lines {
             if let Some(s) = self.shapes.iter_mut().find(|s| s.uid == uid) {
-                let turn = [m[0], m[1], m[2], m[3], 0.0, 0.0];
-                let round = |v: f64| (v * 100.0).round() / 100.0;
-                let turned = |(x, y): (f64, f64)| {
-                    let q = affine_apply(turn, P::new(x, y));
-                    (round(q.x), round(q.y))
-                };
-                s.params.guide = Some(
-                    line.iter()
-                        .map(|q| {
-                            let (x, y) = turned((q.x, q.y));
-                            crate::params::LinePoint {
-                                x,
-                                y,
-                                h_in: turned(q.h_in),
-                                h_out: turned(q.h_out),
-                            }
-                        })
-                        .collect(),
-                );
+                s.params.guide = Some(turned(&line));
+            }
+        }
+        for (uid, ways) in ways {
+            if let Some(s) = self.shapes.iter_mut().find(|s| s.uid == uid) {
+                s.params.ways = Some(ways.iter().map(|way| turned(way)).collect());
             }
         }
         for (uid, across) in gradients {
@@ -886,7 +929,7 @@ impl Document {
             if svg::name_words(&base).is_empty() {
                 // Named by a parent group: carry the name over with the settings.
                 let decoded = crate::params::decode_illustrator_id(&base);
-                let mut parts = svg::name_words(&f.label);
+                let mut parts = svg::name_tokens(&f.label);
                 parts.extend(
                     decoded
                         .split('_')

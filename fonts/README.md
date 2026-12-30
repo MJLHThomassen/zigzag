@@ -8,6 +8,8 @@ Lettering fonts bundled with the app, so they work offline from the first launch
 
 `fonts.json` lists each font's family, file, license, copyright and source. `embroidery: true` marks a font made for embroidery: the font menu shows a stitch mark beside it, and picking it sets the lettering to running stitch. The licenses are in `licenses/`. `packaging/licenses/generate.sh` adds them to THIRD-PARTY-NOTICES.md.
 
+`licenses/inter.txt` is for Inter 4.1, the font of ZigZag's interface on Linux. It isn't a lettering font, so it's not in this folder or in `fonts.json`: it's `src/studio/InterVariable.ttf`, built into the Linux program only (see `src/studio/theme.rs`). It's the file from [Inter's release](https://github.com/rsms/inter/releases/tag/v4.1), unchanged. The license reserves no font name.
+
 ## Outline fonts
 
 These are eleven Google Fonts families, the files exactly as zigzag.diy's catalogue serves them (their SHA-256 is in `fonts.json`). They were chosen on 2026-11-25 from the catalogue's files under about 170 KB, by the letter census: every letter and digit as a satin at 21 mm. Popular system fonts score 83.7% of letters clean on every measure.

@@ -706,6 +706,7 @@ pub fn compact_color_picker(ui: &mut egui::Ui, c: &mut [u8; 3]) -> bool {
         }
     }
     ui.painter().add(egui::Shape::mesh(mesh));
+    crate::theme::color_bar_edge(ui, r, 0.0);
     if let Some(pos) = resp.interact_pointer_pos()
         && (resp.dragged() || resp.clicked())
     {
@@ -740,6 +741,7 @@ pub fn compact_color_picker(ui: &mut egui::Ui, c: &mut [u8; 3]) -> bool {
         mesh.add_triangle(i + 1, i + 3, i + 2);
     }
     ui.painter().add(egui::Shape::mesh(mesh));
+    crate::theme::color_bar_edge(ui, r, 0.0);
     if let Some(pos) = resp.interact_pointer_pos()
         && (resp.dragged() || resp.clicked())
     {

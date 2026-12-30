@@ -257,6 +257,14 @@ impl Outline {
         self.joined(d, LineJoin::Round(ARC))
     }
 
+    /// [`offset_round`] of the shape, however far, with its arcs no more
+    /// than `off` units inside round ones: in steps of [`ARC`] they'd be
+    /// that far out like a coin with flat sides.
+    pub fn offset_round_within(&self, d: f64, off: f64) -> Vec<Polyline> {
+        let step = 2.0 * (1.0 - (off / d.abs().max(1e-9)).min(1.0)).acos();
+        self.joined(d, LineJoin::Round(step.clamp(0.02, ARC)))
+    }
+
     fn joined(&self, d: f64, join: LineJoin<f64>) -> Vec<Polyline> {
         if d.abs() < 1e-9 {
             return from_shapes(self.0.clone());

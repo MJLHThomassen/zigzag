@@ -67,6 +67,56 @@ impl Boxes {
         Boxes { levels }
     }
 
+    /// Drop a sewn component without changing any other component's index.
+    pub(crate) fn remove(&mut self, mut k: usize) {
+        self.levels[0][k] = Bounds::empty();
+        for level in 1..self.levels.len() {
+            k /= Self::GROUP;
+            let mut outer = Bounds::empty();
+            for b in self.levels[level - 1].iter().skip(k * Self::GROUP).take(Self::GROUP) {
+                if !b.is_empty() {
+                    outer.add(b.min);
+                    outer.add(b.max);
+                }
+            }
+            self.levels[level][k] = outer;
+        }
+    }
+
+    /// The nearest few, breaking ties by the current sewing order, not
+    /// the order the boxes happen to be visited in.
+    pub(crate) fn few<T>(
+        &self, p: P, count: usize, measure: impl Fn(usize) -> (f64, usize, T),
+    ) -> Vec<(f64, usize, T)> {
+        let mut found: Vec<(f64, usize, T)> = Vec::with_capacity(count + 1);
+        let mut limit = f64::INFINITY;
+        let mut stack = vec![(self.levels.len() - 1, 0, 0.)];
+        while let Some((level, first, distance)) = stack.pop() {
+            if distance > limit { continue; }
+            let before = stack.len();
+            for (i, b) in self.levels[level].iter().enumerate().skip(first).take(Self::GROUP) {
+                let distance = off(b, p);
+                if b.is_empty() || distance > limit { continue; }
+                if level > 0 {
+                    stack.push((level - 1, i * Self::GROUP, distance));
+                    continue;
+                }
+                let item = measure(i);
+                let at = found.partition_point(|v| (v.0, v.1) <= (item.0, item.1));
+                if at < count {
+                    found.insert(at, item);
+                    if found.len() >= count {
+                        found.truncate(count);
+                        limit = found[count - 1].0 + Self::SLACK;
+                    }
+                }
+            }
+            // Visit nearer groups first so most others are ruled out.
+            stack[before..].sort_unstable_by(|a, b| b.2.total_cmp(&a.2));
+        }
+        found
+    }
+
     /// The things, in order, that `may` says could matter by their boxes
     /// and by those of the runs they're in.
     pub(crate) fn each(&self, may: impl Fn(&Bounds) -> bool, mut thing: impl FnMut(usize)) {
@@ -270,6 +320,32 @@ impl Edges {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nearest_few_preserves_swap_order_and_prunes_sewn_components() {
+        let at: Vec<_> = (0..1024).map(|i| P::new((i % 32) as f64, (i / 32) as f64)).collect();
+        let mut boxes = Boxes::new(at.iter().map(|&p| Bounds { min: p, max: p }).collect());
+        let mut left: Vec<_> = (0..at.len()).collect();
+        let mut rank = left.clone();
+        let mut measured = 0;
+        while !left.is_empty() {
+            let p = at[left[0]];
+            let calls = Cell::new(0);
+            let near = boxes.few(p, 12, |k| {
+                calls.set(calls.get() + 1);
+                (p.dist(at[k]), rank[k], k)
+            });
+            measured += calls.get();
+            let mut plain: Vec<_> = left.iter().enumerate().map(|(i, &k)| (p.dist(at[k]), i, k)).collect();
+            plain.sort_by(|a, b| a.0.total_cmp(&b.0));
+            plain.truncate(12);
+            assert_eq!(near, plain);
+            let i = left.len() / 3;
+            boxes.remove(left.swap_remove(i));
+            if let Some(&k) = left.get(i) { rank[k] = i; }
+        }
+        assert!(measured < at.len() * 100, "{measured} candidates");
+    }
 
     #[test]
     fn the_nearest_is_the_one_going_through_them_all_finds() {

@@ -304,6 +304,14 @@ msgid "Merge Run Segments"
 msgstr "런 세그먼트 병합"
 
 #: src/studio/commands.rs
+msgid "Make Redwork"
+msgstr "레드워크 만들기"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Make Filled Shape"
+msgstr "채운 모양 만들기"
+
+#: src/studio/commands.rs
 msgid "Simplify…"
 msgstr "단순화…"
 
@@ -426,6 +434,14 @@ msgstr "배경 추가"
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "도형 연결 해제"
+
+#: src/studio/commands.rs src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate Left 90°"
+msgstr "왼쪽으로 90° 회전"
+
+#: src/studio/commands.rs src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate Right 90°"
+msgstr "오른쪽으로 90° 회전"
 
 #: src/studio/commands.rs
 msgid "Type"
@@ -564,8 +580,8 @@ msgid "Break into Columns"
 msgstr "열로 나누기"
 
 #: src/studio/commands.rs
-msgid "3D Layers"
-msgstr "3D 층"
+msgid "3D Layers…"
+msgstr "3D 층…"
 
 #: src/studio/commands.rs
 msgid "Add Appliqué Around"
@@ -586,6 +602,10 @@ msgstr "모든 원단 한 번에"
 #: src/studio/commands.rs
 msgid "One Piece at a Time"
 msgstr "한 장씩"
+
+#: src/studio/commands.rs
+msgid "Add Basting Box"
+msgstr "시침질 추가"
 
 #: src/studio/commands.rs
 msgid "Sewing Order"
@@ -654,6 +674,10 @@ msgstr "축소"
 #: src/studio/app.rs src/studio/chrome.rs src/studio/commands.rs src/studio/preview_zoom.rs src/studio/zoom.rs
 msgid "Zoom to Fit"
 msgstr "화면에 맞추기"
+
+#: src/studio/commands.rs src/studio/zoom.rs
+msgid "Zoom to Hoop"
+msgstr "자수틀 전체 보기"
 
 #: src/studio/commands.rs
 msgid "Actual Size"
@@ -731,6 +755,10 @@ msgstr "바늘 땀"
 msgid "Jump Stitches"
 msgstr "점프 스티치"
 
+#: src/limits.rs src/studio/chrome.rs src/studio/commands.rs src/studio/dock.rs src/studio/layout.rs src/studio/rehearse.rs
+msgid "Hoop"
+msgstr "자수틀"
+
 #: src/studio/commands.rs
 msgid "Sewing Area"
 msgstr "자수 영역"
@@ -795,7 +823,7 @@ msgstr "다음 문서"
 msgid "Previous Document"
 msgstr "이전 문서"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/pads.rs src/studio/theme_preview.rs
 msgid "Layers"
 msgstr "레이어"
 
@@ -1480,6 +1508,34 @@ msgid "Heart in Hand"
 msgstr "손 위의 하트"
 
 #: shapes/starter.json
+msgid "Broken Heart"
+msgstr "깨진 하트"
+
+#: shapes/starter.json
+msgid "Heartbeat"
+msgstr "심장 박동"
+
+#: shapes/starter.json
+msgid "Shooting Star"
+msgstr "별똥별"
+
+#: shapes/starter.json
+msgid "Thumbs Up"
+msgstr "엄지척"
+
+#: shapes/starter.json
+msgid "Peace Sign"
+msgstr "브이 손"
+
+#: shapes/starter.json
+msgid "Hand"
+msgstr "손"
+
+#: shapes/starter.json
+msgid "Swirl"
+msgstr "나선"
+
+#: shapes/starter.json
 msgid "Flower"
 msgstr "꽃"
 
@@ -1632,6 +1688,38 @@ msgid "Campfire"
 msgstr "모닥불"
 
 #: shapes/starter.json
+msgid "Moon and Stars"
+msgstr "달과 별"
+
+#: shapes/starter.json
+msgid "Moon and Cloud"
+msgstr "달과 구름"
+
+#: shapes/starter.json
+msgid "Rain Cloud"
+msgstr "비구름"
+
+#: shapes/starter.json
+msgid "Storm Cloud"
+msgstr "먹구름"
+
+#: shapes/starter.json
+msgid "Snow Cloud"
+msgstr "눈구름"
+
+#: shapes/starter.json
+msgid "Sunrise"
+msgstr "일출"
+
+#: shapes/starter.json
+msgid "Island"
+msgstr "섬"
+
+#: shapes/starter.json
+msgid "Globe"
+msgstr "지구"
+
+#: shapes/starter.json
 msgid "Carrot"
 msgstr "당근"
 
@@ -1700,6 +1788,42 @@ msgid "Chef Hat"
 msgstr "요리사 모자"
 
 #: shapes/starter.json
+msgid "Bread"
+msgstr "빵"
+
+#: shapes/starter.json
+msgid "Popcorn"
+msgstr "팝콘"
+
+#: shapes/starter.json
+msgid "Rice Ball"
+msgstr "주먹밥"
+
+#: shapes/starter.json
+msgid "Martini"
+msgstr "마티니"
+
+#: shapes/starter.json
+msgid "Champagne"
+msgstr "샴페인"
+
+#: shapes/starter.json
+msgid "Soup Bowl"
+msgstr "수프 그릇"
+
+#: shapes/starter.json
+msgid "Coffee Bean"
+msgstr "커피콩"
+
+#: shapes/starter.json
+msgid "Orange Slice"
+msgstr "오렌지 조각"
+
+#: shapes/starter.json
+msgid "Fork and Knife"
+msgstr "포크와 나이프"
+
+#: shapes/starter.json
 msgid "Soccer Ball"
 msgstr "축구공"
 
@@ -1744,6 +1868,78 @@ msgid "Medal"
 msgstr "메달"
 
 #: shapes/starter.json
+msgid "Bowling Ball"
+msgstr "볼링공"
+
+#: shapes/starter.json
+msgid "Golf Ball"
+msgstr "골프공"
+
+#: shapes/starter.json
+msgid "Beach Ball"
+msgstr "비치볼"
+
+#: shapes/starter.json
+msgid "Hockey Sticks"
+msgstr "하키 스틱"
+
+#: shapes/starter.json
+msgid "Racket"
+msgstr "라켓"
+
+#: shapes/starter.json
+msgid "Table Tennis"
+msgstr "탁구"
+
+#: shapes/starter.json
+msgid "Boxing Glove"
+msgstr "권투 글러브"
+
+#: shapes/starter.json
+msgid "Football Helmet"
+msgstr "미식축구 헬멧"
+
+#: shapes/starter.json
+msgid "Cricket Bat"
+msgstr "크리켓 배트"
+
+#: shapes/starter.json
+msgid "Runner"
+msgstr "달리는 사람"
+
+#: shapes/starter.json
+msgid "Skier"
+msgstr "스키 타는 사람"
+
+#: shapes/starter.json
+msgid "Snowboarder"
+msgstr "스노보더"
+
+#: shapes/starter.json
+msgid "Swimmer"
+msgstr "수영하는 사람"
+
+#: shapes/starter.json
+msgid "Cyclist"
+msgstr "자전거 타는 사람"
+
+#: shapes/starter.json
+msgid "Hiker"
+msgstr "등산객"
+
+#: shapes/starter.json
+msgid "Target"
+msgstr "과녁"
+
+#: shapes/starter.json
+msgid "Checkered Flag"
+msgstr "체커기"
+
+#: shapes/starter.json
+msgid "Pennant"
+msgstr "페넌트"
+
+#: shapes/starter.json
 msgid "Airplane"
 msgstr "비행기"
 
@@ -1778,6 +1974,38 @@ msgstr "돛단배"
 #: shapes/starter.json
 msgid "Rocket"
 msgstr "로켓"
+
+#: shapes/starter.json
+msgid "Boat"
+msgstr "보트"
+
+#: shapes/starter.json
+msgid "Bus"
+msgstr "버스"
+
+#: shapes/starter.json
+msgid "Police Car"
+msgstr "경찰차"
+
+#: shapes/starter.json
+msgid "Fire Truck"
+msgstr "소방차"
+
+#: shapes/starter.json
+msgid "Ambulance"
+msgstr "구급차"
+
+#: shapes/starter.json
+msgid "Motorcycle"
+msgstr "오토바이"
+
+#: shapes/starter.json
+msgid "Bulldozer"
+msgstr "불도저"
+
+#: shapes/starter.json
+msgid "Paper Plane"
+msgstr "종이비행기"
 
 #: shapes/starter.json
 msgid "Smiley"
@@ -1822,6 +2050,42 @@ msgstr "바람개비"
 #: shapes/starter.json
 msgid "Castle"
 msgstr "성"
+
+#: shapes/starter.json
+msgid "Baby"
+msgstr "아기"
+
+#: shapes/starter.json
+msgid "Stroller"
+msgstr "유모차"
+
+#: shapes/starter.json
+msgid "Wink"
+msgstr "윙크"
+
+#: shapes/starter.json
+msgid "Magic Wand"
+msgstr "요술봉"
+
+#: shapes/starter.json
+msgid "Disco Ball"
+msgstr "디스코 볼"
+
+#: shapes/starter.json
+msgid "Party Popper"
+msgstr "파티 폭죽"
+
+#: shapes/starter.json
+msgid "Treasure Chest"
+msgstr "보물 상자"
+
+#: shapes/starter.json
+msgid "Sword"
+msgstr "검"
+
+#: shapes/starter.json
+msgid "Piggy Bank"
+msgstr "돼지 저금통"
 
 #: shapes/starter.json
 msgid "Scissors"
@@ -1872,8 +2136,164 @@ msgid "Music Notes"
 msgstr "이음 음표"
 
 #: shapes/starter.json
+msgid "Piano Keys"
+msgstr "피아노 건반"
+
+#: shapes/starter.json
+msgid "Vinyl Record"
+msgstr "레코드판"
+
+#: shapes/starter.json
+msgid "Binoculars"
+msgstr "쌍안경"
+
+#: shapes/starter.json
+msgid "Pencil"
+msgstr "연필"
+
+#: shapes/starter.json
+msgid "Pen Nib"
+msgstr "펜촉"
+
+#: shapes/starter.json
+msgid "Cowboy Hat"
+msgstr "카우보이모자"
+
+#: shapes/starter.json
+msgid "Clothes"
+msgstr "옷"
+
+#: shapes/starter.json
+msgid "T-Shirt"
+msgstr "티셔츠"
+
+#: shapes/starter.json
+msgid "Hoodie"
+msgstr "후드티"
+
+#: shapes/starter.json
+msgid "Pants"
+msgstr "바지"
+
+#: shapes/starter.json
+msgid "Dress"
+msgstr "원피스"
+
+#: shapes/starter.json
+msgid "Sock"
+msgstr "양말"
+
+#: shapes/starter.json
+msgid "Boot"
+msgstr "부츠"
+
+#: shapes/starter.json
+msgid "High Heel"
+msgstr "하이힐"
+
+#: shapes/starter.json
+msgid "Beanie"
+msgstr "비니"
+
+#: shapes/starter.json
+msgid "Baseball Cap"
+msgstr "야구 모자"
+
+#: shapes/starter.json
+msgid "Sunglasses"
+msgstr "선글라스"
+
+#: shapes/starter.json
+msgid "Handbag"
+msgstr "핸드백"
+
+#: shapes/starter.json
+msgid "Backpack"
+msgstr "배낭"
+
+#: shapes/starter.json
+msgid "Watch"
+msgstr "손목시계"
+
+#: shapes/starter.json
+msgid "Coat Hanger"
+msgstr "옷걸이"
+
+#: shapes/starter.json
 msgid "Hammer"
 msgstr "망치"
+
+#: shapes/starter.json
+msgid "Work"
+msgstr "일"
+
+#: shapes/starter.json
+msgid "Wrench"
+msgstr "렌치"
+
+#: shapes/starter.json
+msgid "Screwdriver"
+msgstr "드라이버"
+
+#: shapes/starter.json
+msgid "Shovel"
+msgstr "삽"
+
+#: shapes/starter.json
+msgid "Axe"
+msgstr "도끼"
+
+#: shapes/starter.json
+msgid "Toolbox"
+msgstr "공구함"
+
+#: shapes/starter.json
+msgid "Gear"
+msgstr "톱니바퀴"
+
+#: shapes/starter.json
+msgid "Hard Hat"
+msgstr "안전모"
+
+#: shapes/starter.json
+msgid "Traffic Cone"
+msgstr "교통콘"
+
+#: shapes/starter.json
+msgid "Stethoscope"
+msgstr "청진기"
+
+#: shapes/starter.json
+msgid "Tooth"
+msgstr "치아"
+
+#: shapes/starter.json
+msgid "First Aid Kit"
+msgstr "구급상자"
+
+#: shapes/starter.json
+msgid "Microscope"
+msgstr "현미경"
+
+#: shapes/starter.json
+msgid "Atom"
+msgstr "원자"
+
+#: shapes/starter.json
+msgid "Graduation Cap"
+msgstr "학사모"
+
+#: shapes/starter.json
+msgid "Books"
+msgstr "책 여러 권"
+
+#: shapes/starter.json
+msgid "Gavel"
+msgstr "의사봉"
+
+#: shapes/starter.json
+msgid "Megaphone"
+msgstr "확성기"
 
 #: shapes/starter.json
 msgid "Balloon"
@@ -1916,10 +2336,6 @@ msgid "Windmill"
 msgstr "풍차"
 
 #: shapes/starter.json
-msgid "Cowboy Hat"
-msgstr "카우보이모자"
-
-#: shapes/starter.json
 msgid "Key"
 msgstr "열쇠"
 
@@ -1942,6 +2358,26 @@ msgstr "등대"
 #: shapes/starter.json
 msgid "Compass"
 msgstr "나침반"
+
+#: shapes/starter.json
+msgid "Alarm Clock"
+msgstr "알람 시계"
+
+#: shapes/starter.json
+msgid "Eye"
+msgstr "눈"
+
+#: shapes/starter.json
+msgid "Mailbox"
+msgstr "우편함"
+
+#: shapes/starter.json
+msgid "Lifebuoy"
+msgstr "구명환"
+
+#: shapes/starter.json
+msgid "Compass Rose"
+msgstr "방위표"
 
 #: shapes/starter.json
 msgid "Shield"
@@ -2178,10 +2614,6 @@ msgstr "최대 실 두께"
 #: src/limits.rs
 msgid "More thread than this over a square millimetre piles up: about four layers of satin at 20."
 msgstr "1제곱밀리미터에 이보다 많은 실이 놓이면 쌓여 올라옵니다: 20이면 새틴 약 네 겹입니다."
-
-#: src/limits.rs src/studio/dock.rs src/studio/layout.rs src/studio/rehearse.rs
-msgid "Hoop"
-msgstr "자수틀"
 
 #: src/limits.rs
 msgid "Room at edge"
@@ -2565,46 +2997,6 @@ msgstr "돌리기"
 #: src/studio/distort.rs
 msgid "Zig Zag"
 msgstr "지그재그"
-
-#: src/studio/app.rs
-msgid "1×2.5 in (20 × 60 mm)"
-msgstr "1×2.5 in (20 × 60 mm)"
-
-#: src/studio/app.rs
-msgid "70 × 70 mm · Skitch small frame"
-msgstr "70 × 70 mm · Skitch 소형 자수틀"
-
-#: src/studio/app.rs
-msgid "4×4 in (100 × 100 mm) · Skitch / PE"
-msgstr "4×4 in (100 × 100 mm) · Skitch / PE"
-
-#: src/studio/app.rs
-msgid "110 × 110 mm · Janome A"
-msgstr "110 × 110 mm · Janome A"
-
-#: src/studio/app.rs
-msgid "5×7 in (130 × 180 mm) · PE800"
-msgstr "5×7 in (130 × 180 mm) · PE800"
-
-#: src/studio/app.rs
-msgid "140 × 200 mm · Janome B"
-msgstr "140 × 200 mm · Janome B"
-
-#: src/studio/app.rs
-msgid "6×10 in (160 × 260 mm)"
-msgstr "6×10 in (160 × 260 mm)"
-
-#: src/studio/app.rs
-msgid "8×8 in (200 × 200 mm)"
-msgstr "8×8 in (200 × 200 mm)"
-
-#: src/studio/app.rs
-msgid "8×12 in (200 × 300 mm)"
-msgstr "8×12 in (200 × 300 mm)"
-
-#: src/studio/app.rs
-msgid "9.5×14 in (240 × 360 mm)"
-msgstr "9.5×14 in (240 × 360 mm)"
 
 #: src/studio/kits.rs
 msgid "Brother 12 Colors"
@@ -3620,6 +4012,10 @@ msgstr "초록 선의 모양을 바꾼 다음 스티치 › 패스를 따라 실
 msgid "Couldn't make its line: {error}"
 msgstr "선을 만들 수 없습니다: {error}"
 
+#: src/editor/tools/agent.rs src/editor/tools/stitch_edit.rs
+msgid "Couldn't edit: {error}"
+msgstr "편집할 수 없습니다: {error}"
+
 #: src/editor/tools/brush.rs
 msgid "How the brush's edge is held, like a calligraphy pen: 0° lying flat, 90° upright. Lines across the edge sew wide, lines along it narrow"
 msgstr "캘리그래피 펜처럼 브러시 가장자리를 잡는 각도입니다. 0°는 눕힌 상태, 90°는 세운 상태입니다. 가장자리를 가로지르는 선은 넓게, 가장자리를 따라가는 선은 좁게 수놓입니다"
@@ -3639,6 +4035,11 @@ msgstr "타원형"
 #: src/editor/tools/brush.rs
 msgid "Tapered"
 msgstr "양끝 가늘게"
+
+#: src/editor/tools/brush.rs
+msgctxt "brush"
+msgid "Pressure"
+msgstr "필압"
 
 #: src/editor/tools/brush.rs
 msgid "Draw a shape freehand: it's smoothed and filled, closed if you don't close it · hold at the end to recognize a shape · Alt for a straight line"
@@ -4023,7 +4424,7 @@ msgstr[0] "오브젝트 {n}개를 붙여넣었습니다."
 msgid "Couldn't paste: {error}"
 msgstr "붙여넣을 수 없습니다: {error}"
 
-#: src/editor/tools/layout.rs src/studio/commands.rs src/studio/dock.rs src/studio/layout.rs src/studio/reference_images.rs
+#: src/editor/tools/layout.rs src/studio/commands.rs src/studio/dock.rs src/studio/layout.rs src/studio/linked_row.rs src/studio/reference_images.rs
 msgid "Couldn't change it: {error}"
 msgstr "바꿀 수 없습니다: {error}"
 
@@ -4088,8 +4489,16 @@ msgid "Duplicated {object}."
 msgstr "복제함: {object}."
 
 #: src/editor/tools/path_edit.rs
+msgid "A connection's ends stay where the thread leaves one part of the object and begins the next."
+msgstr "연결의 양 끝은 실이 개체의 한 부분을 떠나고 다음 부분이 시작되는 곳에 그대로 있습니다."
+
+#: src/editor/tools/path_edit.rs
 msgid "A connection's ends stay where the thread leaves one object and begins the next."
 msgstr "연결의 양 끝은 실이 한 개체를 떠나고 다음 개체가 시작되는 곳에 그대로 있습니다."
+
+#: src/editor/tools/path_edit.rs src/editor/tools/select.rs
+msgid "Drag a point of the connection to move it, or a straight stretch to pull a point out of it."
+msgstr "연결의 점을 드래그해 옮기거나, 곧은 구간을 드래그해 점을 끌어냅니다."
 
 #: src/editor/tools/path_edit.rs
 msgid "Couldn't edit the path: {error}"
@@ -4315,10 +4724,6 @@ msgid "Drag a point of the line to bend it, or an end to turn it."
 msgstr "선의 점을 드래그해 구부리거나, 끝을 드래그해 돌립니다."
 
 #: src/editor/tools/select.rs
-msgid "Drag a point of the connection to move it, or a straight stretch to pull a point out of it."
-msgstr "연결의 점을 드래그해 옮기거나, 곧은 구간을 드래그해 점을 끌어냅니다."
-
-#: src/editor/tools/select.rs
 msgid "{angle}° copy"
 msgstr "{angle}° 복사본"
 
@@ -4430,10 +4835,6 @@ msgid "{what} This object is now sewn as edited: changing its shape or a stitch 
 msgstr "{what} 이제 이 오브젝트는 편집한 대로 수놓습니다. 모양이나 스티치 설정을 바꾸면 스티치를 다시 만듭니다."
 
 #: src/editor/tools/stitch_edit.rs
-msgid "Couldn't edit: {error}"
-msgstr "편집할 수 없습니다: {error}"
-
-#: src/editor/tools/stitch_edit.rs
 msgid "Discarded the stitch edits of {n} object: its stitches are made again."
 msgid_plural "Discarded the stitch edits of {n} objects: their stitches are made again."
 msgstr[0] "오브젝트 {n}개의 스티치 편집 내용을 버렸습니다. 스티치를 다시 만듭니다."
@@ -4483,7 +4884,7 @@ msgstr "스포이드 도구"
 msgid "Type Tools"
 msgstr "문자 도구"
 
-#: src/editor/tools/view_tools.rs
+#: src/editor/tools/view_tools.rs src/studio/linked_row.rs
 msgid "Cancelled."
 msgstr "취소했습니다."
 
@@ -4532,7 +4933,7 @@ msgstr[0] "오브젝트 {n}개의 스티치 편집 내용이 사라졌습니다.
 msgid "Version {version} · SVG to machine embroidery"
 msgstr "버전 {version} · SVG를 기계 자수로"
 
-#: src/studio/about.rs src/studio/convert_review.rs src/studio/distort.rs src/studio/fonts.rs src/studio/layout.rs src/studio/path_tools.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/update.rs
+#: src/studio/about.rs src/studio/convert_review.rs src/studio/distort.rs src/studio/fonts.rs src/studio/layout.rs src/studio/pads.rs src/studio/path_tools.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/update.rs
 msgid "OK"
 msgstr "확인"
 
@@ -4568,7 +4969,7 @@ msgstr "계정"
 msgid "Screen name"
 msgstr "표시 이름"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shape_library/panel.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/pads.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shape_library/panel.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
 msgid "Cancel"
 msgstr "취소"
 
@@ -5098,12 +5499,20 @@ msgid "Enter sends · Shift-Enter for a new line"
 msgstr "Enter로 보내기 · Shift-Enter로 줄 바꿈"
 
 #: src/studio/agent.rs
+msgid "Attach an image (or drop one anywhere on this panel, or paste one)"
+msgstr "이미지 첨부 (이 패널 아무 곳에나 끌어다 놓거나 붙여넣어도 됩니다)"
+
+#: src/studio/agent.rs
 msgid "Teaching mode shows each step in this design. Ask to practice on a copy to keep the original unchanged."
 msgstr "학습 모드에서는 이 디자인에서 각 단계를 보여 줍니다. 원본을 그대로 유지하려면 복사본으로 연습하고 싶다고 요청하세요."
 
 #: src/studio/agent.rs
 msgid "Annotate: click the canvas to pin a comment for the agent, or drag a box round an area (N)"
 msgstr "주석: 캔버스를 클릭하여 에이전트에게 남길 코멘트를 고정하거나, 영역 주위로 상자를 드래그(N)"
+
+#: src/studio/agent.rs src/studio/commands.rs src/studio/dock.rs src/studio/history.rs
+msgid "Image"
+msgstr "이미지"
 
 #: src/studio/agent.rs
 msgid "Teaching mode is on. Lesson steps edit this design. Ask to practice on a copy to keep the original unchanged."
@@ -5667,6 +6076,22 @@ msgstr "{file}을(를) 첨부할 수 없습니다: {error}"
 #: src/studio/attach.rs
 msgid "Couldn't attach that: {error}"
 msgstr "첨부할 수 없습니다: {error}"
+
+#: src/studio/basting.rs
+msgid "No room in the hoop for a basting box: use a bigger hoop or a smaller design."
+msgstr "자수틀에 시침질할 공간이 없습니다. 더 큰 자수틀을 사용하거나 디자인을 줄이세요."
+
+#: src/studio/basting.rs
+msgid "Basting box fitted to the design."
+msgstr "시침질을 디자인에 맞췄습니다."
+
+#: src/studio/basting.rs
+msgid "Basting box added."
+msgstr "시침질을 추가했습니다."
+
+#: src/studio/basting.rs
+msgid "Couldn't add the basting box: {error}"
+msgstr "시침질을 추가할 수 없습니다: {error}"
 
 #: src/studio/browse.rs
 msgid "couldn't be read"
@@ -6270,10 +6695,6 @@ msgstr "아트워크 및 자수기 파일"
 msgid "Artwork"
 msgstr "아트워크"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/history.rs
-msgid "Image"
-msgstr "이미지"
-
 #: src/studio/commands.rs
 msgid "Stitch settings copied. Select other objects and Paste Stitch Settings."
 msgstr "스티치 설정을 복사했습니다. 다른 오브젝트를 선택하고 스티치 설정 붙여넣기를 하십시오."
@@ -6612,16 +7033,8 @@ msgid "How far it reaches past the objects it's around"
 msgstr "둘러싼 개체 바깥으로 나가는 거리"
 
 #: src/studio/dock.rs
-msgid "Background"
-msgstr "배경"
-
-#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "주위 아플리케"
-
-#: src/studio/dock.rs
-msgid "Shape Around: {objects}"
-msgstr "주위 도형: {objects}"
 
 #: src/studio/dock.rs
 msgid "Shape Around"
@@ -6945,6 +7358,22 @@ msgid "Layers of one thread are sewn the shortest way round again."
 msgstr "같은 실의 레이어를 다시 가장 짧은 경로로 수놓습니다."
 
 #: src/studio/dock.rs
+msgid "Unlink {object} from Background"
+msgstr "{object}의 배경 연결 해제"
+
+#: src/studio/dock.rs
+msgid "Link {object} to Background"
+msgstr "{object}을(를) 배경에 연결"
+
+#: src/studio/dock.rs
+msgid "Background is locked"
+msgstr "배경이 잠겨 있습니다"
+
+#: src/studio/dock.rs
+msgid "Follows {objects}"
+msgstr "{objects} 따라감"
+
+#: src/studio/dock.rs
 msgid "No layers yet. Open or drop an SVG, add text, or draw with the pen."
 msgstr "아직 레이어가 없습니다. SVG를 열거나 드롭하고, 텍스트를 추가하거나, 펜으로 그리십시오."
 
@@ -7084,16 +7513,16 @@ msgid "After this object"
 msgstr "이 오브젝트 뒤"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "배경"
+
+#: src/studio/dock.rs
 msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr "연결되어 있지만 둘러싸던 개체가 없습니다: 그대로 둡니다."
 
 #: src/studio/dock.rs
 msgid "Goes around {objects}"
 msgstr "{objects} 주위를 둘러쌈"
-
-#: src/studio/dock.rs
-msgid "Follows {objects}"
-msgstr "{objects} 따라감"
 
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Add"
@@ -7309,7 +7738,7 @@ msgstr "대비"
 msgid "Flatter or starker than the picture's own light and dark"
 msgstr "이미지 자체의 명암보다 더 밋밋하게 또는 더 뚜렷하게"
 
-#: src/studio/dock.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/trace_ui.rs src/studio/trace_ui/controls.rs
 msgid "Fabric"
 msgstr "원단"
 
@@ -7329,7 +7758,7 @@ msgstr "배경 제거"
 msgid "Leaves the picture's plain surround, or what's see-through in it, bare: only its subject is sewn"
 msgstr "이미지의 단색 주변이나 투명한 부분은 비워 두고 피사체만 수놓습니다"
 
-#: src/studio/dock.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/trace_ui.rs src/studio/trace_ui/controls.rs
 msgid "Tolerance"
 msgstr "허용 범위"
 
@@ -7402,9 +7831,9 @@ msgstr "지그재그 사이의 거리(설정하지 않으면 폭에 따라 자�
 msgid "Extra width per side; satins pull in narrower than drawn"
 msgstr "한쪽당 추가 폭. 새틴은 그린 것보다 좁게 당겨집니다"
 
-#: src/studio/dock.rs
-msgid "Follow"
-msgstr "따라가기"
+#: src/studio/dock.rs src/studio/settings.rs
+msgid "Layout"
+msgstr "배치"
 
 #: src/studio/dock.rs src/studio/shape_library.rs src/studio/template_ui.rs
 msgid "Shape"
@@ -7423,169 +7852,24 @@ msgid "Rays"
 msgstr "방사"
 
 #: src/studio/dock.rs
-msgid "The rows follow the shape's outline"
-msgstr "줄이 도형의 윤곽을 따라갑니다"
+msgid "Shape: rows follow the outline"
+msgstr "모양: 줄이 윤곽을 따라갑니다"
 
 #: src/studio/dock.rs
-msgid "The rows go round the holes in the shape"
-msgstr "줄이 도형의 구멍을 둘러쌉니다"
+msgid "Echo: rows spread out from the holes"
+msgstr "에코: 줄이 구멍에서 바깥으로 퍼집니다"
 
 #: src/studio/dock.rs
-msgid "The rows go round in circles, cut off at the outline"
-msgstr "줄이 원을 그리며 윤곽에서 잘립니다"
+msgid "Circle: rows go round a middle"
+msgstr "원: 줄이 가운데를 중심으로 돕니다"
 
 #: src/studio/dock.rs
-msgid "The rows run out from the middle, like rays of the sun"
-msgstr "줄이 햇살처럼 가운데에서 바깥으로 뻗어 나갑니다"
-
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
-msgid "Style"
-msgstr "스타일"
-
-#: src/studio/dock.rs
-msgid "Rings"
-msgstr "고리"
-
-#: src/studio/dock.rs
-msgid "Spiral"
-msgstr "나선"
-
-#: src/studio/dock.rs
-msgid "Rows"
-msgstr "행 수"
-
-#: src/studio/dock.rs
-msgid "Even"
-msgstr "균등"
-
-#: src/studio/dock.rs
-msgid "Flexible"
-msgstr "유동"
-
-#: src/studio/dock.rs
-msgid "The rows are the same distance apart everywhere"
-msgstr "줄 간격이 어디서나 같습니다"
-
-#: src/studio/dock.rs
-msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
-msgstr "각 줄은 구멍을 크게 한 복사본입니다. 구멍이 여러 개이거나 뚜렷한 중심이 없는 구멍이면 줄 간격이 고르게 됩니다."
-
-#: src/studio/dock.rs
-msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
-msgstr "각 줄은 윤곽을 줄인 모양이며 도형이 좁은 곳에서 더 촘촘합니다. H처럼 뚜렷한 가운데가 없는 도형은 균일한 줄이 됩니다."
-
-#: src/studio/dock.rs src/studio/rehearse.rs src/studio/sew.rs
-msgid "Start"
-msgstr "시작"
-
-#: src/studio/dock.rs
-msgid "Holes"
-msgstr "구멍"
-
-#: src/studio/dock.rs
-msgid "Edge"
-msgstr "가장자리"
-
-#: src/studio/dock.rs
-msgid "Starts round the holes and winds outward"
-msgstr "구멍 둘레에서 시작해 바깥쪽으로 감깁니다"
-
-#: src/studio/dock.rs
-msgid "Starts at the outline and winds in to the holes"
-msgstr "윤곽선에서 시작해 구멍 쪽으로 안쪽으로 감깁니다"
-
-#: src/studio/dock.rs
-msgid "Starts in the middle and winds outward"
-msgstr "가운데에서 시작해 바깥쪽으로 감깁니다"
-
-#: src/studio/dock.rs
-msgid "Starts at the outline and winds inward"
-msgstr "윤곽에서 시작해 안쪽으로 감깁니다"
-
-#: src/studio/dock.rs
-msgctxt "rings"
-msgid "Join"
-msgstr "연결"
-
-#: src/studio/dock.rs
-msgctxt "rings"
-msgid "Sewn"
-msgstr "박음"
-
-#: src/studio/dock.rs
-msgctxt "rings"
-msgid "Cut"
-msgstr "자름"
-
-#: src/studio/dock.rs
-msgid "A short stitch leads from each ring to the next"
-msgstr "짧은 땀이 각 고리에서 다음 고리로 이어집니다"
-
-#: src/studio/dock.rs
-msgid "Each ring is tied off and cut, so nothing shows between them. Takes longer to sew."
-msgstr "고리마다 매듭짓고 잘라 사이에 아무것도 보이지 않습니다. 수놓는 시간이 더 걸립니다."
+msgid "Rays: rows run out from the middle"
+msgstr "방사: 줄이 가운데에서 바깥으로 뻗습니다"
 
 #: src/studio/dock.rs
 msgid "Distance between the rows"
 msgstr "줄 사이의 거리"
-
-#: src/studio/dock.rs
-msgctxt "rows"
-msgid "Round"
-msgstr "둥글게"
-
-#: src/studio/dock.rs
-msgctxt "rows"
-msgid "Sharp"
-msgstr "뾰족하게"
-
-#: src/studio/dock.rs
-msgid "The rows go round the corners of the holes in a curve"
-msgstr "줄이 구멍의 모서리를 곡선으로 돌아갑니다"
-
-#: src/studio/dock.rs
-msgid "The rows keep the corners of the holes sharp"
-msgstr "줄이 구멍의 모서리를 뾰족하게 유지합니다"
-
-#: src/studio/dock.rs
-msgid "The rows go round inner corners in a curve, like at the top of a heart"
-msgstr "하트 위쪽처럼 안쪽 모서리를 줄이 곡선으로 돕니다"
-
-#: src/studio/dock.rs
-msgid "The rows keep inner corners sharp. A spiral may divide there, a heart into two."
-msgstr "줄이 안쪽 모서리를 뾰족하게 유지합니다. 나선이 그곳에서 나뉠 수 있으며 하트는 둘이 됩니다."
-
-#: src/studio/dock.rs
-msgid "Join at"
-msgstr "연결 위치"
-
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "자동"
-
-#: src/studio/dock.rs
-msgid "Each ring is joined to the next where they're close together"
-msgstr "고리가 서로 가까운 곳에서 다음 고리로 이어집니다"
-
-#: src/studio/dock.rs
-msgid "Click on the outline where the rings should be joined (drag the marker to move it)"
-msgstr "윤곽에서 고리를 연결할 곳을 클릭하세요(표시를 끌어 옮길 수 있음)"
-
-#: src/studio/dock.rs
-msgid "The rays start in the middle of the shape"
-msgstr "방사선이 도형의 가운데에서 시작합니다"
-
-#: src/studio/dock.rs
-msgid "Drag the marker in the shape to where the rays should start"
-msgstr "도형 안의 표시를 방사선이 시작될 곳으로 끄세요"
-
-#: src/studio/dock.rs
-msgid "The circles go round the middle of the shape"
-msgstr "원이 도형의 가운데를 중심으로 돕니다"
-
-#: src/studio/dock.rs
-msgid "Drag the marker in the shape to where the circles should have their center"
-msgstr "도형 안의 표시를 원의 중심이 될 곳으로 끄세요"
 
 #: src/studio/dock.rs
 msgid "E stitch"
@@ -7680,6 +7964,10 @@ msgid "Fills the shape with rows of yarn"
 msgstr "도형을 실 줄로 채웁니다"
 
 #: src/studio/dock.rs
+msgid "Spiral"
+msgstr "나선"
+
+#: src/studio/dock.rs
 msgid "Zigzag"
 msgstr "지그재그"
 
@@ -7691,9 +7979,29 @@ msgstr "실이 윤곽을 따라 빙글빙글 돕니다"
 msgid "The yarn goes back and forth in straight rows"
 msgstr "실이 곧은 줄로 왔다 갔다 합니다"
 
+#: src/studio/dock.rs src/studio/rehearse.rs src/studio/sew.rs
+msgid "Start"
+msgstr "시작"
+
+#: src/studio/dock.rs
+msgid "Edge"
+msgstr "가장자리"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds inward"
+msgstr "윤곽에서 시작해 안쪽으로 감깁니다"
+
+#: src/studio/dock.rs
+msgid "Starts in the middle and winds outward"
+msgstr "가운데에서 시작해 바깥쪽으로 감깁니다"
+
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "첫 줄이 시작하는 모서리(각도로 돌린 줄 기준)"
+
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "자동"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -7828,6 +8136,10 @@ msgid "How close the wandering line comes to itself"
 msgstr "구불거리는 선이 자기 자신에 얼마나 가까이 오는지"
 
 #: src/studio/dock.rs
+msgid "Rows"
+msgstr "행 수"
+
+#: src/studio/dock.rs
 msgid "Includes both edges."
 msgstr "양쪽 가장자리를 포함합니다."
 
@@ -7874,6 +8186,18 @@ msgstr "각 줄무늬 안의 줄 간격"
 #: src/studio/dock.rs
 msgid "Passes"
 msgstr "횟수"
+
+#: src/studio/dock.rs src/studio/taskbar.rs
+msgid "Redwork"
+msgstr "레드워크"
+
+#: src/studio/dock.rs
+msgid "Join gaps"
+msgstr "간격 잇기"
+
+#: src/studio/dock.rs
+msgid "Lines this near each other are joined by a stitch"
+msgstr "이만큼 가까운 선은 한 땀으로 이어집니다"
 
 #: src/studio/dock.rs
 msgid "This object won't be stitched."
@@ -8056,7 +8380,7 @@ msgstr "레이어 옵션"
 msgid "The last object in this thread: the thread ends here anyway"
 msgstr "이 실의 마지막 오브젝트: 실이 여기서 끝납니다"
 
-#: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
+#: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs src/studio/trace_ui/controls.rs
 msgid "None"
 msgstr "없음"
 
@@ -8154,6 +8478,10 @@ msgstr "급한 곡선 안쪽에서 한 땀 걸러 스티치를 짧게 합니다"
 #: src/studio/dock.rs src/studio/issue_spot.rs src/studio/settings.rs src/studio/simplify.rs src/studio/stitch_edit.rs
 msgid "Stitches"
 msgstr "스티치"
+
+#: src/studio/dock.rs
+msgid "Even"
+msgstr "균등"
 
 #: src/studio/dock.rs
 msgid "Each step along the column is shared between the stitch over and the stitch back, so both slant the same. Off: one stitch goes straight across and the next takes the whole step."
@@ -8284,6 +8612,130 @@ msgstr "각 십자를 몇 번 박을지, 여러 번이면 더 굵어집니다"
 #: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
 msgstr "또는 채우기 각도 도구(G)로 모양 위를 드래그하세요"
+
+#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
+msgid "Style"
+msgstr "스타일"
+
+#: src/studio/dock.rs
+msgid "Rings"
+msgstr "고리"
+
+#: src/studio/dock.rs
+msgid "Spiral: one line, wound round"
+msgstr "나선: 한 줄로 감아 돕니다"
+
+#: src/studio/dock.rs
+msgid "Flexible"
+msgstr "유동"
+
+#: src/studio/dock.rs
+msgid "The rows are the same distance apart everywhere"
+msgstr "줄 간격이 어디서나 같습니다"
+
+#: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr "각 줄은 구멍을 크게 한 복사본입니다. 구멍이 여러 개이거나 뚜렷한 중심이 없는 구멍이면 줄 간격이 고르게 됩니다."
+
+#: src/studio/dock.rs
+msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
+msgstr "각 줄은 윤곽을 줄인 모양이며 도형이 좁은 곳에서 더 촘촘합니다. H처럼 뚜렷한 가운데가 없는 도형은 균일한 줄이 됩니다."
+
+#: src/studio/dock.rs
+msgctxt "rows"
+msgid "Round"
+msgstr "둥글게"
+
+#: src/studio/dock.rs
+msgctxt "rows"
+msgid "Sharp"
+msgstr "뾰족하게"
+
+#: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr "줄이 구멍의 모서리를 곡선으로 돌아갑니다"
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr "줄이 구멍의 모서리를 뾰족하게 유지합니다"
+
+#: src/studio/dock.rs
+msgid "The rows go round inner corners in a curve, like at the top of a heart"
+msgstr "하트 위쪽처럼 안쪽 모서리를 줄이 곡선으로 돕니다"
+
+#: src/studio/dock.rs
+msgid "The rows keep inner corners sharp. A spiral may divide there, a heart into two."
+msgstr "줄이 안쪽 모서리를 뾰족하게 유지합니다. 나선이 그곳에서 나뉠 수 있으며 하트는 둘이 됩니다."
+
+#: src/studio/dock.rs
+msgid "Holes"
+msgstr "구멍"
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr "구멍 둘레에서 시작해 바깥쪽으로 감깁니다"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr "윤곽선에서 시작해 구멍 쪽으로 안쪽으로 감깁니다"
+
+#: src/studio/dock.rs
+msgctxt "rings"
+msgid "Join"
+msgstr "연결"
+
+#: src/studio/dock.rs
+msgctxt "rings"
+msgid "Stitch"
+msgstr "땀"
+
+#: src/studio/dock.rs
+msgid "A short stitch leads from each ring to the next"
+msgstr "짧은 땀이 각 고리에서 다음 고리로 이어집니다"
+
+#: src/studio/dock.rs
+msgctxt "rings"
+msgid "At a point"
+msgstr "한 지점"
+
+#: src/studio/dock.rs
+msgid "Click on the outline where the rings should be joined (drag the marker to move it)"
+msgstr "윤곽에서 고리를 연결할 곳을 클릭하세요(표시를 끌어 옮길 수 있음)"
+
+#: src/studio/dock.rs
+msgctxt "rings"
+msgid "Cut"
+msgstr "자름"
+
+#: src/studio/dock.rs
+msgid "Each ring is tied off and cut, so nothing shows between them. Takes longer to sew."
+msgstr "고리마다 매듭짓고 잘라 사이에 아무것도 보이지 않습니다. 수놓는 시간이 더 걸립니다."
+
+#: src/studio/dock.rs
+msgid "The rays start in the middle of the shape"
+msgstr "방사선이 도형의 가운데에서 시작합니다"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the rays should start"
+msgstr "도형 안의 표시를 방사선이 시작될 곳으로 끄세요"
+
+#: src/studio/dock.rs
+msgid "The circles go round the middle of the shape"
+msgstr "원이 도형의 가운데를 중심으로 돕니다"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the circles should have their center"
+msgstr "도형 안의 표시를 원의 중심이 될 곳으로 끄세요"
+
+#: src/studio/dock.rs
+msgctxt "center"
+msgid "Middle"
+msgstr "가운데"
+
+#: src/studio/dock.rs
+msgctxt "center"
+msgid "Place it"
+msgstr "직접 놓기"
 
 #: src/studio/dock.rs
 msgctxt "row shape"
@@ -8421,10 +8873,6 @@ msgstr "크기 또는 반복 간격을 가로와 세로 모두 {size} 이상으�
 #: src/studio/dock.rs
 msgid "How big the motif is (its longer side)"
 msgstr "모티프 크기(긴 쪽 기준)"
-
-#: src/studio/dock.rs src/studio/settings.rs
-msgid "Layout"
-msgstr "배치"
 
 #: src/studio/dock.rs src/studio/layout.rs src/studio/rotate.rs
 msgid "Rotate"
@@ -8897,6 +9345,29 @@ msgid "Couldn't merge the run segments"
 msgstr "런 세그먼트를 병합할 수 없습니다"
 
 #: src/studio/layout.rs
+msgid "Made redwork of {n} line."
+msgid_plural "Made redwork of {n} lines."
+msgstr[0] "선 {n}개로 레드워크를 만들었습니다."
+
+#: src/studio/layout.rs
+msgid "Couldn't make redwork: {error}"
+msgstr "레드워크를 만들 수 없습니다: {error}"
+
+#: src/studio/layout.rs
+msgid "Made {n} filled shape."
+msgid_plural "Made {n} filled shapes."
+msgstr[0] "채운 모양 {n}개를 만들었습니다."
+
+#: src/studio/layout.rs
+msgid "Left {n} line as it was."
+msgid_plural "Left {n} lines as they were."
+msgstr[0] "선 {n}개는 그대로 두었습니다."
+
+#: src/studio/layout.rs
+msgid "Couldn't make a filled shape: {error}"
+msgstr "채운 모양을 만들 수 없습니다: {error}"
+
+#: src/studio/layout.rs
 msgid "Narrowed {n} stroke to what satin sews: a stitch right across it now."
 msgid_plural "Narrowed {n} strokes to what satin sews: a stitch right across them now."
 msgstr[0] "선 {n}개를 새틴 너비로 좁혔습니다. 이제 한 땀이 끝까지 건너갑니다."
@@ -9036,8 +9507,8 @@ msgid "Shape added around the selection."
 msgstr "선택 항목 주위에 도형을 추가했습니다."
 
 #: src/studio/layout.rs
-msgid "Background added: select it in Layers."
-msgstr "배경을 추가했습니다. 레이어에서 선택하세요."
+msgid "Background added: click its border to select it."
+msgstr "배경을 추가했습니다. 가장자리를 클릭하여 선택하세요."
 
 #: src/studio/layout.rs
 msgid "Couldn't add the background: {error}"
@@ -9055,7 +9526,7 @@ msgstr "이제 안쪽 객체를 둘러쌉니다."
 msgid "Couldn't use it as a shape around: {error}"
 msgstr "주위 도형으로 사용할 수 없습니다: {error}"
 
-#: src/studio/layout.rs
+#: src/studio/layout.rs src/studio/linked_row.rs
 msgid "Unlinked: it no longer follows its objects."
 msgstr "연결 해제됨: 더 이상 개체를 따라가지 않습니다."
 
@@ -9090,14 +9561,6 @@ msgstr "회전 각도"
 #: src/studio/layout.rs src/studio/trace_ui.rs
 msgid "Apply"
 msgstr "적용"
-
-#: src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate Left 90°"
-msgstr "왼쪽으로 90° 회전"
-
-#: src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate Right 90°"
-msgstr "오른쪽으로 90° 회전"
 
 #: src/studio/layout.rs
 msgid "Shape Modes"
@@ -9630,6 +10093,20 @@ msgstr "공유된 디자인을 한꺼번에 너무 많이 열고 있습니다. �
 msgid "the shared design"
 msgstr "공유된 디자인"
 
+#: src/studio/linked_row.rs
+msgctxt "an object from the shape around it"
+msgid "Unlink"
+msgstr "연결 해제"
+
+#: src/studio/linked_row.rs
+msgctxt "the objects a shape goes around"
+msgid "Linked"
+msgstr "연결됨"
+
+#: src/studio/linked_row.rs
+msgid "No objects"
+msgstr "개체 없음"
+
 #: src/studio/machine.rs
 msgid "This build has no Bluetooth. Rebuild with --features gui,ble."
 msgstr "이 빌드에는 Bluetooth가 없습니다. --features gui,ble로 다시 빌드하십시오."
@@ -9947,8 +10424,24 @@ msgid "{agent} ran out of time"
 msgstr "{agent} 시간이 다 됨"
 
 #: src/studio/pads.rs
-msgid "3D layers"
+msgid "3D Layers"
 msgstr "3D 층"
+
+#: src/studio/pads.rs
+msgid "The satin and its padding from the side, drawn thicker than they are"
+msgstr "새틴과 그 아래 층을 옆에서 본 모습. 실제보다 두껍게 그렸습니다"
+
+#: src/studio/pads.rs
+msgid "Show layer outlines"
+msgstr "층 윤곽선 표시"
+
+#: src/studio/pads.rs
+msgid "Outlines the layers under the satin on the canvas while it's selected"
+msgstr "새틴을 선택한 동안 그 아래 층의 윤곽선을 캔버스에 표시합니다"
+
+#: src/studio/pads.rs
+msgid "{n} of {all} layers fit: the next would be under {width} wide"
+msgstr "{all}개 층 중 {n}개가 들어갑니다. 다음 층은 폭이 {width}보다 좁아집니다"
 
 #: src/studio/pads.rs
 msgid "The satin is sewn flat"
@@ -9967,10 +10460,6 @@ msgid "Three smaller satins are sewn under it: a lot of thread, for a wide satin
 msgstr "아래에 더 작은 새틴을 세 개 수놓습니다. 실이 많이 들어 넓은 새틴에 알맞습니다"
 
 #: src/studio/pads.rs
-msgid "The satin and its padding from the side, drawn thicker than they are"
-msgstr "새틴과 그 아래 층을 옆에서 본 모습. 실제보다 두껍게 그렸습니다"
-
-#: src/studio/pads.rs
 msgid "Step"
 msgstr "단계"
 
@@ -9979,20 +10468,8 @@ msgid "How big each layer is, against the one above it"
 msgstr "바로 위층에 대한 각 층의 크기"
 
 #: src/studio/pads.rs
-msgid "{n} of {all} layers fit: the next would be under {width} wide"
-msgstr "{all}개 층 중 {n}개가 들어갑니다. 다음 층은 폭이 {width}보다 좁아집니다"
-
-#: src/studio/pads.rs
 msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
 msgstr "새틴 스티치를 기준으로 층이 기울어지는 정도(양쪽으로 번갈아)"
-
-#: src/studio/pads.rs
-msgid "Show layer outlines"
-msgstr "층 윤곽선 표시"
-
-#: src/studio/pads.rs
-msgid "Outlines the layers under the satin on the canvas while it's selected"
-msgstr "새틴을 선택한 동안 그 아래 층의 윤곽선을 캔버스에 표시합니다"
 
 #: src/studio/pads.rs
 msgid "Layers: {sizes} of its size"
@@ -10734,6 +11211,10 @@ msgstr "원격 에이전트"
 #: src/studio/review.rs
 msgid "Annotate"
 msgstr "주석"
+
+#: src/studio/review.rs
+msgid "Attach Image"
+msgstr "이미지 첨부"
 
 #: src/studio/review.rs
 msgid "Teaching Mode"
@@ -12464,8 +12945,8 @@ msgid "Blend"
 msgstr "섞기"
 
 #: src/studio/simplify.rs
-msgid "Sew across gaps up to this long where the thread is close in color to what it crosses: the same thread, a lighter or darker one, or cloth of its own color. The plainer it would show, the less far it goes (light red on red a bit over half this; white on black not at all). Judged against Preview on for bare cloth, so set that to the cloth's color."
-msgstr "실이 가로지르는 것과 색이 비슷한 곳에서, 이 길이까지의 간격을 가로질러 수놓습니다: 같은 실, 더 밝거나 어두운 실, 또는 같은 색의 원단. 눈에 덜 띌수록 더 멀리 갑니다(빨강 위의 연한 빨강은 이 값의 절반 조금 넘게, 검정 위의 흰색은 전혀 안 함). 맨 원단은 미리보기 색상을 기준으로 판단하므로 이를 원단 색상으로 설정하십시오."
+msgid "Sew across gaps up to this long where the thread stays out of sight: over its own color, or under what's sewn later. Where it would show, it's cut. Judged against Preview on for bare cloth, so set that to the cloth's color."
+msgstr "실이 보이지 않는 곳에서 이 길이까지의 간격을 가로질러 수놓습니다: 같은 색 위, 또는 나중에 수놓을 부분 아래. 실이 보일 곳에서는 자릅니다. 맨 원단은 미리보기 색상을 기준으로 판단하므로 이를 원단 색상으로 설정하십시오."
 
 #: src/studio/simplify.rs
 msgid "Blend gaps"
@@ -13691,6 +14172,10 @@ msgid_plural "Matched {n} objects to {name}."
 msgstr[0] "오브젝트 {n}개를 {name}에 맞췄습니다."
 
 #: src/studio/trace_ui/controls.rs
+msgid "Areas in this color are left unsewn"
+msgstr "이 색상의 영역은 자수되지 않습니다"
+
+#: src/studio/trace_ui/controls.rs
 msgctxt "photo style"
 msgid "Rows"
 msgstr "줄"
@@ -13724,6 +14209,14 @@ msgstr "구분되는 배경을 찾지 못했습니다. 그림 전체를 그대�
 #: src/studio/trace_ui/controls.rs
 msgid "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."
 msgstr "실 하나로 사진을 가로지르는 줄을 놓습니다. 어두운 곳은 넓게, 밝은 곳은 한 줄로 놓입니다. 크기를 바꾸거나 스티치 패널에서 이 설정을 바꾸면 다시 수놓습니다."
+
+#: src/studio/trace_ui/controls.rs
+msgid "Pick from picture"
+msgstr "그림에서 선택"
+
+#: src/studio/trace_ui.rs src/studio/trace_ui/controls.rs
+msgid "Click the fabric color in the picture."
+msgstr "그림에서 원단 색상을 클릭하세요."
 
 #: src/studio/trace_ui/controls.rs
 msgid "Mask"
@@ -13938,6 +14431,10 @@ msgid "couldn't draw the preview"
 msgstr "미리보기를 그릴 수 없습니다"
 
 #: src/studio/trace_ui.rs
+msgid "Everything in the picture is the fabric's color. Lower the tolerance."
+msgstr "그림 전체가 원단 색상입니다. 허용 범위를 낮추세요."
+
+#: src/studio/trace_ui.rs
 msgid "Picture's colors"
 msgstr "이미지 색상"
 
@@ -14001,16 +14498,16 @@ msgid "{file} ({stitches})"
 msgstr "{file} ({stitches})"
 
 #: src/studio/trace_ui.rs
+msgid "Couldn't place the trace: {error}"
+msgstr "따라 그린 결과를 가져올 수 없습니다: {error}"
+
+#: src/studio/trace_ui.rs
 msgid "Traced {what}. Save to keep it as SVG."
 msgstr "따라 그림: {what}. SVG로 보관하려면 저장하십시오."
 
 #: src/studio/trace_ui.rs
 msgid "Placed traced {what}."
 msgstr "따라 그린 결과를 가져옴: {what}."
-
-#: src/studio/trace_ui.rs
-msgid "Couldn't place the trace: {error}"
-msgstr "따라 그린 결과를 가져올 수 없습니다: {error}"
 
 #: src/studio/update/windows.rs
 msgid "Windows couldn't finish the update. Close other copies of ZigZag and try again."
@@ -14189,6 +14686,10 @@ msgid "The update is installed, but ZigZag couldn't reopen itself ({error}). Qui
 msgstr "업데이트는 설치되었지만 ZigZag를 다시 열 수 없습니다({error}). 종료한 다음 다시 여십시오."
 
 #: src/studio/update.rs
+msgid "So ZigZag {version} was put back, and nothing of yours was changed. The update won't be offered again by itself; {menu} › Check for Updates still has it."
+msgstr "그래서 ZigZag {version}(으)로 되돌렸으며, 사용자의 데이터는 변경되지 않았습니다. 이 업데이트는 자동으로 다시 제안되지 않으며, {menu} › 업데이트 확인에서 계속 받을 수 있습니다."
+
+#: src/studio/update.rs
 msgid "This copy of ZigZag was built from source, so it doesn't look for updates. Build it again from newer source, or download ZigZag's own release."
 msgstr "이 ZigZag는 소스에서 빌드되어 업데이트를 확인하지 않습니다. 최신 소스로 다시 빌드하거나 ZigZag 공식 릴리스를 다운로드하세요."
 
@@ -14347,10 +14848,6 @@ msgstr "확인하고 제자리에 놓는 중입니다. ZigZag가 다시 열립�
 #: src/studio/update.rs
 msgid "ZigZag {version} didn't open"
 msgstr "ZigZag {version}이(가) 열리지 않음"
-
-#: src/studio/update.rs
-msgid "So ZigZag {version} was put back, and nothing of yours was changed. The update won't be offered again by itself; ZigZag › Check for Updates still has it."
-msgstr "그래서 ZigZag {version}(으)로 되돌렸으며, 사용자의 데이터는 변경되지 않았습니다. 이 업데이트는 자동으로 다시 제안되지 않으며, ZigZag › 업데이트 확인에서 계속 받을 수 있습니다."
 
 #: src/studio/update.rs
 msgid "ZigZag {version} is available"

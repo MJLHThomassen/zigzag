@@ -68,7 +68,7 @@ fn a_narrow_panels_settings_are_one_line_each() {
     assert!(said(&h, "Sewing").is_some() && said(&h, "Travel").is_none());
 
     assert_eq!(before_note("Standard (twill, denim, patches)"), "Standard");
-    assert_eq!(before_note("70 × 70 mm · Skitch small frame"), "70 × 70 mm");
+    assert_eq!(before_note("100 × 100 mm · round"), "100 × 100 mm");
     assert_eq!(before_note("100 × 120 mm"), "100 × 120 mm");
 
     let mut h = compact_harness(PanelId::Transform, three_squares());

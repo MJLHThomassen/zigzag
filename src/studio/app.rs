@@ -44,7 +44,11 @@ pub struct Studio {
     /// The fingers on a touch screen, and whether two of them are moving
     /// the view (see `touch`).
     pub(crate) fingers: crate::touch::Fingers,
+    /// The pen of a drawing tablet, pressed on the canvas.
+    pub(crate) tablet: crate::tablet::Tablet,
     pub(crate) fit_pending: bool,
+    /// The fit asked for takes in the hoop as well as the design.
+    fit_hoop: bool,
     /// The last scrolling came from a wheel (which zooms), not a trackpad
     /// (which pans).
     pub(crate) wheel: bool,
@@ -104,6 +108,7 @@ pub struct Studio {
     pub teach: crate::teach::Teach,
     /// When the menu bar's states were last brought up to date (egui time).
     pub(crate) menu_synced: f64,
+    pub(crate) around_menu: std::cell::RefCell<crate::layout::AroundMenu>,
     /// The stitches, tessellated (see `canvas::draw_design_cached`).
     pub(crate) stitch_mesh: std::cell::RefCell<Option<canvas::StitchMesh>>,
     /// The Shapes view's drawings (see `shapes_view`).
@@ -931,7 +936,9 @@ impl Studio {
                 ed
             },
             fingers: Default::default(),
+            tablet: Default::default(),
             fit_pending: true,
+            fit_hoop: false,
             wheel: false,
             layout: Default::default(),
             images: Default::default(),
@@ -964,6 +971,7 @@ impl Studio {
             mcp_reading: None,
             teach: Default::default(),
             menu_synced: f64::NEG_INFINITY,
+            around_menu: Default::default(),
             stitch_mesh: Default::default(),
             shape_meshes: Default::default(),
             gpu: None,
@@ -1548,16 +1556,24 @@ impl Studio {
 
     pub fn request_fit(&mut self) {
         self.fit_pending = true;
+        self.fit_hoop = false;
+    }
+
+    /// View › Zoom to Hoop: the whole hoop, and any of the design that's
+    /// outside it, so the two are seen together.
+    pub(crate) fn request_hoop_fit(&mut self) {
+        self.fit_pending = true;
+        self.fit_hoop = true;
     }
 
     pub fn hoop_dims(&self) -> (f64, f64) {
         self.ed.doc.settings.hoop
     }
 
-    /// The hoop's name (see `Workspace::hoop_label`): in English, as it's
-    /// written into the worksheet.
+    /// The hoop's name as it's written into the worksheet: in English, its
+    /// size in the unit chosen (see `Workspace::worksheet_hoop`).
     pub fn hoop_label(&self) -> String {
-        self.ws.hoop_label(&self.ed, false)
+        self.ws.worksheet_hoop(&self.ed, self.dock.units.on_worksheet())
     }
 
     /// The hoop's name on the canvas, in the interface's language.
@@ -2262,8 +2278,10 @@ impl eframe::App for Studio {
                 }
                 // (Quit goes through whatever is open: it asks about unsaved
                 // changes itself, as closing the window does.)
+                // (And Undo while a trace is open is of what's drawn in it.)
                 if a == crate::commands::Action::Quit
-                    || !self.modal_open() && !self.teach.busy()
+                    || (!self.modal_open() || a == crate::commands::Action::Undo && self.trace.is_some())
+                        && !self.teach.busy()
                 {
                     self.run_action(a);
                 }
@@ -2789,6 +2807,10 @@ impl Studio {
         let free = crate::shortcuts::free_key(&self.prefs.shortcuts);
         self.free_held = ctx.input(|i| free.held(i));
         self.poll_images(&ctx);
+        self.finish_background_links(&ctx);
+        if self.ws.poll_around(&mut self.ed) {
+            ctx.request_repaint_after(std::time::Duration::from_millis(16));
+        }
         // Settings that follow you, while signed in (see `sync`).
         self.take_account_news();
         self.sync_tick(&ctx);
@@ -2801,10 +2823,10 @@ impl Studio {
         // Hoop menu, a machine or an agent, it's drawn again in it.)
         // (And when an object is hidden or shown. Once the step to undo
         // that has been kept.)
-        if !self.mid_gesture() && self.ed.doc.background_behind() {
+        if !self.mid_gesture() && self.ed.doc.links_behind() {
             if self.ed.editing {
                 ctx.request_repaint();
-            } else if self.ed.doc.follow_background().unwrap_or(false) {
+            } else if self.ed.doc.follow_links().unwrap_or(false) {
                 self.ed.stable = self.ed.doc.clone();
                 self.ed.dirty = true;
             }
@@ -3138,6 +3160,7 @@ impl Studio {
         self.convert_window(&ctx);
         self.recolor_window(&ctx);
         self.distort_window(&ctx);
+        self.layers_window(&ctx);
         self.design_window(&ctx);
         self.names_window(&ctx);
         self.sizes_window(&ctx);
@@ -3234,11 +3257,12 @@ impl Studio {
     }
 
     /// A modal window that takes no other commands while it's up: a
-    /// question, a dialog, or Export Names. (Like the native menu,
-    /// which is shut behind them too. Print Template isn't one: it's a
+    /// question, a dialog, Trace Image, or Export Names. (Like the native
+    /// menu, which is shut behind them too. Print Template isn't one: it's a
     /// window beside the design, and follows what's done to it.)
     fn modal_open(&self) -> bool {
         self.asking()
+            || self.trace.is_some()
             || self.pattern_editor.is_some()
             || self.previewing()
             || self.asks_values()
@@ -3286,9 +3310,12 @@ impl Studio {
             || self.trace.is_some()
             || self.template.is_some()
             || (self.dock_ui.flyout.is_some() && self.renaming.is_none()))
+            // (A menu or the fabric's colors open over the trace: closes
+            // them, and the trace stays.)
+            && !(self.trace.is_some() && egui::Popup::is_any_open(ctx))
             && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape))
         {
-            if self.trace.as_mut().is_some_and(crate::trace_ui::TraceUi::cancel_crop) {
+            if self.trace.as_mut().is_some_and(crate::trace_ui::TraceUi::step_back) {
                 return;
             }
             self.close_picker();
@@ -3304,8 +3331,12 @@ impl Studio {
             self.dock_ui.flyout = None;
             return;
         }
-        // A modal dialog takes no other commands, but for Quit.
+        // A modal dialog takes no other commands, but for Quit. (In a trace
+        // there's Undo, of what's drawn in it.)
         if self.keys_held(ctx) || self.library.open {
+            if self.trace.is_some() && !crate::stitch_bar::typing(ctx) && self.pressed(ctx, crate::commands::Action::Undo) {
+                self.run_action(crate::commands::Action::Undo);
+            }
             self.quit_shortcut(ctx);
             return;
         }
@@ -3514,6 +3545,20 @@ impl Studio {
     fn show_routes(&mut self, ui: &egui::Ui, painter: &egui::Painter, rect: Rect) {
         self.ws.route_active = None;
         self.ws.route_hover = None;
+        self.ws.hover_inside = None;
+        // (A connection inside an object is in hand for as long as that
+        // object alone is selected, and the thread still goes there. Not
+        // with the tools that draw on from the object's outline.)
+        if self.ws.route_inside.is_some() && self.ws.path_edit.drag.is_none() {
+            let held = match self.sel_indices()[..] {
+                [i] if !matches!(self.ws.tool, Tool::Pen | Tool::Curvature) => self.ws.inside_in_hand(&self.ed, i).map(|ends| (self.ed.doc.shapes[i].origin, ends)),
+                _ => None,
+            };
+            self.ws.route_inside = held.map(|(o, (a, b))| (a - o, b - o));
+            if held.is_none() {
+                self.ws.route_taken = None;
+            }
+        }
         // (Nor in the Shapes view: it's the shapes alone, with no way the
         // thread goes among them.)
         if self.review.annotating || self.shows_shapes() {
@@ -3622,9 +3667,10 @@ impl Studio {
             && let Some(at) = ctx.pointer_hover_pos().filter(|p| rect.contains(*p))
             && ctx.layer_id_at(at).is_none_or(|l| l == painter.layer_id())
             && let Some(c) = self.connector_under(rect, at)
-            && !shown.contains(&c.uid)
+            && !(shown.contains(&c.uid) && c.inside == self.shown_inside(&shown))
         {
             self.ws.route_hover = Some(c.uid);
+            self.ws.hover_inside = c.inside;
             let pts: Vec<Pos2> = c.way.iter().map(|&q| self.ws.view.to_screen(rect, q)).collect();
             painter.add(egui::Shape::line(pts.clone(), egui::Stroke::new(4.0, edge)));
             painter.add(egui::Shape::line(pts, egui::Stroke::new(2.0, green)));
@@ -3639,12 +3685,22 @@ impl Studio {
         }
     }
 
+    /// Of the one connection shown, the two places it goes between, where
+    /// it goes from one part of its object to another.
+    fn shown_inside(&self, shown: &[usize]) -> Option<(P, P)> {
+        let [uid] = shown else { return None };
+        let i = self.ed.doc.shapes.iter().position(|s| s.uid == *uid)?;
+        self.ws.inside_in_hand(&self.ed, i)
+    }
+
     /// Let go of the connection shown. (Its objects are known by their
     /// uids, which another document has too.)
     pub(crate) fn let_go_of_route(&mut self) {
         self.ws.route_active = None;
         self.ws.route_hover = None;
         self.ws.route_taken = None;
+        self.ws.route_inside = None;
+        self.ws.hover_inside = None;
         self.ws.route_ends = None;
         self.ws.route_last.set(None);
     }
@@ -3655,8 +3711,10 @@ impl Studio {
         match self.ws.route_active {
             None => self.ws.route_ends = None,
             Some(uid) if self.plan_is_current() => {
+                let inside = self.shown_inside(&[uid]);
                 let ways = self.connections();
-                self.ws.route_ends = ways.iter().find(|c| c.uid == uid).map(|c| (c.from, uid));
+                self.ws.route_ends =
+                    ways.iter().find(|c| c.uid == uid && c.inside == inside).map(|c| (c.from, uid));
             }
             Some(_) => {}
         }
@@ -3843,6 +3901,7 @@ impl Studio {
         self.touch_navigate(ui.ctx(), &mut resp);
         // What the tools go by: the pointer on the canvas this frame.
         let mut input = crate::canvas_input::read(&resp, ui.ctx());
+        self.tablet.frame(ui.ctx(), &mut input);
         // (The stitch-out bar, clicked, has the arrows alone: Space still
         // pans and plays.)
         input.keyboard_taken = crate::stitch_bar::typing(ui.ctx());
@@ -3906,6 +3965,10 @@ impl Studio {
             // the canvas: the design is fitted to that.)
             let zone = self.teach.film_zone(ctx.content_rect(), rect);
             let into = zone.unwrap_or(rect);
+            if self.fit_hoop {
+                b.add(P::new(-hw * 5.0, -hh * 5.0));
+                b.add(P::new(hw * 5.0, hh * 5.0));
+            }
             if b.is_empty() {
                 // (A pattern still to be drawn: room for one repeat, a few
                 // centimetres at most.)
@@ -3932,6 +3995,7 @@ impl Studio {
                 self.ws.view.scale *= z;
             }
             self.fit_pending = !settled;
+            self.fit_hoop &= !settled;
             if !settled {
                 ctx.request_repaint();
             }
@@ -4035,17 +4099,22 @@ impl Studio {
 
         crate::profile::mark("c:tools");
         // Draw.
-        let over = self.design_over_hoop();
-        canvas::draw_hoop(
-            &painter,
-            rect,
-            &self.ws.view,
-            self.ed.doc.settings.hoop(),
-            &self.hoop_label_shown(),
-            over,
-            self.prefs.show_sewing_area.then_some(self.prefs.limits.hoop_room),
-            crate::cloth_view::Ground::of(&self.ed.doc.settings),
-        );
+        let cloth = crate::cloth_view::Ground::of(&self.ed.doc.settings);
+        if self.prefs.show_hoop {
+            canvas::draw_hoop(
+                &painter,
+                rect,
+                &self.ws.view,
+                self.ed.doc.settings.hoop(),
+                &self.hoop_label_shown(),
+                self.design_over_hoop(),
+                self.prefs.show_sewing_area.then_some(self.prefs.limits.hoop_room),
+                cloth,
+            );
+        } else {
+            // (No hoop: the fabric alone, as far as the canvas goes.)
+            crate::cloth_view::fill(&painter, rect, 0.0, rect, &self.ws.view, cloth);
+        }
         if self.ws.view_tools.grid {
             crate::view_tools::draw_grid(&painter, rect, &self.ws.view);
         }
@@ -4415,6 +4484,7 @@ pub(crate) enum Setting {
     Len,
     Pull,
     Repeats,
+    RedworkGap,
     ShortStitches,
     Pads,
     PadStep,
@@ -4483,12 +4553,13 @@ pub(crate) enum Setting {
 }
 
 impl Setting {
-    pub(crate) const ALL: [Setting; 70] = [
+    pub(crate) const ALL: [Setting; 71] = [
         Setting::Angle,
         Setting::Spacing,
         Setting::Len,
         Setting::Pull,
         Setting::Repeats,
+        Setting::RedworkGap,
         Setting::ShortStitches,
         Setting::Pads,
         Setting::PadStep,
@@ -4612,7 +4683,12 @@ impl Setting {
             Setting::Len if kind == Kind::Fill => p.fill_len(f) != q.fill_len(f),
             Setting::Len => p.len.unwrap_or(len) != q.len.unwrap_or(len),
             Setting::Pull => p.pull.unwrap_or(pull) != q.pull.unwrap_or(pull),
-            Setting::Repeats => p.run_repeats() != q.run_repeats(),
+            Setting::Repeats => p.passes() != q.passes(),
+            // (Only redwork's: it says nothing about the others.)
+            Setting::RedworkGap => {
+                p.is_redwork() && q.is_redwork()
+                    && p.redwork_gap_mm(a.is_single_line()) != q.redwork_gap_mm(b.is_single_line())
+            }
             Setting::ShortStitches => p.short_stitches_on() != q.short_stitches_on(),
             Setting::Pads => p.satin_pads() != q.satin_pads(),
             // (Without layers there's no step to be different.)
@@ -4934,7 +5010,10 @@ pub(crate) fn share_changes_with(
     share!(
         angle: Angle, len: Len, pull: Pull, underlay_inset: UnderlayInset,
         underlay_spacing: UnderlaySpacing, underlay_len: UnderlayLen, underlay_angle: UnderlayAngle,
-        repeats: Repeats, pads: Pads, pad_step: PadStep, pad_angle: PadAngle,
+        repeats: Repeats,
+        redwork: Repeats,
+        redwork_gap: RedworkGap,
+        pads: Pads, pad_step: PadStep, pad_angle: PadAngle,
         short_stitches: ShortStitches, split: Split, split_random: SplitRandom, lean: Lean, even: Even, rows: Rows, rings: Rings,
         edge_a: EdgeA, edge_b: EdgeB, ripple_lines: RippleRows, ripple_reverse: RippleReverse,
         sequence: Sequence, back: Back,
@@ -4945,7 +5024,8 @@ pub(crate) fn share_changes_with(
         blanket_stitch: BlanketStitch, prong_side: ProngSide, prong_strokes: ProngStrokes,
         blanket_passes: BlanketPasses, blanket_pitch: BlanketPitch,
         applique_tack: AppliqueTack, applique_cover: AppliqueCover,
-        applique_material: AppliqueMaterial, applique_place_twice: AppliquePlaceTwice
+        applique_material: AppliqueMaterial, applique_place_twice: AppliquePlaceTwice,
+        bends: Bends
     );
     // (Made a spiral or rings, each goes round what it did.)
     if now.spiral != was.spiral || set == Some(Setting::Spiral) {
@@ -5042,7 +5122,9 @@ pub(crate) fn share_changes_with(
 
 /// How `shape` is stitched, back to its stitch type's defaults. What else
 /// is kept with that stays: its thread, its place in the order, whether
-/// it's locked or hidden, a satin's rails, and what its thread does.
+/// it's locked or hidden, what its lines are (a satin's rails, an outline
+/// taken off its shape, the cells it was made in, which way it's been
+/// flipped), and what its thread does.
 pub(crate) fn reset_settings(shape: &mut Shape) {
     let own = shape.params.clone();
     shape.params = Params {
@@ -5050,9 +5132,13 @@ pub(crate) fn reset_settings(shape: &mut Shape) {
         thread: own.thread,
         order: own.order,
         rails: own.rails,
+        centerlines: own.centerlines,
+        grid: own.grid,
+        prong_mirror: own.prong_mirror,
         start: own.start,
         end: own.end,
         via: own.via,
+        ways: own.ways,
         trim: own.trim,
         join: own.join,
         agent_set: own.agent_set,
@@ -5821,6 +5907,245 @@ pub(crate) mod tests {
         h.drop_at(at + Vec2::new(10.0, 0.0));
         h.run_steps(3);
         assert_eq!((h.state().ws.tool, h.state().ws.borrowed), (Tool::Direct, None));
+    }
+
+    /// A studio with one object of two parts 6 mm apart, the thread sewn
+    /// from the one to the other in the open; its uid.
+    #[cfg(test)]
+    fn with_parts(tool: Tool) -> (Harness<'static, Studio>, usize) {
+        use serde_json::json;
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400.0, 900.0))
+            // Real frame times, so two clicks make a double-click.
+            .with_step_dt(1.0 / 60.0)
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="20mm" viewBox="0 0 40 20">
+            <path id="pair" d="M0 0 h10 v10 h-10 z M16 0 h10 v10 h-10 z" fill="#aa0000"/></svg>"##;
+        let s = h.state_mut();
+        assert!(!s.run_tool("add_svg", &json!({ "svg": svg, "replace": true })).is_error);
+        assert!(!s.run_tool("set_document", &json!({ "connect_mm": 30 })).is_error);
+        s.set_tool(tool);
+        s.set_selection(&[]);
+        // (Clicks here land on art the task bar would cover.)
+        s.dock.task_bar = false;
+        planned(&mut h);
+        assert_eq!(h.state().ed.doc.shapes.len(), 1);
+        let uid = h.state().ed.doc.shapes[0].uid;
+        (h, uid)
+    }
+
+    #[cfg(test)]
+    fn on_screen(h: &Harness<'_, Studio>, q: P) -> Pos2 {
+        h.state().ws.view.to_screen(h.state().ws.canvas_rect, q)
+    }
+
+    /// The one connection inside the object: its ends, and the middle of
+    /// the gap it crosses.
+    #[cfg(test)]
+    fn the_inside(h: &Harness<'_, Studio>) -> ((P, P), P) {
+        let ways = h.state().connections();
+        let inside: Vec<_> = ways.iter().filter(|c| c.inside.is_some()).collect();
+        let [c] = inside[..] else { panic!("one connection inside it: {ways:?}") };
+        let (a, b) = c.inside.unwrap();
+        let x = shape_bounds(&h.state().ed.doc.shapes[0]).center().x;
+        ((a, b), a.lerp(b, (x - a.x) / (b.x - a.x)))
+    }
+
+    #[cfg(test)]
+    fn ways(h: &Harness<'_, Studio>) -> Vec<Vec<zigzag::params::LinePoint>> {
+        h.state().ed.doc.shapes[0].params.ways.clone().unwrap_or_default()
+    }
+
+    #[test]
+    fn a_connection_inside_an_object_is_reshaped_with_the_point_tool() {
+        use crate::commands::Action;
+        let (mut h, uid) = with_parts(Tool::Direct);
+        let (ends, gap) = the_inside(&h);
+        let undo = h.state().ed.undo.len();
+        let centre = shape_bounds(&h.state().ed.doc.shapes[0]).center();
+        // Lit under the pointer, a click takes it: its object selected,
+        // its points in the path the tool edits, nothing changed.
+        let mid = on_screen(&h, gap);
+        h.hover_at(mid);
+        h.run_steps(3);
+        assert_eq!((h.state().ws.route_hover, h.state().ws.hover_inside), (Some(uid), Some(ends)));
+        press(&mut h, mid);
+        assert_eq!(h.state().sel_indices(), vec![0]);
+        assert_eq!(h.state().ws.route_active, Some(uid));
+        assert_eq!((ways(&h).len(), h.state().ed.undo.len()), (0, undo));
+        let slot = h.state().ws.path_edit.route.clone().expect("in the path");
+        assert!(slot.inside);
+        assert_eq!((slot.at, h.state_mut().editable_path().unwrap().len()), (0, 1), "nothing else to catch by mistake");
+        assert_eq!(slot.base.anchors.first().map(|a| a.p), Some(ends.0));
+        assert_eq!(slot.base.anchors.last().map(|a| a.p), Some(ends.1));
+        // The middle of it dragged: a turn there, the object's own from here.
+        h.run_steps(30);
+        let way = h.state().route_of(0).unwrap();
+        let from = on_screen(&h, way.anchors[0].p.lerp(way.anchors[1].p, 0.5));
+        pull(&mut h, from, from + Vec2::new(0.0, 40.0));
+        planned(&mut h);
+        assert_eq!(h.state().ed.undo.len(), undo + 1);
+        let kept = ways(&h);
+        assert_eq!((kept.len(), kept[0].len()), (1, 3), "{kept:?}");
+        assert_eq!(h.state().ed.doc.shapes[0].params.via, None, "not the way to the object");
+        assert_eq!(shape_bounds(&h.state().ed.doc.shapes[0]).center(), centre, "the object stays");
+        let turn = h.state().route_of(0).unwrap().anchors[1].p;
+        assert!(on_screen(&h, turn).distance(from + Vec2::new(0.0, 40.0)) < 2.0, "{turn:?}");
+        let routed = |h: &Harness<'_, Studio>| {
+            let d = &h.state().ed.design;
+            let t = d.travels.iter().find(|t| t.how == zigzag::design::TravelHow::Routed).expect("sewn as drawn");
+            d.blocks[t.block].runs[t.run].pts[t.from..=t.to].to_vec()
+        };
+        assert!(routed(&h).iter().any(|q| q.dist(turn) < 1.0), "through its turn");
+        assert_eq!(the_inside(&h).0, ends, "between the same two places");
+        // Another point pulled out of a stretch, and the first one moved.
+        let way = h.state().route_of(0).unwrap();
+        let (_, m) = crate::path_edit::route_middles(&way)[1];
+        let at = on_screen(&h, m);
+        pull(&mut h, at, at + Vec2::new(30.0, 20.0));
+        planned(&mut h);
+        assert_eq!(ways(&h)[0].len(), 4);
+        let at = on_screen(&h, turn);
+        pull(&mut h, at, at + Vec2::new(-20.0, 0.0));
+        planned(&mut h);
+        assert_eq!((ways(&h).len(), ways(&h)[0].len()), (1, 4), "the same way still");
+        assert!(ways(&h)[0][1].x < kept[0][1].x - 0.3);
+        // Handles out of a point make it a curve, and it's sewn round it.
+        let mut path = (*h.state_mut().editable_path().unwrap()).clone();
+        let n = h.state().ws.path_edit.route.as_ref().unwrap().at;
+        let p = path[n].anchors[1].p;
+        (path[n].anchors[1].h_in, path[n].anchors[1].h_out) = (p - P::new(25.0, 0.0), p + P::new(25.0, 0.0));
+        h.state_mut().commit_path(path, "Curved.");
+        planned(&mut h);
+        assert_eq!(ways(&h)[0][1].h_out, (2.5, 0.0));
+        assert_eq!(h.state().route_of(0).unwrap().anchors[1].h_out, p + P::new(25.0, 0.0), "its handles are there");
+        // A point picked is deleted; the ends aren't its to give.
+        let at = on_screen(&h, p);
+        press(&mut h, at);
+        h.key_press(egui::Key::Delete);
+        h.run_steps(2);
+        planned(&mut h);
+        assert_eq!(ways(&h)[0].len(), 3);
+        let undone = h.state().ed.undo.len();
+        for _ in undo..undone {
+            h.state_mut().run_action(Action::Undo);
+            h.run_steps(2);
+        }
+        planned(&mut h);
+        assert_eq!(ways(&h).len(), 0);
+        assert_eq!(h.state().ed.doc.shapes.len(), 1);
+        // Not clicked first, a drag across it is a box to select with.
+        h.state_mut().set_selection(&[]);
+        h.state_mut().set_tool(Tool::Direct);
+        h.run_steps(30);
+        let mid = on_screen(&h, the_inside(&h).1);
+        pull(&mut h, mid, mid + Vec2::new(0.0, 40.0));
+        assert_eq!((ways(&h).len(), h.state().ed.undo.len()), (0, undo));
+        h.state_mut().set_selection(&[]);
+        h.run_steps(30);
+        press(&mut h, mid);
+        h.run_steps(30);
+        pull(&mut h, mid, mid + Vec2::new(0.0, 40.0));
+        planned(&mut h);
+        assert_eq!((ways(&h).len(), ways(&h)[0].len()), (1, 3));
+        assert_eq!(shape_bounds(&h.state().ed.doc.shapes[0]).center(), centre);
+        // A click on the object lets go of it: its outline is back.
+        let on_it = on_screen(&h, P::new(centre.x - 110.0, centre.y + 20.0));
+        h.run_steps(30);
+        press(&mut h, on_it);
+        assert_eq!((h.state().sel_indices(), h.state().ws.route_inside), (vec![0], None));
+        assert!(h.state_mut().editable_path().unwrap().len() >= 2);
+        // Cleared, the planner decides again.
+        assert!(h.state().action_enabled(Action::ClearRoute));
+        h.state_mut().run_action(Action::ClearRoute);
+        planned(&mut h);
+        assert_eq!(ways(&h).len(), 0);
+        assert!(!h.state().action_enabled(Action::ClearRoute));
+    }
+
+    #[test]
+    fn a_connection_inside_an_object_is_reshaped_with_the_selection_tool() {
+        use crate::commands::Action;
+        let (mut h, uid) = with_parts(Tool::Select);
+        let (_, gap) = the_inside(&h);
+        let undo = h.state().ed.undo.len();
+        let mid = on_screen(&h, gap);
+        // With View › Editable Connections off, the pointer goes through it.
+        h.state_mut().run_action(Action::ToggleEditConnections);
+        press(&mut h, mid);
+        assert_eq!((h.state().ws.route_hover, h.state().sel_indices().len()), (None, 0));
+        h.state_mut().run_action(Action::ToggleEditConnections);
+        h.run_steps(30);
+        press(&mut h, mid);
+        assert_eq!((h.state().sel_indices(), h.state().ws.route_active), (vec![0], Some(uid)));
+        h.run_steps(30);
+        pull(&mut h, mid, mid + Vec2::new(0.0, 30.0));
+        planned(&mut h);
+        assert_eq!((h.state().ws.tool, ways(&h).len(), h.state().ed.undo.len()), (Tool::Select, 1, undo + 1));
+        {
+            use egui_kittest::kittest::Queryable;
+            h.get_by_label("Thread route point 1");
+        }
+        // Moved with its object, it's still the one in hand.
+        let c = shape_bounds(&h.state().ed.doc.shapes[0]);
+        let from = on_screen(&h, P::new(c.min.x + 30.0, c.min.y + 80.0));
+        pull(&mut h, from, from + Vec2::new(0.0, 40.0));
+        planned(&mut h);
+        assert_eq!(h.state().ed.undo.len(), undo + 2);
+        assert_eq!(h.state().ws.route_active, Some(uid), "shown still");
+        assert!(h.state().ws.route_inside.is_some());
+        // A double-click on its point takes it out: straight across.
+        let turn = h.state().route_of(0).unwrap().anchors[1].p;
+        let at = on_screen(&h, turn);
+        double_click(&mut h, at);
+        assert_eq!((ways(&h).len(), ways(&h)[0].len()), (1, 2));
+        // Let go of with its object.
+        h.state_mut().set_selection(&[]);
+        h.run_steps(2);
+        assert_eq!((h.state().ws.route_active, h.state().ws.route_inside), (None, None));
+    }
+
+    #[test]
+    fn a_connection_among_edited_stitches_is_reshaped_too() {
+        use zigzag::edited::Stitches;
+        let (mut h, uid) = with_parts(Tool::Direct);
+        let (runs, layers): (Vec<_>, Vec<_>) = h.state().ed.design.shape_stitches_marked(0).into_iter().unzip();
+        let origin = h.state().ed.doc.shapes[0].origin;
+        let own = Stitches::marked_at_origin(&runs, &layers, origin);
+        h.state_mut()
+            .ed
+            .edit(|d| {
+                d.set_stitches(0, own.clone());
+                Ok(())
+            })
+            .unwrap();
+        planned(&mut h);
+        let (ends, gap) = the_inside(&h);
+        let undo = h.state().ed.undo.len();
+        let mid = on_screen(&h, gap);
+        h.hover_at(mid);
+        h.run_steps(3);
+        assert_eq!(h.state().ws.route_hover, Some(uid));
+        press(&mut h, mid);
+        h.run_steps(30);
+        pull(&mut h, mid, mid + Vec2::new(0.0, 40.0));
+        planned(&mut h);
+        assert_eq!(h.state().ed.undo.len(), undo + 1);
+        let now = h.state().ed.doc.shapes[0].stitches.clone().expect("edited by hand still");
+        assert_ne!(Some(&now), own.as_ref());
+        assert_eq!(the_inside(&h).0, ends);
+        let turn = h.state().route_of(0).unwrap().anchors[1].p;
+        assert!(on_screen(&h, turn).distance(mid + Vec2::new(0.0, 40.0)) < 2.0);
+        let sewn = h.state().ed.design.blocks.iter().flat_map(|b| &b.runs).flat_map(|r| &r.pts).any(|q| q.dist(turn) < 1.0);
+        assert!(sewn, "through its turn");
+        // Its points are there to drag again.
+        h.run_steps(30);
+        let at = on_screen(&h, turn);
+        pull(&mut h, at, at + Vec2::new(0.0, 20.0));
+        planned(&mut h);
+        assert_eq!((ways(&h).len(), ways(&h)[0].len()), (1, 3));
+        assert!(h.state().route_of(0).unwrap().anchors[1].p.y > turn.y + 2.0);
+        assert!(h.state().ed.doc.shapes[0].stitches.is_some());
     }
 
     #[test]
@@ -7532,6 +7857,7 @@ pub(crate) mod tests {
         let shape = |p: &Params| Shape { params: p.clone(), ..doc.shapes[0].clone() };
         let of = |kind: Kind| Params { kind: Some(kind), ..Params::default() };
         let line = Some(vec![vec![(0.0, 0.0), (2.0, 2.0)]]);
+        let redwork = Params { redwork: Some(true), ..of(Kind::Run) };
         let motif = Params { motif: line.clone(), ..of(Kind::Fill) };
         let closed = Params {
             motif: Some(vec![vec![(0.0, 0.0), (2.0, 2.0), (0.0, 4.0), (0.0, 0.0)]]), ..of(Kind::Fill)
@@ -7610,6 +7936,8 @@ pub(crate) mod tests {
             (S::Rows, &of(Kind::Contour), Params { rows: Some(Rows::Flexible), ..of(Kind::Contour) }),
             (S::Rings, &of(Kind::Contour), Params { rings: Some(RingJoin::Cut), ..of(Kind::Contour) }),
             (S::Repeats, &of(Kind::Run), Params { repeats: Some(3), ..of(Kind::Run) }),
+            (S::Repeats, &of(Kind::Run), redwork.clone()),
+            (S::RedworkGap, &redwork, Params { redwork_gap: Some(2.0), ..redwork.clone() }),
             (S::BlanketStitch, &fixed, Params { blanket_stitch: Some(zigzag::params::BlanketStitch::V), ..fixed.clone() }),
             (S::ProngSide, &of(Kind::Blanket), Params { prong_side: Some(zigzag::params::ProngSide::Outside), ..of(Kind::Blanket) }),
             (S::ProngStrokes, &of(Kind::Blanket), Params { prong_strokes: Some(3), ..of(Kind::Blanket) }),

@@ -33,6 +33,7 @@ mod imp {
         by_id: HashMap<MenuId, Action>,
         rx: mpsc::Receiver<MenuId>,
         state: HashMap<Action, (bool, Option<bool>)>,
+        around_label: Option<String>,
         /// File › Open Recent, and the files it lists now.
         recent: Option<Submenu>,
         recent_shown: Vec<std::path::PathBuf>,
@@ -182,11 +183,16 @@ mod imp {
                         let sc = studio.shortcut_for_action(*a, *sc);
                         let checked = studio.action_checked(*a);
                         self.by_id.insert(id(*a), *a);
+                        let dynamic = studio.menu_label(*a);
+                        if *a == Action::UseAsShapeAround {
+                            self.around_label = dynamic.clone();
+                        }
+                        let title = shown(dynamic.as_deref().unwrap_or_else(|| tr(label)));
                         let h = match checked {
                             Some(c) => {
                                 let item = CheckMenuItem::with_id(
                                     id(*a),
-                                    shown(tr(label)),
+                                    title,
                                     enabled,
                                     c,
                                     accel(sc),
@@ -195,7 +201,7 @@ mod imp {
                                 Handle::Check(item)
                             }
                             None => {
-                                let item = MenuItem::with_id(id(*a), shown(tr(label)), enabled, accel(sc));
+                                let item = MenuItem::with_id(id(*a), title, enabled, accel(sc));
                                 sub.append(&item)?;
                                 Handle::Plain(item)
                             }
@@ -293,6 +299,7 @@ mod imp {
                 by_id: HashMap::new(),
                 rx,
                 state: HashMap::new(),
+                around_label: None,
                 recent: None,
                 recent_shown: Vec::new(),
                 machine: None,
@@ -382,6 +389,13 @@ mod imp {
                     && !(typing && edit)
                     && studio.keys_dialog.is_none();
                 let checked = studio.action_checked(*a);
+                if *a == Action::UseAsShapeAround && let Handle::Plain(item) = h {
+                    let label = if enabled { studio.menu_label(*a) } else { None };
+                    if label != self.around_label {
+                        item.set_text(shown(label.as_deref().unwrap_or_else(|| tr(crate::commands::USE_AS_SHAPE_AROUND))));
+                        self.around_label = label;
+                    }
+                }
                 if self.state.get(a) == Some(&(enabled, checked)) {
                     continue;
                 }

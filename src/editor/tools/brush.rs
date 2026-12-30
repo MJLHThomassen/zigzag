@@ -12,15 +12,16 @@ use crate::bezier::{self, BezPath};
 use crate::editor::Editor;
 use crate::editor::bars::{Bar, Change};
 use crate::editor::cursor::Glyph;
-use crate::editor::input::{Button, CanvasInput};
+use crate::editor::input::{Button, CanvasInput, Sample};
 use crate::editor::overlay::Overlay;
 use crate::editor::tool::Tool;
 use crate::editor::view::View;
 use crate::editor::workspace::Workspace;
 use crate::editor::tools::sketch::{self, SketchKind};
 use crate::geom::{P, scale_about};
-use crate::i18n::tr;
+use crate::i18n::{tr, trc};
 use crate::params::Kind;
+use crate::stitch::pressure::{self, Pressure, Recording};
 use crate::stitch::satin::SatinBrush;
 use crate::tr;
 use epaint::emath::{Pos2, Rect};
@@ -38,6 +39,7 @@ pub fn brush_name(brush: SatinBrush) -> &'static str {
         SatinBrush::Flat => tr("Flat"),
         SatinBrush::Oval => tr("Oval"),
         SatinBrush::Tapered => tr("Tapered"),
+        SatinBrush::Pressure => trc("brush", "Pressure"),
     }
 }
 
@@ -66,6 +68,21 @@ pub fn brush_preview_turned(brush: SatinBrush, turn: f64, points: &[Pos2], width
     } else {
         points
     };
+    width_preview(points, ink, |t, along| width * brush.turned_width_factor(t, along, turn) as f32)
+}
+
+/// [`brush_preview`] of a line painted with a pen, as wide as it was
+/// pressed; `narrowest`: how narrow the lightest touch is.
+pub fn pressure_preview(pressure: &Recording, points: &[Pos2], width: f32, narrowest: f32, ink: Color32) -> Shape {
+    if points.len() < 2 {
+        return Shape::Noop;
+    }
+    width_preview(points, ink, |_, along| (width * pressure.at(along) as f32).max(narrowest.min(width)))
+}
+
+/// A line drawn `width` wide where it goes the way given and is so far (0
+/// to 1) along its length.
+fn width_preview(points: &[Pos2], ink: Color32, width: impl Fn(P, f64) -> f32) -> Shape {
     let len: f32 = points.windows(2).map(|w| w[0].distance(w[1])).sum();
     let mut d = 0.0;
     let mut mesh = epaint::Mesh::default();
@@ -74,8 +91,7 @@ pub fn brush_preview_turned(brush: SatinBrush, turn: f64, points: &[Pos2], width
         let next = points[(i + 1).min(points.len() - 1)];
         let t = (next - prev).normalized();
         d += p.distance(prev);
-        let ratio = brush.turned_width_factor(P::new(t.x as f64, t.y as f64), (d / len.max(0.01)) as f64, turn);
-        let side = t.rot90() * (width * ratio as f32 * 0.5);
+        let side = t.rot90() * (width(P::new(t.x as f64, t.y as f64), (d / len.max(0.01)) as f64) * 0.5);
         mesh.colored_vertex(p + side, ink);
         mesh.colored_vertex(p - side, ink);
         if i > 0 {
@@ -103,8 +119,16 @@ pub struct BrushState {
     pub smoothness: f64,
     /// 0–100: how far the Smooth tool may move a path to smooth it.
     pub smooth_tool: f64,
+    /// A pen that says how hard it's pressed has painted: the Pressure
+    /// brush is offered. (An app that remembers one sets it.)
+    pub pen: bool,
+    /// Whether the line whose brush this is, for a bar that changes the
+    /// selected line's, was painted with one: then it's by that.
+    pub line_pressed: Option<bool>,
     /// The stroke being painted (design units).
     samples: Vec<P>,
+    /// What the pen said of how hard it's pressed, in order.
+    readings: Vec<Reading>,
     /// Begun with Alt held: a straight line from the press to the pointer.
     straight: bool,
     /// Holding the pointer still at the end of the stroke: a circle fills
@@ -130,8 +154,18 @@ struct BrushGesture {
     rest_pos: Pos2,
     /// When the pointer came to rest, if it has.
     hold_since: Option<f64>,
+    /// How many of the pen's readings came before that: what it says as
+    /// it's held still is of the hold, not of the line.
+    rest_readings: usize,
     /// The shape the stroke became, once the hold completed.
     shape: Option<GestureShape>,
+}
+
+impl BrushGesture {
+    /// A stroke that has got to `pos` (on screen), and hasn't rested yet.
+    fn at(pos: Pos2) -> Self {
+        BrushGesture { rest_pos: pos, hold_since: None, rest_readings: 0, shape: None }
+    }
 }
 
 /// A stroke turned into a shape at the end of the hold, and how the
@@ -149,6 +183,9 @@ struct GestureShape {
     recognized: bool,
     /// A straight line's fixed start and the end the pointer moves.
     line: Option<(P, P)>,
+    /// How hard the pen was pressed along it. (By how far along: the same
+    /// at any size, and wherever a line's end is.)
+    pressure: Option<Pressure>,
 }
 
 impl GestureShape {
@@ -182,7 +219,71 @@ impl BrushState {
     /// drawn.
     pub fn call_off(&mut self) {
         self.samples.clear();
+        self.readings.clear();
         self.gesture = None;
+    }
+
+    /// How hard the pen was pressed at each sample, if it said: the hardest
+    /// of what it said there. Nothing from one that always says the same: a
+    /// pen that only touches, a mouse.
+    fn pressed(&self, samples: usize) -> Vec<Option<f32>> {
+        self.pressed_in(&self.readings, samples)
+    }
+
+    /// [`Self::pressed`], by only these `readings` of it.
+    fn pressed_in(&self, readings: &[Reading], samples: usize) -> Vec<Option<f32>> {
+        let first = readings.first().map(|r| r.pressure);
+        if self.straight || readings.iter().all(|r| Some(r.pressure) == first) {
+            return Vec::new();
+        }
+        let mut out: Vec<Option<f32>> = vec![None; samples];
+        for r in readings {
+            if let Some(at) = out.get_mut(r.sample) {
+                *at = Some(at.map_or(r.pressure, |p| p.max(r.pressure)));
+            }
+        }
+        out
+    }
+
+    /// The brushes offered: Pressure once there's a pen for it. (One
+    /// that's chosen is always there.)
+    fn nibs(&self) -> impl Iterator<Item = SatinBrush> + use<> {
+        let pressure = self.line_pressed.unwrap_or(self.pen) || self.nib == SatinBrush::Pressure;
+        SatinBrush::ALL.into_iter().filter(move |&b| b != SatinBrush::Pressure || pressure)
+    }
+
+    /// How hard the pen was pressed along `line`, the samples `of` with
+    /// their ends settled, smoothed as much as the line is. None without
+    /// any ([`Self::pressed`]), as for a line drawn straight, whose middle
+    /// the pen never was at.
+    fn pressure(&self, of: &[P], pressed: &[Option<f32>], line: &[P], closed: bool) -> Option<Recording> {
+        if pressed.len() != of.len() || line.is_empty() {
+            return None;
+        }
+        // (Settling moves or takes out points at the ends only: the others
+        // are the samples they were, in order.)
+        let mut k = 0;
+        let mut at = Vec::with_capacity(line.len());
+        let mut far = 0.0;
+        for (i, &q) in line.iter().enumerate() {
+            if i > 0 {
+                far += line[i - 1].dist(q);
+            }
+            if i + 1 == line.len() {
+                k = of.len() - 1;
+            } else if let Some(on) = of[k..].iter().take(256).position(|&s| s == q) {
+                k += on;
+            }
+            at.push((far, pressed[k].map_or(1.0, f64::from)));
+        }
+        let length = if closed { far + line[line.len() - 1].dist(line[0]) } else { far };
+        if length <= 0.0 {
+            return None;
+        }
+        let radius = (PRESSURE_LEAST + PRESSURE_MORE * self.smoothness.clamp(0.0, 100.0) / 100.0) * 10.0;
+        let raw = Recording::new(at.into_iter().map(|(d, p)| (d / length, p)))?;
+        // (Twice: the width then turns gently as well.)
+        Some(raw.smoothed(radius / length, closed).smoothed(radius / length, closed))
     }
 }
 
@@ -196,7 +297,10 @@ impl Default for BrushState {
             width_mm: 2.0,
             smoothness: SMOOTHNESS,
             smooth_tool: SMOOTHNESS,
+            pen: false,
             samples: Vec::new(),
+            line_pressed: None,
+            readings: Vec::new(),
             straight: false,
             gesture: None,
         }
@@ -208,6 +312,22 @@ const FLAT_ANGLE: f64 = 45.0;
 
 /// What the Brush's and the Smooth tool's smoothness start as.
 pub(crate) const SMOOTHNESS: f64 = 50.0;
+
+/// What a pen said of how hard it's pressed.
+#[derive(Clone, Copy, Debug)]
+struct Reading {
+    /// Which of the stroke's samples it was at.
+    sample: usize,
+    pressure: f32,
+    /// What a better one will come under ([`Sample::id`]).
+    id: Option<u64>,
+}
+
+/// Over how much of a line to each side a pen's pressure is smoothed (mm):
+/// at no Smoothness, and how much more at all of it. Even a steady hand's
+/// pressure trembles, and a satin whose sides do sews ragged.
+const PRESSURE_LEAST: f64 = 0.4;
+const PRESSURE_MORE: f64 = 1.6;
 
 /// How much of the hand's wobble the Pencil takes out (0–100).
 const PENCIL_SMOOTHNESS: f64 = 50.0;
@@ -243,10 +363,36 @@ impl BrushState {
         }
     }
 
+    /// The line `samples` (design units) painted, fitted and smoothed as the
+    /// tool sews it, and how hard the pen was `pressed` along it.
+    fn fitted(&self, samples: &[P], pressed: &[Option<f32>], px: f64) -> Option<(bezier::SubPath, Option<Pressure>)> {
+        if self.straight {
+            return Some((bezier::line(samples[0], samples[samples.len() - 1]).remove(0), None));
+        }
+        let (tol_pt, passes) = self.fidelity(false);
+        let length: f64 = samples.windows(2).map(|w| w[0].dist(w[1])).sum();
+        // Ending on the start (on screen) closes it.
+        let closed = samples.len() > 8
+            && samples[0].dist(samples[samples.len() - 1]) * px < 10.0
+            && length * px > 60.0;
+        // (One that closes has no ends to settle.)
+        let line = if closed { samples.to_vec() } else { self.settled(samples, px) };
+        let sp = bezier::fit_stroke(&line, tol_pt / px, passes, closed)?;
+        // (Along the line as it was painted, then along the one fitted to
+        // it, which is a little shorter and may start elsewhere.)
+        let pressure = self.pressure(samples, pressed, &line, closed).and_then(|r| {
+            let kept = Pressure::of(vec![Some(r)]);
+            Pressure::carried(&[(&[painted(&line, closed)], kept.as_ref())], std::slice::from_ref(&sp))
+        });
+        Some((sp, pressure))
+    }
+
     /// The stroke the hold completed as a shape to preview and resize:
     /// the standard shape it was read as, or (when none was) the stroke
-    /// fitted and smoothed as the tool would have sewn it.
-    fn gesture_shape(&self, samples: &[P], at: P, px: f64, pencil: bool) -> Option<GestureShape> {
+    /// fitted and smoothed as the tool would have sewn it. Either way it's
+    /// pressed as the stroke was.
+    fn gesture_shape(&self, at: P, px: f64, pencil: bool) -> Option<GestureShape> {
+        let samples = &self.samples[..];
         if samples.len() < 2 {
             return None;
         }
@@ -254,9 +400,15 @@ impl BrushState {
         if length * px < 4.0 {
             return None;
         }
-        let (path, closed, recognized) = if let Some(sk) = sketch::recognize(samples, px) {
+        // (Not how hard it was pressed while it was held still.)
+        let resting = self.gesture.as_ref().map_or(self.readings.len(), |g| g.rest_readings);
+        let pressed = self.pressed_in(&self.readings[..resting.min(self.readings.len())], samples.len());
+        let (path, closed, recognized, pressure) = if let Some(sk) = sketch::recognize(samples, px) {
             let closed = !matches!(sk.kind, SketchKind::Line);
-            (sk.path, closed, true)
+            let pressure = self
+                .pressure(samples, &pressed, samples, closed)
+                .and_then(|r| Pressure::redrawn(&painted(samples, closed), &r, &sk.path));
+            (sk.path, closed, true, pressure)
         } else if pencil {
             let (tol_pt, passes) = self.fidelity(true);
             let mut sp = bezier::fit_stroke(samples, tol_pt / px, passes, true)?;
@@ -264,20 +416,11 @@ impl BrushState {
             if sp.anchors.len() < 3 && !sp.anchors.iter().any(|a| a.has_handles()) {
                 return None;
             }
-            (vec![sp], true, false)
+            (vec![sp], true, false, None)
         } else {
-            let (tol_pt, passes) = self.fidelity(false);
-            let tol = tol_pt / px;
-            let closed = samples.len() > 8
-                && samples[0].dist(samples[samples.len() - 1]) * px < 10.0
-                && length * px > 60.0;
-            let sp = if closed {
-                bezier::fit_stroke(samples, tol, passes, true)?
-            } else {
-                let settled = self.settled(samples, px);
-                bezier::fit_stroke(&settled, tol, passes, false)?
-            };
-            (vec![sp], closed, false)
+            let (sp, pressure) = self.fitted(samples, &pressed, px)?;
+            let closed = sp.closed;
+            (vec![sp], closed, false, pressure)
         };
         let bounds = bezier::bounds(&path);
         if bounds.is_empty() {
@@ -304,6 +447,7 @@ impl BrushState {
             closed,
             recognized,
             line,
+            pressure,
         })
     }
 }
@@ -322,23 +466,28 @@ impl Workspace {
             && let Some(at) = input.press_origin
         {
             self.brush.samples = vec![self.view.to_design(rect, at)];
+            self.brush.readings.clear();
             self.brush.straight = alt;
-            self.brush.gesture = Some(BrushGesture {
-                rest_pos: at,
-                hold_since: None,
-                shape: None,
-            });
+            self.brush.gesture = Some(BrushGesture::at(at));
         }
+        for &(id, pressure) in &input.put_right {
+            for r in self.brush.readings.iter_mut().filter(|r| r.id == Some(id)) {
+                r.pressure = pressure;
+            }
+        }
+        // (Also what came since the last frame before a pen or a finger
+        // lifted: a flick is quick at its end.)
+        let lifted = input.drag_stopped() && !input.trail.is_empty();
         if !self.brush.samples.is_empty()
-            && input.dragged_by(Button::Primary)
+            && (input.dragged_by(Button::Primary) || lifted)
             && let Some(pos) = input.interact_pointer_pos()
         {
-            let q = self.view.to_design(rect, pos);
             if self.brush.gesture.as_ref().is_some_and(|g| g.shape.is_some()) {
                 // The shape is up: dragging still pressed scales it about
                 // its middle, by how far the pointer is from there now
                 // against how far it was when the hold completed (a
                 // straight line instead follows the pointer with its end).
+                let q = self.view.to_design(rect, pos);
                 if let Some(g) = &mut self.brush.gesture
                     && let Some(shape) = &mut g.shape
                 {
@@ -348,7 +497,7 @@ impl Workspace {
             } else if self.brush.straight {
                 // From the press straight to the pointer.
                 let b = &mut self.brush;
-                let from = b.samples[0];
+                let (from, q) = (b.samples[0], self.view.to_design(rect, pos));
                 b.samples.truncate(1);
                 b.samples.push(if shift { bezier::constrain_45(from, q) } else { q });
                 if let Some(g) = &mut b.gesture {
@@ -358,51 +507,38 @@ impl Workspace {
                 self.repaint = true;
             } else {
                 let b = &mut self.brush;
-                let moved = {
-                    let g = b.gesture.get_or_insert(BrushGesture {
-                        rest_pos: pos,
-                        hold_since: None,
-                        shape: None,
-                    });
-                    let moved = pos.distance(g.rest_pos) > HOLD_SLOP;
-                    if moved {
-                        g.rest_pos = pos;
-                    }
-                    moved
-                };
+                let g = b.gesture.get_or_insert(BrushGesture::at(pos));
+                let moved = pos.distance(g.rest_pos) > HOLD_SLOP;
                 if moved {
-                    if b.samples.last().is_none_or(|l| l.dist(q) * px >= 0.75) {
+                    g.rest_pos = pos;
+                    g.hold_since = None;
+                } else if g.hold_since.is_none() {
+                    g.hold_since = Some(input.time);
+                    g.rest_readings = b.readings.len();
+                }
+                // (Lifting ends the hold: its ring never filled.)
+                let held = !lifted && g.hold_since.is_some_and(|since| input.time - since >= HOLD_TIME);
+                // Everywhere the pen has been since, where that's kept.
+                let here = [Sample { at: pos, pressure: None, id: None }];
+                for s in if input.trail.is_empty() { &here[..] } else { &input.trail } {
+                    let q = self.view.to_design(rect, s.at);
+                    if moved && b.samples.last().is_none_or(|l| l.dist(q) * px >= 0.75) {
                         b.samples.push(q);
                     }
-                    if let Some(g) = &mut b.gesture {
-                        g.hold_since = None;
-                    }
-                    self.repaint = true;
-                } else {
-                    let since = if let Some(g) = &mut b.gesture {
-                        *g.hold_since.get_or_insert(input.time)
-                    } else {
-                        input.time
-                    };
-                    if input.time - since >= HOLD_TIME {
-                        let length: f64 = b.samples.windows(2).map(|w| w[0].dist(w[1])).sum();
-                        if b.samples.len() >= 2 && length * px >= 4.0 {
-                            let shape = b.gesture_shape(&b.samples, q, px, pencil);
-                            if let Some(g) = &mut b.gesture {
-                                if shape.is_some() {
-                                    g.shape = shape;
-                                    g.hold_since = None;
-                                } else {
-                                    g.hold_since = Some(input.time);
-                                }
-                            }
-                        }
-                    }
-                    // While the circle is filling, draw another frame.
-                    if b.gesture.as_ref().is_some_and(|g| g.shape.is_none() && g.hold_since.is_some()) {
-                        self.repaint = true;
+                    if let Some(pressure) = s.pressure {
+                        b.readings.push(Reading { sample: b.samples.len() - 1, pressure, id: s.id });
                     }
                 }
+                if held {
+                    let at = self.view.to_design(rect, pos);
+                    let shape = b.gesture_shape(at, px, pencil);
+                    if let Some(g) = &mut b.gesture {
+                        g.hold_since = shape.is_none().then_some(input.time);
+                        g.shape = shape;
+                    }
+                }
+                // While the circle is filling, draw another frame.
+                self.repaint |= moved || b.gesture.as_ref().is_some_and(|g| g.hold_since.is_some());
             }
         }
         let hold_progress = self.brush.gesture.as_ref().and_then(|g| {
@@ -433,13 +569,14 @@ impl Workspace {
             } else {
                 SatinBrush::Round
             };
-            overlay.add(brush_preview_turned(
-                nib,
-                self.brush.turn(),
-                &pts,
-                (radius * 2.0).max(1.5),
-                ink.gamma_multiply(0.55),
-            ));
+            let (width, shade) = ((radius * 2.0).max(1.5), ink.gamma_multiply(0.55));
+            let pressure = (nib == SatinBrush::Pressure)
+                .then(|| self.brush.pressure(samples, &self.brush.pressed(samples.len()), &settled, false))
+                .flatten();
+            overlay.add(match pressure {
+                Some(p) => pressure_preview(&p, &pts, width, (pressure::NARROWEST * px) as f32, shade),
+                None => brush_preview_turned(nib, self.brush.turn(), &pts, width, shade),
+            });
             overlay.add(Shape::line(
                 pts,
                 Stroke::new(1.0, Color32::from_rgb(40, 140, 255)),
@@ -453,12 +590,15 @@ impl Workspace {
         if input.drag_stopped() {
             let samples = std::mem::take(&mut self.brush.samples);
             let shape = self.brush.gesture.take().and_then(|g| g.shape);
+            let pressed = self.brush.pressed(samples.len());
+            self.brush.readings.clear();
+            self.brush.pen |= !pressed.is_empty();
             if let Some(shape) = shape {
-                self.finish_gesture(ed, &shape, pencil);
+                self.finish_gesture(ed, shape, pencil);
             } else if pencil {
                 self.finish_pencil(ed, &samples, px);
             } else {
-                self.finish_brush(ed, &samples, px);
+                self.finish_brush(ed, &samples, &pressed, px);
             }
         } else if !input.dragged_by(Button::Primary) {
             self.brush.call_off();
@@ -472,7 +612,7 @@ impl Workspace {
 
     /// Commit the shape a completed hold made, select it, and hand it to
     /// Direct Selection to edit points or resize with its box's handles.
-    fn finish_gesture(&mut self, ed: &mut Editor, shape: &GestureShape, pencil: bool) {
+    fn finish_gesture(&mut self, ed: &mut Editor, shape: GestureShape, pencil: bool) {
         let path = shape.path();
         if path.is_empty() {
             return;
@@ -491,7 +631,7 @@ impl Workspace {
             }
         } else {
             let n = path.first().map_or(0, |sp| sp.anchors.len());
-            self.add_brush_path(ed, &path, shape.closed, n)
+            self.add_brush_path(ed, &path, shape.closed, n, shape.pressure)
         };
         if made {
             if shape.recognized {
@@ -504,8 +644,10 @@ impl Workspace {
         }
     }
 
-    /// Fit the painted samples and add the line.
-    fn finish_brush(&mut self, ed: &mut Editor, samples: &[P], px: f64) {
+    /// Fit the painted samples and add the line, with how hard the pen was
+    /// pressed along it, whichever brush it's painted with: the Pressure
+    /// brush can be chosen for it later.
+    fn finish_brush(&mut self, ed: &mut Editor, samples: &[P], pressed: &[Option<f32>], px: f64) {
         if samples.len() < 2 {
             return;
         }
@@ -513,31 +655,25 @@ impl Workspace {
         if length * px < 4.0 {
             return; // a click, not a stroke
         }
-        let (tol_pt, passes) = self.brush.fidelity(false);
-        let tol = tol_pt / px;
-        // Ending on the start (on screen) closes it.
-        let closed = !self.brush.straight
-            && samples.len() > 8
-            && samples[0].dist(samples[samples.len() - 1]) * px < 10.0
-            && length * px > 60.0;
-        let sp = if self.brush.straight {
-            bezier::line(samples[0], samples[samples.len() - 1]).remove(0)
-        } else {
-            // (One that closes has no ends to settle.)
-            let samples = if closed { samples.to_vec() } else { self.brush.settled(samples, px) };
-            let Some(sp) = bezier::fit_stroke(&samples, tol, passes, closed) else {
-                return;
-            };
-            sp
+        let Some((sp, pressure)) = self.brush.fitted(samples, pressed, px) else {
+            return;
         };
-        let n = sp.anchors.len();
-        let path = vec![sp];
-        self.add_brush_path(ed, &path, closed, n);
+        let (closed, n) = (sp.closed, sp.anchors.len());
+        self.add_brush_path(ed, &vec![sp], closed, n, pressure);
     }
 
     /// Add `path` as a painted stroke with the Brush's chosen kind, width
-    /// and nib, select it, and say what was painted. True if it was added.
-    fn add_brush_path(&mut self, ed: &mut Editor, path: &BezPath, closed: bool, n: usize) -> bool {
+    /// and nib, and how hard the pen was pressed along it; select it, and
+    /// say what was painted. True if it was added.
+    fn add_brush_path(
+        &mut self,
+        ed: &mut Editor,
+        path: &BezPath,
+        closed: bool,
+        n: usize,
+        pressure: Option<Pressure>,
+    ) -> bool {
+        let pressure = pressure.map(std::sync::Arc::new);
         let repeats = self.brush.repeats;
         let (nib, turn) = (self.brush.nib, self.brush.turn());
         let (kind, width) = (self.brush.kind, self.brush.sewn_width());
@@ -545,11 +681,14 @@ impl Workspace {
         let mut idx = 0;
         match self.edit(ed, |d| {
             idx = d.add_drawing_stroke(path, color, kind, width)?;
+            d.shapes[idx].pressure.clone_from(&pressure);
             if kind == Kind::Run {
                 d.shapes[idx].params.repeats = Some(repeats);
             } else {
                 let p = &mut d.shapes[idx].params;
-                p.satin_brush = (nib != SatinBrush::Round).then_some(nib);
+                // (Without a pen's pressure it's as wide all along.)
+                let even = nib == SatinBrush::Round || (nib == SatinBrush::Pressure && pressure.is_none());
+                p.satin_brush = (!even).then_some(nib);
                 p.satin_brush_turn = (turn != 0.0).then_some(turn);
                 // A closed drawing is a fill in the SVG. Sew its edge.
                 if closed {
@@ -664,14 +803,14 @@ impl Workspace {
                 id: "nib",
                 name: tr("Brush style").into(),
                 label: brush_name(b.nib).into(),
-                options: SatinBrush::ALL
-                    .into_iter()
+                options: b
+                    .nibs()
                     .map(|nib| MenuOption {
                         name: brush_name(nib).into(),
                         icon: MenuIcon::Brush(nib),
                     })
                     .collect(),
-                chosen: SatinBrush::ALL.iter().position(|&nib| nib == b.nib),
+                chosen: b.nibs().position(|nib| nib == b.nib),
             });
             // (A flat or an oval brush has an edge to hold: a calligraphy
             // pen's angle.)
@@ -722,8 +861,8 @@ impl Workspace {
             Change::Choose("kind", k) => {
                 self.brush.kind = if k == 0 { Kind::Satin } else { Kind::Run }
             }
-            Change::Choose("nib", k) if k < SatinBrush::ALL.len() => {
-                let nib = SatinBrush::ALL[k];
+            Change::Choose("nib", k) => {
+                let Some(nib) = self.brush.nibs().nth(k) else { return };
                 // (Another brush, held its own way to begin with.)
                 if nib != self.brush.nib {
                     self.brush.angle = nib.angle(0.0).unwrap_or(FLAT_ANGLE);
@@ -800,3 +939,11 @@ fn draw_hold_ring(overlay: &mut Overlay, at: Pos2, frac: f32, accent: Color32) {
         .collect();
     overlay.add(Shape::line(pts, Stroke::new(3.0, accent)));
 }
+
+/// The line a stroke painted, as a path of straight lines.
+fn painted(line: &[P], closed: bool) -> bezier::SubPath {
+    bezier::SubPath { anchors: line.iter().copied().map(bezier::Anchor::corner).collect(), closed }
+}
+
+#[cfg(test)]
+mod tests;

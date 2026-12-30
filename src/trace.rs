@@ -37,6 +37,14 @@ pub struct TraceOptions {
     pub colors: u32,
     /// Leave out the white background (and other white areas).
     pub remove_background: bool,
+    /// The cloth's colour, left out wherever it is in the picture (inside
+    /// letters and rings too): the cloth itself shows there, with nothing
+    /// sewn on it. None sews every colour.
+    pub fabric: Option<[u8; 3]>,
+    /// How far (CIEDE2000) a traced colour may be from `fabric` and still
+    /// be left out.
+    #[cfg_attr(feature = "gui-gl", serde(default = "fabric_tolerance"))]
+    pub fabric_tolerance: f64,
     /// Trace lines no wider than `line_width_mm` as single lines (run or
     /// satin stitches) instead of thin filled shapes.
     pub lines: bool,
@@ -68,11 +76,29 @@ pub struct TraceOptions {
     pub sewing_order: bool,
 }
 
+/// The tolerances offered: past the widest, a strong red goes with black.
+pub const FABRIC_TOLERANCE: std::ops::RangeInclusive<f64> = 0.0..=40.0;
+
+/// [`TraceOptions::fabric_tolerance`] when nobody says (a trace saved
+/// before there was one): a shade off.
+fn fabric_tolerance() -> f64 {
+    10.0
+}
+
+impl TraceOptions {
+    /// Whether a colour of the picture is the cloth's.
+    fn is_fabric(&self, c: [u8; 3]) -> bool {
+        self.fabric.is_some_and(|f| crate::formats::perceptual_distance(c, f) <= self.fabric_tolerance)
+    }
+}
+
 impl Default for TraceOptions {
     fn default() -> Self {
         TraceOptions {
             colors: 0,
             remove_background: true,
+            fabric: None,
+            fabric_tolerance: fabric_tolerance(),
             lines: false,
             line_width_mm: 1.5,
             detail: 60.0,
@@ -162,8 +188,28 @@ pub struct Traced {
     pub colors: Vec<[u8; 3]>,
     pub shapes: usize,
     pub lines: usize,
+    /// How many traced pieces were left out as the cloth's colour.
+    pub left_out: usize,
     /// How it was traced, for the person: "flat logo" or "posterized".
     pub method: &'static str,
+}
+
+impl Traced {
+    /// The part of the picture that its shapes and lines are in (left, top,
+    /// right and bottom, as parts of its width and height). None with
+    /// nothing traced.
+    pub fn sewn_part(&self) -> Option<[f64; 4]> {
+        let doc = crate::document::Document::from_svg(&self.svg, "trace", None).ok()?;
+        let b = crate::svg::shapes_bounds(&doc.shapes);
+        if b.is_empty() {
+            return None;
+        }
+        let xml = crate::svg::parse_xml(&self.svg).ok()?;
+        let size = |name| xml.root_element().attribute(name)?.strip_suffix("mm")?.parse::<f64>().ok().filter(|v| *v > 0.);
+        let (w, h) = (size("width")? * 10., size("height")? * 10.);
+        let (min, max) = (b.min + doc.offset, b.max + doc.offset);
+        Some([min.x / w, min.y / h, max.x / w, max.y / h])
+    }
 }
 
 /// The most anchor points a trace may have before it is refused (a photo
@@ -295,10 +341,14 @@ pub fn trace(img: &Image, o: &TraceOptions) -> Result<Traced> {
         if colors.is_some() {
             return run(r, &color_params(colors));
         }
-        let others = |t: &TraceResult| t.palette.iter().filter(|c| !(o.remove_background && near_white(**c))).count();
-        // (One more, when white's left out and is one of them.)
+        let others = |t: &TraceResult| {
+            t.palette.iter().filter(|c| !(o.remove_background && near_white(**c) || o.is_fabric(**c))).count()
+        };
+        // (One more, when white's left out and is one of them; and one for
+        // the cloth's colour.)
+        let spare = u32::from(o.remove_background) + u32::from(o.fabric.is_some());
         let capped = || {
-            let t = run(r, &color_params(Some(AUTO_THREADS + u32::from(o.remove_background))))?;
+            let t = run(r, &color_params(Some(AUTO_THREADS + spare)))?;
             if others(&t) > AUTO_THREADS as usize {
                 run(r, &color_params(Some(AUTO_THREADS)))
             } else {
@@ -328,7 +378,7 @@ pub fn trace(img: &Image, o: &TraceOptions) -> Result<Traced> {
             // (More colours than a logo has, besides white: shaded art,
             // whose shades Flat Logo takes for the blend along an edge
             // and splits between the colours either side, raggedly.)
-            Ok(t) if t.palette.iter().filter(|c| !near_white(**c)).count() > FLAT_MOST => {
+            Ok(t) if t.palette.iter().filter(|c| !near_white(**c) && !o.is_fabric(**c)).count() > FLAT_MOST => {
                 (posterized()?, "posterized")
             }
             Ok(t) => (t, "flat logo"),
@@ -340,15 +390,12 @@ pub fn trace(img: &Image, o: &TraceOptions) -> Result<Traced> {
         &result,
         r,
         mm,
-        &o.threads,
-        (&o.palette, o.palette_reach),
+        o,
         o.remove_background,
         o.stacked,
         // Flat Logo lays its shapes one over another, the biggest first
         // (white a colour of its own).
         method == "flat logo",
-        o.sewing_order,
-        o.speckle_mm.max(0.0),
         method,
         None,
     ))
@@ -547,6 +594,7 @@ fn satin_sews(rings: &[crate::geom::Polyline], width: f64, length_mm: f64) -> bo
         background: false,
         echo_holes: None,
         satin_guides: None,
+        pressure: None,
         layered: Vec::new(),
     };
     let rails = crate::design::satin_rails(&shape);
@@ -908,7 +956,14 @@ fn cut_apart(pieces: &mut Vec<Piece>, units: f64) {
 /// lies under it: the cloth would show. Hairline cracks between shapes
 /// that meet are left (the stitches either side cover them).
 /// (`units`: design units a pixel.)
-fn fill_gaps(pieces: &mut [Piece], ground: &[crate::geom::Polyline], r: &Raster, units: f64) {
+/// A gap of the cloth's own colour (`is_fabric`) is left open.
+fn fill_gaps(
+    pieces: &mut [Piece],
+    ground: &[crate::geom::Polyline],
+    is_fabric: impl Fn([u8; 3]) -> bool,
+    r: &Raster,
+    units: f64,
+) {
     let size = (f64::from(r.width), f64::from(r.height));
     let fills: Vec<(Vec<crate::geom::Polyline>, FillRule)> = pieces
         .iter()
@@ -971,6 +1026,9 @@ fn fill_gaps(pieces: &mut [Piece], ground: &[crate::geom::Polyline], r: &Raster,
             }
             (n > 0.0).then(|| sum.map(|v| (v / n).round() as u8))
         };
+        if mean.is_some_and(&is_fabric) {
+            continue;
+        }
         let pick = match mean {
             Some(m) => seen
                 .iter()
@@ -1050,19 +1108,21 @@ fn to_svg(
     t: &TraceResult,
     r: &Raster,
     mm: f64,
-    threads: &[[u8; 3]],
-    palette: (&[[u8; 3]], f64),
+    o: &TraceOptions,
     remove_white: bool,
     stacked: bool,
     layered: bool,
-    sewing_order: bool,
-    speckle_mm: f64,
     method: &'static str,
     drawing: Option<LineDrawing>,
 ) -> Traced {
     use std::collections::HashMap;
     use std::fmt::Write as _;
 
+    let (threads, palette) = (&o.threads, (&o.palette, o.palette_reach));
+    let speckle_mm = o.speckle_mm.max(0.0);
+    // (A line drawing is ink, whatever the cloth.)
+    let is_fabric = |c: [u8; 3]| drawing.is_none() && o.is_fabric(c);
+    let mut left_out = 0;
     let (w, h) = (f64::from(r.width), f64::from(r.height));
     let units = mm * 10.0;
     let mut color_cache: HashMap<[u8; 3], [u8; 3]> = HashMap::new();
@@ -1072,6 +1132,10 @@ fn to_svg(
         // White parts of lines (inside lettering, say) are background too.
         // (Within 30 levels of white, as the tracer's own Ignore White.)
         if white_ground && near_white(p.color) && p.stroke.is_some() {
+            continue;
+        }
+        if is_fabric(p.color) && p.stroke.is_some() {
+            left_out += 1;
             continue;
         }
         let bp = p.path.to_bezpath();
@@ -1122,8 +1186,9 @@ fn to_svg(
         });
     }
     // Shapes laid one over another, cut apart where one covers another
-    // (stacked tracing keeps them whole).
-    if layered && !stacked {
+    // (stacked tracing keeps them whole; but what's under a part in the
+    // cloth's colour mustn't show where it was).
+    if layered && !stacked || stacked && pieces.iter().any(|p| is_fabric(p.traced)) {
         cut_apart(&mut pieces, units);
     }
     // The white background left out (what was white in it is a hole now).
@@ -1146,12 +1211,23 @@ fn to_svg(
     let thin: Vec<usize> = (0..pieces.len())
         .filter(|&i| {
             let p = &pieces[i];
-            p.stroke.is_none() && p.width < 0.5 * sliver && p.area < 3.0 * sliver
+            p.stroke.is_none() && p.width < 0.5 * sliver && p.area < 3.0 * sliver && !is_fabric(p.traced)
         })
         .collect();
     edge_slivers(&mut pieces, &thin, units);
-    fill_gaps(&mut pieces, &ground, r, units);
-    let pieces = if sewing_order { arrange(pieces, stacked) } else { pieces };
+    // The cloth's colour left out, everywhere it is. (After the slivers: the
+    // blend along its edge goes with it or with the colour beside it,
+    // whichever is nearer, not a hairline in a thread of its own.)
+    pieces.retain_mut(|p| {
+        let fabric = p.stroke.is_none() && is_fabric(p.traced);
+        if fabric {
+            ground.append(&mut p.rings);
+            left_out += 1;
+        }
+        !fabric
+    });
+    fill_gaps(&mut pieces, &ground, is_fabric, r, units);
+    let pieces = if o.sewing_order { arrange(pieces, stacked) } else { pieces };
 
     let mut svg = String::with_capacity(128 + pieces.len() * 128);
     let _ = writeln!(
@@ -1218,6 +1294,7 @@ fn to_svg(
         colors: used.into_iter().map(|u| u.0).collect(),
         shapes,
         lines,
+        left_out,
         method,
     }
 }
@@ -1323,6 +1400,131 @@ mod tests {
             t.colors
         );
         assert!(t.svg.contains("#c80000") && t.svg.contains("#0000b4"));
+    }
+
+    /// A gold ring round a red disc with a square hole in it, on `ground`
+    /// inside and out: a badge, its edges blended as a drawing's are.
+    fn on_cloth(ground: [u8; 3]) -> Image {
+        let raster = Raster::from_fn(300, 300, |x, y| {
+            let mut sum = [0.0f64; 3];
+            for k in 0..16 {
+                let (fx, fy) = (f64::from(x) + (f64::from(k % 4) + 0.5) / 4.0, f64::from(y) + (f64::from(k / 4) + 0.5) / 4.0);
+                let d = (fx - 150.0).hypot(fy - 150.0);
+                let hole = (fx - 150.0).abs() < 20.0 && (fy - 150.0).abs() < 20.0;
+                let c = if d < 60.0 && !hole {
+                    [210, 40, 50]
+                } else if (100.0..125.0).contains(&d) {
+                    [240, 190, 30]
+                } else {
+                    ground
+                };
+                for i in 0..3 {
+                    sum[i] += f64::from(c[i]) / 16.0;
+                }
+            }
+            let [r, g, b] = sum.map(|v| v.round() as u8);
+            [r, g, b, 255]
+        });
+        Image { raster }
+    }
+
+    /// How far (mm) the nearest thread, underlay and all, lies from this
+    /// pixel of the badge, the ring being its widest part.
+    fn thread_near(t: &Traced, x: f64, y: f64) -> f64 {
+        let d = crate::document::Document::from_svg(&t.svg, "t", None).unwrap().plan();
+        let runs: Vec<&[P]> = d.blocks.iter().flat_map(|b| &b.runs).map(|r| &r.pts[..]).collect();
+        let mut all = crate::geom::Bounds::empty();
+        runs.iter().copied().flatten().for_each(|p| all.add(*p));
+        let mid = all.center();
+        let at = P::new(mid.x + (x - 150.0) * 800.0 / 300.0, mid.y + (y - 150.0) * 800.0 / 300.0);
+        let off = |a: P, b: P| {
+            let (dx, dy) = (b.x - a.x, b.y - a.y);
+            let k = (((at.x - a.x) * dx + (at.y - a.y) * dy) / (dx * dx + dy * dy).max(1e-9)).clamp(0.0, 1.0);
+            (a.x + k * dx - at.x).hypot(a.y + k * dy - at.y)
+        };
+        runs.iter().flat_map(|r| r.windows(2)).map(|w| off(w[0], w[1])).fold(f64::MAX, f64::min) / 10.0
+    }
+
+    #[test]
+    fn the_fabrics_color_is_left_out_inside_the_picture_too() {
+        for ground in [[0, 0, 0], [20, 40, 90], [120, 30, 110]] {
+            let all = trace(&on_cloth(ground), &TraceOptions::default()).unwrap();
+            assert_eq!((all.colors.len(), all.left_out), (3, 0), "{ground:?}: {:?}", all.colors);
+            let o = TraceOptions { fabric: Some(ground), ..Default::default() };
+            let t = trace(&on_cloth(ground), &o).unwrap();
+            assert_eq!(t.colors.len(), 2, "{ground:?}: {:?}", t.colors);
+            assert!(t.left_out > 0);
+            assert!(!t.colors.iter().any(|&c| o.is_fabric(c)), "{:?}", t.colors);
+            // As on white with the white left out: the same shapes.
+            let white = trace(&on_cloth([255; 3]), &TraceOptions::default()).unwrap();
+            assert_eq!((t.shapes, t.lines), (white.shapes, white.lines), "{ground:?}");
+        }
+    }
+
+    #[test]
+    fn nothing_lies_under_what_the_fabric_shows_through() {
+        for stacked in [false, true] {
+            let o = TraceOptions { fabric: Some([0; 3]), stacked, ..Default::default() };
+            let t = trace(&on_cloth([0; 3]), &o).unwrap();
+            // The corner, between the ring and the disc, and the disc's hole.
+            for (x, y) in [(8.0, 8.0), (150.0, 70.0), (150.0, 150.0)] {
+                let near = thread_near(&t, x, y);
+                assert!(near > 3.0, "stacked {stacked}: thread {near:.2} mm from {x}, {y}");
+            }
+            // The disc and the ring.
+            for (x, y) in [(150.0, 110.0), (150.0, 38.0)] {
+                let near = thread_near(&t, x, y);
+                assert!(near < 0.5, "stacked {stacked}: bare at {x}, {y} ({near:.2} mm)");
+            }
+        }
+    }
+
+    #[test]
+    fn the_tolerance_says_how_near_the_fabrics_color_counts() {
+        // A picture's black is seldom quite black.
+        let img = on_cloth([34, 32, 36]);
+        let left = |fabric_tolerance| {
+            let o = TraceOptions { fabric: Some([0; 3]), fabric_tolerance, ..Default::default() };
+            trace(&img, &o).unwrap().colors.len()
+        };
+        assert_eq!((left(2.0), left(20.0)), (3, 2));
+        // Even at the widest that's offered, the gold and red stay.
+        assert_eq!(left(*FABRIC_TOLERANCE.end()), 2);
+    }
+
+    #[test]
+    fn a_picture_all_in_the_fabrics_color_says_so() {
+        let img = Image { raster: Raster::from_fn(60, 60, |_, _| [10, 10, 12, 255]) };
+        let t = trace(&img, &TraceOptions { fabric: Some([0; 3]), ..Default::default() }).unwrap();
+        assert_eq!((t.shapes, t.lines), (0, 0));
+        assert!(t.left_out > 0);
+    }
+
+    #[test]
+    fn no_hairline_of_a_blend_is_left_along_the_fabric() {
+        // Of art in many shades, the tracer gives some of the blend along an
+        // edge a piece of its own.
+        let raster = Raster::from_fn(400, 400, |x, y| {
+            let (fx, fy) = (f64::from(x) + 0.5 - 200.0, f64::from(y) + 0.5 - 200.0);
+            let d = fx.hypot(fy);
+            // A disc and a ring round it, on black, a pixel's blend at
+            // their edges.
+            let k = ((170.0 - d).min((d - 90.0).max(60.0 - d)) + 0.5).clamp(0.0, 1.0);
+            // Nine shades, gold to blue, round them.
+            let n = ((fy.atan2(fx) + std::f64::consts::PI) / std::f64::consts::TAU * 9.0).floor().min(8.0);
+            let [r, g, b] = [240.0 - 22.0 * n, 190.0 - 18.0 * n, 30.0 + 24.0 * n].map(|v| (v * k).round() as u8);
+            [r, g, b, 255]
+        });
+        let o = TraceOptions { fabric: Some([0; 3]), width_mm: 60.0, ..Default::default() };
+        let t = trace(&Image { raster }, &o).unwrap();
+        // Each shape is one of the shades, millimetres across: none is the
+        // blend, a sliver in a thread of its own.
+        let d = crate::document::Document::from_svg(&t.svg, "t", None).unwrap();
+        for sh in &d.shapes {
+            let crate::svg::Geometry::Fill { rings, .. } = &sh.geometry else { continue };
+            let width = measure(rings).1;
+            assert!(width > 1.0, "{:?} is {width:.2} mm across", sh.color);
+        }
     }
 
     #[test]

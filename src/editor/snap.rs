@@ -174,9 +174,10 @@ fn crossing(a: &[P], b: &[P], p: P, tol: f64) -> Option<P> {
 }
 
 impl Targets {
-    fn vis_key(doc: &crate::document::Document) -> u64 {
+    fn vis_key(doc: &crate::document::Document, hoop: bool) -> u64 {
         use std::hash::{Hash, Hasher};
         let mut h = std::collections::hash_map::DefaultHasher::new();
+        hoop.hash(&mut h);
         doc.shapes.len().hash(&mut h);
         for s in &doc.shapes {
             s.uid.hash(&mut h);
@@ -189,9 +190,11 @@ impl Targets {
     fn build(
         doc: &crate::document::Document,
         exclude: Option<usize>,
+        hoop: bool,
         key: (u64, Option<usize>, u64),
     ) -> Targets {
-        let mut points = vec![(P::default(), Kind::Center)]; // the hoop's center
+        // The hoop's center, while the hoop's drawn.
+        let mut points: Vec<(P, Kind)> = hoop.then_some((P::default(), Kind::Center)).into_iter().collect();
         let mut segs = Vec::new();
         let mut ends = Vec::new();
         let paths = doc.all_edit_paths();
@@ -566,11 +569,12 @@ impl Workspace {
         if keep && self.snap.targets.as_ref().is_some_and(|t| t.key.1 == exclude) {
             return;
         }
-        let key = (ed.doc.rev(), exclude, Targets::vis_key(&ed.doc));
+        let hoop = !self.window().hoop_hidden;
+        let key = (ed.doc.rev(), exclude, Targets::vis_key(&ed.doc, hoop));
         if self.snap.targets.as_ref().is_some_and(|t| t.key == key) {
             return;
         }
-        self.snap.targets = Some(Targets::build(&ed.doc, exclude, key));
+        self.snap.targets = Some(Targets::build(&ed.doc, exclude, hoop, key));
     }
 
     /// Snap a design point to the grid, when the grid is on.
@@ -738,7 +742,7 @@ mod tests {
 
     fn targets() -> (Document, Targets) {
         let doc = Document::from_svg(ART, "t", None).unwrap();
-        let t = Targets::build(&doc, None, (0, None, 0));
+        let t = Targets::build(&doc, None, true, (0, None, 0));
         assert!(t.ends.is_empty(), "rectangles are closed");
         (doc, t)
     }

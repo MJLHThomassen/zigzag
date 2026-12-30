@@ -23,6 +23,33 @@ fn merging_from_the_object_menu_does_not_keep_a_stale_shape_index() {
 }
 
 #[test]
+fn lines_are_filled_from_the_object_menu() {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="40mm" viewBox="0 0 60 40">
+        <path id="over" d="M10 10 H40" fill="none" stroke="#cc0000" stroke-width="0.3"/>
+        <path id="round" d="M40 25 V10" fill="none" stroke="#cc0000" stroke-width="0.3"/>
+        <path id="back" d="M10 10 L40 25" fill="none" stroke="#cc0000" stroke-width="0.3"/>
+    </svg>"##;
+    let menu = |sel: &[usize]| {
+        let mut s = Studio::with_file(None, None);
+        s.set_document(zigzag::document::Document::from_svg(svg, "triangle", None).unwrap());
+        s.set_selection(sel);
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(600.0, 600.0))
+            .build_ui_state(|ui, s: &mut Studio| s.object_menu_items(ui, None), s);
+        h.run_steps(2);
+        h
+    };
+    assert_eq!(menu(&[0]).query_all_by_label("Make Filled Shape").count(), 0, "one straight line");
+    let mut h = menu(&[0, 1, 2]);
+    h.get_by_label("Make Filled Shape").click();
+    h.run_steps(2);
+    let doc = &h.state().ed.doc;
+    assert_eq!(doc.shapes.len(), 1);
+    assert!(matches!(doc.shapes[0].geometry, zigzag::svg::Geometry::Fill { .. }));
+    assert_eq!(h.state().sel_indices(), vec![0]);
+}
+
+#[test]
 fn the_merge_row_shows_only_for_two_or_more_run_objects() {
     let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="30mm" viewBox="0 0 60 30">
             <rect id="fill" x="5" y="5" width="20" height="20" fill="#cc0000"/>
@@ -56,6 +83,163 @@ fn the_merge_row_shows_only_for_two_or_more_run_objects() {
     assert!(!shown(vec!["a"]));
     assert!(!shown(vec!["fill", "a"]));
     assert!(shown(vec!["a", "b"]));
+}
+
+/// The links are next to the counts and what the thread does is to the left
+/// of them, in Layers and in Sequence, with a Background and without.
+#[test]
+fn links_are_right_of_the_thread_marks_in_layers_and_sequence() {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="30mm" viewBox="0 0 60 30">
+        <rect id="one" x="5" y="5" width="15" height="15" fill="#c00000"/>
+        <rect id="two" x="35" y="5" width="15" height="15" fill="#00a000"/>
+    </svg>"##;
+    // Where the thread marks are: all in line, `linked` or not.
+    let marks = |around: Option<bool>, sequence: bool| -> f32 {
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400.0, 1000.0))
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
+        let s = h.state_mut();
+        s.dock.active[PanelId::Objects.index()] = Some(if sequence { PanelId::Sequence } else { PanelId::Objects });
+        s.set_document(zigzag::document::Document::from_svg(svg, "test", None).unwrap());
+        match around {
+            Some(true) => s.add_background(),
+            Some(false) => {
+                s.set_selection(&[0]);
+                s.run_action(crate::commands::Action::AddShapeAround);
+            }
+            None => {}
+        }
+        h.run_steps(4);
+        let background = around == Some(true);
+        let xs: Vec<f32> = h
+            .query_all_by_label("After this object")
+            .map(|n| n.rect().right())
+            .collect();
+        assert!(xs.len() >= 2 && xs.iter().all(|x| (x - xs[0]).abs() < 0.1), "{xs:?}");
+        if background && !sequence {
+            let link = h.get_by_label("Unlink one from Background").rect();
+            assert!(link.left() >= xs[0] - 0.1, "{link:?} is right of the marks, {}", xs[0]);
+        }
+        xs[0]
+    };
+    for around in [Some(true), Some(false)] {
+        assert_eq!(marks(around, false), marks(around, true), "the same in both");
+    }
+    // (With nothing linked there's no room kept for it.)
+    assert!(marks(None, false) > marks(Some(false), false));
+}
+
+#[test]
+fn a_groups_link_and_a_selections_are_for_all_of_them() {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="30mm" viewBox="0 0 60 30">
+        <g id="pair"><rect id="one" x="2" y="5" width="10" height="10" fill="#c00000"/>
+        <rect id="two" x="17" y="5" width="10" height="10" fill="#00a000"/></g>
+        <rect id="three" x="32" y="5" width="10" height="10" fill="#0000c0"/>
+        <rect id="four" x="47" y="5" width="10" height="10" fill="#c0c000"/>
+    </svg>"##;
+    for (width, compact) in [(340.0, false), (220.0, true)] {
+        let mut s = Studio::with_file(None, None);
+        s.set_document(zigzag::document::Document::from_svg(svg, "test", None).unwrap());
+        s.add_background();
+        s.replan();
+        s.dock.layers_sewing_order = false;
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(width, 300.0))
+            .build_ui_state(move |ui, s: &mut Studio| {
+                theme::set_compact(ui.ctx(), compact);
+                s.objects_body(ui, false);
+            }, s);
+        h.run_steps(3);
+        let linked = |h: &Harness<'_, Studio>| -> Vec<String> {
+            let doc = &h.state().ed.doc;
+            (0..doc.shapes.len())
+                .filter(|&i| doc.background_linked(i) == Some(true))
+                .map(|i| h.state().ed.names[i].clone())
+                .collect()
+        };
+        let link = |h: &Harness<'_, Studio>, name: &str| {
+            h.get_by_role_and_label(egui::accesskit::Role::Button, name).rect().center()
+        };
+        // In one column, a group's too, wherever the pointer is.
+        let pair = link(&h, "Unlink pair from Background");
+        assert_eq!(link(&h, "Unlink three from Background").x, pair.x);
+        h.hover_at(pair);
+        h.run_steps(3);
+        assert_eq!(link(&h, "Unlink pair from Background"), pair, "it stays put");
+        let undo = h.state().ed.undo.len();
+        h.get_by_label("Unlink pair from Background").click();
+        h.run_steps(3);
+        assert_eq!(linked(&h), ["three", "four"]);
+        assert_eq!(h.state().ed.undo.len(), undo + 1);
+        h.get_by_label("Link pair to Background").click();
+        h.run_steps(3);
+        assert_eq!(linked(&h).len(), 4);
+        // Two selected: either's link is for both; another's is its own.
+        let at = |h: &Harness<'_, Studio>, n: &str| h.state().ed.names.iter().position(|x| x == n).unwrap();
+        let both = [at(&h, "three"), at(&h, "four")];
+        h.state_mut().set_selection(&both);
+        h.run_steps(2);
+        h.get_by_label("Unlink three from Background").click();
+        h.run_steps(3);
+        assert_eq!(linked(&h), ["one", "two"]);
+        assert_eq!(h.state().sel_indices().len(), 2);
+        // A locked Background's can't be changed.
+        let bg = h.state().ed.doc.background().unwrap();
+        h.state_mut().ed.doc.shapes[bg].params.lock = Some(true);
+        h.run_steps(2);
+        h.get_by_label("Link four to Background").click();
+        h.run_steps(3);
+        assert_eq!(linked(&h), ["one", "two"]);
+    }
+}
+
+#[test]
+fn background_links_are_edited_from_layers_without_selecting_or_moving_the_object() {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="30mm" viewBox="0 0 60 30">
+        <rect id="one" x="5" y="5" width="15" height="15" fill="#c00000"/>
+        <rect id="two" x="35" y="5" width="15" height="15" fill="#00a000"/>
+    </svg>"##;
+    for (width, compact, sewn) in [(340.0, false, false), (200.0, true, true)] {
+        let mut s = Studio::with_file(None, None);
+        s.set_document(zigzag::document::Document::from_svg(svg, "test", None).unwrap());
+        s.add_background();
+        s.replan();
+        s.dock.layers_sewing_order = sewn;
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(width, 300.0))
+            .build_ui_state(move |ui, s: &mut Studio| {
+                theme::set_compact(ui.ctx(), compact);
+                s.objects_body(ui, false);
+            }, s);
+        h.run_steps(3);
+        let order = h.state().ed.names.clone();
+        let undo = h.state().ed.undo.len();
+        let bg = h.state().ed.doc.background().unwrap();
+        let at = |h: &Harness<'_, Studio>, name: &str| {
+            h.get_by_role_and_label(egui::accesskit::Role::Button, name).rect().center()
+        };
+        let first = at(&h, "Unlink one from Background");
+        let second = at(&h, "Unlink two from Background");
+        assert_eq!(first.x, second.x);
+        assert_eq!(first.y < second.y, sewn);
+        h.get_by_label("Unlink one from Background").click();
+        h.run_steps(3);
+        assert_eq!(h.state().ed.doc.linked_to(&[bg]), [(bg, vec![2])]);
+        assert_eq!(h.state().ed.names, order);
+        assert_eq!(h.state().sel_indices(), [bg]);
+        assert_eq!(h.state().ed.undo.len(), undo + 1);
+        assert_eq!(at(&h, "Link one to Background"), first);
+        assert!(h.state_mut().apply_history(crate::app::History::Undo));
+        assert_eq!(h.state().ed.doc.background_linked(1), Some(true));
+        assert!(h.state_mut().apply_history(crate::app::History::Redo));
+        assert_eq!(h.state().ed.doc.background_linked(1), Some(false));
+        h.run_steps(2);
+        h.get_by_label("Link one to Background").click();
+        h.run_steps(3);
+        assert_eq!(h.state().ed.doc.linked_to(&[bg]), [(bg, vec![1, 2])]);
+        assert_eq!(h.state().ed.names, order);
+        assert_eq!(h.state().sel_indices(), [bg]);
+    }
 }
 
 #[test]
@@ -826,8 +1010,8 @@ fn a_double_click_on_a_layers_name_renames_it_and_nothing_less_does() {
     h.state_mut().replan();
     h.run_steps(3);
     assert_eq!(h.state().ed.names[0], "patch");
-    // Escape leaves the name alone; so does a name that's a stitch
-    // setting, with a word about why.
+    // Escape leaves the name alone. A name that's a stitch setting is only
+    // a name: the stripe is still satin.
     h.run_steps(A_WHILE);
     let stripe = on_name(row(&h, "stripe"));
     click(&mut h, stripe, 2);
@@ -844,13 +1028,8 @@ fn a_double_click_on_a_layers_name_renames_it_and_nothing_less_does() {
     h.run_steps(2);
     h.key_press(egui::Key::Enter);
     h.run_steps(4);
-    assert_eq!(h.state().ed.names[1], "stripe");
+    assert_eq!(h.state().ed.names[1], "fill");
     assert_eq!(h.state().ed.doc.shapes[1].params.kind, Some(Kind::Satin));
-    assert!(
-        h.state().ws.status.contains("stitch setting"),
-        "{}",
-        h.state().ws.status
-    );
 }
 
 fn rename_fixture(extra_rows: usize) -> Harness<'static, Studio> {

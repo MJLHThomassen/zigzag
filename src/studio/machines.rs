@@ -1037,12 +1037,13 @@ mod tests {
             [
                 "200 × 360 mm",
                 "200 × 200 mm",
-                "140 × 200 mm · Janome B",
+                "140 × 200 mm",
                 "140 × 140 mm",
                 "20 × 60 mm"
             ]
         );
         assert_eq!(menu.len(), 4 + HOOPS.len() - 2);
+        assert!(names.iter().all(|n| !n.contains('·')), "sizes, not other machines' names: {names:?}");
         let rules: Vec<usize> = (0..menu.len()).filter(|&k| menu[k].2).collect();
         assert_eq!(rules, [4]);
         // One of the machine's hoops isn't a custom hoop, standard or not.
@@ -1315,7 +1316,7 @@ mod tests {
         let named = |name: &str| menu.iter().find(|x| x.1 == name).map(|x| x.0);
         let round = named("100 × 100 mm · round").unwrap();
         assert_eq!(round.shape, HoopShape::Round);
-        assert_eq!(named("100 × 100 mm · Skitch / PE"), Some(Hoop::rect(100.0, 100.0)));
+        assert_eq!(named("100 × 100 mm"), Some(Hoop::rect(100.0, 100.0)));
         s.ed.doc.settings.set_hoop(round, None);
         assert_eq!(s.hoop_selected_label().as_deref(), Some("100 × 100 mm · round"));
         assert_eq!(s.hoop_label(), "100 × 100 mm · round · Brother PR1055X (10-needle)");

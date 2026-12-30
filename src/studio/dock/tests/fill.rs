@@ -435,20 +435,29 @@ fn a_contours_rows_are_what_the_panel_says() {
     // An older design's ripple is a contour, its rows as they were.
     assert!(h.query_by_label("Ripple").is_none() && h.query_by_label("Solid").is_none());
     assert_eq!((of(&h, 0).kind, of(&h, 0).spacing), (Some(Kind::Contour), Some(3.0)));
-    assert!(["Contour", "Rings", "Even", "Sewn"].iter().all(|l| lit(&h, l)));
-    // The few rows most need are there; the rest are advanced ones: put
-    // away, they're there once they're set (an older design's corners
-    // are).
-    assert!(["Corners", "Join at"].iter().all(|l| h.query_by_label(l).is_some()));
-    h.state_mut().prefs.advanced = false;
-    h.run_steps(3);
-    assert!(["Follow", "Style", "Rows", "Join", "Spacing"].iter().all(|l| h.query_all_by_label(l).next().is_some()));
-    assert!(h.query_by_label("Corners").is_some() && h.query_by_label("Join at").is_none());
-    h.state_mut().ed.doc.shapes[0].params.bends = None;
-    h.run_steps(3);
-    assert!(h.query_by_label("Corners").is_none());
-    h.state_mut().prefs.advanced = true;
-    h.run_steps(3);
+    assert!(["Contour", "Shape", "Rings"].iter().all(|l| lit(&h, l)));
+    // The rows most need are there, the spacing right under what they
+    // follow; the rest is under "…", in the short panel too.
+    let there = |h: &Harness<'_, Studio>, l: &str| h.query_all_by_label(l).next().is_some();
+    let rest = ["Rows", "Corners", "Join", "At a point"];
+    for advanced in [false, true] {
+        h.state_mut().prefs.advanced = advanced;
+        h.run_steps(3);
+        assert!(["Layout", "Spacing", "Length", "Style"].iter().all(|l| there(&h, l)), "{advanced}");
+        let top = |l: &str| h.query_all_by_label(l).map(|n| n.rect().top()).fold(f32::MAX, f32::min);
+        assert!(top("Layout") < top("Spacing") && top("Spacing") < top("Length") && top("Length") < top("Style"));
+        assert!(rest.iter().all(|l| !there(&h, l)), "{advanced}");
+    }
+    pick(&mut h, "Options");
+    assert!(rest.iter().all(|l| there(&h, l)));
+    assert!(lit(&h, "Even") && !there(&h, "Join at") && !there(&h, "Custom"));
+    // In the narrow panel the "…" ends where the row of icons above does.
+    let fits = |h: &Harness<'_, Studio>| h.get_by_label("Options").rect().right() <= h.get_by_label("Rays").rect().right() + 3.0;
+    h.state_mut().prefs.compact = true;
+    h.run_steps(4);
+    assert!(fits(&h));
+    h.state_mut().prefs.compact = false;
+    h.run_steps(4);
     // Contour again from its key changes nothing.
     let undo = h.state().ed.undo.len();
     h.state_mut().run_action(Action::Kind(Kind::Contour));
@@ -459,6 +468,8 @@ fn a_contours_rows_are_what_the_panel_says() {
     assert_eq!(of(&h, 0).rings, Some(RingJoin::Cut));
     pick(&mut h, "Flexible");
     assert_eq!(of(&h, 0).rows, Some(Rows::Flexible));
+    // (Copies of the outline turn as it does.)
+    assert!(!there(&h, "Corners"));
     pick(&mut h, "Spiral");
     assert_eq!((of(&h, 0).spiral, of(&h, 0).contour_follow()), (Some(true), Follow::Shape));
     assert!(h.query_by_label("Cut").is_none() && lit(&h, "Flexible"));
@@ -469,10 +480,13 @@ fn a_contours_rows_are_what_the_panel_says() {
     assert_eq!(of(&h, 0).follow, Some(Follow::Circle));
     assert!(h.query_by_label("Flexible").is_none());
     assert_eq!(of(&h, 0).spacing, Some(3.0));
-    // Rays are neither rings nor a spiral, and leave which it was.
+    // Rays are neither rings nor a spiral, and leave which it was. Where
+    // they start is a row of its own, with no "…" beside nothing.
     pick(&mut h, "Rays");
     assert_eq!((of(&h, 0).follow, of(&h, 0).spiral), (Some(Follow::Rays), Some(true)));
-    assert!(["Rings", "Spiral", "Edge", "Sewn"].iter().all(|l| h.query_by_label(l).is_none()));
+    assert!(["Rings", "Spiral", "Edge", "At a point"].iter().all(|l| h.query_by_label(l).is_none()));
+    assert!(!there(&h, "Options") && !there(&h, "Style"));
+    assert!(there(&h, "Center") && there(&h, "Place it"));
     pick(&mut h, "Circle");
     assert!(lit(&h, "Spiral"));
     // Echo rows have the same choices, a spiral of them beginning at
@@ -484,16 +498,38 @@ fn a_contours_rows_are_what_the_panel_says() {
     assert!(of(&h, 0).contour_from_center());
     assert!(h.query_by_label("Style").is_some() && lit(&h, "Flexible"));
     pick(&mut h, "Rings");
-    assert!(lit(&h, "Sewn") || lit(&h, "Cut"));
-    pick(&mut h, "Sewn");
-    assert!(h.query_by_label("Join at").is_some());
+    assert!(lit(&h, "Cut"));
+    // At a point: the outline's to be clicked, and choosing another says
+    // no more of it.
+    let joining = |h: &Harness<'_, Studio>| h.state().ws.view_tools.marker_pick == Some(crate::view_tools::Marker::Join);
+    pick(&mut h, "At a point");
+    assert!(joining(&h) && lit(&h, "At a point"));
+    assert_eq!((of(&h, 0).contour_rings(), of(&h, 0).join_at), (RingJoin::Sewn, None));
+    pick(&mut h, "Cut");
+    assert!(!joining(&h) && lit(&h, "Cut"));
+    pick(&mut h, "At a point");
+    pick(&mut h, "Rays");
+    assert!(!joining(&h));
+    pick(&mut h, "Echo");
+    h.state_mut().ed.doc.shapes[0].params.join_at = Some(0.25);
+    h.run_steps(3);
+    assert!(lit(&h, "At a point"));
     pick(&mut h, "Circle");
     pick(&mut h, "Spiral");
     // An older design's spiral goes round in circles, and as rings
     // still does.
     h.state_mut().select_index(Some(1));
     h.run_steps(4);
+    // (What was opened stays so for the next object like it.)
+    if !there(&h, "Edge") {
+        pick(&mut h, "Options");
+    }
     assert!(["Circle", "Spiral", "Center"].iter().all(|l| lit(&h, l)));
+    let was = of(&h, 1).middle;
+    pick(&mut h, "Place it");
+    assert!(was.is_none() && of(&h, 1).middle.is_some());
+    pick(&mut h, "Middle");
+    assert_eq!(of(&h, 1).middle, None);
     pick(&mut h, "Rings");
     assert_eq!((of(&h, 1).spiral, of(&h, 1).contour_follow()), (None, Follow::Circle));
     // Several: one is chosen for all, and what each goes round is its own.

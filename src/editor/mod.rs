@@ -52,6 +52,7 @@ pub mod draw;
 pub mod history;
 pub mod hit;
 pub mod icon;
+pub mod lift;
 pub mod machines;
 pub mod input;
 pub mod objects;
@@ -90,8 +91,9 @@ pub enum History {
 /// A way the thread goes from one object to the next: the object it
 /// leads to (its uid), the way (from where the thread was to where that
 /// object begins), the one it comes from (its uid), whether it's a route
-/// kept with the object (or one the planner made), and whether it's sewn
-/// in the open.
+/// kept with the object (or one the planner made), whether it's sewn in
+/// the open, and, for one that goes from one part of the object to another
+/// of its own, the two places it goes between.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Connection {
     pub uid: usize,
@@ -99,6 +101,7 @@ pub struct Connection {
     pub way: Vec<P>,
     pub kept: bool,
     pub open: bool,
+    pub inside: Option<(P, P)>,
 }
 
 /// A satin's rails (as found for planning), the rungs drawn between them,
@@ -109,6 +112,10 @@ pub struct SatinInfo {
     pub mean_width: f64,
     /// The outlines of the padding layers under it, closed (3D satin).
     pub pads: Vec<Vec<P>>,
+    /// How those layers' stitches lie, a few of them: each layer's where no
+    /// smaller one is under it. Only while they're shown
+    /// (`ViewTools::pad_rows`).
+    pub pad_rows: Vec<(P, P)>,
     /// How many padding layers there's room for in its widest column, up to
     /// the most there can be (0 when it has none).
     pub pads_fit: u8,
@@ -127,6 +134,7 @@ impl SatinInfo {
             rungs: self.rungs.iter().map(|(a, b)| (at(a), at(b))).collect(),
             mean_width: self.mean_width * (m[0] * m[3] - m[1] * m[2]).abs().sqrt(),
             pads: self.pads.iter().map(|o| o.iter().map(at).collect()).collect(),
+            pad_rows: self.pad_rows.iter().map(|(a, b)| (at(a), at(b))).collect(),
             pads_fit: self.pads_fit,
         }
     }
@@ -151,6 +159,8 @@ pub struct Editor {
     pub design: Design,
     /// Canvas only. Fills exposed by a transform, until its final plan arrives.
     pub drag_preview: Option<crate::design::DragPreview>,
+    /// Works that out, off the UI thread.
+    pub lifter: lift::Lifter,
     /// What the checks found, but what the person has ignored (see
     /// `Settings::ignored`): what Issues lists, Fix Issues fixes and agents
     /// are told of.
@@ -258,6 +268,7 @@ impl Editor {
             doc,
             design: Design::default(),
             drag_preview: None,
+            lifter: Default::default(),
             issues: Vec::new(),
             ignored: Vec::new(),
             deleted_names: Vec::new(),

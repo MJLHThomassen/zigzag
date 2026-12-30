@@ -453,7 +453,8 @@ fn add_fonts_asked(ctx: &egui::Context) -> Option<crate::add_fonts::From> {
 const BY_LETTER: &str = "lettering-direction-by-letter";
 
 /// How far a BX font's letters may be scaled from the size they were
-/// digitized at before their stitches are too long or too crowded.
+/// digitized at before their stitches are too long or too crowded (those
+/// that can't be laid again at the spacing they had).
 const BX_SCALE: std::ops::RangeInclusive<f64> = 0.8..=1.2;
 
 pub(crate) fn max_height(name: &str) -> f64 {
@@ -462,9 +463,22 @@ pub(crate) fn max_height(name: &str) -> f64 {
     })
 }
 
-/// Lettering in a BX font scaled past [`BX_SCALE`]: what to say.
+/// Lettering in a BX font scaled past [`BX_SCALE`], with letters whose
+/// stitches stretch: what to say.
 pub(crate) fn bx_size_warning(spec: &TextSpec) -> Option<String> {
     let font = zigzag::formats::bx::font(&spec.font)?;
+    let digitized = far_from_digitized(spec, &font)?;
+    (!font.resizes(&spec.text)).then(|| {
+        tr!(
+            "Its letters were digitized {size} tall: this far from that, their stitches stretch or crowd.",
+            size = crate::units::fmt_mm(digitized)
+        )
+    })
+}
+
+/// The height a BX font's letters were digitized at (mm), if `spec` is
+/// scaled past [`BX_SCALE`] from it.
+fn far_from_digitized(spec: &TextSpec, font: &zigzag::formats::bx::BxFont) -> Option<f64> {
     let digitized = font.cap * zigzag::formats::bx::UNIT_MM;
     let (scale, small) = if spec.path.is_some() {
         let s = spec.size_mm / digitized;
@@ -475,12 +489,7 @@ pub(crate) fn bx_size_warning(spec: &TextSpec) -> Option<String> {
             spec.size_mm * spec.v_scale.min(spec.h_scale) / 100.0 / digitized,
         )
     };
-    (!BX_SCALE.contains(&scale) || !BX_SCALE.contains(&small)).then(|| {
-        tr!(
-            "Its letters were digitized {size} tall: this far from that, their stitches stretch or crowd.",
-            size = crate::units::fmt_mm(digitized)
-        )
-    })
+    (!BX_SCALE.contains(&scale) || !BX_SCALE.contains(&small)).then_some(digitized)
 }
 
 /// A font was picked for `spec`, set in `was` before: a single-line font
@@ -496,7 +505,7 @@ pub(crate) fn picked_font(spec: &mut TextSpec, was: &str, fonts: &[FontItem]) {
         // (Link Letters isn't offered for it: its stitches are as digitized.)
         spec.link = None;
         let digitized = font.cap * zigzag::formats::bx::UNIT_MM;
-        if bx_size_warning(spec).is_some() {
+        if far_from_digitized(spec, &font).is_some() {
             spec.size_mm = (digitized * 10.0).round() / 10.0;
             (spec.h_scale, spec.v_scale) = (100.0, 100.0);
         }
@@ -722,12 +731,15 @@ impl Studio {
             let r = if let Some(home) = home {
                 crate::theme::slider_home_past(ui, v, range.clone(), step, home).0
             } else {
-                ui.add(
+                let r = ui.add(
                     egui::Slider::new(v, range.clone())
                         .show_value(false)
                         .step_by(step)
                         .clamping(egui::SliderClamping::Edits),
-                )
+                );
+                let (lo, hi) = (*range.start(), *range.end());
+                crate::theme::rail_edge(ui, &r, Some((*v - lo) / (hi - lo)));
+                r
             };
             r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Slider, true, label));
             let field = crate::units::field_mm(ui, v, range, step).clamp_existing_to_range(false);
@@ -836,7 +848,7 @@ impl Studio {
                     committed |= num(ui, &mut spec.size_mm, 3.0..=max_height, 0.5, home, tr("Letter height"))
                 });
                 // A BX font's letters are stitches, digitized at one size:
-                // much bigger or smaller, they stretch or crowd.
+                // much bigger or smaller, some stretch or crowd.
                 if let Some(warn) = bx_size_warning(spec) {
                     fm.row("", |ui, _| {
                         let p = crate::theme::pal_ui(ui);
@@ -2149,13 +2161,15 @@ mod tests {
             size_mm: 8.0,
             ..TextSpec::default()
         };
-        assert!(bx_size_warning(&spec).is_some());
+        assert!(far_from_digitized(&spec, &f).is_some());
         picked_font(&mut spec, "", &[]);
         assert_eq!(spec.spacing_mm, 0.0);
-        assert!(bx_size_warning(&spec).is_none(), "{}", spec.size_mm);
+        assert!(far_from_digitized(&spec, &f).is_none(), "{}", spec.size_mm);
         assert!((spec.size_mm - f.cap * zigzag::formats::bx::UNIT_MM).abs() < 0.1);
+        // Its stitches keep their spacing at another size: nothing to say.
         spec.size_mm *= 1.5;
-        assert!(bx_size_warning(&spec).is_some());
+        assert!(far_from_digitized(&spec, &f).is_some());
+        assert!(bx_size_warning(&spec).is_none());
         // Its letters are its own, not edited by hand.
         let mut d = zigzag::document::Document::empty();
         let i = d.add_lettering(&spec, (0.0, 0.0)).unwrap();

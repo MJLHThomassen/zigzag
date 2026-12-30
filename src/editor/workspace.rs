@@ -13,6 +13,7 @@ use super::overlay::Look;
 use super::tool::Tool;
 use super::view::View;
 use crate::document::Document;
+use crate::geom::P;
 use std::cell::Cell;
 
 /// What the window knows that the tools go by, told before they're
@@ -23,6 +24,8 @@ pub struct Window {
     pub shows_shapes: bool,
     /// Optional display width supplied by the host, independent of the stitch plan.
     pub preview_thread_mm: Option<f64>,
+    /// The hoop isn't drawn: nothing snaps to it either.
+    pub hoop_hidden: bool,
     /// Nothing needs the stitches yet: they can be planned once editing
     /// pauses.
     pub stitches_can_wait: bool,
@@ -135,6 +138,15 @@ pub struct Workspace {
     /// selected. (A route kept with an object shows whenever it's
     /// selected.)
     pub route_taken: Option<usize>,
+    /// Which connection inside that object it is, for one that goes from
+    /// one part of it to another: the two places it goes between, from the
+    /// object's own origin (so it's still the one when the object moves).
+    /// None: the connection that leads to the object.
+    pub route_inside: Option<(P, P)>,
+    /// And of the one under the pointer, as [`Connection::inside`].
+    ///
+    /// [`Connection::inside`]: super::Connection::inside
+    pub hover_inside: Option<(P, P)>,
     /// The tool to go back to when the drag in hand ends: the Selection
     /// tool lends an object's connection to Direct Selection for as long
     /// as a point of it is dragged.
@@ -198,6 +210,10 @@ pub struct Workspace {
     pub snap: super::snap::SnapState,
     /// How points are caught (see [`Workspace::set_guides`]).
     guides: Cell<super::snap::Guides>,
+    /// Objects are described to the interface, not to an agent: a satin's
+    /// width is told once its stitches are planned, rather than measured
+    /// there and then (see `Workspace::satin_info_shown`).
+    pub widths_from_plan: bool,
 }
 
 impl Default for Workspace {
@@ -233,6 +249,8 @@ impl Default for Workspace {
             route_active: None,
             route_hover: None,
             route_taken: None,
+            route_inside: None,
+            hover_inside: None,
             borrowed: None,
             brush_return: None,
             route_last: Default::default(),
@@ -259,6 +277,7 @@ impl Default for Workspace {
             followed: (None, Vec::new()),
             snap: Default::default(),
             guides: Cell::new(Default::default()),
+            widths_from_plan: false,
         }
     }
 }
@@ -321,6 +340,8 @@ impl Workspace {
         self.route_active = None;
         self.route_hover = None;
         self.route_taken = None;
+        self.route_inside = None;
+        self.hover_inside = None;
         self.route_last.set(None);
         self.route_ends = None;
         self.borrowed = None;
@@ -734,7 +755,14 @@ impl Workspace {
         // Knife, Smooth) goes with the step: let go afterwards, it would
         // edit the document stepped to, and clear the steps to redo.
         self.brush.call_off();
-        self.brush_return = None;
+        // The shape a Brush or Pencil hold made is gone with the step: back
+        // to the tool that drew it.
+        if let Some((back, uid)) = self.brush_return
+            && !ed.doc.shapes.iter().any(|s| s.uid == uid)
+        {
+            self.brush_return = None;
+            self.request_tool(back);
+        }
         self.shapes.call_off();
         self.gesture = Default::default();
         self.view_tools.build.cancel();

@@ -20,9 +20,10 @@ use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 use std::sync::mpsc::{Receiver, channel};
+use zigzag::document::SavedTrace;
 use zigzag::photo::{FlashOptions, LIGHT_THREAD, Photo};
 use zigzag::trace::cross::{CrossOptions, cross};
-use zigzag::trace::{Image, ImageEdits, LineDrawing, LineFinder, MaskOptions, SketchCache, TraceOptions, Traced};
+use zigzag::trace::{FABRIC_TOLERANCE, Image, ImageEdits, LineDrawing, LineFinder, MaskOptions, SketchCache, TraceOptions, Traced};
 use zigzag::{i18n::tr, tr, trn};
 
 /// Open the trace as a new design, or place it in this one.
@@ -214,7 +215,12 @@ pub struct TraceUi {
     pub path: PathBuf,
     pub name: String,
     pub target: Target,
-    editing: Option<(String, u64)>,
+    /// The placed trace that's edited, and how it was saved when opened.
+    editing: Option<(String, SavedTrace)>,
+    /// Its frame is the whole picture's, however little of it is sewn.
+    whole_frame: bool,
+    /// Why it couldn't be placed, said in the window until it's changed.
+    refused: Option<String>,
     /// The file as it was read: what a photo keeps in its design.
     bytes: Option<Arc<Vec<u8>>>,
     original_uri: Arc<OnceLock<Arc<str>>>,
@@ -257,11 +263,17 @@ pub struct TraceUi {
     crop_drag: Option<controls::CropDrag>,
     /// Where the picture being cropped is drawn.
     crop_img: egui::Rect,
+    /// The color the fabric's swatch opens at (`opts.fabric`, while there
+    /// is one).
+    fabric_color: [u8; 3],
+    /// While the eyedropper's out, the view to go back to on cancel.
+    picking: Option<View>,
     view: View,
     zoom: controls::PreviewZoom,
     initial_width: f64,
     initial_threads: Option<crate::palettes::Source>,
-    initial_dark: bool,
+    /// The design's cloth when the picture was opened.
+    initial_cloth: [u8; 3],
     pub mode: Mode,
     /// For shapes; its width is the photo's too.
     pub opts: TraceOptions,
@@ -339,6 +351,11 @@ impl TraceUi {
         self.remove_background() && self.needs_mask()
     }
 
+    /// The cloth's color, where it's left out of the shapes.
+    fn fabric(&self) -> Option<[u8; 3]> {
+        self.opts.fabric.filter(|_| self.mode == Mode::Shapes && !self.drawing)
+    }
+
     fn want(&self) -> Want {
         let mut flash = self.flash.clone();
         flash.width_mm = self.opts.width_mm;
@@ -346,6 +363,11 @@ impl TraceUi {
             flash.thread = LIGHT_THREAD;
         }
         let mut opts = self.opts.clone();
+        opts.fabric = self.fabric();
+        if opts.fabric.is_none() {
+            // (Set beforehand, it changes nothing yet.)
+            opts.fabric_tolerance = TraceOptions::default().fabric_tolerance;
+        }
         let isolate = self.finds_subject();
         if isolate {
             opts.remove_background = false;
@@ -663,6 +685,7 @@ impl Studio {
             image.width_for(self.hoop_dims()),
             is_dark(self.ed.doc.settings.cloth),
         );
+        let cloth = self.ed.doc.settings.cloth;
         // A plain logo opens with color removal, even if the previous
         // picture needed a model. Never start inference on file open.
         let saved = self.prefs.matte_model.as_deref().filter(|_| !opts.remove_background && !flash.remove_background);
@@ -670,6 +693,8 @@ impl Studio {
         self.trace = Some(TraceUi {
             path: path.to_path_buf(),
             editing: None,
+            whole_frame: true,
+            refused: None,
             name,
             target,
             bytes: Some(Arc::new(bytes)),
@@ -698,11 +723,13 @@ impl Studio {
             crop_box: controls::WHOLE,
             crop_drag: None,
             crop_img: egui::Rect::NOTHING,
+            fabric_color: cloth,
+            picking: None,
             view: View::Result,
             zoom: Default::default(),
             initial_width: opts.width_mm,
             initial_threads: threads,
-            initial_dark: flash.dark_fabric,
+            initial_cloth: cloth,
             mode: Mode::Shapes,
             opts,
             flash,
@@ -836,6 +863,7 @@ impl Studio {
             }
         }
         t.whole = None;
+        t.refused = None;
         t.traced = Some(want.clone());
         t.asked += 1;
         let n = t.asked;
@@ -932,7 +960,9 @@ impl Studio {
             };
             // A retry without the mask has different pixels.
             let uncut_blurs = SketchCache::default();
-            if removing && !usable(&r) && !blurs.cancelled()
+            // (Not when it's all the fabric's color: that's what was asked.)
+            let all_fabric = |r: &Preview| matches!(r, Ok((Made::Shapes(t), _)) if t.shapes + t.lines == 0 && t.left_out > 0);
+            if removing && !usable(&r) && !all_fabric(&r) && !blurs.cancelled()
                 && let Ok(mut uncut) = Prepared::new(image, want.edits, None, None,
                     want.finder.map(|f| (f, &uncut_blurs)), &repaint)
             {
@@ -943,6 +973,9 @@ impl Studio {
                     whole = Some(uncut);
                     r = retry;
                 }
+            }
+            if all_fabric(&r) {
+                r = Err(tr("Everything in the picture is the fabric's color. Lower the tolerance.").into());
             }
             // The shapes' plan, for what sewing them comes to, after the
             // picture's shown (sent on: a later request may be waiting).
@@ -1062,13 +1095,16 @@ impl Studio {
                                 t.zoom = zoom;
                             }
                             t.crop_drag = None;
+                            t.picking = None;
                         }
                         ui.add_space(space::S);
                         let (r, _) = ui.allocate_exact_size(preview, egui::Sense::hover());
                         let p = theme::pal_ui(ui);
                         // On the hat's color (Document › Preview on), as it will sew:
-                        // but a photo for dark cloth on dark, for light on light.
+                        // but a photo for dark cloth on dark, for light on light, and
+                        // shapes on the fabric whose color they leave out.
                         let cloth = match (t.mode, t.flash.dark_fabric) {
+                            (Mode::Shapes, _) if t.view == View::Result => t.fabric().unwrap_or(cloth),
                             (Mode::Photo, dark) if dark != is_dark(cloth) && t.view == View::Result => {
                                 if dark { DARK_CLOTH } else { LIGHT_CLOTH }
                             }
@@ -1095,6 +1131,8 @@ impl Studio {
                             ui.painter_at(r).add(egui::epaint::RectShape::filled(visible, radius, tint).with_texture(id, part));
                             if t.cropping() {
                                 t.drag_crop(ui, img);
+                            } else if t.picking.is_some() {
+                                t.pick_fabric(ui, img, visible);
                             } else if t.view == View::Result && !first {
                                 t.draw_crosses(ui, img, r, cloth);
                             }
@@ -1113,6 +1151,8 @@ impl Studio {
                         ui.add_space(space::S);
                         let line = match &t.result {
                             _ if t.cropping() => tr("Drag the box or its handles.").to_string(),
+                            _ if t.picking.is_some() => tr("Click the fabric color in the picture.").to_string(),
+                            _ if t.refused.is_some() => t.refused.clone().unwrap_or_default(),
                             Some(Ok(Made::Photo(p))) => {
                                 let mut parts = vec![
                                     trn!("{n} color", "{n} colors", n = 1),
@@ -1163,7 +1203,7 @@ impl Studio {
                             Some(Err(e)) => tr(e).to_string(),
                             None => tr("Tracing…").into(),
                         };
-                        let line = if t.zoom.is_zoomed() && t.hand.tool.is_none() && matches!(t.result, Some(Ok(_))) {
+                        let line = if t.zoom.is_zoomed() && t.hand.tool.is_none() && t.refused.is_none() && matches!(t.result, Some(Ok(_))) {
                             format!("{} · {line}", tr("Drag to pan"))
                         } else {
                             line
@@ -1237,6 +1277,7 @@ impl Studio {
                             .clicked()
                             || (ready
                                 && !typing
+                                && t.picking.is_none()
                                 && ui.input(|i| i.key_pressed(Key::Enter)));
                         cancel = ui.button(tr("Cancel")).clicked();
                         if ui.button(tr("Reset to Defaults")).clicked() {
@@ -1251,10 +1292,14 @@ impl Studio {
             self.prefs.save();
         }
         if ok {
-            if let Some(t) = self.trace.take()
+            if let Some(mut t) = self.trace.take()
                 && let Some(Ok(made)) = &t.result
             {
-                self.finish_trace(made, &t);
+                // (Refused, it stays open with all that's been done in it.)
+                if let Err(e) = self.finish_trace(made, &t) {
+                    t.refused = Some(e);
+                    self.trace = Some(t);
+                }
             }
         } else if cancel || !open {
             self.trace = None;
@@ -1262,7 +1307,8 @@ impl Studio {
         }
     }
 
-    fn finish_trace(&mut self, made: &Made, t: &TraceUi) {
+    /// Open or place it, and say so. An error, said too, if it couldn't be.
+    fn finish_trace(&mut self, made: &Made, t: &TraceUi) -> Result<(), String> {
         let (path, target) = (t.path.as_path(), t.target);
         let what = match made {
             Made::Shapes(r) => tr!(
@@ -1283,13 +1329,17 @@ impl Studio {
                 stitches = trn!("{count} stitch", "{count} stitches", n = p.stitches, count = crate::sew::n(p.stitches))
             ),
         };
-        self.ws.status = match (self.apply_trace(t, made), target) {
+        let done = self.apply_trace(t, made).map_err(|e| match target {
+            Target::Open => tr!("Couldn't open the trace: {error}", error = format!("{e:#}")),
+            Target::Place => tr!("Couldn't place the trace: {error}", error = format!("{e:#}")),
+        });
+        self.ws.status = match (&done, target) {
+            (Err(e), _) => e.clone(),
             (Ok(()), Target::Open) => tr!("Traced {what}. Save to keep it as SVG.", what = what),
             (Ok(()), Target::Place) if t.editing.is_some() => what,
             (Ok(()), Target::Place) => tr!("Placed traced {what}.", what = what),
-            (Err(e), Target::Open) => tr!("Couldn't open the trace: {error}", error = format!("{e:#}")),
-            (Err(e), Target::Place) => tr!("Couldn't place the trace: {error}", error = format!("{e:#}")),
         };
+        done
     }
 }
 
@@ -1496,6 +1546,7 @@ mod tests {
             let t = h.state_mut().trace.as_mut().unwrap();
             t.mode = mode;
             t.opts.lines = true;
+            t.opts.fabric = Some([0; 3]);
             t.flash.remove_background = true;
             h.run_steps(4);
             let last = h.get_by_label(tr("Remove background")).rect();
@@ -1515,6 +1566,11 @@ mod tests {
                 "{code:?} {mode:?}: {tabs:?}, panel ends at {right}");
             let at = last.left() - right;
             if mode == Mode::Shapes {
+                let fabric = h.get_by_label(&format!("{}: #000000", tr("Fabric"))).rect();
+                let bar = h.get_by_role_and_label(egui::accesskit::Role::Slider, tr("Tolerance")).rect();
+                assert!((fabric.left() - bar.left()).abs() < 1.5 && last.top() > bar.bottom(), "{code:?}: {fabric:?}, {bar:?}, {last:?}");
+                assert!(fabric.right() <= right && bar.top() > fabric.bottom() && bar.left() > last.left() && bar.right() + 64. <= right,
+                    "{code:?}: {fabric:?}, {bar:?}, panel ends at {right}");
                 h.get_by_label(tr("Adjust image")).click();
                 h.run_steps(3);
                 let header = h.get_by_label(tr("Adjust image")).rect();
@@ -2398,6 +2454,186 @@ mod tests {
 
     /// A flat logo that fills the picture has no subject to find. Nothing
     /// is taken away, and the window says so (it showed bare cloth).
+    /// The window on a gold ring with a dark middle on the same dark, wanted
+    /// for a dark hat. Its colors are all kept until asked.
+    fn dark_ring(target: Target) -> Harness<'static, Studio> {
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400., 1000.))
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
+        let pixels = (0..8000)
+            .map(|i| {
+                let d = ((i % 100) as f64 - 49.5).hypot((i / 100) as f64 - 39.5);
+                if (15.0..32.0).contains(&d) { Color32::from_rgb(240, 190, 30) } else { Color32::from_rgb(12, 12, 14) }
+            })
+            .collect();
+        h.state_mut().open_pasted_image(&egui::ColorImage::new([100, 80], pixels));
+        h.state_mut().trace.as_mut().unwrap().target = target;
+        wait_for_trace(&mut h);
+        assert_eq!(traced(&h).colors.len(), 2);
+        h
+    }
+
+    #[test]
+    fn the_fabrics_color_is_picked_from_the_picture_and_left_unsewn() {
+        let mut h = dark_ring(Target::Open);
+        // Escape puts the eyedropper away, and the window stays.
+        let hint = "Click the fabric color in the picture.";
+        h.get_by_label("Pick from picture").click();
+        h.run_steps(3);
+        assert!(h.state().trace.as_ref().unwrap().view == View::Edited);
+        assert!(h.query_all_by_label(hint).next().is_some());
+        h.key_press(Key::Escape);
+        h.run_steps(3);
+        let t = h.state().trace.as_ref().expect("the window's still open");
+        assert!(t.picking.is_none() && t.view == View::Result && t.opts.fabric.is_none());
+        assert!(h.query_all_by_label(hint).next().is_none());
+        // Picked, from the middle of the ring.
+        h.get_by_label("Pick from picture").click();
+        h.run_steps(3);
+        let picture = h.get_by_role_and_label(egui::accesskit::Role::Button, hint).rect();
+        h.hover_at(picture.center());
+        h.run_steps(2);
+        h.drag_at(picture.center());
+        h.drop_at(picture.center());
+        h.run_steps(3);
+        let t = h.state().trace.as_ref().unwrap();
+        assert_eq!(t.opts.fabric, Some([12, 12, 14]));
+        assert!(t.picking.is_none() && t.view == View::Result);
+        wait_for_trace(&mut h);
+        let t = traced(&h);
+        assert_eq!(t.colors.len(), 1, "{:?}", t.colors);
+        assert!(t.colors[0][0] > 200, "the gold: {:?}", t.colors);
+        // It's shown on that fabric.
+        h.run_steps(2);
+        let on = Color32::from_rgb(12, 12, 14);
+        assert!(h.output().shapes.iter().any(|s| matches!(&s.shape,
+            egui::Shape::Rect(r) if r.fill == on && r.rect.width() > 300.)));
+        h.get_by_label("Open").click();
+        h.run_steps(3);
+        assert_eq!(h.state().ed.doc.settings.cloth, [12, 12, 14]);
+    }
+
+    #[test]
+    fn the_fabric_starts_at_none_and_goes_back_to_it() {
+        use egui::accesskit::Role;
+        let mut h = dark_ring(Target::Open);
+        // (The picker's copy button, which the tests' fonts can't draw.)
+        h.ctx.set_missing_glyph_policy(egui::epaint::text::MissingGlyphPolicy::Tofu);
+        let cloth = h.state().ed.doc.settings.cloth;
+        let fabric = |h: &Harness<'_, Studio>| h.state().trace.as_ref().unwrap().opts.fabric;
+        let asked = |h: &Harness<'_, Studio>| h.state().trace.as_ref().unwrap().asked;
+        let tolerance = |h: &Harness<'_, Studio>| h.query_by_role_and_label(Role::Slider, "Tolerance").is_some();
+        let first = asked(&h);
+        assert_eq!(fabric(&h), None);
+        assert!(!tolerance(&h));
+        // Near the top, over how wide it is and what's ticked.
+        let at = h.get_by_label("Fabric: None").rect();
+        assert!(at.bottom() < h.get_by_label("Remove background").rect().top());
+        // Opened and closed, nothing's chosen, nor traced again.
+        h.get_by_label("Fabric: None").click();
+        h.run_steps(4);
+        let none = h.get_by_role_and_label(Role::Button, "None").rect();
+        assert_eq!((fabric(&h), asked(&h)), (None, first));
+        // Escape closes the colors, and a menu, not the window.
+        h.key_press(Key::Escape);
+        h.run_steps(4);
+        assert!(h.query_by_role_and_label(Role::Button, "None").is_none());
+        assert!(h.state().trace.is_some(), "the colors' Escape");
+        h.get_by_role_and_label(Role::ComboBox, "Colors").click();
+        h.run_steps(4);
+        assert!(egui::Popup::is_any_open(&h.ctx));
+        h.key_press(Key::Escape);
+        h.run_steps(4);
+        assert!(!egui::Popup::is_any_open(&h.ctx) && h.state().trace.is_some(), "a menu's Escape");
+        h.get_by_label("Fabric: None").click();
+        h.run_steps(4);
+        // The color it opened at is chosen by a click on it: here the
+        // design's own, and nothing in this picture is that.
+        let colors = none.left_bottom() + Vec2::new(60., 14.);
+        h.hover_at(colors);
+        h.run_steps(2);
+        h.drag_at(colors);
+        h.drop_at(colors);
+        h.run_steps(3);
+        assert_eq!(fabric(&h), Some(cloth));
+        assert!(tolerance(&h));
+        assert_eq!(h.get_by_label(&format!("Fabric: #{:02x}{:02x}{:02x}", cloth[0], cloth[1], cloth[2])).rect(), at);
+        wait_for_trace(&mut h);
+        assert_eq!(traced(&h).colors.len(), 2);
+        // None again, and it's all sewn.
+        h.state_mut().trace.as_mut().unwrap().opts.fabric = Some([12, 12, 14]);
+        wait_for_trace(&mut h);
+        assert_eq!(traced(&h).colors.len(), 1);
+        h.get_by_role_and_label(Role::Button, "None").click();
+        h.run_steps(4);
+        assert_eq!(fabric(&h), None);
+        assert!(!tolerance(&h) && h.query_by_role_and_label(Role::Button, "None").is_none());
+        wait_for_trace(&mut h);
+        assert_eq!(traced(&h).colors.len(), 2);
+        // Reset to Defaults takes it away too.
+        h.state_mut().trace.as_mut().unwrap().opts.fabric = Some([12, 12, 14]);
+        h.run_steps(3);
+        h.get_by_label("Reset to Defaults").click();
+        h.run_steps(3);
+        assert_eq!(fabric(&h), None);
+        assert!(h.query_by_label("Fabric: None").is_some());
+    }
+
+    #[test]
+    fn a_placed_trace_keeps_its_fabric_and_the_design_its_own() {
+        let mut h = dark_ring(Target::Place);
+        let cloth = h.state().ed.doc.settings.cloth;
+        let t = h.state_mut().trace.as_mut().unwrap();
+        (t.opts.fabric, t.opts.fabric_tolerance) = (Some([0; 3]), 12.);
+        wait_for_trace(&mut h);
+        let made = traced(&h);
+        assert_eq!(made.colors.len(), 1);
+        h.get_by_label("Place").click();
+        h.run_steps(3);
+        assert_eq!(h.state().ed.doc.settings.cloth, cloth);
+        relink(&mut h);
+        let svg = h.state().ed.doc.to_svg().unwrap();
+        let reopen = |h: &mut Harness<'_, Studio>, svg: &str| {
+            let doc = zigzag::document::Document::from_svg(svg, "test", None).unwrap();
+            h.state_mut().set_document(doc);
+            h.state_mut().edit_trace(0);
+            assert!(h.state().trace.is_some(), "{}", h.state().ws.status);
+            wait_for_trace(h);
+        };
+        reopen(&mut h, &svg);
+        let t = h.state().trace.as_ref().unwrap();
+        assert_eq!((t.opts.fabric, t.opts.fabric_tolerance, t.fabric_color), (Some([0; 3]), 12., [0; 3]));
+        assert_eq!(traced(&h).svg, made.svg);
+        // One saved before there was a fabric color to leave out.
+        h.state_mut().trace = None;
+        let mut old = svg.clone();
+        for q in ["\"", "&quot;", "&#34;"] {
+            old = old.replace(&format!("{q}fabric{q}:[0,0,0],{q}fabric_tolerance{q}:12.0,"), "");
+        }
+        assert!(old.len() < svg.len() && !old.contains("fabric_tolerance"));
+        reopen(&mut h, &old);
+        let t = h.state().trace.as_ref().unwrap();
+        assert_eq!((t.opts.fabric, t.opts.fabric_tolerance), (None, TraceOptions::default().fabric_tolerance));
+        assert_eq!(traced(&h).colors.len(), 2);
+    }
+
+    #[test]
+    fn a_picture_all_in_the_fabrics_color_isnt_sewn_and_says_why() {
+        let mut h = dark_ring(Target::Place);
+        let t = h.state_mut().trace.as_mut().unwrap();
+        // (Nor is it tried again without its background gone, which would
+        // sew what was to be left out.)
+        t.opts.remove_background = true;
+        t.mask.raw.set(Ok(Some((0..8000).map(|i| if i % 100 < 10 { 255 } else { 0 }).collect()))).unwrap();
+        t.opts.fabric = Some([12, 12, 14]);
+        wait_for_trace(&mut h);
+        let t = h.state().trace.as_ref().unwrap();
+        assert!(matches!(&t.result, Some(Err(e)) if e.starts_with("Everything in the picture is the fabric's color.")), "{:?}", t.result);
+        assert!(t.whole.is_none());
+        h.run_steps(2);
+        assert!(h.get_by_label("Place").accesskit_node().is_disabled());
+    }
+
     #[test]
     fn a_picture_without_a_subject_stays_whole() {
         const KEPT: &str = "No separate background found. The whole picture is kept.";
@@ -2624,6 +2860,50 @@ mod tests {
         assert!(t.models.choice.is_none() && t.cleanup.is_none());
     }
 
+    /// Only opening the line methods' Advanced settings (or the picture's)
+    /// changes nothing: the drawing isn't traced again, and moving Detail
+    /// afterwards still moves the settings with it.
+    #[test]
+    fn opening_the_line_settings_leaves_them_following_detail() {
+        use zigzag::trace::LineMethod;
+        use egui::accesskit::Role;
+        for method in LineMethod::ALL {
+            let mut h = Harness::builder()
+                .with_size(Vec2::new(1400., 1000.))
+                .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
+            let mut image = egui::ColorImage::filled([200, 100], Color32::WHITE);
+            for y in 20..80 {
+                for x in 40..160 {
+                    image[(x, y)] = Color32::DARK_RED;
+                }
+            }
+            h.state_mut().open_pasted_image(&image);
+            let t = h.state_mut().trace.as_mut().unwrap();
+            t.drawing = true;
+            t.line_settings.method = Some(method);
+            wait_for_trace(&mut h);
+            let t = h.state().trace.as_ref().unwrap();
+            let (want, asked) = (t.want(), t.asked);
+            assert_eq!(want.finder, Some(LineFinder::new(method, 60.)));
+
+            for name in ["Adjust image", "Advanced"] {
+                h.get_by_label(name).click();
+                h.run_steps(30);
+            }
+            assert!(h.query_by_role_and_label(Role::Slider, "Blur").is_some());
+            let t = h.state().trace.as_ref().unwrap();
+            assert_eq!(t.want().finder, want.finder, "{method:?}: only opened");
+            assert!(t.want() == want && t.asked == asked, "{method:?}: not traced again");
+
+            let bar = h.get_by_role_and_label(Role::Slider, "Detail").rect();
+            drag_between(&mut h, bar.center(), bar.right_center() - egui::vec2(12., 0.));
+            wait_for_trace(&mut h);
+            let t = h.state().trace.as_ref().unwrap();
+            assert!(t.opts.detail > 80., "{}", t.opts.detail);
+            assert_eq!(t.want().finder, Some(LineFinder::new(method, t.opts.detail)), "{method:?}: it follows");
+        }
+    }
+
     /// On a Mac, Vision finds the subject: there's no model to choose.
     #[test]
     #[cfg(target_os = "macos")]
@@ -2768,7 +3048,7 @@ mod tests {
             wait_for_trace(&mut h);
             let t = h.state_mut().trace.take().unwrap();
             let Some(Ok(made)) = &t.result else { panic!("no trace") };
-            h.state_mut().finish_trace(made, &t);
+            h.state_mut().finish_trace(made, &t).unwrap();
             h.run_steps(3);
             let s = h.state_mut();
             assert!(s.ed.doc.shapes.len() >= 2, "{button}");
@@ -2893,7 +3173,8 @@ mod tests {
             h.state_mut().editing = None;
             h.run_steps(3);
             assert!(h.query_all_by_label("Width").next().is_some());
-            h.state_mut().editing = Some(("Trace-1".into(), 1));
+            let was = SavedTrace { original: "".into(), mask: None, settings: String::new() };
+            h.state_mut().editing = Some(("Trace-1".into(), was));
             h.run_steps(3);
             assert!(h.query_all_by_label("Width").next().is_none());
         }
@@ -3310,6 +3591,24 @@ mod tests {
         assert!(cols.len() > 4 && cols.iter().all(|c| (14..26).contains(c)), "{cols:?}");
     }
 
+    #[test]
+    fn release_review_apply_cross_trace_keeps_the_users_stop() {
+        let mut h = crosses_open("review-cross-stop");
+        place_crosses(&mut h, "Place");
+        let d = &mut h.state_mut().ed.doc;
+        assert_eq!(d.shapes.len(), 2);
+        d.settings.group_colors = false;
+        d.shapes[1].color = d.shapes[0].color;
+        d.shapes[0].params.stop = Some(true);
+        let before = d.plan().block_shapes;
+        assert_eq!(before.len(), 2);
+        reopen_crosses(&mut h);
+        place_crosses(&mut h, "Apply");
+        let d = &h.state().ed.doc;
+        assert_eq!(d.shapes[0].color, d.shapes[1].color);
+        assert_eq!(d.plan().block_shapes, before, "the machine stop disappeared");
+    }
+
     /// The size and how often they're sewn are the Stitch panel's, when
     /// they've been changed there, and stay so.
     #[test]
@@ -3333,5 +3632,151 @@ mod tests {
         }
         // Where it was, give or take a cross of the new size.
         assert!(boxed(&h, blue).iter().zip(was).all(|(a, b)| (a - b).abs() < 46.), "{:?} {was:?}", boxed(&h, blue));
+    }
+    /// How many crosses are drawn by hand, or erased.
+    fn by_hand(h: &Harness<'_, Studio>) -> usize {
+        h.state().trace.as_ref().expect("the window's gone").hand.drawn.iter().map(|d| d.crosses.len()).sum()
+    }
+
+    /// A placed trace opened again, picked as it is when Edit Trace is
+    /// chosen, with Draw Crosses out.
+    fn drawing_in_a_placed_trace(name: &str) -> Harness<'static, Studio> {
+        let mut h = crosses_open(name);
+        place_crosses(&mut h, "Place");
+        reopen_crosses(&mut h);
+        h.state_mut().set_selection(&[0]);
+        h.get_by_label("Draw Crosses").click();
+        h.run_steps(2);
+        h
+    }
+
+    fn press(h: &mut Harness<'_, Studio>, m: egui::Modifiers, key: Key) {
+        h.key_press_modifiers(m, key);
+        h.run_steps(4);
+    }
+
+    /// While a trace is open, the keys are the window's: Undo takes back
+    /// the last stroke, and nothing's done to the design behind it.
+    #[test]
+    fn keys_go_to_the_trace_and_not_the_design_behind() {
+        use egui::Modifiers;
+        let mut h = drawing_in_a_placed_trace("keys");
+        let rev = h.state().ed.doc.rev();
+        assert!(!h.state().action_enabled(crate::commands::Action::Undo));
+        stroke(&mut h, egui::vec2(20., 60.), egui::vec2(60., 60.));
+        let first = by_hand(&h);
+        stroke(&mut h, egui::vec2(20., 100.), egui::vec2(60., 100.));
+        assert!(first > 0 && by_hand(&h) > first);
+        press(&mut h, Modifiers::COMMAND, Key::Z);
+        assert_eq!(by_hand(&h), first);
+        for key in [Key::Backspace, Key::Delete, Key::ArrowLeft, Key::H] {
+            press(&mut h, Modifiers::NONE, key);
+        }
+        press(&mut h, Modifiers::COMMAND | Modifiers::SHIFT, Key::Z);
+        press(&mut h, Modifiers::COMMAND, Key::D);
+        assert_eq!((by_hand(&h), h.state().ed.doc.rev()), (first, rev));
+        press(&mut h, Modifiers::COMMAND, Key::Z);
+        press(&mut h, Modifiers::COMMAND, Key::Z);
+        assert_eq!((by_hand(&h), h.state().ed.doc.rev()), (0, rev));
+        // Once it's closed, they're the design's again.
+        h.state_mut().trace = None;
+        press(&mut h, Modifiers::COMMAND, Key::Z);
+        assert_ne!(h.state().ed.doc.rev(), rev);
+    }
+
+    /// Escape puts the pencil away first, and keeps what's drawn.
+    #[test]
+    fn escape_puts_the_pencil_away_before_the_window() {
+        let mut h = drawing_in_a_placed_trace("escape");
+        stroke(&mut h, egui::vec2(20., 60.), egui::vec2(60., 60.));
+        let drawn = by_hand(&h);
+        press(&mut h, egui::Modifiers::NONE, Key::Escape);
+        assert!(h.state().trace.as_ref().unwrap().hand.tool.is_none());
+        assert!(drawn > 0 && by_hand(&h) == drawn);
+        press(&mut h, egui::Modifiers::NONE, Key::Escape);
+        assert!(h.state().trace.is_none());
+    }
+
+    /// An Apply that can't be done says why, and keeps the window with what
+    /// was drawn in it. Another change to the design is no reason.
+    #[test]
+    fn an_apply_thats_refused_keeps_what_was_drawn() {
+        let mut h = crosses_open("refused");
+        place_crosses(&mut h, "Place");
+        let last = h.state().ed.doc.shapes.len() - 1;
+        let paint = h.state().ed.doc.shapes[last].paint;
+        h.state_mut().ed.doc.shapes[last].params.stop = Some(true);
+        reopen_crosses(&mut h);
+        h.get_by_label("Draw Crosses").click();
+        h.run_steps(2);
+        stroke(&mut h, egui::vec2(20., 60.), egui::vec2(60., 60.));
+        h.state_mut().trace.as_mut().unwrap().cross.left_out.push(paint);
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        let (drawn, objects) = (by_hand(&h), h.state().ed.doc.shapes.len());
+        h.get_by_label("Apply").click();
+        h.run_steps(4);
+        assert!(drawn > 0 && by_hand(&h) == drawn);
+        assert_eq!(h.state().ed.doc.shapes.len(), objects);
+        let why = h.state().ws.status.clone();
+        assert!(why.contains("stop"), "{why}");
+        assert_eq!(h.state().trace.as_ref().unwrap().refused.as_deref(), Some(why.as_str()));
+        // The design's changed and the color's back: it's applied.
+        let s = h.state_mut();
+        s.ed.doc.shapes[last].params.stop = None;
+        s.ed.doc.settings.set_hoop(zigzag::hoop::Hoop::rect(200., 200.), None);
+        s.ed.doc.add_svg(r##"<svg xmlns="http://www.w3.org/2000/svg" width="9mm" height="9mm" viewBox="0 0 9 9"><path d="M0 0H9V9H0Z"/></svg>"##, Default::default()).unwrap();
+        s.trace.as_mut().unwrap().cross.left_out.clear();
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        assert!(h.state().trace.as_ref().unwrap().refused.is_none());
+        place_crosses(&mut h, "Apply");
+        assert_eq!(h.state().ed.doc.shapes.len(), objects + 1);
+    }
+
+    /// Crosses of a picture whose subject is off to one side stay where
+    /// they are when they're made into shapes, and back.
+    #[test]
+    fn crosses_made_into_shapes_stay_where_they_are() {
+        let dir = std::env::temp_dir().join(format!("zigzag-trace-side-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let png = vectorcraft_trace::Raster::from_fn(200, 100, |x, y| {
+            if (10..50).contains(&x) && (10..50).contains(&y) { [220, 30, 40, 255] } else { [255; 4] }
+        })
+        .encode_png();
+        let path = dir.join("side.png");
+        std::fs::write(&path, png).unwrap();
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400., 1000.))
+            .with_step_dt(1.0 / 60.0)
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
+        open(&mut h, &path, Target::Place);
+        wait_for_trace(&mut h);
+        h.get_by_role_and_label(egui::accesskit::Role::Tab, "Cross").click();
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        place_crosses(&mut h, "Place");
+        let at = |h: &Harness<'_, Studio>| {
+            let b = zigzag::svg::shapes_bounds(&h.state().ed.doc.shapes);
+            [b.min.x, b.min.y, b.max.x, b.max.y]
+        };
+        // (Give or take a cross.)
+        let near = |a: [f64; 4], b: [f64; 4]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 21.);
+        let was = at(&h);
+        reopen_crosses(&mut h);
+        h.state_mut().trace.as_mut().unwrap().mode = Mode::Shapes;
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        place_crosses(&mut h, "Apply");
+        assert!(near(at(&h), was), "{:?} {was:?}", at(&h));
+        // (Shapes are converted as they're placed: undone, the trace is back.)
+        assert!(h.state_mut().apply_history(crate::app::History::Undo));
+        let shapes = at(&h);
+        reopen_crosses(&mut h);
+        h.state_mut().trace.as_mut().unwrap().mode = Mode::Cross;
+        h.run_steps(2);
+        wait_for_trace(&mut h);
+        place_crosses(&mut h, "Apply");
+        assert!(near(at(&h), shapes) && near(at(&h), was), "{:?} {was:?}", at(&h));
     }
 }

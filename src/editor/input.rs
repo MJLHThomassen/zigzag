@@ -51,6 +51,18 @@ pub struct PerButton {
     pub released: bool,
 }
 
+/// Where the pointer was at one moment of a drag, and how hard the pen was
+/// pressed there (0 to 1), if it's a pen that says.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sample {
+    pub at: Pos2,
+    pub pressure: Option<f32>,
+    /// What a better reading of the pressure here will come under
+    /// ([`CanvasInput::put_right`]): a pen that sends its pressure over the
+    /// air is a guess at first.
+    pub id: Option<u64>,
+}
+
 /// The pointer on the canvas this frame.
 #[derive(Clone, Debug)]
 pub struct CanvasInput {
@@ -81,6 +93,15 @@ pub struct CanvasInput {
     pub dragged: bool,
     pub drag_stopped: bool,
     pub drag_delta: Vec2,
+    /// Everywhere the pointer went since the last frame while dragging, in
+    /// order, the last of them where it is now; as the drag begins, since
+    /// the press. A tablet or a touch screen says where a pen is several
+    /// times a frame. Empty from a window that doesn't keep them: then
+    /// there's [`Self::interact_pointer_pos`].
+    pub trail: Vec<Sample>,
+    /// Pressures that were a guess as they came, by the [`Sample::id`] of
+    /// one already told in a trail, and what they turned out to be.
+    pub put_right: Vec<(u64, f32)>,
     /// The modifier keys held.
     pub mods: Mods,
     /// Space is held (with a tool, a pan), and Escape was pressed.
@@ -120,6 +141,8 @@ impl CanvasInput {
             dragged: false,
             drag_stopped: false,
             drag_delta: Vec2::ZERO,
+            trail: Vec::new(),
+            put_right: Vec::new(),
             mods: Mods::default(),
             space_held: false,
             escape: false,

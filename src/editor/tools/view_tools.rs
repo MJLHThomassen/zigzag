@@ -57,7 +57,12 @@ fn put_marker(s: &mut crate::svg::Shape, m: Marker, at: P) -> bool {
         crate::design::put_stamp(s, at, 0.1);
         return true;
     }
-    let Some(t) = crate::design::outline_param(&s.geometry, at) else {
+    let on = if m == Marker::Join {
+        crate::design::outline_param(&s.geometry, at)
+    } else {
+        crate::design::mark_param(&s.geometry, &s.params, at)
+    };
+    let Some(t) = on else {
         return false;
     };
     match m {
@@ -91,8 +96,10 @@ pub struct ViewTools {
     pub density: bool,
     pub order_labels: bool,
     /// The padding layers of a selected 3D satin are outlined (Show layer
-    /// outlines in the Stitch panel).
+    /// outlines in the 3D Layers window).
     pub pad_outlines: bool,
+    /// With them, how their stitches lie: while that window's open.
+    pub pad_rows: bool,
     /// The next click on the canvas places this marker on the selected
     /// object (the Stitch panel's Start and End buttons).
     pub marker_pick: Option<Marker>,
@@ -159,6 +166,7 @@ impl Default for ViewTools {
             density: false,
             order_labels: false,
             pad_outlines: true,
+            pad_rows: false,
             marker_pick: None,
             marker_drag: None,
             points: false,
@@ -385,7 +393,7 @@ impl Workspace {
             && rect.contains(pos)
         {
             let g = &ed.doc.shapes[i].geometry;
-            if let Some(t) = crate::design::outline_param(g, self.view.to_design(rect, pos))
+            if let Some(t) = crate::design::mark_param(g, &ed.doc.shapes[i].params, self.view.to_design(rect, pos))
                 && let Some(q) = crate::design::outline_at(g, t)
             {
                 dot(m, self.view.to_screen(rect, q), true);

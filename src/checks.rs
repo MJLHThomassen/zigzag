@@ -37,7 +37,7 @@ fn dp(v: f64, places: usize) -> String {
 /// pieces, in its messages and to find them by (the file checker does).
 pub(crate) const SAID_HOLES: &str = "Needle holes bunched";
 pub(crate) const SAID_THICK: &str = "Thread piles up";
-pub(crate) const SAID_PIECES: &str = "hard to trim";
+pub const SAID_PIECES: &str = "hard to trim";
 pub(crate) const SAID_TINY: &str = "Tiny stitches one after another";
 pub(crate) const SAID_JUMPS: &str = "Long jumps left uncut";
 /// How the issues [`fix_for`] knows a fix for begin (the rest of each
@@ -2206,8 +2206,9 @@ fn satin_facts_key(tag: u8, s: &Shape, opt: &PlanOptions) -> u64 {
     s.outline.hash(&mut h);
     s.part.hash(&mut h);
     s.joined.hash(&mut h);
-    s.params.hash_canonical(&mut h);
+    s.params.hash_pieces(&mut h);
     s.satin_guides.hash(&mut h);
+    s.pressure.hash(&mut h);
     let ns = if narrow_satin == 0.0 { 0.0f64.to_bits() } else { narrow_satin.to_bits() };
     ns.hash(&mut h);
     widest.to_bits().hash(&mut h);
@@ -2786,6 +2787,7 @@ mod tests {
             background: false,
             echo_holes: None,
             satin_guides: None,
+            pressure: None,
             layered: Vec::new(),
         }
     }

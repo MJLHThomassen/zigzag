@@ -253,7 +253,7 @@ impl SettingsArgs {
             };
             p.apply(&mut doc.settings, true);
             // (A Background fills the hoop, which may be another now.)
-            doc.follow_background()?;
+            doc.follow_links()?;
         }
         if let Some(m) = self.min_stitch {
             if !zigzag::document::MIN_STITCH_MM.contains(&m) {

@@ -1012,9 +1012,10 @@ fn a_folder_dragged_in_the_pattern_menu_moves_alone() {
         names.insert(to, name);
         names
     };
-    let first = moved(10, 7, &names);
+    // (Of those in view: the menu scrolls.)
+    let first = moved(8, 6, &names);
     // (The name of a folder of one's own stays out of the design.)
-    assert_eq!(drop("Badges", "Symbols"), (first.clone(), false));
+    assert_eq!(drop("Animals", "Nature"), (first.clone(), false));
     let second = moved(1, 3, &first);
     assert_eq!(drop("Floral", "Borders"), (second.clone(), false));
     assert_eq!(drop("For Anna", "Texture"), (moved(0, 1, &second), true));

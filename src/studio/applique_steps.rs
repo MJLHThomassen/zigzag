@@ -159,6 +159,48 @@ mod tests {
         assert!(h.state().plan_is_current());
     }
 
+    /// What the Linked row lists for the selection.
+    fn listed(h: &mut Harness<'_, Studio>) -> Vec<String> {
+        let sel = h.state().sel_indices();
+        h.state_mut().linked_items(&sel).expect("linked").iter().map(|i| i.name.clone()).collect()
+    }
+
+    /// Where an object's button is in the Linked row (Layers has its name
+    /// too).
+    fn row_button(h: &Harness<'_, Studio>, name: &str) -> Option<eframe::egui::Pos2> {
+        let row = h.query_by_label("Linked")?.rect();
+        h.query_all_by_label(name)
+            .filter(|n| n.accesskit_node().role() == eframe::egui::accesskit::Role::Button)
+            .map(|n| n.rect())
+            .find(|r| r.left() > row.right() && r.top() > row.top() - 8.0)
+            .map(|r| r.center())
+    }
+
+    /// Point at an object's button in the Linked row, and click its ×.
+    fn unlink(h: &mut Harness<'_, Studio>, name: &str) {
+        let at = row_button(h, name).expect(name);
+        h.hover_at(at);
+        h.run_steps(3);
+        let cross = h.get_by_label("Unlink").rect().center();
+        assert!((cross.y - at.y).abs() < 1.0 && cross.x > at.x, "in its button, at the right end");
+        click(h, cross);
+        planned(h);
+        // (Off the row: the next one's × isn't there of itself.)
+        let away = h.state().ws.canvas_rect.center();
+        h.hover_at(away);
+        h.run_steps(3);
+    }
+
+    fn click(h: &mut Harness<'_, Studio>, at: eframe::egui::Pos2) {
+        h.hover_at(at);
+        h.run_steps(2);
+        h.drag_at(at);
+        h.run_steps(1);
+        h.drop_at(at);
+        // (Apart: two clicks are not a double-click.)
+        h.run_steps(30);
+    }
+
     fn named(h: &Harness<'_, Studio>, name: &str) -> usize {
         h.state().ed.names.iter().position(|n| n == name).unwrap_or_else(|| panic!("no {name}: {:?}", h.state().ed.names))
     }
@@ -498,9 +540,10 @@ mod tests {
         assert!(shape < named(&h, "moon"), "filled: sewn before the design");
         let a = h.state().ed.doc.arounds(&[shape])[0].clone();
         assert_eq!((a.by, a.gap, a.linked), (30.0, None, true), "as an appliqué's");
-        for row in ["Shape Around", "Distance", "Inside"] {
+        for row in ["Linked", "Distance", "Inside"] {
             assert!(h.query_all_by_label(row).count() > 0, "{row} in the Stitch panel");
         }
+        assert!(h.query_by_label("Shape Around").is_none(), "the row says it");
         assert_eq!(h.query_all_by_label("Gap").count(), 0);
         assert!(h.state().action_enabled(Action::UnlinkShape));
         // Cut out, from the panel: a gap, one step.
@@ -516,7 +559,7 @@ mod tests {
         let shape = named(&h, "around moon");
         h.state_mut().ed.doc.shapes[shape].params.kind = Some(zigzag::params::Kind::Applique);
         h.run_steps(3);
-        for row in ["Shape Around", "Distance", "Inside", "Gap"] {
+        for row in ["Linked", "Distance", "Inside", "Gap"] {
             assert!(h.query_all_by_label(row).count() > 0, "{row}, sewn as an appliqué");
         }
         assert!(h.query_by_label("Appliqué Around").is_none());
@@ -583,7 +626,7 @@ mod tests {
         // Sewn as another stitch, it's an ordinary shape around.
         h.state_mut().ed.doc.shapes[piece].params.kind = Some(zigzag::params::Kind::Fill);
         h.run_steps(3);
-        assert!(h.query_by_label("Shape Around").is_some() && h.query_all_by_label("Inside").count() > 0);
+        assert!(h.query_by_label("Linked").is_some() && h.query_all_by_label("Inside").count() > 0);
         h.state_mut().ed.doc.shapes[piece].params.kind = Some(zigzag::params::Kind::Applique);
         h.run_steps(3);
         assert!(h.query_by_label("Appliqué Around").is_some());
@@ -594,7 +637,7 @@ mod tests {
         planned(&mut h);
         let piece = named(&h, "moon patch");
         assert_eq!(h.state().ed.doc.shapes[piece].params.kind, Some(zigzag::params::Kind::Applique));
-        assert!(h.query_by_label("Shape Around").is_some() && h.query_all_by_label("Inside").count() > 0, "cut out");
+        assert!(h.query_by_label("Linked").is_some() && h.query_all_by_label("Inside").count() > 0, "cut out");
         h.get_by_label("Filled").click();
         h.run_steps(2);
         planned(&mut h);
@@ -681,6 +724,24 @@ mod tests {
         h.state_mut().set_selection(&[leaf]);
         h.run_steps(2);
         assert_eq!(h.query_all_by_label("Distance").count(), 0);
+    }
+
+    #[test]
+    fn an_agent_can_unlink_only_one_source() {
+        let mut h = studio();
+        let s = h.state_mut();
+        let r = s.run_tool("add_shape_around", &json!({ "objects": ["leaf", "moon"] }));
+        assert!(!r.is_error, "{r:?}");
+        let surround = s.ed.doc.shapes.iter().position(|x| x.linked).unwrap();
+        let r = s.run_tool("unlink_shape", &json!({ "objects": surround, "sources": "moon" }));
+        assert!(!r.is_error && format!("{r:?}").contains("remaining"), "{r:?}");
+        let remaining = s.ed.doc.linked_to(&[surround]);
+        assert_eq!(remaining.len(), 1);
+        assert!(!remaining[0].1.is_empty());
+        assert!(remaining[0].1.iter().all(|&i| s.ed.names[i].starts_with("leaf")));
+        assert!(s.run_tool("unlink_shape", &json!({ "objects": surround, "sources": "moon" })).is_error);
+        assert!(!s.run_tool("unlink_shape", &json!({ "objects": surround })).is_error);
+        assert!(s.ed.doc.linked_to(&[surround]).is_empty());
     }
 
     #[test]
@@ -823,7 +884,8 @@ mod tests {
         assert_eq!(h.state().ed.doc.arounds(&[block])[0].gap, Some(10.0));
         // The panel says what it goes around, and has no distance.
         h.run_steps(3);
-        assert!(h.query_by_label("Shape Around: dot").is_some());
+        assert!(h.query_by_label("Linked").is_some());
+        assert_eq!(listed(&mut h), ["dot"]);
         assert_eq!(h.query_all_by_label("Distance").count(), 0);
         assert!(h.query_all_by_label("Gap").count() > 0);
         // (Always cut out: filled, it would go around nothing.)
@@ -835,23 +897,31 @@ mod tests {
         };
         h.state_mut().ed.doc.shapes[block].params.kind = Some(zigzag::params::Kind::Motif);
         h.run_steps(3);
-        assert!(top(&h, "Shape Around: dot") < top(&h, "Pattern"), "above Pattern");
-        assert_eq!(h.query_all_by_label("Shape Around: dot").count(), 1, "once");
+        assert!(top(&h, "Linked") < top(&h, "Pattern"), "above Pattern");
+        assert_eq!(h.query_all_by_label("Linked").count(), 1, "once");
         h.state_mut().ed.doc.shapes[block].params.motif = Some(vec![vec![(0.0, 0.0), (5.0, 0.0), (5.0, 5.0)]]);
         h.run_steps(3);
-        assert!(top(&h, "Shape Around: dot") < top(&h, "Pattern") && top(&h, "Pattern") < top(&h, "Mode"));
+        assert!(top(&h, "Linked") < top(&h, "Pattern") && top(&h, "Pattern") < top(&h, "Mode"));
         assert!(h.query_all_by_label("Gap").count() > 0);
         // Sewn as an appliqué, the same: a shape around, not an appliqué's.
         h.state_mut().ed.doc.shapes[block].params.motif = None;
         h.state_mut().ed.doc.shapes[block].params.kind = Some(zigzag::params::Kind::Applique);
         h.run_steps(3);
-        assert!(h.query_by_label("Shape Around: dot").is_some());
+        assert!(h.query_by_label("Linked").is_some());
         assert!(h.query_by_label("Appliqué Around").is_none());
         assert!(h.query_all_by_label("Gap").count() > 0);
         assert_eq!(h.query_all_by_label("Distance").count(), 0);
         h.state_mut().ed.doc.shapes[block].params.kind = None;
         h.run_steps(3);
         assert_eq!(h.state().linked_names(&[block]), ["dot"]);
+        // Its one object unlinked: the block as it was drawn, linked to
+        // nothing. Taken back, for what's next.
+        unlink(&mut h, "dot");
+        assert!(!h.state().ed.doc.drawn_around(named(&h, "block")) && h.query_by_label("Linked").is_none());
+        assert_eq!(h.state().ws.status, "Unlinked: it no longer follows its objects.");
+        h.state_mut().run_action(Action::Undo);
+        planned(&mut h);
+        assert!(h.state().ed.doc.drawn_around(named(&h, "block")));
         // An agent sees it as one: a gap, no distance.
         let r = h.state_mut().run_tool("set_object", &json!({ "object": "block", "around_distance_mm": 5 }));
         assert!(r.is_error, "a drawn one has no distance");
@@ -888,12 +958,13 @@ mod tests {
         assert_eq!(holes(&h), 1);
     }
 
+
     /// Object › Add Background: one shape filling the hoop round the
-    /// design, sewn first, its Edge margin and Gap first in the Stitch
-    /// panel; picked in Layers, not on the canvas, and left out of Select
-    /// All, Fit to Hoop and the design's size.
+    /// design, sewn first, what it's around and its Edge margin and Gap
+    /// first in the Stitch panel; on the canvas only its border is picked,
+    /// and it's left out of Select All, Fit to Hoop and the design's size.
     #[test]
-    fn add_background_fills_the_hoop_and_is_picked_in_layers() {
+    fn add_background_fills_the_hoop_and_is_left_out_of_the_design() {
         let mut h = studio();
         let size = h.state().shown_bounds();
         assert!(h.state().action_enabled(Action::AddBackground));
@@ -906,17 +977,19 @@ mod tests {
         assert_eq!(h.state().sel_indices(), [bg]);
         assert!(!h.state().action_enabled(Action::AddBackground), "one a design");
         h.run_steps(3);
-        for row in ["Background", "Edge margin", "Gap"] {
+        for row in ["Linked", "Edge margin", "Gap"] {
             assert!(h.query_all_by_label(row).count() > 0, "{row} in the Stitch panel");
         }
+        assert_eq!(listed(&mut h), ["leaf", "moon"]);
         for row in ["Distance", "Inside", "Shape Around"] {
             assert_eq!(h.query_all_by_label(row).count(), 0, "no {row}");
         }
-        // Not on the canvas: a click where only it is picks nothing.
+        // What it fills isn't picked: a click where only it is goes through.
         let doc = &h.state().ed.doc;
         let hoop = doc.settings.hoop();
         let corner = zigzag::geom::P::new(-(hoop.w / 2.0 - 8.0) * 10.0, -(hoop.h / 2.0 - 8.0) * 10.0);
         assert!(zigzag::editor::hit::hit_test(&doc.shapes, corner, 2.0).is_none());
+        assert!(h.state().ed.background_at(corner, 2.0).is_none());
         h.state_mut().run_action(Action::SelectAll);
         assert!(!h.state().sel_indices().contains(&named(&h, "Background")));
         // The design's size is the design's.
@@ -1121,6 +1194,13 @@ mod tests {
         // An agent: one a design; its margin and gap set, and read back.
         let mut run = |tool: &str, args: serde_json::Value| h.state_mut().run_tool(tool, &args);
         assert!(run("add_background", json!({})).is_error, "one a design");
+        assert!(run("set_object", json!({ "object": "Background", "background_linked": false })).is_error);
+        for on in [false, true] {
+            let result = run("set_object", json!({ "object": "leaf", "background_linked": on }));
+            assert!(!result.is_error, "{result:?}");
+            let reply = format!("{result:?}");
+            assert!(reply.contains("background_linked"), "{reply}");
+        }
         assert!(!run("set_object", json!({ "object": "Background", "background_margin_mm": 8, "around_gap_mm": 2 })).is_error);
         assert!(run("set_object", json!({ "object": "Background", "around_distance_mm": 8 })).is_error, "no distance");
         assert!(run("set_object", json!({ "object": "leaf", "background_margin_mm": 8 })).is_error, "not a Background");
@@ -1147,4 +1227,234 @@ mod tests {
         assert!((after - (1800.0 - 40.0)).abs() < 1.0, "{before} -> {after}");
     }
 
+    /// A Background's border, on the canvas: a click on it with either
+    /// selection tool selects it, with objects on the hoop or none left, so
+    /// it can be deleted. Inside it a click goes through, and a drag from
+    /// the border is a selection box like any other.
+    #[test]
+    fn a_backgrounds_border_is_clicked_to_select_it() {
+        use crate::app::Tool;
+        use zigzag::geom::P;
+        use zigzag::params::Kind;
+        let mut h = studio();
+        h.state_mut().run_action(Action::AddBackground);
+        planned(&mut h);
+        let bg = named(&h, "Background");
+        h.state_mut().ed.doc.shapes[bg].params.kind = Some(Kind::Run);
+        h.state_mut().ed.dirty = true;
+        planned(&mut h);
+        let canvas = h.state().ws.canvas_rect;
+        let bounds = |h: &Harness<'_, Studio>| {
+            zigzag::svg::shapes_bounds(std::slice::from_ref(&h.state().ed.doc.shapes[named(h, "Background")]))
+        };
+        let b = bounds(&h);
+        h.state_mut().ws.view.fit(canvas.shrink(90.0), b.center(), b.width() / 10.0, b.height() / 10.0);
+        h.run_steps(3);
+        let to = |h: &Harness<'_, Studio>, p: P| h.state().ws.view.to_screen(canvas, p);
+        let edge = P::new(b.min.x, b.center().y + 90.0);
+        let inside = edge + P::new(80.0, 0.0);
+        for gone in [false, true] {
+            if gone {
+                let both = [named(&h, "leaf"), named(&h, "moon")];
+                h.state_mut().set_tool(Tool::Select);
+                h.state_mut().set_selection(&both);
+                h.state_mut().run_action(Action::Delete);
+                planned(&mut h);
+                assert_eq!(h.state().ed.names, ["Background"]);
+            }
+            let bg = named(&h, "Background");
+            for tool in [Tool::Select, Tool::Direct] {
+                h.state_mut().set_tool(tool);
+                h.state_mut().set_selection(&[]);
+                h.run_steps(2);
+                let at = to(&h, edge);
+                click(&mut h, at);
+                assert_eq!(h.state().sel_indices(), [bg], "{tool:?}, objects gone: {gone}");
+                assert!(h.state().action_enabled(Action::Delete));
+                // (No points to pick on it: they're the hoop's.)
+                assert!(h.state().ws.path_edit.selected.is_empty());
+                // Inside, a click goes through, and lets go of it.
+                let at = to(&h, inside);
+                click(&mut h, at);
+                assert!(h.state().sel_indices().is_empty(), "{tool:?}, objects gone: {gone}");
+            }
+            // Not one that's locked.
+            h.state_mut().set_tool(Tool::Select);
+            assert_eq!(h.state().ed.background_at(edge, 2.0), Some(bg));
+            h.state_mut().ed.doc.shapes[bg].params.lock = Some(true);
+            assert_eq!(h.state().ed.background_at(edge, 2.0), None, "locked");
+            h.state_mut().ed.doc.shapes[bg].params.lock = None;
+            // Nor by the tools that work on what's under the pointer.
+            assert_eq!(h.state().ed.pick(edge, 2.0), None);
+        }
+        // Deleted, and back.
+        let at = to(&h, edge);
+        click(&mut h, at);
+        h.state_mut().run_action(Action::Delete);
+        planned(&mut h);
+        assert!(h.state().ed.doc.shapes.is_empty());
+        for _ in 0..2 {
+            h.state_mut().run_action(Action::Undo);
+            planned(&mut h);
+        }
+        let (bg, leaf) = (named(&h, "Background"), named(&h, "leaf"));
+        // A drag from the border, over an object: a selection box, which
+        // leaves the Background out and where it was.
+        let undo = h.state().ed.undo.len();
+        for tool in [Tool::Select, Tool::Direct] {
+            h.state_mut().set_tool(tool);
+            h.state_mut().set_selection(&[]);
+            h.run_steps(2);
+            let o = zigzag::svg::shapes_bounds(std::slice::from_ref(&h.state().ed.doc.shapes[leaf]));
+            let (p, q) = (to(&h, P::new(b.min.x, o.min.y - 30.0)), to(&h, P::new(o.max.x + 15.0, o.max.y + 30.0)));
+            h.hover_at(p);
+            h.run_steps(2);
+            h.drag_at(p);
+            h.run_steps(2);
+            for k in 1..=4 {
+                h.hover_at(p + (q - p) * (k as f32 / 4.0));
+                h.run_steps(2);
+            }
+            assert!(h.state().ws.marquee.is_some(), "{tool:?}: a box");
+            h.drop_at(q);
+            h.run_steps(30);
+            assert_eq!(h.state().sel_indices(), [leaf], "{tool:?}");
+        }
+        assert_eq!(h.state().ed.undo.len(), undo, "nothing moved");
+        // As wide as it's sewn: a satin border's stitches reach either side.
+        let out = P::new(b.min.x + 15.0, edge.y);
+        assert_eq!(h.state().ed.background_at(out, 2.0), None);
+        let p = &mut h.state_mut().ed.doc.shapes[bg].params;
+        (p.kind, p.border, p.width) = (Some(Kind::Satin), Some(true), Some(4.0));
+        assert_eq!(h.state().ed.background_at(out, 2.0), Some(bg));
+    }
+
+    /// More objects than there's room for: two lines at most, and the menu
+    /// of the rest is at the end of one, whatever the names' lengths.
+    #[test]
+    fn the_linked_row_is_two_lines_at_most_with_its_menu_at_the_end_of_one() {
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400.0, 1000.0))
+            .with_step_dt(1.0 / 60.0)
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
+        h.run_steps(2);
+        // (Names that filled the first line to a hair, with the menu's button
+        // by itself on the second, and some of other lengths.)
+        for names in [
+            ["Leaf", "A", "Sunflower center", "Petal right", "Stem", "Flower pot", "Ladybird", "Cloud", "Moon"],
+            ["Sunflower center", "Sunflower petals", "Sunflower stem", "Flower pot", "A", "B", "C", "D", "E"],
+            ["A", "B", "C", "D", "E", "F", "Sunflower center", "G", "H"],
+            ["Moon", "Cloud", "Star", "Hill", "Sunflower center", "Tree", "Fence", "Gate", "Path"],
+        ] {
+            let mut svg = String::from(r#"<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="40mm" viewBox="0 0 80 40">"#);
+            for (i, n) in names.iter().enumerate() {
+                let (x, y) = ((i % 5) * 16, (i / 5) * 18);
+                svg += &format!(r##"<rect id="{n}" x="{x}" y="{y}" width="12" height="12" fill="#336699"/>"##);
+            }
+            assert!(!h.state_mut().run_tool("add_svg", &json!({ "svg": svg + "</svg>", "replace": true })).is_error);
+            planned(&mut h);
+            h.state_mut().run_action(Action::AddBackground);
+            planned(&mut h);
+            h.run_steps(5);
+            let more = h
+                .query_all_by(|n| n.label().is_some_and(|l| l.starts_with('+') && l[1..].parse::<usize>().is_ok()))
+                .next()
+                .expect("a menu of the rest")
+                .rect();
+            let mut lines: Vec<i32> =
+                names.iter().filter_map(|n| row_button(&h, n)).map(|at| at.y.round() as i32).collect();
+            lines.sort_unstable();
+            lines.dedup();
+            assert!((1..=2).contains(&lines.len()), "{lines:?} of {names:?}");
+            assert!((more.center().y - *lines.last().unwrap() as f32).abs() < 2.0, "{more:?}, {lines:?} of {names:?}");
+        }
+    }
+
+    /// The Stitch panel's Linked row: a button for each object a linked
+    /// shape goes around, which selects it. A shape and its outline are
+    /// one, and so are a text's letters.
+    #[test]
+    fn the_linked_row_lists_and_selects_the_linked_objects() {
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400.0, 1000.0))
+            .with_step_dt(1.0 / 60.0)
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
+        h.run_steps(2);
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="30mm" viewBox="0 0 60 30">
+            <rect id="leaf" x="0" y="0" width="20" height="20" fill="#336699"/>
+            <circle id="moon" cx="42" cy="10" r="10" fill="#cc8833" stroke="#aa3322" stroke-width="1"/></svg>"##;
+        assert!(!h.state_mut().run_tool("add_svg", &json!({ "svg": svg, "replace": true })).is_error);
+        assert!(!h.state_mut().run_tool("add_text", &json!({ "text": "Hi", "size_mm": 12, "y_mm": 25 })).is_error);
+        planned(&mut h);
+        h.state_mut().run_action(Action::AddBackground);
+        planned(&mut h);
+        assert_eq!(listed(&mut h).len(), 3, "{:?} of {:?}", listed(&mut h), h.state().ed.names);
+        for name in ["leaf", "moon"] {
+            assert!(row_button(&h, name).is_some(), "{name}");
+        }
+        assert!(row_button(&h, "moon (outline)").is_none());
+        // Its × is there while it's pointed at; clicked, the Background no
+        // longer goes around it, and that's all: one step, taken back.
+        assert_eq!(h.query_all_by_label("Unlink").count(), 0);
+        let undo = h.state().ed.undo.len();
+        unlink(&mut h, "moon");
+        assert_eq!(listed(&mut h).len(), 2, "{:?}", listed(&mut h));
+        assert!(row_button(&h, "moon").is_none() && row_button(&h, "leaf").is_some());
+        assert_eq!(h.state().sel_indices(), [named(&h, "Background")], "still selected");
+        assert_eq!(h.state().ed.doc.background_linked(named(&h, "moon")), Some(false));
+        assert_eq!(h.state().ed.undo.len(), undo + 1);
+        h.state_mut().run_action(Action::Undo);
+        planned(&mut h);
+        assert_eq!(listed(&mut h).len(), 3);
+        // Clicked: the moon, outline and all; the panel is the moon's.
+        let at = row_button(&h, "moon").unwrap();
+        click(&mut h, at);
+        assert_eq!(h.state().sel_indices(), [named(&h, "moon"), named(&h, "moon (outline)")]);
+        assert!(h.query_by_label("Linked").is_none());
+        // Deleted, it's not in the row; a locked one isn't to be selected.
+        h.state_mut().run_action(Action::Delete);
+        planned(&mut h);
+        let (bg, leaf) = (named(&h, "Background"), named(&h, "leaf"));
+        h.state_mut().set_flag(&[leaf], crate::commands::Flag::Lock, true);
+        planned(&mut h);
+        h.state_mut().set_selection(&[bg]);
+        h.run_steps(3);
+        assert!(row_button(&h, "moon").is_none());
+        let at = row_button(&h, "leaf").unwrap();
+        click(&mut h, at);
+        assert_eq!(h.state().sel_indices(), [named(&h, "Background")]);
+        // None left: it says so.
+        h.state_mut().set_flag(&[leaf], crate::commands::Flag::Lock, false);
+        planned(&mut h);
+        let all: Vec<usize> = (0..h.state().ed.doc.shapes.len()).filter(|&i| !h.state().ed.doc.shapes[i].background).collect();
+        h.state_mut().set_selection(&all);
+        h.state_mut().run_action(Action::Delete);
+        planned(&mut h);
+        let bg = named(&h, "Background");
+        h.state_mut().set_selection(&[bg]);
+        h.run_steps(3);
+        assert!(h.query_by_label("No objects").is_some());
+        // Too many for the row: the rest are in a menu.
+        let mut many = String::from(r##"<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="40mm" viewBox="0 0 80 40">"##);
+        for k in 0..40 {
+            many += &format!(r##"<rect id="petal_{k}" x="{}" y="{}" width="6" height="6" fill="#336699"/>"##, (k % 8) * 9, (k / 8) * 8);
+        }
+        many += "</svg>";
+        assert!(!h.state_mut().run_tool("add_svg", &json!({ "svg": many })).is_error);
+        planned(&mut h);
+        let bg = named(&h, "Background");
+        h.state_mut().set_selection(&[bg]);
+        h.run_steps(3);
+        let shown = (0..40).take_while(|k| row_button(&h, &format!("petal {k}")).is_some()).count();
+        assert!((2..12).contains(&shown), "{shown}");
+        h.get_by_label(&format!("+{}", 40 - shown)).click();
+        h.run_steps(3);
+        let next = format!("petal {shown}");
+        h.query_all_by_label(&next)
+            .find(|n| n.accesskit_node().role() == eframe::egui::accesskit::Role::Button)
+            .expect("in the menu")
+            .click();
+        h.run_steps(3);
+        assert_eq!(h.state().sel_indices(), [named(&h, &next)]);
+    }
 }

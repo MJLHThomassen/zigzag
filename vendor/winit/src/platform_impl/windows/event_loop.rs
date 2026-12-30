@@ -991,6 +991,24 @@ unsafe fn release_mouse(mut window_state: MutexGuard<'_, WindowState>) {
     }
 }
 
+/// How hard a pen was pressed at each of the `entries` that came with this message, most recent
+/// first as in `GetPointerFrameInfoHistory`. Empty if they can't be had.
+fn pen_pressure_history(pointer_id: u32, entries: u32) -> Vec<u32> {
+    let Some(GetPointerPenInfoHistory) = *util::GET_POINTER_PEN_INFO_HISTORY else {
+        return Vec::new();
+    };
+    let mut count = entries;
+    let mut infos = Vec::with_capacity(entries as usize);
+    if unsafe { GetPointerPenInfoHistory(pointer_id, &mut count, infos.as_mut_ptr()) }
+        == false.into()
+    {
+        return Vec::new();
+    }
+    // (It says how many there are, which may be more than there was room for.)
+    unsafe { infos.set_len(count.min(entries) as usize) };
+    infos.iter().map(|info| info.pressure).collect()
+}
+
 fn normalize_pointer_pressure(pressure: u32) -> Option<Force> {
     match pressure {
         1..=1024 => Some(Force::Normalized(pressure as f64 / 1024.0)),
@@ -2023,11 +2041,19 @@ unsafe fn public_window_callback_inner(
                     return;
                 }
                 unsafe { pointer_infos.set_len(pointer_info_count) };
+                // Several places a pen has been come with one message. `GetPointerPenInfo` says how
+                // hard it's pressed at the last of them only.
+                let pen_pressures = match pointer_infos.first() {
+                    Some(info) if info.pointerType == PT_PEN && pointers_count == 1 => {
+                        pen_pressure_history(pointer_id, entries_count)
+                    },
+                    _ => Vec::new(),
+                };
 
                 // https://docs.microsoft.com/en-us/windows/desktop/api/winuser/nf-winuser-getpointerframeinfohistory
                 // The information retrieved appears in reverse chronological order, with the most
                 // recent entry in the first row of the returned array
-                for pointer_info in pointer_infos.iter().rev() {
+                for (entry, pointer_info) in pointer_infos.iter().enumerate().rev() {
                     let mut device_rect = mem::MaybeUninit::uninit();
                     let mut display_rect = mem::MaybeUninit::uninit();
 
@@ -2083,6 +2109,9 @@ unsafe fn public_window_callback_inner(
                                     }),
                                 }
                             })
+                        },
+                        PT_PEN if entry < pen_pressures.len() => {
+                            normalize_pointer_pressure(pen_pressures[entry])
                         },
                         PT_PEN => {
                             let mut pen_info = mem::MaybeUninit::uninit();

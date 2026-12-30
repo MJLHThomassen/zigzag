@@ -57,7 +57,7 @@ pub(super) fn workflows() -> Vec<Value> {
         json!({
             "workflow":"Reduce trims, sequence threads and route a hidden connector",
             "how":"Read get_cuts and inspect the Sequence panel. Distinguish an internal jump from a connection between objects. Select a sewn connection to bend it. A cut has no green line. For a manual route, draw a path covered by later stitching, select it and its destination, then Stitch › Thread Route › Route Thread Along Path. For internal gaps inspect Stitch › Simplify Design… and compare Connect or Blend before applying.",
-            "verify":"Compare trim counts, look at Jump Stitches and use Play Stitch-Out. Avoid exposed travel, unwanted color changes and changing the layer order across overlaps."
+            "verify":"Compare trim counts, look at Jump Stitches and play the stitch-out (Space). Avoid exposed travel, unwanted color changes and changing the layer order across overlaps."
         }),
         json!({
             "workflow":"Layered appliqué, placement, tack-down and satin cover",
@@ -71,7 +71,7 @@ pub(super) fn workflows() -> Vec<Value> {
         }),
         json!({
             "workflow":"Prepare a design for a machine, hoop and export",
-            "how":"Check the Document panel's machine, hoop, size, fabric and units. Inspect the design bounds before fitting. Review Issues and the Sequence panel, then Play Stitch-Out. Explain the editable SVG and the machine format separately.",
+            "how":"Check the Document panel's machine, hoop, size, fabric and units. Inspect the design bounds before fitting. Review Issues and the Sequence panel, then play the stitch-out (Space). Explain the editable SVG and the machine format separately.",
             "verify":"Check the hoop, colors, stops, stitch count and remaining warnings after resizing. A system file dialog needs the person. Only save, export or send when requested."
         }),
     ]

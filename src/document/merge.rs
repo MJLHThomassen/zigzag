@@ -25,7 +25,7 @@ const TOUCHING: f64 = 1.0;
 
 /// How a run segment is drawn: a stroked line or a filled outline.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-enum Form {
+pub(super) enum Form {
     Stroke,
     Fill,
 }
@@ -122,7 +122,7 @@ impl Document {
 
     /// Ids that an element in the SVG references by `href` (including
     /// `<use>` copies and `<textPath>` baselines).
-    fn href_referenced_ids(&self) -> HashSet<String> {
+    pub(super) fn href_referenced_ids(&self) -> HashSet<String> {
         let mut out = HashSet::new();
         let Ok(doc) = crate::svg::parse_xml(&self.xml) else {
             return out;
@@ -205,12 +205,7 @@ impl Document {
     pub fn merge_runs(&mut self, indices: &[usize]) -> Result<Vec<usize>> {
         let components = self.merge_plan(indices)?;
         let paths = self.all_edit_paths();
-        struct Job {
-            keeper: usize,
-            path: BezPath,
-            params: Params,
-        }
-        let mut jobs: Vec<Job> = Vec::new();
+        let mut jobs: Vec<Joined> = Vec::new();
         for comp in &components {
             let keeper = comp[0];
             let form = self.merge_form(keeper).expect("component is mergeable");
@@ -243,16 +238,39 @@ impl Document {
             if form == Form::Stroke {
                 merge_stroke_width(self, comp, &mut params);
             }
-            jobs.push(Job {
-                keeper,
+            jobs.push(Joined {
+                members: comp.clone(),
                 path,
                 params,
             });
         }
-        let keeper_uids: Vec<usize> = jobs.iter().map(|job| self.shapes[job.keeper].uid).collect();
+        self.become_one(jobs)
+    }
+}
+
+/// Objects made one: the first of `members` (in sewing order) with the
+/// path and settings of them all, and the rest gone.
+pub(super) struct Joined {
+    pub members: Vec<usize>,
+    pub path: BezPath,
+    pub params: Params,
+}
+
+impl Document {
+    /// Returns the made objects' indices.
+    pub(super) fn become_one(&mut self, jobs: Vec<Joined>) -> Result<Vec<usize>> {
+        // (The pen pressure of the painted lines each is made of.)
+        let pressures: Vec<_> = jobs
+            .iter()
+            .map(|job| {
+                let of = self.pressure_of(&job.members);
+                (!of.is_empty()).then(|| Self::pressure_along(&job.path, &of))
+            })
+            .collect();
+        let keeper_uids: Vec<usize> = jobs.iter().map(|job| self.shapes[job.members[0]].uid).collect();
         let mut doomed_uids: Vec<usize> = Vec::new();
-        for comp in &components {
-            doomed_uids.extend(comp[1..].iter().map(|&i| self.shapes[i].uid));
+        for job in &jobs {
+            doomed_uids.extend(job.members[1..].iter().map(|&i| self.shapes[i].uid));
         }
         // The merged settings go in before the paths are written: writing
         // them syncs the document, which writes the settings into the SVG.
@@ -279,6 +297,11 @@ impl Document {
             .map(|s| s.id.clone())
             .collect();
         self.set_paths(&edits)?;
+        for (&uid, pressure) in keeper_uids.iter().zip(pressures) {
+            if let Some(pressure) = pressure {
+                self.keep_pressure(uid, pressure);
+            }
+        }
         self.leave_unfilled(&plain)?;
         if !doomed_uids.is_empty() {
             let doomed = self.uid_indices(&doomed_uids);
@@ -327,7 +350,7 @@ impl Document {
 /// The settings of a merged run: the merged values, without the pieces'
 /// sewing positions or transitions, keeping the way the thread came to the
 /// first and what happens after the last.
-fn merged_run_params(doc: &Document, members: &[usize], first: &Params, last: &Params) -> Params {
+pub(super) fn merged_run_params(doc: &Document, members: &[usize], first: &Params, last: &Params) -> Params {
     let refs: Vec<&Params> = members.iter().map(|&i| &doc.shapes[i].params).collect();
     let mut p = Params::merged_smallest(&refs);
     p.kind = Some(Kind::Run);
@@ -339,6 +362,7 @@ fn merged_run_params(doc: &Document, members: &[usize], first: &Params, last: &P
     p.hide = None;
     p.lock = None;
     p.via = first.via.clone();
+    p.ways = None;
     p.trim_before = first.trim_before;
     p.trim = last.trim;
     p.stop = last.stop;
@@ -367,7 +391,7 @@ fn merged_run_params(doc: &Document, members: &[usize], first: &Params, last: &P
 
 /// Keep the smallest width the merged strokes are drawn at: their own
 /// `width` settings or their stroke widths, whichever is set.
-fn merge_stroke_width(doc: &Document, members: &[usize], merged: &mut Params) {
+pub(super) fn merge_stroke_width(doc: &Document, members: &[usize], merged: &mut Params) {
     let widths: Vec<f64> = members
         .iter()
         .filter_map(|&i| {
@@ -439,7 +463,7 @@ fn why_apart(doc: &Document, members: &[usize], form: Form) -> MergeProblem {
 
 /// What's asked of each two of the segments a merge looks at, worked out
 /// when it's first asked. (Segments go by their place in `members`.)
-struct Pairs<'a> {
+pub(super) struct Pairs<'a> {
     doc: &'a Document,
     members: &'a [usize],
     form: Form,
@@ -455,8 +479,20 @@ struct Pairs<'a> {
     within: HashMap<(usize, usize), bool>,
 }
 
+/// A stop within an object can separate two pieces just like a stop
+/// after it. Shared by line merging and converting outlines to fills.
+pub(super) fn has_stop(s: &svg::Shape) -> bool {
+    let p = &s.params;
+    p.stop == Some(true)
+        || p.stops_before()
+        || s.stitches.as_ref().map_or_else(
+            || p.kind == Some(Kind::Couching) || (p.kind == Some(Kind::Applique) && p.step.is_none()),
+            |edited| edited.stops().contains(&true),
+        )
+}
+
 impl<'a> Pairs<'a> {
-    fn new(doc: &'a Document, members: &'a [usize], form: Form) -> Self {
+    pub(super) fn new(doc: &'a Document, members: &'a [usize], form: Form) -> Self {
         let sewn = |s: &svg::Shape| !s.params.hidden() && s.params.kind != Some(Kind::Skip);
         let all: Vec<Bounds> = doc
             .shapes
@@ -465,16 +501,7 @@ impl<'a> Pairs<'a> {
             .collect();
         let mut stops = vec![0usize; doc.shapes.len() + 1];
         for (i, s) in doc.shapes.iter().enumerate() {
-            // A stop inside a shape is just as much a barrier as an
-            // explicit stop after it. Only runs can be merge candidates.
-            let p = &s.params;
-            let paused = p.stop == Some(true)
-                || p.stops_before()
-                || s.stitches.as_ref().map_or_else(
-                    || p.kind == Some(Kind::Couching) || (p.kind == Some(Kind::Applique) && p.step.is_none()),
-                    |edited| edited.stops().contains(&true),
-                );
-            stops[i + 1] = stops[i] + usize::from(paused && sewn(s));
+            stops[i + 1] = stops[i] + usize::from(has_stop(s) && sewn(s));
         }
         let mut pairs = Pairs {
             doc,
@@ -542,7 +569,7 @@ impl<'a> Pairs<'a> {
 
     /// What's between `first` and a later one that it can't be sewn
     /// before: a stop, or something it lies on top of.
-    fn in_the_way(&self, first: usize, later: usize) -> Option<MergeProblem> {
+    pub(super) fn in_the_way(&self, first: usize, later: usize) -> Option<MergeProblem> {
         if self.stops[later] > self.stops[first] {
             Some(MergeProblem::Stop)
         } else if self.on_top_of[later].is_some_and(|j| j > self.members[first]) {

@@ -115,6 +115,13 @@ enum ObjRow {
     },
 }
 
+/// The room before a Layers or Sequence row's count for its link, when
+/// anything in the design is linked: a column of them, to the right of what
+/// the thread does.
+const LINK_W: f32 = 20.0;
+/// The line a row's marks (its scissors, its link) are drawn with.
+const MARK_LINE: f32 = 1.2;
+
 /// One stretch of a text's sewing that's in one letter: which glyph (its
 /// place in the text), what to call it, and how the thread leaves it.
 #[derive(Clone, Debug, PartialEq)]
@@ -252,7 +259,8 @@ struct AroundTo {
 /// goes in `to`: shown until it's let go.
 /// An `applique` made by Add Appliqué Around has the appliqué's rows: always
 /// filled. A `background`'s (its edge margin, design units) are its Edge
-/// margin and Gap.
+/// margin and Gap. First, the objects it's around (`objects`), if it
+/// follows them.
 #[allow(clippy::too_many_arguments)]
 fn around_rows(
     fm: &mut Form,
@@ -261,8 +269,9 @@ fn around_rows(
     gaps: &[Option<f64>],
     fits: &[zigzag::document::Fit],
     joins: bool,
-    drawn: Option<&str>,
+    drawn: bool,
     background: Option<f64>,
+    objects: Option<&mut crate::linked_row::Row>,
     to: &mut AroundTo,
 ) {
     use zigzag::editor::tools::around::{RANGE_MM, SHAPE_MM, SHAPE_RANGE_MM, USUAL_MM};
@@ -283,19 +292,15 @@ fn around_rows(
     } else {
         (SHAPE_MM, SHAPE_RANGE_MM, tr("How far it reaches past the objects it's around"))
     };
-    // (A heading and a line under them: these are the shape's, not its
-    // stitches'.)
-    fm.wide(|ui| {
-        // (A drawn one names what it goes around: it has no Distance to
-        // show it's linked.)
-        let title = match drawn {
-            _ if background.is_some() => tr("Background").to_string(),
-            _ if applique => tr("Appliqué Around").to_string(),
-            Some(names) if !names.is_empty() => tr!("Shape Around: {objects}", objects = names),
-            _ => tr("Shape Around").to_string(),
-        };
-        ui.label(egui::RichText::new(title).strong());
-    });
+    // (What it's around, or a heading, and a line under them all: these
+    // are the shape's, not its stitches'.)
+    match objects {
+        Some(objects) if !applique => objects.show(fm),
+        _ => fm.wide(|ui| {
+            let title = if applique { tr("Appliqué Around") } else { tr("Shape Around") };
+            ui.label(egui::RichText::new(title).strong());
+        }),
+    }
     // (Cut out, it reaches 0.1 mm past its widest gap at least.)
     let widest = if applique { None } else { gaps.iter().flatten().copied().reduce(f64::max) };
     let range = match widest {
@@ -322,7 +327,7 @@ fn around_rows(
         }
     }
     // (A drawn shape used as one has its own edge: no distance.)
-    if drawn.is_none() && background.is_none() {
+    if !drawn && background.is_none() {
         let mut mm = Some(mm_of(first));
         let many = around.iter().any(|d| (d - first).abs() > 1e-6);
         let (r, set) = theme::spread_row_of(fm, tr("Distance"), &mut mm, usual, range, " mm", 0.1, tip, many);
@@ -333,7 +338,7 @@ fn around_rows(
     }
     // (An appliqué's fabric goes under the whole design: always filled.)
     if let (Some(&gap), false) = (gaps.first(), applique) {
-        inside_rows(fm, gap, gaps, drawn.is_none() && background.is_none(), to);
+        inside_rows(fm, gap, gaps, !drawn && background.is_none(), to);
     }
     fit_rows(fm, fits, joins, to);
     fm.divider();
@@ -712,9 +717,9 @@ pub struct DockUi {
     /// The Sequence panel's color blocks that are closed (each known by
     /// the uid of the first object it sews).
     pub(crate) closed_blocks: std::collections::HashSet<String>,
-    /// The shapes linked to a design they were put around (by element
-    /// id), for the revision of the document they were read from.
-    pub(crate) linked: Option<(u64, std::sync::Arc<std::collections::HashSet<String>>)>,
+    /// The objects the selected shape goes around, for its Linked row.
+    pub(crate) linked: crate::linked_row::Found,
+    pub(crate) background_edit: Option<crate::linked_row::BackgroundEdit>,
     /// A layer's row the teacher is looking for (its object's uid, in the
     /// Sequence's list or in Layers', and when it was asked for): the list
     /// is scrolled to it, and a group or a color block it's under that's
@@ -4057,6 +4062,55 @@ impl Studio {
         self.dock_ui.in_sequence = false;
     }
 
+    /// A Layers row's link to the Background, at `at`: there while any of
+    /// the layers `of` (one, or a group's) is linked, and faint while an
+    /// unlinked one's `row` is pointed at, as in PhotoCraft. Clicked, it's
+    /// whether to link them.
+    fn background_link(
+        &self, ui: &egui::Ui, row: Rect, at: Pos2, of: &[usize], name: &str, inks: [Color32; 3],
+    ) -> Option<bool> {
+        let doc = &self.ed.doc;
+        let mut states = of.iter().filter_map(|&i| doc.background_linked(i)).peekable();
+        let first = *states.peek()?;
+        let on = first || states.any(|s| s);
+        let locked = doc.background().is_some_and(|bg| doc.shapes[bg].params.locked());
+        let hit = Rect::from_center_size(at, Vec2::new(LINK_W, row.height()));
+        let id = ui.scope_id().with(("background link", doc.shapes[of[0]].uid, of.len(), row.top() as i32));
+        let button = ui.interact(hit, id, if locked { Sense::hover() } else { Sense::click() });
+        let label = || {
+            if on {
+                tr!("Unlink {object} from Background", object = name)
+            } else {
+                tr!("Link {object} to Background", object = name)
+            }
+        };
+        button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, !locked, label()));
+        let [lit, plain, faint] = inks;
+        let near = self.dock_ui.layer_drag.is_none() && ui.rect_contains_pointer(row);
+        let ink = match on {
+            _ if !locked && (button.hovered() || button.has_focus()) => Some(lit),
+            true => Some(plain),
+            false if near && !locked => Some(faint),
+            false => None,
+        };
+        if let Some(ink) = ink {
+            paint_link(ui.painter(), at, ink);
+        }
+        let clicked = !locked && button.clicked();
+        // (A shape round other objects says here what it follows.)
+        let follows = match of {
+            [i] if button.hovered() && doc.shapes[*i].linked => self.linked_names(&[*i]),
+            _ => Vec::new(),
+        };
+        button.on_hover_ui(|ui| {
+            ui.label(if locked { tr("Background is locked").to_string() } else { label() });
+            if !follows.is_empty() {
+                ui.label(tr!("Follows {objects}", objects = follows.join(", ")));
+            }
+        });
+        clicked.then_some(!on)
+    }
+
     fn objects_list(&mut self, ui: &mut egui::Ui) {
         let p = pal_ui(ui);
         let body_top = ui.cursor().top();
@@ -4170,16 +4224,12 @@ impl Studio {
             .filter(|x| x.level >= Level::Warning)
             .filter_map(|x| x.shape)
             .collect();
-        // (Read again only when the document changes.)
-        let rev = self.ed.doc.rev();
-        let linked = match &self.dock_ui.linked {
-            Some((r, l)) if *r == rev => l.clone(),
-            _ => {
-                let l = std::sync::Arc::new(self.ed.doc.linked_ids());
-                self.dock_ui.linked = Some((rev, l.clone()));
-                l
-            }
-        };
+        let background = if sequence { None } else { self.ed.doc.background() };
+        // A row's link to it clicked: whose, and whether to link them.
+        let mut change_link: Option<(Vec<usize>, bool)> = None;
+        // Where the links are, from a row's right end: past the counts.
+        // (In both panels, on every row: the scissors stay in line.)
+        let link_room = if self.ed.doc.shapes.iter().any(|s| s.linked || s.background) { LINK_W } else { 0.0 };
         let toggle = ui.input(|i| i.modifiers.shift || i.modifiers.command);
         let mut clicked = None;
         let mut group_click: Option<Vec<usize>> = None;
@@ -4244,7 +4294,9 @@ impl Studio {
         // The widest count there is to show: the column the commands
         // stand beside.
         let count_w = {
-            let most = self.ed.design.per_shape.iter().copied().max().unwrap_or(0);
+            let counts = self.ed.design.per_shape.iter().copied();
+            // (With links beside them, a group's count is in it too.)
+            let most = if link_room > 0.0 { counts.sum() } else { counts.max().unwrap_or(0) };
             let wide: String = fmt_int(most)
                 .chars()
                 .map(|c| if c.is_ascii_digit() { '8' } else { c })
@@ -4256,6 +4308,12 @@ impl Studio {
                     .x
             };
             w(wide)
+        };
+        // Where a row's link to the Background is: before its count (a
+        // compact row has none, and its menu's button makes room).
+        let link_at = |row: Rect| {
+            let past = 8.0 + if cols.compact { 0.0 } else { count_w + 6.0 };
+            Pos2::new(row.right() - past - LINK_W / 2.0, row.center().y)
         };
         // A color block's swatch clicked: its objects, and where the
         // thread picker opens.
@@ -4362,7 +4420,7 @@ impl Studio {
                             .compact
                             .then(|| {
                                 let id = ui.make_persistent_id(("image-menu", &image.id));
-                                row_menu_button(ui, rect, id, fg)
+                                row_menu_button(ui, rect, 0.0, id, fg)
                             })
                             .flatten();
                         // (In a compact row what's hidden or locked says so
@@ -4752,7 +4810,7 @@ impl Studio {
                                 .compact
                                 .then(|| {
                                     let id = ui.make_persistent_id(("row-menu", self.dock_ui.in_sequence, id, part.first()));
-                                    row_menu_button(ui, rect, id, fg)
+                                    row_menu_button(ui, rect, link_room, id, fg)
                                 })
                                 .flatten();
                             let painter = ui.painter();
@@ -4777,6 +4835,14 @@ impl Studio {
                             if cols.compact {
                                 cw = compact_end(0.0, more.is_some());
                                 paint_flags(painter, picture, hidden, locked, resp.hover_pos());
+                            }
+                            if background.is_some() {
+                                let faint = if all { fg.gamma_multiply_u8(120) } else { p.tertiary };
+                                let inks = [fg, fg2, faint];
+                                if let Some(on) = self.background_link(ui, rect, link_at(rect), part, &label, inks) {
+                                    change_link = Some((part.clone(), on));
+                                }
+                                cw = if cols.compact { cw } else { cw.max(count_w + 6.0) } + LINK_W;
                             }
                             let name_rect = Rect::from_min_max(
                                 Pos2::new(rect.left() + indent + cols.group_name, rect.top()),
@@ -4945,7 +5011,7 @@ impl Studio {
                                 s.params.letters.as_ref()?.iter().find(|l| l.0 == visit.glyph).map(|l| l.1)
                             });
                             let slot = Rect::from_center_size(
-                                Pos2::new(rect.right() - 8.0 - count_w - 6.0 - 9.0, rect.center().y),
+                                Pos2::new(rect.right() - 8.0 - count_w - 6.0 - link_room - 9.0, rect.center().y),
                                 Vec2::new(18.0, ROW - 4.0),
                             );
                             row_name(
@@ -5239,7 +5305,7 @@ impl Studio {
                         .compact
                         .then(|| {
                             let id = ui.make_persistent_id(("row-menu", self.dock_ui.in_sequence, self.ed.doc.shapes[i].uid, depth));
-                            row_menu_button(ui, rect, id, fg)
+                            row_menu_button(ui, rect, link_room, id, fg)
                         })
                         .flatten();
                     if more.is_none() {
@@ -5262,6 +5328,18 @@ impl Studio {
                     if cols.compact {
                         paint_flags(painter, picture, hidden, locked, resp.hover_pos());
                     }
+                    // Its link to the Background, in a column of their own
+                    // before the commands'.
+                    if background.is_some() {
+                        let faint = if selected { fg.gamma_multiply_u8(120) } else { p.tertiary };
+                        let inks = [fg, fg2, faint];
+                        if let Some(on) = self.background_link(ui, rect, link_at(rect), &[i], &label, inks) {
+                            // (Of several selected: them all, as Hide is.)
+                            let of = if selected { all_sel.iter().copied().collect() } else { vec![i] };
+                            change_link = Some((of, on));
+                        }
+                    }
+                    name_right -= link_room;
                     let mut after_bar: Option<AfterBar> = None;
                     // (Of several selected, any of whose rows this is: what's
                     // chosen here is for them all, as Hide and Lock are.)
@@ -5308,7 +5386,7 @@ impl Studio {
                             if cols.compact {
                                 // (Left of the ⋮ whether or not that's there:
                                 // it doesn't move as the pointer comes to it.)
-                                name_right = right - compact_end(0.0, true);
+                                name_right = right - link_room - compact_end(0.0, true);
                             }
                             // The same actions as the pop-up, in its order. Stop is
                             // independent of how the thread travels. A second mark takes
@@ -5482,19 +5560,21 @@ impl Studio {
                         }
                         name_right -= 20.0;
                     }
-                    if linked.contains(&self.ed.doc.shapes[i].id) {
+                    // (With a Background, any other row's is its link to that.)
+                    let follows = self.ed.doc.shapes[i].linked
+                        && (background == Some(i) || self.ed.doc.background_linked(i).is_none() || background.is_none());
+                    if follows {
                         // A shape put around a design follows it: what
                         // it's around, pointed at.
-                        let lr = Rect::from_center_size(
-                            Pos2::new(name_right - 10.0, rect.center().y),
-                            Vec2::splat(11.0),
-                        );
-                        icons::paint(painter, lr, Icon::Link, if selected { fg } else { p.accent });
+                        let lr = Rect::from_center_size(link_at(rect), Vec2::splat(12.0));
+                        paint_link(painter, lr.center(), if selected { fg2 } else { p.accent });
                         let id = ui.scope_id().with(("link of", sequence, self.ed.doc.shapes[i].uid));
-                        let mark = ui.interact(lr.expand2(Vec2::new(4.0, (ROW - lr.height()) / 2.0)), id, Sense::hover());
+                        let mark = ui.interact(lr.expand2(Vec2::new(2.0, (ROW - lr.height()) / 2.0)), id, Sense::hover());
                         if mark.hovered() {
                             let names = self.linked_names(&[i]);
-                            mark.on_hover_text(if names.is_empty() {
+                            mark.on_hover_text(if names.is_empty() && self.ed.doc.shapes[i].background {
+                                tr("Background").to_string()
+                            } else if names.is_empty() {
                                 tr("Linked, but the objects it was around are gone: it stays as it is.").to_string()
                             } else if self.ed.doc.drawn_around(i) {
                                 tr!("Goes around {objects}", objects = names.join(", "))
@@ -5502,7 +5582,6 @@ impl Studio {
                                 tr!("Follows {objects}", objects = names.join(", "))
                             });
                         }
-                        name_right -= 20.0;
                     }
                     let name_rect = Rect::from_min_max(
                         Pos2::new(rect.left() + indent + cols.name, rect.top()),
@@ -5705,6 +5784,9 @@ impl Studio {
             } else if !(ui.input(|i| i.pointer.secondary_released()) && all_sel.contains(&i)) {
                 self.set_selection(&[i]);
             }
+        }
+        if let Some((of, on)) = change_link {
+            self.change_background_links(of, on);
         }
         if let Some((of, flag, others)) = flag_click {
             // Option-click: every other object instead (Illustrator's Hide
@@ -6509,7 +6591,8 @@ impl Studio {
         };
         let release = compound && self.ed.doc.lettering(i).is_none();
         let merge = self.action_enabled(A::MergeRuns);
-        if release || merge {
+        let fill = self.action_enabled(A::MakeFilledShape);
+        if release || merge || fill {
             menu_separator(ui);
             if release
                 && self.action_row(
@@ -6523,6 +6606,11 @@ impl Studio {
             }
             if merge
                 && self.action_row(ui, A::MergeRuns, tr("Merge Run Segments"), RowIcon::None)
+            {
+                return;
+            }
+            if fill
+                && self.action_row(ui, A::MakeFilledShape, tr("Make Filled Shape"), RowIcon::None)
             {
                 return;
             }
@@ -6978,6 +7066,7 @@ impl Studio {
             _ => n_fills,
         };
         let filled = matches!(self.ed.doc.shapes[i].geometry, Geometry::Fill { .. });
+        let single_line = self.ed.doc.shapes[i].is_single_line();
         let on_its_line = crate::app::satin_on_its_line(&self.ed.doc.shapes[i]);
         let mut kind_clicked = None;
         let how = self.advanced_rows("stitch");
@@ -7141,17 +7230,38 @@ impl Studio {
             && self.ws.around_applique()
             && gaps.iter().all(Option::is_none);
         let background = if around.is_empty() { None } else { self.ws.around_background() };
-        let drawn = (!around.is_empty() && self.ws.around_drawn() && background.is_none())
-            .then(|| self.linked_names(&subjects).join(", "));
+        let drawn = !around.is_empty() && self.ws.around_drawn() && background.is_none();
         // (Above everything else, a Pattern Fill's pattern too: the shape's
         // own rows, before how it's sewn.)
-        let around_first = current == Kind::Motif && !around.is_empty();
-        if around_first {
+        if !around.is_empty() {
             let mut around_to = AroundTo::default();
             let of: Vec<usize> = subjects.iter().map(|&j| self.ed.doc.shapes[j].uid).collect();
-            theme::basic_form(ui, "around-form", (self.active_tab(), of), how, |fm| {
-                around_rows(fm, applique_around, &around, &gaps, &fits, joins, drawn.as_deref(), background, &mut around_to);
+            let of = (self.active_tab(), of);
+            let objects = self.linked_items(&subjects);
+            let mut row = objects.as_deref().map(|items| crate::linked_row::Row {
+                items,
+                thumbs: &mut self.dock_ui.thumbs,
+                shapes: &self.ed.doc.shapes,
+                stamp: crate::thumbs::Stamp { rev: self.ed.doc.rev(), plans: self.ed.replans },
+                hold: self.ed.editing,
+                clicked: None,
+                gone: None,
             });
+            theme::basic_form(ui, "around-form", of, how, |fm| {
+                around_rows(fm, applique_around, &around, &gaps, &fits, joins, drawn, background, row.as_mut(), &mut around_to);
+            });
+            let (clicked, gone) = row.map_or((None, None), |r| (r.clicked, r.gone));
+            if let Some(item) = objects.as_deref().and_then(|items| items.get(gone?)) {
+                self.unlink_item(&subjects, item);
+                ui.ctx().request_discard("an object of the Linked row is unlinked");
+                return;
+            }
+            if let Some(item) = objects.as_deref().and_then(|items| items.get(clicked?)) {
+                self.select_linked_item(item);
+                // (Its own settings, in place of these.)
+                ui.ctx().request_discard("an object of the Linked row is selected");
+                return;
+            }
             self.show_around_to(around_to);
         }
         if current == Kind::Motif && self.pattern_controls(ui, &subjects) {
@@ -7175,19 +7285,6 @@ impl Studio {
         } else {
             0.0
         };
-        // How many padding layers fit under it, once they're worked out.
-        let pads_fit = (count == 1
-            && current == Kind::Satin
-            && self.ed.doc.shapes[i].params.satin_pads() > 0
-            && !self.typing_into(i)
-            && self.ed.doc.shapes[i].stitches.is_none())
-        .then(|| self.satin_info_shown(i))
-        .flatten()
-        .filter(|info| !info.rails.is_empty())
-        .map(|info| info.pads_fit);
-        // (Sewn as a fill, it has none, whatever it's set to.)
-        let raisable = current == Kind::Satin && !self.raisable().is_empty();
-        let mut pad_outlines = self.ws.view_tools.pad_outlines;
         // (What the settings are of, for where their rows are.)
         let uids: Vec<usize> = subjects.iter().map(|&j| self.ed.doc.shapes[j].uid).collect();
         let of = (self.active_tab(), uids, current);
@@ -7240,6 +7337,7 @@ impl Studio {
         let mut narrow = false;
         let mut satin = SatinControls {
             on_line: on_its_line && !mixed.has(Setting::Border),
+            pen: self.ed.doc.has_pressure(&subjects),
             ..Default::default()
         };
         if current == Kind::Satin && (mixed.has(Setting::EdgeA) || mixed.has(Setting::EdgeB)) {
@@ -7255,9 +7353,6 @@ impl Studio {
         let bends = design::contour_bends(&self.ed.doc.shapes[i]);
         let joining = self.ws.view_tools.marker_pick == Some(crate::view_tools::Marker::Join);
         let mut place: Option<(crate::view_tools::Marker, bool)> = None;
-        // (A Pattern Fill's are above its pattern: see there.)
-        let around_here = !around_first;
-        let mut around_to = AroundTo::default();
         // (A blanket stitch's prongs: the way an open line of them goes, end
         // to end, and which side they're on.)
         let prongs = {
@@ -7285,6 +7380,7 @@ impl Studio {
         let details_id = ui.make_persistent_id(("fill-style-details", &of));
         let underlay_id = ui.make_persistent_id(("underlay-details", &of));
         let satin_id = ui.make_persistent_id(("satin-details", &of));
+        let contour_id = ui.make_persistent_id(("contour-details", &of));
         if self.capture.is_some() && let Ok(show) = std::env::var("ZIGZAG_CAPTURE_SHOW")
         {
             satin.show_brushes = show == "satin-brushes";
@@ -7303,9 +7399,6 @@ impl Studio {
             };
         }
         let mut rows = |fm: &mut Form| {
-        if around_here {
-            around_rows(fm, applique_around, &around, &gaps, &fits, joins, drawn.as_deref(), background, &mut around_to);
-        }
         match current {
             Kind::Fill => {
                 if fm.basic() {
@@ -7483,7 +7576,7 @@ impl Studio {
                             &mixed,
                             satin_id.with("shape"),
                             default_width,
-                            (satin.show_brushes, guided_satin),
+                            (satin.show_brushes, guided_satin, satin.pen),
                         );
                     }
                     if directs {
@@ -7523,12 +7616,9 @@ impl Studio {
                 // pen's thick and thin. A filled shape's border has it
                 // among its Shape details.)
                 if satin.on_line && (!filled || guided_satin) && fm.basic() {
-                    satin_brush_rows(fm, pr, &mixed, satin.show_brushes);
+                    satin_brush_rows(fm, pr, &mixed, satin.show_brushes, satin.pen);
                 }
                 satin_stitch_rows(fm, pr, &mixed, satin_id.with("stitch"), &mut satin);
-                if fm.basic() && raisable {
-                    crate::pads::rows(fm, pr, &mixed, pads_fit, &mut pad_outlines, satin_id.with("pads"));
-                }
                 if fm.advanced(pr.colors.is_some() || mixed.has(Setting::Colors)) {
                     fm.row(tr("Threads"), |ui, _| {
                     // Multicolor satin: the threads across the column (up
@@ -7622,111 +7712,34 @@ impl Studio {
             }
             // (A filled shape's ripple is read as the contour it is.)
             Kind::Contour => {
-                use zigzag::stitch::contour::{Follow, RingJoin, Rows};
-                use zigzag::stitch::couching::Start;
+                use zigzag::editor::icon::Contour as Picture;
+                use zigzag::stitch::contour::Follow;
                 if fm.basic() {
-                    fm.row(tr("Follow"), |ui, _| {
+                    fm.row(tr("Layout"), |ui, _| {
                         let mut follow = pr.contour_follow();
-                        if mixed_choice(&mixed, Setting::Follow, |many| theme::segmented_tips_of(
+                        if mixed_choice(&mixed, Setting::Follow, |many| theme::segmented_pictures_of(
                             ui,
                             "contour-follow",
                             &mut follow,
                             &[
-                                (Follow::Shape, tr("Shape")),
-                                (Follow::Echo, tr("Echo")),
-                                (Follow::Circle, tr("Circle")),
-                                (Follow::Rays, tr("Rays")),
+                                (Follow::Shape, Icon::Contour(Picture::Shape), tr("Shape")),
+                                (Follow::Echo, Icon::Contour(Picture::Echo), tr("Echo")),
+                                (Follow::Circle, Icon::Contour(Picture::Circle), tr("Circle")),
+                                (Follow::Rays, Icon::Contour(Picture::Rays), tr("Rays")),
                             ],
                             &[
-                                tr("The rows follow the shape's outline"),
-                                tr("The rows go round the holes in the shape"),
-                                tr("The rows go round in circles, cut off at the outline"),
-                                tr("The rows run out from the middle, like rays of the sun"),
+                                tr("Shape: rows follow the outline"),
+                                tr("Echo: rows spread out from the holes"),
+                                tr("Circle: rows go round a middle"),
+                                tr("Rays: rows run out from the middle"),
                             ],
                             many)) {
                             pr.follow = Some(follow);
                         }
                     });
-                    let rays = pr.contour_follow() == Follow::Rays;
-                    let echo = pr.contour_follow() == Follow::Echo;
-                    let mut spiral = pr.contour_spiral();
-                    if !rays {
-                        fm.row(tr("Style"), |ui, _| {
-                            if mixed_choice(&mixed, Setting::Spiral, |many| theme::segmented_of(
-                                ui,
-                                "contour-style",
-                                &mut spiral,
-                                &[(false, tr("Rings")), (true, tr("Spiral"))], many)) {
-                                pr.set_spiral(spiral);
-                            }
-                        });
-                    }
-                    if pr.contour_round_edges() {
-                        fm.row(tr("Rows"), |ui, _| {
-                            let mut rows = if pr.contour_flexible() { Rows::Flexible } else { Rows::Even };
-                            if mixed_choice(&mixed, Setting::Rows, |many| theme::segmented_tips_of(
-                                ui,
-                                "contour-rows",
-                                &mut rows,
-                                &[(Rows::Even, tr("Even")), (Rows::Flexible, tr("Flexible"))],
-                                &if echo {
-                                    [
-                                        tr("The rows are the same distance apart everywhere"),
-                                        tr("Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."),
-                                    ]
-                                } else {
-                                    [
-                                        tr("The rows are the same distance apart everywhere"),
-                                        tr("Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."),
-                                    ]
-                                },
-                                many)) {
-                                pr.rows = Some(rows);
-                            }
-                        });
-                    }
-                    if spiral {
-                        fm.row(tr("Start"), |ui, _| {
-                            let mut center = pr.contour_from_center();
-                            if mixed_choice(&mixed, Setting::From, |many| theme::segmented_tips_of(
-                                ui,
-                                "contour-from",
-                                &mut center,
-                                &[(true, if echo { tr("Holes") } else { tr("Center") }), (false, tr("Edge"))],
-                                &if echo {
-                                    [
-                                        tr("Starts round the holes and winds outward"),
-                                        tr("Starts at the outline and winds in to the holes"),
-                                    ]
-                                } else {
-                                    [
-                                        tr("Starts in the middle and winds outward"),
-                                        tr("Starts at the outline and winds inward"),
-                                    ]
-                                },
-                                many)) {
-                                pr.from = Some(if center { Start::Center } else { Start::Edge });
-                            }
-                        });
-                    } else if !rays {
-                        fm.row(trc("rings", "Join"), |ui, _| {
-                            let mut join = pr.contour_rings();
-                            if mixed_choice(&mixed, Setting::Rings, |many| theme::segmented_tips_of(
-                                ui,
-                                "contour-join",
-                                &mut join,
-                                &[(RingJoin::Sewn, trc("rings", "Sewn")), (RingJoin::Cut, trc("rings", "Cut"))],
-                                &[
-                                    tr("A short stitch leads from each ring to the next"),
-                                    tr("Each ring is tied off and cut, so nothing shows between them. Takes longer to sew."),
-                                ],
-                                many)) {
-                                pr.rings = Some(join);
-                            }
-                        });
-                    }
                     let many = mixed.has(Setting::Spacing);
-                    let (r, set) = theme::spread_row_of(
+                    let had = pr.spacing.is_some();
+                    let (_, set) = theme::spread_row_of(
                         fm,
                         tr("Spacing"),
                         &mut pr.spacing,
@@ -7737,91 +7750,10 @@ impl Studio {
                         tr("Distance between the rows"),
                         many,
                     );
-                    if r.changed() && pr.spacing.is_none() {
+                    if put_back(pr.spacing, had, set) {
                         pr.spacing = mixed.unset(defaults::CONTOUR_SPACING);
                     }
                     mixed.set(Setting::Spacing, set);
-                }
-                if pr.contour_round_edges()
-                    && !pr.contour_flexible()
-                    && fm.advanced(pr.bends.is_some() || mixed.has(Setting::Bends))
-                {
-                    use zigzag::stitch::contour::Bends;
-                    let echo = pr.contour_follow() == Follow::Echo;
-                    fm.row(tr("Corners"), |ui, _| {
-                        let mut bends = bends;
-                        if mixed_choice(&mixed, Setting::Bends, |many| theme::segmented_tips_of(
-                            ui,
-                            "contour-bends",
-                            &mut bends,
-                            &[(Bends::Round, trc("rows", "Round")), (Bends::Sharp, trc("rows", "Sharp"))],
-                            &if echo {
-                                [
-                                    tr("The rows go round the corners of the holes in a curve"),
-                                    tr("The rows keep the corners of the holes sharp"),
-                                ]
-                            } else {
-                                [
-                                    tr("The rows go round inner corners in a curve, like at the top of a heart"),
-                                    tr("The rows keep inner corners sharp. A spiral may divide there, a heart into two."),
-                                ]
-                            },
-                            many)) {
-                            pr.bends = Some(bends);
-                        }
-                    });
-                }
-                if placed
-                    && pr.contour_has_rings()
-                    && pr.contour_rings() == RingJoin::Sewn
-                    && fm.advanced(pr.join_at.is_some() || joining)
-                {
-                    fm.row(tr("Join at"), |ui, _| {
-                        let mut set = pr.join_at.is_some() || joining;
-                        if theme::segmented_tips_of(
-                            ui,
-                            "contour-join-at",
-                            &mut set,
-                            &[(false, tr("Auto")), (true, tr("Custom"))],
-                            &[
-                                tr("Each ring is joined to the next where they're close together"),
-                                tr("Click on the outline where the rings should be joined (drag the marker to move it)"),
-                            ],
-                            false,
-                        ) {
-                            pr.join_at = None;
-                            place = Some((crate::view_tools::Marker::Join, set));
-                        }
-                    });
-                }
-                if placed && pr.contour_has_middle() && fm.advanced(pr.middle.is_some()) {
-                    fm.row(tr("Center"), |ui, _| {
-                        let mut set = pr.middle.is_some();
-                        let tips = if pr.contour_follow() == Follow::Rays {
-                            [
-                                tr("The rays start in the middle of the shape"),
-                                tr("Drag the marker in the shape to where the rays should start"),
-                            ]
-                        } else {
-                            [
-                                tr("The circles go round the middle of the shape"),
-                                tr("Drag the marker in the shape to where the circles should have their center"),
-                            ]
-                        };
-                        if theme::segmented_tips_of(
-                            ui,
-                            "contour-middle",
-                            &mut set,
-                            &[(false, tr("Auto")), (true, tr("Custom"))],
-                            &tips,
-                            false,
-                        ) {
-                            pr.middle = middle.filter(|_| set);
-                            place = Some((crate::view_tools::Marker::Middle, set));
-                        }
-                    });
-                }
-                if fm.advanced(pr.len.is_some() || mixed.has(Setting::Len)) {
                     set_row(
                         fm,
                         &mixed,
@@ -7834,6 +7766,8 @@ impl Studio {
                         0.1,
                         "",
                     );
+                    let points = ContourPoints { placed, joining, middle };
+                    contour_style_rows(fm, pr, &mixed, bends, points, contour_id, &mut place);
                 }
             }
             Kind::Blanket => {
@@ -8466,17 +8400,33 @@ impl Studio {
                         tr("Length"),
                         &mut pr.len,
                         f.run_len,
-                        1.0..=5.0,
+                        // (Long ones are for basting, pulled out after.)
+                        1.0..=8.0,
                         " mm",
                         0.1,
                         "",
                     );
                     fm.row(tr("Passes"), |ui, _| {
-                        let mut r = pr.run_repeats();
-                        if mixed_choice(&mixed, Setting::Repeats, |many| theme::segmented_of(ui, "passes", &mut r, &[(1, tr("Single")), (2, tr("Double")), (3, tr("Triple"))], many)) {
-                            pr.repeats = Some(r);
+                        let mut r = pr.passes();
+                        let of = [(Some(1), tr("Single")), (Some(2), tr("Double")), (Some(3), tr("Triple")), (None, tr("Redwork"))];
+                        if mixed_choice(&mixed, Setting::Repeats, |many| theme::segmented_of(ui, "passes", &mut r, &of, many)) {
+                            pr.set_passes(r);
                         }
                     });
+                }
+                if pr.is_redwork() && fm.advanced(pr.redwork_gap.is_some() || mixed.has(Setting::RedworkGap)) {
+                    set_row(
+                        fm,
+                        &mixed,
+                        Setting::RedworkGap,
+                        tr("Join gaps"),
+                        &mut pr.redwork_gap,
+                        Params::default().redwork_gap_mm(single_line),
+                        0.0..=3.0,
+                        " mm",
+                        0.1,
+                        tr("Lines this near each other are joined by a stitch"),
+                    );
                 }
             }
             Kind::Skip => {
@@ -8492,7 +8442,6 @@ impl Studio {
         if how == (Advanced::Folded { open: true }) && left_out > 0 {
             theme::advanced_form(ui, "stitch-form", &mut rows);
         }
-        self.ws.view_tools.pad_outlines = pad_outlines;
         if count == 1 {
             self.dock_ui.satin_edge = satin.preview;
         }
@@ -8541,7 +8490,6 @@ impl Studio {
                 self.ed.doc.shapes[j].params.set_fill_texture(texture);
             }
         }
-        self.show_around_to(around_to);
         if let Some((m, set)) = place {
             use crate::view_tools::Marker;
             self.ws.view_tools.marker_pick = (set && m == Marker::Join).then_some(m);
@@ -9331,11 +9279,27 @@ pub(crate) enum Mark {
     Planned,
 }
 
+/// A row's link: two links of a chain round `at`, as big as the scissors
+/// ([`Mark::Trim`]) beside it and with the same line.
+fn paint_link(painter: &egui::Painter, at: Pos2, c: Color32) {
+    let along = Vec2::new(1.0, -1.0).normalized();
+    let across = along.rot90();
+    for middle in [-1.95, 1.95] {
+        let link = [1.0f32, -1.0].into_iter().flat_map(|end| {
+            (0..=10).map(move |k| {
+                let (y, x) = (std::f32::consts::PI * k as f32 / 10.0).sin_cos();
+                at + Vec2::new(middle, -middle) + (along * (1.8 + 2.1 * y) + across * (2.1 * x)) * end
+            })
+        });
+        painter.add(egui::Shape::closed_line(link.collect(), Stroke::new(MARK_LINE, c)));
+    }
+}
+
 /// Paint `mark` in the middle of `r`.
 pub(crate) fn paint_mark(painter: &egui::Painter, r: Rect, mark: Mark, c: Color32) {
     let b = Rect::from_center_size(r.center(), Vec2::splat(12.0));
     let at = |x: f32, y: f32| Pos2::new(b.left() + x * b.width(), b.top() + y * b.height());
-    let s = Stroke::new(1.2, c);
+    let s = Stroke::new(MARK_LINE, c);
     match mark {
         Mark::Trim => {
             painter.line_segment([at(0.3, 0.62), at(0.82, 0.08)], s);
@@ -9508,15 +9472,15 @@ const ROW_MENU_W: f32 = 18.0;
 
 /// A Compact row's ⋮, at its right end while a mouse is over the row (or
 /// its menu is open). Not for a finger: holding one on the row opens the
-/// same menu, as a right-click does.
-fn row_menu_button(ui: &egui::Ui, row: Rect, id: egui::Id, ink: Color32) -> Option<egui::Response> {
+/// same menu, as a right-click does. `room` is what's to the right of it.
+fn row_menu_button(ui: &egui::Ui, row: Rect, room: f32, id: egui::Id, ink: Color32) -> Option<egui::Response> {
     let open = egui::Popup::is_id_open(ui.ctx(), id.with("popup"));
     let over = ui.rect_contains_pointer(row) && !ui.input(|i| i.any_touches() || i.pointer.is_decidedly_dragging());
     if !open && !over {
         return None;
     }
     let r = Rect::from_center_size(
-        Pos2::new(row.right() - 4.0 - ROW_MENU_W / 2.0, row.center().y),
+        Pos2::new(row.right() - room - 4.0 - ROW_MENU_W / 2.0, row.center().y),
         Vec2::new(ROW_MENU_W, 22.0),
     );
     let resp = ui.interact(r, id, Sense::click());
@@ -9792,7 +9756,7 @@ fn listed<'a>(on: impl Iterator<Item = &'a str>) -> String {
 }
 
 /// A name without what's said after it: "Standard" of "Standard (twill,
-/// denim, patches)", "100 × 100 mm" of "100 × 100 mm · Skitch / PE".
+/// denim, patches)", "100 × 100 mm" of "100 × 100 mm · round".
 fn before_note(name: &str) -> &str {
     name.split(['(', '（', '·']).next().map(str::trim).filter(|n| !n.is_empty()).unwrap_or(name)
 }
@@ -9853,7 +9817,7 @@ fn satin_shape_rows(
     mixed: &Mixed,
     id: egui::Id,
     default_width: f64,
-    (show_brushes, fixed): (bool, bool),
+    (show_brushes, fixed, pen): (bool, bool, bool),
 ) {
     let overlap = !pr.is_border()
         && !mixed.has(Setting::Border)
@@ -9918,12 +9882,14 @@ fn satin_shape_rows(
         });
     }
     if open {
-        fm.details(id, |fm| satin_shape_controls(fm, pr, mixed, default_width, (show_brushes, fixed)));
+        fm.details(id, |fm| satin_shape_controls(fm, pr, mixed, default_width, (show_brushes, fixed, pen)));
     }
 }
 
 /// A satin line's brush, and the angle a flat or an oval one is held at.
-fn satin_brush_rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, show_menu: bool) {
+/// (`pen`: it was painted with a pen that said how hard it was pressed, so
+/// Pressure is among the brushes.)
+fn satin_brush_rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, show_menu: bool, pen: bool) {
     fm.row(trc("tool", "Brush"), |ui, lid| {
         use zigzag::editor::tools::brush::brush_name;
         use zigzag::stitch::satin::SatinBrush;
@@ -9937,7 +9903,8 @@ fn satin_brush_rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, show_menu: bo
         });
         let items = |ui: &mut egui::Ui| {
             ui.spacing_mut().item_spacing.y = 0.;
-            for brush in SatinBrush::ALL {
+            let pen = pen || nib == SatinBrush::Pressure;
+            for brush in SatinBrush::ALL.into_iter().filter(|&b| b != SatinBrush::Pressure || pen) {
                 let icon = crate::flyout::RowIcon::Brush(brush);
                 if crate::flyout::menu_row(
                     ui,
@@ -10007,10 +9974,10 @@ fn satin_shape_controls(
     pr: &mut Params,
     mixed: &Mixed,
     default_width: f64,
-    (show_brushes, fixed): (bool, bool),
+    (show_brushes, fixed, pen): (bool, bool, bool),
 ) {
     if pr.is_border() {
-        satin_brush_rows(fm, pr, mixed, show_brushes);
+        satin_brush_rows(fm, pr, mixed, show_brushes, pen);
         satin_dimensions(fm, pr, mixed, default_width, true);
         return;
     }
@@ -10153,6 +10120,8 @@ struct SatinControls {
     chosen_edge: Option<bool>,
     preview: Option<Setting>,
     show_brushes: bool,
+    /// Painted with a pen that says how hard it's pressed.
+    pen: bool,
     show_styles: bool,
     show_corners: bool,
 }
@@ -10699,16 +10668,24 @@ pub(crate) fn set_row(
     tip: &str,
 ) -> bool {
     let many = mixed.has(s);
+    let had = value.is_some();
     let (r, set) =
         theme::value_row_of(fm, label, value, default, range, suffix, step, tip, many);
-    // (Let go at its default, the row unsets it: see `Mixed::unset`.)
-    if r.changed() && value.is_none() {
+    if put_back(*value, had, set) {
         *value = mixed.unset((default / step).round() * step);
     }
     mixed.set(s, set);
     r.hovered() || r.dragged()
 }
 
+/// Whether someone put a row's setting back to its default, which unsets it
+/// (see [`Mixed::unset`]): it `had` a value, or several differed and it was
+/// `set` for all of them. (Not by the row's `changed()`: a slider on its
+/// default says so when its steps come out a hair off it, 0.35 as
+/// 0.35000000000000003, only by being shown.)
+fn put_back(value: Option<f64>, had: bool, set: bool) -> bool {
+    value.is_none() && (had || set)
+}
 
 /// The Angle row Fill has (and couching in zigzag rows): a slider, the
 /// value, and the Row Shape menu, how the rows are laid now (`laid`).
@@ -10778,6 +10755,257 @@ fn mixed_choice(mixed: &Mixed, s: Setting, choose: impl FnOnce(bool) -> bool) ->
     let chosen = choose(mixed.has(s));
     mixed.set(s, chosen);
     chosen
+}
+
+/// What a contour's rows need to know of the points it can have placed.
+#[derive(Clone, Copy)]
+struct ContourPoints {
+    /// It's one object, which can have them.
+    placed: bool,
+    /// The outline's to be clicked, where its rings are to be joined.
+    joining: bool,
+    /// Its middle, to begin with.
+    middle: Option<(f64, f64)>,
+}
+
+/// What the thread does from one ring to the next, as the panel offers it.
+#[derive(Clone, Copy, PartialEq)]
+enum ContourJoin {
+    Stitch,
+    /// The same, near a point on the outline.
+    Point,
+    Cut,
+}
+
+/// A point to place, or (false) to leave to ZigZag again.
+type Placing = Option<(crate::view_tools::Marker, bool)>;
+
+/// A contour's Style, and under its "…" what few need to set.
+fn contour_style_rows(
+    fm: &mut Form,
+    pr: &mut Params,
+    mixed: &Mixed,
+    bends: zigzag::stitch::contour::Bends,
+    points: ContourPoints,
+    id: egui::Id,
+    place: &mut Placing,
+) {
+    use zigzag::editor::icon::Contour as Picture;
+    use zigzag::stitch::contour::{Follow, RingJoin};
+    // (Rays are neither rings nor a spiral, and where they start is all
+    // there is to set: a row of its own, with nothing to open.)
+    if pr.contour_follow() == Follow::Rays {
+        contour_center_row(fm, pr, points, place);
+        if points.joining && place.is_none() {
+            *place = Some((crate::view_tools::Marker::Join, false));
+        }
+        return;
+    }
+    let mut spiral = pr.contour_spiral();
+    // (Whether anything under "…" isn't as it'd be unset: the dots say so.)
+    let usual = Params { rings: None, ..pr.clone() };
+    let changed = pr.contour_flexible()
+        || (pr.contour_round_edges() && pr.bends.is_some())
+        || (pr.contour_has_middle() && pr.middle.is_some())
+        || if spiral {
+            !pr.contour_from_center()
+        } else {
+            pr.join_at.is_some() || pr.contour_rings() != usual.contour_rings()
+        }
+        || [Setting::Rows, Setting::Bends, Setting::Rings, Setting::From].iter().any(|&s| mixed.has(s));
+    let (picked, open) = fm.disclosure_row(tr("Style"), id, Some(changed), Some(tr("Options")), |ui, _| {
+        // (Both icons and the "…" fit in a narrow panel.)
+        let room = ui.available_width() - theme::DISCLOSURE_WIDTH - ui.spacing().item_spacing.x;
+        ui.scope(|ui| {
+            ui.set_max_width(room);
+            mixed_choice(mixed, Setting::Spiral, |many| theme::segmented_pictures_of(
+                ui,
+                "contour-style",
+                &mut spiral,
+                &[
+                    (false, Icon::Contour(Picture::Rings), tr("Rings")),
+                    (true, Icon::Contour(Picture::Spiral), tr("Spiral")),
+                ],
+                &[tr("Rings"), tr("Spiral: one line, wound round")],
+                many,
+            ))
+        })
+        .inner
+    });
+    if picked {
+        pr.set_spiral(spiral);
+    }
+    if open {
+        fm.details(id, |fm| {
+            if pr.contour_round_edges() {
+                contour_edge_rows(fm, pr, mixed, bends);
+            }
+            if spiral {
+                contour_start_row(fm, pr, mixed);
+            } else {
+                contour_join_row(fm, pr, mixed, points, place);
+            }
+            if pr.contour_has_middle() {
+                contour_center_row(fm, pr, points, place);
+            }
+        });
+    }
+    // (Cut apart, there's nowhere to click for.)
+    if points.joining && (spiral || pr.contour_rings() == RingJoin::Cut) && place.is_none() {
+        *place = Some((crate::view_tools::Marker::Join, false));
+    }
+}
+
+/// How rows that go round a contour's edges are spaced, and turn.
+fn contour_edge_rows(fm: &mut Form, pr: &mut Params, mixed: &Mixed, bends: zigzag::stitch::contour::Bends) {
+    use zigzag::stitch::contour::{Bends, Follow, Rows};
+    let echo = pr.contour_follow() == Follow::Echo;
+    fm.row(tr("Rows"), |ui, _| {
+        let mut rows = if pr.contour_flexible() { Rows::Flexible } else { Rows::Even };
+        if mixed_choice(mixed, Setting::Rows, |many| theme::segmented_tips_of(
+            ui,
+            "contour-rows",
+            &mut rows,
+            &[(Rows::Even, tr("Even")), (Rows::Flexible, tr("Flexible"))],
+            &if echo {
+                [
+                    tr("The rows are the same distance apart everywhere"),
+                    tr("Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."),
+                ]
+            } else {
+                [
+                    tr("The rows are the same distance apart everywhere"),
+                    tr("Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."),
+                ]
+            },
+            many)) {
+            pr.rows = Some(rows);
+        }
+    });
+    if pr.contour_flexible() {
+        return;
+    }
+    fm.row(tr("Corners"), |ui, _| {
+        let mut bends = bends;
+        if mixed_choice(mixed, Setting::Bends, |many| theme::segmented_tips_of(
+            ui,
+            "contour-bends",
+            &mut bends,
+            &[(Bends::Round, trc("rows", "Round")), (Bends::Sharp, trc("rows", "Sharp"))],
+            &if echo {
+                [
+                    tr("The rows go round the corners of the holes in a curve"),
+                    tr("The rows keep the corners of the holes sharp"),
+                ]
+            } else {
+                [
+                    tr("The rows go round inner corners in a curve, like at the top of a heart"),
+                    tr("The rows keep inner corners sharp. A spiral may divide there, a heart into two."),
+                ]
+            },
+            many)) {
+            pr.bends = Some(bends);
+        }
+    });
+}
+
+/// Which end of a contour's spiral is sewn first.
+fn contour_start_row(fm: &mut Form, pr: &mut Params, mixed: &Mixed) {
+    use zigzag::stitch::contour::Follow;
+    use zigzag::stitch::couching::Start;
+    let echo = pr.contour_follow() == Follow::Echo;
+    fm.row(tr("Start"), |ui, _| {
+        let mut center = pr.contour_from_center();
+        if mixed_choice(mixed, Setting::From, |many| theme::segmented_tips_of(
+            ui,
+            "contour-from",
+            &mut center,
+            &[(true, if echo { tr("Holes") } else { tr("Center") }), (false, tr("Edge"))],
+            &if echo {
+                [
+                    tr("Starts round the holes and winds outward"),
+                    tr("Starts at the outline and winds in to the holes"),
+                ]
+            } else {
+                [
+                    tr("Starts in the middle and winds outward"),
+                    tr("Starts at the outline and winds inward"),
+                ]
+            },
+            many)) {
+            pr.from = Some(if center { Start::Center } else { Start::Edge });
+        }
+    });
+}
+
+/// How a contour's rings are joined, and (one object's) where.
+fn contour_join_row(fm: &mut Form, pr: &mut Params, mixed: &Mixed, points: ContourPoints, place: &mut Placing) {
+    use crate::view_tools::Marker;
+    use zigzag::stitch::contour::RingJoin;
+    let ContourPoints { placed, joining, .. } = points;
+    fm.row(trc("rings", "Join"), |ui, _| {
+        let mut join = match pr.contour_rings() {
+            _ if placed && joining => ContourJoin::Point,
+            RingJoin::Cut => ContourJoin::Cut,
+            RingJoin::Sewn if placed && pr.join_at.is_some() => ContourJoin::Point,
+            RingJoin::Sewn => ContourJoin::Stitch,
+        };
+        let options = [
+            (ContourJoin::Stitch, trc("rings", "Stitch"), tr("A short stitch leads from each ring to the next")),
+            (ContourJoin::Point, trc("rings", "At a point"), tr("Click on the outline where the rings should be joined (drag the marker to move it)")),
+            (ContourJoin::Cut, trc("rings", "Cut"), tr("Each ring is tied off and cut, so nothing shows between them. Takes longer to sew.")),
+        ];
+        let offered = || options.iter().filter(|o| placed || o.0 != ContourJoin::Point);
+        let names: Vec<(ContourJoin, &str)> = offered().map(|o| (o.0, o.1)).collect();
+        let tips: Vec<&str> = offered().map(|o| o.2).collect();
+        if !mixed_choice(mixed, Setting::Rings, |many| theme::segmented_tips_of(ui, "contour-join", &mut join, &names, &tips, many)) {
+            return;
+        }
+        if placed && join != ContourJoin::Cut {
+            pr.join_at = None;
+        }
+        // (Left unsaid where it's what they'd do.)
+        let rings = if join == ContourJoin::Cut { RingJoin::Cut } else { RingJoin::Sewn };
+        if !placed || pr.contour_rings() != rings {
+            pr.rings = Some(rings);
+        }
+        if placed {
+            *place = Some((Marker::Join, join == ContourJoin::Point));
+        }
+    });
+}
+
+/// What a contour's circles go round, or its rays come from.
+fn contour_center_row(fm: &mut Form, pr: &mut Params, points: ContourPoints, place: &mut Placing) {
+    use zigzag::stitch::contour::Follow;
+    if !points.placed {
+        return;
+    }
+    fm.row(tr("Center"), |ui, _| {
+        let mut set = pr.middle.is_some();
+        let tips = if pr.contour_follow() == Follow::Rays {
+            [
+                tr("The rays start in the middle of the shape"),
+                tr("Drag the marker in the shape to where the rays should start"),
+            ]
+        } else {
+            [
+                tr("The circles go round the middle of the shape"),
+                tr("Drag the marker in the shape to where the circles should have their center"),
+            ]
+        };
+        if theme::segmented_tips_of(
+            ui,
+            "contour-middle",
+            &mut set,
+            &[(false, trc("center", "Middle")), (true, trc("center", "Place it"))],
+            &tips,
+            false,
+        ) {
+            pr.middle = points.middle.filter(|_| set);
+            *place = Some((crate::view_tools::Marker::Middle, set));
+        }
+    });
 }
 
 /// Miniature stitch rows, drawn in the menu's own foreground color.

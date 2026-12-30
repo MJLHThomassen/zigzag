@@ -24,15 +24,31 @@ impl ShapeLibrary {
     /// one of the person's own first.
     fn named(&self, name: Option<&Value>) -> Result<Key, String> {
         let name = name.and_then(Value::as_str).ok_or("shape is required: its name")?;
+        if let Some(raw) = name.strip_prefix("mine:")
+            && let Ok(id) = u64::from_str_radix(raw, 16)
+            && self.get(Key::Mine(id)).is_some()
+        {
+            return Ok(Key::Mine(id));
+        }
+        if name.starts_with("shape:") || name.starts_with("pattern:") {
+            for (k, s) in super::STARTERS.iter().enumerate() {
+                let key = Key::Starter(k);
+                if Self::agent_key(key, s) == name {
+                    return Ok(key);
+                }
+            }
+        }
         self.of_name(name).ok_or_else(|| NO_SHAPE.to_string())
     }
 
     fn of_name(&self, name: &str) -> Option<Key> {
         let name = name.trim().to_lowercase();
-        self.list(None, "").iter().copied().find(|&k| {
-            self.agent_name(k, self.name(k)).to_lowercase() == name
-                || self.get(k).is_some_and(|s| self.agent_name(k, &s.name).to_lowercase() == name)
-        })
+        let all = self.list(None, "");
+        // A displayed name wins over an English alias in another language.
+        all.iter().copied().find(|&k| self.agent_name(k, self.name(k)).to_lowercase() == name)
+            .or_else(|| all.iter().copied().find(|&k| {
+                self.get(k).is_some_and(|s| self.agent_name(k, &s.name).to_lowercase() == name)
+            }))
     }
 
     /// A name an agent gives a shape (`id`, once it's kept): one that's
@@ -60,11 +76,20 @@ impl ShapeLibrary {
         }
     }
 
+    fn agent_key(key: Key, item: &super::Item) -> String {
+        match key {
+            Key::Mine(id) => format!("mine:{id:016x}"),
+            Key::Starter(_) if item.id == 0 => format!("shape:{}", item.name),
+            Key::Starter(_) => format!("pattern:{}", item.id),
+        }
+    }
+
     fn json(&self, key: Key) -> Value {
         let Some(s) = self.get(key) else { return Value::Null };
         let b = s.bounds();
         let mm = |v: f64| (v * 10.0).round() / 100.0;
         json!({
+            "key": Self::agent_key(key, s),
             "name": self.agent_name(key, self.name(key)),
             "folder": folder_label(&s.folder),
             "mine": matches!(key, Key::Mine(_)),
@@ -75,11 +100,21 @@ impl ShapeLibrary {
 }
 
 impl Studio {
-    pub(crate) fn tool_list_library(&self, args: &Value) -> Result<ToolResult, String> {
+    pub(crate) fn tool_list_library(&mut self, args: &Value) -> Result<ToolResult, String> {
+        if let Ok(Some(said)) | Err(said) = self.shapes.saved(Duration::ZERO) {
+            self.ws.status = said;
+        }
         let search = args.get("search").and_then(Value::as_str).unwrap_or("");
         let shapes: Vec<Value> =
             self.shapes.list(None, search).iter().map(|&k| self.shapes.json(k)).collect();
-        Ok(ToolResult::json(&json!({ "shapes": shapes })))
+        let state = if self.shapes.file.as_ref().is_some_and(|f| f.saving()) {
+            "pending"
+        } else if self.shapes.save_error.is_some() {
+            "failed"
+        } else {
+            "ready"
+        };
+        Ok(ToolResult::json(&json!({ "shapes": shapes, "save_status": state, "save_error": self.shapes.save_error })))
     }
 
     pub(crate) fn tool_add_from_library(&mut self, args: &Value) -> Result<ToolResult, String> {
@@ -108,9 +143,13 @@ impl Studio {
         Ok(ToolResult::json(&self.object_json(i)))
     }
 
-    /// An agent's told whether the library was saved: that takes a moment.
+    /// What an agent's told of a change to the library: the shape as it is
+    /// now, and whether that's saved (`save_status`, as `list_library` has
+    /// it). An error only if it isn't, and won't be.
     fn library_kept(&mut self, id: Key) -> Result<ToolResult, String> {
-        match self.shapes.saved(Duration::from_millis(500)) {
+        // Bound the whole wait to a fraction of a frame. Never claim a
+        // save while its change (or a later change) is unacknowledged.
+        match self.shapes.saved(Duration::from_millis(8)) {
             Ok(None) => {}
             Ok(Some(said)) => self.ws.status = said,
             Err(said) => {
@@ -118,7 +157,15 @@ impl Studio {
                 return Err(said);
             }
         }
-        Ok(ToolResult::json(&self.shapes.json(id)))
+        // (Its file's still being written: the change is made, and isn't to
+        // be made again.)
+        let pending = self.shapes.file.as_ref().is_some_and(|f| f.saving());
+        if let Some(e) = self.shapes.save_error.as_ref().filter(|_| !pending) {
+            return Err(e.clone());
+        }
+        let mut shape = self.shapes.json(id);
+        shape["save_status"] = json!(if pending { "pending" } else { "ready" });
+        Ok(ToolResult::json(&shape))
     }
 
     pub(crate) fn tool_save_to_library(&mut self, args: &Value) -> Result<ToolResult, String> {

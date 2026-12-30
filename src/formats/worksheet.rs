@@ -42,12 +42,53 @@ impl Chart {
     }
 }
 
+/// The unit a worksheet gives lengths in: millimetres unless it's told
+/// otherwise.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum LengthUnit {
+    #[default]
+    Mm,
+    Cm,
+    In,
+}
+
+impl LengthUnit {
+    /// `mm` in this unit, as short as it goes, and the unit's suffix. (As
+    /// many decimals as the studio shows in centimetres and inches.)
+    fn parts(self, mm: f64) -> (String, &'static str) {
+        let short = |v: f64, decimals: i32| {
+            let k = 10f64.powi(decimals);
+            crate::params::fmt_num((v * k).round() / k)
+        };
+        match self {
+            LengthUnit::Mm => (short(mm, 3), "mm"),
+            LengthUnit::Cm => (short(mm / 10.0, 2), "cm"),
+            LengthUnit::In => (short(mm / 25.4, 3), "in"),
+        }
+    }
+
+    /// A length: `5 mm`, `0.197 in`.
+    pub fn length(self, mm: f64) -> String {
+        let (n, unit) = self.parts(mm);
+        format!("{n} {unit}")
+    }
+
+    /// A width × height: `100 × 100 mm`, `3.937 × 3.937 in`.
+    pub fn size(self, w_mm: f64, h_mm: f64) -> String {
+        format!("{} × {}", self.parts(w_mm).0, self.length(h_mm))
+    }
+}
+
 /// Details the design itself doesn't carry.
 #[derive(Clone, Debug, Default)]
 pub struct WorksheetInfo {
     pub title: String,
     pub fabric: String,
-    /// Hoop label and size (mm).
+    /// What the design's size is given in. It's told here, not read from
+    /// the studio's setting, which is the UI thread's own: worksheets are
+    /// made on other threads too.
+    pub unit: LengthUnit,
+    /// Hoop label (its size already in `unit`) and size (mm).
     pub hoop: Option<(String, f64, f64)>,
     /// Preview fabric color.
     pub background: [u8; 3],
@@ -386,7 +427,11 @@ pub fn html(d: &Design, info: &WorksheetInfo) -> Result<String> {
     } else {
         esc(&info.title)
     };
-    let size = format!("{:.1} × {:.1} mm", b.width() / 10.0, b.height() / 10.0);
+    let (w, h) = (b.width() / 10.0, b.height() / 10.0);
+    let size = match info.unit {
+        LengthUnit::Mm => format!("{w:.1} × {h:.1} mm"),
+        unit => unit.size(w, h),
+    };
     Ok(format!(
         r#"<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -635,6 +680,22 @@ mod tests {
         assert!(h.contains("value=\"600\""));
         // One swatch a thread on the client's page.
         assert_eq!(h.matches("<li><span class=sw").count(), 2);
+    }
+
+    #[test]
+    fn the_designs_size_is_in_the_unit_asked_for() {
+        // 10 × 5 mm, on the client's page and the operator's.
+        for (unit, size) in [
+            (LengthUnit::Mm, "10.0 × 5.0 mm"),
+            (LengthUnit::Cm, "1 × 0.5 cm"),
+            (LengthUnit::In, "0.394 × 0.197 in"),
+        ] {
+            let info = WorksheetInfo { unit, ..Default::default() };
+            let h = html(&design(), &info).unwrap();
+            assert_eq!(h.matches("<dt>Size</dt>").count(), 2);
+            assert_eq!(h.matches(&format!("<dt>Size</dt><dd>{size}</dd>")).count(), 2, "{unit:?}");
+        }
+        assert_eq!(LengthUnit::default(), LengthUnit::Mm);
     }
 
     #[test]

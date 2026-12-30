@@ -161,7 +161,7 @@ impl Studio {
             // draft): that's stopped where it is, and this goes at once, in
             // the same chat, as the panel's Send Now does (what it did so
             // far stays). Its place in the chat is found once it's there.
-            self.agent.queued.push(text.clone());
+            self.agent.queued.push(text.as_str().into());
             let k = self.agent.queued.len() - 1;
             self.send_queued_now_with(k, ctx, false);
             self.teach.ask.text.clear();
@@ -171,30 +171,13 @@ impl Studio {
             self.teach.ask.waiting = Some((text, QUEUED));
             return;
         }
-        let start = floor;
-        let written = std::mem::replace(&mut self.agent.prompt, text.clone());
-        self.agent_send_with(ctx, false);
-        if self.agent.prompt.is_empty() {
-            // Sent.
-            self.agent.prompt = written;
-            self.teach.ask.text.clear();
-            self.teach.ask.reply = None;
-            self.teach.ask.page = None;
-            self.teach.ask.waiting = Some((text, start));
-        } else if self.agent.held.is_some() {
-            // Waiting for the stitches: the question goes when they're in,
-            // and what's in the panel's box waits beside it, theirs again
-            // after (it isn't sent in the question's place).
-            self.agent.set_aside = Some(written);
+        if self.send_separate(ctx, text.clone(), false) {
             self.teach.ask.text.clear();
             self.teach.ask.reply = None;
             self.teach.ask.page = None;
             self.teach.ask.waiting_floor = floor;
-            self.teach.ask.waiting = Some((text, QUEUED));
-        } else {
-            // (Not sent: another document's turn. What they wrote stays in
-            // the field.)
-            self.agent.prompt = written;
+            let start = if self.agent.held.is_some() { QUEUED } else { floor };
+            self.teach.ask.waiting = Some((text, start));
         }
     }
 
@@ -209,7 +192,7 @@ impl Studio {
         if *start == QUEUED {
             // Still waiting its turn; or sent: its answer is what comes
             // after it in the chat.
-            if self.agent.queued.iter().any(|q| q == asked) || self.agent.held.is_some() {
+            if self.agent.queued.iter().any(|q| &q.text == asked) || self.agent.held.is_some() {
                 return;
             }
             let floor = self.teach.ask.waiting_floor.min(self.agent.log.len());

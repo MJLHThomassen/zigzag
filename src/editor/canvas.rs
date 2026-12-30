@@ -179,8 +179,12 @@ pub fn draw_outline(
 }
 
 /// The padding layers under a selected 3D satin, dashed: they're covered by
-/// its own stitches.
+/// its own stitches. With how their stitches lie, when that's known.
 pub fn draw_pads(overlay: &mut Overlay, rect: Rect, view: &View, info: &crate::editor::SatinInfo) {
+    let light = Stroke::new(1.0, Color32::from_rgb(108, 182, 255));
+    for &(a, b) in &info.pad_rows {
+        overlay.add(epaint::Shape::line_segment([view.to_screen(rect, a), view.to_screen(rect, b)], light));
+    }
     for outline in &info.pads {
         let pts: Vec<Pos2> = outline.iter().map(|&p| view.to_screen(rect, p)).collect();
         // (Dark under light, to be seen on any thread.)

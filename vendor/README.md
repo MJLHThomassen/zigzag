@@ -52,20 +52,24 @@ Apache-2.0 (`winit/LICENSE`). It opens ZigZag's window on every desktop, and
 `[patch.crates-io]` in `Cargo.toml` puts this copy in place of the
 published one.
 
-It's here for one change. On macOS, winit's window blur calls
+It's here for two changes. On macOS, winit's window blur calls
 `CGSSetWindowBackgroundBlurRadius` and `CGSMainConnectionID`, which are
 private to Apple. ZigZag never blurs its window, but the names are in the
 binary regardless, and App Review rejects an app for that
-([winit 4574](https://github.com/rust-windowing/winit/issues/4574)). What
-differs from upstream:
+([winit 4574](https://github.com/rust-windowing/winit/issues/4574)). On
+Windows, a pen's places come several to a message, and winit gives them all
+the pressure of the last one. What differs from upstream:
 
 - `src/platform_impl/macos/window_delegate.rs`: `set_blur` does nothing.
 - `src/platform_impl/macos/ffi.rs`: the two private functions are gone.
+- `src/platform_impl/windows/event_loop.rs` (`pen_pressure_history`) and
+  `util.rs`: each place a pen has been has its own pressure.
 - The examples, tests and docs are left out, and `Cargo.toml` doesn't list
   them or what only they need.
 
 Drop this folder and the patch once egui moves to winit 0.31, which leaves
-the private calls out unless its `private-apple-apis` feature is on.
+the private calls out unless its `private-apple-apis` feature is on, if each
+place a pen has been has its own pressure there by then.
 `packaging/macos/check-store.py` fails if they come back.
 
 ## Ported pieces

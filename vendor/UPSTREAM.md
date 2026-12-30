@@ -45,6 +45,8 @@ out.
 | Curve fitting (least squares) | `src/bezier.rs` | `crates/pathops/src/fit.rs` |
 | Freehand fit (Brush) | `src/bezier.rs` (`fit_stroke`), `src/studio/brush.rs` | `crates/engine/src/cmd/draw2/freehand.rs` |
 | A stroke's ends without the hand's wobble (Brush) | `src/bezier.rs` (`settle_ends`), `src/editor/tools/brush.rs` | `crates/tools/src/draw2/gesture/settle.rs` |
+| A tablet pen's pressure (macOS) | `src/studio/tablet.rs` (`mac`) | `apps/vectorcraft/src/mac_tablet.rs` |
+| Pen pressure along a line, and smoothing it | `src/stitch/pressure.rs`, `src/editor/tools/brush.rs` | `crates/doc/src/appearance/profile.rs` `crates/engine/src/cmd/draw2/common.rs` `crates/tools/src/draw2/gesture.rs` |
 | Pencil (Fill, Fidelity) | `src/editor/tools/brush.rs` (`finish_pencil`, `pencil_bar`) | `crates/tools/src/draw2/gesture.rs` |
 | Curvature tool's curve and edit rules | `src/bezier.rs` (`curvature_*`), `src/studio/curvature.rs` | `crates/tools/src/draw2.rs` `crates/tools/src/draw2/curvature.rs` |
 | Distort & Transform effects | `src/distort.rs`, `src/studio/distort.rs`, `src/document/effects.rs` | `crates/effects/src/distort.rs` `crates/effects/src/util.rs` `crates/doc/src/live/warp.rs` |
@@ -70,6 +72,12 @@ Differences kept on purpose:
   a handle moved away from any round keeps them too.
 - `settle_ends` settles a stroke's two ends only; upstream also takes a
   wobble at a pause out of its middle.
+- A tablet's pen: ours reads presses and drags only, for the pressure. Tilt,
+  turning, the eraser end and an airbrush's wheel aren't read, and there's no
+  reader for Linux. On Windows upstream reads each pointer message itself;
+  ours takes the force winit gives a pen's touches.
+- Pen pressure: ours is smoothed before it's kept, never sews under 1 mm,
+  and is carried through edits of the path (`Pressure::carried`, `moved`).
 - Sizes that upstream gives in typographic points are converted to design
   units (0.1 mm).
 

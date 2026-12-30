@@ -72,6 +72,17 @@ impl Unit {
         })
     }
 
+    /// What a worksheet gives lengths in when this unit is chosen: points
+    /// and pixels mean nothing at the machine, so those are millimetres.
+    pub fn on_worksheet(self) -> crate::formats::worksheet::LengthUnit {
+        use crate::formats::worksheet::LengthUnit;
+        match self {
+            Unit::Cm => LengthUnit::Cm,
+            Unit::In => LengthUnit::In,
+            Unit::Mm | Unit::Pt | Unit::Px => LengthUnit::Mm,
+        }
+    }
+
     /// Decimals a field shows (trailing zeros dropped in readouts).
     pub fn decimals(self) -> usize {
         match self {

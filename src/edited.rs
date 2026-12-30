@@ -39,6 +39,12 @@ pub const MAX_POINTS: usize = 2_000_000;
 /// a millimetre: 10 m).
 const MAX_COORD: i64 = 1_000_000;
 
+/// How much shorter (units) keeping two needle points on the grid can make
+/// the stitch between them, each up to half a hundredth of a millimetre
+/// off both across and down: once when they're kept, and once more when
+/// their object is turned.
+const GRID_SLACK: f64 = 2.0 * 0.1 * std::f64::consts::SQRT_2;
+
 /// What a needle point is of: the stitching that shows, the underlay
 /// sewn first beneath it, or the thread carried under it from one part
 /// of the object to another.
@@ -299,6 +305,35 @@ impl Stitches {
             .collect()
     }
 
+    /// [`Stitches::placed`], for a design whose shortest stitch is
+    /// `shortest` units: a stitch that's shorter only for the grid its
+    /// needle points are kept on is `shortest` again, its second point as
+    /// little as that takes further on (a hundredth of a millimetre or so).
+    /// Where a fill's rows are closer together than the shortest stitch,
+    /// the turn at each row's end is planned exactly that long: half of
+    /// them would be merged into their neighbours otherwise, and the rows
+    /// stop short of the outline. One that's shorter by more than that was
+    /// made so by hand, and is left for the planner to merge.
+    pub fn placed_to_sew(&self, origin: P, shortest: f64) -> Vec<Polyline> {
+        let mut placed = self.placed(origin);
+        for (run, kept) in placed.iter_mut().zip(&self.runs) {
+            // (The last point that isn't merged.)
+            let mut last = 0;
+            for k in 1..run.len() {
+                if kept[k].dist(kept[last]) < shortest - GRID_SLACK {
+                    continue;
+                }
+                let step = run[k] - run[last];
+                if step.len() < shortest {
+                    // (A hair over, for the rounding of its own length.)
+                    run[k] = run[last] + step.norm() * (shortest + 1e-6);
+                }
+                last = k;
+            }
+        }
+        placed
+    }
+
     /// The same needle points, where they are in the design, kept from
     /// another origin: for an object made anew where it was, whose own
     /// origin isn't the old one's.
@@ -329,6 +364,27 @@ mod tests {
 
     fn p(x: f64, y: f64) -> P {
         P::new(x, y)
+    }
+
+    #[test]
+    fn a_stitch_only_the_grid_made_too_short_is_as_long_as_it_may_be() {
+        // (Along a row, a turn 0.3 mm long at a slant, and back.)
+        let turn = p(1.68, 2.488);
+        assert!(turn.len() > 3.0);
+        let run = vec![p(-40.0, 0.0), p(0.06, 0.06), p(0.06, 0.06) + turn, p(-40.0, 2.5), p(-41.0, 2.5), p(-60.0, 2.5)];
+        let s = Stitches::new(std::slice::from_ref(&run)).unwrap();
+        let kept = &s.placed(P::default())[0];
+        assert!(kept[1].dist(kept[2]) < 3.0);
+        let sewn = &s.placed_to_sew(P::default(), 3.0)[0];
+        assert_eq!(sewn.len(), kept.len());
+        assert!(sewn[1].dist(sewn[2]) >= 3.0 && sewn[2].dist(kept[2]) < GRID_SLACK);
+        // Everything else is where it was kept, a stitch made 0.1 mm long
+        // by hand too: that's for the planner to merge.
+        for k in [0, 1, 3, 4, 5] {
+            assert_eq!(sewn[k], kept[k], "{k}");
+        }
+        // With no shortest to speak of, all of it is.
+        assert_eq!(&s.placed_to_sew(P::default(), 0.0)[0], kept);
     }
 
     #[test]
@@ -433,6 +489,7 @@ mod tests {
             background: false,
             echo_holes: None,
             satin_guides: None,
+            pressure: None,
             layered: Vec::new(),
         }
     }

@@ -28,6 +28,10 @@ fn note_color(ctx: &egui::Context) -> Color32 {
 const BUBBLE: f32 = 22.0;
 pub const BUTTON: f32 = 24.0;
 pub const ICON: f32 = 14.0;
+/// The rounded square drawn behind one of those: Send's, and the others'
+/// while they're on or under the pointer.
+const BACK: f32 = 22.0;
+const BACK_R: u8 = 7;
 /// The Agent panel's one text size (color, not size, tells what matters
 /// more), and the prompt's and the comment box's.
 pub const PANEL_PT: f32 = 13.5;
@@ -41,6 +45,16 @@ pub enum NoteState {
     Sent,
     /// Dealt with: off the canvas.
     Resolved,
+}
+
+/// The revisions explicitly included when Send was pressed. The position
+/// can still follow the artwork while the planner finishes.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct SentNotes {
+    // Send Notes and the composer can be queued in either order. Each
+    // captures all open notes, so the later submission supersedes the first.
+    pub(crate) at: Option<std::time::Instant>,
+    pub(crate) text: std::collections::BTreeMap<u32, String>,
 }
 
 /// A note pinned on the canvas for the agent.
@@ -208,7 +222,7 @@ pub struct Review {
     /// A note was sent while the agent was busy, or the stitches were being
     /// planned: it goes when they're done.
     /// (For the document with this recovery number.)
-    pub queued: Option<u32>,
+    pub queued: Option<(u32, SentNotes)>,
     /// What the person chose in a comparison since the last prompt, for
     /// the agent to be told with the next.
     /// (With the document it was chosen in.)
@@ -229,6 +243,16 @@ impl Review {
 
     pub(crate) fn watch_put(&mut self, w: Option<(crate::app::Tool, u64, u64)>) {
         self.watch = w;
+    }
+
+    pub(crate) fn capture(&self, tab: u32) -> SentNotes {
+        let text = self.live(tab).filter(|n| n.state == NoteState::Open)
+            .map(|n| (n.id, n.text.clone())).collect();
+        SentNotes { at: Some(std::time::Instant::now()), text }
+    }
+
+    pub(crate) fn queued_for(&self, tab: u32) -> Option<&SentNotes> {
+        self.queued.as_ref().filter(|(t, _)| *t == tab).map(|(_, notes)| notes)
     }
 
     /// How many notes on document `tab` go with the next prompt.
@@ -379,11 +403,11 @@ pub fn paint_bubble(p: &egui::Painter, tip: Pos2, size: f32, alpha: f32) -> Rect
 }
 
 /// Annotate: the canvas marker's shape as a white (on light, dark)
-/// outline beside Send; while on, white on a blue disc the size of Send's.
+/// outline; while on, white on a blue square the size of Send's.
 pub fn annotate_button(ui: &mut egui::Ui, on: bool) -> egui::Response {
     let p = pal_ui(ui);
     let (r, resp) = ui.allocate_exact_size(Vec2::splat(BUTTON), Sense::click());
-    // The same disc as Send: blue while on; a wash under the pointer.
+    // The same shape as Send: blue while on; a wash under the pointer.
     let fill = if on {
         if resp.hovered() {
             p.accent.gamma_multiply(0.85)
@@ -395,10 +419,10 @@ pub fn annotate_button(ui: &mut egui::Ui, on: bool) -> egui::Response {
     } else {
         Color32::TRANSPARENT
     };
-    round_button(ui.painter(), r, fill);
+    button_back(ui.painter(), r, fill);
     // (A filled-in shape looks bigger than a line: a little smaller than
     // Send's arrow, so the two weigh the same.)
-    let icon = Rect::from_center_size(r.center(), Vec2::splat(ICON - 2.0));
+    let icon = Rect::from_center_size(r.center(), Vec2::splat(ICON - 3.0));
     icons::paint(
         ui.painter(),
         icon,
@@ -409,8 +433,21 @@ pub fn annotate_button(ui: &mut egui::Ui, on: bool) -> egui::Response {
     resp
 }
 
+/// Attach an image to the prompt: a paperclip, a wash under the pointer.
+pub fn attach_button(ui: &mut egui::Ui) -> egui::Response {
+    let p = pal_ui(ui);
+    let (r, resp) = ui.allocate_exact_size(Vec2::splat(BUTTON), Sense::click());
+    let fill = if resp.hovered() { p.text.gamma_multiply(0.14) } else { Color32::TRANSPARENT };
+    button_back(ui.painter(), r, fill);
+    // (Leant over, it fills less of its square than the icons beside it.)
+    let icon = Rect::from_center_size(r.center(), Vec2::splat(ICON + 3.0));
+    icons::paint(ui.painter(), icon, Icon::Paperclip, p.text);
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr("Attach Image")));
+    resp
+}
+
 /// Teaching mode: a mortarboard beside Annotate; while on, white on a
-/// disc of the teacher's blue.
+/// square of the teacher's blue.
 pub fn teach_button(ui: &mut egui::Ui, on: bool) -> egui::Response {
     let p = pal_ui(ui);
     let (r, resp) = ui.allocate_exact_size(Vec2::splat(BUTTON), Sense::click());
@@ -421,17 +458,18 @@ pub fn teach_button(ui: &mut egui::Ui, on: bool) -> egui::Response {
     } else {
         Color32::TRANSPARENT
     };
-    round_button(ui.painter(), r, fill);
-    let icon = Rect::from_center_size(r.center(), Vec2::splat(ICON + 1.0));
+    button_back(ui.painter(), r, fill);
+    let icon = Rect::from_center_size(r.center(), Vec2::splat(ICON - 1.0));
     icons::paint(ui.painter(), icon, Icon::Teach, if on { Color32::WHITE } else { p.text });
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, tr("Teaching Mode")));
     resp
 }
 
-/// The disc behind the prompt's buttons (Teach, Annotate, Send): one size for all.
-fn round_button(p: &egui::Painter, r: Rect, fill: Color32) {
+/// The rounded square behind the prompt's buttons (Attach, Teach, Annotate,
+/// Send): one size for all.
+fn button_back(p: &egui::Painter, r: Rect, fill: Color32) {
     if fill != Color32::TRANSPARENT {
-        p.circle_filled(r.center(), BUTTON / 2.0, fill);
+        p.rect_filled(Rect::from_center_size(r.center(), Vec2::splat(BACK)), BACK_R, fill);
     }
 }
 
@@ -529,7 +567,7 @@ fn bar_button(ui: &mut egui::Ui, icon: Icon, label: &str, enabled: bool) -> egui
     resp.on_hover_text(label)
 }
 
-/// Send: an arrow on a disc in the text's color (white on dark, dark on
+/// Send: an arrow on a rounded square in the text's color (white on dark, dark on
 /// light), no border; while the agent works, Stop.
 pub fn send_button(ui: &mut egui::Ui, enabled: bool, running: bool) -> egui::Response {
     let p = pal_ui(ui);
@@ -538,7 +576,8 @@ pub fn send_button(ui: &mut egui::Ui, enabled: bool, running: bool) -> egui::Res
     } else {
         Sense::hover()
     };
-    let (r, resp) = ui.allocate_exact_size(Vec2::splat(BUTTON), sense);
+    // (As wide as it's drawn, so it ends where what's above it does.)
+    let (r, resp) = ui.allocate_exact_size(Vec2::new(BACK, BUTTON), sense);
     let fill = if !enabled && !running {
         p.text.gamma_multiply(0.3)
     } else if resp.hovered() {
@@ -546,19 +585,16 @@ pub fn send_button(ui: &mut egui::Ui, enabled: bool, running: bool) -> egui::Res
     } else {
         p.text
     };
-    round_button(ui.painter(), r, fill);
+    button_back(ui.painter(), r, fill);
     let color = p.dock;
     if running {
-        icons::paint(
-            ui.painter(),
-            Rect::from_center_size(r.center(), Vec2::splat(ICON - 4.0)),
-            Icon::Stop,
-            color,
-        );
+        // (Filled in, it looks as big as the outlined icons at less.)
+        let square = Rect::from_center_size(r.center(), Vec2::splat(8.0));
+        ui.painter().rect_filled(square, 2.0, color);
     } else {
-        // The arrow, as heavy as the comment icon beside it.
+        // The arrow, as tall and as heavy as the comment icon in its row.
         let c = r.center();
-        let (h, w) = (ICON * 0.42, ICON * 0.32);
+        let (h, w) = (ICON * 0.33, ICON * 0.27);
         let stroke = Stroke::new(icons::COMMENT_STROKE, color);
         let painter = ui.painter();
         painter.line_segment([c + Vec2::new(0.0, h), c - Vec2::new(0.0, h - 0.6)], stroke);
@@ -795,14 +831,21 @@ impl Studio {
 
     /// A prompt went to the agent: keep the design as it is, and send the
     /// open notes with it.
+    #[cfg(test)]
     pub(crate) fn begin_turn(&mut self, prompt: String, start: usize) {
+        self.begin_with_notes(prompt, start, &self.review.capture(self.session.rec));
+    }
+
+    pub(crate) fn begin_with_notes(&mut self, prompt: String, start: usize, sent: &SentNotes) {
         let tab = self.session.rec;
         for n in &mut self.review.notes {
-            if n.tab == tab && n.state == NoteState::Open {
+            if n.tab == tab && n.state == NoteState::Open && sent.text.get(&n.id) == Some(&n.text) {
                 n.state = NoteState::Sent;
             }
         }
-        self.review.queued = None;
+        if self.review.queued_for(tab).is_some() {
+            self.review.queued = None;
+        }
         self.begin_turn_without_notes(prompt, start);
     }
 
@@ -870,13 +913,14 @@ impl Studio {
             }
         } else if changed {
             self.review.turns[k].after = Some(self.version("After"));
-            // What it left wrong that wasn't before: said, with the way
-            // to have it put right.
-            // (Problems: not the notes on how something will be sewn.)
+            // What it left that can't be sewn, and could before: said, with
+            // the way to have it put right. (Errors alone. It has been
+            // through the warnings by now and says what it left, the Issues
+            // list has them, and in a new design all of them are new.)
             let new: Vec<Value> = self
                 .new_problems(&self.review.turns[k].problems)
                 .into_iter()
-                .filter(|p| p["level"] != "note")
+                .filter(|p| p["level"] == "error")
                 .collect();
             // (Not after a lesson: what it drew was to show how, the
             // teacher puts nothing right, and the Issues list has them.)
@@ -952,14 +996,25 @@ impl Studio {
 
     /// The open notes, as the transcript shows them, and what the agent
     /// is told about them (the ones still open from before too).
+    #[cfg(test)]
     pub(crate) fn notes_for_prompt(&mut self, role: crate::agent::Role) -> (Vec<String>, String) {
+        self.submitted_notes(role, &self.review.capture(self.session.rec))
+    }
+
+    pub(crate) fn submitted_notes(&mut self, role: crate::agent::Role, sent: &SentNotes) -> (Vec<String>, String) {
         let here = self.session.rec;
         // (Here and now: an edit still with the planner's worker counts.)
         self.plan_now();
         if self.dirty_needs_plan() {
             self.replan();
         }
-        let live: Vec<&Note> = self.review.live(here).collect();
+        let live: Vec<Note> = self.review.live(here).filter_map(|note| {
+            let mut n = note.clone();
+            if n.state == NoteState::Open {
+                n.text.clone_from(sent.text.get(&n.id)?);
+            }
+            Some(n)
+        }).collect();
         if live.is_empty() {
             return (Vec::new(), String::new());
         }
@@ -1459,7 +1514,7 @@ impl Studio {
             .show(ctx, |ui| {
                 egui::Frame::new()
                     .fill(pal.dock)
-                    .corner_radius(BUTTON as u8 / 2 + space::S as u8)
+                    .corner_radius(BACK_R + space::S as u8)
                     .shadow(ui.style().visuals.popup_shadow)
                     .inner_margin(egui::Margin {
                         left: (space::S + space::XS) as i8,
@@ -1539,27 +1594,25 @@ impl Studio {
     /// take what's typed there with them.
     pub(crate) fn send_notes(&mut self, ctx: &egui::Context) {
         if self.agent.running() {
-            self.review.queued = Some(self.session.rec);
+            self.review.queued = Some((self.session.rec, self.review.capture(self.session.rec)));
             return;
         }
         if self.ed.planner.pending {
-            self.review.queued = Some(self.session.rec);
+            self.review.queued = Some((self.session.rec, self.review.capture(self.session.rec)));
             self.say_waiting();
             return;
         }
-        let typed = std::mem::take(&mut self.agent.prompt);
-        self.agent_send(ctx);
-        self.agent.prompt = typed;
+        self.send_separate(ctx, String::new(), true);
     }
 
     /// A note sent while the agent was busy, or the stitches were being
     /// planned, goes once they're done.
     pub(crate) fn send_queued_notes(&mut self, ctx: &egui::Context) {
-        if self.review.queued == Some(self.session.rec) && !self.agent.running() && !self.ed.planner.pending {
-            self.review.queued = None;
-            if self.review.pending(self.session.rec) > 0 {
-                self.send_notes(ctx);
-            }
+        let here = self.session.rec;
+        if !self.agent.running() && !self.ed.planner.pending && self.review.queued_for(here).is_some()
+            && let Some((_, notes)) = self.review.queued.take()
+        {
+            self.send_captured_notes(ctx, notes);
         }
     }
 
@@ -2914,6 +2967,30 @@ mod tests {
     }
 
     #[test]
+    fn a_turn_is_only_said_to_leave_problems_that_cant_be_sewn() {
+        use zigzag::checks::Level;
+        for (svg, wide, worst) in [
+            // Thinner than a satin sews well: a warning, for the Issues list.
+            (r#"<path id="hair_satin" d="M5 30 L55 30" stroke="black" stroke-width="0.6" fill="none"/>"#, 50.0, Level::Warning),
+            // Bigger than the hoop.
+            (r#"<path id="line" d="M5 30 L55 30" stroke="black" stroke-width="1" fill="none"/>"#, 900.0, Level::Error),
+        ] {
+            let mut h = studio();
+            h.state_mut().agent.log.push(crate::agent::Entry::You("add it".into()));
+            h.state_mut().begin_turn("add it".into(), 0);
+            let svg = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60">{svg}</svg>"#);
+            h.state_mut().run_mcp_call("add_svg", &json!({ "svg": svg, "width_mm": wide }));
+            assert_eq!(h.state().ed.issues.iter().map(|i| i.level).max(), Some(worst), "{:?}", h.state().ed.issues);
+            h.state_mut().agent.log.push(crate::agent::Entry::Done(String::new()));
+            h.run_steps(3);
+            let said = h.state().agent.log.iter().any(
+                |e| matches!(e, crate::agent::Entry::Error(m) if m.contains("didn't have before")),
+            );
+            assert_eq!(said, worst == Level::Error);
+        }
+    }
+
+    #[test]
     fn a_turn_that_only_leaves_notes_on_the_sewing_isnt_said_to_leave_problems() {
         let mut h = studio();
         h.state_mut()
@@ -2954,7 +3031,7 @@ mod tests {
         let mut h = studio();
         h.state_mut().add_note(P::new(0.0, 0.0), None);
         let rec = h.state().session.rec;
-        h.state_mut().review.queued = Some(rec);
+        h.state_mut().review.queued = Some((rec, Default::default()));
         // Stop (nothing running here: the flag is what the frame reads).
         h.state_mut().agent.stop();
         h.run_steps(2);

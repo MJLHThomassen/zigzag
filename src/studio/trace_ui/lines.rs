@@ -135,6 +135,9 @@ const PX: &str = " px";
 
 /// A setting follows Detail until edited, or again once it's put back where
 /// that has it (see [`theme::slider_home`]) or after Reset to Defaults.
+/// (Only by a person: shown, the slider leaves the value where it is, on
+/// its steps or not, and it's what the field reads, so that clicked or
+/// gone through with Tab and left, that has changed nothing either.)
 fn auto_bar(
     ui: &mut egui::Ui,
     l: egui::Id,
@@ -144,10 +147,12 @@ fn auto_bar(
     suffix: &str,
     decimals: usize,
 ) -> egui::Response {
-    let mut x = v.unwrap_or(auto);
+    let read = |x: f64| egui::emath::round_to_decimals(x, decimals);
+    let usual = read(auto);
+    let mut x = v.map_or(usual, read);
     bar_width(ui);
     let step = if decimals == 0 { 1.0 } else { 0.1 };
-    let (r, back) = theme::slider_home(ui, &mut x, false, range.clone(), step, auto);
+    let (r, back) = theme::slider_home_past(ui, &mut x, range.clone(), step, usual);
     let r = r.labelled_by(l) | value(
         ui,
         crate::units::drag(&mut x)
@@ -160,7 +165,7 @@ fn auto_bar(
     if back {
         *v = None;
     } else if r.changed() {
-        *v = Some(x);
+        *v = Some(read(x));
     }
     r
 }
@@ -198,6 +203,178 @@ mod home_tests {
             h.run_steps(1);
         }
         h.run_steps(2);
+        assert_eq!(*h.state(), None);
+    }
+
+    /// The Advanced settings of `method`, opened, and the Detail they're at.
+    fn opened(method: LineMethod) -> egui_kittest::Harness<'static, (Settings, f64)> {
+        use egui_kittest::kittest::Queryable;
+        let settings = Settings { method: Some(method), ..Default::default() };
+        let mut h = egui_kittest::Harness::builder()
+            .with_size(Vec2::new(320., 300.))
+            .with_step_dt(1.0 / 60.0)
+            .build_ui_state(|ui, (s, detail): &mut (Settings, f64)| s.advanced(ui, *detail), (settings, 60.0));
+        h.run_steps(3);
+        h.get_by_label("Advanced").click();
+        h.run_steps(30);
+        assert!(h.query_all_by_role(egui::accesskit::Role::Slider).count() >= 3, "{method:?}: they're there");
+        h
+    }
+
+    fn set(s: &Settings) -> [Option<f64>; 5] {
+        [s.blur, s.ratio, s.threshold, s.sharpness, s.low]
+    }
+
+    /// Only shown, or gone through with Tab, the settings follow Detail,
+    /// wherever it is: what it has them at is seldom on a slider's steps
+    /// or what the field reads (1.68 at 60, shown as 1.7).
+    #[test]
+    fn showing_the_advanced_settings_sets_none_of_them() {
+        for method in LineMethod::ALL {
+            let mut h = opened(method);
+            for detail in 0..=100 {
+                h.state_mut().1 = f64::from(detail);
+                h.run_steps(3);
+                assert_eq!(set(&h.state().0), [None; 5], "{method:?} at {detail}");
+            }
+            for detail in [0, 37, 60, 61, 100] {
+                h.state_mut().1 = f64::from(detail);
+                for _ in 0..12 {
+                    h.key_press(egui::Key::Tab);
+                    h.run_steps(2);
+                    assert_eq!(set(&h.state().0), [None; 5], "{method:?} at {detail}, by Tab");
+                }
+            }
+        }
+    }
+
+    /// A setting's row on its own, following Detail's 1.68, and the middles
+    /// of its slider and its field.
+    fn blur_row() -> (egui_kittest::Harness<'static, Option<f64>>, egui::Rect, egui::Pos2) {
+        use egui::accesskit::Role;
+        use egui_kittest::kittest::Queryable;
+        let mut h = egui_kittest::Harness::builder()
+            .with_size(Vec2::new(320., 80.))
+            .with_step_dt(1.0 / 60.0)
+            .build_ui_state(
+            |ui, v: &mut Option<f64>| {
+                ui.horizontal(|ui| {
+                    let l = ui.label("Blur").id;
+                    auto_bar(ui, l, v, 1.68, 0.3..=8.0, PX, 1);
+                });
+            },
+            None,
+        );
+        h.run_steps(3);
+        let bar = h.get_by_role(Role::Slider).rect();
+        let field = h.get_by_role(Role::SpinButton).rect().center();
+        (h, bar, field)
+    }
+
+    fn button(h: &mut egui_kittest::Harness<'static, Option<f64>>, pos: egui::Pos2, pressed: bool) {
+        h.event(egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: Default::default(),
+        });
+    }
+
+    /// Dragged or clicked, moved with the arrow keys or by a screen reader,
+    /// or typed or dragged in its field, a setting is set, to what's shown.
+    #[test]
+    fn a_line_setting_is_set_by_hand() {
+        use egui::accesskit::Role;
+        use egui_kittest::kittest::Queryable;
+
+        // The slider, dragged: its last move can come with the letting go.
+        let (mut h, bar, _) = blur_row();
+        h.hover_at(bar.center());
+        h.run_steps(1);
+        button(&mut h, bar.center(), true);
+        h.run_steps(2);
+        let half = h.state().expect("set by a press on the bar");
+        assert!((half - 4.15).abs() < 0.3, "{half}");
+        h.hover_at(bar.right_center());
+        button(&mut h, bar.right_center(), false);
+        h.run_steps(3);
+        assert_eq!(*h.state(), Some(8.0), "let go at the end");
+
+        // Its keys, a step at a time from what's shown.
+        for (key, to) in [(egui::Key::ArrowRight, 1.8), (egui::Key::ArrowLeft, 1.6)] {
+            let (mut h, ..) = blur_row();
+            h.get_by_role(Role::Slider).focus();
+            h.run_steps(2);
+            assert_eq!(*h.state(), None, "only focused");
+            h.key_press(key);
+            h.run_steps(3);
+            assert_eq!(*h.state(), Some(to), "{key:?}");
+        }
+
+        // A screen reader, without the keyboard's focus.
+        for (ask, to) in [("more", 1.8), ("less", 1.6), ("3", 3.0)] {
+            let (mut h, ..) = blur_row();
+            let slider = h.get_by_role(Role::Slider);
+            match ask {
+                "more" => slider.increment_accesskit(),
+                "less" => slider.decrement_accesskit(),
+                _ => slider.set_value_accesskit(3.0),
+            }
+            h.run_steps(3);
+            assert_eq!(*h.state(), Some(to), "{ask}");
+        }
+
+        // The field: clicked and left it sets nothing, typed in it does.
+        for typed in [None, Some("2.5"), Some("2,5")] {
+            let (mut h, _, field) = blur_row();
+            h.hover_at(field);
+            h.run_steps(1);
+            for pressed in [true, false] {
+                button(&mut h, field, pressed);
+                h.run_steps(1);
+            }
+            h.run_steps(2);
+            if let Some(text) = typed {
+                h.event(egui::Event::Text(text.into()));
+                h.run_steps(2);
+            }
+            h.key_press(egui::Key::Enter);
+            h.run_steps(3);
+            assert_eq!(*h.state(), typed.map(|_| 2.5), "typed {typed:?}");
+        }
+
+        // Dragged, too.
+        let (mut h, _, field) = blur_row();
+        h.hover_at(field);
+        h.run_steps(1);
+        button(&mut h, field, true);
+        h.run_steps(1);
+        h.hover_at(field + Vec2::new(20.0, 0.0));
+        h.run_steps(2);
+        button(&mut h, field + Vec2::new(20.0, 0.0), false);
+        h.run_steps(3);
+        assert!(h.state().is_some_and(|v| v > 2.0), "{:?}", h.state());
+    }
+
+    /// Dragged back to where Detail has it, a setting follows Detail again.
+    #[test]
+    fn a_line_setting_dragged_back_follows_detail_again() {
+        let (mut h, bar, _) = blur_row();
+        *h.state_mut() = Some(5.0);
+        h.run_steps(2);
+        // (The handle's middle stops half its width short of each end.)
+        let inset = bar.height() / 2.5;
+        let home = bar.left() + inset + (1.7 - 0.3) / (8.0 - 0.3) * (bar.width() - 2.0 * inset);
+        let (from, to) = (bar.center(), egui::pos2(home, bar.center().y));
+        h.hover_at(from);
+        h.run_steps(1);
+        button(&mut h, from, true);
+        h.run_steps(1);
+        h.hover_at(to);
+        h.run_steps(2);
+        assert!(h.state().is_some(), "not till it's let go");
+        button(&mut h, to, false);
+        h.run_steps(3);
         assert_eq!(*h.state(), None);
     }
 }

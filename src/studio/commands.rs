@@ -136,8 +136,8 @@ pub enum Action {
     /// Stitch › Break into Columns: a satin shape as the columns it's sewn
     /// as, two-rail satins of their own to adjust.
     BreakIntoColumns,
-    /// Stitch › 3D Layers: smaller satins under the satins selected, to
-    /// raise them, or none again.
+    /// Stitch › 3D Layers…: the window for smaller satins under the satins
+    /// selected, to raise them.
     Layers3d,
     BreakApartApplique,
     AddAppliqueAround,
@@ -150,6 +150,7 @@ pub enum Action {
     UnlinkShape,
     SewAppliqueTogether,
     SewAppliqueEachPiece,
+    AddBastingBox,
     FindStitch,
     /// Into the selected object's stitches, to edit its needle points one
     /// by one; and its stitches made from its shape and settings again.
@@ -180,6 +181,12 @@ pub enum Action {
     /// Object › Path › Merge Run Segments: touching running-stitch pieces
     /// in one thread become one object.
     MergeRuns,
+    /// Object › Path › Make Redwork: lines in one thread become one object,
+    /// sewn in one piece, each line twice.
+    MakeRedwork,
+    /// Object › Path › Make Filled Shape: lines joined end to end, closed
+    /// and filled.
+    MakeFilledShape,
     /// Stitch › Test Swatches….
     TestSwatches,
     /// Type › Create Outlines: lettering into plain paths.
@@ -199,6 +206,8 @@ pub enum Action {
     ToggleStitchLines,
     TogglePoints,
     ToggleJumps,
+    /// Draw the hoop, or the fabric alone (View › Hoop).
+    ToggleHoop,
     ToggleSewingArea,
     /// Draw the stitches as realistic thread, or plainly (View ›
     /// Realistic Thread; on the GPU only).
@@ -249,6 +258,8 @@ pub enum Action {
     ZoomIn,
     ZoomOut,
     ZoomFit,
+    /// The whole hoop in view, and any of the design outside it.
+    ZoomHoop,
     ActualSize,
     PlayPause,
     /// View › Previous Stop / Next Stop: the stitch-out's needle to
@@ -332,6 +343,7 @@ pub const MACHINE_LABEL: &str = "Your Machine…";
 
 /// The Open Recent submenu's title, and the item that empties it.
 pub const RECENT_TITLE: &str = "Open Recent";
+pub const USE_AS_SHAPE_AROUND: &str = "Use as Shape Around";
 pub const CLEAR_RECENT: &str = "Clear Menu";
 pub const SHOW_MORE_RECENT: &str = "Show More…";
 
@@ -484,6 +496,8 @@ pub fn menus() -> Vec<(&'static str, Vec<Entry>)> {
                         Item(Action::NarrowToSatin, "Narrow to Satin Width", None),
                         Item(Action::ReleaseCompound, "Release Compound Path", None),
                         Item(Action::MergeRuns, "Merge Run Segments", cmd_shift(Key::J)),
+                        Item(Action::MakeRedwork, "Make Redwork", None),
+                        Item(Action::MakeFilledShape, "Make Filled Shape", None),
                         Item(Action::SimplifyPath, "Simplify…", None),
                         Item(Action::RoundCorners, "Round Corners…", None),
                         Item(Action::ReversePath, "Reverse Direction", None),
@@ -524,7 +538,7 @@ pub fn menus() -> Vec<(&'static str, Vec<Entry>)> {
                 Item(Action::AddToLibrary, "Add to Library", None),
                 Sep,
                 Item(Action::AddShapeAround, "Add Shape Around", None),
-                Item(Action::UseAsShapeAround, "Use as Shape Around", None),
+                Item(Action::UseAsShapeAround, USE_AS_SHAPE_AROUND, None),
                 Item(Action::AddBackground, "Add Background", None),
                 Item(Action::UnlinkShape, "Unlink Shape", None),
             ],
@@ -598,7 +612,7 @@ pub fn menus() -> Vec<(&'static str, Vec<Entry>)> {
                 Item(Action::DiscardStitchEdits, "Discard Stitch Edits", None),
                 Sep,
                 Item(Action::BreakIntoColumns, "Break into Columns", None),
-                Item(Action::Layers3d, "3D Layers", None),
+                Item(Action::Layers3d, "3D Layers…", None),
                 Sub(
                     "Appliqué",
                     vec![
@@ -614,6 +628,7 @@ pub fn menus() -> Vec<(&'static str, Vec<Entry>)> {
                         ),
                     ],
                 ),
+                Item(Action::AddBastingBox, "Add Basting Box", None),
                 Sep,
                 Sub(
                     "Sewing Order",
@@ -650,6 +665,7 @@ pub fn menus() -> Vec<(&'static str, Vec<Entry>)> {
                 Item(Action::ZoomIn, "Zoom In", cmd(Key::Equals)),
                 Item(Action::ZoomOut, "Zoom Out", cmd(Key::Minus)),
                 Item(Action::ZoomFit, "Zoom to Fit", cmd(Key::Num0)),
+                Item(Action::ZoomHoop, "Zoom to Hoop", None),
                 Item(Action::ActualSize, "Actual Size", cmd(Key::Num1)),
                 Sep,
                 // How the design is shown: one of the three, as in the
@@ -677,6 +693,7 @@ pub fn menus() -> Vec<(&'static str, Vec<Entry>)> {
                 Item(Action::ToggleRealisticThread, "Realistic Thread", None),
                 Item(Action::TogglePoints, "Needle Points", None),
                 Item(Action::ToggleJumps, "Jump Stitches", None),
+                Item(Action::ToggleHoop, "Hoop", None),
                 Item(Action::ToggleSewingArea, "Sewing Area", None),
                 Item(Action::ToggleDensity, "Density Map", None),
                 Item(Action::ToggleOrder, "Sewing Order", None),
@@ -685,10 +702,8 @@ pub fn menus() -> Vec<(&'static str, Vec<Entry>)> {
                 Item(Action::ToggleEditDirection, "Editable Stitch Direction", None),
                 Item(Action::ToggleEditConnections, "Editable Connections", None),
                 Item(Action::ToggleTaskBar, "Contextual Task Bar", None),
-                Sep,
-                Item(Action::PlayPause, "Play Stitch-Out", plain(Key::Space)),
-                Item(Action::PrevStop, "Previous Stop", plain(Key::Comma)),
-                Item(Action::NextStop, "Next Stop", plain(Key::Period)),
+                // (Playing the stitch-out is the bar's at the foot of the
+                // window: see `PANEL_ACTIONS`.)
             ],
         ),
         (
@@ -838,12 +853,16 @@ fn walk(entries: &[Entry], out: &mut Vec<(Action, &'static str, Option<Sc>)>) {
     }
 }
 
-/// Commands with a button and no row in the menus (the quarter turns, in the
-/// Transform panel and the Rotate window). They can still be given a shortcut, listed with
+/// Commands with a button and no row in the menus: the quarter turns, in the
+/// Transform panel and the Rotate window, and the stitch-out bar's. Each has
+/// its key, if any, as the menus' do, and can be given another, listed with
 /// the menu named here (see `shortcuts::bindings`).
-pub const PANEL_ACTIONS: [(Action, &str, &str); 2] = [
-    (Action::RotateLeft, "Rotate Left 90°", "Object"),
-    (Action::RotateRight, "Rotate Right 90°", "Object"),
+pub const PANEL_ACTIONS: [(Action, &str, &str, Option<Sc>); 5] = [
+    (Action::RotateLeft, "Rotate Left 90°", "Object", None),
+    (Action::RotateRight, "Rotate Right 90°", "Object", None),
+    (Action::PlayPause, "Play Stitch-Out", "View", plain(Key::Space)),
+    (Action::PrevStop, "Previous Stop", "View", plain(Key::Comma)),
+    (Action::NextStop, "Next Stop", "View", plain(Key::Period)),
 ];
 
 /// Actions grouped by their existing menus, including the app menu on a Mac.
@@ -877,6 +896,11 @@ pub const ABOUT_ITEM: Entry = Item(Action::About, "About ZigZag", None);
 
 /// Check for Updates…: the app menu's on a Mac, the head of Help elsewhere.
 pub const UPDATES_ITEM: Entry = Item(Action::CheckForUpdates, "Check for Updates…", None);
+
+/// The menu [`UPDATES_ITEM`] is in, as the menu bar has it.
+pub fn updates_menu() -> &'static str {
+    if cfg!(target_os = "macos") { "ZigZag" } else { tr("Help") }
+}
 
 /// Settings…, ⌘, : the app menu's on a Mac, at the foot of Edit elsewhere.
 pub const SETTINGS_ITEM: Entry = Item(Action::Settings, "Settings…", cmd(Key::Comma));
@@ -975,12 +999,16 @@ pub struct MenuState {
     lettering_count: usize,
     sel_len: usize,
     has_via: bool,
+    has_ways: bool,
     subjects_len: usize,
     any_grouped: bool,
     can_rename: bool,
     has_removable_outline: bool,
     can_detach: bool,
     can_ripple: bool,
+    can_redwork: bool,
+    can_fill_lines: bool,
+    can_surround: bool,
     has_route_pair: bool,
     can_create_pattern: bool,
     has_sel_fill: bool,
@@ -1030,6 +1058,7 @@ impl Studio {
         let mut has_records_text = false;
         let mut lettering_count = 0usize;
         let mut has_via = false;
+        let mut has_ways = false;
         let mut has_sel_fill = false;
         let mut has_sel_stroke = false;
         let mut has_sel_photo = false;
@@ -1046,6 +1075,7 @@ impl Studio {
                 run_selected += 1;
             }
             has_via |= s.params.via.is_some();
+            has_ways |= s.params.ways.is_some();
             match s.geometry {
                 zigzag::svg::Geometry::Fill { .. } => {
                     has_sel_fill = true;
@@ -1071,12 +1101,16 @@ impl Studio {
             lettering_count,
             sel_len: sel.len(),
             has_via,
+            has_ways,
             subjects_len: subjects.len(),
             any_grouped,
             can_rename: self.rename_target().is_some(),
             has_removable_outline,
             can_detach: has_removable_outline || sel.iter().any(|&i| self.ed.doc.shapes[i].outline),
             can_ripple: self.ed.doc.can_make_ripple(&subjects),
+            can_redwork: self.ed.doc.can_make_redwork(&subjects),
+            can_fill_lines: self.ed.doc.can_make_filled_shape(&subjects),
+            can_surround: self.shape_around_edge(&subjects).is_some(),
             has_route_pair,
             can_create_pattern,
             has_sel_fill,
@@ -1099,13 +1133,15 @@ impl Studio {
         match a {
             Action::ImportReference => !self.images.import_busy(),
             Action::ToggleRealisticThread => self.realistic_thread_possible(),
+            // (Both are the hoop's: with it hidden there's nothing to show.)
+            Action::ToggleSewingArea | Action::ZoomHoop => self.prefs.show_hoop,
             Action::Lock | Action::Hide => has_objects,
             Action::UnlockAll => ms.has_locked,
             Action::ShowAll => ms.has_hidden,
             Action::OpenRecent(i) => i < self.recent.files().len(),
             Action::ClearRecent | Action::ShowRecent => !self.recent.files().is_empty(),
-            Action::Undo => !self.ed.undo.is_empty(),
-            Action::Redo => !self.ed.redo.is_empty(),
+            Action::Undo => self.can_undo(),
+            Action::Redo => self.trace.is_none() && !self.ed.redo.is_empty(),
             Action::Copy | Action::Duplicate | Action::AddToLibrary => has_sel,
             Action::Delete | Action::Deselect => has_objects,
             Action::CopySettings
@@ -1121,7 +1157,8 @@ impl Studio {
             Action::TypeOnPath => ms.sel_len == 2 && ms.lettering_count == 1,
             Action::RouteThread => ms.has_route_pair,
             Action::CreatePattern => ms.can_create_pattern,
-            Action::EditRoute | Action::ClearRoute => ms.has_via,
+            Action::EditRoute => ms.has_via,
+            Action::ClearRoute => ms.has_via || ms.has_ways,
             // Plain Paste stays enabled so clipboard images from other apps
             // can always be pasted via Edit › Paste and macOS ⌘V.
             Action::Paste => true,
@@ -1154,8 +1191,9 @@ impl Studio {
             Action::BreakApartApplique => self.can_break_apart_applique(),
             Action::AddAppliqueAround | Action::AddShapeAround => has_objects,
             Action::UnlinkShape => self.can_unlink(),
-            Action::UseAsShapeAround => self.shape_around_edge().is_some(),
+            Action::UseAsShapeAround => ms.can_surround,
             Action::AddBackground => self.ed.doc.background().is_none(),
+            Action::AddBastingBox => !self.ed.doc.shapes.is_empty(),
             Action::SewAppliqueTogether | Action::SewAppliqueEachPiece => self.can_sew_applique_together(),
             Action::EditStitches => self.can_edit_stitches(),
             Action::Layers3d => !self.raisable().is_empty(),
@@ -1185,6 +1223,8 @@ impl Studio {
             Action::Rename => ms.can_rename,
             Action::DetachOutline => ms.can_detach,
             Action::MakeRipple => ms.can_ripple,
+            Action::MakeRedwork => ms.can_redwork,
+            Action::MakeFilledShape => ms.can_fill_lines,
             Action::RemoveOutline => ms.has_removable_outline,
             Action::NextTab | Action::PreviousTab => self.tab_count() > 1,
             Action::Kind(Kind::Photo) => ms.has_sel_photo,
@@ -1220,6 +1260,8 @@ impl Studio {
         match a {
             Action::ImportReference => !self.images.import_busy(),
             Action::ToggleRealisticThread => self.realistic_thread_possible(),
+            // (Both are the hoop's: with it hidden there's nothing to show.)
+            Action::ToggleSewingArea | Action::ZoomHoop => self.prefs.show_hoop,
             Action::Lock | Action::Hide => has_objects,
             Action::UnlockAll => {
                 self.ed.doc.shapes.iter().any(|s| s.params.locked())
@@ -1231,8 +1273,8 @@ impl Studio {
             }
             Action::OpenRecent(i) => i < self.recent.files().len(),
             Action::ClearRecent | Action::ShowRecent => !self.recent.files().is_empty(),
-            Action::Undo => !self.ed.undo.is_empty(),
-            Action::Redo => !self.ed.redo.is_empty(),
+            Action::Undo => self.can_undo(),
+            Action::Redo => self.trace.is_none() && !self.ed.redo.is_empty(),
             Action::Copy | Action::Duplicate | Action::AddToLibrary => has_sel,
             Action::Delete | Action::Deselect => has_objects,
             Action::CopySettings
@@ -1267,10 +1309,14 @@ impl Studio {
             }
             Action::RouteThread => self.route_pair().is_some(),
             Action::CreatePattern => self.pattern_source().is_some(),
-            Action::EditRoute | Action::ClearRoute => self
+            Action::EditRoute => self
                 .sel_indices()
                 .iter()
                 .any(|&i| self.ed.doc.shapes[i].params.via.is_some()),
+            Action::ClearRoute => self.sel_indices().iter().any(|&i| {
+                let p = &self.ed.doc.shapes[i].params;
+                p.via.is_some() || p.ways.is_some()
+            }),
             // Plain Paste stays enabled so clipboard images from other apps
             // can always be pasted via Edit › Paste and macOS ⌘V.
             Action::Paste => true,
@@ -1303,8 +1349,9 @@ impl Studio {
             Action::BreakApartApplique => self.can_break_apart_applique(),
             Action::AddAppliqueAround | Action::AddShapeAround => has_objects,
             Action::UnlinkShape => self.can_unlink(),
-            Action::UseAsShapeAround => self.shape_around_edge().is_some(),
+            Action::UseAsShapeAround => self.shape_around_edge(&self.subjects()).is_some(),
             Action::AddBackground => self.ed.doc.background().is_none(),
+            Action::AddBastingBox => !self.ed.doc.shapes.is_empty(),
             Action::SewAppliqueTogether | Action::SewAppliqueEachPiece => self.can_sew_applique_together(),
             Action::EditStitches => self.can_edit_stitches(),
             Action::Layers3d => !self.raisable().is_empty(),
@@ -1335,6 +1382,8 @@ impl Studio {
             Action::DetachOutline => self.sel_indices().iter().any(|&i|
                 self.ed.doc.shapes[i].outline || self.outline_index(i).is_some()),
             Action::MakeRipple => self.ed.doc.can_make_ripple(&self.subjects()),
+            Action::MakeRedwork => self.ed.doc.can_make_redwork(&self.subjects()),
+            Action::MakeFilledShape => self.ed.doc.can_make_filled_shape(&self.subjects()),
             Action::RemoveOutline => {
                 let subjects = self.subjects();
                 if subjects.is_empty() {
@@ -1398,7 +1447,8 @@ impl Studio {
             }
             Action::TogglePoints => self.ws.view_tools.points,
             Action::ToggleJumps => self.prefs.show_jumps,
-            Action::ToggleSewingArea => self.prefs.show_sewing_area,
+            Action::ToggleHoop => self.prefs.show_hoop,
+            Action::ToggleSewingArea => self.prefs.show_sewing_area && self.prefs.show_hoop,
             Action::ToggleRealisticThread => self.prefs.realistic_thread && self.realistic_thread_possible(),
             Action::ToggleEditConnections => self.prefs.edit_connections,
             Action::ToggleEditDirection => self.prefs.edit_direction,
@@ -1549,7 +1599,10 @@ impl Studio {
                     self.export_dialog(ext);
                 }
             }
-            Action::Undo => self.ed.pending_history = Some(History::Undo),
+            Action::Undo => match &mut self.trace {
+                Some(t) => t.undo_stroke(),
+                None => self.ed.pending_history = Some(History::Undo),
+            },
             Action::Redo => self.ed.pending_history = Some(History::Redo),
             Action::Copy => self.copy_selected(),
             Action::Paste => {
@@ -1683,7 +1736,7 @@ impl Studio {
             Action::NarrowToSatin => self.narrow_to_satin_selected(),
             Action::AddOutline => self.add_outline_selected(),
             Action::BreakIntoColumns => self.break_into_columns_selected(),
-            Action::Layers3d => self.toggle_layers_3d(),
+            Action::Layers3d => self.open_layers_dialog(),
             Action::BreakApartApplique => self.break_apart_applique_selected(Sewn::Apart),
             Action::AddAppliqueAround => self.add_applique_around_selected(),
             Action::AddShapeAround => self.add_shape_around_selected(),
@@ -1692,6 +1745,7 @@ impl Studio {
             Action::UnlinkShape => self.unlink_selected(),
             Action::SewAppliqueTogether => self.break_apart_applique_selected(Sewn::Together),
             Action::SewAppliqueEachPiece => self.break_apart_applique_selected(Sewn::EachPiece),
+            Action::AddBastingBox => self.add_basting_box(),
             Action::FindStitch => self.open_find_stitch(),
             Action::EditStitches => self.enter_stitch_edit(),
             Action::DiscardStitchEdits => self.discard_stitch_edits(),
@@ -1721,6 +1775,8 @@ impl Studio {
             Action::SelectSameKind => self.select_same_kind(),
             Action::ReversePath => self.reverse_paths(),
             Action::MergeRuns => self.merge_runs_selected(),
+            Action::MakeRedwork => self.make_redwork_selected(),
+            Action::MakeFilledShape => self.make_filled_shape_selected(),
             Action::TestSwatches => self.open_swatch_dialog(),
             Action::CreateOutlines => self.create_outlines(),
             Action::ConvertToText => self.convert_to_text(),
@@ -1752,9 +1808,15 @@ impl Studio {
                 self.prefs.show_jumps = !self.prefs.show_jumps;
                 self.prefs.save();
             }
-            Action::ToggleSewingArea => {
-                self.prefs.show_sewing_area = !self.prefs.show_sewing_area;
+            Action::ToggleHoop => {
+                self.prefs.show_hoop = !self.prefs.show_hoop;
                 self.prefs.save();
+            }
+            Action::ToggleSewingArea => {
+                if self.prefs.show_hoop {
+                    self.prefs.show_sewing_area = !self.prefs.show_sewing_area;
+                    self.prefs.save();
+                }
             }
             Action::ToggleRealisticThread => {
                 if self.realistic_thread_possible() {
@@ -1827,6 +1889,7 @@ impl Studio {
             Action::ZoomIn => self.zoom_by(1.25),
             Action::ZoomOut => self.zoom_by(0.8),
             Action::ZoomFit => self.request_fit(),
+            Action::ZoomHoop => self.request_hoop_fit(),
             Action::ActualSize => self.zoom_key(100.0),
             Action::PlayPause => self.toggle_play(),
             Action::PrevStop => self.jump_stop(false),
@@ -1859,19 +1922,28 @@ impl Studio {
     /// Quit's key alone, for while a window that takes every other one is
     /// up. (With the Mac's menu bar it comes from there.)
     pub(crate) fn quit_shortcut(&mut self, ctx: &egui::Context) {
-        if self.native_menu_active() || !ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Key { pressed: true, .. }))) {
-            return;
-        }
-        let quit = crate::shortcuts::bindings()
-            .into_iter()
-            .find(|b| b.target.action() == Some(Action::Quit))
-            .and_then(|b| Some((b, b.effective(&self.prefs.shortcuts)?)));
-        if let Some((b, sc)) = quit
-            && sc.cmd
-            && ctx.input(|i| i.events.iter().any(|e| b.matches(e, sc)))
-        {
+        if self.pressed(ctx, Action::Quit) {
             self.run_action(Action::Quit);
         }
+    }
+
+    /// Whether there's anything to undo: in Trace Image while it's open,
+    /// what's drawn there.
+    fn can_undo(&self) -> bool {
+        self.trace.as_ref().map_or(!self.ed.undo.is_empty(), crate::trace_ui::TraceUi::can_undo_stroke)
+    }
+
+    /// Whether an action's own ⌘ shortcut is pressed. (With the macOS menu
+    /// bar active, it comes as a menu event instead.)
+    pub(crate) fn pressed(&self, ctx: &egui::Context, action: Action) -> bool {
+        if self.native_menu_active() || !ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Key { pressed: true, .. }))) {
+            return false;
+        }
+        crate::shortcuts::bindings()
+            .into_iter()
+            .filter(|b| b.target.action() == Some(action))
+            .filter_map(|b| Some((b, b.effective(&self.prefs.shortcuts)?)))
+            .any(|(b, sc)| sc.cmd && ctx.input(|i| i.events.iter().any(|e| b.matches(e, sc))))
     }
 
     /// Keyboard shortcuts for every action. With the macOS menu bar active,
@@ -2303,6 +2375,111 @@ mod tests {
         assert_eq!(s.sel_indices(), vec![0]);
         assert!(s.ws.status.contains("Merged"), "{}", s.ws.status);
         assert_eq!(s.ed.undo.len(), 1, "one undo step");
+    }
+
+    #[test]
+    fn make_redwork_is_one_undo_step_and_offered_for_lines() {
+        let mut s = crate::app::Studio::with_file(None, None);
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="40mm" viewBox="0 0 60 40">
+            <path id="stem" d="M30 35 L30 10" fill="none" stroke="#cc0000" stroke-width="0.3"/>
+            <path id="left" d="M30 25 L20 15" fill="none" stroke="#cc0000" stroke-width="0.3"/>
+            <path id="right" d="M30.6 25 L40 15" fill="none" stroke="#cc0000" stroke-width="0.3"/>
+            <rect id="pot" x="25" y="35" width="10" height="4" fill="#885533"/>
+        </svg>"##;
+        s.set_document(zigzag::document::Document::from_svg(svg, "stem", None).unwrap());
+        let offered = |s: &crate::app::Studio| {
+            let on = s.action_enabled(Action::MakeRedwork);
+            assert_eq!(on, s.action_enabled_with(Action::MakeRedwork, &s.menu_state()));
+            on
+        };
+        assert!(!offered(&s), "nothing selected");
+        s.set_selection(&[3]);
+        assert!(!offered(&s), "a fill");
+        s.set_selection(&[1]);
+        assert!(offered(&s), "one line will do");
+        s.set_selection(&[0, 1, 2, 3]);
+        assert!(offered(&s));
+        s.run_action(Action::MakeRedwork);
+        assert_eq!(s.ed.doc.shapes.len(), 2);
+        assert_eq!(s.sel_indices(), vec![0], "it's what's selected");
+        assert!(s.ed.doc.shapes[0].params.is_redwork());
+        assert_eq!(s.ed.doc.plan().blocks[0].runs.len(), 1, "one piece of thread");
+        assert!(s.ws.status.contains("3 lines"), "{}", s.ws.status);
+        assert!(!offered(&s), "it's one already");
+        assert_eq!(s.ed.undo.len(), 1, "one undo step");
+        s.run_tool("undo", &serde_json::json!({}));
+        assert_eq!(s.ed.doc.shapes.len(), 4);
+        assert!(s.ed.doc.shapes.iter().all(|x| !x.params.is_redwork()));
+        s.run_tool("redo", &serde_json::json!({}));
+        assert_eq!(s.ed.doc.shapes.len(), 2);
+        assert!(s.ed.doc.shapes[0].params.is_redwork());
+    }
+
+    #[test]
+    fn the_surround_menu_follows_selection_and_geometry_changes() {
+        let mut s = crate::app::Studio::with_file(None, None);
+        let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100">
+            <rect id="frame" x="10" y="10" width="80" height="80"/>
+            <rect id="inside" x="40" y="40" width="10" height="10"/>
+            <rect id="outside" width="5" height="5"/></svg>"#;
+        s.set_document(zigzag::document::Document::from_svg(svg, "surround", None).unwrap());
+        let a = Action::UseAsShapeAround;
+        s.set_selection(&[0, 1]);
+        assert!(s.action_enabled_with(a, &s.menu_state()));
+        let name = s.ed.names[0].clone();
+        assert!(s.menu_label(a).unwrap().contains(&name));
+        s.set_selection(&[0, 2]);
+        assert!(!s.action_enabled_with(a, &s.menu_state()));
+        assert!(s.menu_label(a).is_none());
+        s.ed.doc.transform(&[2], [1., 0., 0., 1., 200., 200.]).unwrap();
+        assert!(s.action_enabled_with(a, &s.menu_state()));
+        assert!(s.menu_label(a).unwrap().contains(&name));
+    }
+
+    #[test]
+    fn make_filled_shape_is_one_undo_step_and_its_shape_takes_satin() {
+        let mut s = crate::app::Studio::with_file(None, None);
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="40mm" viewBox="0 0 80 40">
+            <g fill="none" stroke="#cc0000" stroke-width="0.3">
+            <line id="top" x1="20" y1="10" x2="60" y2="10"/><path id="left" d="M20 16 A3 3 0 0 1 20 10"/>
+            <line id="bottom" x1="20" y1="16" x2="60" y2="16"/><path id="right" d="M60 10 A3 3 0 0 1 60 16"/>
+            <path id="stray" d="M5 30 H70"/></g>
+            <rect id="patch" x="2" y="2" width="6" height="6" fill="#885533"/>
+        </svg>"##;
+        s.set_document(zigzag::document::Document::from_svg(svg, "slot", None).unwrap());
+        let on = |s: &crate::app::Studio, a: Action| {
+            let on = s.action_enabled(a);
+            assert_eq!(on, s.action_enabled_with(a, &s.menu_state()), "{a:?}");
+            on
+        };
+        let offered = |s: &crate::app::Studio| on(s, Action::MakeFilledShape);
+        assert!(!offered(&s), "nothing selected");
+        for (i, may, what) in [(5, false, "a fill"), (4, false, "a straight line"), (1, true, "an arc")] {
+            s.set_selection(&[i]);
+            assert_eq!(offered(&s), may, "{what}");
+        }
+        s.set_selection(&[0, 1, 2, 3, 4, 5]);
+        assert!(offered(&s));
+        s.run_action(Action::MakeFilledShape);
+        assert_eq!(s.ed.doc.shapes.len(), 3, "the shape, the stray line and the patch");
+        assert_eq!(s.sel_indices(), vec![0], "the shape is what's selected");
+        assert_eq!(s.ws.status, "Made 1 filled shape. Left 1 line as it was.");
+        assert_eq!(s.ed.undo.len(), 1, "one undo step");
+        // Filled now, it can be sewn as any fill is, or as satin across it.
+        assert!(on(&s, Action::Kind(Kind::Fill)) && on(&s, Action::Kind(Kind::Satin)));
+        s.run_action(Action::Kind(Kind::Satin));
+        assert_eq!(s.ed.doc.shapes[0].params.kind, Some(Kind::Satin));
+        assert!(!offered(&s), "it's a fill already");
+        for _ in 0..2 {
+            s.run_tool("undo", &serde_json::json!({}));
+        }
+        assert_eq!(s.ed.doc.shapes.len(), 6, "the lines again");
+        // Lines that go round nothing stay, and it says so.
+        s.set_selection(&[0, 4]);
+        assert!(offered(&s));
+        s.run_action(Action::MakeFilledShape);
+        assert_eq!(s.ed.doc.shapes.len(), 6);
+        assert!(s.ws.status.contains("don't go round anything"), "{}", s.ws.status);
     }
 
     #[test]

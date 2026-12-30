@@ -600,11 +600,18 @@ impl Studio {
                         {
                             self.prefs.save();
                         }
+                        if ui.checkbox(&mut self.prefs.show_hoop, tr("Hoop")).changed() {
+                            self.prefs.save();
+                        }
+                        // (Unticked with the hoop hidden: it's the hoop's.)
+                        let shown = self.prefs.show_hoop;
+                        let mut on = self.prefs.show_sewing_area && shown;
                         if ui
-                            .checkbox(&mut self.prefs.show_sewing_area, tr("Sewing area"))
+                            .add_enabled(shown, egui::Checkbox::new(&mut on, tr("Sewing area")))
                             .on_hover_text(tr("Where this hoop lets the machine sew, and inside it the room to leave for the presser foot."))
                             .changed()
                         {
+                            self.prefs.show_sewing_area = on;
                             self.prefs.save();
                         }
                         // (Run as the View menu runs them: turning the

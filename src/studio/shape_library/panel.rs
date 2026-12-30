@@ -11,9 +11,10 @@ use zigzag::geom::P;
 use zigzag::i18n::tr;
 use zigzag::tr;
 
-/// The least a tile's width is: as many go in a row as fit.
-const TILE_W: f32 = 52.0;
-const TILE_H: f32 = 48.0;
+/// The least a tile's width is: as many go in a row as fit, six in a dock as
+/// wide as it usually is.
+const TILE_W: f32 = 42.0;
+const TILE_H: f32 = 42.0;
 const NAME_H: f32 = 18.0;
 const GAP: f32 = theme::space::XS + 1.0;
 /// A row of tiles with their names, and the space under it.
@@ -26,21 +27,36 @@ const TILES_MIN: f32 = ROW;
 
 #[derive(Default)]
 pub(super) struct PanelUi {
-    query: String,
+    pub query: String,
     /// The search field is showing, and whether it was just opened.
     searching: Option<bool>,
     /// The folder chosen (`None`: all of them).
     pub folder: Option<String>,
     /// The name being typed for one of yours: whose, the text, and whether
     /// its field was just opened.
-    renaming: Option<(u64, String, bool)>,
+    pub(super) renaming: Option<(u64, String, bool)>,
     /// The name being typed for a new folder, for this one to go in.
     new_folder: Option<(u64, String, bool)>,
     /// The tile to bring into view.
     reveal: Option<Key>,
     /// Asked about before it's deleted.
     deleting: Option<u64>,
+    /// The tile clicked last, and when (s).
+    clicked: Option<(Key, f64)>,
+    /// The mouse button went down to close a menu, finish a name or bring
+    /// the window to the front: that click adds nothing.
+    leaving: bool,
+    /// When the window came to the front (s).
+    fronted: Option<f64>,
 }
+
+/// Clicks on a tile closer together than this (s) are one: a double-click
+/// adds one shape.
+const ONE_CLICK: f64 = 0.5;
+/// A click this soon (s) after the window came to the front brought it there.
+const FRONTED: f64 = 0.2;
+/// How far a copy goes from the one it would cover, in points on screen.
+const COPY_STEP: f32 = 16.0;
 
 /// A shape being dragged.
 pub(crate) struct ShapeDrag(pub Key);
@@ -139,9 +155,23 @@ impl ShapeLibrary {
             self.ui.folder = Some(folder);
         }
         self.ui.reveal = Some(key);
+        // (A line drawing isn't among the solid ones.)
+        if !self.outline() && self.get(key).is_some_and(|s| !s.fills()) {
+            self.set_outline(true);
+        }
         if let Key::Mine(id) = key {
             self.ui.renaming = Some((id, self.name(key).to_owned(), true));
         }
+    }
+
+    /// What's listed, in the folder chosen and by what's typed, and whether
+    /// there's a choice of Solid or Outline. Solid lists only what can be
+    /// filled; if it's all line drawings, it's those either way.
+    pub(super) fn listed(&self) -> (std::rc::Rc<[Key]>, bool) {
+        let of = |solid| self.list_of(self.ui.folder.as_deref(), &self.ui.query, solid);
+        let (all, solid) = (of(false), of(true));
+        let choice = all.is_empty() || !solid.is_empty();
+        (if choice && !self.outline() { solid } else { all }, choice)
     }
 
     /// The menu of folders: yours, then those that come with ZigZag.
@@ -238,7 +268,7 @@ impl ShapeLibrary {
             let stroke = Stroke::new(if editing || r.has_focus() { 2.0 } else { 1.0 }, p.accent);
             ui.painter().rect_stroke(square, 5.0, stroke, egui::StrokeKind::Inside);
         }
-        paint_in(ui.painter(), self, key, self.outline(), square.shrink(9.0), p.text, 1.4);
+        paint_in(ui.painter(), self, key, self.outline(), square.shrink(8.0), p.text, 1.4);
         let label = Rect::from_min_max(Pos2::new(rect.left(), square.bottom()), rect.max);
         let mut act = None;
         let mut cut = false;
@@ -252,7 +282,9 @@ impl ShapeLibrary {
                 }
             }
         } else {
-            let font = egui::FontId::proportional(11.0);
+            // (Into half the gap on either side, less a hair.)
+            let label = label.expand2(Vec2::new(GAP / 2.0 - 0.5, 0.0));
+            let font = egui::FontId::proportional(10.0);
             let mut job = egui::text::LayoutJob::simple_singleline(name.clone(), font, p.text);
             job.wrap = egui::text::TextWrapping::truncate_at_width(label.width());
             let galley = ui.painter().layout_job(job);
@@ -264,9 +296,20 @@ impl ShapeLibrary {
         }
         r.dnd_set_drag_payload(ShapeDrag(key));
         // (Or Return with the keyboard on it, or an assistive tool's click.)
-        let pressed = r.clicked() && !r.clicked_by(egui::PointerButton::Primary);
-        if takes && (r.double_clicked() || pressed) {
-            act = Some(Act::Place(key));
+        if r.clicked() {
+            let mut adds = takes && !editing;
+            if r.clicked_by(egui::PointerButton::Primary) {
+                if self.ui.leaving {
+                    adds = false;
+                } else {
+                    let now = ui.input(|i| i.time);
+                    let last = self.ui.clicked.replace((key, now));
+                    adds &= last.is_none_or(|(k, at)| k != key || now - at > ONE_CLICK);
+                }
+            }
+            if adds {
+                act = Some(Act::Place(key));
+            }
         }
         r.context_menu(|ui| act = self.tile_menu(ui, key, takes).or(act.take()));
         if cut {
@@ -282,6 +325,20 @@ impl Studio {
         ui.spacing_mut().item_spacing.y = theme::space::S;
         let mut act = None;
         let l = &mut self.shapes.ui;
+        // (On a Mac, the click that brings the window forward comes here too.)
+        let (now, front, came, pressed) = ui.input(|i| {
+            let came = i.events.iter().any(|e| matches!(e, egui::Event::WindowFocused(true)));
+            (i.time, i.focused, came, i.pointer.primary_pressed())
+        });
+        if came {
+            l.fronted = Some(now);
+        }
+        if pressed {
+            l.leaving = !front
+                || l.fronted.is_some_and(|at| now - at < FRONTED)
+                || l.renaming.is_some()
+                || egui::Popup::is_any_open(ui.ctx());
+        }
         if let Some(fresh) = &mut l.searching {
             let r = search_field(ui, &mut l.query);
             if std::mem::take(fresh) {
@@ -291,16 +348,14 @@ impl Studio {
         // (The tiles give it the room: the panels under this one stay put.)
         let search_h = ui.cursor().top() - top;
         let takes = self.takes_shapes();
-        let mut outline = self.shapes.outline();
-        let list = self.shapes.list(self.shapes.ui.folder.as_deref(), &self.shapes.ui.query);
-        // (Patterns are lines either way.)
-        let solid = list.is_empty() || !list.iter().all(|&key| self.shapes.is_pattern(key));
+        let (_, choice) = self.shapes.listed();
+        let mut outline = self.shapes.outline() || !choice;
         ui.allocate_ui_with_layout(
             Vec2::new(ui.available_width(), 24.0),
             egui::Layout::right_to_left(egui::Align::Center),
             |ui| {
                 let options = [(false, zigzag::i18n::trc("one color", "Solid")), (true, tr("Outline"))];
-                ui.add_enabled_ui(solid, |ui| theme::segmented(ui, "library-style", &mut outline, &options));
+                ui.add_enabled_ui(choice, |ui| theme::segmented(ui, "library-style", &mut outline, &options));
                 // A new folder's name is typed where the folders are.
                 let l = &mut self.shapes;
                 if let Some((id, text, fresh)) = &mut l.ui.new_folder {
@@ -315,11 +370,11 @@ impl Studio {
                 }
             },
         );
-        if outline != self.shapes.outline() {
+        if choice && outline != self.shapes.outline() {
             self.shapes.set_outline(outline);
         }
         // (In the folder just chosen.)
-        let list = self.shapes.list(self.shapes.ui.folder.as_deref(), &self.shapes.ui.query);
+        let (list, _) = self.shapes.listed();
         let count = list.len();
         let bar = ui.spacing().scroll.bar_width + ui.spacing().scroll.bar_inner_margin;
         let width = (ui.available_width() - bar).max(TILE_W);
@@ -375,8 +430,7 @@ impl Studio {
     fn library_act(&mut self, act: Act) {
         match act {
             Act::Place(key) => {
-                let at = self.ws.view.to_design(self.ws.canvas_rect, self.ws.canvas_rect.center());
-                self.drop_shape(key, at);
+                self.drop_shape(key, self.free_middle(key));
             }
             Act::Rename(id) => {
                 let name = self.shapes.name(Key::Mine(id)).to_owned();
@@ -387,6 +441,24 @@ impl Studio {
             Act::Named(id, name) => self.shapes.rename(id, &name),
             Act::Move(id, folder) => self.shapes.move_to(id, folder),
         }
+    }
+
+    /// The middle of the view, or a step or more from it where a copy of
+    /// this shape is there already: it would be right on top of it.
+    fn free_middle(&self, key: Key) -> P {
+        let (view, rect) = (&self.ws.view, self.ws.canvas_rect);
+        let middle = view.to_design(rect, rect.center());
+        let Some(size) = self.shapes.get(key).map(|item| zigzag::bezier::bounds(&item.path)) else { return middle };
+        let near = |a: f64, b: f64| (a - b).abs() < 5.0;
+        let copies: Vec<P> = (self.ed.doc.shapes.iter())
+            .map(zigzag::editor::objects::shape_bounds)
+            .filter(|b| near(b.width(), size.width()) && near(b.height(), size.height()))
+            .map(|b| b.center())
+            .collect();
+        (0..=copies.len())
+            .map(|k| view.to_design(rect, rect.center() + Vec2::splat(k as f32 * COPY_STEP)))
+            .find(|&at| !copies.iter().any(|c| near(c.x, at.x) && near(c.y, at.y)))
+            .unwrap_or(middle)
     }
 
     /// Place a shape by hand, ready to be moved and sized.

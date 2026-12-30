@@ -54,6 +54,10 @@ pub struct Call {
     pub remote: Option<crate::tools::Scope>,
 }
 
+/// What a call is told when the window doesn't get to it (the Agent panel
+/// says it to the person too).
+pub(crate) const NO_ANSWER: &str = "the studio didn't answer in time";
+
 /// How long a tool call waits for the UI thread.
 const CALL_TIMEOUT: Duration = Duration::from_secs(120);
 /// Cap on concurrent HTTP request threads so a burst of slow requests can't
@@ -462,7 +466,7 @@ fn handle_http(
         }
         wake();
         rrx.recv_timeout(CALL_TIMEOUT).unwrap_or_else(|_| {
-            ToolResult::error("the studio didn't answer in time (is a dialog open?)")
+            ToolResult::error(format!("{NO_ANSWER} (is a dialog open?)"))
         })
     };
     let out = match &msg {

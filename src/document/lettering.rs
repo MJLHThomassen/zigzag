@@ -1438,7 +1438,7 @@ impl Document {
                 return Ok(false);
             }
             // (A shape put around it is drawn again with it: see `around`.)
-            if n.attribute(super::around::KEY).is_some() && self.has_links() {
+            if self.background().is_some() || (n.attribute(super::around::KEY).is_some() && self.has_links()) {
                 return Ok(false);
             }
             let mut ancestors: Vec<(&str, &str)> = Vec::new();
@@ -1816,7 +1816,7 @@ impl Document {
         // stitches edited by hand would be.)
         let stitched = s.stitches.as_ref().map(|st| st.placed(s.origin));
         // The text stays recorded in the name, for Convert to Text.
-        let words = svg::name_words(&s.id);
+        let words = svg::name_tokens(&s.id);
         let base = words
             .iter()
             .filter(|w| w.as_str() != "text")
@@ -1837,14 +1837,16 @@ impl Document {
         let map = self.uid_map(&HashMap::new());
         self.import(&map)?;
         // (In the text's place, wherever it's sewn.)
-        self.sew_before(&id, uid_old)?;
+        let at = self.sew_before(&id, uid_old)?;
+        // Removing the text can redraw linked shapes and write new IDs.
+        let uid = self.shapes[at].uid;
         if let Some(old) = self.shapes.iter().position(|s| s.uid == uid_old) {
             self.delete(old)?;
         }
         let i = self
             .shapes
             .iter()
-            .position(|s| s.id == id)
+            .position(|s| s.uid == uid)
             .ok_or_else(|| anyhow!("outlines vanished"))?;
         self.shapes[i].params = params;
         self.shapes[i].color = color;
@@ -1938,7 +1940,7 @@ impl Document {
                 .ok_or_else(|| anyhow!("there's no group {id}"))?;
             let at = g.attributes().find(|a| a.name() == "id").expect("has id").range_value();
             // (Two texts that say the same are told apart by their ids.)
-            let base = format!("{}_{}", svg::name_words(id).join("_"), spec.id_tokens().join("_"));
+            let base = format!("{}_{}", svg::name_tokens(id).join("_"), spec.id_tokens().join("_"));
             let taken: std::collections::HashSet<&str> =
                 doc.descendants().filter_map(|n| n.attribute("id")).collect();
             let new = std::iter::once(base.clone())
@@ -2019,7 +2021,7 @@ impl Document {
             members.iter().map(|&k| self.shapes[k].clone()).collect();
         let c = svg::shapes_bounds(&picked).center();
         let at = members[0];
-        let words: Vec<String> = svg::name_words(&src)
+        let words: Vec<String> = svg::name_tokens(&src)
             .into_iter()
             .filter(|w| w != "outlines" && w != "text")
             .collect();
@@ -2128,13 +2130,16 @@ impl Document {
             let j = self.settle_new_text(j, params, i);
             let angle = angles.get(&id).copied().unwrap_or(0.0);
             if angle.abs() > 0.05 {
-                // The recorded route is already where it goes: the rotation
-                // that turns the text into place mustn't turn it again.
-                let via = self.shapes[j].params.via.take();
+                // The recorded routes are already where they go: the rotation
+                // that turns the text into place mustn't turn them again.
+                let (via, ways) = {
+                    let p = &mut self.shapes[j].params;
+                    (p.via.take(), p.ways.take())
+                };
                 let uid = self.shapes[j].uid;
                 self.transform(&[j], crate::geom::rotate_about(c, angle))?;
                 if let Some(k) = self.shapes.iter().position(|s| s.uid == uid) {
-                    self.shapes[k].params.via = via;
+                    (self.shapes[k].params.via, self.shapes[k].params.ways) = (via, ways);
                 }
             }
         }

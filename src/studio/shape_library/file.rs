@@ -61,14 +61,20 @@ impl Shelf {
             .retain(|e| !matches!(e, Entry::Shape(s) if s.id == id));
     }
 
-    /// `name`, with a number after it if another of your shapes (not `id`)
-    /// has it.
-    pub fn free_name(&self, name: &str, id: u64) -> String {
-        let taken: HashSet<String> = self
+    /// Number an occupied name. A drawing kept as a pattern retains
+    /// the pattern's name even if a starter happens to share it.
+    pub fn free_name(&self, name: &str, id: u64, reserve_starters: bool) -> String {
+        let mut taken: HashSet<String> = self
             .shapes()
             .filter(|s| s.id != id)
             .map(|s| s.name.to_lowercase())
             .collect();
+        if reserve_starters {
+            for item in super::STARTERS.iter() {
+                taken.insert(item.name.to_lowercase());
+                taken.insert(tr(&item.name).to_lowercase());
+            }
+        }
         let numbered = (2..).map(|n| {
             let end = format!(" {n}");
             name.chars()
@@ -223,8 +229,8 @@ impl Keeper {
         std::fs::create_dir_all(dir)?;
         // (One window at a time: between the reading and the writing,
         // another's shapes would be lost.)
-        let lock = std::fs::File::create(self.path.with_extension("lock"));
-        let _lock = lock.ok().filter(|f| f.lock().is_ok());
+        let lock = std::fs::File::create(self.path.with_extension("lock"))?;
+        lock.lock()?;
         let (mut news, mut said) = (false, None);
         match read(&self.path) {
             Ok(None) => {}
@@ -337,7 +343,9 @@ impl File {
             .name("zigzag-library".into())
             .spawn(move || keeper.run(rx, tx))
             .ok();
-        let file = thread.is_some().then_some(File {
+        // Keep the disconnected receiver on startup failure so the next
+        // change reports the failure instead of pretending it was saved.
+        let file = Some(File {
             changes: Some(changes),
             saved,
             thread,
@@ -362,7 +370,15 @@ impl File {
     /// Take the thread's next answer, waiting `patience` for it: what to say
     /// about it, and what's in the file if that's news.
     pub fn answer(&mut self, patience: Duration) -> Option<(Said, Option<Shelf>)> {
-        let Saved { upto, news, said } = self.saved.recv_timeout(patience).ok()?;
+        use std::sync::mpsc::RecvTimeoutError;
+        let Saved { upto, news, said } = match self.saved.recv_timeout(patience) {
+            Ok(answer) => answer,
+            Err(RecvTimeoutError::Timeout) => return None,
+            Err(RecvTimeoutError::Disconnected) => {
+                self.waiting.clear();
+                return Some((Err(tr!("Couldn't save the library: {error}", error = std::io::ErrorKind::BrokenPipe.to_string())), None));
+            }
+        };
         self.waiting.retain(|(n, _)| *n > upto);
         let news = news.map(|mut shelf| {
             // (With what's been done since.)

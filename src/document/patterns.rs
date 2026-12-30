@@ -244,6 +244,16 @@ impl Params {
             k => k,
         }
     }
+    /// Change stitch type without carrying a blanket or couching pitch
+    /// over to fill rows (or vice versa). Apply explicit spacing after this.
+    pub fn change_kind(&mut self, kind: Kind) {
+        let was = self.stitch_style();
+        if ![was, kind].contains(&Kind::Skip) && was.spaced_as() != kind.spaced_as() {
+            self.spacing = None;
+        }
+        self.kind = Some(kind);
+    }
+
     pub fn clear_pattern(&mut self) {
         self.pattern_id = None;
         self.motif = None;
@@ -419,7 +429,13 @@ impl Document {
             .chain(STARTERS.iter())
             .find(|s| s.id == id)
     }
-    pub fn save_pattern(&mut self, mut drawing: Pattern) -> anyhow::Result<u64> {
+    pub fn save_pattern(&mut self, drawing: Pattern) -> anyhow::Result<u64> {
+        self.save_pattern_except(drawing, None)
+    }
+
+    /// A Library copy has its own identity even in another document.
+    /// Skip its originating id as well as any earlier copies edited here.
+    pub fn save_pattern_except(&mut self, mut drawing: Pattern, source: Option<u64>) -> anyhow::Result<u64> {
         anyhow::ensure!(drawing.valid(), "invalid pattern");
         if drawing.id == 0 || drawing.builtin() {
             use std::hash::{Hash, Hasher};
@@ -427,7 +443,7 @@ impl Document {
             drawing.name.hash(&mut hash);
             format_motif(&drawing.lines).hash(&mut hash);
             drawing.id = hash.finish().max(100);
-            while self.pattern(drawing.id).is_some() {
+            while source == Some(drawing.id) || self.pattern(drawing.id).is_some() {
                 drawing.id = drawing.id.wrapping_add(1).max(100);
             }
             let id = drawing.id;

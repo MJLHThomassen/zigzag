@@ -253,6 +253,11 @@ pub type GetPointerTouchInfo =
 
 pub type GetPointerPenInfo =
     unsafe extern "system" fn(point_id: u32, pen_info: *mut POINTER_PEN_INFO) -> BOOL;
+pub type GetPointerPenInfoHistory = unsafe extern "system" fn(
+    pointer_id: u32,
+    entries_count: *mut u32,
+    pen_info: *mut POINTER_PEN_INFO,
+) -> BOOL;
 
 pub(crate) static GET_DPI_FOR_WINDOW: Lazy<Option<GetDpiForWindow>> =
     Lazy::new(|| get_function!("user32.dll", GetDpiForWindow));
@@ -278,3 +283,5 @@ pub(crate) static GET_POINTER_TOUCH_INFO: Lazy<Option<GetPointerTouchInfo>> =
     Lazy::new(|| get_function!("user32.dll", GetPointerTouchInfo));
 pub(crate) static GET_POINTER_PEN_INFO: Lazy<Option<GetPointerPenInfo>> =
     Lazy::new(|| get_function!("user32.dll", GetPointerPenInfo));
+pub(crate) static GET_POINTER_PEN_INFO_HISTORY: Lazy<Option<GetPointerPenInfoHistory>> =
+    Lazy::new(|| get_function!("user32.dll", GetPointerPenInfoHistory));

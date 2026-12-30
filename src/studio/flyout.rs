@@ -490,6 +490,16 @@ impl RowIcon {
                         let v = Vec2::new(size * 0.68, -size * 0.68);
                         painter.line_segment([at - v, at + v], egui::Stroke::new(size * 0.8, ink));
                     }
+                    // (A line pressed light, then hard.)
+                    SatinBrush::Pressure => {
+                        use zigzag::stitch::pressure::Recording;
+                        let swell = Recording::new([(0.0, 0.2), (0.35, 0.3), (0.75, 1.0), (1.0, 0.75)]);
+                        let line = [0.0, 0.2, 0.35, 0.5, 0.65, 0.75, 0.9, 1.0]
+                            .map(|t| r.left_center().lerp(r.right_center(), t));
+                        if let Some(swell) = swell {
+                            painter.add(zigzag::editor::tools::brush::pressure_preview(&swell, &line, size * 1.5, 0.0, ink));
+                        }
+                    }
                     SatinBrush::Tapered => {
                         painter.add(zigzag::editor::tools::brush::brush_preview(
                             b,

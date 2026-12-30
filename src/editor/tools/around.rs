@@ -4,7 +4,9 @@
 //! the design's own while it's dragged, and written once it's let go, as
 //! one undo step.
 
+use crate::bezier::BezPath;
 use crate::document::{Around, Fit};
+use std::sync::{Arc, mpsc};
 use crate::editor::Editor;
 use crate::editor::workspace::Workspace;
 
@@ -31,7 +33,15 @@ pub const GAP_SLIDER_MM: std::ops::RangeInclusive<f64> = 0.0..=10.0;
 pub struct Found {
     asked: Option<(u64, Vec<usize>)>,
     /// None: not all of them were put around a design.
-    pieces: Option<Vec<Around>>,
+    pieces: Option<Arc<Vec<Around>>>,
+    large: bool,
+    // At most one expensive preview at a time. The current Held is
+    // the only queued request, however often the pointer moves.
+    drawing: Option<mpsc::Receiver<(Held, Vec<(usize, BezPath)>)>>,
+    /// The last one of those that's been shown.
+    shown: Vec<(usize, BezPath)>,
+    /// What was let go, while it's being written: shown until it is.
+    landing: Option<Held>,
     /// Whether any of them has pieces to join ([`Around::joins`]).
     joins: bool,
 }
@@ -72,23 +82,38 @@ pub struct Chosen {
 }
 
 impl Workspace {
+    /// What's in hand, or just let go.
+    fn held(&self) -> Option<&Held> {
+        self.around.as_ref().or(self.around_found.landing.as_ref())
+    }
+
+    /// Use the same threshold for preview and for the final XML edit.
+    pub fn large_around(&self) -> bool {
+        self.around_found.large
+    }
+
     /// The distances (design units) of the objects at `indices` from the
     /// designs they were put around: none unless every one of them was.
     /// While one's dragged, the distance shown.
     pub fn around_distances(&mut self, ed: &Editor, indices: &[usize]) -> Vec<f64> {
         let uids: Vec<usize> =
             indices.iter().filter_map(|&i| ed.doc.shapes.get(i)).map(|s| s.uid).collect();
-        if let Some(held) = self.around.as_ref().filter(|h| h.uids == uids) {
-            let pieces = self.around_found.pieces.iter().flatten();
+        if let Some(held) = self.held().filter(|h| h.uids == uids) {
+            let pieces = self.around_found.pieces.as_deref().into_iter().flatten();
             return pieces.map(|a| held.by.unwrap_or(a.by)).collect();
         }
         let asked = Some((ed.doc.rev(), uids));
         if self.around_found.asked != asked {
             let pieces = Some(ed.doc.arounds(indices)).filter(|p| p.len() == indices.len());
             let joins = pieces.iter().flatten().any(Around::joins);
-            self.around_found = Found { asked, pieces, joins };
+            let large = !cfg!(target_arch = "wasm32") && pieces.as_ref().is_some_and(|pieces| {
+                let paths = pieces.iter().filter(|a| a.fits()).flat_map(|a| &a.outline);
+                paths.clone().take(64).count() >= 64 || paths.map(|p| p.anchors.len()).sum::<usize>() >= 2048
+            });
+            self.around_found =
+                Found { asked, pieces: pieces.map(Arc::new), joins, large, drawing: None, shown: Vec::new(), landing: None };
         }
-        self.around_found.pieces.iter().flatten().map(|a| a.by).collect()
+        self.around_found.pieces.as_deref().into_iter().flatten().map(|a| a.by).collect()
     }
 
     /// The gaps (design units; None: filled) of the pieces last asked for
@@ -98,7 +123,7 @@ impl Workspace {
         let Some(pieces) = self.around_found.pieces.as_ref().filter(|p| p.iter().all(|a| a.linked)) else {
             return Vec::new();
         };
-        if let Some(gap) = self.around.as_ref().and_then(|h| h.gap) {
+        if let Some(gap) = self.held().and_then(|h| h.gap) {
             return vec![gap];
         }
         pieces.iter().map(|a| a.gap).collect()
@@ -110,8 +135,8 @@ impl Workspace {
     ///
     /// [`Around::fits`]: crate::document::Around::fits
     pub fn around_fits(&self) -> Vec<Fit> {
-        let pieces = self.around_found.pieces.as_ref().filter(|p| p.iter().all(Around::fits));
-        pieces.into_iter().flatten().map(|a| self.around.as_ref().map_or(a.fit, |h| h.fit(a.fit))).collect()
+        let pieces = self.around_found.pieces.as_deref().filter(|p| p.iter().all(Around::fits));
+        pieces.into_iter().flatten().map(|a| self.held().map_or(a.fit, |h| h.fit(a.fit))).collect()
     }
 
     /// Whether any of the shapes last asked for is in pieces that can be
@@ -138,14 +163,14 @@ impl Workspace {
     pub fn around_background(&self) -> Option<f64> {
         let pieces = self.around_found.pieces.as_ref()?;
         let first = pieces.first()?.background?;
-        let held = self.around.as_ref().and_then(|h| h.margin);
+        let held = self.held().and_then(|h| h.margin);
         pieces.iter().all(|a| a.background.is_some()).then_some(held.unwrap_or(first))
     }
 
     /// Whether any of the pieces last asked for is a drawn shape used as a
     /// shape around (it has no distance).
     pub fn around_drawn(&self) -> bool {
-        self.around_found.pieces.iter().flatten().any(|a| a.edge.is_some())
+        self.around_found.pieces.as_deref().into_iter().flatten().any(|a| a.edge.is_some())
     }
 
     /// Show the pieces last asked for `by` units from their designs,
@@ -179,7 +204,7 @@ impl Workspace {
     }
 
     fn show(&mut self, ed: &mut Editor, change: impl FnOnce(&mut Held)) {
-        let (Some((_, uids)), Some(pieces)) = (&self.around_found.asked, &self.around_found.pieces) else {
+        let Some((_, uids)) = &self.around_found.asked else {
             return;
         };
         let mut held = self.around.clone().unwrap_or_else(|| Held {
@@ -194,34 +219,109 @@ impl Workspace {
         if self.around.as_ref() == Some(&held) {
             return;
         }
-        for a in pieces {
-            let by = held.by.unwrap_or(a.by);
-            let gap = held.gap.unwrap_or(a.gap);
-            let fit = held.fit(a.fit);
-            let edge = held.margin.filter(|_| a.background.is_some()).and_then(|m| ed.doc.hoop_edge(m));
-            let path = match edge {
-                Some(edge) => Around { edge: Some(edge), ..a.clone() }.drawn(by, gap, fit),
-                None => a.drawn(by, gap, fit),
-            };
-            ed.doc.preview_path(a.index, &path);
-        }
         self.around = Some(held);
+        self.draw_around(ed);
+    }
+
+    fn draw_around(&mut self, ed: &mut Editor) {
+        let Some(held) = self.around.clone() else { return };
+        let found = &mut self.around_found;
+        if found.drawing.is_some() { return; }
+        let Some(pieces) = found.pieces.clone() else { return };
+        let edge = held.margin.and_then(|m| ed.doc.hoop_edge(m));
+        let draw = move || {
+            let paths = pieces.iter().map(|a| {
+                let by = held.by.unwrap_or(a.by);
+                let gap = held.gap.unwrap_or(a.gap);
+                let fit = held.fit(a.fit);
+                let path = match &edge {
+                    Some(edge) if a.background.is_some() => {
+                        Around { edge: Some(edge.clone()), ..a.clone() }.drawn(by, gap, fit)
+                    }
+                    _ => a.drawn(by, gap, fit),
+                };
+                (a.index, path)
+            }).collect::<Vec<_>>();
+            (held, paths)
+        };
+        if found.large {
+            let (tx, rx) = mpsc::channel();
+            // If a preview worker can't start, keep the last good image.
+            // Releasing the slider still applies the exact edit.
+            if std::thread::Builder::new().name("surround-preview".into())
+                .spawn(move || { let _ = tx.send(draw()); }).is_ok()
+            {
+                found.drawing = Some(rx);
+            }
+        } else {
+            Self::preview_around(ed, &draw().1);
+        }
+    }
+
+    fn preview_around(ed: &mut Editor, paths: &[(usize, BezPath)]) {
+        for (i, path) in paths {
+            ed.doc.preview_path(*i, path);
+        }
         ed.dirty = true;
+    }
+
+    /// Poll while dragging. True requests another frame. A result is only
+    /// valid for the document it was drawn for. Late for the value there is
+    /// now, it's shown while the next is drawn.
+    pub fn poll_around(&mut self, ed: &mut Editor) -> bool {
+        let Some(rx) = self.around_found.drawing.take() else { return false };
+        let Some((rev, uids)) = &self.around_found.asked else { return false };
+        if *rev != ed.doc.rev() || self.around.as_ref().is_none_or(|h| &h.uids != uids) {
+            return false;
+        }
+        match rx.try_recv() {
+            Ok((held, paths)) => {
+                Self::preview_around(ed, &paths);
+                self.around_found.shown = paths;
+                if self.around.as_ref() != Some(&held) {
+                    self.draw_around(ed);
+                }
+            }
+            Err(mpsc::TryRecvError::Empty) => self.around_found.drawing = Some(rx),
+            Err(mpsc::TryRecvError::Disconnected) => {}
+        }
+        self.around_found.drawing.is_some()
     }
 
     /// Let go of a distance or gap: the document is as it was before, and
     /// what was chosen for which objects, if it's another than they had.
     pub fn take_around(&mut self, ed: &mut Editor) -> Option<Chosen> {
         let held = self.around.take()?;
+        self.around_found.drawing = None;
+        self.around_found.landing = None;
         ed.doc = ed.stable.clone();
         ed.dirty = true;
-        let pieces = self.around_found.pieces.iter().flatten();
+        let pieces = self.around_found.pieces.as_deref().into_iter().flatten();
         let by = held.by.filter(|by| !pieces.clone().all(|a| (a.by - by).abs() < 1e-6));
         let gap = held.gap.filter(|g| !pieces.clone().all(|a| a.gap == *g));
         let margin = held.margin.filter(|m| !pieces.clone().all(|a| a.background == Some(*m)));
         let joined = held.joined.filter(|j| !pieces.clone().all(|a| a.fit.joined == *j));
         let smooth = held.smooth.filter(|s| !pieces.clone().all(|a| a.fit.smooth == *s));
-        (by.is_some() || gap.is_some() || margin.is_some() || joined.is_some() || smooth.is_some())
-            .then_some(Chosen { uids: held.uids, by, gap, margin, joined, smooth })
+        let changed = by.is_some() || gap.is_some() || margin.is_some() || joined.is_some() || smooth.is_some();
+        if changed && self.around_found.large {
+            self.around_found.landing = Some(held.clone());
+        }
+        changed.then_some(Chosen { uids: held.uids, by, gap, margin, joined, smooth })
+    }
+
+    /// What was let go is being written in the background, which takes a
+    /// while: what was last shown of it stays on the canvas till then.
+    pub fn land_around(&mut self, ed: &mut Editor) {
+        if self.around_found.landing.is_some() {
+            Self::preview_around(ed, &self.around_found.shown);
+        }
+    }
+
+    /// It's been written, or won't be: the document is as it was before.
+    pub fn landed_around(&mut self, ed: &mut Editor) {
+        if self.around_found.landing.take().is_some() {
+            ed.doc = ed.stable.clone();
+            ed.dirty = true;
+        }
     }
 }

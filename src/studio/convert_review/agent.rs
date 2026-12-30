@@ -544,15 +544,7 @@ impl Studio {
              4. Go on until each part is under about 5% different, or a few different tries no longer bring it closer.\n\n\
              It must stay easy to edit: read a part as original stitches only when nothing else comes near, and don't pile up small objects to cover a difference. Mark a part checked (set_part) once it's as close as it gets. The file says how it should all be, so there's nothing to ask or offer choices about. End with what you changed and what still differs."
         );
-        let draft = std::mem::replace(&mut self.agent.prompt, prompt);
-        self.agent_send_with(ctx, false);
-        if self.agent.held.is_some() {
-            // (It goes once the stitches are in.)
-            self.agent.set_aside = Some(draft);
-        } else {
-            self.agent.prompt = draft;
-        }
-        if self.agent.running() || self.agent.held.is_some() {
+        if self.send_separate(ctx, prompt, false) {
             self.convert_asked();
         } else {
             // (Why not is in its panel.)

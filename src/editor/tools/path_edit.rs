@@ -5,10 +5,11 @@ use crate::bezier::{self, AnchorRef, BezPath, LiveCorners, SubPath};
 use crate::tr;
 use crate::editor::tool::Tool;
 use crate::geom::P;
+use crate::stitch::pressure::Pressure;
 use crate::svg::Geometry;
 use epaint::emath::{Pos2, Rect, Vec2};
 use std::sync::Arc;
-use crate::editor::Editor;
+use crate::editor::{Connection, Editor};
 use crate::editor::overlay::Overlay;
 use crate::editor::workspace::Workspace;
 use crate::i18n::tr;
@@ -81,13 +82,14 @@ pub struct PathEdit {
 }
 
 /// An object's connection in the path being edited: the subpath it is
-/// (the last), the object it leads to (its uid), and the way as it was
-/// handed out.
+/// (the last), the object it leads to (its uid), the way as it was handed
+/// out, and whether it goes from one part of that object to another.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RouteSlot {
     pub at: usize,
     pub uid: usize,
     pub base: SubPath,
+    pub inside: bool,
 }
 
 /// Where an object's direction line is in the path being edited.
@@ -123,7 +125,11 @@ pub struct Corners {
 }
 
 /// Geometry and authorial controls restored together after a live preview.
-pub type CornerPreview = (u64, Vec<(usize, Geometry, Option<crate::stitch::satin_guides::SatinGuides>)>);
+pub type CornerPreview = (u64, Vec<CornerShape>);
+
+/// One of them: its uid, geometry, satin guides and pen pressure.
+type CornerShape =
+    (usize, Geometry, Option<crate::stitch::satin_guides::SatinGuides>, Option<Arc<Pressure>>);
 
 /// A point, handle or segment drag in progress.
 pub struct PointDrag {
@@ -265,9 +271,14 @@ pub const LINE_COLOR: Color32 = Color32::from_rgb(255, 200, 60);
 
 pub use crate::design::set_fill_line;
 
-/// Said when an end of a connection is asked to go.
-pub fn locked_end() -> String {
-    tr("A connection's ends stay where the thread leaves one object and begins the next.").into()
+/// Said when an end of a connection is asked to go (`inside`: of one that
+/// goes from one part of an object to another).
+pub fn locked_end(inside: bool) -> String {
+    if inside {
+        tr("A connection's ends stay where the thread leaves one part of the object and begins the next.").into()
+    } else {
+        tr("A connection's ends stay where the thread leaves one object and begins the next.").into()
+    }
 }
 
 /// How far a corner's widget keeps from the corner's two sides, on screen
@@ -414,6 +425,11 @@ impl Workspace {
             self.path_edit.selected.clear();
             self.path_edit.points_of = Some(uid);
         }
+        // (A connection inside it in hand: that's the path, alone.)
+        if self.holds_inside(ed, i) {
+            self.path_edit.corners = None;
+            return self.with_line(ed, i, None);
+        }
         let outline = self.outline_of(ed, i);
         let path = self.with_line(ed, i, outline.clone());
         if let Some(p) = &path {
@@ -458,12 +474,117 @@ impl Workspace {
         }
     }
 
+    /// The connection inside object `i` that's in hand, if one is: the two
+    /// places it goes between, as they are now.
+    pub fn inside_in_hand(&self, ed: &Editor, i: usize) -> Option<(P, P)> {
+        let s = ed.doc.shapes.get(i)?;
+        let (a, b) = self.route_inside.filter(|_| self.route_taken == Some(s.uid))?;
+        let (from, to) = (a + s.origin, b + s.origin);
+        if !ed.plan_is_current() {
+            return Some((from, to));
+        }
+        // (The nearest there is: a setting changed moves its ends a little.)
+        ed.connections()
+            .iter()
+            .filter(|c| c.uid == s.uid)
+            .filter_map(|c| c.inside)
+            .map(|(p, q)| (p.dist(from).max(q.dist(to)), (p, q)))
+            .filter(|(d, _)| *d <= crate::design::WAY_NEAR)
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, ends)| ends)
+    }
+
+    /// Whether a connection inside object `i` is in hand and the tool in
+    /// hand edits it: then it's the only path there is to take hold of.
+    /// An object of many parts has points of its outline right beside the
+    /// thread between them, and one of those caught by mistake reshapes
+    /// the object (and loses the stitches edited by hand). A click off the
+    /// connection lets go of it, and the outline is back.
+    pub fn holds_inside(&self, ed: &Editor, i: usize) -> bool {
+        self.line_tools()
+            && self.window().edit_connections
+            && !self.shows_shapes()
+            && self.inside_in_hand(ed, i).is_some()
+    }
+
+    /// Let go of the connection inside an object that's in hand.
+    pub fn let_go_inside(&mut self) {
+        if self.route_inside.take().is_some() {
+            self.route_taken = None;
+            self.path_edit.selected.clear();
+        }
+    }
+
+    /// Take the connection `c` in hand: its object the one selected, its
+    /// points there to drag.
+    pub fn take_connection(&mut self, ed: &mut Editor, c: &Connection) {
+        let Some(i) = ed.doc.shapes.iter().position(|s| s.uid == c.uid) else { return };
+        let origin = ed.doc.shapes[i].origin;
+        ed.set_selection(&[i]);
+        self.route_taken = Some(c.uid);
+        self.route_inside = c.inside.map(|(a, b)| (a - origin, b - origin));
+        if c.inside.is_some() {
+            // (Those picked of the outline: it's out of the way now.)
+            self.path_edit.selected.clear();
+        }
+        self.status = tr("Drag a point of the connection to move it, or a straight stretch to pull a point out of it.").into();
+    }
+
+    /// Give object `i`'s connection that's in hand (see [`Self::route_of`])
+    /// the way `path`: one undo step.
+    pub fn set_route_path(&mut self, ed: &mut Editor, i: usize, path: &SubPath) {
+        if self.inside_in_hand(ed, i).is_none() {
+            let uid = ed.doc.shapes[i].uid;
+            self.set_route(ed, uid, crate::design::route_from(path));
+        } else if self
+            .edit(ed, |d| {
+                d.set_way(i, path);
+                Ok(())
+            })
+            .is_ok()
+        {
+            ed.names = ed.doc.object_names();
+        }
+    }
+
+    /// The way between two parts of object `i` as a path: the one drawn by
+    /// hand (as it's sewn), or the planner's, in as few points as go the
+    /// same way.
+    fn way_inside(&self, ed: &Editor, i: usize, (from, to): (P, P)) -> Option<SubPath> {
+        let s = &ed.doc.shapes[i];
+        let drawn = || crate::design::way_between(s, from, to).map(|(_, path)| path);
+        // (A plan a step behind the document: the way just drawn.)
+        if !ed.plan_is_current() {
+            return drawn();
+        }
+        let ways = ed.connections();
+        let c = ways.iter().find(|c| c.uid == s.uid && c.inside == Some((from, to)))?;
+        if c.kept {
+            return drawn();
+        }
+        let way = crate::design::simplify_line(&c.way, 1.5);
+        (way.len() >= 2).then(|| SubPath {
+            anchors: way.iter().map(|&q| bezier::Anchor::corner(q)).collect(),
+            closed: false,
+        })
+    }
+
+    /// The connection of object `i`'s that's shown and edited, as a path:
+    /// the one inside it that's in hand, or else the way the thread is
+    /// sewn to it from the one before it.
+    pub fn route_of(&self, ed: &Editor, i: usize) -> Option<SubPath> {
+        match self.inside_in_hand(ed, i) {
+            Some(ends) => self.way_inside(ed, i, ends),
+            None => self.route_to(ed, i),
+        }
+    }
+
     /// The way the thread is sewn to object `i` from the one before it, as
     /// a path: the route kept with it (as it's sewn: its ends are the
     /// plan's), or the connection the planner made, in as few points as go
     /// the same way. None where the thread is cut before it, or it's the
     /// first thing sewn.
-    pub fn route_of(&self, ed: &Editor, i: usize) -> Option<SubPath> {
+    fn route_to(&self, ed: &Editor, i: usize) -> Option<SubPath> {
         let s = &ed.doc.shapes[i];
         if let Some(via) = &s.params.via {
             let (from, to) = match ed.design.routes.iter().find(|(si, _)| *si == i) {
@@ -484,7 +605,7 @@ impl Workspace {
             return None;
         }
         let ways = ed.connections();
-        let c = ways.iter().find(|c| c.uid == s.uid && !c.kept)?;
+        let c = ways.iter().find(|c| c.uid == s.uid && !c.kept && c.inside.is_none())?;
         let way = crate::design::simplify_line(&c.way, 1.5);
         if let (Some(&from), Some(&to)) = (way.first(), way.last()) {
             self.route_last.set(Some((s.uid, from, to)));
@@ -668,6 +789,8 @@ impl Workspace {
                 mix(v);
             }
         }
+        // (And whether the outline is with them.)
+        mix(if outline.is_some() { 1.5 } else { 2.5 });
         let key: LineKey = (s.uid, ed.doc.rev(), alone, made);
         // (With no outline to edit, as text has none: the connection alone.)
         let own = if alone { None } else { outline };
@@ -678,7 +801,7 @@ impl Workspace {
             at += 1;
         }
         if let Some(r) = &route {
-            self.path_edit.route = Some(RouteSlot { at, uid: s.uid, base: r.clone() });
+            self.path_edit.route = Some(RouteSlot { at, uid: s.uid, base: r.clone(), inside: self.inside_in_hand(ed, i).is_some() });
         }
         if let Some((k, p)) = &self.path_edit.with_line
             && *k == key
@@ -702,6 +825,11 @@ impl Workspace {
         self.path_edit.route.as_ref().is_some_and(|r| {
             r.at == s && path.get(s).is_some_and(|sp| k == 0 || k + 1 == sp.anchors.len())
         })
+    }
+
+    /// Said when an end of the connection being edited is asked to go.
+    pub fn end_stays(&self) -> String {
+        locked_end(self.path_edit.route.as_ref().is_some_and(|r| r.inside))
     }
 
     /// Add a point to the path being edited, on its segment from anchor
@@ -1223,9 +1351,9 @@ impl Workspace {
         if let Some(r) = &self.path_edit.route
             && r.at < path.len()
         {
-            let via = crate::design::route_from(&path.remove(r.at));
-            if via != crate::design::route_from(&r.base) {
-                route = Some((r.uid, via));
+            let way = path.remove(r.at);
+            if crate::design::route_from(&way) != crate::design::route_from(&r.base) {
+                route = Some((r.uid, way, r.inside));
             }
         }
         let line: Option<Option<SubPath>> = match self.path_edit.line {
@@ -1289,7 +1417,7 @@ impl Workspace {
         let done = self.edit(ed, |d| {
             match (&live, &outline) {
                 (Some((live, _)), _) => d.set_live_corners(i, live)?,
-                (None, Some(p)) => d.set_path(i, p)?,
+                (None, Some(p)) => d.set_moved_path(i, p)?,
                 (None, None) => {}
             }
             if let Some(line) = &line {
@@ -1297,10 +1425,14 @@ impl Workspace {
                     set_fill_line(s, line.as_ref());
                 }
             }
-            if let Some((uid, via)) = route
-                && let Some(s) = d.shapes.iter_mut().find(|s| s.uid == uid)
+            if let Some((uid, way, inside)) = &route
+                && let Some(i) = d.shapes.iter().position(|s| s.uid == *uid)
             {
-                s.params.via = Some(via);
+                if *inside {
+                    d.set_way(i, way);
+                } else {
+                    d.shapes[i].params.via = Some(crate::design::route_from(way));
+                }
             }
             Ok(())
         });
@@ -1709,14 +1841,26 @@ impl Workspace {
                 .iter()
                 .enumerate()
                 .filter(|(i, s)| *i == d.index || (!id.is_empty() && s.id == id))
-                .map(|(_, s)| (s.uid, s.geometry.clone(), s.satin_guides.clone()))
+                .map(|(_, s)| (s.uid, s.geometry.clone(), s.satin_guides.clone(), s.pressure.clone()))
                 .collect();
             d.shown = Some((ed.doc.rev(), was));
         }
         if let Some((_, was)) = &d.shown {
-            for (uid, _, guides) in was {
+            for (uid, geometry, guides, pressure) in was {
                 if let Some(s) = ed.doc.shapes.iter_mut().find(|s| s.uid == *uid) {
                     s.satin_guides = guides.clone();
+                    if pressure.is_some() {
+                        // (From how it was, not the last frame's.)
+                        let line = |pts: &Vec<P>, closed| bezier::SubPath {
+                            anchors: pts.iter().copied().map(bezier::Anchor::corner).collect(),
+                            closed,
+                        };
+                        let lines: BezPath = match geometry {
+                            Geometry::Fill { rings, .. } => rings.iter().map(|r| line(r, true)).collect(),
+                            Geometry::Stroke { lines, .. } => lines.iter().map(|(l, c)| line(l, *c)).collect(),
+                        };
+                        s.pressure = Pressure::carried(&[(&lines, pressure.as_deref())], &d.path).map(Arc::new);
+                    }
                 }
             }
         }
@@ -1734,10 +1878,11 @@ impl Workspace {
         if ed.doc.rev() != rev {
             return;
         }
-        for (uid, geometry, guides) in was {
+        for (uid, geometry, guides, pressure) in was {
             if let Some(s) = ed.doc.shapes.iter_mut().find(|s| s.uid == uid) {
                 s.geometry = geometry;
                 s.satin_guides = guides;
+                s.pressure = pressure;
             }
         }
         ed.dirty = true;
@@ -1994,7 +2139,12 @@ impl Workspace {
                         }
                         self.begin_drag(ed, None, q);
                     }
-                    Hit::Object(i) => match self.outline_hit(ed, i, q, tol) {
+                    // (Not on the outline of the one whose connection is in
+                    // hand: that's put away.)
+                    Hit::Object(i) => match self
+                        .outline_hit(ed, i, q, tol)
+                        .filter(|_| ed.sel_index() != Some(i) || !self.holds_inside(ed, i))
+                    {
                         // On another path's outline: that path, its points
                         // showing, and the point or segment pressed, as if it
                         // had been selected already (VectorCraft, Illustrator).
@@ -2070,7 +2220,11 @@ impl Workspace {
         {
             let q = self.view.to_design(rect, pos);
             let convert = input.mods.command && !mods.shift;
-            match self.direct_hit(ed, path.as_deref(), q, tol) {
+            let hit = match self.direct_hit(ed, path.as_deref(), q, tol) {
+                Hit::Nothing => self.border_at(ed, q, tol).map_or(Hit::Nothing, Hit::Object),
+                hit => hit,
+            };
+            match hit {
                 Hit::Anchor(a) if convert && self.takes_handles(ed, path.as_deref(), a) => {
                     self.convert_point(ed, a);
                 }
@@ -2117,13 +2271,16 @@ impl Workspace {
                 }
                 Hit::Object(i) => {
                     // On its outline: the point clicked, or the segment's two.
-                    let picked = match self.outline_hit(ed, i, q, tol) {
+                    // (A Background's points are the hoop's: none.)
+                    let on = (!ed.doc.shapes[i].background).then(|| self.outline_hit(ed, i, q, tol)).flatten();
+                    let picked = match on {
                         Some((_, Hit::Anchor(a))) => vec![a],
                         Some((p, Hit::Segment(s, a, _))) => {
                             vec![(s, a), (s, (a + 1) % p[s].anchors.len())]
                         }
                         _ => Vec::new(),
                     };
+                    self.let_go_inside();
                     ed.set_selection(&[i]);
                     self.path_edit.points_of = Some(ed.doc.shapes[i].uid);
                     self.path_edit.selected = picked;
@@ -2135,10 +2292,14 @@ impl Workspace {
                     // (Editing an object's stitches: its points are let
                     // go of, not the object.)
                     if self.stitch_edit_index(ed).is_none() {
-                        ed.set_selection(&[]);
                         // (A shape the Brush or Pencil hold just made: a
-                        // click off it hands the Brush or Pencil back.)
-                        if let Some((back, _)) = self.brush_return.take() {
+                        // click off it hands the Brush or Pencil back. Not
+                        // off another object selected since.)
+                        let held = self.direct_shape_box(ed);
+                        ed.set_selection(&[]);
+                        if let Some((back, _)) = self.brush_return.take()
+                            && held
+                        {
                             self.request_tool(back);
                         }
                     }
@@ -2179,6 +2340,7 @@ impl Workspace {
             let path = self.editable_path(ed);
             let on = match self.direct_hit(ed, path.as_deref(), q, tol) {
                 Hit::Object(i) => Some(i),
+                Hit::Nothing => self.border_at(ed, q, tol),
                 Hit::Segment(s, ..)
                     if self.path_edit.line != LineSlot::At(s)
                         && self.path_edit.route.as_ref().is_none_or(|r| r.at != s) =>
@@ -2242,7 +2404,7 @@ impl Workspace {
                     _ => direct_cursor(path, hit, true, mods.alt),
                 }
             } else if !stitches && !mods.shift
-                && let Some(i) = self.hovered.filter(|&i| ed.sel_index() != Some(i))
+                && let Some(i) = self.hovered.filter(|&i| ed.sel_index() != Some(i) && !ed.doc.shapes[i].background)
                 && let Some((other, hit)) = self.outline_hit(ed, i, q, tol)
             {
                 // The canvas already picked the frontmost object for this frame.
@@ -2727,7 +2889,7 @@ impl Workspace {
             }
         } else if let Some(a) = bezier::hit_anchor(&path, q, tol) {
             if self.locked(&path, a) {
-                self.status = locked_end();
+                self.status = self.end_stays();
                 return;
             }
             let live = self.corners_without(ed, &[a]);
@@ -3053,7 +3215,7 @@ impl Workspace {
         let n = self.path_edit.selected.len();
         if n == 0 {
             if had {
-                self.status = locked_end();
+                self.status = self.end_stays();
             }
             return had;
         }
@@ -3097,7 +3259,7 @@ impl Workspace {
         }
         if let Some((s, k)) = bezier::hit_anchor(&path, q, tol) {
             if self.locked(&path, (s, k)) {
-                self.status = locked_end();
+                self.status = self.end_stays();
                 return true;
             }
             let mut path = (*path).clone();
