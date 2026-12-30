@@ -85,8 +85,9 @@ escapes are decoded, and group settings apply to everything inside the group.
 | `split=7` | satin auto-split length (mm); `split=0` off |
 | `splitrandom=25` | how much where those stitches are split varies (%; 0 by default, a regular stagger) |
 | `align=shape` | a pattern starts at the shape's own top-left corner instead of the page's (`page`, unless set), which shapes drawn together share |
-| `offset=2.5:-1` | how far a pattern is moved from there, right and down (mm) |
-| `needles=pattern` | a fill with a pattern's texture: needle points only on the pattern, and where a stitch would be longer than its length (`all` by default) |
+| `offset=2.5:-1` | how far a pattern is moved from there, right and down (mm); with `layout=single`, from the shape's middle |
+| `turn=30` | how far the one copy of `layout=single` is turned (degrees, clockwise) |
+| `needles=pattern` | a fill with a pattern's texture: needle points only on the pattern, and where a stitch would be longer than its length; `outside` or `inside`: the fill's own too, but only on that side of the pattern's closed lines (`all` by default) |
 | `t=e8a33c` | thread color override |
 | `o=2` | sewing order |
 | `inherit=0` | takes no settings from its groups, only its own (`stroke.inherit=0` for the stroke of an object that also has a fill); ZigZag writes it where something a group gives is turned off on one object |

@@ -278,7 +278,8 @@ pub(super) type LinksFrom = (Option<crate::hoop::Hoop>, Vec<Look>);
 pub(super) struct Look {
     uid: usize,
     sewn: bool,
-    satin: bool,
+    /// The stitch type of a line sewn as what's between its rails.
+    between: Option<Kind>,
     /// How wide a line is sewn (its bits).
     width: Option<u64>,
     rails: Option<(usize, usize)>,
@@ -1130,13 +1131,13 @@ impl Document {
     fn looks(&self) -> impl Iterator<Item = Look> + '_ {
         self.shapes.iter().map(|s| {
             let line = matches!(s.geometry, svg::Geometry::Stroke { .. });
-            let satin = line && s.params.kind == Some(Kind::Satin);
+            let between = s.params.kind.filter(|k| line && matches!(k, Kind::Satin | Kind::Ripple));
             Look {
                 uid: s.uid,
                 sewn: sewn(s),
-                satin,
+                between,
                 width: s.params.width.filter(|_| line).map(f64::to_bits),
-                rails: s.params.satin_rails().filter(|_| satin),
+                rails: s.params.satin_rails().filter(|_| between.is_some()),
                 edge: crate::design::edge_reach(s),
             }
         })
@@ -1193,14 +1194,14 @@ impl Document {
 
     /// The outline of all of `idx`, solid (design units).
     fn outline_of(&self, idx: &[usize]) -> BezPath {
-        // (A satin column is what's between its rails: its rungs can reach
-        // past them, and its ends are open. An appliqué's cover and a satin
+        // (A satin column or a ripple is what's between its rails: its rungs
+        // can reach past them, and its ends are open. An appliqué's cover and a satin
         // border are sewn across the edge, so it's as far as they go.)
         let parts: Vec<(Vec<Polyline>, FillRule)> = idx
             .iter()
             .map(|&i| {
                 let s = &self.shapes[i];
-                if let Some(rings) = super::cut::column_outline(s) {
+                if let Some(rings) = super::cut::column_outline(s).or_else(|| crate::design::ripple_area(s)) {
                     return (rings, FillRule::NonZero);
                 }
                 let (rings, rule) = self.area(i);
@@ -2407,6 +2408,61 @@ mod tests {
             assert!(off < 1.5, "{what}: {was:?} {now:?}");
             still_around(&d, "around_leaf", 3.0, what);
         }
+    }
+
+    /// A ripple is one solid object: what's around it is around the area
+    /// its rows are sewn over, not round each of its two lines, whatever
+    /// the lines are like. A plain line again, it's round the lines.
+    #[test]
+    fn a_shape_around_a_ripple_is_around_the_whole_of_it() {
+        for (what, lines) in [
+            ("apart", "M20 20H60M20 50H60"),
+            ("drawn opposite ways", "M20 20H60M60 50H20"),
+            ("curved", "M20 25C30 10 50 10 60 25M20 50C30 60 50 40 60 50"),
+            ("crossing", "M20 20L60 50M20 50L60 20"),
+            ("one bent far more", "M20 20H60M20 50L35 50L40 25L45 50L60 50"),
+        ] {
+            let body = format!(r##"<path id="leaf_ripple" d="{lines}" fill="none" stroke="#336699" stroke-width="0.3"/>"##);
+            for applique in [false, true] {
+                let mut d = doc(&body);
+                let at = if applique { d.add_applique_around(&[0], 30.0) } else { d.add_shape_around(&[0], 30.0, None, None) }.unwrap();
+                let uid = d.shapes[at].uid;
+                let rings = |d: &Document| match &d.shapes.iter().find(|s| s.uid == uid).unwrap().geometry {
+                    Geometry::Fill { rings, .. } => rings.clone(),
+                    _ => panic!("{what}: not a fill"),
+                };
+                let around = rings(&d);
+                assert_eq!(around.len(), 1, "{what}: one solid piece");
+                let ripple = d.shapes.iter().find(|s| s.params.kind == Some(Kind::Ripple)).unwrap();
+                let rows = crate::design::ripple_path(ripple, &crate::params::FABRICS[0]).unwrap();
+                for &p in rows.iter() {
+                    assert!(crate::geom::point_inside(&around, FillRule::NonZero, p), "{what}: {p:?} is outside");
+                    let near = around[0].iter().zip(around[0].iter().cycle().skip(1)).map(|(&a, &b)| {
+                        let t = ((p - a).dot(b - a) / (b - a).dot(b - a).max(1e-9)).clamp(0.0, 1.0);
+                        p.dist(a.lerp(b, t))
+                    });
+                    let near = near.fold(f64::MAX, f64::min);
+                    assert!(near > 29.0, "{what}: {near} from the edge");
+                }
+
+                let i = d.shapes.iter().position(|s| s.params.kind == Some(Kind::Ripple)).unwrap();
+                d.shapes[i].params.kind = Some(Kind::Run);
+                assert!(d.links_behind() && d.follow_links().unwrap(), "{what}");
+                if what == "apart" {
+                    assert_eq!(rings(&d).len(), 2, "round each line");
+                }
+            }
+        }
+    }
+
+    /// Cut out for a ripple, the hole is the whole of it.
+    #[test]
+    fn a_ripple_is_cut_out_whole() {
+        let mut d = doc(r##"<path id="leaf_ripple" d="M20 20H60M20 50H60" fill="none" stroke="#336699" stroke-width="0.3"/>"##);
+        let at = d.add_shape_around(&[0], 60.0, Some(20.0), None).unwrap();
+        let Geometry::Fill { rings, rule } = &d.shapes[at].geometry else { panic!() };
+        assert_eq!(rings.len(), 2);
+        assert!(!crate::geom::point_inside(rings, *rule, P::new(400.0, 350.0)));
     }
 
     /// Lettering made outlines, whole or a shape for each letter.

@@ -643,7 +643,7 @@ fn fill_angle(rings: &[crate::geom::Polyline], near: &[i32]) -> i32 {
             min_stitch: 1.0,
             origin: P::default(),
             pattern: None,
-            pattern_only: None,
+            needles: Default::default(),
             fade: 0.0,
             blend: None,
         };

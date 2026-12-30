@@ -285,9 +285,10 @@ fn lay(line: Heights, x0: f64, step: f64, v: f64, row: &mut [f64], from: &mut [u
 /// next, straight as it is, would leave the row by more than `astray`: at
 /// the point of the row furthest from it. (Two rows side by side don't
 /// leave the corners of their folds bare, each cut off elsewhere.) No
-/// stitch is left shorter than `least`. The section is given where its rows
-/// are straight.
-pub(super) fn keep_to_rows(section: &[P], back: impl Fn(P) -> P, astray: f64, least: f64) -> Polyline {
+/// stitch is left shorter than `least`, nor longer than `longest` where the
+/// rows' bends have drawn it out. The section is given where its rows are
+/// straight.
+pub(super) fn keep_to_rows(section: &[P], back: impl Fn(P) -> P, astray: f64, least: f64, longest: f64) -> Polyline {
     let mut out = Vec::with_capacity(section.len());
     let Some(&first) = section.first() else { return out };
     out.push(back(first));
@@ -307,8 +308,12 @@ pub(super) fn keep_to_rows(section: &[P], back: impl Fn(P) -> P, astray: f64, le
                 .map(|flat| (flat, back(flat)))
                 .filter(|(_, q)| a.dist(*q) >= least && q.dist(b) >= least)
                 .max_by(|(_, p), (_, q)| off(*p).total_cmp(&off(*q)));
+            let furthest = furthest.filter(|(_, q)| off(*q) > astray).or_else(|| {
+                let mid = from.lerp(to, 0.5);
+                (a.dist(b) > longest && n > 1).then(|| (mid, back(mid)))
+            });
             match furthest {
-                Some((flat, q)) if off(q) > astray => {
+                Some((flat, q)) => {
                     todo.push((to, b));
                     todo.push((flat, q));
                 }

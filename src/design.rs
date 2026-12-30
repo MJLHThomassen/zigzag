@@ -2950,16 +2950,26 @@ pub fn shape_motif(p: &Params) -> Option<crate::stitch::motif::Motif> {
     let hi = pts.fold((f64::NEG_INFINITY, f64::NEG_INFINITY), |a, q| {
         (a.0.max(q.0), a.1.max(q.1))
     });
-    let (w, h) = p.tile.unwrap_or((hi.0 - lo.0, hi.1 - lo.1));
-    let m = crate::stitch::motif::Motif {
+    let own = (hi.0 - lo.0, hi.1 - lo.1);
+    // (A stamp has no copies to be apart from. A flat line's box still has
+    // some height.)
+    let (w, h) = if p.stamp() { (own.0.max(0.2), own.1.max(0.2)) } else { p.tile.unwrap_or(own) };
+    let mut m = crate::stitch::motif::Motif {
         lines: lines
             .iter()
             .map(|l| l.iter().map(|&(x, y)| P::new(mm(x - lo.0), mm(y - lo.1))).collect())
             .collect(),
         w: mm(w),
         h: mm(h),
-        layout: p.layout.unwrap_or_default(),
+        layout: p.pattern_layout(),
     };
+    if p.stamp() && p.pattern_turn() != 0.0 {
+        let (s, c) = p.pattern_turn().to_radians().sin_cos();
+        let mid = P::new(mm(own.0), mm(own.1)) * 0.5;
+        for q in m.lines.iter_mut().flatten() {
+            *q = mid + (*q - mid).rotate(c, s);
+        }
+    }
     m.usable().then_some(m)
 }
 
@@ -2968,6 +2978,9 @@ pub fn shape_motif(p: &Params) -> Option<crate::stitch::motif::Motif> {
 /// shape is taken as it's drawn, whatever lies over it.
 fn pattern_origin(shape: &Shape) -> P {
     use crate::stitch::motif::Align;
+    if let Some((at, size)) = stamp_middle(shape).zip(motif_size(&shape.params)) {
+        return at - size * 0.5;
+    }
     let mut at = shape.origin;
     if shape.params.pattern_align() == Align::Shape
         && let Geometry::Fill { rings, .. } = &shape.geometry
@@ -2979,6 +2992,47 @@ fn pattern_origin(shape: &Shape) -> P {
     }
     let (x, y) = shape.params.pattern_offset();
     at + P::new(mm(x), mm(y))
+}
+
+/// The motif's size as it's drawn, design units.
+fn motif_size(p: &Params) -> Option<P> {
+    let (_, (w, h)) = crate::document::patterns::bounds(p.motif.as_ref()?);
+    Some(P::new(mm(w), mm(h)))
+}
+
+/// Where the middle of a shape's stamp is (see [`Params::stamp`]): the
+/// shape's own middle, and its offset from there. None: it has none.
+pub fn stamp_middle(shape: &Shape) -> Option<P> {
+    let (x, y) = shape.params.pattern_offset();
+    Some(stamp_home(shape)? + P::new(mm(x), mm(y)))
+}
+
+/// The middle of a shape with a stamp: where that is unless it's moved.
+pub fn stamp_home(shape: &Shape) -> Option<P> {
+    let Geometry::Fill { rings, .. } = &shape.geometry else { return None };
+    if !shape.params.stamp() {
+        return None;
+    }
+    let b = outline_bounds(rings);
+    let at = (b.min + b.max) * 0.5;
+    (at.x.is_finite() && at.y.is_finite()).then_some(at)
+}
+
+/// How far across a shape's stamp is as it's drawn, corner to corner (design
+/// units).
+pub fn stamp_reach(shape: &Shape) -> f64 {
+    motif_size(&shape.params).map_or(0.0, |size| size.x.hypot(size.y))
+}
+
+/// Move a shape's stamp to have its middle at `at` (design units), to so many
+/// millimetres (`to`: a tenth, as it's dragged).
+pub fn put_stamp(shape: &mut Shape, at: P, to: f64) {
+    let Some(home) = stamp_home(shape) else { return };
+    let most = crate::params::MAX_STAMP_OFFSET;
+    let steps = (1.0 / to).round();
+    let held = |v: f64| ((v / 10.0 * steps).round() / steps).clamp(-most, most);
+    let now = (held(at.x - home.x), held(at.y - home.y));
+    shape.params.offset = (now != (0.0, 0.0)).then_some(now);
 }
 
 /// A fill's texture where it goes on its shape, for rows laid out from the
@@ -3092,7 +3146,7 @@ fn fill_runs(
             min_stitch: opt.min_stitch,
             origin: shape.origin,
             pattern: None,
-            pattern_only: None,
+            needles: Default::default(),
             fade: 0.0,
             blend: None,
         };
@@ -3122,7 +3176,16 @@ fn fill_runs(
         min_stitch: opt.min_stitch,
         origin: shape.origin,
         pattern: top_pattern,
-        pattern_only: p.pattern_only().then(|| mm(f.fill_len)),
+        needles: {
+            use crate::stitch::{fill::PatternNeedles, motif::Needles};
+            let side = |inside| PatternNeedles::Side { inside, longest: mm(defaults::PATTERN_LEN) };
+            match p.pattern_needles() {
+                Needles::All => PatternNeedles::All,
+                Needles::Outside => side(false),
+                Needles::Inside => side(true),
+                Needles::Pattern => PatternNeedles::Only { usual: mm(f.fill_len) },
+            }
+        },
         fade,
         blend: None,
     };
@@ -6270,6 +6333,13 @@ pub fn ripple_path(shape: &Shape, fabric: &Fabric) -> Option<Arc<Polyline>> {
         cache.insert(key, path.clone());
     });
     Some(path)
+}
+
+/// The area a stroke ripple's rows are sewn over, for what goes around it.
+pub fn ripple_area(shape: &Shape) -> Option<Vec<Polyline>> {
+    let Geometry::Stroke { lines, .. } = &shape.geometry else { return None };
+    if shape.params.kind != Some(Kind::Ripple) { return None; }
+    crate::stitch::patterns::between_area(lines, shape.params.satin_rails())
 }
 
 /// Pre-extracted edges of a geometry with per-edge AABBs for fast [`object_gap_edges`].
@@ -14816,7 +14886,7 @@ mod tests {
             s.params.tile = Some((apart, 4.0));
             s.params.layout = Some(crate::stitch::motif::Layout::Grid);
             s.params.underlay = Some(false);
-            s.params.only_pattern = only.then_some(true);
+            s.params.needles = only.then_some(crate::stitch::motif::Needles::Pattern);
             s.params.len = len;
             plan("t", &[s], &PlanOptions::default())
         };
@@ -14854,7 +14924,7 @@ mod tests {
             s.params.tile = Some((4.0, 4.0));
             s.params.layout = Some(crate::stitch::motif::Layout::Grid);
             s.params.underlay = Some(false);
-            s.params.only_pattern = only.then_some(true);
+            s.params.needles = only.then_some(crate::stitch::motif::Needles::Pattern);
             s.params.len = len;
             plan("t", &[s], &PlanOptions::default())
         };
@@ -15017,7 +15087,7 @@ mod tests {
             s.params.motif = Some(vec![vec![(2.0, 0.0), (2.0, 3.5)], vec![(2.0, 3.5), (3.0, 3.5)]]);
             s.params.tile = Some((5.0, 5.0));
             s.params.layout = Some(crate::stitch::motif::Layout::Grid);
-            s.params.only_pattern = Some(true);
+            s.params.needles = Some(crate::stitch::motif::Needles::Pattern);
             s.params.spacing = (kind == Kind::Fill).then_some(0.5);
             s.params.underlay = Some(false);
             s.params.pull = Some(0.0);

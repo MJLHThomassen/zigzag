@@ -4544,7 +4544,8 @@ pub(crate) enum Setting {
     PatternAlign,
     OffsetX,
     OffsetY,
-    OnlyPattern,
+    PatternTurn,
+    Needles,
     Contrast,
     Sews,
     Background,
@@ -4552,7 +4553,7 @@ pub(crate) enum Setting {
 }
 
 impl Setting {
-    pub(crate) const ALL: [Setting; 70] = [
+    pub(crate) const ALL: [Setting; 71] = [
         Setting::Angle,
         Setting::Spacing,
         Setting::Len,
@@ -4618,7 +4619,8 @@ impl Setting {
         Setting::PatternAlign,
         Setting::OffsetX,
         Setting::OffsetY,
-        Setting::OnlyPattern,
+        Setting::PatternTurn,
+        Setting::Needles,
         Setting::Contrast,
         Setting::Sews,
         Setting::Background,
@@ -4843,7 +4845,7 @@ impl Setting {
             Setting::Tile => both(&|s| s.params.motif.is_some()) && p.tile != q.tile,
             Setting::Layout => {
                 both(&|s| s.params.motif.is_some())
-                    && p.layout.unwrap_or_default() != q.layout.unwrap_or_default()
+                    && p.pattern_layout() != q.pattern_layout()
             }
             Setting::PatternAlign => {
                 both(&|s| s.params.motif.is_some()) && p.pattern_align() != q.pattern_align()
@@ -4854,9 +4856,9 @@ impl Setting {
             Setting::OffsetY => {
                 both(&|s| s.params.motif.is_some()) && p.pattern_offset().1 != q.pattern_offset().1
             }
-            Setting::OnlyPattern => {
-                both(&|s| s.params.motif.is_some())
-                    && (p.only_pattern == Some(true)) != (q.only_pattern == Some(true))
+            Setting::PatternTurn => both(&|s| s.params.stamp()) && p.pattern_turn() != q.pattern_turn(),
+            Setting::Needles => {
+                both(&|s| s.params.motif.is_some()) && p.pattern_needles() != q.pattern_needles()
             }
             Setting::Contrast => flash.contrast != other.contrast,
             Setting::Sews => flash.dark_fabric != other.dark_fabric,
@@ -5095,11 +5097,15 @@ pub(crate) fn share_changes_with(
                 .or_else(|| design::shape_motif(p).map(|m| (m.w / 10.0, m.h / 10.0)))
                 .unwrap_or((nw, nh));
             p.tile = Some(if axis == 0 { (nw, ch) } else { (cw, nh) });
-            share!(layout: Layout);
         } else {
-            share!(tile: Tile, layout: Layout);
+            share!(tile: Tile);
         }
-        share!(align: PatternAlign, only_pattern: OnlyPattern);
+        // (A motif fill has no stamp: it keeps the layout it has.)
+        let to_stamp = now.layout == Some(zigzag::stitch::motif::Layout::Single);
+        if (now.layout != was.layout || set == Some(Setting::Layout)) && !(to_stamp && p.kind == Some(Kind::Motif)) {
+            p.set_layout(now.layout);
+        }
+        share!(align: PatternAlign, turn: PatternTurn, needles: Needles);
         // (Across and down apart: setting one leaves each its own other.)
         let ((nx, ny), (wx, wy), mut at) = (now.pattern_offset(), was.pattern_offset(), p.pattern_offset());
         if nx != wx || set == Some(Setting::OffsetX) {
@@ -5108,7 +5114,8 @@ pub(crate) fn share_changes_with(
         if ny != wy || set == Some(Setting::OffsetY) {
             at.1 = ny;
         }
-        if at != p.pattern_offset() {
+        // (A stamp's is from its middle: it says nothing to copies.)
+        if at != p.pattern_offset() && p.stamp() == now.stamp() {
             p.offset = (at != (0.0, 0.0)).then_some(at);
         }
     }
@@ -7853,6 +7860,10 @@ pub(crate) mod tests {
         let line = Some(vec![vec![(0.0, 0.0), (2.0, 2.0)]]);
         let redwork = Params { redwork: Some(true), ..of(Kind::Run) };
         let motif = Params { motif: line.clone(), ..of(Kind::Fill) };
+        let closed = Params {
+            motif: Some(vec![vec![(0.0, 0.0), (2.0, 2.0), (0.0, 4.0), (0.0, 0.0)]]), ..of(Kind::Fill)
+        };
+        let stamp = Params { layout: Some(zigzag::stitch::motif::Layout::Single), ..motif.clone() };
         let (fill, satin) = (of(Kind::Fill), of(Kind::Satin));
         let raised = Params { pads: Some(2), ..satin.clone() };
         let border = Params { border: Some(true), ..satin.clone() };
@@ -7890,6 +7901,11 @@ pub(crate) mod tests {
             }),
             (S::OffsetX, &motif, Params { offset: Some((1.5, 0.0)), ..motif.clone() }),
             (S::OffsetY, &motif, Params { offset: Some((0.0, -1.5)), ..motif.clone() }),
+            (S::PatternTurn, &stamp, Params { turn: Some(30.0), ..stamp.clone() }),
+            // (Pattern only has longer stitches too.)
+            (S::Needles, &closed, Params {
+                needles: Some(zigzag::stitch::motif::Needles::Outside), ..closed.clone()
+            }),
             (S::Tile, &motif, Params { tile: Some((5.0, 5.0)), ..motif.clone() }),
             (S::Border, &satin, border.clone()),
             (S::Width, &border, Params { width: Some(5.5), ..border.clone() }),

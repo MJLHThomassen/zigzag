@@ -393,6 +393,15 @@ impl Document {
             .filter(|s| affected.contains(s.id.as_str()))
             .filter_map(|s| Some((s.uid, s.params.middle?)))
             .collect();
+        // (And a stamp, which turns with its shape too: kept from the middle
+        // of the shape's box, which isn't the turned box's. Its size is its
+        // own, as every pattern's is.)
+        let stamps: Vec<(usize, P, f64)> = self
+            .shapes
+            .iter()
+            .filter(|s| affected.contains(s.id.as_str()) && m[..4] != [1.0, 0.0, 0.0, 1.0])
+            .filter_map(|s| Some((s.uid, crate::design::stamp_middle(s)?, s.params.pattern_turn())))
+            .collect();
         // (And cross-stitch cells laid out with their object.)
         let grids: Vec<(usize, [f64; 4])> = self
             .shapes
@@ -517,6 +526,25 @@ impl Document {
             if let Some(s) = self.shapes.iter_mut().find(|s| s.uid == uid) {
                 let q = affine_apply([m[0], m[1], m[2], m[3], 0.0, 0.0], P::new(x, y));
                 s.params.middle = Some(((q.x * 100.0).round() / 100.0, (q.y * 100.0).round() / 100.0));
+            }
+        }
+        for (uid, at, turn) in stamps {
+            if let Some(s) = self.shapes.iter_mut().find(|s| s.uid == uid) {
+                crate::design::put_stamp(s, affine_apply(m, at), 0.01);
+                // (Turned as far as `m` turns, however it stretches. One that
+                // mirrors has the drawing mirrored, left to right, and what's
+                // left is a turn, the other way round.)
+                let mirrors = m[0] * m[3] - m[1] * m[2] < 0.0;
+                let (a, b) = if mirrors { (-m[0], -m[1]) } else { (m[0], m[1]) };
+                let by = (b - m[2]).atan2(a + m[3]).to_degrees();
+                let now = by + if mirrors { -turn } else { turn };
+                let now = 180.0 - (180.0 - (now * 10.0).round() / 10.0).rem_euclid(360.0);
+                if mirrors && let Some(lines) = &mut s.params.motif {
+                    *lines = super::patterns::mirrored(lines);
+                }
+                if (now - turn).abs() > 0.05 {
+                    s.params.turn = Some(now).filter(|a| a.abs() > 0.05);
+                }
             }
         }
         for (uid, grid) in grids {
