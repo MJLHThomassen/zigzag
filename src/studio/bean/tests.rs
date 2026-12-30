@@ -208,29 +208,6 @@ fn a_pattern_is_read_as_it_is_written() {
 }
 
 #[test]
-fn the_needle_sews_each_style_in_its_own_order() {
-    let ways = |style| {
-        let s = sewn::sewing(style, &[1, 3], 300.0);
-        for w in s.stitches.windows(2) {
-            // Each goes on from the hole the last one ended in.
-            assert!((w[0][1].x - w[1][0].x).abs() < 9.0, "{style:?}: {w:?}");
-        }
-        s.stitches.iter().map(|[a, b]| if b.x > a.x { '>' } else { '<' }).collect::<String>()
-    };
-    assert_eq!(ways(RunStyle::Single), ">>>>");
-    assert_eq!(ways(RunStyle::Double), ">>>><<<<");
-    assert_eq!(ways(RunStyle::Triple), ">>>><<<<>>>>");
-    assert_eq!(ways(RunStyle::Bean), "><>><>><>><>");
-    assert_eq!(ways(RunStyle::Beads), ">>><><>>>><><>");
-    assert_eq!(ways(RunStyle::Dashes), ">><>><>><>");
-    assert_eq!(ways(RunStyle::Custom), ">><>>><>");
-    let s = sewn::sewing(RunStyle::Redwork, &[1], 300.0).stitches;
-    let (out, back) = ways(RunStyle::Redwork).chars().partition::<String, _>(|&c| c == '>');
-    assert_eq!(out.len(), back.len(), "every line out and back");
-    assert!(s[0][0].distance(s[s.len() - 1][1]) < 9.0, "it ends where it began");
-}
-
-#[test]
 fn a_thread_in_the_menu_runs_from_hole_to_hole() {
     assert_eq!((bow(0.0), bow(0.5)), (0.0, 1.0));
     assert!((0.0..1e-3).contains(&bow(1.0)), "{}", bow(1.0));

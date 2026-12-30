@@ -131,7 +131,8 @@ pub(crate) fn rows(fm: &mut Form, cloth: Rect, pr: &mut Params, mixed: &Mixed, l
         kept.pattern = pattern;
     }
     match pointed {
-        Some((style, menu)) if picked.is_none() => sewn::pointed(fm.ui, cloth, menu, style, &start),
+        // What's pointed at in the menu, before it's chosen.
+        Some(style) if picked.is_none() => sewn::still(fm.ui, cloth, Some(style), &start, None),
         _ => sewn::still(fm.ui, cloth, (!many || picked.is_some()).then_some(now), pr.run_bean(), bar),
     }
     fm.ui.data_mut(|d| d.insert_temp(id, kept));
@@ -164,9 +165,9 @@ fn style_tip(style: RunStyle) -> &'static str {
 }
 
 /// The menu: each style's name, and its thread drawn at the right. The one
-/// clicked, if one was, and the one pointed at, with where the menu is. `custom`: Custom's pattern, or the one it would start
-/// from.
-fn style_menu(ui: &mut egui::Ui, lid: egui::Id, now: RunStyle, many: bool, custom: &[u32]) -> (Option<RunStyle>, Option<(RunStyle, Rect)>) {
+/// clicked, if one was, and the one pointed at. `custom`: Custom's pattern,
+/// or the one it would start from.
+fn style_menu(ui: &mut egui::Ui, lid: egui::Id, now: RunStyle, many: bool, custom: &[u32]) -> (Option<RunStyle>, Option<RunStyle>) {
     /// How long the drawing is in the menu, and in its button.
     const LONG: f32 = 64.0;
     const SHORT: f32 = 44.0;
@@ -226,8 +227,7 @@ fn style_menu(ui: &mut egui::Ui, lid: egui::Id, now: RunStyle, many: bool, custo
                         picked = Some(style);
                     }
                 }
-                let menu = ui.min_rect();
-                (picked, pointed.map(|style| (style, menu)))
+                (picked, pointed)
             })
         })
         .inner;
