@@ -227,6 +227,26 @@ pub fn meander(
     out
 }
 
+/// Matched points along a ripple's two rails. `None` if they aren't a pair
+/// of open rails.
+fn across(lines: &[(Polyline, bool)], marked: Option<(usize, usize)>) -> Option<Vec<(P, P)>> {
+    let r = super::satin::rails_from_subpaths(lines, marked.or_else(|| (lines.len() == 2).then_some((0, 1))))?;
+    if r.closed { return None; }
+    let samples = super::satin::pairs(&r, 3.0);
+    (samples.len() >= 2).then_some(samples)
+}
+
+/// The area [`between_rails`]' rows are sewn over, however many there are,
+/// as clean rings. (Taken a step at a time: where the rails cross, or one
+/// bends far more than the other, the rows go outside a ring of the two.)
+pub fn between_area(lines: &[(Polyline, bool)], marked: Option<(usize, usize)>) -> Option<Vec<Polyline>> {
+    let steps: Vec<(Vec<Polyline>, FillRule)> = across(lines, marked)?
+        .windows(2)
+        .map(|w| (vec![vec![w[0].0, w[1].0, w[1].1, w[0].1]], FillRule::NonZero))
+        .collect();
+    Some(crate::boolean::union(&steps)).filter(|rings| !rings.is_empty())
+}
+
 /// Open ripples between a pair of editable rails. Sample corresponding
 /// points (including rung constraints), then sew alternate rows backwards.
 /// Include the joins in the length limit, even across a wide gap.
@@ -234,10 +254,7 @@ pub fn between_rails(
     lines: &[(Polyline, bool)], marked: Option<(usize, usize)>,
     count: usize, len: f64, reverse: bool,
 ) -> Option<Polyline> {
-    let r = super::satin::rails_from_subpaths(lines, marked.or_else(|| (lines.len() == 2).then_some((0, 1))))?;
-    if r.closed { return None; }
-    let samples = super::satin::pairs(&r, 3.0);
-    if samples.len() < 2 { return None; }
+    let samples = across(lines, marked)?;
     let mut run = Vec::<P>::new();
     let n = count.clamp(2, 100);
     for k in 0..n {

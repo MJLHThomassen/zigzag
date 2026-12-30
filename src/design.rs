@@ -6265,6 +6265,13 @@ pub fn ripple_path(shape: &Shape, fabric: &Fabric) -> Option<Arc<Polyline>> {
     Some(path)
 }
 
+/// The area a stroke ripple's rows are sewn over, for what goes around it.
+pub fn ripple_area(shape: &Shape) -> Option<Vec<Polyline>> {
+    let Geometry::Stroke { lines, .. } = &shape.geometry else { return None };
+    if shape.params.kind != Some(Kind::Ripple) { return None; }
+    crate::stitch::patterns::between_area(lines, shape.params.satin_rails())
+}
+
 /// Pre-extracted edges of a geometry with per-edge AABBs for fast [`object_gap_edges`].
 struct ShapeEdges {
     segs: Vec<((P, P), f64, f64, f64, f64)>,

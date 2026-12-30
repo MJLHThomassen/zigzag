@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Add Shape Around**, **Add Appliqué Around**, **Use as Shape Around** and
+  the **Background** treat a ripple between two lines as one solid object:
+  they go around the whole rippled area instead of around each line.
+
 ## 0.1.29 — 2026-12-29
 
 Thank you to everyone who contributed to this release: Maarten Thomassen,
