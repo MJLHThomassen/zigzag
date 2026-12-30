@@ -204,6 +204,32 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir.parent().unwrap());
     }
 
+    /// The worksheet is made off the UI thread, and is in the unit chosen
+    /// all the same. The README is in millimetres whatever that is.
+    #[test]
+    fn the_worksheet_made_in_the_background_is_in_the_unit_chosen() {
+        let mut s = studio();
+        s.set_units(crate::units::Unit::In);
+        s.ed.doc.settings.set_hoop(zigzag::hoop::Hoop::rect(100.0, 100.0), None);
+        let dir = scratch("unit").join("Rose");
+        s.file_chosen(crate::file_dialog::Then::Export("all"), Some(dir.clone()), None);
+        let t = std::time::Instant::now();
+        while s.export_all_writing.is_some() && t.elapsed().as_secs() < 60 {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+            s.poll_export_all();
+        }
+        let b = s.ed.design.bounds();
+        let page = std::fs::read_to_string(dir.join("Rose worksheet.html")).unwrap();
+        let size = crate::units::fmt_size(b.width(), b.height());
+        assert!(size.ends_with(" in"), "{size}");
+        assert!(page.contains(&format!("<dt>Size</dt><dd>{size}</dd>")), "{size}");
+        assert!(page.contains("<dt>Hoop</dt><dd>4×4 in (3.937 × 3.937 in)</dd>"));
+        let readme = std::fs::read_to_string(dir.join("README.txt")).unwrap();
+        assert!(readme.contains(&format!("Size {:.1} x {:.1} mm", b.width() / 10.0, b.height() / 10.0)), "{readme}");
+        s.set_units(crate::units::Unit::Mm);
+        let _ = std::fs::remove_dir_all(dir.parent().unwrap());
+    }
+
     /// The agent's `export` with `"all"`: a zip, or a folder.
     #[test]
     fn the_agent_exports_all() {

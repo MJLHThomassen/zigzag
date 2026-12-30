@@ -42,8 +42,9 @@ pub(super) fn hit_test_on(
         .iter()
         .enumerate()
         .rev()
-        // (A Background fills the hoop round everything: it's picked in
-        // Layers, not on the canvas.)
+        // (A Background fills the hoop round everything: only its border
+        // is picked, and only with the selection tools. See
+        // `Editor::background_at`.)
         .filter(|(i, s)| keep(*i) && !s.background)
         .find_map(|(i, s)| {
             // (A stroke's box is all its lines': a satin drawn as rails and

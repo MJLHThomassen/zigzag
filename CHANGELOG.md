@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.29 — unreleased
+## 0.1.30 — unreleased
 
 - **Bean stitch**, under **Passes** in a Run's Stitch panel, sews each stitch
   3 or 5 times (forward, back, forward) before the next. **Pattern** gives
@@ -13,144 +13,427 @@
 - **Issues** warns of a running stitch with more than 9 threads in the same
   needle holes.
 - Agents: `bean_stitch` in `set_object`.
-- **Stitch › 3D Layers** sews smaller satins under the satins selected, so
-  they bulge (one, two or three, set in the Stitch panel once it's on): for
-  a teddy bear's eyes, nose or mouth. The layers follow the satin when it's
-  moved, resized or reshaped, bend with a curved one, slant to one side and
-  the other in turn so they cross each other, and are sewn in the same
-  thread without cuts. **Step** is how big each is against the one above it,
-  a small picture shows them from the side, and their outlines are on the
-  canvas while the satin is selected. **Angle** is how far they slant. Where
-  thread piles up in one, the issue's fix is **Remove Layer**.
-- Agents: `padding_layers`, `padding_step_percent` and `padding_angle` in `set_object`.
-- ZigZag is in Danish (Dansk).
-- On Linux, the window's title bar and ZigZag's toolbar are one bar, in the
-  colors of your theme, with the buttons to minimize, maximize and close at
-  its right. Set `ZIGZAG_TITLEBAR=system` to keep your desktop's own.
-- Contour rows can be **Rays**: they run out from the middle like a
-  sunburst, and more join in further out to keep the spacing. Set a wide
-  **Spacing** for separate rays, and drag **Center** to move where they
-  start. Agents can set `contour_follow` to `rays`.
-- The **Curvature** tool previews the curve a click will leave: it runs
-  through the snapped point under the pointer, marks that pending point
-  (round for smooth, square for a corner), and shows the real curvature
-  handles of the last two points and the next one — their direction lines
-  and points — on the two newest stretches; they go once the point is
-  placed. Pointing at the first point shows the closed shape, and going on
-  from an open end previews the next point and closing too.
-- Agents can connect on Windows PCs where another program was damaging
-  ZigZag's replies on their way.
-- The **Brush** and **Pencil** now turn a hand-drawn line, rectangle,
-  triangle, diamond, regular polygon, star or ellipse into a clean shape:
-  hold the pointer still at the end of the stroke, drag to resize before
-  letting go, then use the selection box in Direct Selection to resize or
-  rotate it. Click away to go back to the Brush or Pencil. Strokes that
-  aren't close to a standard shape stay smoothed.
-- **Notify When Done** in the Agent panel's ≡ menu (or **Settings › Agent**)
-  tells you when an agent finishes, asks a question, runs out of time or
-  stops with an error while ZigZag is in the background: with the app icon
-  or a silent banner.
-  It's off until you turn it on.
-- A message queued for the agent, or a comment sent from the canvas, no
-  longer takes what you're still writing with it while the stitches are
-  being planned. It goes on its own once they're in, and your draft stays
-  in the prompt box.
 
+## 0.1.29 — 2026-12-29
+
+Thank you to everyone who contributed to this release: Maarten Thomassen,
+Pedro Henrique, Bobby Marko, Steven Horner, wesleydanieell, Santosh Revant
+Tanugula, Devansh Shah, ArtificialTruth and CharnaceRegis.
+
+### Library
+
+- **Window › Library** opens a new panel with shapes to keep between designs.
+  Click one, or drag it onto the canvas: it's added like a shape just drawn,
+  as a fill or, with **Outline** chosen, a line along its edge. **Object › Add
+  to Library** keeps the selected drawing there (its outline, not its thread
+  or stitches), to rename, put in folders and search for (the glass in the
+  panel's header). It starts with 250 shapes: hearts, flowers, animals, food,
+  sports, vehicles, clothes, work, badges for appliqué, the pieces of a jigsaw
+  puzzle and more, most of them from Phosphor Icons, and with the Pattern
+  menu's patterns, which are only lines and so are listed under **Outline**.
+  The panel is hidden until you open it.
+- The Pattern menu lists the same library, with a search field, to fill with:
+  patterns first, then shapes for a Texture. One you choose is saved in the
+  design too, and a pattern you make is kept in the library.
+- Agents: `list_library`, `add_from_library`, `save_to_library` and
+  `edit_library`.
+
+### Background and Shape Around
+
+- **Object › Add Background** fills the hoop around the design: one shape, the
+  hoop's sewing field 5 mm in from its edge (**Edge margin**), with every
+  object on the hoop cut out of it with 3 mm round it (**Gap**). Both rows are
+  at the top of its **Stitch** panel, under a **Linked** row with a button for
+  each object on the hoop; the **×** on one sews the Background under it. It's
+  sewn first, as a Meander, and takes any stitch type: a Contour that follows
+  **Echo** rings the whole design, its arcs cut off at the edge margin going
+  on along it, or with **Join: Cut** each tied off. It's drawn again when an
+  object is added, moved, changed or deleted, and when the hoop changes. A
+  basting box isn't cut out of it. One a design. Click its border to select
+  it, then **Delete** takes it away. Inside the border a click goes through
+  it, and a selection box and **Select All** leave it out. The hoop decides
+  its outline, so there it has no box, corners or points to drag, only the
+  handles for how it's sewn (a circle contour's center, its start and end, its
+  stitch direction): **Object › Unlink Shape** makes it an ordinary shape.
+  **Fit to Hoop**, **Export Sizes** and the design's size in the status bar
+  leave it out too. Agents: `add_background`, and `set_object`'s
+  `background_margin_mm`.
+- **Layers** shows a link on every layer the **Background** goes around. Click
+  it to remove that layer’s gap. Point at the row and click again to restore
+  it. A group’s link covers everything in it, and with several layers selected
+  it covers them all. Meander sews under an unlinked layer. With **Remove
+  overlaps** on, Fill and dense Contour still leave out areas under later
+  fills. Large designs redraw the Background while you wait, and Escape
+  cancels the change.
 - **Object › Add Shape Around** puts a filled shape around the selected
   objects, 3 mm out, as an appliqué piece is; or cut out, with a gap round
-  them. Give it any stitch type, as a patch, a frame or for echo quilting. It's linked to
-  them: move, turn, size or reshape them and it's drawn again around them.
-  Its **Distance**, **Inside** (Filled or Cut out) and **Gap** are under
-  their own heading at the top of the Stitch panel, and Layers marks it
-  with a link (pointing at it says what it follows). **Object › Unlink
-  Shape**, also in the right-click menu, leaves it where it is, as an
-  ordinary shape. A shape or an appliqué can go around another such shape,
-  and follows it. It follows what they're made into too: pieces left by
-  the Eraser, a satin's columns, lettering's outlines, or the one shape
-  several are united into. Copied with its objects, the copy follows the
+  them. Give it any stitch type, as a patch, a frame or for echo quilting.
+  It's linked to them: move, turn, size or reshape them and it's drawn again
+  around them. Its **Distance**, **Inside** (Filled or Cut out) and **Gap**
+  are at the top of the Stitch panel, under a **Linked** row with a button for
+  each object it's around. Click one to select it, or the **×** it shows under
+  the pointer to unlink it: the object stays, and the shape no longer goes
+  around it. Layers marks the shape with a link (pointing at it says what it
+  follows). **Object › Unlink Shape**, also in the right-click menu, leaves it
+  where it is, as an ordinary shape. A shape or an appliqué can go around
+  another such shape, and follows it. It follows what they're made into too:
+  pieces left by the Eraser, a satin's columns, lettering's outlines, or the
+  one shape several are united into. Delete one of the objects and the shape
+  draws in around the rest. Copied with its objects, the copy follows the
   copies; copied alone, it isn't linked.
-- **Stitch › Appliqué › Add Appliqué Around** makes the same linked shape,
-  filled, so the piece now follows its design when the design is moved or
-  changed. Pieces made before stay as they were.
+- A shape or an appliqué put around objects has two new rows in the Stitch
+  panel. **Pieces › Joined**, there when the objects are too far apart for one
+  outline, makes it one shape, with bridges between them. **Smoothness** calms
+  its edge, from following every nook (0%) to a rubber band round everything
+  (100%), and never comes nearer the objects than **Distance**: for a patch,
+  try Joined at about 60%.
+- **Object › Use as Shape Around**: select a shape you drew and the objects
+  inside it, and it goes around them. It keeps its own outline, they're cut
+  out of it with a 1 mm **Gap** round them, and the holes follow them when
+  they're moved or reshaped. The menu names the shape, the **Stitch** panel's
+  **Linked** row shows what it goes around, and while it's selected those
+  objects are outlined in a light halo. It's always cut out (no **Inside**
+  row): filled, it would go around nothing.
+- A shape made by **Add Shape Around** or **Use as Shape Around** and sewn as
+  an appliqué keeps its own rows (Linked, Distance, Inside, Gap). Only one
+  made by **Add Appliqué Around** has the appliqué's.
+- **Unlink Shape** on a shape used as a Shape Around gives it back its outline
+  as drawn: its own holes stay, the ones cut round the objects go.
+- Agents: `add_shape_around`, `use_as_shape_around` and `unlink_shape` (with
+  `sources` to unlink some of the objects), and `around_distance_mm`,
+  `around_gap_mm`, `around_joined` and `around_smoothness_pct` in
+  `set_object`.
+
+### Contour Fill
+
+- The **Contour** panel is shorter. **Follow** is now called **Layout**. It
+  and **Style** are icons, with **Spacing** and **Length** between them, and
+  the settings few designs need are under **…** beside Style. There, **Join**
+  has **At a point** for choosing where the rings are joined, and **Center**
+  has **Place it**.
+- Contour rows can be **Rays**: they run out from the middle like a sunburst,
+  and more join in further out to keep the spacing. Set a wide **Spacing** for
+  separate rays, and drag **Center** to move where they start. Agents can set
+  `contour_follow` to `rays`.
+- **Contour Fill** has an **Echo** layout, between **Shape** and **Circle**:
+  rings go round the shape's holes only, such as those of a Shape Around cut
+  out round its objects, and grow outward, cut off at its edge, for echo
+  quilting. **Shape** follows the outline and the holes; objects that merely
+  lie over the shape aren't ringed: with rows close enough to be cut out under
+  them, they stop at their edge. Arcs cut off at the edge go on along it, or
+  with **Join: Cut** are each tied off. Echo has Shape's rows too: **Style**
+  Rings or Spiral (**Start** at the **Holes** or the **Edge**; rings the
+  outline cuts into arcs stay arcs), **Rows** Even or **Flexible** (larger
+  copies of the hole), **Corners** and **Join at**. A shape without holes gets
+  rows that follow its outline, and so does a separate piece of the shape
+  inside one of its holes. A linked shape's **Shape** rows stop at an object
+  on top it isn't linked to just the same; other shapes' rows still go round
+  it. Agents: `contour_follow` takes `echo`.
+- A **Contour** cut out round other objects joins its rings where they're
+  close together. The thread no longer runs alongside a ring to get from the
+  tip of one to the tip of the next.
+- **Corners** set with several **Contour** fills selected goes to all of them,
+  not only the first.
+
+### Trace Image and cross-stitch
+
+- **Trace Image** has all it does in one row: **Shapes**, **Rows** (a photo in
+  rows of one thread, which was **Photo**), **Cross**, new, and **Line**
+  (which was **Line Drawing**).
+- **Cross** makes a picture into cross-stitch: a grid of crosses, in 2 to 20
+  threads of its own colors or of a thread chart. Set the cross size, ignore
+  specks, sew each cross once, twice or three times, draw or erase single
+  crosses in the preview (the other mouse button erases too), and leave a
+  color out. What you draw stays where it is in the picture at another width
+  or cross size. It's placed as one group, a Cross-stitch object for each
+  thread; resize it and its crosses grow with it. **Edit Trace** opens it at
+  the size it is now, sewn as the Stitch panel has it. Agents: `cross_stitch`
+  in `trace_image`.
+- The cloth can be part of a traced design. In Trace Image, choose a
+  **Fabric** and every area in that color is left unsewn, so the black parts
+  of a logo aren't stitched on a black hat. That goes for areas inside the
+  artwork too, with no fill or underlay beneath them. It starts as a swatch
+  with a slash, for none: click it to choose a color, or use the eyedropper to
+  pick it from the picture. **Tolerance** says how near a color has to be, and
+  the preview shows the design on that fabric. Agents can do the same.
+- Cross-stitch goes on over a corner that two crosses share, instead of
+  cutting the thread there or sewing a straight line across, on every object:
+  it did only with a **Start** or an **End** point. Each part finishes beside
+  what's sewn next in the same thread, so objects that touch (a row or a
+  square each, as in pixel art) are sewn on from one to the next. Existing
+  designs sew the same crosses, with fewer trims.
+- **Sewn** in the Stitch panel sews a cross-stitch object's crosses once,
+  twice or three times. Agents: `cross_times` in `set_object`.
+- In Trace Image, Escape closes a menu or the colors open in it. It used to
+  close the window too, and the trace was lost.
+- In **Trace Image**, opening a line drawing's **Advanced** settings no longer
+  sets **Blur** or **Threshold** by itself. They follow **Detail** until you
+  change them, and again once they're put back at their mark.
+
+### Redwork, basting and filled shapes
+
+- **Redwork**: a line drawing sewn in one piece of thread. Select its lines
+  and choose **Object › Path › Make Redwork**. The thread goes out along the
+  lines and back over them, so every line is sewn exactly twice, with no
+  trims, and it finishes where it began. Lines that nearly touch are joined,
+  up to 1 mm apart; **Join gaps** in the Stitch panel's advanced settings
+  changes that. Your lines stay as you drew them: move one or add a branch and
+  the thread finds its way again, and a Start point can go on any of them. For
+  a drawing that's already one object, choose **Redwork** beside Single,
+  Double and Triple under **Passes**. Agents can do the same.
+- **Object › Path › Make Filled Shape** turns loose lines and arcs into a
+  shape you can fill, for outlines drawn in a CAD program. Select the pieces
+  and it joins them end to end, closes them and fills them in one step, and
+  then you can choose any stitch type, satin across the shape included. Gaps
+  up to 3 mm are bridged, lines drawn twice are taken once, and an outline
+  inside another in the same thread becomes a hole. Several shapes can be made
+  at once, and one line that isn't straight will do. It's in the right-click
+  menu too. Agents can use `make_filled_shape`.
+- **Stitch › Add Basting Box** puts a rectangle of long, loose stitches around
+  your design in one click. It's sewn first, to hold the fabric on its
+  stabilizer, and you snip it and pull it out when the design is done. The box
+  goes 5 mm outside the design, or nearer in a tight hoop, and the machine
+  stops after it so you can check where the design will go. Choose it again
+  after changing the design and the box is fitted to it. It's an object like
+  any other: change its thread or its stitch length, drag its sides, or delete
+  it. Agents can add one with `add_basting_box`.
+- **Length** for running stitches goes up to 8 mm, for basting. It stopped at
+  5 mm.
+
+### Satin and lettering
+
+- **Stitch › 3D Layers…** sews one, two or three smaller satins under the
+  satins selected, so they bulge: for a teddy bear's eyes, nose or mouth. A
+  small window shows them from the side, and on the canvas as you change them;
+  choose it again to change them, or **Off** to take them away. The layers
+  follow the satin when it's moved, resized or reshaped, bend with a curved
+  one, slant to one side and the other in turn so they cross each other, and
+  are sewn in the same thread without cuts. **Step** is how big each is
+  against the one above it, and **Angle** is how far they slant. Where thread
+  piles up in one, the issue's fix is **Remove Layer**. If no layer fits, the
+  satin keeps its usual underlay. Cancel keeps everything you selected,
+  including shapes other than satins.
+- Paint satin with a drawing tablet's pen: press harder for a wider line. On
+  Mac and Windows, paint a line with the **Brush**, then choose **Pressure**
+  where you choose Round or Flat. How hard you pressed is saved with the line,
+  so you can go back to an even one, or change its width, at any time. A line
+  you hold into a clean shape keeps it too. Agents can set `satin_brush` to
+  `pressure` on a line painted with a pen. On Windows, keep Windows Ink turned
+  on in the tablet's own settings.
+- Lettering in a BX font keeps its density when you resize it. Satin gets more
+  stitches as the letters grow and fewer as they shrink, at the spacing, slant
+  and sewing order the font was made with, so big letters no longer show the
+  fabric and small ones no longer crowd. At the size the font was made, it
+  sews stitch for stitch as before. Lettering in saved designs gets this when
+  you open them, so check the stitch count of any you had resized. Letters
+  with fills in them still stretch, and the panel says so.
+- **Reset to Defaults** keeps the lines of a satin outline apart after it's
+  taken off its shape. It used to sew one wide column between them.
+
+### Brush, Pencil and Curvature
+
+- The **Brush** and **Pencil** now turn a hand-drawn line, rectangle,
+  triangle, diamond, regular polygon, star or ellipse into a clean shape: hold
+  the pointer still at the end of the stroke, drag to resize before letting
+  go, then use the selection box in Direct Selection to resize or rotate it.
+  Click away from it, or undo it, to go back to the Brush or Pencil. Strokes
+  that aren't close to a standard shape stay smoothed.
+- The **Curvature** tool previews the curve a click will leave: it runs
+  through the snapped point under the pointer, marks that pending point (round
+  for smooth, square for a corner), and shows the real curvature handles of
+  the last two points and the next one — their direction lines and points — on
+  the two newest stretches. The last stretch keeps its two until the path is
+  finished. Pointing at the first point shows the closed shape, and going on
+  from an open end previews the next point and closing too.
+
+### Pattern Fill
+
+- **Pattern Fill** in **Motif** mode reaches its shape's edge all the way
+  round: the pattern is cut exactly where it meets the outline, instead of
+  leaving out every piece that crosses it, and the thread between rows follows
+  the outline, round its corners too. Motif fills in designs you've already
+  made gain the same pieces along their edges; their pattern stays where it
+  was.
+- **Pattern Fill** has **Align to**, in Texture and in Motif. **Shape** starts
+  the pattern at the shape's top-left corner, and is what a new Pattern Fill
+  has. **Page** lets shapes drawn together share one pattern, as before, and
+  is what designs you've already made keep.
+- **Offset** moves a Pattern Fill's pattern right and down.
+- A pattern you draw bigger or smaller is sewn that much bigger or smaller in
+  the shapes that use it, instead of being shrunk back to its old size. A
+  **Size** you've set for a shape stays in proportion.
+- Agents: `motif_align` and `motif_offset_mm` in `set_object`.
+
+### Appliqué and Blanket
+
+- **Stitch › Appliqué › Add Appliqué Around** makes a linked shape, as **Add
+  Shape Around** does, so the piece now follows its design when the design is
+  moved or changed. Pieces made before stay as they were.
 - **Blanket** can be sewn as a **V stitch**, as an appliqué's cover can: a
   line along the edge with a V into the shape every so often. Choose **E
-  stitch** or **V stitch** in the Stitch panel's **Stitch** row
-  (`prongs=v` in an id; `blanket_stitch` for agents). Existing Blanket
-  objects stay an E stitch.
-- **Blanket** has more settings, for E and V stitch: **Prong side** puts
-  the prongs inside the shape or outside it (or flips them to the other
-  side of an open line), **Run passes** sews each stitch of the line
-  1, 3 or 5 times before the next,
-  **Stitch length** sets the stitches along the line and how wide a V is,
-  and **Spacing** goes up to 10 mm. For E stitch, **Stroke passes** sews
-  each prong up to 3 times. The passes and Stitch length are among the
-  advanced settings. In an id: `prongside=outside`, `passes=3`,
+  stitch** or **V stitch** in the Stitch panel's **Stitch** row (`prongs=v` in
+  an id; `blanket_stitch` for agents). Existing Blanket objects stay an E
+  stitch.
+- **Blanket** has more settings, for E and V stitch: **Prong side** puts the
+  prongs inside the shape or outside it (or flips them to the other side of an
+  open line), **Run passes** sews each stitch of the line 1, 3 or 5 times
+  before the next, **Stitch length** sets the stitches along the line and how
+  wide a V is, and **Spacing** goes up to 10 mm. For E stitch, **Stroke
+  passes** sews each prong up to 3 times. The passes and Stitch length are
+  among the advanced settings. In an id: `prongside=outside`, `passes=3`,
   `pitch=2`, `strokes=3`.
 - Changing an object from **Blanket** to another stitch type, or back, no
   longer takes the **Spacing** with it: a blanket stitch's prongs are a few
   times as far apart as a fill's rows, so each keeps its own.
-- Agents: `add_shape_around` and `unlink_shape`, and `around_distance_mm`
-  and `around_gap_mm` in `set_object`.
-- **Object › Use as Shape Around**: select a shape you drew and the
-  objects inside it, and it goes around them. It keeps its own outline,
-  they're cut out of it with a 1 mm **Gap** round them, and the holes
-  follow them when they're moved or reshaped. The menu names the shape,
-  the **Stitch** panel's heading names what it goes around, and while it's
-  selected those objects are outlined in a light halo. It's always cut out
-  (no **Inside** row): filled, it would go around nothing.
-- A shape made by **Add Shape Around** or **Use as Shape Around** and
-  sewn as an appliqué keeps its **Shape Around** rows (Distance, Inside,
-  Gap). Only one made by **Add Appliqué Around** has the appliqué's.
-- **Contour Fill** can **Follow Echo** (between **Shape** and **Circle**):
-  rings go round the shape's holes only, such as those of a Shape Around
-  cut out round its objects, and grow outward, cut off at its edge, for
-  echo quilting. **Shape** follows the outline and the holes; objects that
-  merely lie over the shape aren't ringed: with rows close enough to be
-  cut out under them, they stop at their edge. Arcs cut off at the edge go
-  on along it, or with **Join: Cut** are each tied off. Echo has Shape's
-  rows too: **Style** Rings or Spiral (**Start** at the **Holes** or the
-  **Edge**; rings the outline cuts into arcs stay arcs), **Rows** Even or
-  **Flexible** (larger copies of the hole), **Corners** and **Join at**. A
-  shape without holes gets rows that follow its outline, and so does a
-  separate piece of the shape inside one of its holes.
-  A linked shape's **Shape** rows stop at an object on top it isn't linked
-  to just the same; other shapes' rows still go round it.
-- **Unlink Shape** on a shape used as a Shape Around gives it back its
-  outline as drawn: its own holes stay, the ones cut round the objects go.
-- Agents: `use_as_shape_around`, and `contour_follow` takes `echo`.
-- **Object › Add Background** fills the hoop around the design: one shape,
-  the hoop's sewing field 5 mm in from its edge (**Edge margin**), with
-  every object on the hoop cut out of it with 3 mm round it (**Gap**). Both
-  rows are at the top of its **Stitch** panel, under a **Background**
-  heading. It's sewn first, as a Meander, and takes any stitch type: a
-  Contour that follows **Echo** rings the whole design, its arcs cut off at
-  the edge margin going on along it, or with **Join: Cut** each tied off.
-  It's drawn again when an object is added, moved, changed or deleted, and
-  when the hoop changes. One a design. On the canvas a click or a selection
-  box goes through it, and **Select All** leaves it out: select it in
-  **Layers**. The hoop decides its outline, so there it has no box, corners
-  or points to drag, only the handles for how it's sewn (a circle contour's
-  center, its start and end, its stitch direction): **Object › Unlink
-  Shape** makes it an ordinary shape. **Fit to Hoop**, **Export Sizes** and
-  the design's size in the status bar leave it out too. Agents:
-  `add_background`, and `set_object`'s `background_margin_mm`.
-- On a Mac, a lesson video keeps its whole closing clip when the computer
-  is busy. It could stop a moment into it.
+
+### Trims and thread path
+
+- **Blend** no longer sews lines across the picture. The thread goes under
+  what's sewn later, over its own color, or along the edges of shapes, and is
+  cut where a line would show, even on a lighter or darker shade. Designs
+  saved with Blend on may have more trims. **Connect** still sews every gap up
+  to its length, now by the way that shows least.
+- The thread's connections inside an object can be reshaped, not only the ones
+  between objects. When parts of a design are merged into one object, by
+  **Simplify Design** say, the thread still goes from part to part, and where
+  it shows you can now take hold of it. Click it with the Point tool, then
+  drag its middle to pull a point out. Move the points or delete them, and
+  pull out handles to curve it. Its two ends stay where the stitching stops
+  and starts. It works with the Selection tool too, and in objects whose
+  stitches you've edited by hand.
+- **Clear Thread Route** works after a change in fill spacing.
+- A fill with its stitches edited by hand (**Stitch › Edit Stitches**) no
+  longer loses stitches along its edges. Where its rows are closer together
+  than the shortest stitch, moving one needle point used to leave small gaps
+  all along the outline. Designs you already saved sew in full again when you
+  open them.
+
+### Agent
+
+- Before they finish, agents run Auto-Fix, then fix what's left themselves,
+  with steps to try for most issues. For them, Auto-Fix also joins short
+  pieces where the thread stays out of sight, and one fix that doesn't work no
+  longer undoes the others.
+- Agents build a patch's border from the design's own outline, so the space
+  around it is even. A design review points out a border that isn't.
+- The Agent panel no longer warns about steps the agent puts right itself, or
+  about issues it already looked at. Open the steps to see why one failed.
+- The Agent has a button to attach images again
+  ([#215](https://github.com/simpsoka/zigzag/issues/215)), or drop or paste
+  them as before. What you write has the panel's whole width now, with the
+  buttons in a row under it, and Send is a smaller rounded square.
+- A message sent while the stitches are being worked out is shown above the
+  prompt until it goes, with a × to take it back.
+- Queued messages and **Send Now** keep your next draft and its pictures
+  separate. Sending a canvas comment leaves panel attachments in place. If a
+  message waits for stitches, comments you add or edit after pressing Send
+  stay open for your next message.
+- **Notify When Done** in the Agent panel's ≡ menu (or **Settings › Agent**)
+  tells you when an agent finishes, asks a question, runs out of time or stops
+  with an error while ZigZag is in the background: with the app icon or a
+  silent banner. It's off until you turn it on.
+- Agents can set the order yarn fills a couching shape in: a spiral or zigzag,
+  where it starts and where it ends.
+- Agents can write a gradient's stops from 0 to 1, with a color for each.
+- Agents: `padding_layers`, `padding_step_percent` and `padding_angle` in
+  `set_object`.
+- Agents can connect on Windows PCs where another program was damaging
+  ZigZag's replies on their way.
+- The library behind the connection between ZigZag and agents on your computer
+  is updated, with fixes for two security issues found in it.
+
+### Files and threads
+
 - **Embrilliance .be files open as objects.** Lettering comes in as text you
   can retype, in the same BX font; drawn runs, bean stitches included, and
   satin columns come in as runs and satins with their own settings. Each is
-  checked against the stitches the file saves, and where they differ the
-  saved stitches are kept. Each design's parts are grouped under the design's
-  name, as Embrilliance lists them, expanded designs too; in a drawn design,
-  satin columns next to each other sew as one satin. Where the font isn't
-  installed the letters stay stitches, and ZigZag says which font to add.
-  Embrilliance's own fonts, fills, satin borders and text on a circle stay
-  stitches.
+  checked against the stitches the file saves, and where they differ the saved
+  stitches are kept. Each design's parts are grouped under the design's name,
+  as Embrilliance lists them, expanded designs too; in a drawn design, satin
+  columns next to each other sew as one satin. Where the font isn't installed
+  the letters stay stitches, and ZigZag says which font to add. Embrilliance's
+  own fonts, fills, satin borders and text on a circle stay stitches. Missing
+  thread colors are assigned across the whole file to preserve thread changes
+  between designs.
+- The web package's editor engine also opens editable objects from .be files.
+  It keeps lettering as stitches if its font is unavailable in the browser.
+  Changing stitch type and underlay together applies the underlay to the new
+  stitch type.
+- New thread chart: **New brothread Polyester**, 166 solid colors read from
+  New brothread's own color cards and spool photos: the 40, 63 and 80 sets,
+  and 25 more from the 5000 m spools. Threads keep the numbers on your spools,
+  so the 80 set's start with N. The colors are close, not exact, as they come
+  from pictures of the thread.
+- The worksheet gives the design's size and the hoop's in the unit you've
+  chosen in **View › Units**: inches, centimeters or millimeters. The size was
+  in millimeters whatever you chose. A standard hoop keeps the name it's sold
+  by, with its real size after it.
+
+### Hoops and view
+
+- **View › Zoom to Hoop** shows the whole hoop with your design in it, and any
+  part of the design that's outside it
+  ([#219](https://github.com/simpsoka/zigzag/issues/219)). It's in the status
+  bar's zoom menu too. **Zoom to Fit** still shows just the design.
+- Turn off **View › Hoop** to work without one until you know how large the
+  design will be. The fabric then fills the canvas, and nothing snaps to the
+  hoop. The design still has its hoop, and Issues still says when it doesn't
+  fit.
+- The standard hoops are listed by size alone, without the names of machines
+  you may not have. Your own machine's hoops still come first.
 - **Screen size** in **Settings › General** (and **Screen Size…** in the
-  status bar's zoom menu) lets you set each monitor's diagonal size in
-  inches so **View › Actual Size** (`100%`) matches real dimensions, and
-  Linux now reads your monitor's size automatically on both Wayland and
-  X11.
+  status bar's zoom menu) lets you set each monitor's diagonal size in inches
+  so **View › Actual Size** (`100%`) matches real dimensions, and Linux now
+  reads your monitor's size automatically on both Wayland and X11. Your
+  calibration still works when you change the interface zoom, even if ZigZag
+  can’t identify the monitor.
+- The View menu is shorter: Play Stitch-Out, Previous Stop and Next Stop are
+  the buttons beside the stitch-out bar. Space, `,` and `.` still work, and
+  can be changed in Edit › Keyboard Shortcuts.
+
+### Linux
+
+- On Linux, ZigZag's interface now looks the same on every computer. Its font,
+  Inter, comes built in, so there's nothing to install. Before, ZigZag used
+  whichever font it found, and in a wide one long names were cut short or
+  drawn smaller. Headings are now bold everywhere too. Japanese, Chinese,
+  Korean, Hindi and Bengali still come from your system's fonts, and your
+  lettering fonts are the same as before.
+- On Linux, the window's title bar and ZigZag's toolbar are one bar, in the
+  colors of your theme, with the buttons to minimize, maximize and close at
+  its right. Set `ZIGZAG_TITLEBAR=system` to keep your desktop's own.
+- On Linux, an unusual message from another program can no longer cut screen
+  readers off from ZigZag.
+
+### Everyday fixes
+
+- Dragging an object starts right away in a design with a lot of lettering.
+  ZigZag used to wait while it worked out the stitches uncovered underneath;
+  now they fill in as you drag.
+- Selecting many objects at once is faster.
+- You can use any word in an object's name, such as **satin** or **border**.
+- A warning you've ignored stays ignored when changing how its part is
+  stitched gives that part a new name in the file.
+- Only selecting objects in a group that has stitch settings of its own no
+  longer sets their **Spacing**, **Density** or **Length** to the fabric's
+  default, with a step to undo. With several selected, it could replace a
+  value one of them had. It happened on fabrics other than Standard, such as
+  to fills on **Thin cotton cap** and **Leather and vinyl**.
+- Clicking in a number field and leaving it changes nothing. What a field
+  shows is rounded, most of all in inches, and that used to become the
+  setting, with a step to undo.
+- In light mode, the empty part of a slider's bar has a thin edge, so it's
+  easier to see. So do the sewing timeline and the color picker's bars.
+- On a Mac, ZigZag's icon is the same size as other apps' icons. It was a
+  little too big.
+- When an update doesn't open and your earlier version is put back, the
+  message now names the right menu for finding the update again: **Help** on
+  Windows and Linux, **ZigZag** on a Mac.
+- ZigZag opens when its record of a design sent to your machine is damaged. It
+  used to close as it started; now it skips that record.
+- On a Mac, a lesson video keeps its whole closing clip when the computer is
+  busy. It could stop a moment into it.
+- ZigZag is in Danish (Dansk).
 
 ## 0.1.28 — 2026-12-24
 

@@ -30,6 +30,7 @@ impl Studio {
         self.ws.set_window(zigzag::editor::workspace::Window {
             shows_shapes: self.shows_shapes(),
             preview_thread_mm: Some(self.prefs.preview_thread_mm),
+            hoop_hidden: !self.prefs.show_hoop,
             stitches_can_wait: self.stitches_can_wait(),
             playing: self.playing,
             edit_connections: self.prefs.edit_connections,

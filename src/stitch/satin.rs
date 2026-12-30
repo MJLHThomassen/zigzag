@@ -1552,7 +1552,7 @@ const SPLIT_ROOM: f64 = 5.0;
 /// `random` (0 to 1) varies where they fall: up to a quarter, it takes the
 /// place of the stagger, whose repeat can show as a moiré; and the pieces'
 /// lengths vary by that share, one from the next.
-fn split_top(pts: &[P], max: f64, random: f64) -> Polyline {
+pub(crate) fn split_top(pts: &[P], max: f64, random: f64) -> Polyline {
     if !max.is_finite() || max <= 0.0 {
         return pts.to_vec();
     }
@@ -1994,13 +1994,10 @@ pub fn crossed(top: &Rails, layers: Vec<Rails>, angle: f64, sewn: impl Fn(&Rails
         .enumerate()
         .map(|(k, r)| {
             let p = sewn(&r);
-            let over = as_drawn + p.lean;
-            let side = if (over > 1e-6) == (k % 2 == 0) { -1.0 } else { 1.0 };
             if angle == 0.0 {
                 return (r, SatinParams { split: Some(p.split.unwrap_or(PAD_LONGEST).min(PAD_LONGEST)), ..p });
             }
-            let most = PAD_MOST.to_radians();
-            let by = (over + side * angle.to_radians()).clamp(-most, most) - as_drawn;
+            let by = crossing(as_drawn, p.lean, k, angle);
             let split = Some(p.split.unwrap_or(PAD_LONGEST).min(PAD_LONGEST));
             if r.closed {
                 return (r, SatinParams { lean: by, spacing: p.spacing / by.cos().max(0.5), split, ..p });
@@ -2014,6 +2011,30 @@ pub fn crossed(top: &Rails, layers: Vec<Rails>, angle: f64, sewn: impl Fn(&Rails
             }
         })
         .collect()
+}
+
+/// How far layer `k` ([`crossed`]) turns its rows from how they're drawn,
+/// under a column whose rows are drawn at `as_drawn` and lean by `lean`:
+/// all in radians, but `angle`.
+fn crossing(as_drawn: f64, lean: f64, k: usize, angle: f64) -> f64 {
+    let most = PAD_MOST.to_radians();
+    let over = as_drawn + lean;
+    let side = if (over > 1e-6) == (k % 2 == 0) { -1.0 } else { 1.0 };
+    (over + side * angle.to_radians()).clamp(-most, most) - as_drawn
+}
+
+/// How the rows of `layers` lie once they're [`crossed`] under `top`, whose
+/// own lean by `lean` radians: one every `step` units.
+pub fn slanting(top: &Rails, layers: &[Rails], lean: f64, angle: f64, step: f64) -> Vec<Vec<(P, P)>> {
+    let as_drawn = slant(top);
+    let rows = |(k, r): (usize, &Rails)| {
+        let by = if angle == 0.0 { lean } else { crossing(as_drawn, lean, k, angle) };
+        if r.closed || angle == 0.0 {
+            return pairs_leaning(r, step, by);
+        }
+        pairs(turned(r, by).as_ref().unwrap_or(r), step)
+    };
+    layers.iter().enumerate().map(rows).collect()
 }
 
 /// `layers` ([`crossed`]) sewn in one go, smallest first, for a column whose
@@ -2071,10 +2092,13 @@ pub enum SatinBrush {
     Flat,
     Oval,
     Tapered,
+    /// As wide as the pen was pressed (see [`super::pressure`]); one width
+    /// all along, like Round, where there's no pressure kept.
+    Pressure,
 }
 
 impl SatinBrush {
-    pub const ALL: [Self; 4] = [Self::Round, Self::Flat, Self::Oval, Self::Tapered];
+    pub const ALL: [Self; 5] = [Self::Round, Self::Flat, Self::Oval, Self::Tapered, Self::Pressure];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -2082,6 +2106,7 @@ impl SatinBrush {
             Self::Flat => "flat",
             Self::Oval => "oval",
             Self::Tapered => "tapered",
+            Self::Pressure => "pressure",
         }
     }
 
@@ -2093,7 +2118,7 @@ impl SatinBrush {
     /// none for a brush that's the same whichever way it's drawn.
     pub fn axis(self) -> Option<f64> {
         match self {
-            Self::Round | Self::Tapered => None,
+            Self::Round | Self::Tapered | Self::Pressure => None,
             Self::Flat => Some(45.0),
             Self::Oval => Some(90.0),
         }
@@ -2137,10 +2162,42 @@ impl SatinBrush {
                 .min(1.0)
         };
         match self {
-            Self::Round => 1.0,
+            Self::Round | Self::Pressure => 1.0,
             Self::Flat => nib((t.x + t.y) * std::f64::consts::FRAC_1_SQRT_2, 0.5),
             Self::Oval => nib(t.y, 0.68),
             Self::Tapered => 0.3 + 0.7 * (std::f64::consts::PI * along.clamp(0.0, 1.0)).sin(),
+        }
+    }
+}
+
+/// The brush a line is sewn with: which one, how far it's turned from the
+/// way it's held (degrees), and how hard the pen was pressed along the line
+/// (for [`SatinBrush::Pressure`]).
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Nib<'a> {
+    pub brush: SatinBrush,
+    pub turn: f64,
+    pub pressure: Option<&'a super::pressure::Recording>,
+}
+
+impl<'a> Nib<'a> {
+    /// `brush` turned by `turn`, for a line with this pen pressure.
+    pub fn new(brush: SatinBrush, turn: f64, pressure: Option<&'a super::pressure::Recording>) -> Self {
+        let pressure = pressure.filter(|_| brush == SatinBrush::Pressure);
+        Nib { brush, turn, pressure }
+    }
+
+    /// Whether how wide it sews depends on how far along the line it is.
+    fn runs_along(&self) -> bool {
+        self.brush == SatinBrush::Tapered || self.pressure.is_some()
+    }
+
+    /// How wide it sews, `width` being its widest, where the line goes the
+    /// way `t` and is `along` (0 to 1) of its length.
+    pub fn width(&self, width: f64, t: P, along: f64) -> f64 {
+        match self.pressure {
+            Some(p) => (width * p.at(along)).max(super::pressure::NARROWEST.min(width)),
+            None => width * self.brush.turned_width_factor(t, along, self.turn),
         }
     }
 }
@@ -2155,7 +2212,7 @@ pub fn rails_from_centerline(line: &[P], closed: bool, width: f64) -> Rails {
 /// line's 1 is inside, whichever way it runs; an open line's is left of
 /// the way it runs (y down: up, for a line drawn left to right).
 pub fn rails_from_centerline_at(line: &[P], closed: bool, width: f64, position: f64) -> Rails {
-    brush_rails(line, closed, width, position, SatinBrush::Round, 0.0)
+    brush_rails(line, closed, width, position, Nib::default())
 }
 
 /// Make the two rails from the editable centerline, retaining their
@@ -2165,8 +2222,7 @@ pub(crate) fn brush_rails(
     closed: bool,
     width: f64,
     position: f64,
-    brush: SatinBrush,
-    turn: f64,
+    nib: Nib,
 ) -> Rails {
     let mut base: Polyline = line.to_vec();
     let closed = closed && base.len() > 2;
@@ -2185,7 +2241,7 @@ pub(crate) fn brush_rails(
             sync: Vec::new(),
         };
     }
-    let length = if brush == SatinBrush::Tapered {
+    let length = if nib.runs_along() {
         polyline_length(&c)
     } else {
         0.0
@@ -2232,7 +2288,7 @@ pub(crate) fn brush_rails(
             distance += c[i - 1].dist(c[i]);
         }
         let along = if length > 0.0 { distance / length } else { 0.0 };
-        let width = width * brush.turned_width_factor(t, along, turn);
+        let width = nib.width(width, t, along);
         let half = width * 0.5;
         // Move both rails in proportion to the local width.
         let left = (position - 0.5) * width * if flip { -1.0 } else { 1.0 };
@@ -2438,12 +2494,12 @@ pub(crate) fn cornered_rails(
     closed: bool,
     width: f64,
     position: f64,
-    brush: SatinBrush,
-    turn: f64,
+    nib: Nib,
     corner: SatinCorner,
 ) -> Option<Vec<Rails>> {
-    // (A tapered brush thins to its ends: the line's, not each column's.)
-    if corner == SatinCorner::Auto || brush == SatinBrush::Tapered || width <= 0.0 {
+    // (A tapered brush thins to its ends: the line's, not each column's.
+    // And a pen's widths are where they are along the whole line.)
+    if corner == SatinCorner::Auto || nib.runs_along() || width <= 0.0 {
         return None;
     }
     let mut pts: Polyline = Vec::with_capacity(line.len());
@@ -2511,7 +2567,7 @@ pub(crate) fn cornered_rails(
     };
     let mut columns: Vec<Rails> = pieces
         .iter()
-        .map(|p| brush_rails(p, false, width, position, brush, turn))
+        .map(|p| brush_rails(p, false, width, position, nib))
         .collect();
     if columns.iter().any(|r| r.a.len() < 2 || r.b.len() < 2) {
         return None;
@@ -2609,11 +2665,10 @@ pub(crate) fn cornered_reach(
     closed: bool,
     width: f64,
     position: f64,
-    brush: SatinBrush,
-    turn: f64,
+    nib: Nib,
     corner: SatinCorner,
 ) -> Option<f64> {
-    let columns = cornered_rails(line, closed, width, position, brush, turn, corner)?;
+    let columns = cornered_rails(line, closed, width, position, nib, corner)?;
     let mut ring: Polyline = line.to_vec();
     if closed && let Some(&first) = line.first() {
         ring.push(first);
@@ -3722,7 +3777,7 @@ mod tests {
                 let (s, c) = angle.to_radians().sin_cos();
                 let along = P::new(80.0 * c, -80.0 * s);
                 let across = P::new(80.0 * s, 80.0 * c);
-                let sewn = |end: P| brush_rails(&[P::new(0., 0.), end], false, 20., 0.5, brush, turn);
+                let sewn = |end: P| brush_rails(&[P::new(0., 0.), end], false, 20., 0.5, Nib::new(brush, turn, None));
                 assert!((width(&sewn(along)) - thin).abs() < 1e-6, "{brush:?} {angle}: {}", width(&sewn(along)));
                 assert!((width(&sewn(across)) - 20.0).abs() < 1e-6, "{brush:?} {angle}");
             }
@@ -3737,7 +3792,7 @@ mod tests {
         let width = |r: &Rails, i: usize| r.a[i].dist(r.b[i]);
         let start = P::new(0., 0.);
         let across = [start, P::new(80., 0.)];
-        let stroke = |end: P, brush| brush_rails(&[start, end], false, 20., 0.5, brush, 0.);
+        let stroke = |end: P, brush| brush_rails(&[start, end], false, 20., 0.5, Nib::new(brush, 0., None));
         let wide = stroke(P::new(60., 60.), SatinBrush::Flat);
         let thin = stroke(P::new(-60., 60.), SatinBrush::Flat);
         assert!((width(&wide, 0) - 20.).abs() < 1e-6);
@@ -3751,19 +3806,43 @@ mod tests {
             false,
             20.,
             1.,
-            SatinBrush::Tapered,
-            0.,
+            Nib::new(SatinBrush::Tapered, 0., None),
         );
         assert_eq!(width(&r, 8), 20.);
         assert!((width(&r, 0) - width(&r, 16)).abs() < 1e-6);
         assert!(width(&r, 0) > 0. && width(&r, 0) < 10.);
         assert!(r.a.iter().all(|p| p.y.abs() < 1e-9));
         for brush in SatinBrush::ALL {
-            let ring = brush_rails(&[start, across[1], P::new(40., 40.)], true, 20., 0.5, brush, 0.);
+            let ring = brush_rails(&[start, across[1], P::new(40., 40.)], true, 20., 0.5, Nib::new(brush, 0., None));
             for side in [ring.a, ring.b] {
                 assert!(side[0].dist(*side.last().unwrap()) < 1e-6);
             }
         }
+    }
+
+    #[test]
+    fn a_pressed_brush_sews_as_wide_as_the_pen_was_pressed_and_never_a_hair() {
+        use crate::stitch::pressure::{NARROWEST, Recording};
+        let line = [P::new(0., 0.), P::new(30., 0.), P::new(200., 0.)];
+        let r = Recording::new([(0.0, 0.0), (0.5, 1.0), (1.0, 0.5)]).unwrap();
+        let sewn = |width: f64, brush| brush_rails(&line, false, width, 0.5, Nib::new(brush, 0., Some(&r)));
+        let across = |r: &Rails, x: f64| {
+            let i = r.a.iter().position(|p| (p.x - x).abs() < 1e-6).unwrap();
+            r.a[i].dist(r.b[i])
+        };
+        let s = sewn(40., SatinBrush::Pressure);
+        assert_eq!((across(&s, 0.), across(&s, 100.), across(&s, 200.)), (NARROWEST, 40., 20.));
+        assert!((across(&s, 50.) - 20.).abs() < 1e-6);
+        // (A brush narrower than that is one width; another has its own.)
+        let thin = sewn(8., SatinBrush::Pressure);
+        assert!(thin.a.iter().zip(&thin.b).all(|(a, b)| (a.dist(*b) - 8.).abs() < 1e-6));
+        let round = sewn(40., SatinBrush::Round);
+        assert!(round.a.iter().zip(&round.b).all(|(a, b)| (a.dist(*b) - 40.).abs() < 1e-6));
+        // No pressure kept: one width, and its corners turned as a round
+        // brush's are.
+        let bent = [P::new(0., 0.), P::new(100., 0.), P::new(100., 100.)];
+        let corners = |p| cornered_rails(&bent, false, 30., 0.5, Nib::new(SatinBrush::Pressure, 0., p), SatinCorner::Mitered);
+        assert!(corners(None).is_some() && corners(Some(&r)).is_none());
     }
 
     #[test]
@@ -3941,7 +4020,7 @@ mod tests {
         // (85, 15) and its outside point at (115, -15).
         let line = [P::new(0.0, 0.0), P::new(100.0, 0.0), P::new(100.0, 100.0)];
         let at = |corner| {
-            cornered_rails(&line, false, 30.0, 0.5, SatinBrush::Round, 0.0, corner)
+            cornered_rails(&line, false, 30.0, 0.5, Nib::default(), corner)
         };
         assert!(at(SatinCorner::Auto).is_none());
         let ends = |r: &Rails| [r.a[r.a.len() - 1], r.b[r.b.len() - 1]];
@@ -3996,7 +4075,7 @@ mod tests {
             (SatinCorner::Capped, 8),
         ] {
             for pos in [0.0, 0.5, 1.0] {
-                let r = cornered_rails(&square, true, 40.0, pos, SatinBrush::Round, 0.0, corner)
+                let r = cornered_rails(&square, true, 40.0, pos, Nib::default(), corner)
                     .unwrap();
                 assert_eq!(r.len(), n, "{corner:?} {pos}");
                 assert!(r.iter().all(|c| !c.closed && c.a.len() > 1 && c.b.len() > 1));
@@ -4007,9 +4086,9 @@ mod tests {
         let bend = [P::new(0.0, 0.0), P::new(100.0, 0.0), P::new(186.6, 50.0)];
         let hairpin = [P::new(0.0, 0.0), P::new(200.0, 0.0), P::new(0.0, 17.6)];
         for line in [&bend[..], &hairpin[..]] {
-            assert!(cornered_rails(line, false, 30.0, 0.5, SatinBrush::Round, 0.0, SatinCorner::Mitered).is_none());
+            assert!(cornered_rails(line, false, 30.0, 0.5, Nib::default(), SatinCorner::Mitered).is_none());
         }
-        assert!(cornered_rails(&square, true, 40.0, 0.5, SatinBrush::Tapered, 0.0, SatinCorner::Capped).is_none());
+        assert!(cornered_rails(&square, true, 40.0, 0.5, Nib::new(SatinBrush::Tapered, 0.0, None), SatinCorner::Capped).is_none());
     }
 
     #[test]

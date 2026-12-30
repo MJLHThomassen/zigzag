@@ -54,6 +54,7 @@ impl Studio {
         let busy = self.ws.drawing_tools(&mut self.ed, input, &mut overlay, rect);
         crate::canvas::paint_overlay(painter, overlay);
         self.after_ws();
+        self.keep_pen();
         self.apply_ws_cursor(ui.ctx());
         if !busy {
             return;
@@ -116,7 +117,7 @@ impl Studio {
     }
 
     /// What the worksheet says besides the stitches: the title, fabric,
-    /// hoop and thread chart.
+    /// hoop, thread chart and the unit (View › Units) sizes are given in.
     pub(crate) fn worksheet_info(&self) -> zigzag::formats::worksheet::WorksheetInfo {
         let (hw, hh) = self.hoop_dims();
         zigzag::formats::worksheet::WorksheetInfo {
@@ -126,6 +127,7 @@ impl Studio {
                 self.ed.doc.name.clone()
             },
             fabric: self.ed.doc.settings.fabric().name.to_string(),
+            unit: self.dock.units.on_worksheet(),
             hoop: Some((self.hoop_label(), hw, hh)),
             background: self.ed.doc.settings.cloth,
             names: self.ed.names.clone(),
@@ -359,6 +361,46 @@ mod tests {
         crate::units::set_current(crate::units::Unit::Mm);
     }
 
+    /// Size and Hoop are both in the unit chosen, whatever kind of hoop
+    /// it is; points and pixels are millimetres there.
+    #[test]
+    fn the_worksheets_size_and_hoop_follow_the_unit() {
+        use crate::units::Unit;
+        use zigzag::hoop::{Hoop, HoopShape};
+        let mut h = studio(Some("mosaic.svg"));
+        h.run_steps(3);
+        let s = h.state_mut();
+        s.choose_machine(None);
+        let b = s.ed.design.bounds();
+        let (w, t) = (b.width() / 10.0, b.height() / 10.0);
+        let mm = format!("{w:.1} × {t:.1} mm");
+        let mighty = zigzag::machine::accessory::find("mighty-115x115").unwrap().1.on(None);
+        assert_eq!(mighty.size(), (115.0, 115.0));
+        let hoops = [
+            (Hoop::rect(100.0, 100.0), None, "4×4 in (100 × 100 mm)", "4×4 in (10 × 10 cm)", "4×4 in (3.937 × 3.937 in)"),
+            (Hoop::rect(70.0, 70.0), None, "70 × 70 mm", "7 × 7 cm", "2.756 × 2.756 in"),
+            (Hoop::rect(160.0, 155.5), None, "Custom · 160 × 155.5 mm", "Custom · 16 × 15.55 cm", "Custom · 6.299 × 6.122 in"),
+            (Hoop::new(100.0, 100.0, HoopShape::Round), None, "100 × 100 mm · round", "10 × 10 cm · round", "3.937 × 3.937 in · round"),
+            (mighty, Some("mighty-115x115"), "115 × 115 mm · Mighty Hoop 5.5″", "11.5 × 11.5 cm · Mighty Hoop 5.5″", "4.528 × 4.528 in · Mighty Hoop 5.5″"),
+        ];
+        for (hoop, preset, in_mm, in_cm, in_inches) in hoops {
+            s.ed.doc.settings.set_hoop(hoop, preset);
+            for (unit, size, hoop) in [
+                (Unit::Mm, mm.clone(), in_mm),
+                (Unit::Cm, Unit::Cm.fmt(b.width()).replace(" cm", "") + " × " + &Unit::Cm.fmt(b.height()), in_cm),
+                (Unit::In, Unit::In.fmt(b.width()).replace(" in", "") + " × " + &Unit::In.fmt(b.height()), in_inches),
+                (Unit::Pt, mm.clone(), in_mm),
+                (Unit::Px, mm.clone(), in_mm),
+            ] {
+                s.set_units(unit);
+                let html = s.worksheet_html().unwrap();
+                assert_eq!(html.matches(&format!("<dt>Size</dt><dd>{size}</dd>")).count(), 2, "{unit:?}: {size}");
+                assert!(html.contains(&format!("<dt>Hoop</dt><dd>{hoop}</dd>")), "{unit:?}: {hoop}, not {}", s.hoop_label());
+            }
+        }
+        s.set_units(Unit::Mm);
+    }
+
     #[test]
     fn pen_tool_draws_a_filled_shape_and_a_line() {
         let mut h = studio(None);
@@ -472,7 +514,7 @@ mod tests {
             h.state_mut().ed.doc.transform(&[sun], [1.0, 0.0, 0.0, 1.0, 30.0, 0.0]).unwrap();
             let moved = zigzag::design::contour_middle(&shape(&h)).unwrap();
             assert!(moved.dist(now + P::new(30.0, 0.0)) < 1.0, "{moved:?}");
-            // The joins: Custom, a click on the outline, and a drag along it.
+            // The joins: At a point, a click on the outline, and a drag along it.
             h.run_steps(3);
             h.state_mut().ws.view_tools.marker_pick = Some(Marker::Join);
             let bounds = crate::app::shape_bounds(&shape(&h));
@@ -539,6 +581,55 @@ mod tests {
         crate::dock::choose_in_sewing_menu(&mut h, "End", "Clear End Point");
         let p = &h.state().ed.doc.shapes[sun].params;
         assert!(p.start.is_none() && p.end.is_none());
+    }
+
+    #[test]
+    fn redwork_is_chosen_under_passes_and_starts_on_any_of_its_lines() {
+        use egui_kittest::kittest::Queryable;
+        let mut h = studio(None);
+        h.set_size(Vec2::new(1400.0, 1000.0));
+        h.state_mut().prefs.advanced = true;
+        // A drawing that's one object already: a stem and two branches, one
+        // of them 0.6 mm short of it.
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="50mm" viewBox="0 0 60 50">
+            <path id="stem" d="M30 45 L30 10 M30 25 L15 15 M30.6 25 L45 15" fill="none" stroke="#cc0000" stroke-width="0.3"/>
+        </svg>"##;
+        h.state_mut().set_document(zigzag::document::Document::from_svg(svg, "stem", None).unwrap());
+        h.state_mut().set_selection(&[0]);
+        h.run_steps(3);
+        let runs = |h: &Harness<'_, Studio>| h.state().ed.doc.plan().blocks[0].runs.len();
+        assert!(h.query_by_label("Join gaps").is_none(), "only redwork's");
+        assert!(runs(&h) > 1);
+        h.get_by_label("Redwork").click();
+        h.run_steps(3);
+        assert!(h.state().ed.doc.shapes[0].params.is_redwork());
+        assert_eq!(runs(&h), 1);
+        assert!(h.query_by_label("Join gaps").is_some());
+        // Its start, on the third of its lines; then dragged to the second.
+        crate::dock::choose_in_sewing_menu(&mut h, "Start", "Set Start Point");
+        let rect = h.state().ws.canvas_rect;
+        let line = |h: &Harness<'_, Studio>, k: usize| {
+            let zigzag::svg::Geometry::Stroke { lines, .. } = &h.state().ed.doc.shapes[0].geometry else { panic!("lines") };
+            *lines[k].0.last().unwrap()
+        };
+        let on = |h: &Harness<'_, Studio>, p: P| h.state().ws.view.to_screen(rect, p);
+        let (third, second) = (line(&h, 2), line(&h, 1));
+        let at = on(&h, third);
+        click_at(&mut h, at);
+        h.run_steps(2);
+        let start = |h: &Harness<'_, Studio>| h.state().ed.doc.shapes[0].params.start.expect("placed");
+        assert!((2.0..3.0).contains(&start(&h)), "{}", start(&h));
+        let (from, to) = (on(&h, third), on(&h, second));
+        drag(&mut h, from, to);
+        assert!((1.0..2.0).contains(&start(&h)), "{}", start(&h));
+        let first = h.state().ed.doc.plan().blocks[0].runs[0].pts[0];
+        assert!(first.dist(second) < 12.0, "{first:?}, not {second:?}");
+        // And back to a single run, its gap kept out of the way.
+        h.get_by_label("Single").click();
+        h.run_steps(3);
+        let p = &h.state().ed.doc.shapes[0].params;
+        assert!(!p.is_redwork() && p.run_repeats() == 1);
+        assert!(h.query_by_label("Join gaps").is_none());
     }
 
     #[test]
@@ -622,7 +713,7 @@ mod tests {
         // Choose the 4×4 from the menu: the design no longer fits.
         h.get_by_label("Hoop").click();
         h.run_steps(3);
-        h.get_by_label("100 × 100 mm · Skitch / PE")
+        h.get_by_label("100 × 100 mm")
             .click();
         h.run_steps(4);
         assert_eq!(h.state().hoop_dims(), (100.0, 100.0));
@@ -668,6 +759,45 @@ mod tests {
         h.state_mut().run_action(crate::commands::Action::ToggleSewingArea);
         h.run_steps(2);
         assert_eq!(lines(&h), without);
+    }
+
+    #[test]
+    fn a_hidden_hoop_leaves_the_fabric_to_the_canvass_edges() {
+        use crate::commands::Action;
+        let mut h = studio(Some("mosaic.svg"));
+        h.state_mut().ed.doc.settings.set_hoop(zigzag::hoop::Hoop::rect(20.0, 20.0), None);
+        h.state_mut().replan();
+        h.run_steps(3);
+        assert!(h.state().design_over_hoop());
+        let label = h.state().hoop_label_shown();
+        let says = |h: &Harness<'static, Studio>| {
+            h.output().shapes.iter().any(|s| matches!(&s.shape, egui::Shape::Text(t) if t.galley.text() == label))
+        };
+        // (The fabric's own color, over the whole canvas.)
+        let covered = |h: &Harness<'static, Studio>| {
+            let canvas = h.state().ws.canvas_rect;
+            let [r, g, b] = h.state().ed.doc.settings.cloth;
+            h.output().shapes.iter().any(|s| {
+                matches!(&s.shape, egui::Shape::Rect(x) if x.rect == canvas && x.fill == egui::Color32::from_rgb(r, g, b))
+            })
+        };
+        assert!(says(&h) && !covered(&h));
+        assert_eq!(h.state().action_checked(Action::ToggleHoop), Some(true));
+        h.state_mut().run_action(Action::ToggleSewingArea);
+        h.state_mut().run_action(Action::ToggleHoop);
+        h.run_steps(2);
+        assert!(!says(&h) && covered(&h));
+        assert_eq!(h.state().action_checked(Action::ToggleHoop), Some(false));
+        // Its sewing area goes with it, and there's no hoop to zoom to. The
+        // design's still checked against the hoop it has.
+        assert_eq!(h.state().action_checked(Action::ToggleSewingArea), Some(false));
+        assert!(!h.state().action_enabled(Action::ToggleSewingArea) && !h.state().action_enabled(Action::ZoomHoop));
+        assert!(h.state().design_over_hoop());
+        // Back, with the sewing area as it was left.
+        h.state_mut().run_action(Action::ToggleHoop);
+        h.run_steps(2);
+        assert!(says(&h) && !covered(&h));
+        assert_eq!(h.state().action_checked(Action::ToggleSewingArea), Some(true));
     }
 
     #[test]

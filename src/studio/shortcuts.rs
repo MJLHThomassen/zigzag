@@ -385,11 +385,11 @@ pub fn bindings() -> Vec<Binding> {
         }
         // (Not `menu`: with no row in the Mac's menu bar to take their
         // shortcut, it's the window's to.)
-        for (a, label, _) in crate::commands::PANEL_ACTIONS.into_iter().filter(|p| p.2 == menu) {
+        for (a, label, _, sc) in crate::commands::PANEL_ACTIONS.into_iter().filter(|p| p.2 == menu) {
             out.push(Binding {
                 target: Target::Action(a),
                 label: tr(label),
-                default: None,
+                default: sc,
                 menu: false,
                 group: Some(menu),
             });
@@ -1402,6 +1402,54 @@ mod tests {
         // key, which the window takes (no menu row has it).
         let quarter = binding(Action::RotateLeft);
         assert!(!quarter.tool() && !quarter.menu && quarter.default.is_none());
+    }
+
+    /// Playing the stitch-out has the bar's buttons and no menu row: its
+    /// keys work, are listed with View's, and can be changed.
+    #[test]
+    fn the_stitch_outs_keys_work_and_change_without_a_menu_row() {
+        for (a, key) in [(Action::PlayPause, "Space"), (Action::PrevStop, "Comma"), (Action::NextStop, "Period")] {
+            assert!(crate::commands::all_actions().iter().all(|x| x.0 != a), "{a:?} is in a menu");
+            let b = binding(a);
+            assert_eq!(b.default.map(encode).as_deref(), Some(key));
+            assert_eq!((b.group, b.menu), (Some("View"), false), "{a:?}");
+        }
+        let mut h = harness();
+        h.state_mut().load(std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/examples/badge.svg")));
+        h.run_steps(4);
+        h.state_mut().player = Some(0);
+        h.key_press(Key::Period);
+        h.run_steps(2);
+        let next = h.state().player;
+        assert!(next.is_some_and(|n| n > 0), "{next:?}");
+        h.key_press(Key::Comma);
+        h.run_steps(2);
+        assert_eq!(h.state().player, Some(0));
+        h.key_press(Key::Space);
+        h.run_steps(2);
+        assert!(h.state().playing, "Space plays");
+        h.key_press(Key::Space);
+        h.run_steps(2);
+        assert!(!h.state().playing, "and pauses");
+        // Another key in Space's place, and in the full stop's.
+        for (a, key) in [(Action::PlayPause, Key::J), (Action::NextStop, Key::Semicolon)] {
+            h.state_mut().set_shortcut(binding(a), Sc { key, ..pen_key() }).unwrap();
+        }
+        h.key_press(Key::Space);
+        h.run_steps(2);
+        assert!(!h.state().playing, "Space is free");
+        h.key_press(Key::J);
+        h.run_steps(2);
+        assert!(h.state().playing);
+        h.key_press(Key::J);
+        h.run_steps(2);
+        h.state_mut().player = Some(0);
+        h.key_press(Key::Period);
+        h.run_steps(2);
+        assert_eq!(h.state().player, Some(0), "so is the full stop");
+        h.key_press(Key::Semicolon);
+        h.run_steps(2);
+        assert_eq!(h.state().player, next);
     }
 
     #[test]

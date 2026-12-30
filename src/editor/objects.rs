@@ -3,6 +3,7 @@
 //! settings apply to, and which stitch types an object can take.
 
 use super::Editor;
+use crate::geom::P;
 use crate::params::{Kind, Params};
 use crate::svg::{Geometry, Shape};
 use super::Connection;
@@ -89,6 +90,8 @@ pub fn give_settings(shape: &mut Shape, src: &Params) {
         .kind
         .filter(|&k| takes_kind(shape, k))
         .or(own.kind);
+    // (Laid out with this shape, so kept while the crosses are as big.)
+    let grid = own.grid.filter(|_| (own.cross_cell() - src.cross_cell()).abs() < 0.01);
     let given = Params {
         kind,
         thread: own.thread,
@@ -97,6 +100,7 @@ pub fn give_settings(shape: &mut Shape, src: &Params) {
         start: own.start,
         end: own.end,
         via: own.via,
+        ways: own.ways,
         trim: own.trim,
         trim_before: own.trim_before,
         stop: own.stop,
@@ -112,6 +116,8 @@ pub fn give_settings(shape: &mut Shape, src: &Params) {
         guide: own.guide,
         middle: own.middle,
         join_at: own.join_at,
+        grid,
+        cell: src.grid.map_or(src.cell, |_| Some(src.cross_cell())),
         ..src.clone()
     };
     // (Copied from a ripple between lines, say.)
@@ -213,6 +219,27 @@ impl Editor {
                 .map(|i| self.shape_of(i));
         }
         hit_test_on(&self.doc.shapes, p, tol, &fabric, |i| self.free(i)).map(|i| self.shape_of(i))
+    }
+
+    /// The Background, where `p` is within `tol` (design units) of its
+    /// border: its edge along the hoop, or round what's cut out of it, as
+    /// wide as the stitches along it. What it fills, the pointer goes
+    /// through ([`pick`](Self::pick) leaves it out), or no click or
+    /// selection box would get past it. Not a locked or hidden one, nor
+    /// one outside the entered group.
+    pub fn background_at(&self, p: crate::geom::P, tol: f64) -> Option<usize> {
+        let i = self.doc.background()?;
+        if !self.free(i) || !self.in_scope(i) {
+            return None;
+        }
+        let s = &self.doc.shapes[i];
+        let q = &s.params;
+        let reach = match q.kind {
+            Some(Kind::Blanket) => q.width.unwrap_or(q.blanket_default_width()) * 10.0,
+            Some(Kind::Satin | Kind::Applique | Kind::Couching) => crate::design::line_reach(s),
+            _ => 0.0,
+        };
+        super::hit::outline_hit_where(std::slice::from_ref(s), p, tol.max(reach), |_| true).map(|_| i)
     }
 
     /// Whether object `i` is a shape that can have an outline: a filled
@@ -363,7 +390,9 @@ impl Editor {
 
     /// The thread's connections from one object to another, each with the
     /// object it leads to: the routes kept with objects (as sewn), and
-    /// the ones the planner made by itself.
+    /// the ones the planner made by itself. And the ones inside an object,
+    /// from one part of it to another, that are sewn in the open or were
+    /// drawn by hand (what's hidden under its own stitches is left out).
     pub fn connections(&self) -> std::sync::Arc<[Connection]> {
         let key = (self.replans, self.doc.rev(), self.doc.shapes.len());
         if let Some((k, ways)) = self.connections_memo.borrow().as_ref()
@@ -411,14 +440,12 @@ impl Editor {
                         way: curved.unwrap_or_else(|| way.clone()),
                         kept: true,
                         open: true,
+                        inside: None,
                     }
                 })
             })
             .collect();
         for t in &d.travels {
-            if t.how == TravelHow::Routed {
-                continue;
-            }
             let Some(pts) = d
                 .blocks
                 .get(t.block)
@@ -441,13 +468,18 @@ impl Editor {
                     .map(|s| s.1)
             };
             let leaves = whose(from);
-            if leaves == Some(t.shape) {
-                continue;
-            }
             let Some(shape) = self.doc.shapes.get(t.shape) else {
                 continue;
             };
-            if shape.params.via.is_some() || !seen.insert(shape.uid) {
+            // From one part of an object to another.
+            if leaves == Some(t.shape) {
+                if matches!(t.how, TravelHow::Open | TravelHow::Blend | TravelHow::Routed) {
+                    let way = &pts[from..=to];
+                    out.push(inside(shape, way, t.how == TravelHow::Routed));
+                }
+                continue;
+            }
+            if t.how == TravelHow::Routed || shape.params.via.is_some() || !seen.insert(shape.uid) {
                 continue;
             }
             out.push(Connection {
@@ -456,12 +488,77 @@ impl Editor {
                 way: pts[from..=to].to_vec(),
                 kept: false,
                 open: matches!(t.how, TravelHow::Open | TravelHow::Blend),
+                inside: None,
             });
+        }
+        // The ones among stitches edited by hand: the planner sews those
+        // as they are, and notes no travel in them.
+        for (i, s) in self.doc.shapes.iter().enumerate() {
+            let Some(edited) = &s.stitches else { continue };
+            if d.per_shape.get(i).is_none_or(|&n| n == 0) || self.doc.is_lettering(i) {
+                continue;
+            }
+            let carried = crate::document::ways::carried(edited);
+            if carried.is_empty() {
+                continue;
+            }
+            let own = own_area(s);
+            for c in carried {
+                let way: Vec<P> = edited.runs()[c.run][c.from..=c.to].iter().map(|&q| q + s.origin).collect();
+                let kept = s.params.ways.is_some() && crate::document::ways::sewn_as_drawn(s, &way);
+                if kept || comes_out(&own, &way) {
+                    out.push(inside(s, &way, kept));
+                }
+            }
         }
         let ways: std::sync::Arc<[Connection]> = out.into();
         *self.connections_memo.borrow_mut() = Some((key, std::sync::Arc::clone(&ways)));
         ways
     }
+}
+
+/// The connection `way`, needle points of `shape`'s own, from one part of
+/// it to another: `kept`, the way drawn by hand for it.
+fn inside(shape: &Shape, way: &[P], kept: bool) -> Connection {
+    let ends = (way[0], way[way.len() - 1]);
+    // (As it was drawn, round its curves.)
+    let drawn = kept
+        .then(|| crate::design::way_between(shape, ends.0, ends.1))
+        .flatten()
+        .and_then(|(_, path)| crate::svg::flatten_bez(&vec![path]).into_iter().next())
+        .map(|(line, _)| line);
+    Connection {
+        uid: shape.uid,
+        from: Some(shape.uid),
+        way: drawn.unwrap_or_else(|| way.to_vec()),
+        kept,
+        open: true,
+        inside: Some(ends),
+    }
+}
+
+/// The area of an object's own stitching, to tell thread carried under it
+/// from thread carried across what's beside it.
+fn own_area(s: &Shape) -> crate::geom::Banded {
+    use crate::geom::{Banded, FillRule};
+    match &s.geometry {
+        Geometry::Fill { rings, rule } => Banded::new(rings, *rule),
+        Geometry::Stroke { .. } => crate::design::coverage(s)
+            .map_or_else(|| Banded::new(&[], FillRule::NonZero), |(rings, rule)| Banded::new(&rings, rule)),
+    }
+}
+
+/// Whether a millimetre or more of `way` is outside `area`.
+fn comes_out(area: &crate::geom::Banded, way: &[P]) -> bool {
+    const PIECE: f64 = 2.5;
+    let mut out = 0.0;
+    way.windows(2).any(|w| {
+        let long = w[0].dist(w[1]);
+        let n = (long / PIECE).ceil().clamp(1.0, 4_000.0) as usize;
+        let bare = (0..n).filter(|&k| !area.inside(w[0].lerp(w[1], (k as f64 + 0.5) / n as f64))).count();
+        out += long * bare as f64 / n as f64;
+        out >= 10.0
+    })
 }
 
 impl Editor {
@@ -728,6 +825,7 @@ mod tests {
             background: false,
             echo_holes: None,
             satin_guides: None,
+            pressure: None,
             layered: Vec::new(),
             stitches: None,
         }
@@ -817,6 +915,8 @@ impl Editor {
                 p.underlay_angle = from.underlay_angle;
                 p.repeats = from.repeats;
                 p.bean = from.bean.clone();
+                p.redwork = from.redwork;
+                p.redwork_gap = from.redwork_gap;
                 p.width = from.width;
                 p.short_stitches = from.short_stitches;
                 p.split = from.split;

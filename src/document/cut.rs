@@ -45,11 +45,12 @@ pub struct Erased {
 /// Attributes of an element that say where its outline is (and its id):
 /// not copied onto the piece the Scissors cut off, which gets a path of
 /// its own. Live corners and effects belong to the outline they were set
-/// on, so they stay with the first piece.
+/// on, so they stay with the first piece, and so does being the basting box.
 const OUTLINE_ATTRS: &[&str] = &[
     "id", "d", "x", "y", "width", "height", "rx", "ry", "cx", "cy", "r", "x1", "y1", "x2", "y2",
     "points", "pathLength", "data-tl-corners", "data-tl-effect", "data-tl-around",
-    "data-tl-path",
+    "data-tl-path", "data-tl-basting",
+    crate::stitch::pressure::ATTR,
 ];
 
 /// The settings of the first piece of something cut in two: where along
@@ -63,6 +64,8 @@ fn first_piece(p: &Params) -> Params {
         trim: None,
         stop: None,
         join: None,
+        // (The ways between its parts were between the whole of it.)
+        ways: None,
         ..p.clone()
     }
 }
@@ -77,6 +80,7 @@ fn second_piece(p: &Params) -> Params {
         // (A way drawn to the object is the way to its first piece: this
         // one is come to from the cut.)
         via: None,
+        ways: None,
         ..p.clone()
     }
 }
@@ -466,6 +470,8 @@ impl Document {
             return Ok(self.uid_indices(&[uid]));
         }
         path[0] = left;
+        let pressed = self.pressure_of(&[i]);
+        let rest = Self::pressure_along(&vec![right.clone()], &pressed);
         self.set_path(i, &path)?;
         // (Stitches edited by hand were the whole line's: each piece is
         // sewn from its own outline.)
@@ -475,7 +481,11 @@ impl Document {
                 self.set_stitches(k, None);
             }
         }
-        self.add_after(uid, vec![right])
+        let made = self.add_after(uid, vec![right])?;
+        if let Some(&second) = made.last().filter(|_| rest.is_some()) {
+            self.keep_pressure(self.shapes[second].uid, rest);
+        }
+        Ok(made)
     }
 
     /// Change the settings of every part of the element object `uid` is.

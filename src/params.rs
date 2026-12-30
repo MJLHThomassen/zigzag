@@ -6,6 +6,10 @@
 //! escapes characters in ids (`satin_w_x3D_3`), which is decoded here.
 //! Parameters on a group apply to everything inside it; children override.
 //!
+//! Background links live in the SVG separately from stitch parameters.
+//! In data-tl-link="* k2:fill k3:stroke;hoop;gap;margin", the star includes
+//! new layers and the keys after it exclude individual fills or outlines.
+//!
 //! Tokens (separated by spaces, underscores, commas or semicolons):
 //!   fill | satin | run | contour | blanket | couching | applique | meander | ripple | cross | tartan | manual | photo | skip   stitch type
 //!   a=DEG      fill angle
@@ -22,14 +26,19 @@
 //!   r=N        running-stitch passes over the whole line (3 = triple run)
 //!   bean=LIST  running stitch: how many times each stitch is sewn before the next
 //!              (1, 3, 5, 7 or 9), over and over along the line: 1+1+3+1+1+5
+//!   redwork=1  running stitch sews a drawing's lines in one piece of thread, each
+//!              exactly twice, back to where it began (redwork=0: as `r` says)
+//!   redgap=MM  redwork: lines no further apart than this are joined by a stitch
+//!              (0 to 5; the stock 1, for letters 0.5, if not said)
 //!   w=MM       satin width (overrides stroke width)
-//!   nib=NAME   satin brush profile (round, flat, oval or tapered)
+//!   nib=NAME   satin brush profile (round, flat, oval, tapered or pressure)
 //!   nibturn=A  how far a flat or an oval brush is turned from the way it's held
 //!              (flat: its edge at 45 degrees, oval: lying flat), degrees: with its
 //!              line as that's turned, or by the Angle it's given
 //!   corner=C   how a satin line turns sharp corners: auto, hand, mitre or cap
 //!   tack=T     appliqué tack-down: off, zigzag (the default), e, v or run
 //!   prongs=P   blanket stitch: e (straight prongs, the default) or v (a V each)
+//!   prongmirror=1  reflect direction-based prongs on compound or closed lines
 //!   prongside=S  the side of the edge a blanket's prongs are on: inside (the
 //!              default) or outside; on an open line, inside is the right of its way
 //!   strokes=N  blanket E stitch: times each prong is sewn, in and back (1 to 3)
@@ -68,6 +77,13 @@
 //!   colors=LIST  multicolor satin: thread colors across the column (RRGGBB+RRGGBB…)
 //!   sett=LIST  tartan stripes: COLOR:MM+COLOR:MM… (mirrored to a symmetric sett)
 //!   cell=MM    cross-stitch cell size
+//!   align=A    a pattern is laid from the page's corner (page) or the shape's own
+//!              (shape). Unset: the page's
+//!   offset=X:Y how far a pattern is moved from there, right and down, mm
+//!   grid=AX:AY:BX:BY  cross-stitch cells laid out with the object: the two
+//!              sides of one, mm, from a corner of its outline. They turn and
+//!              grow as it does. Unset: `cell` squares, the same everywhere
+//!   times=N    cross-stitch: sew each cross N times (1 to 3)
 //!   contrast=N photo: flatter (to −100) or starker (to 100) than the picture
 //!   sews=light photo: the thread is the picture's light, for dark cloth
 //!              (sews=dark: its dark, for light cloth)
@@ -631,6 +647,13 @@ pub struct Params {
     /// line. One number is all of them; `[1]` is off, said out loud. See
     /// [`Params::run_bean`]. `bean=1+1+3` in an id.
     pub bean: Option<Vec<u32>>,
+    /// Running stitch: the lines in one piece of thread, each exactly twice
+    /// (see [`crate::stitch::redwork`]), whatever `repeats` says.
+    /// `redwork=1` in an id.
+    pub redwork: Option<bool>,
+    /// How far apart redwork's lines can be and still be joined, mm (see
+    /// [`Params::redwork_gap_mm`]). `redgap=0.5` in an id.
+    pub redwork_gap: Option<f64>,
     pub width: Option<f64>,
     pub border: Option<bool>,
     pub short_stitches: Option<bool>,
@@ -722,6 +745,13 @@ pub struct Params {
     pub sett: Option<Vec<([u8; 3], f64)>>,
     /// Cross-stitch cell size, mm.
     pub cell: Option<f64>,
+    /// The two sides of a cross-stitch cell, mm, where its cells were laid
+    /// out with it (a picture made into crosses): they turn and grow as it
+    /// does, so it stays the same crosses. Set the cell size with
+    /// [`Params::set_cross_cell`], which lets go of this.
+    pub grid: Option<[f64; 4]>,
+    /// How many times each cross is sewn, 1 to 3.
+    pub times: Option<u32>,
     /// A fill that fades: its rows open up across the shape, from its
     /// spacing on one side to bare cloth on the other at 100 (percent;
     /// negative: from the other side; 0: not at all, said outright, as an
@@ -757,6 +787,12 @@ pub struct Params {
     pub tile: Option<(f64, f64)>,
     /// How the motif's tiles are laid out. Unset: brick. `layout=grid`.
     pub layout: Option<crate::stitch::motif::Layout>,
+    /// What a pattern's first copy is lined up with. Unset: the page, as
+    /// designs from before there was a choice are. `align=shape`.
+    pub align: Option<crate::stitch::motif::Align>,
+    /// How far a pattern is moved from there, mm: right and down.
+    /// `offset=X:Y`.
+    pub offset: Option<(f64, f64)>,
     /// On a patterned fill: needle points only where the motif is, and
     /// where a stitch would be longer than `len` without one (see
     /// [`Params::pattern_only`]). `needles=pattern`; `needles=all` says
@@ -784,6 +820,14 @@ pub struct Params {
     /// curves through has its two handles after it, as a direction line's
     /// has (see [`parse_line`]).
     pub via: Option<Vec<LinePoint>>,
+    /// The ways the thread goes from one part of this object to another,
+    /// drawn by hand: each from where it leaves the one to where it begins
+    /// the other, through the points between them (mm, from the object's
+    /// own origin as a direction line's are, so they turn and stretch with
+    /// it). One is sewn wherever the thread goes between two such places
+    /// (see [`crate::design::way_between`]), in place of the planner's own
+    /// way. `ways=X:Y+…+X:Y/…` in an id, a `/` between them.
+    pub ways: Option<Vec<Vec<LinePoint>>>,
     /// Cut the thread after this object, whatever comes next.
     pub trim: Option<bool>,
     /// Don't cut after this object: the thread goes on to the next one in
@@ -798,6 +842,8 @@ pub struct Params {
     pub blanket_stitch: Option<BlanketStitch>,
     /// The side of the line they're on (see [`ProngSide`]). `prongside=outside`.
     pub prong_side: Option<ProngSide>,
+    /// Reverse only the prongs whose side follows the drawing direction.
+    pub prong_mirror: Option<bool>,
     /// Times each of an E stitch's prongs is sewn. `strokes=3`.
     pub prong_strokes: Option<u32>,
     /// Times each stitch of a blanket's line is sewn before the next: 1, 3 or 5. `passes=3`.
@@ -1022,6 +1068,11 @@ pub mod defaults {
     /// Width of a satin border that follows a filled shape's outline.
     pub const OUTLINE_SATIN_WIDTH: f64 = 2.0;
     pub const RUN_REPEATS: u32 = 1;
+    /// How far apart lines are that redwork joins, mm: in a drawing, about
+    /// what's missed by eye; between letters, only what a font leaves.
+    pub const REDWORK_GAP: f64 = 1.0;
+    pub const REDWORK_GAP_LETTERS: f64 = 0.5;
+    pub const REDWORK_GAP_MM: std::ops::RangeInclusive<f64> = 0.0..=5.0;
     pub const UNDERLAY: bool = true;
     pub const SHORT_STITCHES: bool = true;
     /// A satin's zigzag shares each step between its two stitches.
@@ -1108,8 +1159,14 @@ pub fn odd_passes(n: f64) -> u32 {
     (n.clamp(1.0, 5.0) as u32) | 1
 }
 
+/// The furthest a pattern is moved from what it's lined up with, mm: as far
+/// as its copies can be apart.
+pub const MAX_PATTERN_OFFSET: f64 = 50.0;
+
 /// The most points a thread's way (`via=`) is read with.
 pub const MAX_VIA: usize = 2_000;
+/// The most ways inside one object (`ways=`) that are kept.
+pub const MAX_WAYS: usize = 500;
 
 /// The most stitches a bean stitch's pattern is made of in the Stitch panel
 /// and by agents. (A file's may be longer.)
@@ -1149,16 +1206,18 @@ impl Params {
         }
         min!(angle, spacing, len, pull, underlay_inset, underlay_spacing);
         min!(underlay_len, underlay_angle, satin_position, satin_brush_turn);
-        min!(repeats, width, split, split_random, edge_a, edge_b, ripple_lines);
-        min!(pads, pad_step, pad_angle, lean, cell, fade, stagger, randomness, feather, contrast);
+        min!(repeats, redwork_gap, width, split, split_random, edge_a, edge_b);
+        min!(ripple_lines);
+        min!(pads, pad_step, pad_angle);
+        min!(lean, cell, times, fade, stagger, randomness, feather, contrast);
         min!(tolerance, join_at, satin_underlay, fill_underlay);
-        keep!(kind, resume_fill, bean, underlay, satin_brush, satin_corner, border);
+        keep!(kind, resume_fill, underlay, satin_brush, satin_corner, border, redwork, bean);
         keep!(short_stitches, thread, order, ripple_reverse, even, cut, mitred);
         keep!(overlap, rails, centerlines, start, end, spiral, follow, rows);
-        keep!(open, rings, bends, middle, sequence, from, back, style, colors, sett);
+        keep!(open, rings, bends, middle, grid, sequence, from, back, style, colors, sett);
         keep!(stops, feather_side, feather_position, motif, pattern_id, guide);
-        keep!(tile, layout, only_pattern, dark, no_background, via, trim, join);
-        keep!(blanket_stitch, prong_side, prong_strokes, blanket_passes, blanket_pitch);
+        keep!(tile, layout, align, offset, only_pattern, dark, no_background, via, trim, join);
+        keep!(blanket_stitch, prong_side, prong_mirror, prong_strokes, blanket_passes, blanket_pitch);
         keep!(step, applique_tack, applique_cover, applique_material);
         keep!(applique_place_twice, agent_set, letters, trim_before, hide);
         keep!(lock, stop, keep);
@@ -1174,6 +1233,34 @@ impl Params {
     /// `format!("{:?}", params)` in cache and fingerprint keys).
     pub fn hash_canonical(&self, h: &mut impl std::hash::Hasher) {
         use std::hash::Hash;
+        self.hash_pieces(h);
+        self.ways.as_ref().map(Vec::len).hash(h);
+        for way in self.ways.iter().flatten() {
+            Self::hash_line(Some(way), h);
+        }
+    }
+
+    fn hash_line(pts: Option<&[LinePoint]>, h: &mut impl std::hash::Hasher) {
+        use std::hash::Hash;
+        pts.is_some().hash(h);
+        if let Some(pts) = pts {
+            pts.len().hash(h);
+            for p in pts {
+                // (Every field named: a new one fails to build here.)
+                let LinePoint { x, y, h_in, h_out } = p;
+                for v in [*x, *y, h_in.0, h_in.1, h_out.0, h_out.1] {
+                    (if v == 0.0 { 0.0 } else if v.is_nan() { f64::NAN } else { v }).to_bits().hash(h);
+                }
+            }
+        }
+    }
+
+    /// The fields an object's own pieces of stitching are made from: all
+    /// but the ways the thread takes between them (`ways`), which change
+    /// none of them. (So that moving one needn't make a big fill's rows
+    /// again.)
+    pub fn hash_pieces(&self, h: &mut impl std::hash::Hasher) {
+        use std::hash::Hash;
         #[inline]
         fn fbits(v: f64) -> u64 {
             if v == 0.0 {
@@ -1187,20 +1274,6 @@ impl Params {
         #[inline]
         fn hopt_f64(v: Option<f64>, h: &mut impl std::hash::Hasher) {
             v.map(fbits).hash(h);
-        }
-        #[inline]
-        fn hline(pts: Option<&[LinePoint]>, h: &mut impl std::hash::Hasher) {
-            pts.is_some().hash(h);
-            if let Some(pts) = pts {
-                pts.len().hash(h);
-                for p in pts {
-                    // (Every field named: a new one fails to build here.)
-                    let LinePoint { x, y, h_in, h_out } = p;
-                    for v in [*x, *y, h_in.0, h_in.1, h_out.0, h_out.1] {
-                        fbits(v).hash(h);
-                    }
-                }
-            }
         }
         let Params {
             kind, resume_fill,
@@ -1219,8 +1292,7 @@ impl Params {
             satin_brush,
             satin_brush_turn,
             satin_corner,
-            repeats,
-            bean,
+            repeats, bean, redwork, redwork_gap,
             width,
             border,
             short_stitches,
@@ -1255,6 +1327,8 @@ impl Params {
             colors,
             sett,
             cell,
+            grid,
+            times,
             fade,
             stops,
             stagger,
@@ -1267,17 +1341,21 @@ impl Params {
             guide,
             tile,
             layout,
+            align: _, // (Said below: unset is the page.)
+            offset: _,
             only_pattern,
             contrast,
             dark,
             no_background,
             tolerance,
             via,
+            ways: _, // Between the pieces: see `hash_canonical`.
             trim,
             join,
             step,
             blanket_stitch,
             prong_side,
+            prong_mirror,
             prong_strokes,
             blanket_passes,
             blanket_pitch,
@@ -1313,6 +1391,8 @@ impl Params {
         satin_corner.hash(h);
         repeats.hash(h);
         bean.hash(h);
+        redwork.hash(h);
+        hopt_f64(*redwork_gap, h);
         hopt_f64(*width, h);
         border.hash(h);
         short_stitches.hash(h);
@@ -1358,6 +1438,8 @@ impl Params {
             }
         }
         hopt_f64(*cell, h);
+        grid.map(|g| g.map(fbits)).hash(h);
+        times.hash(h);
         hopt_f64(*fade, h);
         stops.as_ref().map(Vec::len).hash(h);
         for FadeStop { color, at, opacity } in stops.iter().flatten() {
@@ -1381,20 +1463,24 @@ impl Params {
                 }
             }
         }
-        hline(guide.as_deref(), h);
+        Self::hash_line(guide.as_deref(), h);
         tile.map(|(w, ht)| (fbits(w), fbits(ht))).hash(h);
         layout.hash(h);
+        self.pattern_align().hash(h);
+        let (x, y) = self.pattern_offset();
+        (fbits(x), fbits(y)).hash(h);
         only_pattern.hash(h);
         hopt_f64(*contrast, h);
         dark.hash(h);
         no_background.hash(h);
         hopt_f64(*tolerance, h);
-        hline(via.as_deref(), h);
+        Self::hash_line(via.as_deref(), h);
         trim.hash(h);
         join.hash(h);
         step.hash(h);
         blanket_stitch.hash(h);
         prong_side.hash(h);
+        prong_mirror.hash(h);
         prong_strokes.hash(h);
         blanket_passes.hash(h);
         blanket_pitch.map(f64::to_bits).hash(h);
@@ -1441,6 +1527,16 @@ impl Params {
     pub fn usual_fill_len(&self, f: &Fabric) -> f64 {
         if self.pattern_only() { defaults::PATTERN_LEN } else { f.fill_len }
     }
+    /// What a pattern is lined up with (see [`Params::align`]).
+    pub fn pattern_align(&self) -> crate::stitch::motif::Align {
+        self.align.unwrap_or_default()
+    }
+
+    /// How far a pattern is moved from there, mm.
+    pub fn pattern_offset(&self) -> (f64, f64) {
+        self.offset.unwrap_or_default()
+    }
+
     /// A patterned fill with no needle points but its pattern's. (One that
     /// fades has no pattern to keep to: it's an ordinary fill.)
     pub fn pattern_only(&self) -> bool {
@@ -1625,7 +1721,28 @@ impl Params {
     /// The most threads a running stitch leaves between two of its needle
     /// points: its passes, each sewing every stitch as its bean stitch says.
     pub fn run_threads(&self) -> u32 {
+        if self.is_redwork() {
+            return 2;
+        }
         self.run_repeats().max(1) * self.run_bean().iter().copied().max().unwrap_or(1)
+    }
+    /// How many times running stitch goes over a line; none said when it's
+    /// redwork, which sees to that itself.
+    pub fn passes(&self) -> Option<u32> {
+        (!self.is_redwork()).then(|| self.run_repeats())
+    }
+    /// Set what [`Params::passes`] says.
+    pub fn set_passes(&mut self, passes: Option<u32>) {
+        self.repeats = passes;
+        self.redwork = passes.is_none().then_some(true);
+    }
+    /// Its running stitch is redwork: every line twice, in one piece.
+    pub fn is_redwork(&self) -> bool {
+        self.redwork == Some(true)
+    }
+    /// How far apart lines are that redwork joins, mm; `letters`: of text.
+    pub fn redwork_gap_mm(&self, letters: bool) -> f64 {
+        self.redwork_gap.unwrap_or(if letters { defaults::REDWORK_GAP_LETTERS } else { defaults::REDWORK_GAP })
     }
     /// The underlay's inset in mm: what's said, or the stock 0.4.
     pub fn underlay_inset_mm(&self) -> f64 {
@@ -2044,7 +2161,33 @@ impl Params {
     }
     /// Cross-stitch cell, mm.
     pub fn cross_cell(&self) -> f64 {
-        self.cell.unwrap_or(defaults::CROSS_CELL)
+        match self.grid {
+            Some([ax, ay, bx, by]) => (ax * by - ay * bx).abs().sqrt(),
+            None => self.cell.unwrap_or(defaults::CROSS_CELL),
+        }
+    }
+
+    /// Cells of `mm`, laid out as any other shape's are.
+    pub fn set_cross_cell(&mut self, mm: Option<f64>) {
+        self.cell = mm;
+        self.grid = None;
+    }
+
+    /// How many times each cross is sewn.
+    pub fn cross_times(&self) -> usize {
+        self.times.unwrap_or(1).clamp(1, 3) as usize
+    }
+
+    /// Turn and stretch the cells laid out with the object by `m`'s linear
+    /// part, as the object itself is. (Their size is kept in `cell` as well,
+    /// for a ZigZag that doesn't know of `grid`: 1 mm at the least there.)
+    pub fn turn_grid(&mut self, m: [f64; 6]) {
+        if let Some([ax, ay, bx, by]) = self.grid {
+            let to = |x: f64, y: f64| (m[0] * x + m[2] * y, m[1] * x + m[3] * y);
+            let ((ax, ay), (bx, by)) = (to(ax, ay), to(bx, by));
+            self.grid = Some([ax, ay, bx, by]);
+            self.cell = Some(((self.cross_cell() * 100.0).round() / 100.0).max(1.0));
+        }
     }
     /// Meander line spacing, mm.
     pub fn meander_spacing(&self) -> f64 {
@@ -2068,13 +2211,18 @@ impl Params {
     /// walk up to 4 mm, contour + zigzag above. One raised by padding layers
     /// has the contour alone, as they have: they're underlay enough.
     pub fn satin_underlay_for(&self, f: &Fabric, width_mm: f64) -> u8 {
+        self.column_underlay(f, width_mm, self.satin_pads() > 0)
+    }
+
+    /// In the plan we know whether padding actually fits this column.
+    pub(crate) fn column_underlay(&self, f: &Fabric, width_mm: f64, padded: bool) -> u8 {
         if !self.underlay_on() {
             return 0;
         }
         self.satin_underlay
             .unwrap_or(if width_mm < f.satin_underlay_from {
                 0
-            } else if self.satin_pads() > 0 {
+            } else if padded {
                 underlay::CONTOUR
             } else if width_mm <= 4.0 {
                 underlay::CENTER
@@ -2105,6 +2253,8 @@ impl Params {
             satin_corner: child.satin_corner.or(self.satin_corner),
             repeats: child.repeats.or(self.repeats),
             bean: child.bean.clone().or_else(|| self.bean.clone()),
+            redwork: child.redwork.or(self.redwork),
+            redwork_gap: child.redwork_gap.or(self.redwork_gap),
             width: child.width.or(self.width),
             border: child.border.or(self.border),
             short_stitches: child.short_stitches.or(self.short_stitches),
@@ -2136,6 +2286,7 @@ impl Params {
             bends: child.bends.or(self.bends),
             // (An object's own: places on it, not on its group.)
             middle: child.middle,
+            grid: child.grid,
             join_at: child.join_at,
             sequence: child.sequence.or(self.sequence),
             from: child.from.or(self.from),
@@ -2144,6 +2295,7 @@ impl Params {
             colors: child.colors.clone().or_else(|| self.colors.clone()),
             sett: child.sett.clone().or_else(|| self.sett.clone()),
             cell: child.cell.or(self.cell),
+            times: child.times.or(self.times),
             fade: child.fade.or(self.fade),
             // (A fade of its own, or none, is instead of the group's stops.)
             stops: child.stops.clone().or_else(|| self.stops.clone().filter(|_| child.fade.is_none())),
@@ -2158,6 +2310,8 @@ impl Params {
             guide: child.guide.clone(),
             tile: child.tile.or(self.tile),
             layout: child.layout.or(self.layout),
+            align: child.align.or(self.align),
+            offset: child.offset.or(self.offset),
             only_pattern: child.only_pattern.or(self.only_pattern),
             contrast: child.contrast.or(self.contrast),
             dark: child.dark.or(self.dark),
@@ -2165,6 +2319,7 @@ impl Params {
             tolerance: child.tolerance.or(self.tolerance),
             // (An object's own: not every object of a group it's set on.)
             via: child.via.clone(),
+            ways: child.ways.clone(),
             agent_set: child.agent_set,
             letters: child.letters.clone(),
             trim: child.trim.or(self.trim),
@@ -2173,6 +2328,7 @@ impl Params {
             step: child.step,
             blanket_stitch: child.blanket_stitch.or(self.blanket_stitch),
             prong_side: child.prong_side.or(self.prong_side),
+            prong_mirror: child.prong_mirror.or(self.prong_mirror),
             prong_strokes: child.prong_strokes.or(self.prong_strokes),
             blanket_passes: child.blanket_passes.or(self.blanket_passes),
             blanket_pitch: child.blanket_pitch.or(self.blanket_pitch),
@@ -2295,6 +2451,9 @@ impl Params {
                 let each: Option<Vec<u32>> = v.split('+').map(|n| n.trim().parse().ok()).collect();
                 self.bean = each.filter(|b| bean_ok(b));
             }
+            "redwork" => self.redwork = flag,
+            "redgap" => self.redwork_gap = num
+                .map(|v| v.clamp(*defaults::REDWORK_GAP_MM.start(), *defaults::REDWORK_GAP_MM.end())),
             "w" | "width" => self.width = num.filter(|v| *v > 0.0),
             "border" => self.border = flag,
             "ss" => self.short_stitches = flag,
@@ -2374,6 +2533,8 @@ impl Params {
                 self.sett = st.filter(|s| !s.is_empty() && s.len() <= MAX_SETT);
             }
             "cell" => self.cell = num.filter(|v| *v >= 1.0),
+            "grid" => self.grid = parse_grid(v),
+            "times" => self.times = v.parse().ok().filter(|n| (1..=3).contains(n)),
             // (`fade=0` is kept: it's how an object in a group that fades
             // says it doesn't.)
             "stops" => self.stops = parse_stops(v),
@@ -2393,6 +2554,14 @@ impl Params {
                 })
             }
             "layout" => self.layout = crate::stitch::motif::Layout::parse(v),
+            "align" => self.align = crate::stitch::motif::Align::parse(v),
+            "offset" => {
+                self.offset = v.split_once(':').and_then(|(x, y)| {
+                    let n = |t: &str| t.parse::<f64>().ok().filter(|v| v.is_finite());
+                    let held = |v: f64| v.clamp(-MAX_PATTERN_OFFSET, MAX_PATTERN_OFFSET);
+                    Some((held(n(x)?), held(n(y)?)))
+                })
+            }
             "needles" => {
                 self.only_pattern = match v {
                     "pattern" => Some(true),
@@ -2414,6 +2583,7 @@ impl Params {
             "step" => self.step = AppliqueStep::parse(v),
             "prongs" => self.blanket_stitch = BlanketStitch::parse(v),
             "prongside" => self.prong_side = ProngSide::parse(v),
+            "prongmirror" => self.prong_mirror = flag,
             "strokes" => {
                 let r = defaults::PRONG_STROKES;
                 self.prong_strokes = num.map(|v| (v as u32).clamp(*r.start(), *r.end()));
@@ -2443,6 +2613,15 @@ impl Params {
                     // can say anything, and each is planned around.)
                     parse_points(v, MAX_VIA).filter(|pts| !pts.is_empty())
                 };
+            }
+            "ways" => {
+                // (One that can't be read is left out, not the rest with it.)
+                let ways: Vec<Vec<LinePoint>> = v
+                    .split('/')
+                    .filter_map(|way| parse_points(way, MAX_VIA + 2).filter(|pts| pts.len() >= 2))
+                    .take(MAX_WAYS)
+                    .collect();
+                self.ways = (!ways.is_empty()).then_some(ways);
             }
             "stop" => self.stop = flag,
             "piecestop" => self.piece_stop = flag == Some(true),
@@ -2514,6 +2693,9 @@ impl Params {
         if let Some(side) = self.prong_side {
             t.push(format!("prongside={}", side.name()));
         }
+        if let Some(on) = self.prong_mirror {
+            t.push(format!("prongmirror={}", u8::from(on)));
+        }
         if let Some(n) = self.prong_strokes {
             t.push(format!("strokes={n}"));
         }
@@ -2558,6 +2740,13 @@ impl Params {
         if self.lock == Some(true) {
             t.push("lock=1".into());
         }
+        if let Some([ax, ay, bx, by]) = self.grid {
+            let r = |v: f64| (v * 1e6).round() / 1e6;
+            t.push(format!("grid={}:{}:{}:{}", r(ax), r(ay), r(bx), r(by)));
+        }
+        if let Some(n) = self.times {
+            t.push(format!("times={n}"));
+        }
         let mut num = |k: &str, v: Option<f64>| {
             if let Some(v) = v {
                 t.push(format!("{k}={}", fmt_num(v)));
@@ -2574,6 +2763,8 @@ impl Params {
         num("pos", self.satin_position);
         num("w", self.width);
         num("r", self.repeats.map(|r| r as f64));
+        num("redwork", self.redwork.map(|on| u8::from(on) as f64));
+        num("redgap", self.redwork_gap);
         num("split", self.split);
         num("splitrandom", self.split_random);
         num("edgea", self.edge_a);
@@ -2677,6 +2868,12 @@ impl Params {
         if let Some(l) = self.layout {
             t.push(format!("layout={}", l.name()));
         }
+        if let Some(a) = self.align {
+            t.push(format!("align={}", a.name()));
+        }
+        if let Some((x, y)) = self.offset {
+            t.push(format!("offset={}:{}", fmt_num(x), fmt_num(y)));
+        }
         if let Some(only) = self.only_pattern {
             t.push(format!("needles={}", if only { "pattern" } else { "all" }));
         }
@@ -2700,6 +2897,10 @@ impl Params {
             } else {
                 format!("via={}", format_line(via))
             });
+        }
+        if let Some(ways) = self.ways.as_ref().filter(|w| !w.is_empty()) {
+            let ways: Vec<String> = ways.iter().map(|way| format_line(way)).collect();
+            t.push(format!("ways={}", ways.join("/")));
         }
         if let Some(u) = self.underlay {
             t.push(format!("u={}", u as u8));
@@ -2868,11 +3069,19 @@ pub fn format_motif(lines: &[Vec<(f64, f64)>]) -> String {
         .join("/")
 }
 
+/// A cell's two sides as written, unless they make none.
+fn parse_grid(v: &str) -> Option<[f64; 4]> {
+    let mut n = v.split(':').map(|v| v.parse::<f64>().ok().filter(|v| v.is_finite() && v.abs() <= 1000.0));
+    let g = [n.next()??, n.next()??, n.next()??, n.next()??];
+    (n.next().is_none() && (g[0] * g[3] - g[1] * g[2]).abs() > 1e-4).then_some(g)
+}
+
 /// Where along an outline a saved start or end point is. 1 is the far end
 /// (what [`fmt_num`] makes of the 0.9999 a point there is kept as), not
-/// round to where the line begins.
+/// round to where the line begins. Past 1 it's on another of an object's
+/// lines (see [`crate::design::outline_at`]).
 fn along_outline(v: f64) -> f64 {
-    if v == 1.0 { 0.9999 } else { v.rem_euclid(1.0) }
+    if v == 1.0 { 0.9999 } else if v > 1.0 { v } else { v.rem_euclid(1.0) }
 }
 
 pub fn fmt_num(v: f64) -> String {
@@ -2912,6 +3121,29 @@ pub fn is_param_token(tok: &str) -> bool {
                 | "nobg"
         )
         || lower.contains('=')
+}
+
+/// Whether a word of a name would be read as something else in an id: a
+/// stitch setting, or an id ZigZag gave.
+fn means_something(word: &str) -> bool {
+    is_param_token(word)
+        || Params::parse(word) != Params::default()
+        || word.to_ascii_lowercase().starts_with("tl-")
+}
+
+/// `word` of a name as it's written in an id: one that would be a stitch
+/// setting there (`satin`, `border`) has a `~` before it, which makes it
+/// only a word.
+pub fn name_token(word: &str) -> String {
+    if means_something(word.trim_start_matches('~')) { format!("~{word}") } else { word.to_string() }
+}
+
+/// The word an id's token stands for in a name (see [`name_token`]).
+pub fn token_word(token: &str) -> &str {
+    match token.strip_prefix('~') {
+        Some(word) if means_something(word.trim_start_matches('~')) => word,
+        _ => token,
+    }
 }
 
 /// Decode Illustrator's `_xHH_` escapes (e.g. `_x3D_` → `=`, `_x2E_` → `.`).
@@ -2993,6 +3225,16 @@ mod tests {
         assert!(is_param_token("via=1:2"));
         // A point the way curves through keeps its handles.
         let mut c = Params::default();
+        // (The ways inside it: each with its two ends, and none it can't
+        // be read with.)
+        let mut w = Params::default();
+        w.apply_token("ways=1:2+3.25:4:-1:0:1:0+5:6/7:8/0:0+9:0/x:y+1:1");
+        assert_eq!(w.ways.as_ref().map(|w| w.iter().map(Vec::len).collect::<Vec<_>>()), Some(vec![3, 2]));
+        assert!(w.tokens().iter().any(|t| t == "ways=1:2+3.25:4:-1:0:1:0+5:6/0:0+9:0"), "{:?}", w.tokens());
+        assert_eq!(Params::parse(&format!("a_{}", w.tokens().join("_"))).ways, w.ways);
+        // (An object's own: not its group's.)
+        assert_eq!(w.merged(&Params::default()).ways, None);
+        assert_eq!(Params::default().merged(&w).ways, w.ways);
         c.apply_token("via=10:20:-3:0:3:0+30:5");
         let curved = LinePoint { x: 10.0, y: 20.0, h_in: (-3.0, 0.0), h_out: (3.0, 0.0) };
         assert_eq!(c.via, Some(vec![curved, LinePoint::corner(30.0, 5.0)]));
@@ -3070,6 +3312,7 @@ mod tests {
             order: Some(4),
             repeats: Some(3),
             bean: Some(vec![1, 1, 3, 1, 1, 5]),
+            redwork: Some(true), redwork_gap: Some(0.75),
             split: Some(0.0),
             split_random: Some(25.0),
             edge_a: Some(16.), edge_b: Some(28.),
@@ -3101,6 +3344,8 @@ mod tests {
             colors: Some(vec![[255, 0, 0], [0, 0, 255]]),
             sett: Some(vec![([10, 20, 30], 4.0), ([200, 200, 0], 1.5)]),
             cell: Some(3.0),
+            grid: Some([1.5, -0.25, 0.25, 1.5]),
+            times: Some(2),
             fade: Some(-60.0),
             stops: Some(vec![
                 FadeStop { color: None, at: 10.0, opacity: 100.0 },
@@ -3117,6 +3362,8 @@ mod tests {
             ]),
             tile: Some((3.0, 2.75)),
             layout: Some(crate::stitch::motif::Layout::HexColumn),
+            align: Some(crate::stitch::motif::Align::Shape),
+            offset: Some((-1.5, 2.25)),
             only_pattern: Some(true),
             blanket_stitch: Some(BlanketStitch::V),
             prong_side: Some(ProngSide::Outside),

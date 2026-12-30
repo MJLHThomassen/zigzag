@@ -48,6 +48,13 @@ impl Workspace {
             .collect()
     }
 
+    /// The Background whose border a click at `p` picks, with a selection
+    /// tool in hand and nothing else there: see [`Editor::background_at`].
+    pub fn border_at(&self, ed: &Editor, p: P, tol: f64) -> Option<usize> {
+        let picks = matches!(self.tool, Tool::Select | Tool::Direct) && self.stitch_edit_index(ed).is_none();
+        picks.then(|| ed.background_at(p, tol)).flatten()
+    }
+
     /// Keep the primary selection on Shift. Box hits are already unique
     /// indices in sewing order, so there's no need to look them up by uid.
     fn select_box(&self, ed: &mut Editor, a: P, b: P, add: bool) {
@@ -84,8 +91,9 @@ impl Workspace {
     }
 
     /// The connection under screen point `at` that a click there would
-    /// pick: one sewn in the open (a kept route, or the document's Connect
-    /// or Blend), to an object that can be selected. Not with a point of
+    /// pick, the nearest: one sewn in the open (a kept route, or the
+    /// document's Connect or Blend), to an object that can be selected or
+    /// from one part of it to another. Not with a point of
     /// the path being edited there: that's the click's.
     pub fn connector_under(&mut self, ed: &mut Editor, rect: Rect, at: Pos2) -> Option<Connection> {
         if !matches!(self.tool, Tool::Select | Tool::Direct)
@@ -96,24 +104,31 @@ impl Workspace {
         }
         let ways = ed.connections();
         let reach = self.grab_radius(5.0);
+        let far = |c: &Connection| {
+            c.way
+                .windows(2)
+                .map(|w| {
+                    let (a, b) = (self.view.to_screen(rect, w[0]), self.view.to_screen(rect, w[1]));
+                    let ab = b - a;
+                    let t = if ab.length_sq() > 0.0 {
+                        ((at - a).dot(ab) / ab.length_sq()).clamp(0.0, 1.0)
+                    } else {
+                        0.0
+                    };
+                    (a + ab * t).distance(at)
+                })
+                .fold(f32::INFINITY, f32::min)
+        };
         let c = ways
             .iter()
-            .find(|c| {
-                c.open
-                    && c.way.windows(2).any(|w| {
-                        let (a, b) = (self.view.to_screen(rect, w[0]), self.view.to_screen(rect, w[1]));
-                        let ab = b - a;
-                        let t = if ab.length_sq() > 0.0 {
-                            ((at - a).dot(ab) / ab.length_sq()).clamp(0.0, 1.0)
-                        } else {
-                            0.0
-                        };
-                        (a + ab * t).distance(at) <= reach
-                    })
-            })
-            .cloned()?;
+            .filter(|c| c.open)
+            .map(|c| (far(c), c))
+            .filter(|(d, _)| *d <= reach)
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, c)| c.clone())?;
         let i = ed.doc.shapes.iter().position(|s| s.uid == c.uid)?;
-        if !ed.in_scope(i) || !ed.free(i) {
+        // (What's inside a live trace's paths is the trace's.)
+        if !ed.in_scope(i) || !ed.free(i) || (c.inside.is_some() && ed.doc.traced_path(i)) {
             return None;
         }
         if self.tool == Tool::Direct {
@@ -324,7 +339,9 @@ impl Workspace {
             let p = self.view.to_design(rect, h);
             ed.pick(p, tol)
                 .or_else(|| (self.tool == Tool::Select).then(|| ed.text_at(p, tol)).flatten())
+                .or_else(|| self.border_at(ed, p, tol))
         });
+        let on_border = self.hovered.is_some_and(|i| ed.doc.shapes[i].background);
         // (A selection box being dragged out keeps the pointer till it's let
         // go of, whatever it's over: one of the controls below taking it
         // for its own would leave the box hanging.)
@@ -405,7 +422,7 @@ impl Workspace {
             let q = self.view.to_design(rect, at);
             let twice = input.double_clicked();
             // (A double-click on a member of a group goes into the group.)
-            let into = self.hovered.is_some_and(|i| !ed.in_scope(i) || ed.click_group(i).is_some());
+            let into = !on_border && self.hovered.is_some_and(|i| !ed.in_scope(i) || ed.click_group(i).is_some());
             if self.over_direction_line(ed, rect, at) && !(twice && into) {
                 on_line = twice;
                 if twice {
@@ -426,12 +443,11 @@ impl Workspace {
                         if let [i] = ed.sel_indices()[..]
                             && let Some(path) = self.route_of(ed, i)
                         {
-                            let mut via = crate::design::route_from(&path);
-                            if k >= 1 && k <= via.len() {
-                                via.remove(k - 1);
+                            let mut path = path;
+                            if k >= 1 && k + 1 < path.anchors.len() {
+                                path.anchors.remove(k);
                             }
-                            let uid = ed.doc.shapes[i].uid;
-                            self.set_route(ed, uid, via);
+                            self.set_route_path(ed, i, &path);
                             self.status = tr("Deleted a point.").into();
                         }
                     }
@@ -442,13 +458,10 @@ impl Workspace {
                     _ => {}
                 }
             } else if let Some(c) = self.connector_under(ed, rect, at)
-                && self.route_hover == Some(c.uid)
-                && let Some(i) = ed.doc.shapes.iter().position(|s| s.uid == c.uid)
+                && (self.route_hover, self.hover_inside) == (Some(c.uid), c.inside)
             {
                 on_line = true;
-                ed.set_selection(&[i]);
-                self.route_taken = Some(c.uid);
-                self.status = tr("Drag a point of the connection to move it, or a straight stretch to pull a point out of it.").into();
+                self.take_connection(ed, &c);
             }
         }
         let in_stitches = self.view_tools.stitch_edit.is_some();
@@ -535,6 +548,7 @@ impl Workspace {
                 && self.drag.is_none()
                 && self.marquee.is_none()
                 && self.hovered.is_some()
+                && !on_border
                 && input
                     .hover_pos()
                     .is_some_and(|hp| self.handle_at(ed, rect, hp).is_none())
@@ -561,7 +575,8 @@ impl Workspace {
                     }
                     self.begin_drag(ed, None, p);
                 } else {
-                    // Over nothing: a box to select with.
+                    // Over nothing, or a Background's border, which isn't
+                    // to be dragged: a box to select with.
                     self.marquee = Some((p, p));
                 }
             }
@@ -614,6 +629,11 @@ impl Workspace {
                 // An object with no group left to go into: into its
                 // stitches, its needle points to edit one by one.
                 match self.hovered {
+                    // (Not the group a Background happens to be listed in.)
+                    Some(i) if on_border => {
+                        self.click_select(ed, i, false, true);
+                        self.enter_stitch_edit(ed);
+                    }
                     Some(i) if ed.doc.trace_id(i).is_some() && ed.free(i) => {
                         self.click_select(ed, i, false, true);
                         self.trace_request = Some(i);
@@ -633,7 +653,7 @@ impl Workspace {
                     None => self.exit_isolation(ed),
                 }
             } else if input.clicked() {
-                let direct = input.mods.command;
+                let direct = input.mods.command || on_border;
                 match self.hovered {
                     Some(i) => self.click_select(ed, i, shift, direct),
                     None => {
@@ -664,7 +684,7 @@ impl Workspace {
             && let Some(i) = self.hovered
             && !ed.sel_indices().contains(&i)
         {
-            self.click_select(ed, i, false, false);
+            self.click_select(ed, i, false, on_border);
         }
         let pan = input.dragged_by(Button::Middle)
             || input.dragged_by(Button::Secondary)
@@ -937,8 +957,9 @@ impl Workspace {
         use std::hash::{Hash, Hasher};
         let key = {
             let mut h = std::collections::hash_map::DefaultHasher::new();
-            (s.uid, rev).hash(&mut h);
+            (s.uid, rev, self.view_tools.pad_rows).hash(&mut h);
             s.satin_guides.hash(&mut h);
+            s.pressure.hash(&mut h);
             s.params.hash_canonical(&mut h);
             // Moved without the SVG changing (a drag): the first point says so.
             let first = match &s.geometry {
@@ -956,7 +977,7 @@ impl Workspace {
         let mut rails = Vec::new();
         let mut rungs = Vec::new();
         let mut widths = Vec::new();
-        let (mut pads, mut pads_fit) = (Vec::new(), 0);
+        let (mut pads, mut pad_rows, mut pads_fit) = (Vec::new(), Vec::new(), 0);
         for r in crate::design::satin_rails(s)
             .iter()
             .filter_map(|r| r.as_ref().ok())
@@ -974,18 +995,37 @@ impl Workspace {
                 let mut layers = crate::stitch::satin::paddings(r, crate::params::MAX_PADS, step);
                 pads_fit = pads_fit.max(layers.len() as u8);
                 layers.truncate(s.params.satin_pads().into());
-                for layer in layers {
-                    let (mut a, mut b) = (layer.a, layer.b);
-                    if layer.closed {
-                        a.extend(a.first().copied());
-                        b.extend(b.first().copied());
-                        pads.extend([a, b]);
-                    } else {
-                        a.extend(b.into_iter().rev());
-                        a.extend(a.first().copied());
-                        pads.push(a);
+                let rows = if self.view_tools.pad_rows {
+                    let lean = s.params.satin_lean().to_radians();
+                    crate::stitch::satin::slanting(r, &layers, lean, s.params.pad_angle_deg(), 8.0)
+                } else {
+                    Vec::new()
+                };
+                let outlines: Vec<Vec<Vec<P>>> = layers
+                    .into_iter()
+                    .map(|layer| {
+                        let (mut a, mut b) = (layer.a, layer.b);
+                        if layer.closed {
+                            a.extend(a.first().copied());
+                            b.extend(b.first().copied());
+                            vec![a, b]
+                        } else {
+                            a.extend(b.into_iter().rev());
+                            a.extend(a.first().copied());
+                            vec![a]
+                        }
+                    })
+                    .collect();
+                for (k, rows) in rows.into_iter().enumerate() {
+                    // (Down to the next one, which has its own.)
+                    let band: Vec<Vec<P>> = outlines[k..].iter().take(2).flatten().cloned().collect();
+                    for (a, b) in rows {
+                        let rule = crate::geom::FillRule::EvenOdd;
+                        let kept = crate::stitch::patterns::cut_at_outline(&[a, b], &band, rule);
+                        pad_rows.extend(kept.iter().filter_map(|l| Some((*l.first()?, *l.last()?))));
                     }
                 }
+                pads.extend(outlines.into_iter().flatten());
             }
         }
         let mean_width = if widths.is_empty() {
@@ -998,6 +1038,7 @@ impl Workspace {
             rungs,
             mean_width,
             pads,
+            pad_rows,
             pads_fit,
         });
         *ed.satin_memo.borrow_mut() = Some((key, info.clone()));

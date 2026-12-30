@@ -119,6 +119,7 @@ impl Studio {
                             .on_hover_text(tr(
                                 "Merge the threads most alike until this many are left. Each pair becomes the one that sews more, so they stay real threads.",
                             ));
+                        crate::theme::rail_edge(ui, &r, Some((n as f64 - 1.0) / (d.threads as f64 - 1.0)));
                         r.widget_info(|| {
                             egui::WidgetInfo::labeled(egui::Role::Slider, true, tr("Threads to keep"))
                         });
@@ -144,6 +145,7 @@ impl Studio {
                             .on_hover_text(tr(
                                 "Take out layers smaller than this across: details too small to sew well, each of which costs a stop. Lettering is left alone.",
                             ));
+                        crate::theme::rail_edge(ui, &r, Some(*mm / 5.0));
                         r.widget_info(|| {
                             egui::WidgetInfo::labeled(
                                 egui::Role::Slider,
@@ -175,6 +177,7 @@ impl Studio {
                             .on_hover_text(tr(
                                 "Sew across gaps up to this long with running stitches instead of cutting the thread, between objects or the parts of one. These stitches show: they light up on the canvas as you drag. (Travel that's out of sight, under a fill or what's sewn on top, is made anyway.)",
                             ));
+                        crate::theme::rail_edge(ui, &bar, Some(*mm / CONNECT_BAR_MM));
                         bar.widget_info(|| {
                             egui::WidgetInfo::labeled(egui::Role::Slider, true, tr("Connect gaps"))
                         });
@@ -198,8 +201,9 @@ impl Studio {
                             )
                             .labelled_by(lid)
                             .on_hover_text(tr(
-                                "Sew across gaps up to this long where the thread is close in color to what it crosses: the same thread, a lighter or darker one, or cloth of its own color. The plainer it would show, the less far it goes (light red on red a bit over half this; white on black not at all). Judged against Preview on for bare cloth, so set that to the cloth's color.",
+                                "Sew across gaps up to this long where the thread stays out of sight: over its own color, or under what's sewn later. Where it would show, it's cut. Judged against Preview on for bare cloth, so set that to the cloth's color.",
                             ));
+                        crate::theme::rail_edge(ui, &bar, Some(*mm / zigzag::document::BLEND_MM_MOST));
                         bar.widget_info(|| {
                             egui::WidgetInfo::labeled(egui::Role::Slider, true, tr("Blend gaps"))
                         });

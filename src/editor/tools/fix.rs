@@ -32,6 +32,10 @@ pub struct FixReport {
 /// trim, mm: short hops only (longer ones show).
 const CONNECT_MM: f64 = 2.0;
 
+/// How far Blend is set to look for a way out of sight between pieces too
+/// short to trim, mm. (It shows nowhere, so an agent needn't ask.)
+const BLEND_MM: f64 = 6.0;
+
 /// A step `fix_with` makes into stitch edits: the object's pieces too
 /// short to trim, taken out.
 const PIECES: &str = "remove short pieces";
@@ -307,6 +311,21 @@ impl Workspace {
                 keys.push(key);
             }
         }
+        // (Pieces too short to trim, joined where the thread can go from one
+        // to the next out of sight. Connect, which shows, is a choice.)
+        let hide = (None, Fix::Connect);
+        if only.is_none()
+            && choice.is_none()
+            && doc.settings.blend_mm < BLEND_MM
+            && !tried.contains(&hide)
+            && ed.issues.iter().any(|i| i.message.contains(crate::checks::SAID_PIECES))
+        {
+            steps.push((
+                "Short pieces joined where the thread can go between them out of sight".to_string(),
+                json!({ "tool": "set_document", "arguments": { "blend_mm": BLEND_MM } }),
+            ));
+            keys.push(hide);
+        }
         (steps, keys)
     }
 
@@ -373,116 +392,135 @@ impl Workspace {
             if steps.is_empty() {
                 break;
             }
-            let before = score(ed);
-            let doc0 = ed.doc.clone();
-            let undo_len = ed.undo.len();
-            let sel0 = ed.selected;
-            let multi0 = ed.multi.clone();
-            let modified0 = ed.modified;
-            let redo0 = ed.redo.clone();
-            let redo_cleared0 = ed.redo_cleared;
-            let images0 = ed.images.clone();
-            let deleted_names0 = ed.deleted_names.clone();
-            let agent_set0 = ed.agent_set.clone();
-            let (mut said, steps): (Vec<String>, Vec<Value>) = steps.into_iter().unzip();
-            // (A shape's outline grown: by the document itself, as one
-            // undo step, in place of a batch of tool calls.)
-            let grown = match steps.as_slice() {
-                [one] if one["tool"] == GROW => {
-                    let a = &one["arguments"];
-                    let (i, d) = (a["object"].as_u64().unwrap_or(0) as usize, a["by_mm"].as_f64().unwrap_or(0.0) * 10.0);
-                    Some(self.structural(ed, |doc| doc.grow(i, d)).is_err())
-                }
-                [one] if one["tool"] == FILL_HOLES => {
+            let made0 = made.len();
+            // (All at once; and where that doesn't go through or leaves
+            // things worse, half of them at a time, so that one bad fix
+            // doesn't take the good ones with it.)
+            let mut groups = vec![steps];
+            while let Some(steps) = groups.pop() {
+                let halves = (only.is_none() && steps.len() > 1).then(|| {
+                    let (a, b) = steps.split_at(steps.len() / 2);
+                    [b.to_vec(), a.to_vec()]
+                });
+                let before = score(ed);
+                let doc0 = ed.doc.clone();
+                let undo_len = ed.undo.len();
+                let sel0 = ed.selected;
+                let multi0 = ed.multi.clone();
+                let modified0 = ed.modified;
+                let redo0 = ed.redo.clone();
+                let redo_cleared0 = ed.redo_cleared;
+                let images0 = ed.images.clone();
+                let deleted_names0 = ed.deleted_names.clone();
+                let agent_set0 = ed.agent_set.clone();
+                let (mut said, steps): (Vec<String>, Vec<Value>) = steps.into_iter().unzip();
+                // (A shape's outline grown, or its holes filled: by the document
+                // itself, not by a tool.)
+                let (own, steps): (Vec<Value>, Vec<Value>) =
+                    steps.into_iter().partition(|s| s["tool"] == GROW || s["tool"] == FILL_HOLES);
+                let own_failed = own.iter().any(|one| {
                     let a = &one["arguments"];
                     let i = a["object"].as_u64().unwrap_or(0) as usize;
-                    let across = a["across_mm"].as_f64().unwrap_or(0.0) * 10.0;
-                    Some(self.structural(ed, |doc| doc.fill_small_holes(i, across).map(drop)).is_err())
-                }
-                _ => None,
-            };
-            // (Pieces too short: their needle points found in this plan,
-            // and deleted as stitch edits.)
-            let steps = match (steps.as_slice(), only) {
-                ([one], Some(issue)) if one["tool"] == PIECES => {
-                    let i = one["arguments"]["object"].as_u64().unwrap_or(0) as usize;
-                    let opt = ed.plan_options();
-                    let places = crate::checks::places(&ed.doc.shapes, &ed.design, &opt, ed.doc.settings.cloth, issue);
-                    // (Numbered as `edit_stitches` numbers them: an
-                    // object edited by hand by the stitches it keeps,
-                    // which the plan may have merged or left some of.)
-                    let runs: Vec<Vec<crate::geom::P>> = match ed.doc.shapes.get(i).and_then(|s| s.stitches.as_ref().map(|e| e.placed(s.origin))) {
-                        Some(kept) => kept,
-                        None => ed.design.shape_stitches_marked(i).into_iter().map(|r| r.0).collect(),
-                    };
-                    let mut at: Vec<(usize, usize)> = Vec::new();
-                    for q in places.iter().flat_map(|p| &p.points) {
-                        let near = runs
-                            .iter()
-                            .enumerate()
-                            .flat_map(|(r, run)| run.iter().enumerate().map(move |(k, w)| (w.dist(*q), r, k)))
-                            .min_by(|a, b| a.0.total_cmp(&b.0));
-                        if let Some((d, r, k)) = near
-                            && d < 0.5
-                        {
-                            at.push((r, k));
+                    if one["tool"] == GROW {
+                        let d = a["by_mm"].as_f64().unwrap_or(0.0) * 10.0;
+                        self.structural(ed, |doc| doc.grow(i, d)).is_err()
+                    } else {
+                        let across = a["across_mm"].as_f64().unwrap_or(0.0) * 10.0;
+                        self.structural(ed, |doc| doc.fill_small_holes(i, across).map(drop)).is_err()
+                    }
+                });
+                // (Pieces too short: their needle points found in this plan,
+                // and deleted as stitch edits.)
+                let steps = match (steps.as_slice(), only) {
+                    ([one], Some(issue)) if one["tool"] == PIECES => {
+                        let i = one["arguments"]["object"].as_u64().unwrap_or(0) as usize;
+                        let opt = ed.plan_options();
+                        let places = crate::checks::places(&ed.doc.shapes, &ed.design, &opt, ed.doc.settings.cloth, issue);
+                        // (Numbered as `edit_stitches` numbers them: an
+                        // object edited by hand by the stitches it keeps,
+                        // which the plan may have merged or left some of.)
+                        let runs: Vec<Vec<crate::geom::P>> = match ed.doc.shapes.get(i).and_then(|s| s.stitches.as_ref().map(|e| e.placed(s.origin))) {
+                            Some(kept) => kept,
+                            None => ed.design.shape_stitches_marked(i).into_iter().map(|r| r.0).collect(),
+                        };
+                        let mut at: Vec<(usize, usize)> = Vec::new();
+                        for q in places.iter().flat_map(|p| &p.points) {
+                            let near = runs
+                                .iter()
+                                .enumerate()
+                                .flat_map(|(r, run)| run.iter().enumerate().map(move |(k, w)| (w.dist(*q), r, k)))
+                                .min_by(|a, b| a.0.total_cmp(&b.0));
+                            if let Some((d, r, k)) = near
+                                && d < 0.5
+                            {
+                                at.push((r, k));
+                            }
+                        }
+                        // (From the last back, so the numbers hold.)
+                        at.sort();
+                        at.dedup();
+                        at.reverse();
+                        // (Nothing but such pieces: there'd be no stitches left
+                        // to keep, so it isn't sewn. Its shape stays.)
+                        let all: usize = runs.iter().map(Vec::len).sum();
+                        if !at.is_empty() && all < at.len() + 2 {
+                            let name = ed.names.get(i).cloned().unwrap_or_else(|| format!("object {i}"));
+                            said = vec![format!("{name}: not sewn, as all its pieces are too short to trim")];
+                            vec![json!({ "tool": "set_object", "arguments": { "object": i, "kind": Kind::Skip.name() } })]
+                        } else {
+                        let edits: Vec<Value> = at.iter().map(|(r, k)| json!({ "op": "delete", "run": r + 1, "point": k + 1 })).collect();
+                        // (No more in a call than `edit_stitches` takes; still
+                        // from the last back, call after call.)
+                        edits
+                            .chunks(2_000)
+                            .map(|e| json!({ "tool": "edit_stitches", "arguments": { "object": i, "edits": e } }))
+                            .collect()
                         }
                     }
-                    // (From the last back, so the numbers hold.)
-                    at.sort();
-                    at.dedup();
-                    at.reverse();
-                    // (Nothing but such pieces: there'd be no stitches left
-                    // to keep, so it isn't sewn. Its shape stays.)
-                    let all: usize = runs.iter().map(Vec::len).sum();
-                    if !at.is_empty() && all < at.len() + 2 {
-                        let name = ed.names.get(i).cloned().unwrap_or_else(|| format!("object {i}"));
-                        said = vec![format!("{name}: not sewn, as all its pieces are too short to trim")];
-                        vec![json!({ "tool": "set_object", "arguments": { "object": i, "kind": Kind::Skip.name() } })]
-                    } else {
-                    let edits: Vec<Value> = at.iter().map(|(r, k)| json!({ "op": "delete", "run": r + 1, "point": k + 1 })).collect();
-                    // (No more in a call than `edit_stitches` takes; still
-                    // from the last back, call after call.)
-                    edits
-                        .chunks(2_000)
-                        .map(|e| json!({ "tool": "edit_stitches", "arguments": { "object": i, "edits": e } }))
-                        .collect()
+                    _ => steps,
+                };
+                let failed = own_failed
+                    || (!steps.is_empty()
+                        && tool_batch(&mut Core { ws: self, ed }, &json!({ "steps": steps })).is_error);
+                self.plan_now(ed);
+                let after = score(ed);
+                // (One issue's fix that leaves it just as it was said: no help.)
+                let same = only.is_some_and(|o| {
+                    let uid = o.shape.and_then(|n| doc0.shapes.get(n)).map(|s| s.uid);
+                    ed.issues.iter().any(|i| i.message == o.message && i.shape.and_then(|n| ed.doc.shapes.get(n)).map(|s| s.uid) == uid)
+                });
+                no_help = same;
+                if failed || !ed.plan_is_current() || same || after.0 > before.0 || (after.0 == before.0 && after.1 > before.1) {
+                    // Worse, or it didn't go through: as it was.
+                    ed.doc = doc0;
+                    ed.undo.truncate(undo_len);
+                    ed.stable = ed.doc.clone();
+                    ed.selected = sel0;
+                    ed.multi = multi0;
+                    ed.modified = modified0;
+                    ed.redo = redo0;
+                    ed.redo_cleared = redo_cleared0;
+                    ed.images = images0;
+                    ed.deleted_names = deleted_names0;
+                    ed.agent_set = agent_set0;
+                    ed.clear_memos();
+                    ed.dirty = true;
+                    self.replan(ed);
+                    match halves {
+                        Some(halves) => {
+                            // (Tried next against the design as it was.)
+                            self.plan_now(ed);
+                            groups.extend(halves);
+                        }
+                        None => worse = true,
                     }
+                    continue;
                 }
-                _ => steps,
-            };
-            let failed = match grown {
-                Some(failed) => failed,
-                None => tool_batch(&mut Core { ws: self, ed }, &json!({ "steps": steps })).is_error,
-            };
-            self.plan_now(ed);
-            let after = score(ed);
-            // (One issue's fix that leaves it just as it was said: no help.)
-            let same = only.is_some_and(|o| {
-                let uid = o.shape.and_then(|n| doc0.shapes.get(n)).map(|s| s.uid);
-                ed.issues.iter().any(|i| i.message == o.message && i.shape.and_then(|n| ed.doc.shapes.get(n)).map(|s| s.uid) == uid)
-            });
-            no_help = same;
-            if failed || !ed.plan_is_current() || same || after.0 > before.0 || (after.0 == before.0 && after.1 > before.1) {
-                // Worse, or it didn't go through: as it was.
-                ed.doc = doc0;
-                ed.undo.truncate(undo_len);
-                ed.stable = ed.doc.clone();
-                ed.selected = sel0;
-                ed.multi = multi0;
-                ed.modified = modified0;
-                ed.redo = redo0;
-                ed.redo_cleared = redo_cleared0;
-                ed.images = images0;
-                ed.deleted_names = deleted_names0;
-                ed.agent_set = agent_set0;
-                ed.clear_memos();
-                ed.dirty = true;
-                self.replan(ed);
-                worse = true;
+                made.extend(said);
+            }
+            if made.len() == made0 {
                 break;
             }
-            made.extend(said);
             // (One issue: its fix, once.)
             if only.is_some() {
                 break;
@@ -520,21 +558,78 @@ impl Workspace {
         FixReport { made, left }
     }
 
-    /// The agents' `fix_issues`: [`Workspace::fix_issues`], and what's left.
+    /// What an agent could try for `issue`, each with what it does and the
+    /// tool call that does it: the choices its row offers a person, those
+    /// made with a tool the agents have. (Not the document's Connect, whose
+    /// thread shows: that's for the person to choose.)
+    fn agent_options(&self, ed: &Editor, issue: &Issue) -> Vec<Value> {
+        // (By name: an index would be another object's once one is deleted.)
+        let named = |v: &Value| v.as_u64().and_then(|i| ed.names.get(i as usize)).map_or(v.clone(), |n| json!(n));
+        let mut out: Vec<Value> = crate::checks::fixes_for(issue, &ed.doc.shapes, &ed.limits)
+            .into_iter()
+            .filter(|f| *f != Fix::Connect)
+            .filter_map(|f| self.fix_steps(ed, &HashSet::new(), Some(issue), Some(f)).0.into_iter().next())
+            .filter(|(_, step)| !step["tool"].as_str().is_none_or(|t| [GROW, PIECES, FILL_HOLES].contains(&t)))
+            .map(|(what, mut step)| {
+                let args = &mut step["arguments"];
+                if !args["object"].is_null() {
+                    args["object"] = named(&args["object"]);
+                }
+                if let Some(all) = args["objects"].as_array_mut() {
+                    all.iter_mut().for_each(|v| *v = named(v));
+                }
+                json!({ "does": what, "step": step })
+            })
+            .collect();
+        // An object that's all one such piece: gone, or long enough to sew.
+        if let Some(i) = issue.shape
+            && issue.message.contains(crate::checks::SAID_PIECES)
+            && let Some(s) = ed.doc.shapes.get(i)
+            && ed.doc.lettering(i).is_none()
+        {
+            let b = crate::editor::objects::shape_bounds(s);
+            let long = b.width().max(b.height()) / 10.0;
+            if long > 0.0 && long < 3.0 {
+                let object = named(&json!(i));
+                if long < 2.0 {
+                    let scale = (2.5 / long * 10.0).ceil() / 10.0;
+                    out.push(json!({
+                        "does": "made long enough to sew: for a real detail (an eye, a mouth)",
+                        "step": { "tool": "transform_objects", "arguments": { "objects": [&object], "scale": scale } },
+                    }));
+                }
+                out.push(json!({
+                    "does": "taken out: only for a speck or stray line the picture reads as well without. Look close up first: small marks in a face are often its eyes or mouth",
+                    "step": { "tool": "delete_object", "arguments": { "object": object } },
+                }));
+            }
+        }
+        out
+    }
+
+    /// The agents' `fix_issues`: [`Workspace::fix_issues`], and what's left,
+    /// each with what to try for it.
     pub fn tool_fix_issues(&mut self, ed: &mut Editor) -> Result<super::agent::ToolResult, String> {
         let r = self.fix_issues(ed);
         let left: Vec<Value> = ed
             .issues
             .iter()
-            .map(|x| super::agent::issue_json(x, &ed.names))
+            .map(|x| {
+                let mut v = super::agent::issue_json(x, &ed.names);
+                let options = self.agent_options(ed, x);
+                if !options.is_empty() {
+                    v["try"] = json!(options);
+                }
+                v
+            })
             .collect();
         Ok(super::agent::ToolResult::json(&json!({
             "fixed": r.made,
             "left": left,
-            "note": if r.made.is_empty() {
-                "Nothing here has a fix that needs no judgement: what's left is yours to look at."
+            "note": if ed.issues.is_empty() {
+                "Nothing is left in the Issues list."
             } else {
-                "One undo step takes all of these back. What's left needs judgement: look at each."
+                "Fix what's left yourself, errors and warnings first, in one batch where you can. `try` has steps that would do it: look close up, and pick the one that keeps the picture."
             },
         })))
     }

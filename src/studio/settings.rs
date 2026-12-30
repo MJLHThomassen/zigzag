@@ -238,6 +238,10 @@ pub struct Prefs {
     /// Draw the jump stitches between parts of a design (View › Jump
     /// Stitches): for every document, and kept from one launch to the next.
     pub show_jumps: bool,
+    /// Draw the hoop (View › Hoop): kept the same way. Hidden, the fabric
+    /// goes on to the canvas's edges, for a design whose hoop isn't chosen
+    /// yet. The checks go by the hoop all the same.
+    pub show_hoop: bool,
     /// Draw where the hoop lets the machine sew, and the room to leave at
     /// its edge (View › Sewing Area): kept the same way.
     pub show_sewing_area: bool,
@@ -253,6 +257,9 @@ pub struct Prefs {
     /// Snap to the grid for the Pen and Curvature tools (Settings ›
     /// General): kept the same way.
     pub pen_grid: bool,
+    /// A pen that says how hard it's pressed has painted here, so the Brush
+    /// offers Pressure (see `tablet`). This computer's, so not synced.
+    pub pen_pressure: bool,
     /// Whether the pointer takes hold of the connections the thread is
     /// carried between objects by (View › Editable Connections) and of a
     /// selected fill's direction line or arrow (View › Editable Stitch
@@ -332,11 +339,13 @@ impl Default for Prefs {
             share_defaults: None,
             advanced: true,
             show_jumps: true,
+            show_hoop: true,
             show_sewing_area: false,
             snap_to_grid: true,
             smart_guides: true,
             pen_smart_guides: true,
             pen_grid: true,
+            pen_pressure: false,
             edit_connections: true,
             edit_direction: true,
             view: KeptView::default(),
@@ -520,6 +529,9 @@ impl Prefs {
         if let Some(on) = v["show_jumps"].as_bool() {
             p.show_jumps = on;
         }
+        if let Some(on) = v["show_hoop"].as_bool() {
+            p.show_hoop = on;
+        }
         if let Some(on) = v["show_sewing_area"].as_bool() {
             p.show_sewing_area = on;
         }
@@ -575,6 +587,9 @@ impl Prefs {
         }
         if let Some(on) = v["pen_grid"].as_bool() {
             p.pen_grid = on;
+        }
+        if let Some(on) = v["pen_pressure"].as_bool() {
+            p.pen_pressure = on;
         }
         if let Some(on) = v["edit_connections"].as_bool() {
             p.edit_connections = on;
@@ -772,6 +787,7 @@ impl Prefs {
             v["night_theme"] = self.night_theme.clone().into();
         }
         v["snap_to_grid"] = self.snap_to_grid.into();
+        v["show_hoop"] = self.show_hoop.into();
         v["show_sewing_area"] = self.show_sewing_area.into();
         v["agent_notify"] = self.agent_notify.id().into();
         v["font_preview_share"] = self.font_preview_share.into();
@@ -783,6 +799,7 @@ impl Prefs {
                 .map(|(k, inches)| (k.clone(), serde_json::json!(inches)))
                 .collect(),
         );
+        v["pen_pressure"] = self.pen_pressure.into();
         v["view"] = self.view.to_json();
         if let Some(dir) = path.parent() {
             let _ = std::fs::create_dir_all(dir);
@@ -1529,6 +1546,7 @@ impl Studio {
         self.apply_my_charts();
         self.apply_limits();
         self.ws.view_tools.gpu_stitches = self.prefs.gpu;
+        self.ws.brush.pen |= self.prefs.pen_pressure;
         // (An appearance forced from outside, for screenshots, stays.)
         let forced = std::env::var_os("ZIGZAG_THEME").is_some()
             || std::env::var_os("THREADLINE_THEME").is_some();
@@ -2392,9 +2410,7 @@ impl Studio {
         }
 
         group(ui, tr("Shortcuts"), false);
-        if crate::dialog::secondary(ui, tr("Keyboard Shortcuts…")).clicked() {
-            open_keys = true;
-        }
+        row(ui, "", |ui, _| open_keys = ui.button(tr("Keyboard Shortcuts…")).clicked());
 
         group(ui, tr("Zoom"), false);
         for n in 0..2 {
@@ -3745,6 +3761,8 @@ mod tests {
         p.auto_update = false;
         assert!(p.show_jumps, "jump stitches drawn unless they're turned off");
         p.show_jumps = false;
+        assert!(p.show_hoop, "the hoop drawn unless it's turned off");
+        p.show_hoop = false;
         assert!(!p.show_sewing_area, "the sewing area only when it's asked for");
         p.show_sewing_area = true;
         assert!(p.snap_to_grid, "snap to grid on unless it's turned off");
@@ -3758,6 +3776,8 @@ mod tests {
         p.display_inches
             .insert("edid:DEL-41d2-ABC1234".to_string(), 27.0);
         p.display_inches.insert("default".to_string(), 15.6);
+        assert!(!p.pen_pressure, "no pen until one has painted");
+        p.pen_pressure = true;
         assert!(p.edit_connections && p.edit_direction, "editable unless they're turned off");
         p.edit_connections = false;
         p.edit_direction = false;

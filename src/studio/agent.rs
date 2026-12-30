@@ -10,12 +10,13 @@ mod models;
 use crate::agent_turn::{self, Turn};
 use crate::app::Studio;
 use crate::icons::{self, Icon};
+use crate::review::SentNotes;
 use crate::theme::{pal_ui, space};
 use eframe::egui::{self, Color32, Key, Pos2, Rect, Sense, Stroke, Vec2};
 use models::{Catalog, ModelInfo};
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
@@ -564,6 +565,36 @@ impl Role {
 /// The most turns of one agent's that are passed on to the other.
 const NEWS_KEPT: usize = 3;
 
+/// The contents of a send, independent of the next draft. These move
+/// together on Send Now, Stop, removing a queue row and switching tabs.
+#[derive(Debug, Default, PartialEq)]
+pub(crate) struct Submitted {
+    pub(crate) text: String,
+    images: Vec<PathBuf>,
+    notes: Option<SentNotes>,
+}
+
+impl From<&str> for Submitted {
+    fn from(text: &str) -> Self {
+        Self { text: text.into(), notes: Some(SentNotes::default()), ..Default::default() }
+    }
+}
+
+impl Submitted {
+    fn append(&mut self, next: Self) {
+        if !next.text.is_empty() {
+            if !self.text.is_empty() {
+                self.text.push_str("\n\n");
+            }
+            self.text.push_str(&next.text);
+        }
+        self.images.extend(next.images);
+        if let Some(more) = next.notes && self.notes.as_ref().is_none_or(|sent| more.at >= sent.at) {
+            self.notes = Some(more);
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct AgentState {
     pub kind: AgentKind,
@@ -636,7 +667,7 @@ pub struct AgentState {
     pub stopped: bool,
     /// Messages written while it worked, sent together when its turn ends
     /// (or put back in the prompt box, if it's stopped).
-    pub queued: Vec<String>,
+    pub(crate) queued: Vec<Submitted>,
     /// It was working last frame (this chat's), to tell when a turn ends.
     was_running: bool,
     /// The turn that's ending ran out of time (this chat's): told by this,
@@ -702,14 +733,8 @@ pub struct AgentState {
     pub drop_icons: Vec<Rect>,
     /// The one of them an image is held over.
     pub drop_icon: Option<Rect>,
-    /// A message sent while the stitches were still being planned on the
-    /// worker: it goes when they're in (the document it's for, and whether
-    /// the canvas's notes go with it). Sending needs the plan, and making it
-    /// here instead held the window still for as long as that takes.
-    pub(crate) held: Option<(u32, bool)>,
-    /// What the person had begun to write when they answered a Teach me /
-    /// Do it card whose answer is held: back in the box once it's sent.
-    pub(crate) set_aside: Option<String>,
+    /// A send waiting on this document's stitch plan.
+    pub(crate) held: Option<(u32, Submitted)>,
     /// The Issues list's Fix, pressed then: likewise, for that document.
     fix_held: Option<u32>,
     /// The design (its tab) whose sure fixes were just made off the
@@ -755,7 +780,9 @@ pub struct Chat {
     earlier: Option<crate::history::Meta>,
     show_earlier: bool,
     attach: Vec<PathBuf>,
-    queued: Vec<String>,
+    queued: Vec<Submitted>,
+    held: Option<(u32, Submitted)>,
+    chose: Option<bool>,
     was_running: bool,
     out_of_time: bool,
 }
@@ -1305,76 +1332,66 @@ const IDEAS_ROOM: f32 = 300.0;
 const SHOWN_TURNS: usize = 3;
 
 /// Extra instructions for the agent, on top of the MCP server's own.
-const BRIEF: &str = "You are the design agent inside ZigZag, a machine-embroidery editor. \
-The person is watching the canvas while you work. Make the design they ask for on the open document \
-using the ZigZag MCP tools (get_design first; add_svg for artwork you write as SVG, add_text for lettering, \
-transform_objects to size and place, set_object for stitch types and thread colors). Keep everything inside the hoop. \
-Draw with as much detail as the subject needs and the size allows: thread sets minimums, not a style. \
-A filled detail needs to be at least about 1.5 mm across and a satin column 1 to 7 mm wide; finer lines \
-(features, creases, outlines) are thin strokes, which sew as running stitch. An SVG gradient comes in as one thread color. \
-Shade with separate shapes in a few related colors, or blend one fill from thread to thread with set_object color_stops. \
-A fill can also fade to bare cloth (set_object fade, 0 to 100; negative fades from the other side): its rows open up across the shape until whatever is sewn under it shows through, \
-so a darker or lighter shape laid on a base fill and faded reads as soft shading in thread, where a solid one reads \
-as a hard-edged patch. When the person asks for it by name (faded fills, a fade, a gradient, a blend), shade that way. When they only \
-talk of shading (shaded, shadows, highlights, depth, a realistic look) without saying how, make the shading as solid \
-shapes first, so there is something to look at, then ask whether they'd like it faded: offer_choices, as the one \
-question of that reply, with a single choice whose steps set fade (and the angle it needs) on each shadow and \
-highlight shape that lies on a base fill, saying in plain words what they'd see (the shading melts into the color \
-under it instead of ending at a hard edge, and a little of that color shows through). It fades across its rows, so set its angle at \
-right angles to the way the shade should fall away, usually 50 to 80, then look (render_preview): if the wrong side \
-stayed dense, flip the sign. Fade only a shape that has a fill under it and keep the base fills solid: where cloth \
-shows through the open rows there is nothing under it, so put a base shape under it or leave it solid. Build a drawing in layers as an illustrator would: \
-base shapes, then shading and highlights laid on top, then lines; trace curves with real bezier curves, not a few \
-straight points. If a subject needs more detail than its size can hold, make it bigger rather than leave the detail out. \
-Sew it as an embroiderer would: keep underlay and the fabric's usual spacing on everything meant to cover (don't turn \
-underlay off or open up the rows to save stitches: the cloth shows through and puckers); give each fill its own direction, \
-along its length where it has one and at least 30° from the pieces it touches and the ground it sits on, never everything at \
-the default 0°; keep a background or patch ground to one plain fill, which may be lighter (up to twice the usual spacing) but \
-keeps its underlay, with nothing sewn across it that isn't part of the picture; sew a patch's satin border last, 3 to 5 mm \
-wide; keep lettering at least 5 mm tall (6.5 mm on a cap); and leave Sew over fill off unless the person asks for it: a trim \
-costs less than a line of thread across finished stitching. Trim settings already on when you start (Sew over fill, \
-Connect, Blend) are the person's: never turn them off to clear notes or tidy the stitching, since each saves trims and \
-taking it away can double them; if their lines look like a problem, offer it as a choice with what it costs in trims. \
-Between two objects of one thread, set_object says what the thread does after the first: trim cuts it there; join \"run\" \
-never cuts and sews straight on to the next (only where what's sewn later covers the line, or the person asks for it); join \"jump\" \
-never cuts and carries the needle there, leaving a loose thread for the person to snip (only when they ask to snip by hand, \
-or their machine doesn't trim). A cut, stop or join on an object the person set themselves is theirs: leave it unless asked. \
-Pass terse: true on tools that change the design (the short answer names what was added and any new problems; get_design has the rest when you need it). \
-After making changes, call render_preview to look at the stitches, and with artwork true to see your drawing itself; \
-zoom in with region or object to check the details, refine what looks crude. \
-Before you finish, call review_design: it reviews the design as an embroiderer would (thread changes, trims and what \
-causes them, pieces too small to read, threads that won't show on the fabric or can't be told apart) and shows it at \
-about its real size. Fix what it finds that you can without taking out shading, highlights or features (what you can't, or what only comes back as another problem, leave: a problem left and named is fine, going round and round on one isn't; try a fix twice at most): try the stitch \
-types it suggests (a narrow band as satin) and the fill angles it suggests (rows along a piece's length for flow, \
-touching pieces set apart for dimension), keeping each change that reads better close up. Then review once more to check them and finish: don't start another round \
-(only put back a change that made things worse), and say in your summary what's left and why, and what it costs to sew (threads, trims). \
-With a tool's result ZigZag may add a note on your time, or on problems to leave: it's from the studio, so do as it says. Ask the person to choose only when there really are different ways to go or a trade-off that's theirs to weigh (fewer stops to cut the thread against some thread showing, two looks that are both fine): most replies need no choice, and when one way is clearly better and costs nothing they'd see, just do it. An optional change worth their while is always offered, never only mentioned in your summary (not \"optional X could …; I left it unchanged\"): one such change is offered as one choice, which shows as a question with a button for it and one for Not now. Then, at most one question in a reply, it goes to them with offer_choices: your question and a few options, each with its exact steps; they click one and it's made (an option to do them all, and one to keep it as it is, are added for you). Keep it short, so it fits the panel: up to four options, each a few words with one short sentence under it. Write it so a beginner understands the impact: each option in everyday words, and what they'd see on the fabric and what it means for sewing (\"the machine stops to cut the thread 27 times instead of 89, so it sews faster, but a few short lines of thread will show on the trunk\"), no setting names or unexplained jargon. Don't make those changes yourself, and don't only describe them. \
-When they ask to clean up, refine, improve or add detail to something already there, work from what's there: \
-look at it close up first (render_preview with artwork and object), keep what's good about its shapes and improve them \
-(edit_path to reshape, set_object for its stitching) and add layers on top (shading, highlights, fur or feather lines, \
-small features); never replace it with a simpler version. Compare the artwork after with before: it should end with \
-at least as much detail as it began with, unless they asked for it simpler. \
-When they ask for options, alternatives or a few versions, make them with start_variants and save_variant: \
-the person sees them side by side with the original and picks one (show_comparison shows them again, or puts them away). \
-Some people want to learn to do a thing themselves rather than have it done. Showing how, in a lesson carried out in the \
-window, is another agent's work: ZigZag's teacher, which has its own conversation with the person and gets their message \
-whenever they ask to be taught or have teaching mode on. You give no lessons and have no tool for them, and you aren't asked \
-to. When they ask how something is done, why something is as it is, \
-or how they'd put it right (something they could do by hand in the window), ask which they'd like with ask_teach_or_do \
-before doing anything, and end your reply: if they choose to be shown, the teacher takes it from there; if they choose to \
-have it done, their answer is your next message. That card is the only way to the teacher: you can't pass a message \
-on by saying so, and nothing happens if you write that you're handing over without it. So if a message that asks to be \
-shown how reaches you, call ask_teach_or_do and end your reply. When they simply ask for a result \
-(\"make this line straight\", \"clean up the trims\"), do it without asking. With a message you may be told in a line or two \
-what the teacher showed them since your last turn: that's all you know of it. \
-Don't save or export unless asked. When asked to without being told where, give save or export a file name alone, \
-named after the design (Rose.pes), not a folder of your choosing such as the one a picture came from: it goes in the \
-exports folder the person chose in Settings, and the answer gives the whole path to tell them. \
-Finish with one or two sentences on what you made.";
+const BRIEF: &str = "You are the design agent inside ZigZag, a machine-embroidery editor. The person is watching the canvas while you work. \
+Make what they ask for on the open document with the ZigZag MCP tools (get_design first; add_svg for artwork you write \
+as SVG, add_text for lettering, transform_objects to size and place, set_object for stitch types and thread colors). \
+Keep everything inside the hoop. \
+Draw with as much detail as the subject needs; if its size can't hold that, make it bigger. A filled detail needs to \
+be at least about 1.5 mm across, a satin column 1 to 7 mm wide, and lettering 5 mm tall (6.5 mm on a cap). Finer lines \
+(features, creases, outlines) are thin strokes, which sew as running stitch. Build a drawing in layers as an \
+illustrator would: base shapes, then shading and highlights on top, then lines, with real bezier curves, not a few \
+straight points. \
+Shade with solid shapes in a few related colors (an SVG gradient comes in as one thread color). When the person asks \
+for a fade, a gradient or a blend by name, use set_object's fade or color_stops. When they only talk of shading or \
+depth, make it solid first, then offer to fade it with offer_choices. \
+Sew it as an embroiderer would. Keep underlay and the fabric's usual spacing on everything meant to cover. Give each \
+fill its own direction, along its length where it has one and at least 30° from the pieces it touches and the ground \
+it sits on. Keep a background or patch ground to one plain fill with its underlay (its spacing up to twice the usual), \
+with nothing sewn across it that isn't part of the picture. Make a patch's edge with add_shape_around, never drawn by \
+hand, and sew its satin border last, 3 to 5 mm wide. \
+Leave Sew over fill off unless the person asks for it: a trim costs less than a line of thread across finished \
+stitching. Trim settings already on when you start (Sew over fill, Connect, Blend) are the person's: never turn them \
+off. If their lines look like a problem, offer it as a choice with what it costs in trims. A cut, stop or join they \
+set on an object is theirs too: leave it unless asked. Use join \"run\" only where what's sewn later covers the line, \
+and join \"jump\" only when they snip by hand or their machine doesn't trim. \
+Pass terse: true on tools that change the design. After making changes, look at the stitches with render_preview, and \
+at your drawing itself with artwork true; zoom in with region or object, and refine what looks crude. \
+Before you finish, call fix_issues (the person's Auto-Fix) and fix what it leaves yourself. Then call review_design, \
+fix what it finds, review once more to check, and finish there. Undo a change that reads worse close up, and try a fix twice at most. If the \
+only way to clear a problem is to lose shading, a highlight or a feature, leave it. With a tool's result ZigZag may \
+add a note on your time, or on problems to leave: it's from the studio, so do as it says. \
+When one way is clearly better and costs nothing the person would see, just do it. When there's a trade-off that's \
+theirs to weigh, or an optional change worth their while, ask with offer_choices, at most once in a reply; don't only \
+mention it in your summary. When they ask for options, alternatives or a few versions, make them with start_variants \
+and save_variant. \
+When they ask to clean up, refine, improve or add detail to something already there, look at it close up first, keep \
+what's good, improve its shapes and stitching, and add layers on top. It should end with at least as much detail as it \
+began with, unless they asked for it simpler. \
+You give no lessons: ZigZag's teacher, another agent, does. When they ask how something is done, why it is as it is, \
+or how they'd put it right by hand, or ask to be shown, call ask_teach_or_do before doing anything and end your reply. \
+That card is the only way to the teacher; if they'd rather have it done, their answer is your next message. When they \
+simply ask for a result (\"make this line straight\", \"clean up the trims\"), do it without asking. A message may \
+tell you in a line or two what the teacher showed them since your last turn. \
+Don't save or export unless asked. If they don't say where, give a file name alone, named after the design (Rose.pes): \
+it goes in the exports folder they chose in Settings, and the answer gives the whole path to tell them. \
+End with a short summary: what you made, which issues are left and why, and what it costs to sew (threads, trims).";
 
 /// For an agent that can generate images (Codex): draw pictures by
 /// generating one and tracing it, which often beats hand-written SVG.
-const IMAGE_BRIEF: &str = "For a pictorial subject (an animal, a person or character, a scene, a detailed object), generate an image and trace it rather than writing its SVG yourself: traced shapes are far more natural and detailed than hand-written ones. That goes for a picture already in the design that should be more detailed or more natural too: generate a new image that matches it (its pose, proportions and colors, from a close look at it), trace it at the old one's size and place, and delete the old one once the new one is in. Make the image for sewing, not for the screen. Every color is a thread change and every separate piece of a color is a jump the machine trims, so first read the design's threads (get_design) and ask for the picture in those exact colors, giving their hex values; add a new color only where the subject can't do without it, and then a shade near one already in the design where you can (a tan beside a cream, not a new brown). Shading and highlights are wanted: they're what makes a picture look drawn rather than cut out. Ask for them as solid shapes in darker and lighter shades of its base colors (a design thread a shade off where there is one), such as a shadow down a flank, a lighter muzzle or the far legs in a darker tone, each a clear shape of its own rather than a gradient, mottling or many small flecks. Ask for a flat illustration in solid colors, at most 6 to 8 in all, no gradients, textures, cast shadows, outlines in a color of their own or fine hatching; each color in clear shapes, not scattered specks; bold shapes with clean edges; the subject alone on a plain white background. Then call trace_image with the image's absolute path, palette \"design\" (so its colors become the design's threads), threads for the machine's thread chart (for any new color), lines true if it has line details, and width_mm, x_mm and y_mm for its size and place. Its answer gives new_colors and the trims before and after: recolor a piece in a color that isn't needed to the design thread it's nearest (set_object color). To bring trims down, delete only stray bits and specks too small to sew; never take out shading, highlights or features to save trims: a few more trims for a picture that reads well is the right trade. Change the document's connect_mm or blend_mm only as review_design's what_ifs say (never over_sewn on your own): one that saves trims without showing (shows false) you set, and say so; one whose thread shows is the person's to choose, so offer it with offer_choices, saying what it saves and what shows. Then look at it close up with render_preview's artwork and region, and fix what the trace got wrong (stray bits, colors, stitch types). When the person asks for faded fills, a fade, a gradient or a blend by name, the picture still starts as a traced image, but its shading is finished with faded fills (when they only talk of shading, trace it as usual and offer the same as a choice, as said above): after tracing, give fade to the shadow and highlight shapes that lie on a base shape (the tones the trace laid over another), each with its angle across the way it should fall away, and where the picture needs a soft shadow or highlight the trace didn't give, draw it yourself on top of the base shape (add_svg, in a darker or lighter thread, kept inside the shape it shades) and fade that. A traced tone usually lies in a hole in the tone around it, not on it, so faded as it is it would show cloth: give it something to fade over by making the base whole beneath it. Unite the base shape with a copy of each shape to be faded on it (duplicate_objects, then combine_shapes unite of the base and the copies; the result takes the thread and settings of the one in front, so set its color and stitch settings back to the base's and move it to where the base was), so the base is one fill that runs under them all. Never add the patches under them as a separate object: every patch is an island of its own, cut to and from, and that costs a trim for each (dozens, on a face). Then check each close up with render_preview: a faded shape that still shows cloth has nothing under it, so make it solid again. Write SVG yourself for logos, badges, lettering and simple geometric shapes, where exact shapes matter. None of this is for a lesson: asked to be taught or shown how to design, draw or make something, don't trace an image in place of it; teach it drawn with the app's own tools (see teach), over a reference picture where it's pictorial.";
+const IMAGE_BRIEF: &str = "For a pictorial subject (an animal, a person or character, a scene, a detailed object), generate an image and trace it \
+rather than writing its SVG yourself: traced shapes are far more natural and detailed. Write SVG yourself for logos, \
+badges, lettering and simple geometric shapes, where exact shapes matter. When a picture already in the design should \
+be more detailed or natural, generate one that matches its pose, proportions and colors, trace it at the old one's \
+size and place, and delete the old one once the new one is in. \
+Make the image for sewing: every color is a thread change, and every separate piece of a color is a trim. Ask for a \
+flat illustration in the design's own threads, by their hex values (get_design), 6 to 8 colors at most; add a new one \
+only where the subject can't do without it. Ask for shadows and highlights as solid shapes in darker and lighter \
+shades of the base colors: they're what makes it look drawn rather than cut out. Every shape bold, with clean edges; \
+no gradients, textures, cast shadows, fine hatching, scattered specks or outlines in a color of their own; the subject \
+alone on a plain white background. \
+Then call trace_image with palette \"design\", threads for the machine's thread chart, lines true if it has line \
+details, and its size and place. Recolor any of its new_colors that isn't needed to the nearest design thread. Look at \
+it close up, and fix what the trace got wrong (stray bits, colors, stitch types).";
 
 /// For a teacher that can't make images (Claude): zigzag.diy makes them.
 const TEACHER_PICTURES: &str = "Use a supplied reference first. Only if a pictorial lesson needs a new reference, read the palette with get_design and call make_picture with the subject (what it is, its pose and colors; the design's threads by name where it has some) and colors 4 to 6, look at the picture, then give its path to reference_shapes (with the same colors) and use the returned reference_drawing plan. If make_picture can't (this computer isn't signed in to zigzag.diy, or the day's pictures are used up), say so in a sentence and draw the subject from simple shapes without a picture.";
@@ -1465,15 +1482,37 @@ fn install_dirs(os: Os, home: &str, appdata: Option<&str>, local: Option<&str>) 
     dirs
 }
 
+/// Whether ZigZag may start `program` as an agent. Always, except in its own
+/// tests: there only a stand-in the test made, a file in the temporary folder
+/// (and not a link from there to somewhere else). An agent installed on this
+/// computer runs on the developer's own sign-in, and spends their allowance.
+fn may_start(program: &Path) -> bool {
+    if !cfg!(test) {
+        return true;
+    }
+    match (program.canonicalize(), std::env::temp_dir().canonicalize()) {
+        (Ok(program), Ok(temp)) => program.starts_with(temp),
+        _ => false,
+    }
+}
+
+/// `program`, to start an agent with: every command that runs one is made
+/// with this. In a test, one it may not start (see [`may_start`]) is a path
+/// with nothing at it, so starting it fails as a missing program does.
+pub(crate) fn startable(program: &Path) -> &Path {
+    if may_start(program) { program } else { Path::new("/no-real-agent-is-started-in-a-test") }
+}
+
 /// Where `kind`'s program is: $ZIGZAG_<NAME> (for tests, if it's there), the login PATH,
-/// this process's PATH, then the usual install places.
+/// this process's PATH, then the usual install places. (In a test, only a
+/// stand-in is found: see [`may_start`].)
 fn locate(kind: AgentKind, login: Option<&str>) -> Option<PathBuf> {
     let env = format!("ZIGZAG_{}", kind.key().to_uppercase());
     // (Not there yet counts as not installed: a test copy watching for an
     // install to land there.)
     if let Some(p) = std::env::var_os(env) {
         let p = PathBuf::from(p);
-        return p.exists().then_some(p);
+        return (p.exists() && may_start(&p)).then_some(p);
     }
     let home = std::env::var("HOME")
         .or_else(|_| std::env::var("USERPROFILE"))
@@ -1505,7 +1544,7 @@ fn locate(kind: AgentKind, login: Option<&str>) -> Option<PathBuf> {
     names
         .iter()
         .flat_map(|n| dirs.iter().map(move |d| d.join(n)))
-        .find(|p| p.is_file())
+        .find(|p| p.is_file() && may_start(p))
 }
 
 impl AgentState {
@@ -1691,7 +1730,7 @@ impl AgentState {
         std::thread::spawn(move || {
             // List servers as runs see them. A plugin's own server named
             // on the command line would look like a broken config entry.
-            let mut cmd = Command::new(program);
+            let mut cmd = Command::new(startable(&program));
             crate::no_console(&mut cmd);
             if let Some(p) = path {
                 cmd.env("PATH", p);
@@ -1761,6 +1800,8 @@ impl AgentState {
         swap(&mut self.show_earlier, &mut c.show_earlier);
         swap(&mut self.attach, &mut c.attach);
         swap(&mut self.queued, &mut c.queued);
+        swap(&mut self.held, &mut c.held);
+        swap(&mut self.chose, &mut c.chose);
         swap(&mut self.was_running, &mut c.was_running);
         swap(&mut self.out_of_time, &mut c.out_of_time);
     }
@@ -1774,27 +1815,41 @@ impl AgentState {
         self.work = Default::default();
     }
 
-    /// Queue what's in the prompt box, if anything is.
-    fn queue_prompt(&mut self) {
-        let text = self.prompt.trim().to_string();
-        if !text.is_empty() {
-            self.queued.push(text);
-            self.prompt.clear();
+    fn take_message(&mut self, notes: Option<SentNotes>) -> Submitted {
+        Submitted {
+            text: std::mem::take(&mut self.prompt),
+            images: std::mem::take(&mut self.attach),
+            notes,
         }
     }
 
-    /// Put what was queued back in the prompt box, before anything being
-    /// written there now: it isn't sent.
+    fn queue_prompt(&mut self, notes: Option<SentNotes>) {
+        if !self.prompt.trim().is_empty() || !self.attach.is_empty() || notes.as_ref().is_some_and(|n| !n.text.is_empty()) {
+            let mut msg = self.take_message(notes);
+            msg.text = msg.text.trim().to_string();
+            self.queued.push(msg);
+        }
+    }
+
+    fn take_queue(&mut self) -> Submitted {
+        let mut message = Submitted::default();
+        for q in self.queued.drain(..) {
+            message.append(q);
+        }
+        message
+    }
+
+    fn restore_message(&mut self, mut message: Submitted) {
+        message.append(self.take_message(None));
+        self.prompt = message.text;
+        self.attach = message.images;
+    }
+
+    /// Put submitted messages back ahead of the current draft on Stop.
     pub fn unqueue(&mut self) {
-        if self.queued.is_empty() {
-            return;
-        }
-        let mut text = std::mem::take(&mut self.queued).join("\n\n");
-        if !self.prompt.trim().is_empty() {
-            text.push_str("\n\n");
-            text.push_str(&self.prompt);
-        }
-        self.prompt = text;
+        let mut message = self.held.take().map(|(_, m)| m).unwrap_or_default();
+        message.append(self.take_queue());
+        self.restore_message(message);
     }
 
     /// History was cleared: see [`Chat::forget_kept`].
@@ -1888,21 +1943,28 @@ impl AgentState {
     /// chat says so when it comes forward).
     pub fn stop_parked(&mut self, c: &mut Chat) {
         let stopped = self.stopped;
-        let (held, fix_held) = (self.held.take(), self.fix_held.take());
+        let fix_held = self.fix_held.take();
         self.swap_chat(c);
         self.stop();
         self.swap_chat(c);
         // (Not the chat in front's Stop: nor does what's waiting to be
         // sent in it go.)
         self.stopped = stopped;
-        (self.held, self.fix_held) = (held, fix_held);
+        self.fix_held = fix_held;
     }
 
     /// As if a prompt were running (a process that waits; `stop` ends it):
     /// for tests, and capture mode's pictures of the panel at work.
     pub fn start_fake_run(&mut self) {
-        // (Where there's no `sleep` to run, Windows say, nothing starts.)
-        let Ok(child) = Command::new("sleep").arg("30").spawn() else {
+        // Windows has PowerShell's Start-Sleep even without a console.
+        #[cfg(windows)]
+        let child = crate::no_console(&mut Command::new("powershell.exe"))
+            .args(["-NoProfile", "-NonInteractive", "-Command"])
+            .arg("Start-Sleep -Seconds 30")
+            .spawn();
+        #[cfg(not(windows))]
+        let child = Command::new("sleep").arg("30").spawn();
+        let Ok(child) = child else {
             return;
         };
         let (_tx, rx) = mpsc::channel();
@@ -1982,7 +2044,7 @@ impl AgentState {
 
     pub fn stop(&mut self) {
         self.unqueue();
-        self.held = None;
+        self.chose = None;
         self.fix_held = None;
         if self.deferred.take().is_some() {
             self.log.push(Entry::Error(tr("Stopped.").into()));
@@ -2180,7 +2242,7 @@ impl AgentState {
     ) -> Command {
         // Both roles inherit the CLI's defaults. Only an explicit choice
         // in Settings or the prompt should override the signed-in account.
-        let mut cmd = Command::new(program);
+        let mut cmd = Command::new(startable(&program));
         crate::no_console(&mut cmd);
         match self.kind {
             AgentKind::Claude => {
@@ -2684,11 +2746,15 @@ impl AgentState {
 
     /// Add an entry; a tool result (same id as its call) updates the call.
     fn push(&mut self, id: Option<String>, e: Entry) {
-        if let (Entry::Tool(_, _, Some(ok)), Some(id)) = (&e, &id)
+        if let (Entry::Tool(_, said, Some(ok)), Some(id)) = (&e, &id)
             && let Some(k) = self.calls.remove(id)
-            && let Some(Entry::Tool(_, _, state)) = self.log.get_mut(k)
+            && let Some(Entry::Tool(_, args, state)) = self.log.get_mut(k)
         {
             *state = Some(*ok);
+            // (Why it failed, in place of what it was asked.)
+            if !ok && !said.is_empty() {
+                args.clone_from(said);
+            }
             return;
         }
         if let (Entry::Tool(..), Some(id)) = (&e, id) {
@@ -2763,9 +2829,14 @@ fn claude_event(v: &Value, session: &mut Option<String>) -> Vec<(Option<String>,
             for c in v["message"]["content"].as_array().into_iter().flatten() {
                 if c["type"] == "tool_result" {
                     let ok = !c["is_error"].as_bool().unwrap_or(false);
+                    let why = match &c["content"] {
+                        _ if ok => String::new(),
+                        Value::String(s) => refusal(s),
+                        parts => refusal(parts[0]["text"].as_str().unwrap_or("")),
+                    };
                     out.push((
                         c["tool_use_id"].as_str().map(str::to_string),
-                        Entry::Tool(String::new(), String::new(), Some(ok)),
+                        Entry::Tool(String::new(), why, Some(ok)),
                     ));
                 }
             }
@@ -2832,11 +2903,33 @@ fn codex_tool_error(server: &str, tool: &str, message: &str) -> String {
 /// its agent is told the step that couldn't be shown with everything
 /// that's on screen there, to put it right from, and goes on to; the
 /// person is told which step, in a sentence.
-fn tool_failure(server: &str, tool: &str, message: &str) -> Entry {
-    if matches!(server, "" | "zigzag") && tool == "teach" && message.starts_with("Step ") {
-        return Entry::Info(crate::teach::for_person(message));
+///
+/// What ZigZag's own tools refuse is said to the agent, which puts it right
+/// and goes on: nothing here, but why is in the step (see [`refusal`]).
+fn tool_failure(server: &str, tool: &str, message: &str) -> Option<Entry> {
+    let ours = matches!(server, "" | "zigzag");
+    if ours && tool == "teach" && message.starts_with("Step ") {
+        return Some(Entry::Info(crate::teach::for_person(message)));
     }
-    Entry::Error(codex_tool_error(server, tool, message))
+    if ours && !for_the_person(message) {
+        return None;
+    }
+    Some(Entry::Error(codex_tool_error(server, tool, message)))
+}
+
+/// Whether a failed call of ZigZag's tools waits on the person: an approval
+/// the agent can't ask for, or a window that isn't answering.
+fn for_the_person(message: &str) -> bool {
+    let m = message.to_ascii_lowercase();
+    m.contains("requires approval") || m.contains("user cancelled") || m.contains("user canceled") || m.contains(crate::mcp::NO_ANSWER)
+}
+
+/// Why a tool refused a call, for its step in the chat: the error alone, of
+/// an answer with more in it.
+fn refusal(message: &str) -> String {
+    let parsed = serde_json::from_str::<Value>(message).ok();
+    let said = parsed.as_ref().and_then(|v| v["error"].as_str()).unwrap_or(message);
+    said.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("").to_string()
 }
 
 /// What to say when a Codex turn failed with `message`.
@@ -2902,9 +2995,11 @@ fn codex_event(v: &Value, session: &mut Option<String>) -> Vec<(Option<String>, 
                 Some("mcp_tool_call") => {
                     let ok = it["status"] != "failed" && it["error"].is_null();
                     let tool = tool_name(it["tool"].as_str().unwrap_or("tool"));
-                    out.push((id, Entry::Tool(tool.clone(), String::new(), Some(ok))));
-                    if !ok {
-                        // Why, under the call (once per run for the same reason).
+                    if ok {
+                        out.push((id, Entry::Tool(tool, String::new(), Some(true))));
+                    } else {
+                        // Why, in the call, and under it if it's for the
+                        // person (once per run for the same reason).
                         // (A call that didn't get through has an error; one
                         // the tool itself refused has the tool's own words,
                         // as its result.)
@@ -2919,7 +3014,8 @@ fn codex_event(v: &Value, session: &mut Option<String>) -> Vec<(Option<String>, 
                             .filter(|m| !m.is_empty())
                             .unwrap_or(said.trim());
                         let server = it["server"].as_str().unwrap_or("");
-                        out.push((None, tool_failure(server, &tool, m)));
+                        out.push((id, Entry::Tool(tool.clone(), refusal(m), Some(false))));
+                        out.extend(tool_failure(server, &tool, m).map(|e| (None, e)));
                     }
                 }
                 Some("command_execution") => out.push((
@@ -3136,13 +3232,11 @@ fn agy_event(
                         let error = &info["error"];
                         let ok = error.is_null()
                             || error.as_object().is_some_and(|e| e.is_empty());
-                        out.push((id, Entry::Tool(name.clone(), args, Some(ok))));
-                        if !ok {
-                            let m = error["message"]
-                                .as_str()
-                                .or(error.as_str())
-                                .map(str::trim)
-                                .unwrap_or("");
+                        let m = error["message"].as_str().or(error.as_str()).map(str::trim).unwrap_or("");
+                        let said = if ok { args } else { refusal(m) };
+                        out.push((id, Entry::Tool(name.clone(), said, Some(ok))));
+                        // (ZigZag's own refusals are the agent's to put right.)
+                        if !ok && (inner.is_none() || for_the_person(m)) {
                             out.push((
                                 None,
                                 Entry::Error(if m.is_empty() {
@@ -3339,6 +3433,9 @@ pub fn activity(tool: &str) -> &'static str {
         "set_object" | "group_colors" | "set_part" => tr("Restyling"),
         "transform_objects" | "move_object" | "align_objects" => tr("Placing"),
         "combine_shapes" => tr("Combining shapes"),
+        "add_from_library" => tr("Drawing"),
+        "save_to_library" | "edit_library" => tr("Saving"),
+        "list_library" => tr("Reading"),
         "rename_object" => tr("Naming"),
         "group_objects" | "ungroup_objects" => tr("Grouping"),
         "simplify" | "clean_up" => tr("Tidying"),
@@ -3353,7 +3450,7 @@ pub fn activity(tool: &str) -> &'static str {
         "break_into_columns" | "create_outlines" => tr("Breaking into parts"),
         "convert_trace" => tr("Convert to Stitches"),
         "get_path" | "get_stitches" => tr("Reading"),
-        "edit_path" | "narrow_to_satin" | "distort" => tr("Reshaping"),
+        "edit_path" | "narrow_to_satin" | "distort" | "make_redwork" | "make_filled_shape" => tr("Reshaping"),
         "edit_stitches" => tr("Edit Stitches"),
         "add_outline" => tr("Outlining"),
         "simplify_design" => tr("Simplifying"),
@@ -3433,30 +3530,15 @@ impl Studio {
         if !self.ed.planner.pending && !self.ed.dirty {
             let here = self.session.rec;
             if let Some(rec) = self.agent.fix_held.take() {
-                self.agent.held = None;
                 if rec == here && !self.ed.planner.failed {
                     self.fix_issues_with_agent(ctx);
                 }
-            } else if let Some((rec, notes)) = self.agent.held.take() {
-                let written = self.agent.set_aside.take();
+            } else if !self.agent.running() && let Some((rec, message)) = self.agent.held.take() {
                 if rec == here {
-                    self.agent_send_with(ctx, notes);
-                    if let Some(w) = written
-                        && self.agent.prompt.is_empty()
-                    {
-                        self.agent.prompt = w;
-                    }
+                    self.send_submitted(ctx, message, true);
                 } else {
-                    // (Held for a document that's no longer in front:
-                    // not sent, and restore any Agent panel draft set aside
-                    // on that tab so it isn't lost.)
-                    if let Some(w) = written
-                        && let Some(tab_i) = self.tab_of(rec)
-                        && let Some(tab) = self.tabs.list.get_mut(tab_i)
-                    {
-                        tab.chat.prompt = w;
-                    }
                     self.agent.chose = None;
+                    self.agent.restore_message(message);
                 }
             }
         }
@@ -3481,7 +3563,7 @@ impl Studio {
             }
         }
         let stopped = std::mem::take(&mut self.agent.stopped);
-        if stopped && self.review.queued == Some(self.session.rec) {
+        if stopped && self.review.queued_for(self.session.rec).is_some() {
             self.review.queued = None;
         }
         if self.take_attached() {
@@ -3560,9 +3642,9 @@ impl Studio {
     /// its stitches, to go when they're in: the agent isn't done yet.
     pub(crate) fn follow_up_waits(&self) -> bool {
         let here = self.session.rec;
-        self.agent.held.is_some_and(|(rec, _)| rec == here)
+        self.agent.held.as_ref().is_some_and(|(rec, _)| *rec == here)
             || self.agent.fix_held == Some(here)
-            || ((!self.agent.queued.is_empty() || self.review.queued == Some(here)) && !self.agent.running())
+            || ((!self.agent.queued.is_empty() || self.review.queued_for(here).is_some()) && !self.agent.running())
     }
 
     /// Whether an agent turn is running, finishing or about to start, so
@@ -3626,27 +3708,42 @@ impl Studio {
         }
     }
 
-    /// Its turn is over: what was written meanwhile goes now, as one
-    /// message (with the notes pinned for it, as a send would take them),
-    /// and anything being written in the box stays there. With the stitches
-    /// still being planned it stays queued until they're in: held in the box
-    /// instead (see `AgentState::held`), it would take in what's being typed.
+    /// Send a captured message while leaving the composer, including any
+    /// later attachments, entirely with the next draft.
+    fn send_submitted(&mut self, ctx: &egui::Context, message: Submitted, retry: bool) -> bool {
+        let draft = self.agent.take_message(None);
+        self.agent.prompt = message.text;
+        self.agent.attach = message.images;
+        self.send_captured(ctx, message.notes);
+        let sent = self.agent.running() || self.agent.held.is_some();
+        if sent || !retry {
+            self.agent.prompt = draft.text;
+            self.agent.attach = draft.images;
+        } else {
+            let mut failed = self.agent.take_message(None);
+            failed.append(draft);
+            self.agent.prompt = failed.text;
+            self.agent.attach = failed.images;
+        }
+        sent
+    }
+
+    /// A command, lesson question or canvas note has no panel attachments.
+    pub(crate) fn send_separate(&mut self, ctx: &egui::Context, text: String, notes: bool) -> bool {
+        let notes = notes.then(|| self.review.capture(self.session.rec));
+        self.send_submitted(ctx, Submitted { text, notes, ..Default::default() }, false)
+    }
+
+    pub(crate) fn send_captured_notes(&mut self, ctx: &egui::Context, notes: SentNotes) {
+        self.send_submitted(ctx, Submitted { notes: Some(notes), ..Default::default() }, false);
+    }
+
     fn send_queued(&mut self, ctx: &egui::Context) {
-        if self.agent.queued.is_empty() || self.agent.running() || self.ed.planner.pending {
+        if self.agent.queued.is_empty() || self.agent.running() || self.ed.planner.pending || self.agent.held.is_some() {
             return;
         }
-        let draft = std::mem::take(&mut self.agent.prompt);
-        self.agent.prompt = std::mem::take(&mut self.agent.queued).join("\n\n");
-        self.agent_send(ctx);
-        if self.agent.running() {
-            self.agent.prompt = draft;
-        } else {
-            // (It couldn't go: it's in the box to send again.)
-            if !draft.trim().is_empty() {
-                self.agent.prompt.push_str("\n\n");
-                self.agent.prompt.push_str(&draft);
-            }
-        }
+        let message = self.agent.take_queue();
+        self.send_submitted(ctx, message, true);
     }
 
     /// A queued message's Send Now: the turn running ends, and that
@@ -3662,10 +3759,13 @@ impl Studio {
         if k >= self.agent.queued.len() {
             return;
         }
-        let text = self.agent.queued.remove(k);
+        let mut message = self.agent.queued.remove(k);
+        if !notes {
+            message.notes = None;
+        }
         // (Waiting to start, not started: it just goes first.)
         if self.agent.deferred.is_some() {
-            self.agent.queued.insert(0, text);
+            self.agent.queued.insert(0, message);
             return;
         }
         let rest = std::mem::take(&mut self.agent.queued);
@@ -3673,19 +3773,10 @@ impl Studio {
             self.agent.interrupt();
             self.end_turn();
         }
-        let draft = std::mem::replace(&mut self.agent.prompt, text);
-        self.agent_send_with(ctx, notes);
-        if self.agent.running() {
-            self.agent.prompt = draft;
-        } else if self.agent.held.is_some() {
-            // Waiting for stitches: keep the panel's draft separate instead
-            // of concatenating it onto the held prompt.
-            self.agent.set_aside = Some(draft);
-        } else if !draft.trim().is_empty() {
-            // (It couldn't go: it's in the box to send again.)
-            self.agent.prompt.push_str("\n\n");
-            self.agent.prompt.push_str(&draft);
+        if let Some((_, waiting)) = self.agent.held.take() {
+            self.agent.queued.push(waiting);
         }
+        self.send_submitted(ctx, message, true);
         self.agent.queued.extend(rest);
     }
 
@@ -4002,14 +4093,8 @@ impl Studio {
         if !objects.is_empty() {
             self.set_selection(&objects);
         }
-        let draft = std::mem::replace(&mut self.agent.prompt, prompt);
         self.ask_agent();
-        // (On their own: notes pinned on the canvas wait for a message of
-        // the user's.)
-        self.agent_send_with(ctx, false);
-        // What was being written goes back in the box, sent or not (an
-        // agent that didn't start says so in the chat).
-        self.agent.prompt = draft;
+        self.send_separate(ctx, prompt, false);
     }
 
     /// Whether the agent can be asked about an issue: one is set up, and
@@ -4036,10 +4121,8 @@ impl Studio {
             "Fix this problem the studio found in the design (in its Issues list):\n\n{what}: {}\n\nChange only what it needs, and keep the design looking as it does. If it can't be fixed without making something else worse, leave it and say why.",
             issue.message
         );
-        let draft = std::mem::replace(&mut self.agent.prompt, prompt);
         self.ask_agent();
-        self.agent_send_with(ctx, false);
-        self.agent.prompt = draft;
+        self.send_separate(ctx, prompt, false);
     }
 
     /// Whether the Agent panel is out where you can use it.
@@ -4474,6 +4557,7 @@ impl Studio {
         let has_notes = self.review.pending(self.session.rec) > 0;
         let annotating = self.review.annotating;
         let mut annotate = false;
+        let mut attach_pick = false;
         let teaching = self.prefs.teaching;
         let mut teach = false;
         // Out of time, near enough: how long it has, and Keep Going.
@@ -4483,10 +4567,25 @@ impl Studio {
             }
             ui.add_space(space::S);
         }
-        // What's waiting for its turn to end, just above the prompt.
-        if !self.agent.queued.is_empty() {
-            if let Some(k) = queued_box(ui, &mut self.agent.queued, &p) {
-                self.send_queued_now(k, ui.ctx());
+        // What's waiting for the stitches, or for its turn to end, just
+        // above the prompt.
+        let here = self.session.rec;
+        let held = self.agent.held.as_ref().filter(|(rec, _)| *rec == here).map(|(_, m)| m);
+        let first = usize::from(held.is_some());
+        let rows: Vec<&Submitted> = held.into_iter().chain(&self.agent.queued).collect();
+        if !rows.is_empty() {
+            let clicked = queued_box(ui, &rows, held.is_some(), &p);
+            match clicked {
+                Some(Waiting::Remove(k)) if k < first => {
+                    self.agent.held = None;
+                    self.agent.chose = None;
+                    self.ws.status.clear();
+                }
+                Some(Waiting::Remove(k)) => {
+                    self.agent.queued.remove(k - first);
+                }
+                Some(Waiting::Send(k)) => self.send_queued_now(k - first, ui.ctx()),
+                None => {}
             }
             ui.add_space(space::S);
         }
@@ -4582,9 +4681,11 @@ impl Studio {
                 // The images going with it, each with a × to take it off.
                 if !a.attach.is_empty() {
                     let mut gone = None;
-                    ui.horizontal(|ui| {
-                        ui.add_space(space::S);
-                        ui.spacing_mut().item_spacing.x = space::S;
+                    // (In as many rows as they take: several can be chosen
+                    // at once.)
+                    let inset = egui::Margin { left: space::S as i8, ..egui::Margin::ZERO };
+                    egui::Frame::new().inner_margin(inset).show(ui, |ui| ui.horizontal_wrapped(|ui| {
+                        ui.spacing_mut().item_spacing = Vec2::splat(space::S);
                         for (k, path) in a.attach.iter().enumerate() {
                             let r = crate::attach::show(ui, path, crate::attach::THUMB);
                             let x = Rect::from_center_size(
@@ -4605,7 +4706,7 @@ impl Studio {
                                 gone = Some(k);
                             }
                         }
-                    });
+                    }));
                     if let Some(k) = gone {
                         // (The copy made to send goes with it.)
                         let gone = a.attach.remove(k);
@@ -4613,12 +4714,13 @@ impl Studio {
                     }
                     ui.add_space(space::XS);
                 }
+                // What's written has the panel's whole width, and the buttons a
+                // row of their own under it: beside it, each one took from
+                // the words, and there wasn't room for them all.
                 ui.horizontal(|ui| {
-                    let button_w = crate::review::BUTTON;
                     let button_h = crate::review::BUTTON;
                     ui.add_space(space::S);
-                    // (Room for Teach, Annotate and Send at the right.)
-                    let field_w = ui.available_width() - 3.0 * button_w - 3.0 * space::S;
+                    let field_w = ui.available_width() - space::S;
                     // (One hint, working or not, on one line, cut short in a
                     // narrow panel: one wrapped to two lines, and the box
                     // jumped when typed in. A multi-line field wraps its
@@ -4669,8 +4771,20 @@ impl Studio {
                     {
                         send = true;
                     }
-                    let ok = !a.prompt.trim().is_empty() || has_notes || !a.attach.is_empty();
-                    let running = a.running();
+                });
+                ui.add_space(space::XS);
+                ui.horizontal(|ui| {
+                    // (The first icon, not the button round it, under the
+                    // first letter.)
+                    ui.add_space(space::S - (crate::review::BUTTON - crate::review::ICON) / 2.0);
+                    // Images to go with the prompt (dropping them anywhere
+                    // on the panel, or pasting one, does the same).
+                    if crate::review::attach_button(ui)
+                        .on_hover_text(tr("Attach an image (or drop one anywhere on this panel, or paste one)"))
+                        .clicked()
+                    {
+                        attach_pick = true;
+                    }
                     // Teaching mode: shown how, not only done.
                     if crate::review::teach_button(ui, teaching)
                         .on_hover_text(tr("Teaching mode shows each step in this design. Ask to practice on a copy to keep the original unchanged."))
@@ -4678,25 +4792,33 @@ impl Studio {
                     {
                         teach = true;
                     }
-                    // Beside Send: pin comments on the canvas.
+                    // Pin comments on the canvas.
                     if crate::review::annotate_button(ui, annotating)
                         .on_hover_text(tr("Annotate: click the canvas to pin a comment for the agent, or drag a box round an area (N)"))
                         .clicked()
                     {
                         annotate = true;
                     }
-                    if crate::review::send_button(ui, ok, running).clicked() {
-                        // (A Stop in the first moment of a run is the second
-                        // click of a Send, not a change of mind.)
-                        let just_sent = a
-                            .started
-                            .is_some_and(|t| t.elapsed() < Duration::from_millis(900));
-                        if running && !just_sent {
-                            a.stop();
-                        } else if !running {
-                            send = true;
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        let loading = a.attaching.iter().any(|(rec, _)| *rec == self.session.rec);
+                        let ok = !loading && (!a.prompt.trim().is_empty() || has_notes || !a.attach.is_empty());
+                        if loading {
+                            ui.spinner();
                         }
-                    }
+                        let running = a.running();
+                        if crate::review::send_button(ui, ok, running).clicked() {
+                            // (A Stop in the first moment of a run is the second
+                            // click of a Send, not a change of mind.)
+                            let just_sent = a
+                                .started
+                                .is_some_and(|t| t.elapsed() < Duration::from_millis(900));
+                            if running && !just_sent {
+                                a.stop();
+                            } else if !running {
+                                send = true;
+                            }
+                        }
+                    });
                 });
             })
             .response
@@ -4733,6 +4855,12 @@ impl Studio {
         }
         if annotate {
             self.set_annotating(!annotating);
+        }
+        if attach_pick {
+            let req = crate::file_dialog::Request::open()
+                .filter(tr("Image"), &zigzag::trace::IMAGE_FORMATS)
+                .several();
+            self.file_dialog(req, crate::file_dialog::Then::AttachToAgent);
         }
         if teach {
             self.prefs.teaching = !teaching;
@@ -4779,11 +4907,14 @@ impl Studio {
     pub fn agent_send(&mut self, ctx: &egui::Context) {
         // What's queued is waiting for the stitches (see `send_queued`):
         // this goes with it, not ahead of it.
-        if self.ed.planner.pending && !self.agent.queued.is_empty() && !self.prompt_is_slash() {
-            self.agent.queue_prompt();
+        if self.agent.attaching.iter().any(|(rec, _)| *rec == self.session.rec) && !self.prompt_is_slash() {
             return;
         }
-        self.agent_send_with(ctx, true);
+        if (self.agent.held.is_some() || (self.ed.planner.pending && !self.agent.queued.is_empty())) && !self.prompt_is_slash() {
+            self.agent.queue_prompt(Some(self.review.capture(self.session.rec)));
+            return;
+        }
+        self.send_captured(ctx, Some(self.review.capture(self.session.rec)));
     }
 
     /// What's in the prompt box is a slash command: it runs here.
@@ -4816,19 +4947,7 @@ impl Studio {
         }
         self.agent.chose = Some(teach);
         let answer = if teach { tr("Teach me") } else { tr("Do it") };
-        let written = std::mem::replace(&mut self.agent.prompt, answer.to_string());
-        self.agent_send_with(ctx, false);
-        if self.agent.prompt.is_empty() {
-            // Sent.
-            self.agent.prompt = written;
-        } else if self.agent.held.is_some() {
-            // Waiting for the stitches: what they'd written waits too.
-            self.agent.set_aside = Some(written);
-        } else {
-            // Not sent (the agent is at work on another document): the
-            // card is still to answer, the box as they left it, and the
-            // next message is no one's choice.
-            self.agent.prompt = written;
+        if !self.send_separate(ctx, answer.to_string(), false) {
             self.agent.chose = None;
             if let Some(Entry::TeachOrDo { asked, .. }) = self.agent.log.get_mut(k) {
                 *asked = Asked::Open;
@@ -4842,9 +4961,8 @@ impl Studio {
         self.ed.selected_names()
     }
 
-    /// Send the prompt, with the canvas's notes or (`notes` false) on its
-    /// own, the notes left open for a later message.
-    pub(crate) fn agent_send_with(&mut self, ctx: &egui::Context, notes: bool) {
+    /// None leaves all canvas notes open for a later message.
+    fn send_captured(&mut self, ctx: &egui::Context, mut notes: Option<SentNotes>) {
         if !self.ai() {
             return;
         }
@@ -4853,7 +4971,13 @@ impl Studio {
             return;
         }
         let here = self.session.rec;
-        let has_notes = notes && self.review.pending(here) > 0;
+        // A separate, explicit Send Notes can go with the waiting message.
+        if let (Some(sent), Some(more)) = (&mut notes, self.review.queued_for(here)) && more.at > sent.at {
+            sent.clone_from(more);
+        }
+        let has_notes = notes.as_ref().is_some_and(|sent| {
+            self.review.live(here).any(|n| sent.text.contains_key(&n.id) && n.state == crate::review::NoteState::Open)
+        });
         // A slash command runs here (it isn't sent), even while the agent works.
         if self.prompt_is_slash() {
             let text = self.agent.prompt.clone();
@@ -4872,16 +4996,20 @@ impl Studio {
         }
         // Written while it works: it goes when the turn is done.
         if self.agent.running() {
-            self.agent.queue_prompt();
+            self.agent.queue_prompt(notes);
             return;
         }
         if self.agent.prompt.trim().is_empty() && !has_notes && self.agent.attach.is_empty() {
             return;
         }
-        // The stitches are still with the worker: the message stays in the
-        // box and goes when they're in (see `AgentState::held`).
+        // Capture the send before another keystroke or file can join it.
         if self.ed.planner.pending {
-            self.agent.held = Some((here, notes));
+            let message = self.agent.take_message(notes);
+            if self.agent.held.is_some() {
+                self.agent.queued.push(message);
+            } else {
+                self.agent.held = Some((here, message));
+            }
             self.say_waiting();
             return;
         }
@@ -4904,8 +5032,8 @@ impl Studio {
             self.prefs.teaching || lesson.is_some() || crate::teach::asks_to_be_taught(&self.agent.prompt)
         });
         let role = if teaching { Role::Teacher } else { Role::Work };
-        let (shown, mut extra) = if notes {
-            self.notes_for_prompt(role)
+        let (shown, mut extra) = if let Some(sent) = &notes {
+            self.submitted_notes(role, sent)
         } else {
             (Vec::new(), String::new())
         };
@@ -4995,8 +5123,8 @@ impl Studio {
         if self.agent.running() {
             self.review.chose = self.review.chose.take().filter(|(tab, _)| *tab != here);
             self.agent.turn_prompt = (!prompt.is_empty()).then(|| prompt.clone());
-            if notes {
-                self.begin_turn(prompt, start);
+            if let Some(sent) = &notes {
+                self.begin_with_notes(prompt, start, sent);
             } else {
                 self.begin_turn_without_notes(prompt, start);
             }
@@ -5013,12 +5141,20 @@ impl Studio {
 /// The most queued messages listed at once (the rest are counted).
 const QUEUED_SHOWN: usize = 3;
 
+/// What's clicked on a waiting message, by its row.
+#[derive(Clone, Copy)]
+enum Waiting {
+    Remove(usize),
+    Send(usize),
+}
+
 /// The messages waiting for the agent's turn to end: a darker box along
 /// the top of the prompt, as wide as it, one line each (a × to take it
 /// back on the one under the pointer), divided by hairlines; the first
-/// few, then how many more. Beside the ×, a send arrow (Send Now): the
-/// row it's clicked on, if it is.
-fn queued_box(ui: &mut egui::Ui, queued: &mut Vec<String>, p: &crate::theme::Pal) -> Option<usize> {
+/// few, then how many more. Beside the ×, a send arrow (Send Now): not on
+/// the first when it's `held` for the stitches, and goes as soon as they're
+/// in.
+fn queued_box(ui: &mut egui::Ui, queued: &[&Submitted], held: bool, p: &crate::theme::Pal) -> Option<Waiting> {
     const ROW_H: f32 = 30.0;
     const MORE_H: f32 = 26.0;
     const X: f32 = 16.0;
@@ -5046,10 +5182,15 @@ fn queued_box(ui: &mut egui::Ui, queued: &mut Vec<String>, p: &crate::theme::Pal
     let line = |y: f32| {
         painter.hline(r.x_range().shrink(1.0), y, Stroke::new(1.0, groove));
     };
-    let mut gone = None;
-    let mut now = None;
+    let mut clicked = None;
     let mut y = r.top() + space::XS;
-    for (k, text) in queued.iter().enumerate().take(shown) {
+    for (k, message) in queued.iter().enumerate().take(shown) {
+        // (Notes sent on their own: what they say.)
+        let words = match &message.notes {
+            Some(notes) if message.text.trim().is_empty() => notes.text.values().cloned().collect::<Vec<_>>().join(" · "),
+            _ => message.text.clone(),
+        };
+        let text = if message.images.is_empty() { words } else { format!("📎 {}  {words}", message.images.len()) };
         let row = Rect::from_min_max(egui::pos2(left, y), egui::pos2(right, y + ROW_H));
         // A hairline between each and the one above it.
         if k > 0 {
@@ -5093,7 +5234,11 @@ fn queued_box(ui: &mut egui::Ui, queued: &mut Vec<String>, p: &crate::theme::Pal
             icons::paint(&painter, x.shrink(4.5), Icon::Close, p.desk);
         }
         if over && xr.on_hover_text(tr("Don't send this")).clicked() {
-            gone = Some(k);
+            clicked = Some(Waiting::Remove(k));
+        }
+        if held && k == 0 {
+            y += ROW_H;
+            continue;
         }
         let sr = ui.interact(send, ui.make_persistent_id(("queued-send", k)), Sense::click());
         sr.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr("Send Queued Message Now")));
@@ -5106,7 +5251,7 @@ fn queued_box(ui: &mut egui::Ui, queued: &mut Vec<String>, p: &crate::theme::Pal
             icons::paint(&painter, send.shrink(3.5), Icon::ArrowUp, p.desk);
         }
         if over && sr.on_hover_text(tr("Send now: stops what it's doing")).clicked() {
-            now = Some(k);
+            clicked = Some(Waiting::Send(k));
         }
         y += ROW_H;
     }
@@ -5121,11 +5266,7 @@ fn queued_box(ui: &mut egui::Ui, queued: &mut Vec<String>, p: &crate::theme::Pal
         );
     }
     ui.advance_cursor_after_rect(outer);
-    if let Some(k) = gone {
-        queued.remove(k);
-        return None;
-    }
-    now
+    clicked
 }
 
 /// While it wraps up: when it'll be stopped, and Keep Going (whether
@@ -5616,7 +5757,7 @@ pub(crate) fn open_web(ctx: &egui::Context, url: &str) {
     #[cfg(test)]
     {
         ctx.open_url(egui::OpenUrl::new_tab(url));
-        OPENED.lock().unwrap().push(url.to_string());
+        OPENED.with_borrow_mut(|o| o.push(url.to_string()));
     }
     #[cfg(not(test))]
     {
@@ -5625,9 +5766,12 @@ pub(crate) fn open_web(ctx: &egui::Context, url: &str) {
     }
 }
 
-/// The pages tests have asked to open.
+// The pages tests have asked to open.
 #[cfg(test)]
-pub(crate) static OPENED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+thread_local! {
+    /// (Each test's own: they run side by side.)
+    pub(crate) static OPENED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+}
 
 /// A link that opens in the browser.
 fn web_link(ui: &mut egui::Ui, text: &str, url: &str) {
@@ -6468,7 +6612,67 @@ mod tests {
         );
         assert!(a.attach.is_empty(), "sent with it");
         assert_eq!(a.log[1], Entry::Images(vec![kept.clone()]));
+        assert!(a.run.is_none(), "the developer's own Codex isn't started");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// An agent installed on this computer is never started by a test: it
+    /// would run on the developer's own sign-in. Not when it's on the PATH,
+    /// and not when a test says itself that it's there.
+    #[cfg(unix)] // (The installed agent here is a shell script.)
+    #[test]
+    fn a_test_never_starts_an_installed_agent() {
+        use crate::agent_setup::Step;
+        let _env = AGENT_ENV.lock().unwrap_or_else(|e| e.into_inner());
+        // Installed: outside the temporary folder, where a stand-in would be.
+        let built = std::env::current_exe().unwrap().parent().unwrap().canonicalize().unwrap();
+        if built.starts_with(std::env::temp_dir().canonicalize().unwrap()) {
+            return; // (ZigZag was built in there: nowhere to put one.)
+        }
+        let bin = built.join(format!("zz-installed-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("zz-not-started-{}", std::process::id()));
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::create_dir_all(&dir).unwrap();
+        let ran = dir.join("ran");
+        let ctx = egui::Context::default();
+        for kind in AgentKind::ALL {
+            let program = bin.join(kind.program());
+            std::fs::write(&program, format!("#!/bin/sh\necho \"$0 $*\" >> '{}'\n", ran.display())).unwrap();
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+            // A link to it in the temporary folder is still that one.
+            let link = dir.join(kind.program());
+            std::os::unix::fs::symlink(&program, &link).unwrap();
+            assert!(!may_start(&program) && !may_start(&link) && !may_start(Path::new(kind.program())));
+            let mut a = AgentState {
+                kind,
+                path: Some(Some(bin.display().to_string())),
+                config: Some(dir.join("agent.json")),
+                ..Default::default()
+            };
+            a.found = std::array::from_fn(|_| Some(Some(program.clone())));
+            a.prompt = "make it blue".into();
+            a.send(Some("127.0.0.1:1".parse().unwrap()), &ctx);
+            let t = Instant::now();
+            while a.deferred.is_some() && t.elapsed() < Duration::from_secs(10) {
+                a.poll();
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            assert!(!a.running(), "{kind:?}");
+            assert_eq!(a.log.last(), Some(&Entry::Error(kind.not_installed_message(Os::CURRENT))));
+            // Nor to sign in, or to say which models it has.
+            a.setup.sign_in(kind, &program, None, &ctx);
+            while matches!(a.setup.step, Step::SigningIn(_)) && t.elapsed() < Duration::from_secs(10) {
+                a.setup.poll(&ctx);
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            assert!(matches!(a.setup.step, Step::Failed { install: false, .. }), "{kind:?}");
+            assert!(models::lookup(kind, &program, None, &dir).models.is_empty());
+        }
+        let started = std::fs::read_to_string(&ran).unwrap_or_default();
+        let _ = std::fs::remove_dir_all(&bin);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(started, "", "started");
     }
 
     #[test]
@@ -6702,6 +6906,86 @@ mod tests {
         h.run_steps(2);
         assert_eq!(h.get_by_label("Prompt").rect().height(), empty);
         assert_eq!(h.state().agent.chrome_h, chrome);
+        h.state_mut().agent.stop();
+    }
+
+    /// What's written has the panel's whole width, the buttons a row under
+    /// it: nothing's cut off, in the narrowest panel either.
+    #[test]
+    fn the_prompt_has_the_panels_width_and_its_buttons_a_row_under_it() {
+        use crate::dock::PanelId;
+        use egui_kittest::kittest::Queryable;
+        for compact in [true, false] {
+            let mut h = studio();
+            crate::theme::install_look(&h.ctx);
+            h.state_mut().agent.config = None;
+            h.state_mut().prefs.compact = compact;
+            h.state_mut().dock.reveal(PanelId::Agent);
+            h.state_mut().agent.start_fake_run();
+            h.run_steps(4);
+            let hints: Vec<(String, bool)> = h
+                .output()
+                .shapes
+                .iter()
+                .filter_map(|s| match &s.shape {
+                    egui::Shape::Text(t) if t.galley.text().starts_with("Describe") => {
+                        Some((t.galley.text().to_string(), t.galley.elided))
+                    }
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(hints, [("Describe a design…".to_string(), false)], "compact {compact}");
+            let panel = h.get_by_label("Agent panel").rect();
+            let prompt = h.get_by_label("Prompt").rect();
+            assert!(prompt.width() > panel.width() - 50.0, "{prompt:?} in {panel:?}");
+            // In this order, on one row, within the lines round the box.
+            let (mut left, row) = (prompt.left() - 8.0, h.get_by_label("Attach Image").rect());
+            for name in ["Attach Image", "Teaching Mode", "Annotate", "Stop"] {
+                let r = h.get_by_label(name).rect();
+                assert!(r.top() >= prompt.bottom() && (r.top() - row.top()).abs() < 1.0, "{name}: {r:?} under {prompt:?}");
+                assert!(r.left() >= left && r.right() <= prompt.right() + 8.5, "{name}: {r:?} from {left}");
+                left = r.right();
+            }
+            h.state_mut().agent.stop();
+        }
+    }
+
+    #[test]
+    fn images_chosen_with_attach_go_with_the_prompt() {
+        use crate::dock::PanelId;
+        use egui_kittest::kittest::Queryable;
+        let mut h = studio();
+        h.state_mut().agent.config = None;
+        h.state_mut().dock.reveal(PanelId::Agent);
+        h.state_mut().agent.start_fake_run();
+        h.run_steps(3);
+        let rev = h.state().ed.doc.rev();
+        let logo = std::env::temp_dir().join(format!("zigzag-attach-{}.png", std::process::id()));
+        let red = vectorcraft_trace::Raster::new(8, 8, [200, 30, 40, 255].repeat(64)).unwrap();
+        std::fs::write(&logo, red.encode_png()).unwrap();
+        h.state_mut().files_chosen(crate::file_dialog::Then::AttachToAgent, vec![logo.clone(), logo.clone()], None);
+        h.run_steps(3);
+        assert_eq!(h.state().agent.attach.len(), 2, "{}", h.state().ws.status);
+        assert_eq!(h.state().ed.doc.rev(), rev, "the design is as it was");
+        // Each with a × to take it off, over the prompt.
+        assert_eq!(h.query_all_by_label("Remove Image").count(), 2);
+        h.query_all_by_label("Remove Image").next().unwrap().click();
+        h.run_steps(3);
+        assert_eq!(h.state().agent.attach.len(), 1);
+        // More than fit side by side: in rows, within the panel.
+        h.state_mut().prefs.compact = true;
+        h.state_mut().files_chosen(crate::file_dialog::Then::AttachToAgent, vec![logo.clone(); 8], None);
+        h.run_steps(4);
+        let prompt = h.get_by_label("Prompt").rect();
+        let all: Vec<_> = h.query_all_by_label("Remove Image").map(|r| r.rect()).collect();
+        assert_eq!(all.len(), 9);
+        for r in &all {
+            assert!(r.right() <= prompt.right() + 8.0 && r.bottom() <= prompt.top(), "{r:?}, {prompt:?}");
+        }
+        assert!(all[8].top() > all[0].bottom(), "in rows: {all:?}");
+        for f in std::mem::take(&mut h.state_mut().agent.attach).into_iter().chain([logo]) {
+            let _ = std::fs::remove_file(f);
+        }
         h.state_mut().agent.stop();
     }
 
@@ -6943,13 +7227,13 @@ mod tests {
         assert_eq!(s.as_deref(), Some("t1"));
         assert_eq!(
             a.log[0],
-            Entry::Tool("add_text".into(), "text: CAMP".into(), Some(false))
+            Entry::Tool("add_text".into(), "bad".into(), Some(false)),
+            "says why, in the step"
         );
-        assert_eq!(a.log[1], Entry::Error("add_text: bad".into()), "says why");
-        assert_eq!(a.log[2], Entry::Said("Added CAMP.".into()));
+        assert_eq!(a.log[1], Entry::Said("Added CAMP.".into()));
         assert_eq!(
             a.log.len(),
-            4,
+            3,
             "reconnect notices aren't errors: {:?}",
             a.log
         );
@@ -6962,18 +7246,19 @@ mod tests {
         let l = json!({"type":"item.completed","item":{"id":"1","type":"mcp_tool_call","server":"zigzag","tool":"set_object","status":"failed","error":null,
             "result":{"content":[{"type":"text","text":"no object named 'Face_mask'. Objects: Face mask, Mouth"}],"structured_content":null}}});
         let out = codex_event(&l, &mut None);
-        assert_eq!(
-            out[1].1,
-            Entry::Error(
-                "set_object: no object named 'Face_mask'. Objects: Face mask, Mouth".into()
-            )
-        );
-        // With nothing said at all, it's still said that it failed.
+        let said = "no object named 'Face_mask'. Objects: Face mask, Mouth";
+        // (In the step, not a warning: the agent puts it right.)
+        assert_eq!(out.len(), 1, "{out:?}");
+        assert_eq!(out[0].1, Entry::Tool("set_object".into(), said.into(), Some(false)));
+        // With nothing said at all, it's still marked as failed.
         let l = json!({"type":"item.completed","item":{"id":"2","type":"mcp_tool_call","server":"zigzag","tool":"set_object","status":"failed"}});
-        assert_eq!(
-            codex_event(&l, &mut None)[1].1,
-            Entry::Error("set_object failed.".into())
-        );
+        let out = codex_event(&l, &mut None);
+        assert_eq!((out.len(), &out[0].1), (1, &Entry::Tool("set_object".into(), String::new(), Some(false))));
+        // A window that isn't answering waits on the person: that's said.
+        let l = json!({"type":"item.completed","item":{"id":"3","type":"mcp_tool_call","server":"zigzag","tool":"get_design","status":"failed",
+            "result":{"content":[{"type":"text","text":format!("{} (is a dialog open?)", crate::mcp::NO_ANSWER)}]}}});
+        let out = codex_event(&l, &mut None);
+        assert!(matches!(&out[1].1, Entry::Error(m) if m.contains("is a dialog open?")), "{out:?}");
     }
 
     #[test]
@@ -7208,6 +7493,8 @@ mod tests {
         h.state_mut().mcp = Some(
             crate::mcp::start(0, crate::tools::tool_specs(), String::new(), || {}).unwrap(),
         );
+        h.state_mut().dock.reveal(crate::dock::PanelId::Agent);
+        h.run_steps(2);
         let ctx = h.ctx.clone();
         let replans = h.state().ed.replans;
         h.state_mut().ed.planner.pending = true;
@@ -7215,26 +7502,44 @@ mod tests {
         h.state_mut().agent_send(&ctx);
         h.run_steps(2);
         assert!(!h.state().agent.running(), "not yet");
-        assert_eq!(h.state().agent.prompt, "make a badge", "still in the box");
+        assert_eq!(h.state().agent.held.as_ref().unwrap().1.text, "make a badge");
+        assert!(h.state().agent.prompt.is_empty());
+        // (Seen while it waits, with a × to take it back.)
+        use egui_kittest::kittest::Queryable;
+        let seen = |h: &egui_kittest::Harness<'_, Studio>| (h.query_all_by_label("make a badge").count(), h.query_all_by_label("Send Queued Message Now").count());
+        assert_eq!(seen(&h), (1, 0));
+        let x = h.get_by_label("Remove Queued Message").rect().center();
+        h.hover_at(x);
+        h.run_steps(1);
+        h.drag_at(x);
+        h.run_steps(1);
+        h.drop_at(x);
+        h.run_steps(2);
+        assert_eq!((seen(&h).0, h.state().agent.held.is_none()), (0, true));
+        h.state_mut().agent.prompt = "make a badge".into();
+        h.state_mut().agent_send(&ctx);
+        h.run_steps(2);
+        assert_eq!(seen(&h), (1, 0));
+        h.state_mut().agent.prompt = "new draft".into();
         assert_eq!(h.state().ed.replans, replans, "nothing planned here meanwhile");
         // The plan's in.
         h.state_mut().ed.planner.pending = false;
         h.run_steps(2);
         assert!(h.state().agent.running(), "sent");
-        assert!(h.state().agent.prompt.is_empty());
+        assert_eq!(h.state().agent.prompt, "new draft");
         h.state_mut().agent.stop();
         unsafe { std::env::remove_var("ZIGZAG_CLAUDE") };
     }
 
     #[test]
     fn what_waits_for_the_stitches_goes_with_its_own_chats_stop_only() {
-        let mut a = AgentState { held: Some((1, true)), fix_held: Some(1), ..Default::default() };
+        let mut a = AgentState { held: Some((1, "held".into())), fix_held: Some(1), ..Default::default() };
         // Another document's chat stopped: this one's message still waits.
         a.stop_parked(&mut Chat::default());
-        assert_eq!((a.held, a.fix_held), (Some((1, true)), Some(1)));
+        assert_eq!((&a.held, a.fix_held), (&Some((1, "held".into())), Some(1)));
         a.stop();
-        assert_eq!((a.held, a.fix_held), (None, None));
-        a.held = Some((1, false));
+        assert_eq!((&a.held, a.fix_held), (&None, None));
+        a.held = Some((1, "held".into()));
         a.new_chat();
         assert_eq!(a.held, None);
     }
@@ -7275,7 +7580,7 @@ mod tests {
         assert!(h.state().agent.running());
         send(&mut h, "in blue");
         send(&mut h, "and bigger");
-        assert_eq!(h.state().agent.queued, ["in blue", "and bigger"]);
+        assert_eq!(h.state().agent.queued.iter().map(|q| q.text.as_str()).collect::<Vec<_>>(), ["in blue", "and bigger"]);
         assert!(h.state().agent.prompt.is_empty());
         h.state_mut().agent.prompt = "half wri".into();
         let said = |h: &egui_kittest::Harness<'static, Studio>| -> Vec<String> {
@@ -7326,7 +7631,7 @@ mod tests {
         s.agent.kind = AgentKind::Claude;
         s.agent.config = None;
         s.mcp = Some(crate::mcp::start(0, crate::tools::tool_specs(), String::new(), || {}).unwrap());
-        s.agent.queued = queued.iter().map(|q| q.to_string()).collect();
+        s.agent.queued = queued.iter().map(|&q| q.into()).collect();
         s.agent.prompt = draft.into();
         s.agent.was_running = true;
         s.ed.planner.pending = true;
@@ -7350,6 +7655,68 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
         said(h)
+    }
+
+    #[test]
+    fn stopping_a_queued_image_restores_it_to_its_document() {
+        let mut a = AgentState::default();
+        a.prompt = "queued".into();
+        a.attach.push("first.png".into());
+        a.queue_prompt(Some(SentNotes::default()));
+        assert!(a.attach.is_empty());
+        let mut tab = Chat::default();
+        a.swap_chat(&mut tab);
+        a.attach.push("other.png".into());
+        a.swap_chat(&mut tab);
+        a.prompt = "draft".into();
+        a.attach.push("next.png".into());
+        a.stop();
+        assert_eq!(a.prompt, "queued\n\ndraft");
+        assert_eq!(a.attach, [PathBuf::from("first.png"), PathBuf::from("next.png")]);
+        assert_eq!(tab.attach, [PathBuf::from("other.png")]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn review029_queue_leaves_the_next_drafts_image_alone() {
+        let (env, mut h) = turn_ends_while_planning(&["message A"], "draft B");
+        let image = std::env::temp_dir().join(format!("review029-draft-{}.png", std::process::id()));
+        let red = vectorcraft_trace::Raster::new(8, 8, [200, 30, 40, 255].repeat(64)).unwrap();
+        std::fs::write(&image, red.encode_png()).unwrap();
+        h.state_mut().files_chosen(crate::file_dialog::Then::AttachToAgent, vec![image.clone()], None);
+        let attachments = h.state().agent.attach.clone();
+        assert_eq!(attachments.len(), 1);
+        h.state_mut().ed.planner.pending = false;
+        let actual = sent(&mut h, 1);
+        let logged = h.state().agent.log.iter()
+            .any(|e| matches!(e, Entry::Images(paths) if paths == &attachments));
+        let kept = h.state().agent.attach.clone();
+        h.state_mut().agent.stop();
+        unsafe { std::env::remove_var("ZIGZAG_CLAUDE") };
+        for f in attachments.iter().chain([&image]) {
+            let _ = std::fs::remove_file(f);
+        }
+        drop(env);
+        assert_eq!(actual, ["message A"]);
+        assert_eq!(h.state().agent.prompt, "draft B");
+        assert!(!logged, "message A included draft B's image, {} attachments left", kept.len());
+        assert_eq!(kept, attachments);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn review029_send_now_leaves_subsequent_keystrokes_in_the_draft() {
+        let (env, mut h) = turn_ends_while_planning(&["message A"], "draft B");
+        let ctx = h.ctx.clone();
+        h.state_mut().send_queued_now(0, &ctx);
+        h.state_mut().agent.prompt.push_str("extra draft");
+        h.state_mut().ed.planner.pending = false;
+        let actual = sent(&mut h, 1);
+        h.state_mut().agent.stop();
+        unsafe { std::env::remove_var("ZIGZAG_CLAUDE") };
+        drop(env);
+        assert_eq!(actual, ["message A"]);
+        assert!(h.state().agent.prompt.contains("extra draft"));
     }
 
     /// Its turn over while the stitches are still being planned, what was
@@ -7400,11 +7767,11 @@ mod tests {
         h.run_steps(3);
         h.state_mut().ed.planner.pending = false;
         assert_eq!(sent(&mut h, 1), ["in blue"]);
-        assert_eq!(h.state().agent.queued, ["now a moon"]);
+        assert_eq!(h.state().agent.queued.iter().map(|q| q.text.as_str()).collect::<Vec<_>>(), ["now a moon"]);
         assert_eq!(h.state().agent.prompt, "half a thought");
         assert_eq!(sent(&mut h, 2), ["in blue", "now a moon"]);
         assert_eq!(h.state().agent.prompt, "half a thought");
-        assert_eq!(h.state().agent.set_aside, None);
+        assert!(h.state().agent.held.is_none());
         h.state_mut().agent.stop();
         unsafe { std::env::remove_var("ZIGZAG_CLAUDE") };
     }
@@ -7425,6 +7792,69 @@ mod tests {
         unsafe { std::env::remove_var("ZIGZAG_CLAUDE") };
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn later_note_stays_out_of_a_held_prompt() {
+        let (_env, mut h) = turn_ends_while_planning(&[], "first message");
+        let ctx = h.ctx.clone();
+        h.state_mut().agent_send(&ctx);
+        assert!(h.state().agent.held.is_some());
+        pin(h.state_mut(), "private work in progress");
+        h.state_mut().review.editing = h.state().review.notes.last().map(|n| n.id);
+        h.state_mut().ed.planner.pending = false;
+        let messages = sent(&mut h, 1);
+        let leaked = h.state().agent.log.iter().any(|e| {
+            matches!(e, Entry::Notes(notes) if notes.iter().any(|s| s.contains("private work in progress")))
+        });
+        h.state_mut().agent.stop();
+        unsafe { std::env::remove_var("ZIGZAG_CLAUDE") };
+        assert_eq!(messages, ["first message"]);
+        assert!(!leaked, "the earlier send included a comment still being typed");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn editing_a_note_after_send_keeps_the_new_revision_open() {
+        let (_env, mut h) = turn_ends_while_planning(&[], "first message");
+        let ctx = h.ctx.clone();
+        pin(h.state_mut(), "original");
+        h.state_mut().agent_send(&ctx);
+        h.state_mut().review.notes.last_mut().unwrap().text = "revision".into();
+        h.state_mut().ed.planner.pending = false;
+        let messages = sent(&mut h, 1);
+        let shown = h.state().agent.log.iter().find_map(|e| match e {
+            Entry::Notes(notes) => Some(notes.join(" ")),
+            _ => None,
+        });
+        let pending = h.state().review.pending(h.state().session.rec);
+        h.state_mut().agent.stop();
+        unsafe { std::env::remove_var("ZIGZAG_CLAUDE") };
+        assert_eq!(messages, ["first message"]);
+        let shown = shown.unwrap();
+        assert!(shown.contains("original") && !shown.contains("revision"));
+        assert_eq!(pending, 1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_panel_send_after_send_notes_uses_the_latest_submitted_revision() {
+        let (_env, mut h) = turn_ends_while_planning(&[], "first message");
+        let ctx = h.ctx.clone();
+        pin(h.state_mut(), "earlier");
+        h.state_mut().send_notes(&ctx);
+        h.state_mut().review.notes.last_mut().unwrap().text = "later".into();
+        h.state_mut().agent_send(&ctx);
+        h.state_mut().ed.planner.pending = false;
+        let messages = sent(&mut h, 1);
+        let sent_later = h.state().agent.log.iter().any(|e| {
+            matches!(e, Entry::Notes(notes) if notes.iter().any(|s| s.contains("later")))
+        });
+        h.state_mut().agent.stop();
+        unsafe { std::env::remove_var("ZIGZAG_CLAUDE") };
+        assert_eq!(messages, ["first message"]);
+        assert!(sent_later);
+    }
+
     /// A comment pinned on the canvas, written and not sent yet.
     fn pin(s: &mut Studio, text: &str) {
         s.add_note(zigzag::geom::P::new(0.0, 0.0), None);
@@ -7443,6 +7873,7 @@ mod tests {
             let ctx = h.ctx.clone();
             let s = h.state_mut();
             pin(s, "rounder here");
+            s.agent.attach.push("next-draft.png".into());
             s.send_notes(&ctx);
             s.agent.prompt.push_str(more);
             h.run_steps(2);
@@ -7467,6 +7898,7 @@ mod tests {
             assert!(!s.agent.log.iter().any(|e| matches!(e, Entry::You(_))), "only the comment: {:?}", s.agent.log);
             assert_eq!(s.agent.prompt, format!("{draft}{more}"), "the draft stays");
             assert_eq!(s.review.queued, None);
+            assert_eq!(h.state().agent.attach, [PathBuf::from("next-draft.png")]);
             h.state_mut().agent.stop();
             unsafe { std::env::remove_var("ZIGZAG_CLAUDE") };
         }
@@ -7589,7 +8021,7 @@ mod tests {
             h.state_mut().agent.prompt = text.into();
             h.state_mut().agent_send(&ctx);
         }
-        assert_eq!(h.state().agent.queued, ["in blue", "and bigger"]);
+        assert_eq!(h.state().agent.queued.iter().map(|q| q.text.as_str()).collect::<Vec<_>>(), ["in blue", "and bigger"]);
         h.state_mut().agent.prompt = "half wri".into();
         h.run_steps(3);
         // The first row's arrow, under the pointer.
@@ -7613,7 +8045,7 @@ mod tests {
         };
         assert_eq!(said(&h), ["make a badge", "in blue"]);
         assert!(h.state().agent.running());
-        assert_eq!(h.state().agent.queued, ["and bigger"]);
+        assert_eq!(h.state().agent.queued.iter().map(|q| q.text.as_str()).collect::<Vec<_>>(), ["and bigger"]);
         assert_eq!(h.state().agent.prompt, "half wri", "the draft stays");
         assert!(
             h.state().agent.log.iter().any(|e| matches!(e, Entry::Info(t) if t.starts_with("Stopped to send"))),
@@ -7901,14 +8333,15 @@ mod tests {
 
     /// What one agent is told of the other's last turn.
     #[test]
-    fn a_lessons_failed_step_is_a_quiet_line_and_other_failures_are_warnings() {
+    fn a_lessons_failed_step_is_a_quiet_line_and_other_refusals_are_the_agents() {
         let long = "Step 7 couldn't be shown: nothing called \"Pink (085)\" is on screen. What is there (what's open in front first): #282828, Amber Red (333), Applique, and 155 more.";
         match tool_failure("zigzag", "teach", long) {
-            Entry::Info(t) => assert_eq!(t, "Step 7 couldn't be shown: nothing called \"Pink (085)\" is on screen."),
+            Some(Entry::Info(t)) => assert_eq!(t, "Step 7 couldn't be shown: nothing called \"Pink (085)\" is on screen."),
             _ => panic!("a warning"),
         }
-        assert!(matches!(tool_failure("zigzag", "teach", "teach is called by itself"), Entry::Error(_)));
-        assert!(matches!(tool_failure("zigzag", "set_object", "Step 1 of what"), Entry::Error(_)));
+        assert_eq!(tool_failure("zigzag", "teach", "teach is called by itself"), None);
+        assert_eq!(tool_failure("zigzag", "set_object", "Step 1 of what"), None);
+        assert!(matches!(tool_failure("cua_repl", "js", "no browser"), Some(Entry::Error(_))));
     }
 
     #[test]
@@ -8265,9 +8698,9 @@ mod tests {
             h.drag_at(at);
             h.step();
             h.drop_at(at);
-            OPENED.lock().unwrap().clear();
+            OPENED.with_borrow_mut(Vec::clear);
             h.run_steps(3);
-            OPENED.lock().unwrap().iter().any(|u| u == GUIDE_URL)
+            OPENED.with_borrow(|o| o.iter().any(|u| u == GUIDE_URL))
         };
         let mut h = studio();
         h.state_mut().agent.config = None;
@@ -8690,7 +9123,7 @@ mod tests {
             s.agent.log = vec![Entry::You("a star".into()), Entry::Done("ok".into())];
             if case == "comment" {
                 pin(s, "rounder here");
-                s.review.queued = Some(s.session.rec);
+                s.review.queued = Some((s.session.rec, s.review.capture(s.session.rec)));
             } else {
                 s.agent.queued = vec!["now a moon".into()];
             }
@@ -9289,8 +9722,7 @@ mod tests {
             [
                 Entry::Said("Let me look at the design.".into()),
                 Entry::Tool("get_design".into(), String::new(), Some(true)),
-                Entry::Tool("set_object".into(), "object: 1, stitch: satin".into(), Some(false)),
-                Entry::Error("set_object: no object 1".into()),
+                Entry::Tool("set_object".into(), "no object 1".into(), Some(false)),
                 Entry::Said("There's nothing to restyle yet.".into()),
                 Entry::Done("1 turn · 12 s".into()),
             ]

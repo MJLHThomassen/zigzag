@@ -69,7 +69,7 @@ impl Studio {
             "sewing_order": v.order_labels, "layer_outlines": v.pad_outlines, "smart_guides": self.prefs.smart_guides,
             "pen_smart_guides": self.prefs.pen_smart_guides,
             "pen_grid": self.prefs.pen_grid,
-            "jump_stitches": self.prefs.show_jumps, "sewing_area": self.prefs.show_sewing_area, "edit_direction": self.prefs.edit_direction,
+            "jump_stitches": self.prefs.show_jumps, "hoop": self.prefs.show_hoop, "sewing_area": self.prefs.show_sewing_area, "edit_direction": self.prefs.edit_direction,
             "edit_connections": self.prefs.edit_connections,
             "display": match v.stitch_view {
                 StitchView::Thread => "Thread", StitchView::Lines => "Lines", StitchView::Shapes => "Shapes",
@@ -95,6 +95,7 @@ impl Studio {
             ("pen_smart_guides", &mut self.prefs.pen_smart_guides),
             ("pen_grid", &mut self.prefs.pen_grid),
             ("jump_stitches", &mut self.prefs.show_jumps),
+            ("hoop", &mut self.prefs.show_hoop),
             ("sewing_area", &mut self.prefs.show_sewing_area),
             ("edit_direction", &mut self.prefs.edit_direction),
             ("edit_connections", &mut self.prefs.edit_connections),

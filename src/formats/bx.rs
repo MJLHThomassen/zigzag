@@ -31,6 +31,7 @@
 //!     is written with a `U` after it: `AU`).
 
 use crate::geom::{P, Polyline};
+use crate::stitch::respace::respaced;
 use anyhow::{Context, Result, bail};
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock, RwLock};
@@ -82,6 +83,8 @@ pub struct Glyph {
     pub bottom: f64,
     /// Lazily traced closed rings round what its stitches cover (see [`Self::outline`]).
     outline: OnceLock<Vec<Vec<(f64, f64)>>>,
+    /// Whether it can be sewn at another size (see [`Self::resizes`]).
+    resizes: OnceLock<bool>,
 }
 
 impl PartialEq for Glyph {
@@ -105,6 +108,7 @@ impl Glyph {
         }
         (lo.0 <= hi.0).then(|| Glyph {
             outline: OnceLock::new(),
+            resizes: OnceLock::new(),
             runs,
             left_out,
             left: lo.0 as f64,
@@ -126,6 +130,24 @@ impl Glyph {
     pub fn outline(&self) -> &[Vec<(f64, f64)>] {
         self.outline.get_or_init(|| stitched_outline(&self.runs))
     }
+
+    /// Whether, bigger or smaller, it's sewn as closely as it was made:
+    /// all of it can be read as satin and running stitch (see
+    /// [`respaced`]). Otherwise its stitches stretch or crowd.
+    pub fn resizes(&self) -> bool {
+        *self.resizes.get_or_init(|| {
+            self.runs.iter().all(|r| {
+                let r = as_made(r);
+                !respaced(&r, &r).stretched
+            })
+        })
+    }
+}
+
+/// A letter's needle points at the size it was made (design units).
+fn as_made(run: &[(i32, i32)]) -> Polyline {
+    let unit = UNIT_MM * 10.0;
+    run.iter().map(|&(x, y)| P::new(x as f64 * unit, y as f64 * unit)).collect()
 }
 
 /// A stitch-based BX font.
@@ -191,6 +213,12 @@ impl BxFont {
             };
             (other.len() == 1).then(|| self.glyphs.get(&other[0])).flatten()
         })
+    }
+
+    /// Whether every letter of `text` keeps its spacing at any size (see
+    /// [`Glyph::resizes`]).
+    pub fn resizes(&self, text: &str) -> bool {
+        text.chars().filter_map(|c| self.glyph(c)).all(Glyph::resizes)
     }
 
     /// Whether `c` is typed with it: one of its letters, or a space.
@@ -839,7 +867,21 @@ impl Place {
     }
 }
 
-/// Lay out a text set in a BX font. None when it isn't.
+/// This near the size they were made (a share of it), letters are sewn
+/// stitch for stitch.
+const AS_MADE: f64 = 0.02;
+
+/// Whether `map`, from font units to design units, makes a letter another
+/// size than it was made, either way.
+fn resized(map: impl Fn(f64, f64) -> P) -> bool {
+    let (o, far) = (map(0.0, 0.0), 1000.0);
+    [map(far, 0.0), map(0.0, far)]
+        .iter()
+        .any(|p| (p.dist(o) / (far * UNIT_MM * 10.0) - 1.0).abs() > AS_MADE)
+}
+
+/// Lay out a text set in a BX font, its letters' stitches as far apart at
+/// its size as they were made. None when it isn't.
 pub fn lay_out(text: &usvg::Text) -> Option<Laid> {
     let font = text_font(text)?;
     let ts = text.abs_transform();
@@ -932,8 +974,10 @@ pub fn lay_out(text: &usvg::Text) -> Option<Laid> {
                     let point = |&(x, y): &(i32, i32)| {
                         to_units(at.map(x as f64 - g.left, y as f64 - g.baseline))
                     };
+                    let resized = resized(|x, y| to_units(at.map(x, y)));
                     for run in &g.runs {
-                        laid.runs.push(run.iter().map(point).collect());
+                        let now: Polyline = run.iter().map(point).collect();
+                        laid.runs.push(if resized { respaced(&as_made(run), &now).pts } else { now });
                     }
                     let corner = |&(x, y): &(f64, f64)| to_units(at.map(x - g.left, y - g.baseline));
                     laid.outlines
@@ -1026,6 +1070,7 @@ pub(crate) fn test_font(name: &str) -> BxFont {
         top: h as f64,
         bottom: 0.0,
         outline: OnceLock::new(),
+        resizes: OnceLock::new(),
     };
     BxFont {
         name: name.into(),
@@ -1278,6 +1323,7 @@ mod tests {
                 top: 400.0,
                 bottom: 0.0,
                 outline: OnceLock::new(),
+                resizes: OnceLock::new(),
             },
         );
         let fname = "ZZTestBXTransformFont";
@@ -1336,6 +1382,7 @@ mod tests {
             top: 400.0,
             bottom: 0.0,
             outline: OnceLock::new(),
+            resizes: OnceLock::new(),
         };
         // (Zigzags, as a satin letter is sewn.)
         let stem = |x: i32| (0..=40).map(|k| (x + if k % 2 == 0 { 0 } else { 60 }, k * 10)).collect::<Vec<_>>();
@@ -1389,6 +1436,36 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn letters_resized_keep_their_spacing() {
+        use crate::document::{Document, TextSpec};
+        let font = insert_font(test_font("ZZTestBXResized"));
+        assert!(font.resizes("HOTEL"));
+        let set = |size_mm: f64| {
+            let spec = TextSpec { text: "HOTEL".into(), font: font.name.clone(), size_mm, spacing_mm: 0.0, ..TextSpec::default() };
+            let mut d = Document::empty();
+            let i = d.add_lettering(&spec, (0.0, 0.0)).unwrap();
+            (d, i)
+        };
+        let count = |d: &Document, i: usize| d.shapes[i].stitches.as_ref().unwrap().count() as f64;
+        let (made, i) = set(20.0);
+        let own: usize = "HOTEL".chars().flat_map(|c| &font.glyphs[&c].runs).map(Vec::len).sum();
+        assert_eq!(count(&made, i) as usize, own);
+        for k in [0.5, 1.5, 2.0] {
+            let (d, i) = set(20.0 * k);
+            let grew = count(&d, i) / own as f64;
+            // (A whole number a bar, short ones too.)
+            assert!((grew / k - 1.0).abs() < 0.1, "{k}: {grew}");
+        }
+        // Dragged bigger, it's the same as typed at that size.
+        let (mut d, i) = set(20.0);
+        d.transform(&[i], [1.5, 0.0, 0.0, 1.5, 0.0, 0.0]).unwrap();
+        assert_eq!(count(&d, i), count(&set(30.0).0, i));
+        // And saved and opened, it sews the same.
+        let again = Document::from_svg(&d.to_svg().unwrap(), "again", None).unwrap();
+        assert_eq!(again.plan().stitch_count(), d.plan().stitch_count());
     }
 
     #[test]

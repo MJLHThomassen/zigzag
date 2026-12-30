@@ -137,7 +137,7 @@ msgstr "Send til maskine …"
 msgid "Edit"
 msgstr "Rediger"
 
-#: src/studio/commands.rs src/studio/shortcuts.rs
+#: src/studio/commands.rs src/studio/shortcuts.rs src/studio/trace_ui/cross.rs
 msgid "Undo"
 msgstr "Fortryd"
 
@@ -169,7 +169,7 @@ msgstr "Sæt ind på stedet"
 msgid "Duplicate"
 msgstr "Dubler"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/share.rs src/studio/wlan/connect/files.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/shape_library/panel.rs src/studio/share.rs src/studio/wlan/connect/files.rs
 msgid "Delete"
 msgstr "Slet"
 
@@ -241,7 +241,7 @@ msgstr "Gruppér"
 msgid "Ungroup"
 msgstr "Opdel gruppe"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs src/studio/shape_library/panel.rs
 msgid "Rename"
 msgstr "Omdøb"
 
@@ -302,6 +302,14 @@ msgid "Merge Run Segments"
 msgstr "Flet løbestingsstykker"
 
 #: src/studio/commands.rs
+msgid "Make Redwork"
+msgstr "Lav redwork"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Make Filled Shape"
+msgstr "Lav udfyldt form"
+
+#: src/studio/commands.rs
 msgid "Simplify…"
 msgstr "Forenkl …"
 
@@ -353,7 +361,7 @@ msgstr "Flet"
 msgid "Crop"
 msgstr "Beskær"
 
-#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/shape_library/panel.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "Outline"
 msgstr "Kontur"
 
@@ -405,6 +413,10 @@ msgstr "Fjern effekt"
 msgid "Create Pattern…"
 msgstr "Opret mønster …"
 
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Add to Library"
+msgstr "Føj til bibliotek"
+
 #: src/studio/commands.rs
 msgid "Add Shape Around"
 msgstr "Tilføj form omkring"
@@ -420,6 +432,14 @@ msgstr "Tilføj baggrund"
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
 msgstr "Frakobl form"
+
+#: src/studio/commands.rs src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate Left 90°"
+msgstr "Roter 90° til venstre"
+
+#: src/studio/commands.rs src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate Right 90°"
+msgstr "Roter 90° til højre"
 
 #: src/studio/commands.rs
 msgid "Type"
@@ -558,8 +578,8 @@ msgid "Break into Columns"
 msgstr "Opdel i søjler"
 
 #: src/studio/commands.rs
-msgid "3D Layers"
-msgstr "3D-lag"
+msgid "3D Layers…"
+msgstr "3D-lag …"
 
 #: src/studio/commands.rs
 msgid "Add Appliqué Around"
@@ -580,6 +600,10 @@ msgstr "Alt stof på én gang"
 #: src/studio/commands.rs
 msgid "One Piece at a Time"
 msgstr "Ét stykke ad gangen"
+
+#: src/studio/commands.rs
+msgid "Add Basting Box"
+msgstr "Tilføj risting"
 
 #: src/studio/commands.rs
 msgid "Sewing Order"
@@ -648,6 +672,10 @@ msgstr "Zoom ud"
 #: src/studio/app.rs src/studio/chrome.rs src/studio/commands.rs src/studio/preview_zoom.rs src/studio/zoom.rs
 msgid "Zoom to Fit"
 msgstr "Zoom så alt kan ses"
+
+#: src/studio/commands.rs src/studio/zoom.rs
+msgid "Zoom to Hoop"
+msgstr "Zoom så rammen kan ses"
 
 #: src/studio/commands.rs
 msgid "Actual Size"
@@ -725,6 +753,10 @@ msgstr "Nålepunkter"
 msgid "Jump Stitches"
 msgstr "Springsting"
 
+#: src/limits.rs src/studio/chrome.rs src/studio/commands.rs src/studio/dock.rs src/studio/layout.rs src/studio/rehearse.rs
+msgid "Hoop"
+msgstr "Ramme"
+
 #: src/studio/commands.rs
 msgid "Sewing Area"
 msgstr "Syområde"
@@ -789,13 +821,17 @@ msgstr "Næste dokument"
 msgid "Previous Document"
 msgstr "Forrige dokument"
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/pads.rs src/studio/theme_preview.rs
 msgid "Layers"
 msgstr "Lag"
 
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Sequence"
 msgstr "Rækkefølge"
+
+#: src/studio/commands.rs src/studio/dock.rs src/studio/patterns.rs
+msgid "Library"
+msgstr "Bibliotek"
 
 #: src/studio/chrome.rs src/studio/commands.rs
 msgid "Issues"
@@ -1209,6 +1245,10 @@ msgstr "fladt logo"
 msgid "posterized"
 msgstr "posteriseret"
 
+#: src/trace/cross.rs
+msgid "that's too many crosses to sew. Make them bigger, or the picture smaller"
+msgstr "det er for mange kryds at sy. Gør dem større eller billedet mindre"
+
 #: src/document/patterns.rs
 msgid "Waves"
 msgstr "Bølger"
@@ -1249,7 +1289,7 @@ msgstr "Stjerner"
 msgid "Daisies"
 msgstr "Tusindfryd"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Floral"
 msgstr "Blomster"
 
@@ -1257,7 +1297,7 @@ msgstr "Blomster"
 msgid "Leaves"
 msgstr "Blade"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Nature"
 msgstr "Natur"
 
@@ -1285,7 +1325,7 @@ msgstr "Gnister"
 msgid "Rosebud"
 msgstr "Rosenknop"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Lotus"
 msgstr "Lotus"
 
@@ -1301,7 +1341,7 @@ msgstr "Lavendel"
 msgid "Poppy"
 msgstr "Valmue"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Clover"
 msgstr "Kløver"
 
@@ -1357,7 +1397,7 @@ msgstr "Terninger"
 msgid "Kites"
 msgstr "Drager"
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Mountains"
 msgstr "Bjerge"
 
@@ -1425,6 +1465,1042 @@ msgstr "Måner"
 msgid "Ribbons"
 msgstr "Bånd"
 
+#: shapes/starter.json
+msgid "Heart"
+msgstr "Hjerte"
+
+#: shapes/starter.json
+msgid "Symbols"
+msgstr "Symboler"
+
+#: shapes/starter.json
+msgid "Folk Heart"
+msgstr "Folkehjerte"
+
+#: shapes/starter.json src/studio/shapes.rs
+msgid "Star"
+msgstr "Stjerne"
+
+#: shapes/starter.json
+msgid "Sparkle"
+msgstr "Glimt"
+
+#: shapes/starter.json
+msgid "Club"
+msgstr "Klør"
+
+#: shapes/starter.json
+msgid "Spade"
+msgstr "Spar"
+
+#: shapes/starter.json
+msgid "Diamond"
+msgstr "Rombe"
+
+#: shapes/starter.json
+msgid "Peace"
+msgstr "Fred"
+
+#: shapes/starter.json
+msgid "Heart in Hand"
+msgstr "Hjerte i hånd"
+
+#: shapes/starter.json
+msgid "Broken Heart"
+msgstr "Knust hjerte"
+
+#: shapes/starter.json
+msgid "Heartbeat"
+msgstr "Hjerteslag"
+
+#: shapes/starter.json
+msgid "Shooting Star"
+msgstr "Stjerneskud"
+
+#: shapes/starter.json
+msgid "Thumbs Up"
+msgstr "Tommel op"
+
+#: shapes/starter.json
+msgid "Peace Sign"
+msgstr "Fredstegn"
+
+#: shapes/starter.json
+msgid "Hand"
+msgstr "Hånd"
+
+#: shapes/starter.json
+msgid "Swirl"
+msgstr "Spiral"
+
+#: shapes/starter.json
+msgid "Flower"
+msgstr "Blomst"
+
+#: shapes/starter.json
+msgid "Tulip"
+msgstr "Tulipan"
+
+#: shapes/starter.json
+msgid "Leaf"
+msgstr "Blad"
+
+#: shapes/starter.json
+msgid "Sprig"
+msgstr "Kvist"
+
+#: shapes/starter.json
+msgid "Butterfly"
+msgstr "Sommerfugl"
+
+#: shapes/starter.json
+msgid "Animals"
+msgstr "Dyr"
+
+#: shapes/starter.json
+msgid "Bird"
+msgstr "Fugl"
+
+#: shapes/starter.json
+msgid "Duck"
+msgstr "And"
+
+#: shapes/starter.json
+msgid "Fish"
+msgstr "Fisk"
+
+#: shapes/starter.json
+msgid "Bone"
+msgstr "Kødben"
+
+#: shapes/starter.json
+msgid "Egg"
+msgstr "Æg"
+
+#: shapes/starter.json
+msgid "Cat"
+msgstr "Kat"
+
+#: shapes/starter.json
+msgid "Dog"
+msgstr "Hund"
+
+#: shapes/starter.json
+msgid "Rabbit"
+msgstr "Kanin"
+
+#: shapes/starter.json
+msgid "Horse"
+msgstr "Hest"
+
+#: shapes/starter.json
+msgid "Cow"
+msgstr "Ko"
+
+#: shapes/starter.json
+msgid "Paw Print"
+msgstr "Poteaftryk"
+
+#: shapes/starter.json
+msgid "Beetle"
+msgstr "Bille"
+
+#: shapes/starter.json
+msgid "Shrimp"
+msgstr "Reje"
+
+#: shapes/starter.json
+msgid "Plume"
+msgstr "Fjer"
+
+#: shapes/starter.json
+msgid "Tree"
+msgstr "Træ"
+
+#: shapes/starter.json
+msgid "Pine Tree"
+msgstr "Fyrretræ"
+
+#: shapes/starter.json
+msgid "Palm Tree"
+msgstr "Palme"
+
+#: shapes/starter.json
+msgid "Cactus"
+msgstr "Kaktus"
+
+#: shapes/starter.json
+msgid "Acorn"
+msgstr "Agern"
+
+#: shapes/starter.json
+msgid "Moon"
+msgstr "Måne"
+
+#: shapes/starter.json
+msgid "Cloud"
+msgstr "Sky"
+
+#: shapes/starter.json
+msgid "Raindrop"
+msgstr "Regndråbe"
+
+#: shapes/starter.json
+msgid "Snowflake"
+msgstr "Snefnug"
+
+#: shapes/starter.json
+msgid "Lightning"
+msgstr "Lyn"
+
+#: shapes/starter.json
+msgid "Flame"
+msgstr "Flamme"
+
+#: shapes/starter.json
+msgid "Potted Plant"
+msgstr "Potteplante"
+
+#: shapes/starter.json
+msgid "Wheat"
+msgstr "Hvede"
+
+#: shapes/starter.json
+msgid "Sun"
+msgstr "Sol"
+
+#: shapes/starter.json
+msgid "Sun and Cloud"
+msgstr "Sol og sky"
+
+#: shapes/starter.json
+msgid "Rainbow"
+msgstr "Regnbue"
+
+#: shapes/starter.json
+msgid "Planet"
+msgstr "Planet"
+
+#: shapes/starter.json
+msgid "Campfire"
+msgstr "Lejrbål"
+
+#: shapes/starter.json
+msgid "Moon and Stars"
+msgstr "Måne og stjerner"
+
+#: shapes/starter.json
+msgid "Moon and Cloud"
+msgstr "Måne og sky"
+
+#: shapes/starter.json
+msgid "Rain Cloud"
+msgstr "Regnsky"
+
+#: shapes/starter.json
+msgid "Storm Cloud"
+msgstr "Tordensky"
+
+#: shapes/starter.json
+msgid "Snow Cloud"
+msgstr "Snesky"
+
+#: shapes/starter.json
+msgid "Sunrise"
+msgstr "Solopgang"
+
+#: shapes/starter.json
+msgid "Island"
+msgstr "Ø"
+
+#: shapes/starter.json
+msgid "Globe"
+msgstr "Globus"
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr "Gulerod"
+
+#: shapes/starter.json
+msgid "Food"
+msgstr "Mad"
+
+#: shapes/starter.json
+msgid "Ice Cream"
+msgstr "Isvaffel"
+
+#: shapes/starter.json
+msgid "Popsicle"
+msgstr "Ispind"
+
+#: shapes/starter.json
+msgid "Cookie"
+msgstr "Småkage"
+
+#: shapes/starter.json
+msgid "Cake"
+msgstr "Lagkage"
+
+#: shapes/starter.json
+msgid "Cherries"
+msgstr "Kirsebær"
+
+#: shapes/starter.json
+msgid "Tangerine"
+msgstr "Mandarin"
+
+#: shapes/starter.json
+msgid "Avocado"
+msgstr "Avocado"
+
+#: shapes/starter.json
+msgid "Chili Pepper"
+msgstr "Chili"
+
+#: shapes/starter.json
+msgid "Pizza"
+msgstr "Pizza"
+
+#: shapes/starter.json
+msgid "Burger"
+msgstr "Burger"
+
+#: shapes/starter.json
+msgid "Cheese"
+msgstr "Ost"
+
+#: shapes/starter.json
+msgid "Coffee Cup"
+msgstr "Kaffekop"
+
+#: shapes/starter.json
+msgid "Wine Glass"
+msgstr "Vinglas"
+
+#: shapes/starter.json
+msgid "Beer Mug"
+msgstr "Ølkrus"
+
+#: shapes/starter.json
+msgid "Chef Hat"
+msgstr "Kokkehue"
+
+#: shapes/starter.json
+msgid "Bread"
+msgstr "Brød"
+
+#: shapes/starter.json
+msgid "Popcorn"
+msgstr "Popcorn"
+
+#: shapes/starter.json
+msgid "Rice Ball"
+msgstr "Riskugle"
+
+#: shapes/starter.json
+msgid "Martini"
+msgstr "Martini"
+
+#: shapes/starter.json
+msgid "Champagne"
+msgstr "Champagne"
+
+#: shapes/starter.json
+msgid "Soup Bowl"
+msgstr "Suppeskål"
+
+#: shapes/starter.json
+msgid "Coffee Bean"
+msgstr "Kaffebønne"
+
+#: shapes/starter.json
+msgid "Orange Slice"
+msgstr "Appelsinskive"
+
+#: shapes/starter.json
+msgid "Fork and Knife"
+msgstr "Gaffel og kniv"
+
+#: shapes/starter.json
+msgid "Soccer Ball"
+msgstr "Fodbold"
+
+#: shapes/starter.json
+msgid "Sports"
+msgstr "Sport"
+
+#: shapes/starter.json
+msgid "Football"
+msgstr "Amerikansk fodbold"
+
+#: shapes/starter.json
+msgid "Baseball"
+msgstr "Baseball"
+
+#: shapes/starter.json
+msgid "Basketball"
+msgstr "Basketball"
+
+#: shapes/starter.json
+msgid "Volleyball"
+msgstr "Volleyball"
+
+#: shapes/starter.json
+msgid "Tennis Ball"
+msgstr "Tennisbold"
+
+#: shapes/starter.json
+msgid "Dumbbell"
+msgstr "Håndvægt"
+
+#: shapes/starter.json
+msgid "Sneaker"
+msgstr "Kondisko"
+
+#: shapes/starter.json
+msgid "Trophy"
+msgstr "Pokal"
+
+#: shapes/starter.json
+msgid "Medal"
+msgstr "Medalje"
+
+#: shapes/starter.json
+msgid "Bowling Ball"
+msgstr "Bowlingkugle"
+
+#: shapes/starter.json
+msgid "Golf Ball"
+msgstr "Golfbold"
+
+#: shapes/starter.json
+msgid "Beach Ball"
+msgstr "Badebold"
+
+#: shapes/starter.json
+msgid "Hockey Sticks"
+msgstr "Hockeystave"
+
+#: shapes/starter.json
+msgid "Racket"
+msgstr "Ketsjer"
+
+#: shapes/starter.json
+msgid "Table Tennis"
+msgstr "Bordtennis"
+
+#: shapes/starter.json
+msgid "Boxing Glove"
+msgstr "Boksehandske"
+
+#: shapes/starter.json
+msgid "Football Helmet"
+msgstr "Footballhjelm"
+
+#: shapes/starter.json
+msgid "Cricket Bat"
+msgstr "Cricketbat"
+
+#: shapes/starter.json
+msgid "Runner"
+msgstr "Løber"
+
+#: shapes/starter.json
+msgid "Skier"
+msgstr "Skiløber"
+
+#: shapes/starter.json
+msgid "Snowboarder"
+msgstr "Snowboarder"
+
+#: shapes/starter.json
+msgid "Swimmer"
+msgstr "Svømmer"
+
+#: shapes/starter.json
+msgid "Cyclist"
+msgstr "Cyklist"
+
+#: shapes/starter.json
+msgid "Hiker"
+msgstr "Vandrer"
+
+#: shapes/starter.json
+msgid "Target"
+msgstr "Skydeskive"
+
+#: shapes/starter.json
+msgid "Checkered Flag"
+msgstr "Målflag"
+
+#: shapes/starter.json
+msgid "Pennant"
+msgstr "Vimpel"
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr "Fly"
+
+#: shapes/starter.json
+msgid "Vehicles"
+msgstr "Køretøjer"
+
+#: shapes/starter.json
+msgid "Car"
+msgstr "Bil"
+
+#: shapes/starter.json
+msgid "Truck"
+msgstr "Lastbil"
+
+#: shapes/starter.json
+msgid "Tractor"
+msgstr "Traktor"
+
+#: shapes/starter.json
+msgid "Train"
+msgstr "Tog"
+
+#: shapes/starter.json
+msgid "Bicycle"
+msgstr "Cykel"
+
+#: shapes/starter.json
+msgid "Sailboat"
+msgstr "Sejlbåd"
+
+#: shapes/starter.json
+msgid "Rocket"
+msgstr "Raket"
+
+#: shapes/starter.json
+msgid "Boat"
+msgstr "Båd"
+
+#: shapes/starter.json
+msgid "Bus"
+msgstr "Bus"
+
+#: shapes/starter.json
+msgid "Police Car"
+msgstr "Politibil"
+
+#: shapes/starter.json
+msgid "Fire Truck"
+msgstr "Brandbil"
+
+#: shapes/starter.json
+msgid "Ambulance"
+msgstr "Ambulance"
+
+#: shapes/starter.json
+msgid "Motorcycle"
+msgstr "Motorcykel"
+
+#: shapes/starter.json
+msgid "Bulldozer"
+msgstr "Bulldozer"
+
+#: shapes/starter.json
+msgid "Paper Plane"
+msgstr "Papirflyver"
+
+#: shapes/starter.json
+msgid "Smiley"
+msgstr "Smiley"
+
+#: shapes/starter.json
+msgid "Fun"
+msgstr "Sjov"
+
+#: shapes/starter.json
+msgid "Ghost"
+msgstr "Spøgelse"
+
+#: shapes/starter.json
+msgid "Robot"
+msgstr "Robot"
+
+#: shapes/starter.json
+msgid "Alien"
+msgstr "Rumvæsen"
+
+#: shapes/starter.json
+msgid "UFO"
+msgstr "Ufo"
+
+#: shapes/starter.json
+msgid "Skull"
+msgstr "Kranie"
+
+#: shapes/starter.json
+msgid "Gift"
+msgstr "Gave"
+
+#: shapes/starter.json
+msgid "Gamepad"
+msgstr "Spilcontroller"
+
+#: shapes/starter.json
+msgid "Pinwheel"
+msgstr "Vindsnurre"
+
+#: shapes/starter.json
+msgid "Castle"
+msgstr "Borg"
+
+#: shapes/starter.json
+msgid "Baby"
+msgstr "Baby"
+
+#: shapes/starter.json
+msgid "Stroller"
+msgstr "Barnevogn"
+
+#: shapes/starter.json
+msgid "Wink"
+msgstr "Blink"
+
+#: shapes/starter.json
+msgid "Magic Wand"
+msgstr "Tryllestav"
+
+#: shapes/starter.json
+msgid "Disco Ball"
+msgstr "Discokugle"
+
+#: shapes/starter.json
+msgid "Party Popper"
+msgstr "Konfettikanon"
+
+#: shapes/starter.json
+msgid "Treasure Chest"
+msgstr "Skattekiste"
+
+#: shapes/starter.json
+msgid "Sword"
+msgstr "Sværd"
+
+#: shapes/starter.json
+msgid "Piggy Bank"
+msgstr "Sparegris"
+
+#: shapes/starter.json
+msgid "Scissors"
+msgstr "Saks"
+
+#: shapes/starter.json
+msgid "Hobbies"
+msgstr "Hobbyer"
+
+#: shapes/starter.json
+msgid "Yarn"
+msgstr "Garn"
+
+#: shapes/starter.json src/studio/sew.rs
+msgid "Needle"
+msgstr "Nål"
+
+#: shapes/starter.json
+msgid "Paintbrush"
+msgstr "Pensel"
+
+#: shapes/starter.json src/studio/palettes.rs
+msgid "Palette"
+msgstr "Palet"
+
+#: shapes/starter.json
+msgid "Camera"
+msgstr "Kamera"
+
+#: shapes/starter.json
+msgid "Open Book"
+msgstr "Åben bog"
+
+#: shapes/starter.json
+msgid "Guitar"
+msgstr "Guitar"
+
+#: shapes/starter.json
+msgid "Headphones"
+msgstr "Hovedtelefoner"
+
+#: shapes/starter.json
+msgid "Microphone"
+msgstr "Mikrofon"
+
+#: shapes/starter.json
+msgid "Music Notes"
+msgstr "Noder"
+
+#: shapes/starter.json
+msgid "Piano Keys"
+msgstr "Klavertangenter"
+
+#: shapes/starter.json
+msgid "Vinyl Record"
+msgstr "Vinylplade"
+
+#: shapes/starter.json
+msgid "Binoculars"
+msgstr "Kikkert"
+
+#: shapes/starter.json
+msgid "Pencil"
+msgstr "Blyant"
+
+#: shapes/starter.json
+msgid "Pen Nib"
+msgstr "Pennespids"
+
+#: shapes/starter.json
+msgid "Cowboy Hat"
+msgstr "Cowboyhat"
+
+#: shapes/starter.json
+msgid "Clothes"
+msgstr "Tøj"
+
+#: shapes/starter.json
+msgid "T-Shirt"
+msgstr "T-shirt"
+
+#: shapes/starter.json
+msgid "Hoodie"
+msgstr "Hættetrøje"
+
+#: shapes/starter.json
+msgid "Pants"
+msgstr "Bukser"
+
+#: shapes/starter.json
+msgid "Dress"
+msgstr "Kjole"
+
+#: shapes/starter.json
+msgid "Sock"
+msgstr "Sok"
+
+#: shapes/starter.json
+msgid "Boot"
+msgstr "Støvle"
+
+#: shapes/starter.json
+msgid "High Heel"
+msgstr "Høj hæl"
+
+#: shapes/starter.json
+msgid "Beanie"
+msgstr "Hue"
+
+#: shapes/starter.json
+msgid "Baseball Cap"
+msgstr "Kasket"
+
+#: shapes/starter.json
+msgid "Sunglasses"
+msgstr "Solbriller"
+
+#: shapes/starter.json
+msgid "Handbag"
+msgstr "Håndtaske"
+
+#: shapes/starter.json
+msgid "Backpack"
+msgstr "Rygsæk"
+
+#: shapes/starter.json
+msgid "Watch"
+msgstr "Armbåndsur"
+
+#: shapes/starter.json
+msgid "Coat Hanger"
+msgstr "Bøjle"
+
+#: shapes/starter.json
+msgid "Hammer"
+msgstr "Hammer"
+
+#: shapes/starter.json
+msgid "Work"
+msgstr "Arbejde"
+
+#: shapes/starter.json
+msgid "Wrench"
+msgstr "Skruenøgle"
+
+#: shapes/starter.json
+msgid "Screwdriver"
+msgstr "Skruetrækker"
+
+#: shapes/starter.json
+msgid "Shovel"
+msgstr "Skovl"
+
+#: shapes/starter.json
+msgid "Axe"
+msgstr "Økse"
+
+#: shapes/starter.json
+msgid "Toolbox"
+msgstr "Værktøjskasse"
+
+#: shapes/starter.json
+msgid "Gear"
+msgstr "Tandhjul"
+
+#: shapes/starter.json
+msgid "Hard Hat"
+msgstr "Sikkerhedshjelm"
+
+#: shapes/starter.json
+msgid "Traffic Cone"
+msgstr "Trafikkegle"
+
+#: shapes/starter.json
+msgid "Stethoscope"
+msgstr "Stetoskop"
+
+#: shapes/starter.json
+msgid "Tooth"
+msgstr "Tand"
+
+#: shapes/starter.json
+msgid "First Aid Kit"
+msgstr "Førstehjælpskasse"
+
+#: shapes/starter.json
+msgid "Microscope"
+msgstr "Mikroskop"
+
+#: shapes/starter.json
+msgid "Atom"
+msgstr "Atom"
+
+#: shapes/starter.json
+msgid "Graduation Cap"
+msgstr "Studenterhat"
+
+#: shapes/starter.json
+msgid "Books"
+msgstr "Bøger"
+
+#: shapes/starter.json
+msgid "Gavel"
+msgstr "Dommerhammer"
+
+#: shapes/starter.json
+msgid "Megaphone"
+msgstr "Megafon"
+
+#: shapes/starter.json
+msgid "Balloon"
+msgstr "Ballon"
+
+#: shapes/starter.json
+msgid "Objects"
+msgstr "Genstande"
+
+#: shapes/starter.json
+msgid "Crown"
+msgstr "Krone"
+
+#: shapes/starter.json
+msgid "House"
+msgstr "Hus"
+
+#: shapes/starter.json
+msgid "Umbrella"
+msgstr "Paraply"
+
+#: shapes/starter.json
+msgid "Anchor"
+msgstr "Anker"
+
+#: shapes/starter.json
+msgid "Music Note"
+msgstr "Node"
+
+#: shapes/starter.json
+msgid "Flag"
+msgstr "Flag"
+
+#: shapes/starter.json
+msgid "Barn"
+msgstr "Lade"
+
+#: shapes/starter.json
+msgid "Windmill"
+msgstr "Vindmølle"
+
+#: shapes/starter.json
+msgid "Key"
+msgstr "Nøgle"
+
+#: shapes/starter.json
+msgid "Light Bulb"
+msgstr "Lyspære"
+
+#: shapes/starter.json
+msgid "Bell"
+msgstr "Klokke"
+
+#: shapes/starter.json
+msgid "Tent"
+msgstr "Telt"
+
+#: shapes/starter.json
+msgid "Lighthouse"
+msgstr "Fyrtårn"
+
+#: shapes/starter.json
+msgid "Compass"
+msgstr "Kompas"
+
+#: shapes/starter.json
+msgid "Alarm Clock"
+msgstr "Vækkeur"
+
+#: shapes/starter.json
+msgid "Eye"
+msgstr "Øje"
+
+#: shapes/starter.json
+msgid "Mailbox"
+msgstr "Postkasse"
+
+#: shapes/starter.json
+msgid "Lifebuoy"
+msgstr "Redningskrans"
+
+#: shapes/starter.json
+msgid "Compass Rose"
+msgstr "Kompasrose"
+
+#: shapes/starter.json
+msgid "Shield"
+msgstr "Skjold"
+
+#: shapes/starter.json
+msgid "Badges"
+msgstr "Mærker"
+
+#: shapes/starter.json
+msgid "Crest"
+msgstr "Våbenskjold"
+
+#: shapes/starter.json
+msgid "Arch"
+msgstr "Bue"
+
+#: shapes/starter.json
+msgid "Bookmark"
+msgstr "Bogmærke"
+
+#: shapes/starter.json
+msgid "Plaque"
+msgstr "Plakette"
+
+#: shapes/starter.json
+msgid "Bracket"
+msgstr "Klammeform"
+
+#: shapes/starter.json
+msgid "Ticket"
+msgstr "Billet"
+
+#: shapes/starter.json
+msgid "Tag"
+msgstr "Mærkat"
+
+#: shapes/starter.json
+msgid "Ribbon"
+msgstr "Bånd"
+
+#: shapes/starter.json
+msgid "Rocker"
+msgstr "Buet bånd"
+
+#: shapes/starter.json
+msgid "Scallop"
+msgstr "Tunget kant"
+
+#: shapes/starter.json
+msgid "Scalloped Oval"
+msgstr "Tunget oval"
+
+#: shapes/starter.json
+msgid "Seal"
+msgstr "Segl"
+
+#: shapes/starter.json
+msgid "Quatrefoil"
+msgstr "Firkløverform"
+
+#: shapes/starter.json
+msgid "Corner 1"
+msgstr "Hjørne 1"
+
+#: shapes/starter.json
+msgid "Puzzle"
+msgstr "Puslespil"
+
+#: shapes/starter.json
+msgid "Corner 2"
+msgstr "Hjørne 2"
+
+#: shapes/starter.json
+msgid "Corner 3"
+msgstr "Hjørne 3"
+
+#: shapes/starter.json
+msgid "Edge 1"
+msgstr "Kant 1"
+
+#: shapes/starter.json
+msgid "Edge 2"
+msgstr "Kant 2"
+
+#: shapes/starter.json
+msgid "Edge 3"
+msgstr "Kant 3"
+
+#: shapes/starter.json
+msgid "Edge 4"
+msgstr "Kant 4"
+
+#: shapes/starter.json
+msgid "Edge 5"
+msgstr "Kant 5"
+
+#: shapes/starter.json
+msgid "Edge 6"
+msgstr "Kant 6"
+
+#: shapes/starter.json
+msgid "Middle 1"
+msgstr "Midte 1"
+
+#: shapes/starter.json
+msgid "Middle 2"
+msgstr "Midte 2"
+
+#: shapes/starter.json
+msgid "Middle 3"
+msgstr "Midte 3"
+
+#: shapes/starter.json
+msgid "Middle 4"
+msgstr "Midte 4"
+
+#: shapes/starter.json
+msgid "Middle 5"
+msgstr "Midte 5"
+
+#: shapes/starter.json
+msgid "Middle 6"
+msgstr "Midte 6"
+
 #: src/studio/dock.rs src/studio/template_ui.rs src/studio/widgets.rs
 msgid "Contour"
 msgstr "Kontur"
@@ -1441,9 +2517,13 @@ msgstr "Korssting"
 msgid "Manual"
 msgstr "Manuel"
 
-#: src/studio/bean.rs src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
 msgstr "Fra"
+
+#: src/studio/widgets.rs
+msgid "Photo"
+msgstr "Foto"
 
 #: src/studio/shapes.rs src/studio/template_ui.rs
 msgid "Rectangle"
@@ -1456,10 +2536,6 @@ msgstr "Ellipse"
 #: src/studio/shapes.rs
 msgid "Polygon"
 msgstr "Polygon"
-
-#: src/studio/shapes.rs
-msgid "Star"
-msgstr "Stjerne"
 
 #: src/studio/shapes.rs
 msgid "Line"
@@ -1536,10 +2612,6 @@ msgstr "Tykkeste tråd"
 #: src/limits.rs
 msgid "More thread than this over a square millimetre piles up: about four layers of satin at 20."
 msgstr "Mere tråd end dette pr. kvadratmillimeter hober sig op: omkring fire lag satin ved 20."
-
-#: src/limits.rs src/studio/dock.rs src/studio/layout.rs src/studio/rehearse.rs
-msgid "Hoop"
-msgstr "Ramme"
 
 #: src/limits.rs
 msgid "Room at edge"
@@ -1646,10 +2718,6 @@ msgstr "Ligner lille tekst (under {limit} mm høj): fyld kan ikke læses. Brug s
 #: src/issue_text.rs
 msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
 msgstr "Smal til et fyld: {size} mm bred. Satin ser pænere ud."
-
-#: src/issue_text.rs
-msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Lower Passes or Bean stitch."
-msgstr "Tung linje: {n} tråde i de samme nålehuller. De kan skære stoffet over eller knække tråden. Sænk Gennemløb eller Bean-sting."
 
 #: src/issue_text.rs
 msgid "Gap under {limit} mm: thread will close it up."
@@ -1938,46 +3006,6 @@ msgstr "Vrid"
 #: src/studio/distort.rs
 msgid "Zig Zag"
 msgstr "Zigzag"
-
-#: src/studio/app.rs
-msgid "1×2.5 in (20 × 60 mm)"
-msgstr "1×2,5 in (20 × 60 mm)"
-
-#: src/studio/app.rs
-msgid "70 × 70 mm · Skitch small frame"
-msgstr "70 × 70 mm · Skitch lille ramme"
-
-#: src/studio/app.rs
-msgid "4×4 in (100 × 100 mm) · Skitch / PE"
-msgstr "4×4 in (100 × 100 mm) · Skitch / PE"
-
-#: src/studio/app.rs
-msgid "110 × 110 mm · Janome A"
-msgstr "110 × 110 mm · Janome A"
-
-#: src/studio/app.rs
-msgid "5×7 in (130 × 180 mm) · PE800"
-msgstr "5×7 in (130 × 180 mm) · PE800"
-
-#: src/studio/app.rs
-msgid "140 × 200 mm · Janome B"
-msgstr "140 × 200 mm · Janome B"
-
-#: src/studio/app.rs
-msgid "6×10 in (160 × 260 mm)"
-msgstr "6×10 in (160 × 260 mm)"
-
-#: src/studio/app.rs
-msgid "8×8 in (200 × 200 mm)"
-msgstr "8×8 in (200 × 200 mm)"
-
-#: src/studio/app.rs
-msgid "8×12 in (200 × 300 mm)"
-msgstr "8×12 in (200 × 300 mm)"
-
-#: src/studio/app.rs
-msgid "9.5×14 in (240 × 360 mm)"
-msgstr "9,5×14 in (240 × 360 mm)"
 
 #: src/studio/kits.rs
 msgid "Brother 12 Colors"
@@ -2979,6 +4007,10 @@ msgstr "Omform den grønne linje, og vælg så Sting › Før tråden langs sti.
 msgid "Couldn't make its line: {error}"
 msgstr "Kunne ikke lave linjen: {error}"
 
+#: src/editor/tools/agent.rs src/editor/tools/stitch_edit.rs
+msgid "Couldn't edit: {error}"
+msgstr "Kunne ikke redigere: {error}"
+
 #: src/editor/tools/brush.rs
 msgid "How the brush's edge is held, like a calligraphy pen: 0° lying flat, 90° upright. Lines across the edge sew wide, lines along it narrow"
 msgstr "Hvordan penslens kant holdes, som en kalligrafipen: 0° ligger fladt, 90° står op. Streger på tværs af kanten sys brede, streger langs den smalle"
@@ -2998,6 +4030,11 @@ msgstr "Oval"
 #: src/editor/tools/brush.rs
 msgid "Tapered"
 msgstr "Tilspidset"
+
+#: src/editor/tools/brush.rs
+msgctxt "brush"
+msgid "Pressure"
+msgstr "Tryk"
 
 #: src/editor/tools/brush.rs
 msgid "Draw a shape freehand: it's smoothed and filled, closed if you don't close it · hold at the end to recognize a shape · Alt for a straight line"
@@ -3067,7 +4104,7 @@ msgstr "Dobbelt"
 msgid "Triple"
 msgstr "Tredobbelt"
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr "Udglatning"
 
@@ -3397,7 +4434,7 @@ msgstr[1] "Indsatte {n} objekter."
 msgid "Couldn't paste: {error}"
 msgstr "Kunne ikke sætte ind: {error}"
 
-#: src/editor/tools/layout.rs src/studio/commands.rs src/studio/dock.rs src/studio/layout.rs src/studio/reference_images.rs
+#: src/editor/tools/layout.rs src/studio/commands.rs src/studio/dock.rs src/studio/layout.rs src/studio/linked_row.rs src/studio/reference_images.rs
 msgid "Couldn't change it: {error}"
 msgstr "Kunne ikke ændre det: {error}"
 
@@ -3462,8 +4499,16 @@ msgid "Duplicated {object}."
 msgstr "Dublerede {object}."
 
 #: src/editor/tools/path_edit.rs
+msgid "A connection's ends stay where the thread leaves one part of the object and begins the next."
+msgstr "En forbindelses ender bliver, hvor tråden forlader én del af objektet og begynder på den næste."
+
+#: src/editor/tools/path_edit.rs
 msgid "A connection's ends stay where the thread leaves one object and begins the next."
 msgstr "En forbindelses ender bliver, hvor tråden forlader ét objekt og begynder på det næste."
+
+#: src/editor/tools/path_edit.rs src/editor/tools/select.rs
+msgid "Drag a point of the connection to move it, or a straight stretch to pull a point out of it."
+msgstr "Træk i et punkt på forbindelsen for at flytte det, eller i et lige stykke for at trække et punkt ud."
 
 #: src/editor/tools/path_edit.rs
 msgid "Couldn't edit the path: {error}"
@@ -3700,10 +4745,6 @@ msgid "Drag a point of the line to bend it, or an end to turn it."
 msgstr "Træk i et punkt på linjen for at bøje den eller i en ende for at dreje den."
 
 #: src/editor/tools/select.rs
-msgid "Drag a point of the connection to move it, or a straight stretch to pull a point out of it."
-msgstr "Træk i et punkt på forbindelsen for at flytte det, eller i et lige stykke for at trække et punkt ud."
-
-#: src/editor/tools/select.rs
 msgid "{angle}° copy"
 msgstr "{angle}°-kopi"
 
@@ -3743,7 +4784,7 @@ msgstr "Tegnede en stjerne ({what})."
 msgid "Drew a line ({what})."
 msgstr "Tegnede en linje ({what})."
 
-#: src/editor/tools/shapes.rs src/studio/layout.rs
+#: src/editor/tools/shapes.rs src/studio/layout.rs src/studio/shape_library/panel.rs
 msgid "Couldn't add the shape: {error}"
 msgstr "Kunne ikke tilføje formen: {error}"
 
@@ -3817,10 +4858,6 @@ msgid "{what} This object is now sewn as edited: changing its shape or a stitch 
 msgstr "{what} Objektet sys nu som redigeret: ændrer du formen eller en stingindstilling, dannes stingene igen."
 
 #: src/editor/tools/stitch_edit.rs
-msgid "Couldn't edit: {error}"
-msgstr "Kunne ikke redigere: {error}"
-
-#: src/editor/tools/stitch_edit.rs
 msgid "Discarded the stitch edits of {n} object: its stitches are made again."
 msgid_plural "Discarded the stitch edits of {n} objects: their stitches are made again."
 msgstr[0] "Kasserede stingændringerne i {n} objekt: stingene dannes igen."
@@ -3872,7 +4909,7 @@ msgstr "Pipetteværktøjer"
 msgid "Type Tools"
 msgstr "Tekstværktøjer"
 
-#: src/editor/tools/view_tools.rs
+#: src/editor/tools/view_tools.rs src/studio/linked_row.rs
 msgid "Cancelled."
 msgstr "Annulleret."
 
@@ -3922,7 +4959,7 @@ msgstr[1] "Stingændringerne i {n} objekter er væk: stingene blev dannet igen. 
 msgid "Version {version} · SVG to machine embroidery"
 msgstr "Version {version} · fra SVG til maskinbroderi"
 
-#: src/studio/about.rs src/studio/convert_review.rs src/studio/distort.rs src/studio/fonts.rs src/studio/layout.rs src/studio/path_tools.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/update.rs
+#: src/studio/about.rs src/studio/convert_review.rs src/studio/distort.rs src/studio/fonts.rs src/studio/layout.rs src/studio/pads.rs src/studio/path_tools.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/update.rs
 msgid "OK"
 msgstr "OK"
 
@@ -3958,7 +4995,7 @@ msgstr "Konto"
 msgid "Screen name"
 msgstr "Visningsnavn"
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/pads.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shape_library/panel.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
 msgid "Cancel"
 msgstr "Annuller"
 
@@ -4314,6 +5351,14 @@ msgid "Combining shapes"
 msgstr "Kombinerer former"
 
 #: src/studio/agent.rs
+msgid "Saving"
+msgstr "Gemmer"
+
+#: src/studio/agent.rs
+msgid "Reading"
+msgstr "Læser"
+
+#: src/studio/agent.rs
 msgid "Naming"
 msgstr "Navngiver"
 
@@ -4360,10 +5405,6 @@ msgstr "Afrunder hjørner"
 #: src/studio/agent.rs
 msgid "Breaking into parts"
 msgstr "Deler op"
-
-#: src/studio/agent.rs
-msgid "Reading"
-msgstr "Læser"
 
 #: src/studio/agent.rs
 msgid "Reshaping"
@@ -4442,10 +5483,6 @@ msgid "Comparing"
 msgstr "Sammenligner"
 
 #: src/studio/agent.rs
-msgid "Saving"
-msgstr "Gemmer"
-
-#: src/studio/agent.rs
 msgid "Waiting for the stitches, then asking the agent…"
 msgstr "Venter på stingene og spørger så agenten …"
 
@@ -4496,12 +5533,20 @@ msgid "Enter sends · Shift-Enter for a new line"
 msgstr "Enter sender · Shift-Enter giver ny linje"
 
 #: src/studio/agent.rs
+msgid "Attach an image (or drop one anywhere on this panel, or paste one)"
+msgstr "Vedhæft et billede (eller slip et hvor som helst på dette panel, eller indsæt et)"
+
+#: src/studio/agent.rs
 msgid "Teaching mode shows each step in this design. Ask to practice on a copy to keep the original unchanged."
 msgstr "Undervisningstilstand viser hvert trin i dette design. Bed om at øve på en kopi for at bevare originalen uændret."
 
 #: src/studio/agent.rs
 msgid "Annotate: click the canvas to pin a comment for the agent, or drag a box round an area (N)"
 msgstr "Kommentér: klik på lærredet for at fastgøre en kommentar til agenten, eller træk en boks om et område (N)"
+
+#: src/studio/agent.rs src/studio/commands.rs src/studio/dock.rs src/studio/history.rs
+msgid "Image"
+msgstr "Billede"
 
 #: src/studio/agent.rs
 msgid "Teaching mode is on. Lesson steps edit this design. Ask to practice on a copy to keep the original unchanged."
@@ -4746,6 +5791,10 @@ msgstr "AI-funktioner er slået fra. Slå dem til under Indstillinger › Genere
 #: src/studio/ai.rs
 msgid "MCP server couldn't start on port {port}: {error}"
 msgstr "MCP-serveren kunne ikke starte på port {port}: {error}"
+
+#: src/studio/app.rs
+msgid "Couldn't read the library: {error}"
+msgstr "Kunne ikke læse biblioteket: {error}"
 
 #: src/studio/app.rs
 msgid "Stitches drawn by the CPU ({error})."
@@ -5073,81 +6122,21 @@ msgstr "Kunne ikke vedhæfte {file}: {error}"
 msgid "Couldn't attach that: {error}"
 msgstr "Kunne ikke vedhæfte det: {error}"
 
-#: src/studio/bean.rs
-msgid "Bean stitch"
-msgstr "Bean-sting"
+#: src/studio/basting.rs
+msgid "No room in the hoop for a basting box: use a bigger hoop or a smaller design."
+msgstr "Ikke plads i rammen til risting: brug en større ramme eller et mindre design."
 
-#: src/studio/bean.rs src/studio/patterns.rs
-msgid "Pattern"
-msgstr "Mønster"
+#: src/studio/basting.rs
+msgid "Basting box fitted to the design."
+msgstr "Risting tilpasset til designet."
 
-#: src/studio/bean.rs
-msgid "Each stitch is sewn once"
-msgstr "Hvert sting sys én gang"
+#: src/studio/basting.rs
+msgid "Basting box added."
+msgstr "Risting tilføjet."
 
-#: src/studio/bean.rs
-msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
-msgstr "Hvert sting sys 3 gange før det næste: frem, tilbage, frem"
-
-#: src/studio/bean.rs
-msgid "Each stitch is sewn 5 times before the next"
-msgstr "Hvert sting sys 5 gange før det næste"
-
-#: src/studio/bean.rs
-msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
-msgstr "Vælg, hvor mange gange hvert sting sys, i et mønster, der gentages langs linjen"
-
-#: src/studio/bean.rs src/studio/dock.rs
-msgid "Options"
-msgstr "Indstillinger"
-
-#: src/studio/bean.rs
-msgid "Type 1, 3, 5, 7 or 9 for each stitch, up to {n} of them"
-msgstr "Skriv 1, 3, 5, 7 eller 9 for hvert sting, højst {n} tal"
-
-#: src/studio/bean.rs
-msgid "How many times each stitch is sewn, one number for each: 1 1 3 sews two stitches once and the next 3 times, over and over along the line"
-msgstr "Hvor mange gange hvert sting sys, ét tal for hvert: 1 1 3 syr to sting én gang og det næste 3 gange, igen og igen langs linjen"
-
-#: src/studio/bean.rs
-msgid "Sewn once"
-msgstr "Syet én gang"
-
-#: src/studio/bean.rs
-msgid "3 times: forward, back, forward"
-msgstr "3 gange: frem, tilbage, frem"
-
-#: src/studio/bean.rs
-msgid "{n} times"
-msgstr "{n} gange"
-
-#: src/studio/bean.rs
-msgid "Stitch {n}"
-msgstr "Sting {n}"
-
-#: src/studio/bean.rs
-msgid "Remove stitch {n}"
-msgstr "Fjern sting {n}"
-
-#: src/studio/bean.rs
-msgid "Remove this stitch"
-msgstr "Fjern dette sting"
-
-#: src/studio/bean.rs
-msgid "Insert a stitch before stitch {n}"
-msgstr "Indsæt et sting før sting {n}"
-
-#: src/studio/bean.rs
-msgid "Insert a stitch here"
-msgstr "Indsæt et sting her"
-
-#: src/studio/bean.rs
-msgid "Repeats every {length}"
-msgstr "Gentages for hver {length}"
-
-#: src/studio/bean.rs
-msgid "Add a stitch"
-msgstr "Tilføj et sting"
+#: src/studio/basting.rs
+msgid "Couldn't add the basting box: {error}"
+msgstr "Kunne ikke tilføje risting: {error}"
 
 #: src/studio/browse.rs
 msgid "couldn't be read"
@@ -5697,7 +6686,7 @@ msgstr "Klik for at tilføje en farve. Træk for at flytte den, eller væk fra b
 msgid "Gradient"
 msgstr "Farveforløb"
 
-#: src/studio/color_stops.rs
+#: src/studio/color_stops.rs src/studio/shape_library/panel.rs
 msgctxt "one color"
 msgid "Solid"
 msgstr "Ensfarvet"
@@ -5757,10 +6746,6 @@ msgstr "Grafik og maskinfiler"
 #: src/studio/commands.rs
 msgid "Artwork"
 msgstr "Grafik"
-
-#: src/studio/commands.rs src/studio/dock.rs src/studio/history.rs
-msgid "Image"
-msgstr "Billede"
 
 #: src/studio/commands.rs
 msgid "Stitch settings copied. Select other objects and Paste Stitch Settings."
@@ -6096,10 +7081,6 @@ msgstr[0] "{effect} på {n} sti."
 msgstr[1] "{effect} på {n} stier."
 
 #: src/studio/dock.rs
-msgid "Layer name"
-msgstr "Lagnavn"
-
-#: src/studio/dock.rs
 msgid "How far the fabric reaches past the design"
 msgstr "Hvor langt stoffet rækker ud over designet"
 
@@ -6108,16 +7089,8 @@ msgid "How far it reaches past the objects it's around"
 msgstr "Hvor langt den rækker ud over objekterne, den ligger omkring"
 
 #: src/studio/dock.rs
-msgid "Background"
-msgstr "Baggrund"
-
-#: src/studio/dock.rs
 msgid "Appliqué Around"
 msgstr "Applikation omkring"
-
-#: src/studio/dock.rs
-msgid "Shape Around: {objects}"
-msgstr "Form omkring: {objects}"
 
 #: src/studio/dock.rs
 msgid "Shape Around"
@@ -6164,6 +7137,30 @@ msgid "Room left round the objects it's around"
 msgstr "Plads omkring objekterne, den ligger omkring"
 
 #: src/studio/dock.rs
+msgid "Pieces"
+msgstr "Dele"
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr "Adskilt"
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr "Samlet"
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr "Objekter længere fra hinanden får hver deres egen del"
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr "Én form rundt om dem alle, med broer mellem dem, der er længere fra hinanden"
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
+msgstr "Hvor langt kanten går forbi hulrummene mellem objekter: ved 100 % som en elastik rundt om dem"
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr "Opsætning"
 
@@ -6190,6 +7187,10 @@ msgstr "Vælg agent"
 #: src/studio/dock.rs
 msgid "{panel} menu"
 msgstr "Menuen {panel}"
+
+#: src/studio/dock.rs src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
+msgid "Search"
+msgstr "Søg"
 
 #: src/studio/dock.rs
 msgid "New Chat"
@@ -6418,6 +7419,22 @@ msgid "Layers of one thread are sewn the shortest way round again."
 msgstr "Lag med samme tråd sys ad korteste vej igen."
 
 #: src/studio/dock.rs
+msgid "Unlink {object} from Background"
+msgstr "Fjern forbindelsen mellem {object} og baggrunden"
+
+#: src/studio/dock.rs
+msgid "Link {object} to Background"
+msgstr "Forbind {object} med baggrunden"
+
+#: src/studio/dock.rs
+msgid "Background is locked"
+msgstr "Baggrunden er låst"
+
+#: src/studio/dock.rs
+msgid "Follows {objects}"
+msgstr "Følger {objects}"
+
+#: src/studio/dock.rs
 msgid "No layers yet. Open or drop an SVG, add text, or draw with the pen."
 msgstr "Ingen lag endnu. Åbn eller slip en SVG, tilføj tekst, eller tegn med pennen."
 
@@ -6444,6 +7461,10 @@ msgstr "Skift denne bloks tråd"
 #: src/studio/dock.rs
 msgid "Thread of block {n}"
 msgstr "Tråd til blok {n}"
+
+#: src/studio/dock.rs
+msgid "Layer name"
+msgstr "Lagnavn"
 
 #: src/studio/dock.rs
 msgid "{label}: {n} layer, {stitches} stitches. Click to select what this thread sews here."
@@ -6556,16 +7577,16 @@ msgid "After this object"
 msgstr "Efter dette objekt"
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr "Baggrund"
+
+#: src/studio/dock.rs
 msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr "Forbundet, men objekterne, den lå omkring, er væk: den bliver, som den er."
 
 #: src/studio/dock.rs
 msgid "Goes around {objects}"
 msgstr "Går omkring {objects}"
-
-#: src/studio/dock.rs
-msgid "Follows {objects}"
-msgstr "Følger {objects}"
 
 #: src/studio/dock.rs src/studio/settings.rs
 msgid "Add"
@@ -6787,7 +7808,7 @@ msgstr "Kontrast"
 msgid "Flatter or starker than the picture's own light and dark"
 msgstr "Fladere eller skarpere end billedets eget lys og mørke"
 
-#: src/studio/dock.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/trace_ui.rs src/studio/trace_ui/controls.rs
 msgid "Fabric"
 msgstr "Stof"
 
@@ -6807,7 +7828,7 @@ msgstr "Fjern baggrunden"
 msgid "Leaves the picture's plain surround, or what's see-through in it, bare: only its subject is sewn"
 msgstr "Lader billedets ensfarvede omgivelser eller gennemsigtige dele være bare: kun motivet sys"
 
-#: src/studio/dock.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/trace_ui.rs src/studio/trace_ui/controls.rs
 msgid "Tolerance"
 msgstr "Tolerance"
 
@@ -6881,11 +7902,11 @@ msgstr "Afstand mellem zigzaggene (justeres efter bredden, medmindre den er angi
 msgid "Extra width per side; satins pull in narrower than drawn"
 msgstr "Ekstra bredde pr. side; satin trækker sig smallere end tegnet"
 
-#: src/studio/dock.rs
-msgid "Follow"
-msgstr "Følg"
+#: src/studio/dock.rs src/studio/settings.rs
+msgid "Layout"
+msgstr "Layout"
 
-#: src/studio/dock.rs src/studio/template_ui.rs
+#: src/studio/dock.rs src/studio/shape_library.rs src/studio/template_ui.rs
 msgid "Shape"
 msgstr "Form"
 
@@ -6902,169 +7923,24 @@ msgid "Rays"
 msgstr "Stråler"
 
 #: src/studio/dock.rs
-msgid "The rows follow the shape's outline"
-msgstr "Rækkerne følger formens kontur"
+msgid "Shape: rows follow the outline"
+msgstr "Form: rækkerne følger konturen"
 
 #: src/studio/dock.rs
-msgid "The rows go round the holes in the shape"
-msgstr "Rækkerne går rundt om hullerne i formen"
+msgid "Echo: rows spread out from the holes"
+msgstr "Ekko: rækkerne breder sig ud fra hullerne"
 
 #: src/studio/dock.rs
-msgid "The rows go round in circles, cut off at the outline"
-msgstr "Rækkerne går rundt i cirkler, afskåret ved konturen"
+msgid "Circle: rows go round a middle"
+msgstr "Cirkel: rækkerne går rundt om en midte"
 
 #: src/studio/dock.rs
-msgid "The rows run out from the middle, like rays of the sun"
-msgstr "Rækkerne løber ud fra midten som solstråler"
-
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
-msgid "Style"
-msgstr "Stil"
-
-#: src/studio/dock.rs
-msgid "Rings"
-msgstr "Ringe"
-
-#: src/studio/dock.rs
-msgid "Spiral"
-msgstr "Spiral"
-
-#: src/studio/dock.rs
-msgid "Rows"
-msgstr "Rækker"
-
-#: src/studio/dock.rs
-msgid "Even"
-msgstr "Jævn"
-
-#: src/studio/dock.rs
-msgid "Flexible"
-msgstr "Fleksibel"
-
-#: src/studio/dock.rs
-msgid "The rows are the same distance apart everywhere"
-msgstr "Rækkerne har samme afstand overalt"
-
-#: src/studio/dock.rs
-msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
-msgstr "Hver række er en større kopi af hullet. Omkring mere end ét hul, eller et hul uden en tydelig midte, er rækkerne jævne."
-
-#: src/studio/dock.rs
-msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
-msgstr "Hver række er en mindre kopi af konturen, tættere hvor formen er smal. En form uden en tydelig midte, som et H, får jævne rækker."
-
-#: src/studio/dock.rs src/studio/rehearse.rs src/studio/sew.rs
-msgid "Start"
-msgstr "Start"
-
-#: src/studio/dock.rs
-msgid "Holes"
-msgstr "Huller"
-
-#: src/studio/dock.rs
-msgid "Edge"
-msgstr "Kant"
-
-#: src/studio/dock.rs
-msgid "Starts round the holes and winds outward"
-msgstr "Begynder omkring hullerne og snor sig udad"
-
-#: src/studio/dock.rs
-msgid "Starts at the outline and winds in to the holes"
-msgstr "Begynder ved kanten og snor sig ind til hullerne"
-
-#: src/studio/dock.rs
-msgid "Starts in the middle and winds outward"
-msgstr "Starter i midten og snor sig udad"
-
-#: src/studio/dock.rs
-msgid "Starts at the outline and winds inward"
-msgstr "Starter ved konturen og snor sig indad"
-
-#: src/studio/dock.rs
-msgctxt "rings"
-msgid "Join"
-msgstr "Samling"
-
-#: src/studio/dock.rs
-msgctxt "rings"
-msgid "Sewn"
-msgstr "Syet"
-
-#: src/studio/dock.rs
-msgctxt "rings"
-msgid "Cut"
-msgstr "Klippet"
-
-#: src/studio/dock.rs
-msgid "A short stitch leads from each ring to the next"
-msgstr "Et kort sting fører fra hver ring til den næste"
-
-#: src/studio/dock.rs
-msgid "Each ring is tied off and cut, so nothing shows between them. Takes longer to sew."
-msgstr "Hver ring hæftes og klippes, så intet ses imellem. Tager længere tid at sy."
+msgid "Rays: rows run out from the middle"
+msgstr "Stråler: rækkerne løber ud fra midten"
 
 #: src/studio/dock.rs
 msgid "Distance between the rows"
 msgstr "Afstand mellem rækkerne"
-
-#: src/studio/dock.rs
-msgctxt "rows"
-msgid "Round"
-msgstr "Runde"
-
-#: src/studio/dock.rs
-msgctxt "rows"
-msgid "Sharp"
-msgstr "Skarpe"
-
-#: src/studio/dock.rs
-msgid "The rows go round the corners of the holes in a curve"
-msgstr "Rækkerne går i en bue rundt om hullernes hjørner"
-
-#: src/studio/dock.rs
-msgid "The rows keep the corners of the holes sharp"
-msgstr "Rækkerne holder hullernes hjørner skarpe"
-
-#: src/studio/dock.rs
-msgid "The rows go round inner corners in a curve, like at the top of a heart"
-msgstr "Rækkerne går rundt om indvendige hjørner i en kurve, som øverst på et hjerte"
-
-#: src/studio/dock.rs
-msgid "The rows keep inner corners sharp. A spiral may divide there, a heart into two."
-msgstr "Rækkerne holder indvendige hjørner skarpe. En spiral kan dele sig dér, et hjerte i to."
-
-#: src/studio/dock.rs
-msgid "Join at"
-msgstr "Saml ved"
-
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr "Auto"
-
-#: src/studio/dock.rs
-msgid "Each ring is joined to the next where they're close together"
-msgstr "Hver ring forbindes til den næste, hvor de er tæt på hinanden"
-
-#: src/studio/dock.rs
-msgid "Click on the outline where the rings should be joined (drag the marker to move it)"
-msgstr "Klik på konturen, hvor ringene skal samles (træk i mærket for at flytte det)"
-
-#: src/studio/dock.rs
-msgid "The rays start in the middle of the shape"
-msgstr "Strålerne starter i midten af formen"
-
-#: src/studio/dock.rs
-msgid "Drag the marker in the shape to where the rays should start"
-msgstr "Træk markøren i formen hen til det sted, hvor strålerne skal starte"
-
-#: src/studio/dock.rs
-msgid "The circles go round the middle of the shape"
-msgstr "Cirklerne går rundt om formens midte"
-
-#: src/studio/dock.rs
-msgid "Drag the marker in the shape to where the circles should have their center"
-msgstr "Træk mærket i formen derhen, hvor cirklerne skal have deres centrum"
 
 #: src/studio/dock.rs
 msgid "E stitch"
@@ -7163,6 +8039,10 @@ msgid "Fills the shape with rows of yarn"
 msgstr "Fylder formen med rækker af garn"
 
 #: src/studio/dock.rs
+msgid "Spiral"
+msgstr "Spiral"
+
+#: src/studio/dock.rs
 msgid "Zigzag"
 msgstr "Zigzag"
 
@@ -7174,9 +8054,29 @@ msgstr "Garnet går rundt og rundt og følger konturen"
 msgid "The yarn goes back and forth in straight rows"
 msgstr "Garnet går frem og tilbage i lige rækker"
 
+#: src/studio/dock.rs src/studio/rehearse.rs src/studio/sew.rs
+msgid "Start"
+msgstr "Start"
+
+#: src/studio/dock.rs
+msgid "Edge"
+msgstr "Kant"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds inward"
+msgstr "Starter ved konturen og snor sig indad"
+
+#: src/studio/dock.rs
+msgid "Starts in the middle and winds outward"
+msgstr "Starter i midten og snor sig udad"
+
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
 msgstr "Det hjørne, første række starter i, efter rækkerne er drejet med vinklen"
+
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
+msgstr "Auto"
 
 #: src/studio/dock.rs
 msgid "Top left"
@@ -7311,6 +8211,10 @@ msgid "How close the wandering line comes to itself"
 msgstr "Hvor tæt den vandrende linje kommer på sig selv"
 
 #: src/studio/dock.rs
+msgid "Rows"
+msgstr "Rækker"
+
+#: src/studio/dock.rs
 msgid "Includes both edges."
 msgstr "Med begge kanter."
 
@@ -7325,6 +8229,10 @@ msgstr "Celle"
 #: src/studio/dock.rs
 msgid "Size of each X"
 msgstr "Størrelsen på hvert kryds"
+
+#: src/studio/dock.rs src/studio/trace_ui/cross.rs
+msgid "Sewn"
+msgstr "Syet"
 
 #: src/studio/dock.rs
 msgid "Stripes"
@@ -7353,6 +8261,18 @@ msgstr "Rækkeafstand i hver stribe"
 #: src/studio/dock.rs
 msgid "Passes"
 msgstr "Gennemløb"
+
+#: src/studio/dock.rs src/studio/taskbar.rs
+msgid "Redwork"
+msgstr "Redwork"
+
+#: src/studio/dock.rs
+msgid "Join gaps"
+msgstr "Maks. afstand"
+
+#: src/studio/dock.rs
+msgid "Lines this near each other are joined by a stitch"
+msgstr "Linjer så tæt på hinanden forbindes med et sting"
 
 #: src/studio/dock.rs
 msgid "This object won't be stitched."
@@ -7538,7 +8458,7 @@ msgstr "Lagindstillinger"
 msgid "The last object in this thread: the thread ends here anyway"
 msgstr "Det sidste objekt i denne tråd: tråden slutter her alligevel"
 
-#: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
+#: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs src/studio/trace_ui/controls.rs
 msgid "None"
 msgstr "Ingen"
 
@@ -7598,6 +8518,10 @@ msgid "Reverse"
 msgstr "Baglæns"
 
 #: src/studio/dock.rs
+msgid "Options"
+msgstr "Indstillinger"
+
+#: src/studio/dock.rs
 msgid "S-stitch"
 msgstr "S-sting"
 
@@ -7632,6 +8556,10 @@ msgstr "Forkorter hvert andet sting på indersiden af skarpe kurver"
 #: src/studio/dock.rs src/studio/issue_spot.rs src/studio/settings.rs src/studio/simplify.rs src/studio/stitch_edit.rs
 msgid "Stitches"
 msgstr "Sting"
+
+#: src/studio/dock.rs
+msgid "Even"
+msgstr "Jævn"
 
 #: src/studio/dock.rs
 msgid "Each step along the column is shared between the stitch over and the stitch back, so both slant the same. Off: one stitch goes straight across and the next takes the whole step."
@@ -7756,8 +8684,136 @@ msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
 msgstr "Underlagsrækkernes vinkel i forhold til det øverste fyld; 90° løber på tværs"
 
 #: src/studio/dock.rs
+msgid "How many times each cross is sewn, for a bolder one"
+msgstr "Hvor mange gange hvert kryds syes, så det bliver kraftigere"
+
+#: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
 msgstr "Eller træk hen over formen med Fyldvinkel-værktøjet (G)"
+
+#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
+msgid "Style"
+msgstr "Stil"
+
+#: src/studio/dock.rs
+msgid "Rings"
+msgstr "Ringe"
+
+#: src/studio/dock.rs
+msgid "Spiral: one line, wound round"
+msgstr "Spiral: én linje, viklet rundt"
+
+#: src/studio/dock.rs
+msgid "Flexible"
+msgstr "Fleksibel"
+
+#: src/studio/dock.rs
+msgid "The rows are the same distance apart everywhere"
+msgstr "Rækkerne har samme afstand overalt"
+
+#: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr "Hver række er en større kopi af hullet. Omkring mere end ét hul, eller et hul uden en tydelig midte, er rækkerne jævne."
+
+#: src/studio/dock.rs
+msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
+msgstr "Hver række er en mindre kopi af konturen, tættere hvor formen er smal. En form uden en tydelig midte, som et H, får jævne rækker."
+
+#: src/studio/dock.rs
+msgctxt "rows"
+msgid "Round"
+msgstr "Runde"
+
+#: src/studio/dock.rs
+msgctxt "rows"
+msgid "Sharp"
+msgstr "Skarpe"
+
+#: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr "Rækkerne går i en bue rundt om hullernes hjørner"
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr "Rækkerne holder hullernes hjørner skarpe"
+
+#: src/studio/dock.rs
+msgid "The rows go round inner corners in a curve, like at the top of a heart"
+msgstr "Rækkerne går rundt om indvendige hjørner i en kurve, som øverst på et hjerte"
+
+#: src/studio/dock.rs
+msgid "The rows keep inner corners sharp. A spiral may divide there, a heart into two."
+msgstr "Rækkerne holder indvendige hjørner skarpe. En spiral kan dele sig dér, et hjerte i to."
+
+#: src/studio/dock.rs
+msgid "Holes"
+msgstr "Huller"
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr "Begynder omkring hullerne og snor sig udad"
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr "Begynder ved kanten og snor sig ind til hullerne"
+
+#: src/studio/dock.rs
+msgctxt "rings"
+msgid "Join"
+msgstr "Samling"
+
+#: src/studio/dock.rs
+msgctxt "rings"
+msgid "Stitch"
+msgstr "Sting"
+
+#: src/studio/dock.rs
+msgid "A short stitch leads from each ring to the next"
+msgstr "Et kort sting fører fra hver ring til den næste"
+
+#: src/studio/dock.rs
+msgctxt "rings"
+msgid "At a point"
+msgstr "Ved et punkt"
+
+#: src/studio/dock.rs
+msgid "Click on the outline where the rings should be joined (drag the marker to move it)"
+msgstr "Klik på konturen, hvor ringene skal samles (træk i mærket for at flytte det)"
+
+#: src/studio/dock.rs
+msgctxt "rings"
+msgid "Cut"
+msgstr "Klippet"
+
+#: src/studio/dock.rs
+msgid "Each ring is tied off and cut, so nothing shows between them. Takes longer to sew."
+msgstr "Hver ring hæftes og klippes, så intet ses imellem. Tager længere tid at sy."
+
+#: src/studio/dock.rs
+msgid "The rays start in the middle of the shape"
+msgstr "Strålerne starter i midten af formen"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the rays should start"
+msgstr "Træk markøren i formen hen til det sted, hvor strålerne skal starte"
+
+#: src/studio/dock.rs
+msgid "The circles go round the middle of the shape"
+msgstr "Cirklerne går rundt om formens midte"
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the circles should have their center"
+msgstr "Træk mærket i formen derhen, hvor cirklerne skal have deres centrum"
+
+#: src/studio/dock.rs
+msgctxt "center"
+msgid "Middle"
+msgstr "Midten"
+
+#: src/studio/dock.rs
+msgctxt "center"
+msgid "Place it"
+msgstr "Placer"
 
 #: src/studio/dock.rs
 msgctxt "row shape"
@@ -7892,9 +8948,33 @@ msgstr "Øg Størrelse eller Gentagelsesafstand til mindst {size} i begge retnin
 msgid "How big the motif is (its longer side)"
 msgstr "Hvor stort motivet er (dets længste side)"
 
-#: src/studio/dock.rs src/studio/settings.rs
-msgid "Layout"
-msgstr "Layout"
+#: src/studio/dock.rs
+msgid "Align to"
+msgstr "Justér til"
+
+#: src/studio/dock.rs
+msgid "Page"
+msgstr "Side"
+
+#: src/studio/dock.rs
+msgid "The pattern starts at the shape's top-left corner"
+msgstr "Mønstret begynder i formens øverste venstre hjørne"
+
+#: src/studio/dock.rs
+msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
+msgstr "Former, der er tegnet sammen, deler ét mønster, som stykker klippet af samme stof"
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr "Forskydning"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr "Hvor langt mønstret er flyttet til højre"
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
+msgstr "Hvor langt mønstret er flyttet ned"
 
 #: src/studio/dock.rs
 msgid "Pattern only"
@@ -8345,6 +9425,32 @@ msgid "Couldn't merge the run segments"
 msgstr "Kunne ikke flette løbestingsstykkerne"
 
 #: src/studio/layout.rs
+msgid "Made redwork of {n} line."
+msgid_plural "Made redwork of {n} lines."
+msgstr[0] "Lavede {n} linje om til redwork."
+msgstr[1] "Lavede {n} linjer om til redwork."
+
+#: src/studio/layout.rs
+msgid "Couldn't make redwork: {error}"
+msgstr "Kunne ikke lave redwork: {error}"
+
+#: src/studio/layout.rs
+msgid "Made {n} filled shape."
+msgid_plural "Made {n} filled shapes."
+msgstr[0] "Lavede {n} udfyldt form."
+msgstr[1] "Lavede {n} udfyldte former."
+
+#: src/studio/layout.rs
+msgid "Left {n} line as it was."
+msgid_plural "Left {n} lines as they were."
+msgstr[0] "Lod {n} linje være, som den var."
+msgstr[1] "Lod {n} linjer være, som de var."
+
+#: src/studio/layout.rs
+msgid "Couldn't make a filled shape: {error}"
+msgstr "Kunne ikke lave en udfyldt form: {error}"
+
+#: src/studio/layout.rs
 msgid "Narrowed {n} stroke to what satin sews: a stitch right across it now."
 msgid_plural "Narrowed {n} strokes to what satin sews: a stitch right across them now."
 msgstr[0] "Gjorde {n} streg så smal, som satin kan sy: nu går et sting tværs over den."
@@ -8482,10 +9588,6 @@ msgstr[1] "Gjorde {n} hjørner skarpe."
 msgid "Offset Path"
 msgstr "Forskyd sti"
 
-#: src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr "Forskydning"
-
 #: src/studio/layout.rs
 msgid "Offset distance"
 msgstr "Forskydningsafstand"
@@ -8499,8 +9601,8 @@ msgid "Shape added around the selection."
 msgstr "Form tilføjet omkring markeringen."
 
 #: src/studio/layout.rs
-msgid "Background added: select it in Layers."
-msgstr "Baggrund tilføjet: vælg den under Lag."
+msgid "Background added: click its border to select it."
+msgstr "Baggrund tilføjet: klik på dens kant for at vælge den."
 
 #: src/studio/layout.rs
 msgid "Couldn't add the background: {error}"
@@ -8518,7 +9620,7 @@ msgstr "Den går nu omkring objekterne inden i den."
 msgid "Couldn't use it as a shape around: {error}"
 msgstr "Kunne ikke bruge den som form omkring: {error}"
 
-#: src/studio/layout.rs
+#: src/studio/layout.rs src/studio/linked_row.rs
 msgid "Unlinked: it no longer follows its objects."
 msgstr "Frakoblet: den følger ikke længere sine objekter."
 
@@ -8557,14 +9659,6 @@ msgstr "Rotationsvinkel"
 #: src/studio/layout.rs src/studio/trace_ui.rs
 msgid "Apply"
 msgstr "Anvend"
-
-#: src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate Left 90°"
-msgstr "Roter 90° til venstre"
-
-#: src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate Right 90°"
-msgstr "Roter 90° til højre"
 
 #: src/studio/layout.rs
 msgid "Shape Modes"
@@ -8843,7 +9937,7 @@ msgstr "Færdig. Tryk T og klik for at tilføje mere tekst; V for at gå tilbage
 msgid "Add Text"
 msgstr "Tilføj tekst"
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/shape_library/panel.rs
 msgid "Add to Design"
 msgstr "Tilføj til designet"
 
@@ -9098,6 +10192,20 @@ msgstr "Der åbnes for mange delte designs på én gang. Prøv det igen om lidt.
 #: src/studio/link.rs
 msgid "the shared design"
 msgstr "det delte design"
+
+#: src/studio/linked_row.rs
+msgctxt "an object from the shape around it"
+msgid "Unlink"
+msgstr "Frakobl"
+
+#: src/studio/linked_row.rs
+msgctxt "the objects a shape goes around"
+msgid "Linked"
+msgstr "Forbundne"
+
+#: src/studio/linked_row.rs
+msgid "No objects"
+msgstr "Ingen objekter"
 
 #: src/studio/machine.rs
 msgid "This build has no Bluetooth. Rebuild with --features gui,ble."
@@ -9418,8 +10526,24 @@ msgid "{agent} ran out of time"
 msgstr "{agent} løb tør for tid"
 
 #: src/studio/pads.rs
-msgid "3D layers"
+msgid "3D Layers"
 msgstr "3D-lag"
+
+#: src/studio/pads.rs
+msgid "The satin and its padding from the side, drawn thicker than they are"
+msgstr "Satinen og dens polstring fra siden, tegnet tykkere end de er"
+
+#: src/studio/pads.rs
+msgid "Show layer outlines"
+msgstr "Vis lagenes omrids"
+
+#: src/studio/pads.rs
+msgid "Outlines the layers under the satin on the canvas while it's selected"
+msgstr "Viser omridset af lagene under satinen på lærredet, mens den er valgt"
+
+#: src/studio/pads.rs
+msgid "{n} of {all} layers fit: the next would be under {width} wide"
+msgstr "{n} af {all} lag er der plads til: det næste ville være under {width} bredt"
 
 #: src/studio/pads.rs
 msgid "The satin is sewn flat"
@@ -9438,10 +10562,6 @@ msgid "Three smaller satins are sewn under it: a lot of thread, for a wide satin
 msgstr "Tre mindre satiner sys under den: meget tråd, til en bred satin"
 
 #: src/studio/pads.rs
-msgid "The satin and its padding from the side, drawn thicker than they are"
-msgstr "Satinen og dens polstring fra siden, tegnet tykkere end de er"
-
-#: src/studio/pads.rs
 msgid "Step"
 msgstr "Trin"
 
@@ -9450,20 +10570,8 @@ msgid "How big each layer is, against the one above it"
 msgstr "Hvor stort hvert lag er i forhold til laget over"
 
 #: src/studio/pads.rs
-msgid "{n} of {all} layers fit: the next would be under {width} wide"
-msgstr "{n} af {all} lag er der plads til: det næste ville være under {width} bredt"
-
-#: src/studio/pads.rs
 msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
 msgstr "Hvor meget lagene hælder i forhold til satinens sting, skiftevis til den ene og den anden side"
-
-#: src/studio/pads.rs
-msgid "Show layer outlines"
-msgstr "Vis lagenes omrids"
-
-#: src/studio/pads.rs
-msgid "Outlines the layers under the satin on the canvas while it's selected"
-msgstr "Viser omridset af lagene under satinen på lærredet, mens den er valgt"
 
 #: src/studio/pads.rs
 msgid "Layers: {sizes} of its size"
@@ -9484,10 +10592,6 @@ msgstr "Palet {n}"
 #: src/studio/palettes.rs
 msgid "Bare fabric"
 msgstr "Bart stof"
-
-#: src/studio/palettes.rs
-msgid "Palette"
-msgstr "Palet"
 
 #: src/studio/palettes.rs
 msgid "Find a thread by its name or number"
@@ -9657,9 +10761,21 @@ msgstr "Kunne ikke rydde op: {error}"
 msgid "My patterns"
 msgstr "Mine mønstre"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "All"
 msgstr "Alle"
+
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "No matches"
+msgstr "Ingen resultater"
+
+#: src/studio/patterns.rs
+msgid "In This Design"
+msgstr "I dette design"
+
+#: src/studio/patterns.rs
+msgid "Pattern"
+msgstr "Mønster"
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler drawing at least {size} across."
@@ -9684,6 +10800,10 @@ msgstr "Tilstand"
 #: src/studio/patterns.rs
 msgid "Motif"
 msgstr "Motiv"
+
+#: src/studio/patterns.rs
+msgid "This drawing is too detailed for a pattern."
+msgstr "Tegningen er for detaljeret til et mønster."
 
 #: src/studio/patterns.rs
 msgid "Choose a simpler SVG with visible lines or shapes."
@@ -9761,11 +10881,11 @@ msgstr "Det oprindelige mønster er ændret. Brug Gem som for at beholde denne t
 msgid "Pattern updated in {design}."
 msgstr "Mønsteret er opdateret i {design}."
 
-#: src/studio/patterns.rs src/studio/personalise.rs
+#: src/studio/patterns.rs src/studio/personalise.rs src/studio/shape_library/panel.rs
 msgid "Folder"
 msgstr "Mappe"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "Folder name"
 msgstr "Mappenavn"
 
@@ -9773,7 +10893,7 @@ msgstr "Mappenavn"
 msgid "Choose a folder"
 msgstr "Vælg en mappe"
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "New Folder…"
 msgstr "Ny mappe …"
 
@@ -10065,10 +11185,6 @@ msgstr "Referencebilledet er tilføjet og låst. Højreklik på det under Lag fo
 msgid "Wi-Fi (experimental)"
 msgstr "Wi-Fi (eksperimentel)"
 
-#: src/studio/rehearse/live.rs src/studio/shortcuts.rs
-msgid "Search"
-msgstr "Søg"
-
 #: src/studio/rehearse/live.rs src/studio/wlan/connect/transfer.rs
 msgid "Copy diagnostics"
 msgstr "Kopiér fejlfindingsdata"
@@ -10216,6 +11332,10 @@ msgstr "Agenter andre steder"
 #: src/studio/review.rs
 msgid "Annotate"
 msgstr "Kommentér"
+
+#: src/studio/review.rs
+msgid "Attach Image"
+msgstr "Vedhæft billede"
 
 #: src/studio/review.rs
 msgid "Teaching Mode"
@@ -11475,10 +12595,6 @@ msgid "Trial Again"
 msgstr "Prøvekør igen"
 
 #: src/studio/sew.rs
-msgid "Needle"
-msgstr "Nål"
-
-#: src/studio/sew.rs
 msgid "Back 100 stitches"
 msgstr "100 sting tilbage"
 
@@ -11565,6 +12681,50 @@ msgstr "Vis Skitch-vinduet"
 #: src/studio/sew.rs
 msgid "{description} (error {code})"
 msgstr "{description} (fejl {code})"
+
+#: src/studio/shape_library/file.rs
+msgid "it's from a newer version of ZigZag"
+msgstr "den er fra en nyere version af ZigZag"
+
+#: src/studio/shape_library/file.rs
+msgid "Couldn't read the library ({error}); it's kept in {file}."
+msgstr "Kunne ikke læse biblioteket ({error}); det er bevaret i {file}."
+
+#: src/studio/shape_library.rs src/studio/shape_library/file.rs
+msgid "Couldn't save the library: {error}"
+msgstr "Kunne ikke gemme biblioteket: {error}"
+
+#: src/studio/shape_library/panel.rs
+msgid "Move to Folder"
+msgstr "Flyt til mappe"
+
+#: src/studio/shape_library/panel.rs
+msgid "Shape name"
+msgstr "Formens navn"
+
+#: src/studio/shape_library/panel.rs
+msgid "Delete “{name}” from the library?"
+msgstr "Slet “{name}” fra biblioteket?"
+
+#: src/studio/shape_library.rs
+msgid "My Shapes"
+msgstr "Mine former"
+
+#: src/studio/shape_library.rs
+msgid "Choose a simpler drawing."
+msgstr "Vælg en enklere tegning."
+
+#: src/studio/shape_library.rs
+msgid "There's no outline to keep."
+msgstr "Der er ingen kontur at gemme."
+
+#: src/studio/shape_library.rs
+msgid "Couldn't add it: {error}"
+msgstr "Kunne ikke tilføje den: {error}"
+
+#: src/studio/shape_library.rs
+msgid "Added {name}."
+msgstr "{name} er tilføjet."
 
 #: src/studio/share.rs
 msgid "This copy of ZigZag was built from source, so it doesn't connect to zigzag.diy. Sharing, signing in and Cloud Designs are in ZigZag's own releases."
@@ -11915,8 +13075,8 @@ msgid "Blend"
 msgstr "Fald ind"
 
 #: src/studio/simplify.rs
-msgid "Sew across gaps up to this long where the thread is close in color to what it crosses: the same thread, a lighter or darker one, or cloth of its own color. The plainer it would show, the less far it goes (light red on red a bit over half this; white on black not at all). Judged against Preview on for bare cloth, so set that to the cloth's color."
-msgstr "Sy hen over mellemrum op til denne længde, hvor tråden har næsten samme farve som det, den krydser: samme tråd, en lysere eller mørkere eller stof i dens egen farve. Jo tydeligere den ville ses, desto kortere går den (lys rød på rød lidt over halvdelen; hvid på sort slet ikke). Bart stof vurderes ud fra Vis på, så sæt den til stoffets farve."
+msgid "Sew across gaps up to this long where the thread stays out of sight: over its own color, or under what's sewn later. Where it would show, it's cut. Judged against Preview on for bare cloth, so set that to the cloth's color."
+msgstr "Sy hen over mellemrum op til denne længde, hvor tråden ikke kan ses: over sin egen farve eller under det, der sys senere. Hvor den ville kunne ses, klippes den. Bart stof vurderes ud fra Vis på, så sæt den til stoffets farve."
 
 #: src/studio/simplify.rs
 msgid "Blend gaps"
@@ -13157,12 +14317,23 @@ msgstr[0] "Tilpassede {n} objekt til {name}."
 msgstr[1] "Tilpassede {n} objekter til {name}."
 
 #: src/studio/trace_ui/controls.rs
-msgid "Photo"
-msgstr "Foto"
+msgid "Areas in this color are left unsewn"
+msgstr "Områder i denne farve bliver ikke syet"
 
 #: src/studio/trace_ui/controls.rs
-msgid "Line Drawing"
-msgstr "Stregtegning"
+msgctxt "photo style"
+msgid "Rows"
+msgstr "Rækker"
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Cross"
+msgstr "Kors"
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Line"
+msgstr "Streg"
 
 #: src/studio/trace_ui/controls.rs
 msgid "Sew thin lines as lines"
@@ -13183,6 +14354,14 @@ msgstr "Ingen særskilt baggrund fundet. Hele billedet beholdes."
 #: src/studio/trace_ui/controls.rs
 msgid "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."
 msgstr "Én tråd i rækker hen over fotoet: bred, hvor det er mørkt, en enkelt linje, hvor det er lyst. Ændr størrelsen eller disse under Sting, så sys det igen."
+
+#: src/studio/trace_ui/controls.rs
+msgid "Pick from picture"
+msgstr "Vælg fra billedet"
+
+#: src/studio/trace_ui.rs src/studio/trace_ui/controls.rs
+msgid "Click the fabric color in the picture."
+msgstr "Klik på stoffarven i billedet."
 
 #: src/studio/trace_ui/controls.rs
 msgid "Mask"
@@ -13212,7 +14391,7 @@ msgstr "Mindste"
 msgid "Threshold"
 msgstr "Tærskel"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Colors"
 msgstr "Farver"
 
@@ -13220,7 +14399,7 @@ msgstr "Farver"
 msgid "Up to"
 msgstr "Op til"
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Ignore specks"
 msgstr "Ignorér prikker"
 
@@ -13247,6 +14426,38 @@ msgstr "Annuller beskæring"
 #: src/studio/trace_ui/controls.rs
 msgid "Apply crop"
 msgstr "Anvend beskæring"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Cross size"
+msgstr "Krydsmål"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Fewer crosses than this in one color take the color around them"
+msgstr "Færre kryds end dette i én farve får farven omkring dem"
+
+#: src/studio/trace_ui/cross.rs
+msgid "crosses"
+msgstr "kryds"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Draw Crosses"
+msgstr "Tegn kryds"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Erase Crosses"
+msgstr "Slet kryds"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Color {n}"
+msgstr "Farve {n}"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Sew This Color"
+msgstr "Sy denne farve"
+
+#: src/studio/trace_ui/cross.rs
+msgid "Leave Out"
+msgstr "Udelad"
 
 #: src/studio/trace_ui/lines.rs
 msgid "Method"
@@ -13365,6 +14576,10 @@ msgid "couldn't draw the preview"
 msgstr "kunne ikke tegne visningen"
 
 #: src/studio/trace_ui.rs
+msgid "Everything in the picture is the fabric's color. Lower the tolerance."
+msgstr "Alt i billedet har stoffets farve. Sænk tolerancen."
+
+#: src/studio/trace_ui.rs
 msgid "Picture's colors"
 msgstr "Billedets farver"
 
@@ -13373,12 +14588,12 @@ msgid "Trace Image"
 msgstr "Spor billede"
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
-msgstr "Syet"
-
-#: src/studio/trace_ui.rs
 msgid "Traced"
 msgstr "Sporet"
+
+#: src/studio/trace_ui.rs
+msgid "Stitched"
+msgstr "Syet"
 
 #: src/studio/trace_ui.rs
 msgid "Edited"
@@ -13409,6 +14624,12 @@ msgstr[0] "{n} trådskift"
 msgstr[1] "{n} trådskift"
 
 #: src/studio/trace_ui.rs
+msgid "{count} cross"
+msgid_plural "{count} crosses"
+msgstr[0] "{count} kryds"
+msgstr[1] "{count} kryds"
+
+#: src/studio/trace_ui.rs
 msgid "+{n}"
 msgstr "+{n}"
 
@@ -13425,16 +14646,16 @@ msgid "{file} ({stitches})"
 msgstr "{file} ({stitches})"
 
 #: src/studio/trace_ui.rs
+msgid "Couldn't place the trace: {error}"
+msgstr "Kunne ikke placere sporingen: {error}"
+
+#: src/studio/trace_ui.rs
 msgid "Traced {what}. Save to keep it as SVG."
 msgstr "Sporede {what}. Gem for at beholde det som SVG."
 
 #: src/studio/trace_ui.rs
 msgid "Placed traced {what}."
 msgstr "Placerede sporet {what}."
-
-#: src/studio/trace_ui.rs
-msgid "Couldn't place the trace: {error}"
-msgstr "Kunne ikke placere sporingen: {error}"
 
 #: src/studio/update/windows.rs
 msgid "Windows couldn't finish the update. Close other copies of ZigZag and try again."
@@ -13613,6 +14834,10 @@ msgid "The update is installed, but ZigZag couldn't reopen itself ({error}). Qui
 msgstr "Opdateringen er installeret, men ZigZag kunne ikke åbne sig selv igen ({error}). Afslut, og åbn det igen."
 
 #: src/studio/update.rs
+msgid "So ZigZag {version} was put back, and nothing of yours was changed. The update won't be offered again by itself; {menu} › Check for Updates still has it."
+msgstr "Så ZigZag {version} blev sat tilbage, og intet af dit blev ændret. Opdateringen tilbydes ikke igen af sig selv; {menu} › Søg efter opdateringer har den stadig."
+
+#: src/studio/update.rs
 msgid "This copy of ZigZag was built from source, so it doesn't look for updates. Build it again from newer source, or download ZigZag's own release."
 msgstr "Denne kopi af ZigZag er bygget fra kildekoden, så den søger ikke efter opdateringer. Byg den igen fra nyere kildekode, eller hent ZigZags egen udgivelse."
 
@@ -13771,10 +14996,6 @@ msgstr "Tjekker den og sætter den på plads. ZigZag åbner igen."
 #: src/studio/update.rs
 msgid "ZigZag {version} didn't open"
 msgstr "ZigZag {version} åbnede ikke"
-
-#: src/studio/update.rs
-msgid "So ZigZag {version} was put back, and nothing of yours was changed. The update won't be offered again by itself; ZigZag › Check for Updates still has it."
-msgstr "Så ZigZag {version} blev sat tilbage, og intet af dit blev ændret. Opdateringen tilbydes ikke igen af sig selv; ZigZag › Søg efter opdateringer har den stadig."
 
 #: src/studio/update.rs
 msgid "ZigZag {version} is available"

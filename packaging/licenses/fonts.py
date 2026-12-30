@@ -1,13 +1,25 @@
-"""The fonts that come with ZigZag (fonts/fonts.json), for the end of
-THIRD-PARTY-NOTICES.md: each license text once, with the fonts it covers
-and their copyright notices. (An OFL file's copyright lines are its own;
-the license after them is the same for every font, so it's given once.)"""
+"""The fonts that come with ZigZag (fonts/fonts.json, and Inter, which its
+interface is drawn in on Linux), for the end of THIRD-PARTY-NOTICES.md: each
+license text once, with the fonts it covers and their copyright notices. (An
+OFL file's copyright lines are its own; the license after them is the same
+for every font, so it's given once.)"""
 import json
 import os
 import re
 
 root = os.path.join(os.path.dirname(__file__), "..", "..", "fonts")
 fonts = json.load(open(os.path.join(root, "fonts.json"), encoding="utf-8"))["fonts"]
+
+# Not a lettering font, so it isn't in fonts.json: src/studio/theme.rs builds
+# it into the Linux program.
+interface = {
+    "family": "Inter",
+    "file": "in the Linux program, for its interface",
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/inter.txt",
+    "copyright": "Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)",
+    "source": "github.com/rsms/inter, release 4.1",
+}
 
 
 def body(path):
@@ -24,7 +36,7 @@ def same(text):
 
 
 groups = []  # (license text, [fonts])
-for f in fonts:
+for f in [*fonts, interface]:
     text = body(f["licenseFile"])
     for t, users in groups:
         if same(t) == same(text):
@@ -41,6 +53,9 @@ out = [
     "The lettering fonts that come with ZigZag (in its `fonts` folder), under",
     "the licenses below. Fonts downloaded later from zigzag.diy aren't part of",
     "the app; each comes under its own license, listed in the catalogue.",
+    "",
+    "On Linux, ZigZag's interface is drawn in Inter, which is built into the",
+    "program.",
     "",
 ]
 for text, users in groups:

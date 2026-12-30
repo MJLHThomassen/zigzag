@@ -129,6 +129,9 @@ pub struct Drag {
     /// The plan on show has been split so that what's carried is in
     /// blocks of its own (see `update_drag`).
     pub split: bool,
+    /// The fills it bares are being worked out: their number (see
+    /// [`crate::editor::lift::Lifter`]), and the plan they're for.
+    pub(super) lift: Option<(u64, u64)>,
     pub m: Affine,
     /// The selection's bounds when the gesture started.
     pub bounds: Bounds,
@@ -441,15 +444,17 @@ impl Workspace {
                 }
             }
         }
-        // Snap to the hoop and stationary artwork. An unselected outline
+        // Snap to the hoop (if it's drawn) and stationary artwork. An unselected outline
         // moves with its fill, so snapping to it would pin small drags.
         let mut targets = Vec::new();
         if !matches!(mode, DragMode::Rotate { .. }) {
-            let (hw, hh) = ed.doc.settings.hoop;
-            targets.push(Bounds {
-                min: P::new(-hw * 5.0, -hh * 5.0),
-                max: P::new(hw * 5.0, hh * 5.0),
-            });
+            if !self.window().hoop_hidden {
+                let (hw, hh) = ed.doc.settings.hoop;
+                targets.push(Bounds {
+                    min: P::new(-hw * 5.0, -hh * 5.0),
+                    max: P::new(hw * 5.0, hh * 5.0),
+                });
+            }
             targets.extend(
                 ed.doc
                     .shapes
@@ -469,6 +474,7 @@ impl Workspace {
             carried,
             in_carried,
             split: false,
+            lift: None,
             m: IDENTITY,
             bounds: b,
             targets,
@@ -701,24 +707,59 @@ impl Workspace {
         // routing runs on the worker. Subsequent frames only change the matrix.
         if drag.split
             && !drag.copy
-            && (first_move || (was_copy && ed.drag_preview.is_none()))
+            && (first_move || (was_copy && ed.drag_preview.is_none() && drag.lift.is_none()))
             && drag.base.settings.remove_overlaps
             && (drag.carried.len() < drag.base.shapes.len() || ed.drag_preview.is_some())
         {
-            if ed.drag_preview.is_some() {
-                // Invalidate the previous preview's meshes on a quick re-grab.
-                ed.replans += 1;
+            let lift = ed.design.lift(
+                &drag.base.shapes,
+                &drag.in_carried,
+                &drag.base.plan_options(),
+                ed.drag_preview.as_ref(),
+            );
+            // On the worker, however quick the last one was: a lot of
+            // lettering over a fill takes seconds on a slow tablet. (Here in
+            // a test that reads it straight away: see `Planner::timed`.)
+            let wake = ed.planner.wake().filter(|_| ed.planner.timed);
+            match (lift, wake) {
+                (None, _) => show_lifted(ed, None),
+                (Some(lift), None) => {
+                    let lifted = crate::design::caught(|| lift.work()).unwrap_or_default();
+                    show_lifted(ed, lifted);
+                }
+                (Some(lift), Some(wake)) => {
+                    // (Grabbed again before the last drop is planned: what
+                    // it bared stays whole, where it can be drawn so.)
+                    if ed.drag_preview.as_ref().is_some_and(|p| !p.parts(&drag.in_carried)) {
+                        show_lifted(ed, None);
+                    }
+                    drag.lift = ed.lifter.send(lift, wake).map(|n| (n, ed.plan_generation));
+                    self.take_lift(ed, crate::editor::planner::SLOW_MS);
+                }
             }
-            ed.drag_preview = crate::design::caught(|| {
-                ed.design.preview_lift(
-                    &drag.base.shapes,
-                    &drag.in_carried,
-                    &drag.base.plan_options(),
-                    ed.drag_preview.as_ref(),
-                )
-            })
-            .unwrap_or_default();
         }
+    }
+
+    /// Take in the fills the drag bares, if they're worked out, waiting no
+    /// longer than `ms`. The window asks each frame it's drawn.
+    pub fn take_lift(&mut self, ed: &mut Editor, ms: f64) {
+        let Some(drag) = &mut self.drag else { return };
+        let Some((n, plan)) = drag.lift else { return };
+        let Some(lifted) = ed.lifter.take(n, ms) else { return };
+        drag.lift = None;
+        // (Planned meanwhile, for an agent: it's another plan's fills.)
+        if plan == ed.plan_generation {
+            show_lifted(ed, lifted);
+        }
+    }
+
+    /// The canvas shows, or is about to, what the drag bares: a plan the
+    /// worker made for the drop before it would put the old blocks back, so
+    /// it isn't taken in. (Letting go asks for a new one.)
+    pub fn keeps_plan(&self, ed: &Editor) -> bool {
+        self.drag
+            .as_ref()
+            .is_some_and(|d| d.split && (ed.drag_preview.is_some() || d.lift.is_some()))
     }
 
     /// Cancel a move / scale / rotate gesture in progress, putting the
@@ -805,6 +846,15 @@ impl Workspace {
         }
         true
     }
+}
+
+/// Show the plan with `lifted` in it, or none of what was bared. (New
+/// meshes for it, if there were any of the drag's before.)
+fn show_lifted(ed: &mut Editor, lifted: Option<crate::design::Lifted>) {
+    if ed.drag_preview.is_some() {
+        ed.replans += 1;
+    }
+    ed.drag_preview = lifted.map(|l| ed.design.with_lifted(l));
 }
 
 /// The last transform, for Transform Again (⌘D).
@@ -903,5 +953,108 @@ impl Workspace {
             d.mode = DragMode::Rotate { center };
             d.tool = true;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::editor::history::Asked;
+    use crate::editor::planner::Wake;
+
+    /// Two fills beside each other, a disc over the first and a word's worth
+    /// of rings over the second.
+    fn design() -> Editor {
+        let rings: String = (0..60)
+            .map(|k| {
+                let (x, y) = (62 + k % 10 * 3, 12 + k / 10 * 5);
+                format!("M{x} {y}h2v3h-2z M{x}.5 {y}.5h1v2h-1z ")
+            })
+            .collect();
+        let svg = format!(
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="60mm" viewBox="0 0 100 60">
+            <rect id="under" x="10" y="10" width="40" height="40" fill="#c00000"/>
+            <rect id="beside" x="60" y="10" width="35" height="40" fill="#00a000"/>
+            <circle id="disc" cx="30" cy="30" r="10" fill="#0000c0"/>
+            <path id="rings" fill-rule="evenodd" d="{rings}" fill="#c0c000"/></svg>"##
+        );
+        let mut doc = Document::from_svg(&svg, "t", None).unwrap();
+        doc.settings.remove_overlaps = true;
+        Editor::new(doc)
+    }
+
+    /// Planned by the worker, as in the app (`timed`), or here.
+    fn planned(timed: bool) -> Editor {
+        let mut ed = design();
+        ed.planner.timed = timed;
+        let wake = || -> Wake { std::sync::Arc::new(|| {}) };
+        if matches!(ed.ask_for_plan(wake), Asked::Sent) {
+            while ed.take_plan().is_none() {
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+        }
+        assert!(ed.plan_is_current());
+        ed
+    }
+
+    fn grab(ws: &mut Workspace, ed: &mut Editor, i: usize, by: P) {
+        ed.set_selection(&[i]);
+        ws.begin_drag(ed, None, P::default());
+        ws.update_drag(ed, by, DragMods::default());
+    }
+
+    fn arrived(ws: &mut Workspace, ed: &mut Editor) {
+        while ws.drag.as_ref().is_some_and(|d| d.lift.is_some()) {
+            assert!(ws.keeps_plan(ed), "a plan mustn't come in while they're awaited");
+            ws.take_lift(ed, 1.0);
+        }
+    }
+
+    fn shown(ed: &Editor) -> Vec<(Vec<usize>, Vec<Vec<P>>)> {
+        let plan = &ed.drag_preview.as_ref().expect("the fill under it is whole").plan;
+        plan.block_shapes
+            .iter()
+            .cloned()
+            .zip(plan.blocks.iter().map(|b| b.runs.iter().map(|r| r.pts.clone()).collect()))
+            .collect()
+    }
+
+    /// The fills a drag bares are found on a worker (they stopped the
+    /// Android app for seconds), and are the ones that were made here.
+    #[test]
+    fn a_drag_bares_the_same_fills_from_the_worker() {
+        for i in [2, 3] {
+            let [here, there] = [false, true].map(|timed| {
+                let (mut ws, mut ed) = (Workspace::default(), planned(timed));
+                grab(&mut ws, &mut ed, i, P::new(30.0, 0.0));
+                arrived(&mut ws, &mut ed);
+                shown(&ed)
+            });
+            assert_eq!(here, there);
+        }
+    }
+
+    /// Let go of before they're found, they aren't shown: not then, nor in
+    /// the next drag, of something else.
+    #[test]
+    fn what_a_drag_bares_goes_with_it() {
+        let (mut ws, mut ed) = (Workspace::default(), planned(true));
+        grab(&mut ws, &mut ed, 3, P::new(30.0, 0.0));
+        ws.cancel_drag(&mut ed);
+        assert!(ed.drag_preview.is_none() && !ws.keeps_plan(&ed));
+        ws.take_lift(&mut ed, 50.0);
+        assert!(ed.drag_preview.is_none());
+        grab(&mut ws, &mut ed, 2, P::new(0.0, 300.0));
+        arrived(&mut ws, &mut ed);
+        let whole = |i: usize, near: P| {
+            shown(&ed)
+                .iter()
+                .filter(|(owners, _)| owners.contains(&i))
+                .flat_map(|(_, runs)| runs.iter().flatten().copied().collect::<Vec<_>>())
+                .filter(|p| p.dist(near) < 28.0)
+                .count()
+        };
+        let disc = shape_bounds(&ws.drag.as_ref().unwrap().base.shapes[2]).center();
+        assert!(whole(0, disc) > 5, "what's under the disc is whole");
     }
 }

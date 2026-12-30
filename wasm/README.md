@@ -114,6 +114,13 @@ s.run_tool("combine_shapes", JSON.stringify({ objects: [0, 1], op: "unite" }));
 const pes = s.export("pes");
 ```
 
+When `Studio.open(bytes, fileName)` opens an Embrilliance `.be` file, it
+keeps supported runs and satin columns editable. Lettering needs the
+matching BX font in the editor. The browser cannot read the desktop
+app’s installed fonts. Unsupported objects keep their saved stitches.
+Read `JSON.parse(s.settings()).import_notes` for import warnings and
+`incomplete` for whether the file was only partly recovered.
+
 `zigzag-embroidery/editor/icons.json` has ZigZag's tool and stitch-type
 icons as SVG markup (name → the inside of a 24×24 SVG), to draw the same ones.
 

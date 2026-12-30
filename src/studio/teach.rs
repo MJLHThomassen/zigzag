@@ -629,6 +629,7 @@ fn keeps_the_objects(a: Action) -> bool {
             | LockGuides
             | ToggleGrid
             | ToggleSnapToGrid
+            | ToggleHoop
             | ToggleSewingArea
             | ToggleSmartGuides
             | Units(_)
@@ -639,6 +640,7 @@ fn keeps_the_objects(a: Action) -> bool {
             | ZoomIn
             | ZoomOut
             | ZoomFit
+            | ZoomHoop
     )
 }
 
@@ -2313,7 +2315,7 @@ fn step_tools(step: &Step, tools: bool) -> String {
             // the selection before the next shape, the view drawn in or
             // put back.)
             What::Menu(_, Some(a), _) | What::Shortcut(a, ..)
-                if matches!(a, Action::Deselect | Action::ZoomFit | Action::ZoomIn | Action::ZoomOut | Action::ActualSize) =>
+                if matches!(a, Action::Deselect | Action::ZoomFit | Action::ZoomHoop | Action::ZoomIn | Action::ZoomOut | Action::ActualSize) =>
             {
                 continue
             }
@@ -3196,7 +3198,7 @@ impl Studio {
             What::Menu(path, action, sc) => {
                 if let Some(a) = action {
                     ops.push_back(Op::Check(*a));
-                    if matches!(a, Action::ZoomIn | Action::ZoomOut | Action::ZoomFit | Action::ActualSize) {
+                    if matches!(a, Action::ZoomIn | Action::ZoomOut | Action::ZoomFit | Action::ZoomHoop | Action::ActualSize) {
                         ops.push_back(Op::View);
                     }
                 }
@@ -3296,7 +3298,7 @@ impl Studio {
             }
             What::Shortcut(action, sc, path) => {
                 ops.push_back(Op::Check(*action));
-                if matches!(action, Action::ZoomIn | Action::ZoomOut | Action::ZoomFit | Action::ActualSize) {
+                if matches!(action, Action::ZoomIn | Action::ZoomOut | Action::ZoomFit | Action::ZoomHoop | Action::ActualSize) {
                     ops.push_back(Op::View);
                 }
                 // Its keys, large, with the command's name under them (the
@@ -3482,7 +3484,9 @@ impl Studio {
                     .collect();
                 spots.sort_by(|a, b| a.distance(from).total_cmp(&b.distance(from)));
                 let bare = spots.iter().copied().find(|s| {
-                    open(*s) && self.pick(self.ws.view.to_design(canvas, *s), tol).is_none() && self.handle_at(canvas, *s).is_none()
+                    let p = self.ws.view.to_design(canvas, *s);
+                    let bare = self.pick(p, tol).is_none() && self.ws.border_at(&self.ed, p, tol).is_none();
+                    open(*s) && bare && self.handle_at(canvas, *s).is_none()
                 });
                 let at = bare
                     .or_else(|| canvas.contains(from).then_some(from))
@@ -3532,7 +3536,8 @@ impl Studio {
                     return Err(Miss::No("a connection is clicked with the Select tool: {\"tool\": \"Select\"} first".into()));
                 }
                 let ways = self.connections();
-                let Some(c) = ways.iter().find(|c| c.uid == uid && c.open && c.way.len() >= 2) else {
+                let to_it = |c: &&crate::app::Connection| c.uid == uid && c.inside.is_none() && c.open && c.way.len() >= 2;
+                let Some(c) = ways.iter().find(to_it) else {
                     return Err(Miss::No(format!(
                         "there's no connection to {name} to take hold of: the thread is cut before it (a red mark on the canvas), or reaches it under cover, or {name} is the first of its thread. A drag there with Select would move whatever object is under the pointer. To have the thread sewn to {name} instead of cut, by hand: draw the way with the Pen (a line from where the thread leaves to where {name} starts, laid where it won't show: under what's sewn later, along an edge in a like color), select that line and {name} together, then {{\"menu\": \"Stitch › Thread Route › Route Thread Along Path\"}}. get_cuts has where each cut's ends are. A cut between parts of one object (get_cuts: same_object) has no route to give: those are saved by Connect or Blend in Stitch › Simplify Design…, or by Sew over fill in the Document panel, each of which leaves thread that shows"
                     )));
@@ -3608,7 +3613,8 @@ impl Studio {
                 let (first, then) = if stroke { (on_line, grid) } else { (grid, on_line) };
                 let found = first.into_iter().chain(then).map(|(_, p)| p).find_map(|p| {
                     let s = self.ws.view.to_screen(canvas, p);
-                    (open(s) && self.pick(p, tol) == Some(i) && self.handle_at(canvas, s).is_none()).then_some(s)
+                    let there = self.pick(p, tol).or_else(|| self.ws.border_at(&self.ed, p, tol));
+                    (open(s) && there == Some(i) && self.handle_at(canvas, s).is_none()).then_some(s)
                 });
                 found.map(Spot::Point).ok_or_else(|| {
                     Miss::No(format!(
@@ -11770,14 +11776,13 @@ mod tests {
         let s = h.state_mut();
         s.teach_ask_send(&ctx);
         assert!(s.agent.held.is_some(), "held for the stitches");
-        assert_eq!(s.agent.prompt, "why satin?", "the question is what goes");
-        assert_eq!(s.agent.set_aside.as_deref(), Some("half a thought"));
+        assert_eq!(s.agent.held.as_ref().unwrap().1.text, "why satin?");
+        assert_eq!(s.agent.prompt, "half a thought");
         assert!(s.teach.ask.text.is_empty());
         assert!(s.teach.ask.waiting.is_some());
         s.teach_ask_tick();
         assert!(s.teach.ask.waiting.is_some(), "still waiting while it's held");
         s.agent.held = None;
-        s.agent.set_aside = None;
         s.agent.prompt.clear();
         s.ed.planner.pending = false;
         s.teach_end();

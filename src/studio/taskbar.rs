@@ -269,10 +269,10 @@ impl Studio {
                         }));
                     }
                     Kind::Run => {
-                        let passes = s.params.run_repeats();
+                        let passes = s.params.passes();
                         row.push(Item::Words {
                             id: "passes",
-                            options: vec![tr("Single").into(), tr("Double").into(), tr("Triple").into()],
+                            options: vec![tr("Single").into(), tr("Double").into(), tr("Triple").into(), tr("Redwork").into()],
                             chosen: PASSES.iter().position(|&n| n == passes).unwrap_or(PASSES.len()),
                         });
                     }
@@ -408,7 +408,7 @@ impl Studio {
                     Change::Set(_, w) => s.params.width = Some(*w),
                     Change::Choose(_, n) => {
                         if let Some(&passes) = PASSES.get(*n) {
-                            s.params.repeats = Some(passes);
+                            s.params.set_passes(passes);
                         }
                     }
                     _ => {}
@@ -663,7 +663,7 @@ const OUTLINE_KINDS: [zigzag::params::Kind; 3] = [
 ];
 
 /// A running outline's passes: an even count returns to the first point.
-const PASSES: [u32; 3] = [1, 2, 3];
+const PASSES: [Option<u32>; 4] = [Some(1), Some(2), Some(3), None];
 
 /// One of the outline's stitch types, as its icon (lit when it's the one).
 pub(crate) fn kind_button(

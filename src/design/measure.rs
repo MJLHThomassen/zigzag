@@ -558,6 +558,7 @@ mod tests {
             background: false,
             echo_holes: None,
             satin_guides: None,
+            pressure: None,
             layered: Vec::new(),
         };
         // A drawn satin column placed strictly inside the EvenOdd hole (> OUTSIDE from hole edge).
@@ -589,6 +590,7 @@ mod tests {
             background: false,
             echo_holes: None,
             satin_guides: None,
+            pressure: None,
             layered: Vec::new(),
         };
         let m = measured(&[stray_col], &[frame], &PlanOptions::default());

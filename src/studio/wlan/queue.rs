@@ -223,6 +223,8 @@ impl Transfer {
     fn export(&self, stem: &str, mut doc: Document, original: Option<Vec<u8>>) -> anyhow::Result<usb::DesignFiles> {
         // As opening it does (see `Studio::follow_app_machine`).
         self.profile.apply(&mut doc.settings, true);
+        // (A Background fills that machine's hoop.)
+        doc.follow_links()?;
         let options = zigzag::design::PlanOptions { limits: self.limits, ..doc.plan_options() };
         let design = zigzag::design::plan(stem, &doc.shapes, &options);
         let b = design.bounds();
@@ -670,6 +672,49 @@ mod tests {
                 folder: false,
             })
             .collect()
+    }
+
+    /// A design with a Background, sent from the list to a machine that
+    /// hasn't its hoop, is what it is opened and sent.
+    #[test]
+    fn a_background_fills_the_hoop_its_sent_in() {
+        use zigzag::formats::read::read_stitch_file;
+        let dir = std::env::temp_dir().join(format!("zz-background-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut s = Studio::with_file(None, None);
+        s.choose_machine(Some("brother-innov-is-nv880e"));
+        let profile = s.send_profile().unwrap().clone();
+        let transfer = Transfer {
+            login: None,
+            dest: Dest::Wifi("x".into()),
+            label: "x".into(),
+            format: "pes",
+            profile: profile.clone(),
+            limits: s.ed.limits,
+            field: None,
+            device: None,
+            wire: Wlan::new(Arc::new(SimMachine::new("x"))),
+            drives: Arc::new(SimDrives::new()),
+        };
+        let svg = dir.join("background.svg");
+        let size = |b: &[u8]| {
+            let mut all = zigzag::geom::Bounds::empty();
+            read_stitch_file(b, "pes").unwrap().blocks.iter().flat_map(|b| &b.runs).flatten().for_each(|&p| all.add(p));
+            (all.width() / 10.0, all.height() / 10.0)
+        };
+        for made in [(90.0, 90.0), (200.0, 200.0)] {
+            let mut d = Document::from_svg(r#"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="40mm" viewBox="0 0 40 40"><rect id="a_fill" x="10" y="10" width="20" height="20"/></svg>"#, "x", None).unwrap();
+            d.settings.set_hoop(zigzag::hoop::Hoop::rect(made.0, made.1), None);
+            d.add_background(50.0, 30.0).unwrap();
+            d.save(Some(&svg)).unwrap();
+            let sent = size(&transfer.prepare("background", &svg).unwrap().remove(0).1);
+            let mut opened = Document::open(&svg).unwrap();
+            profile.apply(&mut opened.settings, true);
+            opened.follow_links().unwrap();
+            let shown = size(&zigzag::formats::write_format_with(&opened.plan(), "pes", &opened.settings.export_options()).unwrap());
+            assert!((sent.0 - shown.0).abs() < 1.0 && (sent.1 - shown.1).abs() < 1.0, "{made:?}: {sent:?} {shown:?}");
+        }
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

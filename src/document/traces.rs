@@ -9,7 +9,7 @@ pub(super) const SOURCE: &str = "data-zigzag-trace";
 pub(super) const MASK: &str = "data-zigzag-trace-mask";
 const SETTINGS: &str = "data-zigzag-trace-settings";
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct SavedTrace {
     pub original: Arc<str>,
     pub mask: Option<Arc<str>>,
@@ -151,6 +151,21 @@ impl Document {
         })
     }
 
+    /// How much bigger a trace is now than what was put in its frame.
+    pub fn trace_scale(&self, id: &str) -> Option<f64> {
+        let doc = svg::parse_xml(&self.xml).ok()?;
+        let group = doc.descendants().find(|n| n.has_tag_name("g") && n.attribute("id") == Some(id))?;
+        let inner = group.children().find(|n| n.is_element())?;
+        // (Its own turns and stretches, and those of the groups it's in.)
+        let m = group.ancestors().filter(|n| n.has_tag_name("g")).chain([inner]);
+        let scale = m
+            .filter_map(|n| Some(edit::parse_transform(n.attribute("transform")?)))
+            .map(|m| (m[0] * m[3] - m[1] * m[2]).abs())
+            .product::<f64>()
+            .sqrt();
+        (scale.is_finite() && scale > 0.).then_some(scale)
+    }
+
     fn keep_picture(&mut self, data: Arc<str>) -> Result<String> {
         anyhow::ensure!(
             embedded_raster_data(&data).is_some(),
@@ -180,6 +195,20 @@ impl Document {
         saved: SavedTrace,
         replace: Option<&str>,
     ) -> Result<Vec<usize>> {
+        self.keep_trace_of(added, [0., 0., 1., 1.], saved, replace)
+    }
+
+    /// [`Document::keep_trace`], where what's added is only `part` of its
+    /// picture (left, top, right and bottom, as parts of its width and
+    /// height). The frame is the whole picture's: with more or less of it
+    /// sewn, the rest stays where it is.
+    pub fn keep_trace_of(
+        &mut self,
+        added: &[usize],
+        part: [f64; 4],
+        saved: SavedTrace,
+        replace: Option<&str>,
+    ) -> Result<Vec<usize>> {
         let first = *added.first().context("Nothing to trace")?;
         let uid = self.shapes.get(first).context("Missing trace")?.uid;
         let mut bounds = crate::geom::Bounds::empty();
@@ -192,6 +221,14 @@ impl Document {
             }
         }
         anyhow::ensure!(!bounds.is_empty(), "Empty trace");
+        if part != [0., 0., 1., 1.] {
+            let [left, top, right, bottom] = part;
+            anyhow::ensure!(left < right && top < bottom, "Invalid part of the picture");
+            let whole = P::new(bounds.width() / (right - left), bounds.height() / (bottom - top));
+            let corner = bounds.min - P::new(left * whole.x, top * whole.y);
+            bounds.add(corner);
+            bounds.add(corner + whole);
+        }
         let center = bounds.center();
         let w = bounds.width().max(1.) / 100.;
         let h = bounds.height().max(1.) / 100.;
@@ -241,7 +278,48 @@ impl Document {
                 }
             },
         };
-        let pos = self.trace_members(&id).first().copied();
+        let previous = self.trace_members(&id);
+        let pos = previous.first().copied();
+        // A Cross trace has one object per original paint. Two can have
+        // the same thread now. Match by paint before rebuilding the XML
+        // so dependents never see an intermediate set of unkeyed objects.
+        let mut crosses = HashMap::new();
+        for &i in &previous {
+            let s = &self.shapes[i];
+            if s.params.kind == Some(Kind::Cross) {
+                crosses.insert(s.paint, (i, s.params.clone()));
+            }
+        }
+        let range = child.range();
+        let within: Vec<_> = self
+            .shapes
+            .iter()
+            .filter_map(|s| Some((s, *by_id.get(s.id.as_str())?)))
+            .filter(|(_, node)| range.contains(&node.range().start))
+            .collect();
+        let keys: Vec<_> = self
+            .keys_passed(&previous, &by_id, &within)
+            .into_iter()
+            .map(|(node, keys)| {
+                let (at, value) = self.key_write(node, &keys);
+                (at.start - range.start..at.end - range.start, value)
+            })
+            .collect();
+        // (Which of its threads the Background isn't cut out round.)
+        let on: HashSet<[u8; 3]> =
+            previous.iter().filter(|&&i| !self.off_background(i)).map(|&i| self.shapes[i].paint).collect();
+        let off: HashSet<[u8; 3]> = previous.iter().map(|&i| self.shapes[i].paint).filter(|c| !on.contains(c)).collect();
+        let all_off = on.is_empty();
+        if !crosses.is_empty() {
+            let matched: HashSet<_> =
+                within.iter().filter(|(s, _)| s.params.kind == Some(Kind::Cross)).map(|(s, _)| s.paint).collect();
+            for (paint, (_, p)) in &crosses {
+                anyhow::ensure!(matched.contains(paint) || !(p.stop == Some(true) || p.trim == Some(true)
+                    || p.trim_before == Some(true) || p.join.is_some() || p.via.is_some()),
+                    "This change removes a traced color with a stop, trim or join. Clear its sewing commands first.");
+            }
+        }
+        let contents = apply_edits(&self.xml[range], keys);
         let flags = pos.map(|i| (self.shapes[i].params.lock, self.shapes[i].params.hide));
         let recolored: HashMap<[u8; 3], [u8; 3]> = self
             .trace_members(&id)
@@ -278,7 +356,7 @@ impl Document {
             xml_escape(&saved.settings),
             self.next_group,
             edit::fmt_matrix(normalize),
-            &self.xml[child.range()]
+            contents
         );
         let edits = if let Some(old) = old {
             vec![(old.range(), body), (child.range(), String::new())]
@@ -290,6 +368,7 @@ impl Document {
         let members = self.trace_members(&id);
         anyhow::ensure!(!members.is_empty(), "Trace frame could not be read");
         if let Some(pos) = pos {
+            let units = self.px_to_units();
             // Keep the original sewing slot even when explicit order tokens
             // put the new elements at the end of the SVG's sewing order.
             let moved: HashSet<_> = members.iter().map(|&i| self.shapes[i].uid).collect();
@@ -300,26 +379,44 @@ impl Document {
                 &elements_by_id(&svg::parse_xml(&self.xml)?),
                 std::slice::from_ref(&id),
             )?;
-            let placement = affine_mul(parents[&id], matrix);
+            let placement = affine_mul(units, affine_mul(parents[&id], matrix));
+            // The frame's turn and stretch, without the square's aspect.
+            let mut m = placement;
+            m[0] /= w;
+            m[1] /= w;
+            m[2] /= h;
+            m[3] /= h;
+            if !crosses.is_empty() {
+                new.sort_by_key(|s| crosses.get(&s.paint).map_or(usize::MAX, |(i, _)| *i));
+            }
             for s in &mut new {
+                s.params.turn_grid(m);
                 if s.photo.is_none()
                     && let Some(&color) = recolored.get(&s.paint)
                 {
                     s.color = color;
                 }
-                if let Some((lock, hide)) = flags {
+                if s.params.kind == Some(Kind::Cross)
+                    && let Some((_, old)) = crosses.get(&s.paint)
+                {
+                    let p = &mut s.params;
+                    p.stop = old.stop;
+                    p.piece_stop = old.piece_stop;
+                    p.trim = old.trim;
+                    p.trim_before = old.trim_before;
+                    p.join = old.join;
+                    p.via = old.via.clone();
+                    p.agent_set = old.agent_set;
+                    p.keep = old.keep;
+                    p.lock = old.lock;
+                    p.hide = old.hide;
+                } else if let Some((lock, hide)) = flags {
                     s.params.lock = lock;
                     s.params.hide = hide;
                 }
                 if matches!(s.geometry, Geometry::Fill { .. })
                     && s.params.kind.unwrap_or(Kind::Fill) == Kind::Fill
                 {
-                    // Remove the square's aspect before turning the new fill.
-                    let mut m = placement;
-                    m[0] /= w;
-                    m[1] /= w;
-                    m[2] /= h;
-                    m[3] /= h;
                     s.params.angle = Some(edit::turned_angle(s.params.fill_angle(), m));
                 }
             }
@@ -327,7 +424,70 @@ impl Document {
             rest.splice(pos..pos, new);
             self.shapes = rest;
         }
+        let members = self.trace_members(&id);
+        let leave: HashSet<usize> = members
+            .iter()
+            .filter(|&&i| !off.is_empty() && (all_off || off.contains(&self.shapes[i].paint)))
+            .filter(|&&i| self.background_linked(i) == Some(true))
+            .map(|&i| self.shapes[i].uid)
+            .collect();
+        if leave.is_empty() {
+            return Ok(members);
+        }
+        self.write_background_links(leave, false)?;
         Ok(self.trace_members(&id))
+    }
+
+    /// The link keys ([`around::KEY`]) for the elements a trace is made of
+    /// now (`within`) from those it was made of (`previous`), so that what's
+    /// around it stays around it: each has those of the same thread's. A
+    /// thread there wasn't has all of them, if all of the trace was linked
+    /// or none of its threads is left. (But for those of an object the
+    /// Background isn't cut out round, which would have it left out too.)
+    fn keys_passed<'a, 'x>(
+        &self,
+        previous: &[usize],
+        by_id: &HashMap<&str, roxmltree::Node<'a, 'x>>,
+        within: &[(&Shape, roxmltree::Node<'a, 'x>)],
+    ) -> Vec<(roxmltree::Node<'a, 'x>, String)> {
+        let had: Vec<([u8; 3], bool, &str)> = previous
+            .iter()
+            .map(|&i| {
+                let s = &self.shapes[i];
+                let keys = by_id.get(s.id.as_str()).and_then(|n| n.attribute(around::KEY)).unwrap_or("");
+                (s.paint, self.off_background(i), keys)
+            })
+            .collect();
+        if had.iter().all(|(_, _, keys)| keys.is_empty()) {
+            return Vec::new();
+        }
+        let joined = |of: &dyn Fn([u8; 3]) -> bool| {
+            let all_off = had.iter().filter(|(paint, ..)| of(*paint)).all(|(_, off, _)| *off);
+            let mut out: Vec<&str> = Vec::new();
+            for (_, _, keys) in had.iter().filter(|(paint, off, _)| of(*paint) && *off == all_off) {
+                for key in keys.split_whitespace() {
+                    if !out.contains(&key) {
+                        out.push(key);
+                    }
+                }
+            }
+            out.join(" ")
+        };
+        let known = |paint: [u8; 3]| had.iter().any(|(was, ..)| *was == paint);
+        let spread = had.iter().all(|(_, _, keys)| !keys.is_empty()) || !within.iter().any(|(s, _)| known(s.paint));
+        let mut seen = HashSet::new();
+        within
+            .iter()
+            .filter(|(_, node)| seen.insert(node.id()))
+            .filter_map(|&(s, node)| {
+                let keys = match known(s.paint) {
+                    true => joined(&|paint| paint == s.paint),
+                    false if spread => joined(&|_| true),
+                    false => return None,
+                };
+                (!keys.is_empty()).then_some((node, keys))
+            })
+            .collect()
     }
 
     pub(super) fn detach_trace(&mut self, id: &str) -> Result<()> {
@@ -533,6 +693,73 @@ mod tests {
             settings: "v=1".into(),
         };
         d.keep_trace(&added, saved, id).unwrap()
+    }
+
+    /// More or less of the picture sewn, the rest stays where it was, moved
+    /// and grown as it's been.
+    #[test]
+    fn a_retrace_with_more_of_the_picture_leaves_the_rest_where_it_is() {
+        // A square 10 x 10 mm in the middle of a picture of 40 x 20, and
+        // that with another in its top left corner.
+        let one = r##"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="20mm" viewBox="0 0 40 20"><path id="a" fill="#ff0000" d="M15 5H25V15H15Z"/></svg>"##;
+        let two = one.replace("</svg>", r##"<path id="b" fill="#0000ff" d="M0 0H5V5H0Z"/></svg>"##);
+        let saved = || SavedTrace { original: "data:image/png;base64,YQ==".into(), mask: None, settings: "v=1".into() };
+        let mut d = Document::empty();
+        let added = d.add_svg(one, Default::default()).unwrap();
+        d.keep_trace_of(&added, [0.375, 0.25, 0.625, 0.75], saved(), None).unwrap();
+        d.transform(&[0], crate::geom::scale_about(P::new(30., 10.), 1.5, 1.5)).unwrap();
+        let id = d.trace_id(0).unwrap().to_string();
+        assert!((d.trace_scale(&id).unwrap() - 1.5).abs() < 1e-3);
+        let red = |d: &Document| {
+            let red = d.shapes.iter().find(|s| s.color == [255, 0, 0]).unwrap();
+            svg::shapes_bounds(std::slice::from_ref(red))
+        };
+        let was = red(&d);
+        for (art, part) in [(two.as_str(), [0., 0., 0.625, 0.75]), (one, [0.375, 0.25, 0.625, 0.75])] {
+            let added = d.add_svg(art, Default::default()).unwrap();
+            d.keep_trace_of(&added, part, saved(), Some(&id)).unwrap();
+            let now = red(&d);
+            assert!(now.min.dist(was.min) < 0.1 && now.max.dist(was.max) < 0.1, "{was:?} {now:?}");
+            assert!((d.trace_scale(&id).unwrap() - 1.5).abs() < 1e-3);
+        }
+    }
+
+    /// What's around a trace, and whether the Background is cut out round
+    /// it, stay as they were when it's traced again: in the same threads,
+    /// in others, or with some of each.
+    #[test]
+    fn a_retrace_keeps_its_surround_and_its_place_on_the_background() {
+        let reds = r##"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="20mm" viewBox="0 0 40 20"><path id="a" fill="#ff0000" d="M0 0H20V20H0Z"/><path id="b" fill="#0000ff" d="M20 0H30V20H20Z"/><path id="c" fill="#222222" d="M30 0H40V20H30Z"/></svg>"##;
+        let other = r##"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="20mm" viewBox="0 0 40 20"><path id="a" fill="#0000ff" d="M0 0H40V20H0Z"/></svg>"##;
+        for art in [ART, reds, other] {
+            for off in [false, true] {
+                let mut d = Document::empty();
+                let members = add(&mut d, None);
+                let id = d.trace_id(members[0]).unwrap().to_string();
+                let around = d.add_shape_around(&members, 30., None, None).unwrap();
+                let around = d.shapes[around].uid;
+                d.add_background(50., 30.).unwrap();
+                if off {
+                    d.link_to_background(&d.trace_members(&id), false).unwrap();
+                }
+                let new = retrace(&mut d, art, Some(&id));
+                d.follow_links().unwrap();
+                let at = d.shapes.iter().position(|s| s.uid == around).unwrap();
+                assert_eq!(d.linked_to(&[at]), [(at, new.clone())]);
+                assert!(new.iter().all(|&i| d.background_linked(i) == Some(!off)), "{off} {art}");
+                assert_eq!(d.background_linked(at), Some(true));
+            }
+        }
+        // One of its threads left out of the Background: only that one is.
+        let mut d = Document::empty();
+        let members = add(&mut d, None);
+        let id = d.trace_id(members[0]).unwrap().to_string();
+        d.add_shape_around(&members, 30., None, None).unwrap();
+        d.add_background(50., 30.).unwrap();
+        d.set_background_linked(d.trace_members(&id)[0], false).unwrap();
+        let new = retrace(&mut d, reds, Some(&id));
+        let on: Vec<_> = new.iter().map(|&i| (d.shapes[i].paint, d.background_linked(i))).collect();
+        assert_eq!(on, [([255, 0, 0], Some(false)), ([0, 0, 255], Some(true)), ([0x22; 3], Some(true))]);
     }
 
     #[test]

@@ -292,27 +292,21 @@ impl Studio {
     }
 
     /// Open a file's bytes as the document: an SVG, a machine file
-    /// (PES, PEC, DST, EXP, JEF, VP3, ZHS) or an image to trace.
+    /// (PES, PEC, DST, EXP, JEF, VP3, ZHS, CSE), a .be design or an image.
     pub fn open(&mut self, bytes: &[u8], file_name: &str) -> Result<(), JsError> {
         let (stem, ext) = match file_name.rsplit_once('.') {
             Some((s, e)) => (s.to_string(), e.to_ascii_lowercase()),
             None => (file_name.to_string(), String::new()),
         };
         let doc = if zigzag::formats::READABLE_FORMATS.contains(&ext.as_str()) {
-            let file = zigzag::formats::read::read_stitch_file(bytes, &ext).map_err(err)?;
-            // (Sewn as it came, as `Document::open` has it: its stitches
-            // aren't merged to the usual shortest.)
-            Document::from_svg(&zigzag::formats::read::to_svg(&file), &stem, None).map(|mut d| {
-                d.settings.min_stitch_mm = *zigzag::document::MIN_STITCH_MM.start();
-                d
-            })
+            Document::open_embroidery(bytes, &ext, &stem, None)
         } else if zigzag::trace::is_image(&ext) {
             let t = zigzag::trace::trace_bytes(bytes, &zigzag::trace::TraceOptions::default())
                 .map_err(err)?;
             Document::from_svg(&t.svg, &stem, None)
         } else {
             let xml = std::str::from_utf8(bytes)
-                .map_err(|_| JsError::new("ZigZag opens SVG, images to trace, and PES, PEC, DST, EXP, JEF, VP3 and ZHS machine files"))?;
+                .map_err(|_| JsError::new("ZigZag opens SVG, images to trace, and PES, PEC, DST, EXP, JEF, VP3, ZHS, CSE and .be designs"))?;
             let doc = Document::from_svg(xml, &stem, None).map_err(err)?;
             // An SVG that's only a picture (a PNG or JPEG wrapped in one):
             // there's nothing to sew in it, so the picture is traced.
@@ -450,6 +444,7 @@ impl Studio {
                     "pull": match kind { Kind::Satin => p.satin_pull(&fabric), _ => p.fill_pull(&fabric) },
                     "underlay": match kind { Kind::Satin => p.underlay_on(), _ => p.fill_underlay_on() },
                     "repeats": p.run_repeats(),
+                    "redwork": p.is_redwork(),
                     "width": match &s.geometry {
                         _ if kind == Kind::Couching => p.couching_width(),
                         Geometry::Stroke { width, .. } => p.width.unwrap_or(width / MM),
@@ -640,8 +635,8 @@ impl Studio {
     }
 
     /// Change objects' settings. `json` holds any of: `kind`, `color`,
-    /// `angle`, `spacing`, `len`, `pull`, `underlay`, `repeats`, `width`,
-    /// `trim`, `stop`, `hidden`, `locked`; a `null` puts a setting back to
+    /// `angle`, `spacing`, `len`, `pull`, `underlay`, `repeats`, `redwork`,
+    /// `width`, `trim`, `stop`, `hidden`, `locked`; a `null` puts a setting back to
     /// the fabric's own.
     pub fn set_params(&mut self, indices: Vec<u32>, json: &str) -> Result<(), JsError> {
         let v: Value = serde_json::from_str(json).map_err(err)?;
@@ -652,17 +647,16 @@ impl Studio {
         self.edit(|d| {
             for &i in &idx {
                 let s = &mut d.shapes[i];
+                // Resolve the new spacing family first, regardless of JSON field order.
+                if let Some(kind) = map.get("kind").and_then(Value::as_str).and_then(Kind::parse) {
+                    s.params.change_kind(kind);
+                }
                 let kind_now = default_kind(s);
                 for (k, val) in map {
                     let num = val.as_f64();
                     let flag = val.as_bool();
                     let p: &mut Params = &mut s.params;
                     match k.as_str() {
-                        "kind" => {
-                            if let Some(kind) = val.as_str().and_then(Kind::parse) {
-                                p.kind = Some(kind);
-                            }
-                        }
                         "color" => {
                             if let Some(c) = val.as_str().and_then(parse_hex) {
                                 s.color = c;
@@ -681,6 +675,7 @@ impl Studio {
                             }
                         }
                         "repeats" => p.repeats = num.map(|n| n.clamp(1.0, 9.0) as u32),
+                        "redwork" => p.redwork = flag,
                         "width" => p.width = num.map(|n| n.clamp(0.3, 20.0)),
                         "trim" => p.trim = flag.filter(|&b| b),
                         "stop" => p.stop = flag.filter(|&b| b),
@@ -796,11 +791,13 @@ impl Studio {
         out
     }
 
-    /// The document's settings, as JSON.
+    /// The document's settings, including import_notes and incomplete, as JSON.
     pub fn settings(&self) -> String {
         let s = &self.doc().settings;
         json!({
             "name": self.doc().name,
+            "import_notes": self.doc().notes,
+            "incomplete": self.doc().incomplete,
             "fabric": s.fabric,
             "hoop": [s.hoop.0, s.hoop.1],
             "hoop_shape": s.hoop().shape.id(),
@@ -1039,6 +1036,49 @@ impl Studio {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn settings_report_import_warnings() {
+        let mut s = Studio::new();
+        let mut doc = Document::empty();
+        doc.notes.push("Missing stitches".into());
+        doc.incomplete = true;
+        s.swap_in(doc);
+        let settings: Value = serde_json::from_str(&s.settings()).unwrap();
+        assert_eq!(settings["incomplete"], true);
+        assert_eq!(settings["import_notes"], json!(["Missing stitches"]));
+    }
+
+    #[test]
+    fn underlay_uses_the_requested_kind() {
+        let mut s = Studio::new();
+        let idx = s.add_svg(r#"<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30"><rect width="20" height="20"/></svg>"#, 0., 0., 20.).unwrap();
+        let i = idx[0] as usize;
+        s.set_params(idx.clone(), r#"{"kind":"fill","underlay":false}"#).unwrap();
+        s.set_params(idx.clone(), r#"{"kind":"satin","underlay":true}"#).unwrap();
+        assert_eq!(s.doc().shapes[i].params.underlay, Some(true));
+        assert_eq!(s.doc().shapes[i].params.fill_underlay, Some(0));
+        s.set_params(idx, r#"{"kind":"fill","underlay":true}"#).unwrap();
+        let p = &s.doc().shapes[i].params;
+        assert!(p.fill_underlay_on());
+        assert_ne!(p.fill_underlay_for(&s.doc().settings.fabric()), 0);
+    }
+
+    #[test]
+    fn blanket_and_fill_spacing_are_independent() {
+        let mut s = Studio::new();
+        let idx = s.add_svg(r#"<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30"><rect width="20" height="20"/></svg>"#, 0., 0., 20.).unwrap();
+        let i = idx[0] as usize;
+        s.set_params(idx.clone(), r#"{"kind":"blanket","spacing":4}"#).unwrap();
+        assert_eq!(s.doc().shapes[i].params.spacing, Some(4.));
+        s.set_params(idx.clone(), r#"{"kind":"fill"}"#).unwrap();
+        assert_eq!(s.doc().shapes[i].params.spacing, None);
+        s.set_params(idx.clone(), r#"{"spacing":0.45}"#).unwrap();
+        s.set_params(idx.clone(), r#"{"kind":"blanket"}"#).unwrap();
+        assert_eq!(s.doc().shapes[i].params.spacing, None);
+        s.set_params(idx, r#"{"spacing":0.6,"kind":"fill"}"#).unwrap();
+        assert_eq!(s.doc().shapes[i].params.spacing, Some(0.6));
+    }
 
     #[test]
     fn clearing_preserves_the_resolved_hoop_and_resizing_replaces_it() {

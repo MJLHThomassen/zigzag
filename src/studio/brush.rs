@@ -177,6 +177,57 @@ mod tests {
         assert_eq!((h.state().ws.brush.nib, h.state().ws.brush.angle), (SatinBrush::Oval, 0.0));
     }
 
+    /// The Stitch panel has the Pressure brush for a line painted with a
+    /// pen that said how hard it was pressed, and for no other.
+    #[test]
+    fn the_stitch_panel_offers_pressure_for_a_line_painted_with_a_pen() {
+        use egui_kittest::kittest::Queryable;
+        use zigzag::stitch::pressure::{Pressure, Recording};
+        use zigzag::stitch::satin::SatinBrush;
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400., 1000.))
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
+        h.run_steps(3);
+        h.key_press(Key::B);
+        h.run_steps(3);
+        let c = h.state().ws.canvas_rect.center();
+        let end = c + Vec2::new(180., 0.);
+        h.hover_at(c);
+        h.run_steps(1);
+        h.drag_at(c);
+        h.run_steps(1);
+        h.hover_at(end);
+        h.run_steps(1);
+        h.drop_at(end);
+        h.run_steps(3);
+        // (Back to Select, so the only brush menu is the panel's. A flat
+        // brush: its rows are open.)
+        h.key_press(Key::V);
+        h.state_mut().ed.doc.shapes[0].params.satin_brush = Some(SatinBrush::Flat);
+        h.run_steps(3);
+        let open = |h: &mut Harness<Studio>| {
+            h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Brush").click();
+            h.run_steps(4);
+            assert!(h.query_by_label("Tapered").is_some(), "the menu is open");
+        };
+        open(&mut h);
+        assert!(h.query_by_label("Pressure").is_none(), "a mouse has none");
+        h.key_press(Key::Escape);
+        h.run_steps(4);
+        h.state_mut().ed.set_selection(&[0]);
+        let r = Recording::new([(0.0, 0.3), (1.0, 1.0)]);
+        h.state_mut().ed.doc.shapes[0].pressure = Pressure::of(vec![r]).map(std::sync::Arc::new);
+        h.run_steps(3);
+        open(&mut h);
+        h.get_by_label("Pressure").click();
+        h.run_steps(4);
+        let shape = &h.state().ed.doc.shapes[0];
+        assert_eq!(shape.params.satin_brush, Some(SatinBrush::Pressure));
+        let rails = zigzag::design::satin_rails(shape).remove(0).unwrap();
+        let wide = |k: usize| rails.a[k].dist(rails.b[k]);
+        assert!(wide(0) < 0.6 * wide(rails.a.len() - 1));
+    }
+
     #[test]
     fn closing_a_brush_stroke_keeps_the_nib_and_width_on_its_edge() {
         use zigzag::stitch::satin::SatinBrush;
@@ -496,6 +547,81 @@ mod tests {
         h.run_steps(3);
         assert_eq!(h.state().ws.tool, Tool::Brush);
         assert!(h.state().ed.sel_index().is_none());
+        assert_eq!(h.state().ws.brush_return, None);
+    }
+
+    /// A square drawn round `at` with the Brush, held and let go.
+    fn hold_a_square(h: &mut Harness<'_, Studio>, at: Pos2) {
+        h.key_press(Key::B);
+        h.run_steps(2);
+        paint_square(h, at, 90.0);
+        h.run_steps(4);
+        h.drop_at(at + Vec2::new(-90.0, -90.0));
+        h.run_steps(2);
+        assert_eq!(h.state().ws.tool, Tool::Direct, "the hold made a shape");
+    }
+
+    fn click(h: &mut Harness<'_, Studio>, at: Pos2) {
+        h.hover_at(at);
+        h.run_steps(1);
+        h.drag_at(at);
+        h.run_steps(1);
+        h.drop_at(at);
+        h.run_steps(3);
+    }
+
+    /// Another object selected since: a click on empty canvas only lets go
+    /// of that one, and Direct Selection stays in hand.
+    #[test]
+    fn the_brush_comes_back_only_from_the_shape_it_held() {
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400.0, 1000.0))
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
+        h.run_steps(2);
+        let c = h.state().ws.canvas_rect.center();
+        let (first, second) = (c + Vec2::new(-180.0, 0.0), c + Vec2::new(150.0, 0.0));
+        hold_a_square(&mut h, first);
+        hold_a_square(&mut h, second);
+        assert_eq!(h.state().sel_indices(), vec![1]);
+        click(&mut h, first + Vec2::new(-90.0, 0.0));
+        assert_eq!(h.state().sel_indices(), vec![0], "the other one is picked");
+        let outside = h.state().ws.canvas_rect.left_top() + Vec2::new(50.0, 50.0);
+        click(&mut h, outside);
+        assert!(h.state().ed.sel_index().is_none());
+        assert_eq!(h.state().ws.tool, Tool::Direct);
+    }
+
+    /// Undoing the resize keeps the shape in hand, box and all; undoing the
+    /// shape itself gives the Brush back.
+    #[test]
+    fn undoing_a_held_shape_gives_the_brush_back() {
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400.0, 1000.0))
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), Studio::with_file(None, None));
+        h.run_steps(2);
+        let c = h.state().ws.canvas_rect.center();
+        hold_a_square(&mut h, c);
+        let corner = {
+            let s = h.state();
+            s.ws.selection_screen_rect(&s.ed, s.ws.canvas_rect).unwrap().right_bottom()
+        };
+        h.hover_at(corner);
+        h.run_steps(1);
+        h.drag_at(corner);
+        h.run_steps(1);
+        h.hover_at(corner + Vec2::new(70.0, 70.0));
+        h.run_steps(1);
+        h.drop_at(corner + Vec2::new(70.0, 70.0));
+        h.run_steps(2);
+        assert_eq!(h.state().ed.undo.len(), 2, "drawn, then resized");
+        h.state_mut().run_action(crate::commands::Action::Undo);
+        h.run_steps(3);
+        assert_eq!(h.state().ws.tool, Tool::Direct);
+        assert!(h.state().ws.direct_shape_box(&h.state().ed), "its box is still there");
+        h.state_mut().run_action(crate::commands::Action::Undo);
+        h.run_steps(3);
+        assert!(h.state().ed.doc.shapes.is_empty());
+        assert_eq!(h.state().ws.tool, Tool::Brush);
         assert_eq!(h.state().ws.brush_return, None);
     }
 

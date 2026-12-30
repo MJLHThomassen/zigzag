@@ -288,11 +288,17 @@ impl Document {
         let joined = pathtools::join_ends(&path, a_end, b_end, merge)
             .ok_or_else(|| anyhow!("those ends can't be joined"))?;
         let (ua, ub) = (self.shapes[a].uid, self.shapes[b].uid);
+        // (A painted line's pen pressure, along what each was of it.)
+        let pressed = self.pressure_of(&[a, b][..if same { 1 } else { 2 }]);
+        let pressure = Self::pressure_along(&joined, &pressed);
         // (`a`'s line keeps its object's settings. Joined at its start, it
         // runs backwards into the join; its own two ends, it closes.)
         let closes = a_end.0 == b_end.0;
         let ring = closes.then(|| joined[a_end.0].clone());
         self.set_paths(&[(a, joined)])?;
+        if !pressed.is_empty() {
+            self.keep_pressure(ua, pressure);
+        }
         if !same {
             self.delete_elements(&[ub])?;
         }

@@ -194,33 +194,33 @@ impl Pal {
     }
 }
 
-/// System UI font: San Francisco on macOS, else Inter or another clean sans.
-fn system_font() -> Option<(String, Vec<u8>, u32)> {
-    system_font_at(usvg::fontdb::Weight::NORMAL)
+/// The interface font's face nearest a weight: on Linux, where there's no
+/// one font every computer has, the Inter that comes with ZigZag, so it looks
+/// the same on them all. (4.1, from rsms.me/inter: one file with a weight
+/// axis, the same at any weight. It's built into the program, and there only.
+/// It isn't a lettering font, so it's kept out of `fonts`, but for its
+/// license, fonts/licenses/inter.txt.)
+#[cfg(not(any(target_vendor = "apple", windows)))]
+fn system_font_at(_: usvg::fontdb::Weight) -> Option<FontData> {
+    Some(FontData::from_static(include_bytes!("InterVariable.ttf")))
 }
 
-/// The system UI font's face nearest a weight. (San Francisco is one file
-/// with a weight axis: the same at any weight, and set on the axis by
-/// whoever asked.)
-fn system_font_at(weight: usvg::fontdb::Weight) -> Option<(String, Vec<u8>, u32)> {
+/// The system UI font's face nearest a weight: San Francisco on the Mac,
+/// else Segoe UI or another clean sans. (San Francisco is one file with a
+/// weight axis: the same at any weight, and set on the axis by whoever
+/// asked.)
+#[cfg(any(target_vendor = "apple", windows))]
+fn system_font_at(weight: usvg::fontdb::Weight) -> Option<FontData> {
     for path in [
         "/System/Library/Fonts/SFNS.ttf",
         "/System/Library/Fonts/SFNSText.ttf",
     ] {
         if let Ok(bytes) = std::fs::read(path) {
-            return Some(("system-ui".into(), bytes, 0));
+            return Some(FontData::from_owned(bytes));
         }
     }
     let db = zigzag::svg::fontdb();
-    for family in [
-        "Inter",
-        "Segoe UI",
-        "Cantarell",
-        "Helvetica Neue",
-        "Helvetica",
-        "Arial",
-        "DejaVu Sans",
-    ] {
+    for family in ["Inter", "Segoe UI", "Helvetica Neue", "Helvetica", "Arial"] {
         let query = usvg::fontdb::Query {
             families: &[usvg::fontdb::Family::Name(family)],
             weight,
@@ -229,7 +229,9 @@ fn system_font_at(weight: usvg::fontdb::Weight) -> Option<(String, Vec<u8>, u32)
         if let Some(id) = db.query(&query)
             && let Some((bytes, index)) = db.with_face_data(id, |d, i| (d.to_vec(), i))
         {
-            return Some(("system-ui".into(), bytes, index));
+            let mut face = FontData::from_owned(bytes);
+            face.index = index;
+            return Some(face);
         }
     }
     None
@@ -354,10 +356,27 @@ fn style_for(p: &Pal, base: &egui::Style) -> egui::Style {
 const SEMIBOLD: &str = "semibold";
 static HAS_SEMIBOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+thread_local! {
+    static WEIGHTS_HERE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Give this thread's headings their own weight, or not, before [`install`]
+/// has: for tests that measure text as the app draws it, in a context with
+/// [`install_look`], beside tests on other threads that haven't it.
+#[doc(hidden)]
+pub fn set_thread_weights(on: bool) {
+    WEIGHTS_HERE.set(on);
+}
+
+/// Whether [`semibold`] and [`heavy`] have fonts of their own.
+fn has_weights() -> bool {
+    HAS_SEMIBOLD.load(std::sync::atomic::Ordering::Relaxed) || WEIGHTS_HERE.get()
+}
+
 /// The heading font: the system font a weight up. (The ordinary font until
 /// [`install`] has run, as in tests.)
 pub fn semibold(size: f32) -> FontId {
-    if HAS_SEMIBOLD.load(std::sync::atomic::Ordering::Relaxed) {
+    if has_weights() {
         FontId::new(size, FontFamily::Name(SEMIBOLD.into()))
     } else {
         FontId::proportional(size)
@@ -370,7 +389,7 @@ const HEAVY: &str = "heavy";
 /// weight, as the words over a phone video are. (The ordinary font where
 /// the system's has no weights, and until [`install`] has run.)
 pub fn heavy(size: f32) -> FontId {
-    if HAS_SEMIBOLD.load(std::sync::atomic::Ordering::Relaxed) {
+    if has_weights() {
         FontId::new(size, FontFamily::Name(HEAVY.into()))
     } else {
         FontId::proportional(size)
@@ -649,11 +668,16 @@ pub fn install(ctx: &egui::Context) {
 /// contexts (for tests that measure text as the app draws it, which run
 /// beside tests that don't: their headings stay in the ordinary weight).
 pub fn install_look(ctx: &egui::Context) {
+    install_look_in(ctx, system_font_at);
+}
+
+/// [`install_look`] with the interface in a font of the caller's: its face
+/// nearest a weight.
+pub fn install_look_in(ctx: &egui::Context, face: impl Fn(usvg::fontdb::Weight) -> Option<FontData>) {
     let mut fonts = FontDefinitions::default();
     let mut heavy = false;
-    if let Some((name, bytes, index)) = system_font() {
-        let mut data = FontData::from_owned(bytes);
-        data.index = index;
+    if let Some(data) = face(usvg::fontdb::Weight::NORMAL) {
+        let name = "system-ui".to_owned();
         // The same font a weight up, for headings (where the font has a
         // weight axis, as the system's does; elsewhere it's the same face).
         let mut bold = data.clone();
@@ -661,14 +685,7 @@ pub fn install_look(ctx: &egui::Context) {
         fonts.font_data.insert(SEMIBOLD.into(), Arc::new(bold));
         // And at its heaviest, for the words over a lesson's video: on the
         // weight axis, or the family's bold face where it has no axis.
-        let mut black = match system_font_at(usvg::fontdb::Weight::EXTRA_BOLD) {
-            Some((_, bytes, index)) => {
-                let mut d = FontData::from_owned(bytes);
-                d.index = index;
-                d
-            }
-            None => data.clone(),
-        };
+        let mut black = face(usvg::fontdb::Weight::EXTRA_BOLD).unwrap_or_else(|| data.clone());
         black.tweak.coords = egui::epaint::text::VariationCoords::new([(b"wght", 800.0)]);
         fonts.font_data.insert(HEAVY.into(), Arc::new(black));
         heavy = true;
@@ -947,7 +964,7 @@ pub fn number(ui: &mut egui::Ui, field: egui::DragValue) -> Response {
 pub const MIXED: &str = "?";
 
 /// A [`number`] for `v`, with its unit (`suffix`); `mixed`, it's [`MIXED`]
-/// until it's set. Whether a person set it, to what it was or not.
+/// until it's set. Whether a person set it: `mixed`, to what it was or not.
 pub fn number_of(
     ui: &mut egui::Ui,
     v: &mut f64,
@@ -955,20 +972,31 @@ pub fn number_of(
     suffix: &str,
     build: impl for<'a> FnOnce(egui::DragValue<'a>) -> egui::DragValue<'a>,
 ) -> (Response, bool) {
+    number_read(ui, v, mixed, suffix, crate::units::number, build)
+}
+
+/// [`number_of`], what's typed in it read with `parse`.
+fn number_read(
+    ui: &mut egui::Ui,
+    v: &mut f64,
+    mixed: bool,
+    suffix: &str,
+    parse: impl Fn(&str) -> Option<f64>,
+    build: impl for<'a> FnOnce(egui::DragValue<'a>) -> egui::DragValue<'a>,
+) -> (Response, bool) {
     let set = std::cell::Cell::new(false);
     let r = {
         // (A value outside the field's range, as a file can have, stays
         // what it is until it's set: clamped by being shown, it would be
         // "set" by a click in the field, for every object selected.)
-        let field = build(egui::DragValue::from_get_set(|to| {
+        let field = egui::DragValue::from_get_set(|to| {
             if let Some(to) = to {
                 *v = to;
                 set.set(true);
             }
             *v
-        })
-        .custom_parser(crate::units::number))
-        .clamp_existing_to_range(false);
+        });
+        let field = build(crate::units::Said::field(field, parse)).clamp_existing_to_range(false);
         let field = if mixed {
             field.custom_formatter(|_, _| MIXED.to_string())
         } else {
@@ -989,7 +1017,61 @@ pub fn slider_of(
     range: std::ops::RangeInclusive<f64>,
     step: f64,
 ) -> Response {
-    bar(ui, egui::Slider::new(v, range), mixed, step)
+    let (lo, hi) = (*range.start(), *range.end());
+    let r = bar(ui, egui::Slider::new(&mut *v, range), mixed, step);
+    rail_edge(ui, &r, (!mixed).then(|| (*v - lo) / (hi - lo)));
+    r
+}
+
+/// A thin edge round what's empty of a slider's bar, in a light theme: it's
+/// as white as a field, on a panel that's nearly so. `along`: how far along
+/// it the handle is, 0 to 1, or nowhere.
+pub fn rail_edge(ui: &egui::Ui, r: &Response, along: Option<f64>) {
+    let p = pal_ui(ui);
+    if p.dark {
+        return;
+    }
+    let rail = Rect::from_center_size(r.rect.center(), Vec2::new(r.rect.width(), ui.spacing().slider_rail_height));
+    let mut empty = rail;
+    if let Some(t) = along {
+        // (From the handle's side on: it's drawn already. With only one value
+        // there is, it's in the middle.)
+        let t = if t.is_finite() { t } else { 0.5 };
+        let half = handle_half(ui.visuals().handle_shape, r.rect.height());
+        empty.min.x = egui::lerp(rail.left() + half..=rail.right() - half, t.clamp(0.0, 1.0) as f32) + half + 0.5;
+    }
+    if empty.width() <= 0.0 {
+        return;
+    }
+    let color = rail_edge_color(&p);
+    let color = if r.enabled() { color } else { color.gamma_multiply(0.5) };
+    let clip = empty.intersect(ui.clip_rect());
+    let round = ui.visuals().widgets.inactive.corner_radius;
+    ui.painter().with_clip_rect(clip).rect_stroke(rail, round, Stroke::new(1.0, color), egui::StrokeKind::Inside);
+}
+
+/// The same edge round the whole of a bar that's drawn by hand, full of
+/// colors of its own: some are as pale as the panel.
+pub fn color_bar_edge(ui: &egui::Ui, bar: Rect, round: f32) {
+    let p = pal_ui(ui);
+    if !p.dark {
+        ui.painter().rect_stroke(bar, round, Stroke::new(1.0, rail_edge_color(&p)), egui::StrokeKind::Outside);
+    }
+}
+
+/// Half as strong as a field's: it's only to be seen, not to be clicked.
+pub fn rail_edge_color(p: &Pal) -> Color32 {
+    mix_rgb(p.control_border, p.control, 0.5)
+}
+
+/// Half as wide as a slider's handle is, in a bar this high: how far in its
+/// middle stays from either end.
+fn handle_half(shape: HandleShape, height: f32) -> f32 {
+    height / 2.5
+        * match shape {
+            HandleShape::Circle => 1.0,
+            HandleShape::Rect { aspect_ratio } => aspect_ratio,
+        }
 }
 
 fn bar(ui: &mut egui::Ui, slider: egui::Slider<'_>, mixed: bool, step: f64) -> Response {
@@ -1090,13 +1172,7 @@ fn home_of(
     let within = lo < home && home < hi;
     // The handle's middle goes from `inset` in from one end to the other.
     let shape = if mixed { HandleShape::Rect { aspect_ratio: 0.0 } } else { ui.visuals().handle_shape };
-    let inset = |height: f32| {
-        height / 2.5
-            * match shape {
-                HandleShape::Circle => 1.0,
-                HandleShape::Rect { aspect_ratio } => aspect_ratio,
-            }
-    };
+    let inset = |height: f32| handle_half(shape, height);
     let height = ui.text_style_height(&egui::TextStyle::Body).max(ui.spacing().interact_size.y);
     let travel = (ui.spacing().slider_width - 2.0 * inset(height)).max(1.0);
     // (How far along the bar a value is, 0 to 1.)
@@ -1153,6 +1229,7 @@ fn home_of(
         // (The press that moved it, not the frames of a drag after it.)
         ui.data_mut(|d| d.insert_temp(moved, (r.id, now)));
     }
+    rail_edge(ui, &r, (!mixed).then(|| along(*v)));
     let back = (r.drag_stopped() || twice) && *v == home;
     let off = mixed || (*v - home).abs() > step * 1e-3;
     if off && within {
@@ -2148,11 +2225,10 @@ pub fn length_field(
     let suffix = if placeholder.is_some() { "" } else { unit(ui, &suffix) };
     let mut shown = *mm / k;
     let decimals = length_decimals(u, step);
-    let (r, set) = number_of(ui, &mut shown, false, suffix, |d| {
+    let (r, set) = number_read(ui, &mut shown, false, suffix, |s| u.parse(s), |d| {
         let field = d.range(range.start() / k..=range.end() / k)
             .speed(step / k)
-            .fixed_decimals(decimals)
-            .custom_parser(move |s| u.parse(s));
+            .fixed_decimals(decimals);
         match placeholder {
             Some(text) => field.custom_formatter(move |_, _| text.to_owned()),
             None => field,
@@ -2501,6 +2577,9 @@ pub fn segmented_tips_of<T: PartialEq + Copy>(
 /// What draws a segment's icon: in a square [`SEGMENT_ICON`] wide.
 pub type SegmentIcon<'a, T> = &'a dyn Fn(&egui::Painter, Rect, T, Color32);
 pub const SEGMENT_ICON: f32 = 16.0;
+/// How wide one is that stands for its option's name: drawn as big as the
+/// panels' icon buttons are, 14 points or so.
+const PICTURE: f32 = 18.0;
 
 /// [`segmented_tips_of`], each option's label after an icon that `icon` draws.
 pub fn segmented_icons_of<T: PartialEq + Copy>(
@@ -2512,13 +2591,61 @@ pub fn segmented_icons_of<T: PartialEq + Copy>(
     icon: Option<SegmentIcon<'_, T>>,
     mixed: bool,
 ) -> bool {
+    segments(ui, id, value, options, tips, icon, true, mixed)
+}
+
+/// The room round each of [`segmented_pictures_of`]'s icons.
+fn picture_pad(ui: &egui::Ui, options: usize) -> f32 {
+    if !panel_w(ui).is_finite() || options == 0 {
+        return 22.0;
+    }
+    let room = ui.available_width() - 4.0 - PICTURE * options as f32;
+    (room / options as f32).clamp(2.0, 22.0)
+}
+
+/// [`segmented_of`], an icon for each option in place of its name. `tips`,
+/// in order, say the name too.
+pub fn segmented_pictures_of<T: PartialEq + Copy>(
+    ui: &mut egui::Ui,
+    id: &str,
+    value: &mut T,
+    options: &[(T, Icon, &str)],
+    tips: &[&str],
+    mixed: bool,
+) -> bool {
+    let names: Vec<(T, &str)> = options.iter().map(|o| (o.0, o.2)).collect();
+    let draw = |painter: &egui::Painter, at: Rect, v: T, ink: Color32| {
+        if let Some(o) = options.iter().find(|o| o.0 == v) {
+            icons::paint(painter, at, o.1, ink);
+        }
+    };
+    segments(ui, id, value, &names, tips, Some(&draw), false, mixed)
+}
+
+/// The segments themselves: each option's name (with `words`) after its
+/// icon, if it has one, or the icon alone.
+#[allow(clippy::too_many_arguments)]
+fn segments<T: PartialEq + Copy>(
+    ui: &mut egui::Ui,
+    id: &str,
+    value: &mut T,
+    options: &[(T, &str)],
+    tips: &[&str],
+    icon: Option<SegmentIcon<'_, T>>,
+    words: bool,
+    mixed: bool,
+) -> bool {
     let p = pal_ui(ui);
     let font = FontId::proportional(12.0);
+    let size = if words { SEGMENT_ICON } else { PICTURE };
     // (An icon, and the gap after it.)
-    let lead = if icon.is_some() { SEGMENT_ICON + 4.0 } else { 0.0 };
+    let lead = if icon.is_some() && words { size + 4.0 } else { 0.0 };
     let text: Vec<f32> = options
         .iter()
         .map(|(_, l)| {
+            if !words {
+                return size;
+            }
             lead + ui.painter()
                 .layout_no_wrap(l.to_string(), font.clone(), p.text)
                 .size()
@@ -2528,7 +2655,9 @@ pub fn segmented_icons_of<T: PartialEq + Copy>(
     // Room either side of each label; less in a panel with less room, to
     // fit it, and where it still doesn't fit, a menu instead.
     let mut pad = 22.0;
-    if panel_w(ui).is_finite() && !options.is_empty() {
+    if !words {
+        pad = picture_pad(ui, options.len());
+    } else if panel_w(ui).is_finite() && !options.is_empty() {
         let room = ui.available_width() - 4.0 - text.iter().sum::<f32>();
         pad = (room / options.len() as f32).min(22.0);
         if pad < 8.0 {
@@ -2595,18 +2724,20 @@ pub fn segmented_icons_of<T: PartialEq + Copy>(
         } else if resp.hovered() {
             ui.painter().rect_filled(r, 5.0, p.hover);
         }
-        ui.painter().text(
-            r.center() + Vec2::new(lead / 2.0, 0.0),
-            egui::Align2::CENTER_CENTER,
-            *label,
-            font.clone(),
-            p.text,
-        );
+        if words {
+            ui.painter().text(
+                r.center() + Vec2::new(lead / 2.0, 0.0),
+                egui::Align2::CENTER_CENTER,
+                *label,
+                font.clone(),
+                p.text,
+            );
+        }
         if let Some(draw) = icon {
             let left = r.center().x - text[k] / 2.0;
             let at = Rect::from_center_size(
-                Pos2::new(left + SEGMENT_ICON / 2.0, r.center().y),
-                Vec2::splat(SEGMENT_ICON),
+                Pos2::new(left + size / 2.0, r.center().y),
+                Vec2::splat(size),
             );
             draw(ui.painter(), at, *v, p.text);
         }

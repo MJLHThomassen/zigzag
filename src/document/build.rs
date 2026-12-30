@@ -461,9 +461,14 @@ impl Document {
             before[i] = if gone_set.contains(&i) { before[i + 1] } else { Some(self.shapes[i].uid) };
         }
         let slots: Vec<_> = made.iter().map(|m| before.get(m.beside).copied().flatten()).collect();
-        let mut looks: Vec<(String, [u8; 3], Params)> = Vec::with_capacity(made.len());
+        let mut looks: Vec<(String, [u8; 3], Params, _)> = Vec::with_capacity(made.len());
         if !made.is_empty() {
             let base_m = self.mm_to_user()?;
+            // The pen pressure of the painted lines pieces are cut from.
+            let mut pressed = HashMap::new();
+            for m in &made {
+                pressed.entry(m.beside).or_insert_with(|| self.pressure_of(&[m.beside]));
+            }
             let mut edits: Vec<(std::ops::Range<usize>, String)> = Vec::with_capacity(made.len());
             {
                 let doc = crate::svg::parse_xml(&self.xml).context("parsing document")?;
@@ -561,7 +566,10 @@ impl Document {
                         super::xml_escape(&id)
                     );
                     edits.push((at..at, el));
-                    looks.push((id, m.color, m.params));
+                    let pressure = pressed
+                        .get(&m.beside)
+                        .and_then(|of| Self::pressure_along(&m.path, of));
+                    looks.push((id, m.color, m.params, pressure));
                 }
             }
             self.xml = super::apply_edits(&self.xml, edits);
@@ -576,14 +584,15 @@ impl Document {
             id_to_idx.entry(s.id.as_str()).or_insert(i);
         }
         let mut assigns = Vec::with_capacity(looks.len());
-        for (id, color, params) in looks {
-            assigns.push((id_to_idx.get(id.as_str()).copied(), color, params));
+        for (id, color, params, pressure) in looks {
+            assigns.push((id_to_idx.get(id.as_str()).copied(), color, params, pressure));
         }
         let mut uids = Vec::with_capacity(assigns.len());
-        for (idx, color, params) in assigns {
+        for (idx, color, params, pressure) in assigns {
             match idx {
                 Some(i) => {
                     Self::give_look(&mut self.shapes[i], color, params);
+                    self.shapes[i].pressure = pressure;
                     uids.push(Some(self.shapes[i].uid));
                 }
                 None => uids.push(None),
@@ -2032,11 +2041,11 @@ mod tests {
     fn a_setting_of_a_groups_can_be_turned_off_on_one_object_in_it() {
         let settings = [
             "trim", "trimbefore", "stop", "spiral", "border", "hide=1", "lock=1", "a=30", "s=0.8", "l=3", "pc=0.4", "ui=0.6", "us=2",
-            "ulen=2.5", "ua=40", "pos=20", "w=3", "r=3", "split=5", "splitrandom=20", "edgea=10", "edgeb=10", "ripplerows=4",
+            "ulen=2.5", "ua=40", "pos=20", "w=3", "r=3", "redwork=1", "redgap=0.5", "split=5", "splitrandom=20", "edgea=10", "edgeb=10", "ripplerows=4",
             "ripplereverse=1", "lean=20", "pads=2", "padstep=75", "padangle=30", "st=25", "en=75", "cell=2", "fade=60", "stops=own:0+e05020:100", "stagger=3", "random=10",
             "feather=2", "featherside=start", "featherposition=outside", "even=1", "overlap", "cut", "mitred", "seq=zigzag", "from=tl",
             "ends=start", "nib=flat", "nibturn=30", "corner=cap", "style=zigzag", "colors=ff0000+00ff00",
-            "sett=ff0000:2+00ff00:3", "motif=0:0+2:2", "tile=5:5", "layout=brick", "needles=pattern", "contrast=20", "sews=light", "nobg",
+            "sett=ff0000:2+00ff00:3", "motif=0:0+2:2", "tile=5:5", "layout=brick", "align=shape", "offset=1:2", "needles=pattern", "contrast=20", "sews=light", "nobg",
             "tol=20", "u=0", "ul=center", "fu=walk", "ss=0", "t=ff0000", "join=jump",
         ];
         let mut tried = 0;

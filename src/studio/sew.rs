@@ -999,6 +999,7 @@ impl Studio {
             Stroke::new(2.0, p.dock),
             egui::StrokeKind::Inside,
         );
+        crate::theme::color_bar_edge(ui, bar.shrink(1.0), 2.0);
         let x = x_of(shown).clamp(bar.left() + 1.0, bar.right() - 1.0);
         ui.painter().line_segment(
             [Pos2::new(x, r.top()), Pos2::new(x, r.bottom())],

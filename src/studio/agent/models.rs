@@ -198,6 +198,10 @@ fn agy_efforts(help: &str) -> Vec<String> {
 }
 
 pub(super) fn lookup(kind: AgentKind, program: &Path, path: Option<&str>, dir: &Path) -> Catalog {
+    ask(kind, super::startable(program), path, dir)
+}
+
+fn ask(kind: AgentKind, program: &Path, path: Option<&str>, dir: &Path) -> Catalog {
     if std::fs::create_dir_all(dir).is_err() {
         return Catalog::default();
     }
@@ -414,11 +418,16 @@ mod tests {
         assert!(Catalog::antigravity(io::empty()).models.is_empty());
     }
 
+    /// The real programs, on your own sign-ins (it sends no prompts). By hand:
+    /// `ZIGZAG_REAL_AGENTS=1 cargo test --features gui installed_agents_return -- --ignored --nocapture`
     #[test]
     #[ignore = "requires the three signed-in CLIs, sends no prompts"]
     fn installed_agents_return_their_models() {
+        if std::env::var_os("ZIGZAG_REAL_AGENTS").is_none() {
+            return;
+        }
         for kind in AgentKind::ALL {
-            let c = lookup(kind, Path::new(kind.program()), None, &std::env::temp_dir());
+            let c = ask(kind, Path::new(kind.program()), None, &std::env::temp_dir());
             eprintln!(
                 "{kind:?} returned {} models and {} default effort options",
                 c.models.len(),

@@ -4,7 +4,9 @@ use super::*;
 use crate::palettes::Source;
 use anyhow::{Context, Result, ensure};
 use base64::{Engine, engine::general_purpose::STANDARD};
-use zigzag::document::{Document, SavedTrace, references::embedded_raster_data};
+use zigzag::document::{Document, references::embedded_raster_data};
+use zigzag::params::Kind;
+use zigzag::trace::cross::Drawn;
 
 #[derive(serde::Serialize, serde::Deserialize)]
 struct Recipe {
@@ -28,6 +30,16 @@ struct Recipe {
     contrast: f64,
     dark: bool,
     tolerance: f64,
+    /// (Not in designs saved before there were any.)
+    #[serde(default)]
+    cross: CrossOptions,
+    /// The crosses drawn by hand.
+    #[serde(default)]
+    drawn: Vec<Drawn>,
+    /// For shapes: their frame is the whole picture's. (It was only as big
+    /// as they are in designs saved before this was, so not in those.)
+    #[serde(default)]
+    whole_frame: bool,
 }
 
 fn bytes(source: &str) -> Result<Vec<u8>> {
@@ -151,6 +163,9 @@ impl TraceUi {
             contrast: self.flash.contrast,
             dark: self.flash.dark_fabric,
             tolerance: self.flash.background_tolerance,
+            cross: self.cross.clone(),
+            drawn: self.hand.drawn.clone(),
+            whole_frame: self.whole_frame,
         };
         Ok(SavedTrace {
             original: self
@@ -169,14 +184,16 @@ impl TraceUi {
         made: &Made,
         saved: SavedTrace,
     ) -> Result<Vec<usize>> {
-        if let Some((_, rev)) = &self.editing {
+        // (What else is changed in the design meanwhile doesn't matter.)
+        if let Some((id, was)) = &self.editing {
             ensure!(
-                *rev == d.rev(),
-                "The design changed while the trace was open"
+                d.is_trace_group(id) && d.saved_trace(id)? == *was,
+                "The trace changed while it was open here"
             );
         }
         let added = match made {
             Made::Shapes(trace) => d.add_svg(&trace.svg, Default::default())?,
+            Made::Cross(c) => d.add_svg(&c.svg(), Default::default())?,
             Made::Photo(_) => {
                 let src = self.source().context("Missing photo")?;
                 let flash = src.photo_options(&self.want().flash);
@@ -194,8 +211,14 @@ impl TraceUi {
                 )?]
             }
         };
-        d.keep_trace(
+        let part = match made {
+            Made::Cross(c) => c.sewn_part().context("Nothing to sew")?,
+            Made::Shapes(t) if self.whole_frame => t.sewn_part().context("Nothing to sew")?,
+            _ => [0., 0., 1., 1.],
+        };
+        d.keep_trace_of(
             &added,
+            part,
             saved,
             self.editing.as_ref().map(|(id, _)| id.as_str()),
         )
@@ -208,7 +231,8 @@ impl Studio {
         // Its parts are ordinary objects from the start, to select and edit
         // one by one. Converting is a step of its own, so one Undo has the
         // trace back, linked to its picture. (A photo is one object, with
-        // settings of its own: it stays linked.)
+        // settings of its own: it stays linked. So do crosses, a picture
+        // as a whole, to come back to and draw in.)
         let parts = matches!(made, Made::Shapes(_));
         match t.target {
             Target::Open => {
@@ -217,6 +241,11 @@ impl Studio {
                 doc.settings.hoop = self.hoop_dims();
                 doc.settings.hoop_preset = self.ed.doc.settings.hoop_preset.clone();
                 doc.settings.set_hoop_shape(self.ed.doc.settings.hoop().shape);
+                // Made for that fabric, so it's shown on it. (A design it's
+                // placed in keeps its own.)
+                if let Some(c) = t.fabric() {
+                    doc.settings.cloth = c;
+                }
                 let added = t.place(&mut doc, made, saved)?;
                 let id = added.first().and_then(|&i| doc.trace_id(i)).map(str::to_owned);
                 self.open_document(doc);
@@ -251,8 +280,8 @@ impl Studio {
         ensure!(self.trace.is_none(), "A trace is already open");
         let doc = &self.ed.doc;
         let id = doc.trace_id(index).context("Trace not found")?.to_owned();
-        let rev = doc.rev();
         let saved = doc.saved_trace(&id)?;
+        let was = saved.clone();
         let recipe: Recipe = serde_json::from_str(
             saved
                 .settings
@@ -265,6 +294,14 @@ impl Studio {
             .photo
             .as_ref()
             .map(|_| (FlashOptions::of(&shape.params), shape.color));
+        // How much bigger its crosses are now than when they were made, and
+        // how often they're sewn, and how big, if the Stitch panel's had them
+        // changed since.
+        let cross_scale = doc.trace_scale(&id).unwrap_or(1.);
+        let crosses = (shape.params.kind == Some(Kind::Cross)).then(|| {
+            let cell = shape.params.grid.is_none().then(|| shape.params.cross_cell() / cross_scale);
+            (shape.params.cross_times() as u32, cell)
+        });
         let threads = recipe
             .chart
             .as_deref()
@@ -285,6 +322,7 @@ impl Studio {
                 && (0.0..=100.).contains(&recipe.shape.detail)
                 && (0.0..=10.).contains(&recipe.shape.speckle_mm)
                 && (0.3..=5.).contains(&recipe.shape.line_width_mm)
+                && FABRIC_TOLERANCE.contains(&recipe.shape.fabric_tolerance)
                 && zigzag::photo::SPACING_MM.contains(&recipe.photo_spacing),
             "Invalid trace settings"
         );
@@ -297,9 +335,11 @@ impl Studio {
         }
         let _ = t.original_uri.set(saved.original);
         t.bytes = None;
-        t.editing = Some((id, rev));
+        t.editing = Some((id, was));
+        t.whole_frame = recipe.whole_frame || recipe.mode != Mode::Shapes;
         t.mode = recipe.mode;
         t.opts = recipe.shape;
+        t.fabric_color = t.opts.fabric.unwrap_or(t.fabric_color);
         t.initial_width = t.opts.width_mm;
         t.threads = threads;
         t.edits = recipe.edits;
@@ -316,6 +356,13 @@ impl Studio {
             let _ = t.mask.raw.set(Ok(None));
         }
         t.drawing = recipe.drawing;
+        t.cross = recipe.cross;
+        t.cross_scale = cross_scale;
+        t.hand.drawn = recipe.drawn;
+        if let Some((times, cell)) = crosses {
+            t.cross.times = times;
+            t.cross.cell_mm = cell.unwrap_or(t.cross.cell_mm);
+        }
         t.line_settings = recipe.lines;
         t.threshold = recipe.threshold;
         t.satin = recipe.satin;

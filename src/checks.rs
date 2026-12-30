@@ -38,7 +38,7 @@ fn dp(v: f64, places: usize) -> String {
 pub(crate) const SAID_HOLES: &str = "Needle holes bunched";
 pub(crate) const SAID_THICK: &str = "Thread piles up";
 const SAID_RUN_THREADS: &str = "Heavy line";
-pub(crate) const SAID_PIECES: &str = "hard to trim";
+pub const SAID_PIECES: &str = "hard to trim";
 pub(crate) const SAID_TINY: &str = "Tiny stitches one after another";
 pub(crate) const SAID_JUMPS: &str = "Long jumps left uncut";
 /// How the issues [`fix_for`] knows a fix for begin (the rest of each
@@ -2207,8 +2207,9 @@ fn satin_facts_key(tag: u8, s: &Shape, opt: &PlanOptions) -> u64 {
     s.outline.hash(&mut h);
     s.part.hash(&mut h);
     s.joined.hash(&mut h);
-    s.params.hash_canonical(&mut h);
+    s.params.hash_pieces(&mut h);
     s.satin_guides.hash(&mut h);
+    s.pressure.hash(&mut h);
     let ns = if narrow_satin == 0.0 { 0.0f64.to_bits() } else { narrow_satin.to_bits() };
     ns.hash(&mut h);
     widest.to_bits().hash(&mut h);
@@ -2797,6 +2798,7 @@ mod tests {
             background: false,
             echo_holes: None,
             satin_guides: None,
+            pressure: None,
             layered: Vec::new(),
         }
     }
@@ -3872,11 +3874,11 @@ mod tests {
             ("meander", bar(1.0, 1.0), format!("{thin}1.0 mm across")),
             ("cross", bar(1.0, 1.0), format!("{thin}1.0 mm across")),
             ("fill", bar(40.0, 0.03), format!("{thin}0.03 mm across")),
-            // A speck even Run has no stitch for, and a motif too big for
-            // its shape.
+            // A speck even Run has no stitch for, and a motif so big that
+            // none of its line is in its shape.
             ("fill", bar(0.05, 0.05), format!("{small}0.05 × 0.05 mm)")),
             ("run", bar(0.05, 0.05), format!("{small}0.05 × 0.05 mm)")),
-            ("motif_motif=0:0+40:0+40:40", bar(30.0, 30.0), format!("{small}30.0 × 30.0 mm)")),
+            ("motif_motif=0:70+70:70+70:0_tile=80:80_layout=grid", bar(30.0, 30.0), format!("{small}30.0 × 30.0 mm)")),
         ] {
             let svg = format!(
                 r##"<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="80mm" viewBox="0 0 80 80"><path id="{id}" fill="#c00" d="{d}"/></svg>"##

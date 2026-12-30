@@ -1,4 +1,5 @@
 use super::*;
+use zigzag::document::Document;
 
 /// Opening More moves nothing: a changed setting that's above it stays
 /// there, the others are below, and one that's changed there stays
@@ -576,6 +577,41 @@ fn spacing_row(value: Option<f64>) -> egui_kittest::Harness<'static, Option<f64>
     h
 }
 
+/// What's empty of a slider's bar has an edge in a light theme, from its
+/// handle on, and none in a dark one.
+#[test]
+fn an_empty_bar_has_an_edge_in_a_light_theme() {
+    // (Where the edge shows, along the bar.)
+    let edge = |mode: egui::Theme, value: f64, mixed: bool| {
+        let mut bar = egui::Rect::NOTHING;
+        let mut h = egui_kittest::Harness::new_ui(|ui| {
+            theme::apply_palettes(ui.ctx(), theme::LIGHT, theme::DARK);
+            ui.ctx().set_theme(mode);
+            let r = theme::slider_of(ui, &mut { value }, mixed, 0.0..=10.0, 1.0);
+            r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Slider, true, "Bar"));
+            bar = r.rect;
+        });
+        h.run_steps(3);
+        let color = theme::rail_edge_color(if mode == egui::Theme::Dark { &theme::DARK } else { &theme::LIGHT });
+        let seen: Vec<_> = h.output().shapes.iter().filter_map(|s| match &s.shape {
+            egui::Shape::Rect(r) if r.stroke.color == color && r.fill == egui::Color32::TRANSPARENT => {
+                Some(r.rect.intersect(s.clip_rect).x_range())
+            }
+            _ => None,
+        }).collect();
+        drop(h);
+        assert!(seen.len() <= 1, "{seen:?}");
+        seen.first().map(|x| ((x.min - bar.left()) / bar.width(), (x.max - bar.left()) / bar.width()))
+    };
+    let (from, to) = edge(egui::Theme::Light, 5.0, false).expect("an edge");
+    assert!((0.5..0.6).contains(&from) && (to - 1.0).abs() < 0.01, "{from} to {to}");
+    let (from, _) = edge(egui::Theme::Light, 0.0, false).expect("an edge");
+    assert!((0.0..0.2).contains(&from), "{from}");
+    assert_eq!(edge(egui::Theme::Light, 5.0, true).map(|(from, _)| from), Some(0.0), "all of it, with no handle");
+    assert_eq!(edge(egui::Theme::Light, 10.0, false), None, "nothing's empty");
+    assert_eq!(edge(egui::Theme::Dark, 5.0, false), None);
+}
+
 /// A slider dragged to its default is caught there, and unset once it's
 /// let go, not while it's dragged past; a little further off it isn't.
 #[test]
@@ -755,6 +791,131 @@ fn a_slider_reset_in_a_group_stays_reset_on_reopening() {
     assert_eq!((q.fill_angle(), q.fill_spacing(&f)), shown, "reopened as it was saved");
 }
 
+/// Two squares of `kind` on `fabric`, in a group that has a stitch setting
+/// of its own or not, with every row of the Stitch panel there.
+fn two_on(fabric: &str, kind: Kind, grouped: bool) -> Harness<'static, Studio> {
+    let group = if grouped { "petals_fill_angle_x3D_30" } else { "petals" };
+    let svg = format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="40mm" viewBox="0 0 100 40">
+            <g id="{group}">
+                <rect id="one" x="5" y="5" width="15" height="15" fill="#c00000"/>
+                <rect id="two" x="25" y="5" width="15" height="15" fill="#c00000"/>
+            </g>
+        </svg>"##
+    );
+    let mut doc = zigzag::document::Document::from_svg(&svg, "t", None).unwrap();
+    doc.settings.fabric = fabric.into();
+    for s in &mut doc.shapes {
+        s.params.kind = Some(kind);
+    }
+    let mut h = compact_harness(PanelId::Stitch, doc);
+    h.state_mut().prefs.compact = false;
+    h.state_mut().prefs.set_fold("more-stitch", true);
+    h.run_steps(5);
+    h
+}
+
+/// How both are sewn, and how many steps there are to undo.
+fn both_sewn(h: &Harness<'_, Studio>) -> ([zigzag::params::Params; 2], usize) {
+    let of = [0, 1].map(|i| h.state().ed.doc.shapes[i].params.clone());
+    (of, h.state().ed.undo.len())
+}
+
+/// Only selecting objects of a group that has settings sets nothing, on any
+/// fabric: a slider on its default can come back from its steps a hair off
+/// it (0.35 as 0.35000000000000003), which nobody set. Nor does it take the
+/// value one of them has of its own.
+#[test]
+fn selecting_an_object_in_a_group_with_settings_changes_nothing() {
+    for fabric in &zigzag::params::FABRICS {
+        for kind in [Kind::Fill, Kind::Satin, Kind::Contour, Kind::Run, Kind::Applique, Kind::Meander, Kind::Tartan] {
+            let mut h = two_on(fabric.id, kind, true);
+            for own in [[None, None], [None, Some(0.6)]] {
+                for (i, spacing) in own.into_iter().enumerate() {
+                    h.state_mut().ed.doc.shapes[i].params.spacing = spacing;
+                    // (As the design was opened: not an edit to undo.)
+                    h.state_mut().ed.stable.shapes[i].params.spacing = spacing;
+                }
+                let was = both_sewn(&h);
+                for picked in [&[0][..], &[1], &[0, 1], &[1, 0]] {
+                    h.state_mut().set_selection(picked);
+                    h.run_steps(10);
+                    let sliders = h.query_all_by_role(egui::accesskit::Role::Slider).count();
+                    assert!(sliders > 0, "{kind:?}: its rows are there");
+                    assert_eq!(both_sewn(&h), was, "{} {kind:?} {own:?} {picked:?}", fabric.id);
+                }
+                h.state_mut().set_selection(&[]);
+                h.run_steps(5);
+            }
+        }
+    }
+}
+
+/// Put back to its default, by a double-click or dragged there, a setting is
+/// unset, or in a group that has settings the default is said outright: of
+/// one, or of several that differ, the first with a value of its own or not.
+#[test]
+fn a_setting_put_back_says_its_default_only_in_a_group_with_settings() {
+    for (fabric, kind) in [("thin-cap", Kind::Fill), ("leather", Kind::Fill), ("leather", Kind::Contour)] {
+        let f = zigzag::params::Fabric::by_id(fabric).unwrap();
+        let (usual, t) = if kind == Kind::Contour {
+            // (Its small spacings are spread out along the bar.)
+            (0.45, (0.45_f64 / 0.25).ln() / (20.0_f64 / 0.25).ln())
+        } else {
+            (f.fill_spacing, (f.fill_spacing - 0.15) / (0.8 - 0.15))
+        };
+        for grouped in [true, false] {
+            for (picked, own) in [
+                (&[0][..], [Some(0.7), Some(0.75)]),
+                (&[0, 1], [Some(0.7), Some(0.75)]),
+                (&[0, 1], [None, Some(0.75)]),
+                (&[0, 1], [Some(0.7), None]),
+            ] {
+                for dragged in [false, true] {
+                    let what = format!("{fabric} {kind:?} grouped={grouped} {picked:?} {own:?} dragged={dragged}");
+                    let mut h = two_on(fabric, kind, grouped);
+                    for (i, spacing) in own.into_iter().enumerate() {
+                        h.state_mut().ed.doc.shapes[i].params.spacing = spacing;
+                        h.state_mut().ed.stable.shapes[i].params.spacing = spacing;
+                    }
+                    h.state_mut().set_selection(picked);
+                    h.run_steps(10);
+                    let was = both_sewn(&h);
+                    let home = on_bar(&h, "Spacing", t);
+                    if dragged {
+                        drag(&mut h, home + Vec2::new(30.0, 0.0), home);
+                    } else {
+                        crate::app::tests::double_click(&mut h, home + Vec2::new(30.0, 0.0));
+                    }
+                    h.run_steps(10);
+                    let (now, undo) = both_sewn(&h);
+                    for i in [0, 1] {
+                        let spacing = now[i].spacing;
+                        if !picked.contains(&i) {
+                            assert_eq!(spacing, own[i], "{what}: not selected");
+                        } else if grouped {
+                            assert!(spacing.is_some_and(|s| (s - usual).abs() < 1e-9), "{what}: {spacing:?}");
+                        } else {
+                            assert_eq!(spacing, None, "{what}");
+                        }
+                    }
+                    // (A double-click on several that differ can be two: their
+                    // slider's handle is narrower till its first click, and
+                    // the second comes out a hair off that.)
+                    let most = if picked.len() > 1 && !dragged { 2 } else { 1 };
+                    let steps = undo - was.1;
+                    assert!((1..=most).contains(&steps), "{what}: {steps} steps");
+                    for _ in 0..steps {
+                        h.state_mut().run_action(crate::commands::Action::Undo);
+                        h.run_steps(10);
+                    }
+                    assert_eq!(both_sewn(&h), was, "{what}: undone, and still selected");
+                }
+            }
+        }
+    }
+}
+
 /// A double-click on a slider is one change to undo, back to what it was.
 #[test]
 fn a_double_click_reset_is_one_undo_step() {
@@ -818,4 +979,115 @@ fn a_disabled_slider_isnt_reset_by_a_double_click() {
     }
     h.run_steps(3);
     assert_eq!(*h.state(), Some(0.7));
+}
+
+/// The Stitch or Transform panel, everything under its "…"s shown.
+fn opened(panel: PanelId, doc: Document, sel: &[usize]) -> Harness<'static, Studio> {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::NodeT;
+    let mut h = compact_harness(panel, doc);
+    h.state_mut().prefs.compact = false;
+    h.state_mut().prefs.set_fold("more-stitch", true);
+    h.state_mut().set_selection(sel);
+    h.run_steps(8);
+    for _ in 0..12 {
+        let closed = h.query_all_by_role(Role::Button).find(|n| {
+            let a = n.accesskit_node();
+            a.supports_expand_collapse() && a.data().is_expanded() == Some(false) && n.rect().left() > 640.0
+        });
+        let Some(at) = closed.map(|n| n.rect().center()) else { break };
+        press_at(&mut h, at);
+    }
+    h
+}
+
+fn two_squares() -> Document {
+    Document::from_svg(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="60mm" viewBox="0 0 100 60">
+            <rect id="one" x="5" y="5" width="15" height="15" fill="#c00000"/>
+            <rect id="two" x="35" y="5" width="15" height="15" fill="#c00000"/>
+        </svg>"##,
+        "t",
+        None,
+    )
+    .unwrap()
+}
+
+/// A number field clicked and left, nothing typed in it, changes nothing:
+/// what it says is rounded, in inches most of all.
+#[test]
+fn a_field_left_as_it_was_changes_nothing() {
+    use crate::units::Unit;
+    use egui::accesskit::Role;
+    for (panel, around, unit) in [
+        (PanelId::Stitch, false, Unit::In),
+        (PanelId::Stitch, true, Unit::Mm),
+        (PanelId::Transform, false, Unit::In),
+    ] {
+        let mut doc = two_squares();
+        let i = if around { doc.add_shape_around(&[0, 1], 22.6, None, None).unwrap() } else { 0 };
+        let mut h = opened(panel, doc, &[i]);
+        h.state_mut().set_units(unit);
+        h.run_steps(20);
+        let all = |h: &Harness<'_, Studio>| {
+            let ed = &h.state().ed;
+            format!("{} {} {:?}", ed.undo.len(), ed.doc.xml, ed.doc.shapes.iter().map(|s| &s.params).collect::<Vec<_>>())
+        };
+        let was = all(&h);
+        let mut left = 0;
+        for k in 0..h.query_all_by_role(Role::SpinButton).count() {
+            let Some(at) = h.query_all_by_role(Role::SpinButton).nth(k).map(|n| n.rect().center()) else { continue };
+            if at.y > 880.0 || at.x < 640.0 {
+                continue;
+            }
+            press_at(&mut h, at);
+            h.key_press(egui::Key::Tab);
+            h.run_steps(12);
+            left += 1;
+            assert_eq!(all(&h), was, "{panel:?} in {unit:?}, field {k}");
+        }
+        assert!(left > 2, "{panel:?}: only {left} fields");
+        crate::units::set_current(Unit::Mm);
+    }
+}
+
+/// Corners set for two contour fills is set for both.
+#[test]
+fn corners_go_to_every_contour_selected() {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::NodeT;
+    let mut doc = two_squares();
+    for s in &mut doc.shapes {
+        s.params.kind = Some(Kind::Contour);
+    }
+    let mut h = opened(PanelId::Stitch, doc, &[0, 1]);
+    let round = |n: &egui_kittest::Node<'_>| n.accesskit_node().label().is_some_and(|l| l == "Round");
+    let at = h.query_all_by_role(Role::Tab).find(round).unwrap().rect().center();
+    press_at(&mut h, at);
+    let bends: Vec<_> = h.state().ed.doc.shapes.iter().map(|s| s.params.bends).collect();
+    assert_eq!(bends, [Some(zigzag::stitch::contour::Bends::Round); 2]);
+}
+
+/// A satin outline taken off a shape with a hole is two lines, and stays
+/// two when it's reset; which way it's been flipped stays too.
+#[test]
+fn reset_keeps_what_an_outlines_lines_are() {
+    let mut doc = Document::from_svg(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="60mm" viewBox="0 0 60 60">
+            <path id="ring" fill-rule="evenodd" d="M10 10H50V50H10ZM16 16V44H44V16Z" fill="#c00000" stroke="#0000c0" stroke-width="2"/>
+        </svg>"##,
+        "t",
+        None,
+    )
+    .unwrap();
+    let line = doc.shapes.iter().position(|s| s.outline).unwrap();
+    doc.shapes[line].params.kind = Some(Kind::Satin);
+    let i = doc.detach_outlines(&[line]).unwrap()[0];
+    let shape = &mut doc.shapes[i];
+    assert!(shape.params.centerlines == Some(true) && !shape.can_pair_rails());
+    shape.params.prong_mirror = Some(true);
+    shape.params.spacing = Some(0.7);
+    crate::app::reset_settings(shape);
+    assert_eq!((shape.params.centerlines, shape.params.prong_mirror, shape.params.spacing), (Some(true), Some(true), None));
+    assert!(!shape.can_pair_rails(), "still two lines, not a column between them");
 }

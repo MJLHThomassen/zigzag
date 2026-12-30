@@ -10,14 +10,43 @@
 //! decimal comma reads as a point does (`2,5` is 2.5), as it's typed
 //! where that's how numbers are written.
 
+use std::cell::RefCell;
 use std::ops::RangeInclusive;
+use std::rc::Rc;
 
 pub use zigzag::editor::units::*;
+
+/// What a number field says. It's rounded (0.42 mm is 0.02 in), and a field
+/// that's clicked and left reads back what's in it: still what it said,
+/// that isn't a number typed in it, and the value stays all it was.
+#[derive(Clone, Default)]
+pub struct Said(Rc<RefCell<Option<String>>>);
+
+impl Said {
+    pub fn says(&self, text: String) -> String {
+        *self.0.borrow_mut() = Some(text.clone());
+        text
+    }
+
+    /// `typed` read with `parse`, if it isn't only what the field said.
+    pub fn read(&self, typed: &str, parse: impl FnOnce(&str) -> Option<f64>) -> Option<f64> {
+        if self.0.borrow().as_deref() == Some(typed) { None } else { parse(typed) }
+    }
+
+    /// `field` saying its number as it does anyway, and read with `parse`.
+    pub fn field<'a>(field: egui::DragValue<'a>, parse: impl 'a + Fn(&str) -> Option<f64>) -> egui::DragValue<'a> {
+        let says = Said::default();
+        let reads = says.clone();
+        field
+            .custom_formatter(move |v, places| says.says(egui::emath::format_with_decimals_in_range(v, places)))
+            .custom_parser(move |s| reads.read(s, &parse))
+    }
+}
 
 /// A field for a number that isn't a length (an angle, a percentage): typed
 /// with a decimal comma or a point, as lengths are.
 pub fn drag<N: egui::emath::Numeric>(value: &mut N) -> egui::DragValue<'_> {
-    egui::DragValue::new(value).custom_parser(number)
+    Said::field(egui::DragValue::new(value), number)
 }
 
 /// A field for a length kept in millimetres, shown and typed in the
@@ -50,6 +79,8 @@ pub fn drag_mm_bare(
 ) -> egui::DragValue<'_> {
     let u = current();
     let k = 1.0 / u.mm();
+    let says = Said::default();
+    let reads = says.clone();
     egui::DragValue::from_get_set(move |set| {
         if let Some(x) = set {
             *value = x / k;
@@ -60,8 +91,8 @@ pub fn drag_mm_bare(
     .speed(speed * k)
     .fixed_decimals(u.decimals())
     // (Only as it's shown: what it's dragged from is all of it.)
-    .custom_formatter(move |v, _| plain(v, u.decimals()))
-    .custom_parser(move |s| u.parse(s))
+    .custom_formatter(move |v, _| says.says(plain(v, u.decimals())))
+    .custom_parser(move |s| reads.read(s, |s| u.parse(s)))
 }
 
 /// [`drag_mm`] in a panel: without its unit (it's the one the status bar

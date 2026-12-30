@@ -69,11 +69,16 @@ pub fn panic_text(e: &Box<dyn std::any::Any + Send>) -> String {
 
 /// While a slow plan runs, keep at most one more document snapshot.
 /// A full channel means the worker already has a notification to read it.
-#[derive(Default)]
-struct LatestJob(Mutex<Option<(u64, Job)>>);
+pub(super) struct LatestJob<T>(Mutex<Option<(u64, T)>>);
 
-impl LatestJob {
-    fn send(&self, wake: &SyncSender<()>, generation: u64, job: Job) -> bool {
+impl<T> Default for LatestJob<T> {
+    fn default() -> Self {
+        LatestJob(Mutex::new(None))
+    }
+}
+
+impl<T> LatestJob<T> {
+    pub(super) fn send(&self, wake: &SyncSender<()>, generation: u64, job: T) -> bool {
         *self.0.lock().unwrap() = Some((generation, job));
         match wake.try_send(()) {
             Ok(()) | Err(TrySendError::Full(())) => true,
@@ -84,14 +89,16 @@ impl LatestJob {
         }
     }
 
-    fn take(&self) -> Option<(u64, Job)> {
+    pub(super) fn take(&self) -> Option<(u64, T)> {
         self.0.lock().unwrap().take()
     }
 }
 
 pub struct Planner {
     jobs: Option<SyncSender<()>>,
-    latest: Arc<LatestJob>,
+    latest: Arc<LatestJob<Job>>,
+    /// How the worker wakes the window, for others that work beside it.
+    wake: Option<Wake>,
     done: Option<Receiver<(u64, Done)>>,
     /// The plan [`Planner::wait`] saw come back, for [`Planner::take`].
     came: Option<Done>,
@@ -119,6 +126,7 @@ impl Default for Planner {
         Planner {
             jobs: None,
             latest: Arc::default(),
+            wake: None,
             done: None,
             came: None,
             generation: 0,
@@ -162,7 +170,13 @@ impl Planner {
         self.held = None;
     }
 
+    /// How the window is woken, once there's a worker that does.
+    pub fn wake(&self) -> Option<Wake> {
+        self.wake.clone()
+    }
+
     fn start(&mut self, wake: Wake) {
+        self.wake = Some(wake.clone());
         let (job_tx, job_rx) = mpsc::sync_channel::<()>(1);
         let latest = self.latest.clone();
         let (done_tx, done_rx) = mpsc::channel::<(u64, Done)>();

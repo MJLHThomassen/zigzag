@@ -86,9 +86,10 @@ impl Studio {
 
     /// Take in a plan the worker finished (if it's still the newest).
     pub fn take_plan(&mut self) {
+        self.ws.take_lift(&mut self.ed, 0.0);
         // A result from the preceding drop would replace the blocks already
         // split and restored for this drag. Release requests a fresh plan.
-        if self.ws.drag.as_ref().is_some_and(|d| d.split) && self.ed.drag_preview.is_some() {
+        if self.ws.keeps_plan(&self.ed) {
             return;
         }
         if let Some(planned) = self.ed.take_plan() {
@@ -174,6 +175,14 @@ mod tests {
         assert!(!s.ed.planner.pending && s.ed.design.blocks.is_empty() && s.ed.issues.is_empty());
         // (What the worker was asked for isn't taken when it comes.)
         for _ in 0..20 {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+            h.run_steps(1);
+        }
+        // (Its own plan takes longer on a busy computer.)
+        for _ in 0..1000 {
+            if h.state().plan_is_current() {
+                break;
+            }
             std::thread::sleep(std::time::Duration::from_millis(10));
             h.run_steps(1);
         }

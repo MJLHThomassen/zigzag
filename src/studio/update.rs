@@ -1659,6 +1659,15 @@ impl Default for Updater {
     }
 }
 
+/// What's said when an update didn't open and `version` was put back.
+fn put_back_text(version: &str) -> String {
+    tr!(
+        "So ZigZag {version} was put back, and nothing of yours was changed. The update won't be offered again by itself; {menu} › Check for Updates still has it.",
+        version = version,
+        menu = crate::commands::updates_menu()
+    )
+}
+
 /// Open a release's page in the browser. Its address comes from the feed:
 /// only ever a web page, never a file to run or an option to the command.
 fn open_page(url: &str) {
@@ -2950,13 +2959,7 @@ impl crate::app::Studio {
                             ui,
                             &tr!("ZigZag {version} didn't open", version = version_name(*v)),
                         );
-                        dialog::body(
-                            ui,
-                            &tr!(
-                                "So ZigZag {version} was put back, and nothing of yours was changed. The update won't be offered again by itself; ZigZag › Check for Updates still has it.",
-                                version = here
-                            ),
-                        );
+                        dialog::body(ui, &put_back_text(here));
                         dialog::buttons(ui, |ui| {
                             close = dialog::primary(ui, tr("OK"), true).clicked();
                         });
@@ -4576,6 +4579,26 @@ mod tests {
         assert_eq!(u.skip, Some([9, 9, 9]));
 
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// It says where the update still is by the menu's and the command's own
+    /// names, in every language.
+    #[test]
+    fn a_put_back_update_is_where_its_message_says() {
+        use crate::commands::{Action, action_groups, updates_menu};
+        use zigzag::i18n;
+        let (menu, command) = action_groups()
+            .into_iter()
+            .find_map(|(menu, a)| a.iter().find(|a| a.0 == Action::CheckForUpdates).map(|a| (menu, a.1)))
+            .unwrap();
+        for code in std::iter::once(None).chain(i18n::LANGUAGES.iter().map(|l| Some(l.code))) {
+            i18n::set_thread_language(code);
+            assert_eq!(updates_menu(), tr(menu), "{code:?}");
+            let path = format!("{} › {}", tr(menu), tr(command).trim_end_matches('…'));
+            let text = put_back_text("0.1.28");
+            assert!(text.contains(&path), "{code:?}: {path:?} isn't in {text:?}");
+        }
+        i18n::set_thread_language(None);
     }
 
     /// The new copy handing over to a ZigZag that's open already exits at

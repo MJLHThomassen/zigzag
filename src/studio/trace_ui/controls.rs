@@ -1,4 +1,5 @@
 use super::*;
+use zigzag::i18n::trc;
 use crate::icons::Icon;
 use crate::crop_box::{GRAB, crop_on_screen, follow_crop, handles};
 pub(super) use crate::crop_box::{CropDrag, WHOLE};
@@ -7,6 +8,14 @@ pub(super) use crate::preview_zoom::PreviewZoom;
 use crate::preview_zoom::{square, tool, INSET};
 
 const SLIDER_WIDTH: f32 = 100.;
+
+/// How a photo is sewn.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Style {
+    Rows,
+    Cross,
+    Lines,
+}
 
 /// How far in what isn't in the form's columns starts: where "Ignore
 /// specks" does. (The English, in every language: they all start alike.)
@@ -21,6 +30,43 @@ pub(super) fn dimensions(f: &mut theme::Form, width_mm: &mut f64, aspect: f64) {
         ui.add(crate::units::drag_mm(width_mm, 5.0..=400.0, 0.5))
             .labelled_by(label);
         theme::caption(ui, format!("× {}", crate::units::fmt_mm(*width_mm * aspect)));
+    });
+}
+
+/// The threads the picture's colors become: its own, a chart or a palette.
+pub(super) fn threads_row(
+    f: &mut theme::Form,
+    threads: &mut Option<crate::palettes::Source>,
+    o: &mut TraceOptions,
+    thread_choices: &[(Option<crate::palettes::Source>, String)],
+) {
+    f.row(tr("Threads"), |ui, l| {
+        let name = |s: Option<crate::palettes::Source>| {
+            thread_choices
+                .iter()
+                .find(|(c, _)| *c == s)
+                .map(|(_, n)| n.clone())
+                .unwrap_or_default()
+        };
+        egui::ComboBox::from_id_salt("trace-threads")
+            .width(ui.available_width())
+            .height(360.0)
+            .selected_text(name(*threads))
+            .truncate()
+            .show_ui(ui, |ui| {
+                for (k, (c, n)) in thread_choices.iter().enumerate() {
+                    // (The picture's own, the charts, your palettes.)
+                    if k == 1 || matches!(c, Some(crate::palettes::Source::Mine(0))) {
+                        ui.separator();
+                    }
+                    if ui.selectable_value(threads, *c, n).clicked() {
+                        // Drop any embedded palette when choosing new threads.
+                        o.threads.clear();
+                    }
+                }
+            })
+            .response
+            .labelled_by(l);
     });
 }
 
@@ -44,6 +90,56 @@ pub(super) fn slider(
     })
 }
 
+/// The fabric's color, or the slash of the threads' None while there isn't
+/// one. It opens to None and the colors, which start at `last`.
+fn fabric_swatch(ui: &mut egui::Ui, fabric: &mut Option<[u8; 3]>, last: &mut [u8; 3]) {
+    let (r, button) = ui.allocate_exact_size(ui.spacing().interact_size, egui::Sense::click());
+    let now = match fabric {
+        Some([r, g, b]) => format!("#{r:02x}{g:02x}{b:02x}"),
+        None => tr("None").to_string(),
+    };
+    button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, format!("{}: {now}", tr("Fabric"))));
+    match *fabric {
+        Some(c) => {
+            let painter = ui.painter();
+            painter.rect_filled(r, 3., Color32::from_rgb(c[0], c[1], c[2]));
+            painter.rect_stroke(r, 3., egui::Stroke::new(1., Color32::from_black_alpha(45)), egui::StrokeKind::Inside);
+        }
+        None => crate::thread_parts::paint_slash(ui, r, false),
+    }
+    if button.hovered() || button.has_focus() {
+        let line = egui::Stroke::new(1.5, theme::pal_ui(ui).text);
+        ui.painter().rect_stroke(r.expand(1.), 4., line, egui::StrokeKind::Outside);
+    }
+    egui::Popup::menu(&button).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+        ui.spacing_mut().item_spacing.y = space::S;
+        ui.horizontal(|ui| {
+            let (r, none) = ui.allocate_exact_size(Vec2::splat(22.), egui::Sense::click());
+            none.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, fabric.is_none(), tr("None")));
+            crate::thread_parts::paint_slash(ui, r, fabric.is_none());
+            // (Its name is part of it.)
+            if none.clicked() | ui.add(egui::Label::new(tr("None")).selectable(false).sense(egui::Sense::click())).clicked() {
+                *fabric = None;
+                ui.close();
+            }
+        });
+        ui.spacing_mut().slider_width = 275.;
+        let mut color = Color32::from_rgb(last[0], last[1], last[2]);
+        let colors = ui.scope(|ui| {
+            egui::color_picker::color_picker_color32(ui, &mut color, egui::color_picker::Alpha::Opaque);
+        });
+        // (Not by its word for whether it changed, which rounding can set
+        // off as it opens. A click on the color it opened at chooses that.)
+        let color = [color.r(), color.g(), color.b()];
+        let pressed = colors.response.contains_pointer() && ui.input(|i| i.pointer.primary_pressed());
+        if color != *last || pressed {
+            *last = color;
+            *fabric = Some(color);
+        }
+    });
+    button.on_hover_text(tr("Areas in this color are left unsewn"));
+}
+
 fn disclosure(ui: &mut egui::Ui, label: &str, open: &mut bool, changed: bool) -> bool {
     let tip = if *open { tr("Collapse") } else { tr("Expand") };
     let name = format!("{tip} · {label}");
@@ -51,26 +147,44 @@ fn disclosure(ui: &mut egui::Ui, label: &str, open: &mut bool, changed: bool) ->
 }
 
 impl TraceUi {
+    /// What the picture is made into: shapes, or a photo in one of its
+    /// styles.
     pub(super) fn mode_selector(&mut self, ui: &mut egui::Ui) {
-        // (A line drawing is shapes of another kind, with settings of its
-        // own: chosen here, above them.)
-        let mut kind = (self.mode, self.mode == Mode::Shapes && self.drawing);
-        // Center on the whole column, even when a scrollbar appears below.
-        let modes = [
-            ((Mode::Shapes, false), tr("Shapes")),
-            ((Mode::Photo, false), tr("Photo")),
-            ((Mode::Shapes, true), tr("Line Drawing")),
+        let mut style = self.style();
+        let styles = [
+            (None, tr("Shapes")),
+            (Some(Style::Rows), trc("photo style", "Rows")),
+            (Some(Style::Cross), trc("photo style", "Cross")),
+            (Some(Style::Lines), trc("photo style", "Line")),
         ];
-        let selector = ui.vertical_centered(|ui| {
-            theme::fitted(ui, OPTIONS_WIDTH, |ui| {
-                theme::segmented(ui, "trace-mode", &mut kind, &modes)
-            })
+        // Center on the whole column, even when a scrollbar appears below.
+        ui.vertical_centered(|ui| {
+            theme::fitted(ui, OPTIONS_WIDTH, |ui| theme::segmented(ui, "trace-mode", &mut style, &styles))
         });
-        if selector.inner {
-            (self.mode, self.drawing) = kind;
-            if !self.cropping() {
-                self.view = View::Result;
-            }
+        if style != self.style() {
+            self.set_style(style);
+        }
+    }
+
+    fn set_style(&mut self, style: Option<Style>) {
+        self.drawing = style == Some(Style::Lines);
+        self.picking = None;
+        self.mode = match style {
+            None | Some(Style::Lines) => Mode::Shapes,
+            Some(Style::Rows) => Mode::Photo,
+            Some(Style::Cross) => Mode::Cross,
+        };
+        if !self.cropping() {
+            self.view = View::Result;
+        }
+    }
+
+    /// How it's sewn as a photo; none as shapes.
+    fn style(&self) -> Option<Style> {
+        match self.mode {
+            Mode::Shapes => self.drawing.then_some(Style::Lines),
+            Mode::Photo => Some(Style::Rows),
+            Mode::Cross => Some(Style::Cross),
         }
     }
 
@@ -91,6 +205,8 @@ impl TraceUi {
                 by_color,
                 self.editing.is_some(),
             );
+        } else if self.mode == Mode::Cross {
+            self.cross_form(ui, thread_choices);
         } else {
             self.shape_options(ui, thread_choices);
         }
@@ -158,6 +274,80 @@ impl TraceUi {
         open
     }
 
+    /// The fabric the design is for, whose color is left unsewn wherever it
+    /// is in the picture: none until it's chosen, from its swatch or with
+    /// the eyedropper. How near a color counts as it is only asked then.
+    fn fabric_rows(&mut self, f: &mut theme::Form) {
+        let was = self.opts.fabric;
+        let mut pick = false;
+        f.row(tr("Fabric"), |ui, _| {
+            fabric_swatch(ui, &mut self.opts.fabric, &mut self.fabric_color);
+            pick = theme::icon_button(ui, Icon::Eyedropper, tr("Pick from picture"), self.picking.is_some(), 22.).clicked();
+        });
+        if self.opts.fabric.is_some() {
+            let o = &mut self.opts.fabric_tolerance;
+            slider(f, tr("Tolerance"), o, TraceOptions::default().fabric_tolerance, FABRIC_TOLERANCE, "%");
+        }
+        if self.opts.fabric != was {
+            self.cancel_pick();
+            if !self.cropping() {
+                self.view = View::Result;
+            }
+        }
+        if pick && !self.cancel_pick() {
+            self.cancel_crop();
+            // (The picture as it's traced: cropped, its colors adjusted.)
+            self.picking = Some(std::mem::replace(&mut self.view, View::Edited));
+        }
+    }
+
+    /// Put the eyedropper away, back to the view it was taken out in.
+    fn cancel_pick(&mut self) -> bool {
+        let Some(view) = self.picking.take() else { return false };
+        self.view = view;
+        true
+    }
+
+    /// The color at `at` (parts of the picture's width and height) as it's
+    /// traced: the mean of the nine pixels there, so one odd pixel doesn't
+    /// decide it. None where the picture's see-through or not ready.
+    fn color_at(&self, at: Vec2) -> Option<[u8; 3]> {
+        let image = &self.source()?.image;
+        let (w, h) = image.size();
+        let pixel = |x: i64, y: i64| {
+            let inside = (0..i64::from(w)).contains(&x) && (0..i64::from(h)).contains(&y);
+            let i = inside.then_some((y * i64::from(w) + x) as usize * 4)?;
+            image.rgba().get(i..i + 4).filter(|p| p[3] >= 128)
+        };
+        let (x, y) = ((at.x * w as f32).floor() as i64, (at.y * h as f32).floor() as i64);
+        pixel(x, y)?;
+        let near: Vec<&[u8]> = (y - 1..=y + 1).flat_map(|y| (x - 1..=x + 1).filter_map(move |x| pixel(x, y))).collect();
+        let n = near.len() as u32;
+        Some(std::array::from_fn(|c| ((near.iter().map(|p| u32::from(p[c])).sum::<u32>() + n / 2) / n) as u8))
+    }
+
+    /// The eyedropper over the picture, drawn at `img` (`visible` of it in
+    /// sight): the color under the pointer beside it, and a click takes it
+    /// and leaves it out, ticked before or not.
+    pub(super) fn pick_fabric(&mut self, ui: &mut egui::Ui, img: egui::Rect, visible: egui::Rect) {
+        let r = ui
+            .interact(visible, ui.scope_id().with("trace-pick"), egui::Sense::click())
+            .on_hover_cursor(egui::CursorIcon::Crosshair);
+        r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr("Click the fabric color in the picture.")));
+        let Some(p) = r.interact_pointer_pos().or(r.hover_pos()) else { return };
+        let Some(color) = self.color_at((p - img.min) / img.size()) else { return };
+        if r.clicked() {
+            self.opts.fabric = Some(color);
+            self.fabric_color = color;
+            self.picking = None;
+            self.view = View::Result;
+            return;
+        }
+        let at = p + egui::vec2(20., -20.);
+        ui.painter().circle(at, 13., Color32::from_rgb(color[0], color[1], color[2]), egui::Stroke::new(2., Color32::WHITE));
+        ui.painter().circle_stroke(at, 14.5, egui::Stroke::new(1., Color32::from_gray(34)));
+    }
+
     pub(super) fn mask_controls(&mut self, ui: &mut egui::Ui) {
         // Preserve the soft mask on the automatic path until cleanup is requested.
         // (One form with the model above it: the labels in its column, the
@@ -196,8 +386,8 @@ impl TraceUi {
         ui: &mut egui::Ui,
         thread_choices: &[(Option<crate::palettes::Source>, String)],
     ) {
-        let o = &mut self.opts;
         theme::form(ui, "trace-form", |f| {
+            let o = &mut self.opts;
             if self.drawing {
                 f.row(tr("Stitch"), |ui, _| {
                     theme::segmented(
@@ -238,34 +428,11 @@ impl TraceUi {
                         .labelled_by(l);
                 });
             }
-            f.row(tr("Threads"), |ui, l| {
-                let name = |s: Option<crate::palettes::Source>| {
-                    thread_choices
-                        .iter()
-                        .find(|(c, _)| *c == s)
-                        .map(|(_, n)| n.clone())
-                        .unwrap_or_default()
-                };
-                egui::ComboBox::from_id_salt("trace-threads")
-                    .width(ui.available_width())
-                    .height(360.0)
-                    .selected_text(name(self.threads))
-                    .truncate()
-                    .show_ui(ui, |ui| {
-                        for (k, (c, n)) in thread_choices.iter().enumerate() {
-                            // (The picture's own, the charts, your palettes.)
-                            if k == 1 || matches!(c, Some(crate::palettes::Source::Mine(0))) {
-                                ui.separator();
-                            }
-                            if ui.selectable_value(&mut self.threads, *c, n).clicked() {
-                                // Drop any embedded palette when choosing new threads.
-                                o.threads.clear();
-                            }
-                        }
-                    })
-                    .response
-                    .labelled_by(l);
-            });
+            threads_row(f, &mut self.threads, o, thread_choices);
+            if !self.drawing {
+                self.fabric_rows(f);
+            }
+            let o = &mut self.opts;
             // Apply retains the existing frame. Resize it on the canvas.
             if self.editing.is_none() {
                 dimensions(f, &mut o.width_mm, self.aspect);
@@ -288,10 +455,14 @@ impl TraceUi {
     pub(super) fn reset(&mut self) {
         // (A placed trace's width is its crop's: `set_crop` sees to it.)
         let width = if self.editing.is_some() { self.opts.width_mm } else { self.initial_width };
-        (self.opts, self.flash) = initial_options(&self.image, width, self.initial_dark);
+        (self.opts, self.flash) = initial_options(&self.image, width, is_dark(self.initial_cloth));
+        self.fabric_color = self.initial_cloth;
+        self.picking = None;
         self.threads = self.initial_threads;
         self.edits = ImageEdits { crop: self.edits.crop, ..Default::default() };
         self.drawing = false;
+        self.cross = Default::default();
+        self.hand = Default::default();
         self.line_settings = Default::default();
         self.background_open = None;
         self.adjustments_open = false;
@@ -368,6 +539,7 @@ impl TraceUi {
             }
             return;
         }
+        self.hand_tools(ui, preview);
         let dot = |rect: egui::Rect| {
             let at = rect.right_top() + egui::vec2(-4., 4.);
             ui.painter().circle(at, 4., theme::pal_ui(ui).accent, egui::Stroke::new(1., Color32::WHITE));
@@ -399,14 +571,22 @@ impl TraceUi {
     /// Fit the whole picture for a fresh box. Keep the applied crop until
     /// the new box is confirmed.
     fn start_crop(&mut self) {
+        self.cancel_pick();
         self.crop_box = WHOLE;
         self.crop_drag = None;
         self.before_crop = Some((self.view, std::mem::take(&mut self.zoom)));
         self.view = View::Original;
     }
 
+    /// Escape: put the eyedropper, the pencil or the eraser away, or cancel
+    /// the pending crop, leaving the trace window open. False when there's
+    /// none of them.
+    pub(crate) fn step_back(&mut self) -> bool {
+        self.cancel_pick() || self.cancel_crop() || self.put_away()
+    }
+
     /// Cancel only the pending crop, leaving the trace window open.
-    pub(crate) fn cancel_crop(&mut self) -> bool {
+    pub(super) fn cancel_crop(&mut self) -> bool {
         let Some((view, zoom)) = self.before_crop.take() else { return false };
         self.view = view;
         self.zoom = zoom;

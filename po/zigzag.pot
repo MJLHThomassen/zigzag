@@ -136,7 +136,7 @@ msgstr ""
 msgid "Edit"
 msgstr ""
 
-#: src/studio/commands.rs src/studio/shortcuts.rs
+#: src/studio/commands.rs src/studio/shortcuts.rs src/studio/trace_ui/cross.rs
 msgid "Undo"
 msgstr ""
 
@@ -168,7 +168,7 @@ msgstr ""
 msgid "Duplicate"
 msgstr ""
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/share.rs src/studio/wlan/connect/files.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/library.rs src/studio/reference_images.rs src/studio/satin_guides.rs src/studio/shape_library/panel.rs src/studio/share.rs src/studio/wlan/connect/files.rs
 msgid "Delete"
 msgstr ""
 
@@ -240,7 +240,7 @@ msgstr ""
 msgid "Ungroup"
 msgstr ""
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/settings.rs src/studio/shape_library/panel.rs
 msgid "Rename"
 msgstr ""
 
@@ -301,6 +301,14 @@ msgid "Merge Run Segments"
 msgstr ""
 
 #: src/studio/commands.rs
+msgid "Make Redwork"
+msgstr ""
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Make Filled Shape"
+msgstr ""
+
+#: src/studio/commands.rs
 msgid "Simplify…"
 msgstr ""
 
@@ -352,7 +360,7 @@ msgstr ""
 msgid "Crop"
 msgstr ""
 
-#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/thread_parts.rs src/studio/threads.rs
+#: src/document/pathfinder.rs src/studio/commands.rs src/studio/dock.rs src/studio/shape_library/panel.rs src/studio/thread_parts.rs src/studio/threads.rs
 msgid "Outline"
 msgstr ""
 
@@ -404,6 +412,10 @@ msgstr ""
 msgid "Create Pattern…"
 msgstr ""
 
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Add to Library"
+msgstr ""
+
 #: src/studio/commands.rs
 msgid "Add Shape Around"
 msgstr ""
@@ -418,6 +430,14 @@ msgstr ""
 
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Unlink Shape"
+msgstr ""
+
+#: src/studio/commands.rs src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate Left 90°"
+msgstr ""
+
+#: src/studio/commands.rs src/studio/layout.rs src/studio/rotate.rs
+msgid "Rotate Right 90°"
 msgstr ""
 
 #: src/studio/commands.rs
@@ -557,7 +577,7 @@ msgid "Break into Columns"
 msgstr ""
 
 #: src/studio/commands.rs
-msgid "3D Layers"
+msgid "3D Layers…"
 msgstr ""
 
 #: src/studio/commands.rs
@@ -578,6 +598,10 @@ msgstr ""
 
 #: src/studio/commands.rs
 msgid "One Piece at a Time"
+msgstr ""
+
+#: src/studio/commands.rs
+msgid "Add Basting Box"
 msgstr ""
 
 #: src/studio/commands.rs
@@ -646,6 +670,10 @@ msgstr ""
 
 #: src/studio/app.rs src/studio/chrome.rs src/studio/commands.rs src/studio/preview_zoom.rs src/studio/zoom.rs
 msgid "Zoom to Fit"
+msgstr ""
+
+#: src/studio/commands.rs src/studio/zoom.rs
+msgid "Zoom to Hoop"
 msgstr ""
 
 #: src/studio/commands.rs
@@ -724,6 +752,10 @@ msgstr ""
 msgid "Jump Stitches"
 msgstr ""
 
+#: src/limits.rs src/studio/chrome.rs src/studio/commands.rs src/studio/dock.rs src/studio/layout.rs src/studio/rehearse.rs
+msgid "Hoop"
+msgstr ""
+
 #: src/studio/commands.rs
 msgid "Sewing Area"
 msgstr ""
@@ -788,12 +820,16 @@ msgstr ""
 msgid "Previous Document"
 msgstr ""
 
-#: src/studio/commands.rs src/studio/dock.rs src/studio/theme_preview.rs
+#: src/studio/commands.rs src/studio/dock.rs src/studio/pads.rs src/studio/theme_preview.rs
 msgid "Layers"
 msgstr ""
 
 #: src/studio/commands.rs src/studio/dock.rs
 msgid "Sequence"
+msgstr ""
+
+#: src/studio/commands.rs src/studio/dock.rs src/studio/patterns.rs
+msgid "Library"
 msgstr ""
 
 #: src/studio/chrome.rs src/studio/commands.rs
@@ -1208,6 +1244,10 @@ msgstr ""
 msgid "posterized"
 msgstr ""
 
+#: src/trace/cross.rs
+msgid "that's too many crosses to sew. Make them bigger, or the picture smaller"
+msgstr ""
+
 #: src/document/patterns.rs
 msgid "Waves"
 msgstr ""
@@ -1248,7 +1288,7 @@ msgstr ""
 msgid "Daisies"
 msgstr ""
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Floral"
 msgstr ""
 
@@ -1256,7 +1296,7 @@ msgstr ""
 msgid "Leaves"
 msgstr ""
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Nature"
 msgstr ""
 
@@ -1284,7 +1324,7 @@ msgstr ""
 msgid "Rosebud"
 msgstr ""
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Lotus"
 msgstr ""
 
@@ -1300,7 +1340,7 @@ msgstr ""
 msgid "Poppy"
 msgstr ""
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Clover"
 msgstr ""
 
@@ -1356,7 +1396,7 @@ msgstr ""
 msgid "Kites"
 msgstr ""
 
-#: src/document/patterns.rs
+#: shapes/starter.json src/document/patterns.rs
 msgid "Mountains"
 msgstr ""
 
@@ -1424,6 +1464,1042 @@ msgstr ""
 msgid "Ribbons"
 msgstr ""
 
+#: shapes/starter.json
+msgid "Heart"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Symbols"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Folk Heart"
+msgstr ""
+
+#: shapes/starter.json src/studio/shapes.rs
+msgid "Star"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Sparkle"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Club"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Spade"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Diamond"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Peace"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Heart in Hand"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Broken Heart"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Heartbeat"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Shooting Star"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Thumbs Up"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Peace Sign"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Hand"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Swirl"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Flower"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Tulip"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Leaf"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Sprig"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Butterfly"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Animals"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Bird"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Duck"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Fish"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Bone"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Egg"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Cat"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Dog"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Rabbit"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Horse"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Cow"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Paw Print"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Beetle"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Shrimp"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Plume"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Tree"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Pine Tree"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Palm Tree"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Cactus"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Acorn"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Moon"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Cloud"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Raindrop"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Snowflake"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Lightning"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Flame"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Potted Plant"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Wheat"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Sun"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Sun and Cloud"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Rainbow"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Planet"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Campfire"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Moon and Stars"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Moon and Cloud"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Rain Cloud"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Storm Cloud"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Snow Cloud"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Sunrise"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Island"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Globe"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Carrot"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Food"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Ice Cream"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Popsicle"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Cookie"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Cake"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Cherries"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Tangerine"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Avocado"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Chili Pepper"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Pizza"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Burger"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Cheese"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Coffee Cup"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Wine Glass"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Beer Mug"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Chef Hat"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Bread"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Popcorn"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Rice Ball"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Martini"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Champagne"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Soup Bowl"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Coffee Bean"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Orange Slice"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Fork and Knife"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Soccer Ball"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Sports"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Football"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Baseball"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Basketball"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Volleyball"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Tennis Ball"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Dumbbell"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Sneaker"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Trophy"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Medal"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Bowling Ball"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Golf Ball"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Beach Ball"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Hockey Sticks"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Racket"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Table Tennis"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Boxing Glove"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Football Helmet"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Cricket Bat"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Runner"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Skier"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Snowboarder"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Swimmer"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Cyclist"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Hiker"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Target"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Checkered Flag"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Pennant"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Airplane"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Vehicles"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Car"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Truck"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Tractor"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Train"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Bicycle"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Sailboat"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Rocket"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Boat"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Bus"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Police Car"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Fire Truck"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Ambulance"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Motorcycle"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Bulldozer"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Paper Plane"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Smiley"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Fun"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Ghost"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Robot"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Alien"
+msgstr ""
+
+#: shapes/starter.json
+msgid "UFO"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Skull"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Gift"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Gamepad"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Pinwheel"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Castle"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Baby"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Stroller"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Wink"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Magic Wand"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Disco Ball"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Party Popper"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Treasure Chest"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Sword"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Piggy Bank"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Scissors"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Hobbies"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Yarn"
+msgstr ""
+
+#: shapes/starter.json src/studio/sew.rs
+msgid "Needle"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Paintbrush"
+msgstr ""
+
+#: shapes/starter.json src/studio/palettes.rs
+msgid "Palette"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Camera"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Open Book"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Guitar"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Headphones"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Microphone"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Music Notes"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Piano Keys"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Vinyl Record"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Binoculars"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Pencil"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Pen Nib"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Cowboy Hat"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Clothes"
+msgstr ""
+
+#: shapes/starter.json
+msgid "T-Shirt"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Hoodie"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Pants"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Dress"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Sock"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Boot"
+msgstr ""
+
+#: shapes/starter.json
+msgid "High Heel"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Beanie"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Baseball Cap"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Sunglasses"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Handbag"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Backpack"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Watch"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Coat Hanger"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Hammer"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Work"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Wrench"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Screwdriver"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Shovel"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Axe"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Toolbox"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Gear"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Hard Hat"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Traffic Cone"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Stethoscope"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Tooth"
+msgstr ""
+
+#: shapes/starter.json
+msgid "First Aid Kit"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Microscope"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Atom"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Graduation Cap"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Books"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Gavel"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Megaphone"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Balloon"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Objects"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Crown"
+msgstr ""
+
+#: shapes/starter.json
+msgid "House"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Umbrella"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Anchor"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Music Note"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Flag"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Barn"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Windmill"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Key"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Light Bulb"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Bell"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Tent"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Lighthouse"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Compass"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Alarm Clock"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Eye"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Mailbox"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Lifebuoy"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Compass Rose"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Shield"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Badges"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Crest"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Arch"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Bookmark"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Plaque"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Bracket"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Ticket"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Tag"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Ribbon"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Rocker"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Scallop"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Scalloped Oval"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Seal"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Quatrefoil"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Corner 1"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Puzzle"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Corner 2"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Corner 3"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Edge 1"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Edge 2"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Edge 3"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Edge 4"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Edge 5"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Edge 6"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Middle 1"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Middle 2"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Middle 3"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Middle 4"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Middle 5"
+msgstr ""
+
+#: shapes/starter.json
+msgid "Middle 6"
+msgstr ""
+
 #: src/studio/dock.rs src/studio/template_ui.rs src/studio/widgets.rs
 msgid "Contour"
 msgstr ""
@@ -1440,8 +2516,12 @@ msgstr ""
 msgid "Manual"
 msgstr ""
 
-#: src/studio/bean.rs src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
+#: src/studio/dock.rs src/studio/mcp_chip.rs src/studio/notify.rs src/studio/pads.rs src/studio/remote.rs src/studio/settings.rs src/studio/simplify.rs src/studio/widgets.rs
 msgid "Off"
+msgstr ""
+
+#: src/studio/widgets.rs
+msgid "Photo"
 msgstr ""
 
 #: src/studio/shapes.rs src/studio/template_ui.rs
@@ -1454,10 +2534,6 @@ msgstr ""
 
 #: src/studio/shapes.rs
 msgid "Polygon"
-msgstr ""
-
-#: src/studio/shapes.rs
-msgid "Star"
 msgstr ""
 
 #: src/studio/shapes.rs
@@ -1534,10 +2610,6 @@ msgstr ""
 
 #: src/limits.rs
 msgid "More thread than this over a square millimetre piles up: about four layers of satin at 20."
-msgstr ""
-
-#: src/limits.rs src/studio/dock.rs src/studio/layout.rs src/studio/rehearse.rs
-msgid "Hoop"
 msgstr ""
 
 #: src/limits.rs
@@ -1644,10 +2716,6 @@ msgstr ""
 
 #: src/issue_text.rs
 msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
-msgstr ""
-
-#: src/issue_text.rs
-msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Lower Passes or Bean stitch."
 msgstr ""
 
 #: src/issue_text.rs
@@ -1936,46 +3004,6 @@ msgstr ""
 
 #: src/studio/distort.rs
 msgid "Zig Zag"
-msgstr ""
-
-#: src/studio/app.rs
-msgid "1×2.5 in (20 × 60 mm)"
-msgstr ""
-
-#: src/studio/app.rs
-msgid "70 × 70 mm · Skitch small frame"
-msgstr ""
-
-#: src/studio/app.rs
-msgid "4×4 in (100 × 100 mm) · Skitch / PE"
-msgstr ""
-
-#: src/studio/app.rs
-msgid "110 × 110 mm · Janome A"
-msgstr ""
-
-#: src/studio/app.rs
-msgid "5×7 in (130 × 180 mm) · PE800"
-msgstr ""
-
-#: src/studio/app.rs
-msgid "140 × 200 mm · Janome B"
-msgstr ""
-
-#: src/studio/app.rs
-msgid "6×10 in (160 × 260 mm)"
-msgstr ""
-
-#: src/studio/app.rs
-msgid "8×8 in (200 × 200 mm)"
-msgstr ""
-
-#: src/studio/app.rs
-msgid "8×12 in (200 × 300 mm)"
-msgstr ""
-
-#: src/studio/app.rs
-msgid "9.5×14 in (240 × 360 mm)"
 msgstr ""
 
 #: src/studio/kits.rs
@@ -2978,6 +4006,10 @@ msgstr ""
 msgid "Couldn't make its line: {error}"
 msgstr ""
 
+#: src/editor/tools/agent.rs src/editor/tools/stitch_edit.rs
+msgid "Couldn't edit: {error}"
+msgstr ""
+
 #: src/editor/tools/brush.rs
 msgid "How the brush's edge is held, like a calligraphy pen: 0° lying flat, 90° upright. Lines across the edge sew wide, lines along it narrow"
 msgstr ""
@@ -2996,6 +4028,11 @@ msgstr ""
 
 #: src/editor/tools/brush.rs
 msgid "Tapered"
+msgstr ""
+
+#: src/editor/tools/brush.rs
+msgctxt "brush"
+msgid "Pressure"
 msgstr ""
 
 #: src/editor/tools/brush.rs
@@ -3066,7 +4103,7 @@ msgstr ""
 msgid "Triple"
 msgstr ""
 
-#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs
+#: src/editor/tools/brush.rs src/editor/tools/build_tools.rs src/editor/tools/path_tools.rs src/studio/dock.rs
 msgid "Smoothness"
 msgstr ""
 
@@ -3396,7 +4433,7 @@ msgstr[1] ""
 msgid "Couldn't paste: {error}"
 msgstr ""
 
-#: src/editor/tools/layout.rs src/studio/commands.rs src/studio/dock.rs src/studio/layout.rs src/studio/reference_images.rs
+#: src/editor/tools/layout.rs src/studio/commands.rs src/studio/dock.rs src/studio/layout.rs src/studio/linked_row.rs src/studio/reference_images.rs
 msgid "Couldn't change it: {error}"
 msgstr ""
 
@@ -3461,7 +4498,15 @@ msgid "Duplicated {object}."
 msgstr ""
 
 #: src/editor/tools/path_edit.rs
+msgid "A connection's ends stay where the thread leaves one part of the object and begins the next."
+msgstr ""
+
+#: src/editor/tools/path_edit.rs
 msgid "A connection's ends stay where the thread leaves one object and begins the next."
+msgstr ""
+
+#: src/editor/tools/path_edit.rs src/editor/tools/select.rs
+msgid "Drag a point of the connection to move it, or a straight stretch to pull a point out of it."
 msgstr ""
 
 #: src/editor/tools/path_edit.rs
@@ -3699,10 +4744,6 @@ msgid "Drag a point of the line to bend it, or an end to turn it."
 msgstr ""
 
 #: src/editor/tools/select.rs
-msgid "Drag a point of the connection to move it, or a straight stretch to pull a point out of it."
-msgstr ""
-
-#: src/editor/tools/select.rs
 msgid "{angle}° copy"
 msgstr ""
 
@@ -3742,7 +4783,7 @@ msgstr ""
 msgid "Drew a line ({what})."
 msgstr ""
 
-#: src/editor/tools/shapes.rs src/studio/layout.rs
+#: src/editor/tools/shapes.rs src/studio/layout.rs src/studio/shape_library/panel.rs
 msgid "Couldn't add the shape: {error}"
 msgstr ""
 
@@ -3816,10 +4857,6 @@ msgid "{what} This object is now sewn as edited: changing its shape or a stitch 
 msgstr ""
 
 #: src/editor/tools/stitch_edit.rs
-msgid "Couldn't edit: {error}"
-msgstr ""
-
-#: src/editor/tools/stitch_edit.rs
 msgid "Discarded the stitch edits of {n} object: its stitches are made again."
 msgid_plural "Discarded the stitch edits of {n} objects: their stitches are made again."
 msgstr[0] ""
@@ -3871,7 +4908,7 @@ msgstr ""
 msgid "Type Tools"
 msgstr ""
 
-#: src/editor/tools/view_tools.rs
+#: src/editor/tools/view_tools.rs src/studio/linked_row.rs
 msgid "Cancelled."
 msgstr ""
 
@@ -3921,7 +4958,7 @@ msgstr[1] ""
 msgid "Version {version} · SVG to machine embroidery"
 msgstr ""
 
-#: src/studio/about.rs src/studio/convert_review.rs src/studio/distort.rs src/studio/fonts.rs src/studio/layout.rs src/studio/path_tools.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/update.rs
+#: src/studio/about.rs src/studio/convert_review.rs src/studio/distort.rs src/studio/fonts.rs src/studio/layout.rs src/studio/pads.rs src/studio/path_tools.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/update.rs
 msgid "OK"
 msgstr ""
 
@@ -3957,7 +4994,7 @@ msgstr ""
 msgid "Screen name"
 msgstr ""
 
-#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
+#: src/studio/account.rs src/studio/agent.rs src/studio/distort.rs src/studio/font_explorer.rs src/studio/layout.rs src/studio/lettering.rs src/studio/library.rs src/studio/machine_export.rs src/studio/pads.rs src/studio/path_tools.rs src/studio/patterns.rs src/studio/recolor_artwork.rs src/studio/rehearse/live.rs src/studio/rotate.rs src/studio/rulers.rs src/studio/shape_library/panel.rs src/studio/shapes.rs src/studio/shortcuts.rs src/studio/simplify.rs src/studio/support.rs src/studio/swatches.rs src/studio/tabs.rs src/studio/teach.rs src/studio/template_ui.rs src/studio/test_region.rs src/studio/thread_match.rs src/studio/trace_ui.rs src/studio/update.rs src/studio/wlan.rs src/studio/wlan/connect.rs src/studio/wlan/connect/files.rs src/studio/wlan/connect/firmware.rs src/studio/wlan/connect/setup.rs src/studio/wlan/queue.rs
 msgid "Cancel"
 msgstr ""
 
@@ -4313,6 +5350,14 @@ msgid "Combining shapes"
 msgstr ""
 
 #: src/studio/agent.rs
+msgid "Saving"
+msgstr ""
+
+#: src/studio/agent.rs
+msgid "Reading"
+msgstr ""
+
+#: src/studio/agent.rs
 msgid "Naming"
 msgstr ""
 
@@ -4358,10 +5403,6 @@ msgstr ""
 
 #: src/studio/agent.rs
 msgid "Breaking into parts"
-msgstr ""
-
-#: src/studio/agent.rs
-msgid "Reading"
 msgstr ""
 
 #: src/studio/agent.rs
@@ -4441,10 +5482,6 @@ msgid "Comparing"
 msgstr ""
 
 #: src/studio/agent.rs
-msgid "Saving"
-msgstr ""
-
-#: src/studio/agent.rs
 msgid "Waiting for the stitches, then asking the agent…"
 msgstr ""
 
@@ -4495,11 +5532,19 @@ msgid "Enter sends · Shift-Enter for a new line"
 msgstr ""
 
 #: src/studio/agent.rs
+msgid "Attach an image (or drop one anywhere on this panel, or paste one)"
+msgstr ""
+
+#: src/studio/agent.rs
 msgid "Teaching mode shows each step in this design. Ask to practice on a copy to keep the original unchanged."
 msgstr ""
 
 #: src/studio/agent.rs
 msgid "Annotate: click the canvas to pin a comment for the agent, or drag a box round an area (N)"
+msgstr ""
+
+#: src/studio/agent.rs src/studio/commands.rs src/studio/dock.rs src/studio/history.rs
+msgid "Image"
 msgstr ""
 
 #: src/studio/agent.rs
@@ -4744,6 +5789,10 @@ msgstr ""
 
 #: src/studio/ai.rs
 msgid "MCP server couldn't start on port {port}: {error}"
+msgstr ""
+
+#: src/studio/app.rs
+msgid "Couldn't read the library: {error}"
 msgstr ""
 
 #: src/studio/app.rs
@@ -5072,80 +6121,20 @@ msgstr ""
 msgid "Couldn't attach that: {error}"
 msgstr ""
 
-#: src/studio/bean.rs
-msgid "Bean stitch"
+#: src/studio/basting.rs
+msgid "No room in the hoop for a basting box: use a bigger hoop or a smaller design."
 msgstr ""
 
-#: src/studio/bean.rs src/studio/patterns.rs
-msgid "Pattern"
+#: src/studio/basting.rs
+msgid "Basting box fitted to the design."
 msgstr ""
 
-#: src/studio/bean.rs
-msgid "Each stitch is sewn once"
+#: src/studio/basting.rs
+msgid "Basting box added."
 msgstr ""
 
-#: src/studio/bean.rs
-msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
-msgstr ""
-
-#: src/studio/bean.rs
-msgid "Each stitch is sewn 5 times before the next"
-msgstr ""
-
-#: src/studio/bean.rs
-msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
-msgstr ""
-
-#: src/studio/bean.rs src/studio/dock.rs
-msgid "Options"
-msgstr ""
-
-#: src/studio/bean.rs
-msgid "Type 1, 3, 5, 7 or 9 for each stitch, up to {n} of them"
-msgstr ""
-
-#: src/studio/bean.rs
-msgid "How many times each stitch is sewn, one number for each: 1 1 3 sews two stitches once and the next 3 times, over and over along the line"
-msgstr ""
-
-#: src/studio/bean.rs
-msgid "Sewn once"
-msgstr ""
-
-#: src/studio/bean.rs
-msgid "3 times: forward, back, forward"
-msgstr ""
-
-#: src/studio/bean.rs
-msgid "{n} times"
-msgstr ""
-
-#: src/studio/bean.rs
-msgid "Stitch {n}"
-msgstr ""
-
-#: src/studio/bean.rs
-msgid "Remove stitch {n}"
-msgstr ""
-
-#: src/studio/bean.rs
-msgid "Remove this stitch"
-msgstr ""
-
-#: src/studio/bean.rs
-msgid "Insert a stitch before stitch {n}"
-msgstr ""
-
-#: src/studio/bean.rs
-msgid "Insert a stitch here"
-msgstr ""
-
-#: src/studio/bean.rs
-msgid "Repeats every {length}"
-msgstr ""
-
-#: src/studio/bean.rs
-msgid "Add a stitch"
+#: src/studio/basting.rs
+msgid "Couldn't add the basting box: {error}"
 msgstr ""
 
 #: src/studio/browse.rs
@@ -5696,7 +6685,7 @@ msgstr ""
 msgid "Gradient"
 msgstr ""
 
-#: src/studio/color_stops.rs
+#: src/studio/color_stops.rs src/studio/shape_library/panel.rs
 msgctxt "one color"
 msgid "Solid"
 msgstr ""
@@ -5755,10 +6744,6 @@ msgstr ""
 
 #: src/studio/commands.rs
 msgid "Artwork"
-msgstr ""
-
-#: src/studio/commands.rs src/studio/dock.rs src/studio/history.rs
-msgid "Image"
 msgstr ""
 
 #: src/studio/commands.rs
@@ -6095,10 +7080,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/studio/dock.rs
-msgid "Layer name"
-msgstr ""
-
-#: src/studio/dock.rs
 msgid "How far the fabric reaches past the design"
 msgstr ""
 
@@ -6107,15 +7088,7 @@ msgid "How far it reaches past the objects it's around"
 msgstr ""
 
 #: src/studio/dock.rs
-msgid "Background"
-msgstr ""
-
-#: src/studio/dock.rs
 msgid "Appliqué Around"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Shape Around: {objects}"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -6163,6 +7136,30 @@ msgid "Room left round the objects it's around"
 msgstr ""
 
 #: src/studio/dock.rs
+msgid "Pieces"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Separate"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Joined"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Objects further apart each have a piece of their own"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "One shape round all of them, with bridges between those further apart"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "How far its edge runs past the hollows between objects: at 100%, like a rubber band round them"
+msgstr ""
+
+#: src/studio/dock.rs
 msgid "Setup"
 msgstr ""
 
@@ -6188,6 +7185,10 @@ msgstr ""
 
 #: src/studio/dock.rs
 msgid "{panel} menu"
+msgstr ""
+
+#: src/studio/dock.rs src/studio/rehearse/live.rs src/studio/shape_library/panel.rs src/studio/shortcuts.rs
+msgid "Search"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -6417,6 +7418,22 @@ msgid "Layers of one thread are sewn the shortest way round again."
 msgstr ""
 
 #: src/studio/dock.rs
+msgid "Unlink {object} from Background"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Link {object} to Background"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Background is locked"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Follows {objects}"
+msgstr ""
+
+#: src/studio/dock.rs
 msgid "No layers yet. Open or drop an SVG, add text, or draw with the pen."
 msgstr ""
 
@@ -6442,6 +7459,10 @@ msgstr ""
 
 #: src/studio/dock.rs
 msgid "Thread of block {n}"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Layer name"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -6555,15 +7576,15 @@ msgid "After this object"
 msgstr ""
 
 #: src/studio/dock.rs
+msgid "Background"
+msgstr ""
+
+#: src/studio/dock.rs
 msgid "Linked, but the objects it was around are gone: it stays as it is."
 msgstr ""
 
 #: src/studio/dock.rs
 msgid "Goes around {objects}"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Follows {objects}"
 msgstr ""
 
 #: src/studio/dock.rs src/studio/settings.rs
@@ -6786,7 +7807,7 @@ msgstr ""
 msgid "Flatter or starker than the picture's own light and dark"
 msgstr ""
 
-#: src/studio/dock.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/trace_ui.rs src/studio/trace_ui/controls.rs
 msgid "Fabric"
 msgstr ""
 
@@ -6806,7 +7827,7 @@ msgstr ""
 msgid "Leaves the picture's plain surround, or what's see-through in it, bare: only its subject is sewn"
 msgstr ""
 
-#: src/studio/dock.rs src/studio/trace_ui.rs
+#: src/studio/dock.rs src/studio/trace_ui.rs src/studio/trace_ui/controls.rs
 msgid "Tolerance"
 msgstr ""
 
@@ -6880,11 +7901,11 @@ msgstr ""
 msgid "Extra width per side; satins pull in narrower than drawn"
 msgstr ""
 
-#: src/studio/dock.rs
-msgid "Follow"
+#: src/studio/dock.rs src/studio/settings.rs
+msgid "Layout"
 msgstr ""
 
-#: src/studio/dock.rs src/studio/template_ui.rs
+#: src/studio/dock.rs src/studio/shape_library.rs src/studio/template_ui.rs
 msgid "Shape"
 msgstr ""
 
@@ -6901,168 +7922,23 @@ msgid "Rays"
 msgstr ""
 
 #: src/studio/dock.rs
-msgid "The rows follow the shape's outline"
+msgid "Shape: rows follow the outline"
 msgstr ""
 
 #: src/studio/dock.rs
-msgid "The rows go round the holes in the shape"
+msgid "Echo: rows spread out from the holes"
 msgstr ""
 
 #: src/studio/dock.rs
-msgid "The rows go round in circles, cut off at the outline"
+msgid "Circle: rows go round a middle"
 msgstr ""
 
 #: src/studio/dock.rs
-msgid "The rows run out from the middle, like rays of the sun"
-msgstr ""
-
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
-msgid "Style"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Rings"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Spiral"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Rows"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Even"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Flexible"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "The rows are the same distance apart everywhere"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
-msgstr ""
-
-#: src/studio/dock.rs src/studio/rehearse.rs src/studio/sew.rs
-msgid "Start"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Holes"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Edge"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Starts round the holes and winds outward"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Starts at the outline and winds in to the holes"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Starts in the middle and winds outward"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Starts at the outline and winds inward"
-msgstr ""
-
-#: src/studio/dock.rs
-msgctxt "rings"
-msgid "Join"
-msgstr ""
-
-#: src/studio/dock.rs
-msgctxt "rings"
-msgid "Sewn"
-msgstr ""
-
-#: src/studio/dock.rs
-msgctxt "rings"
-msgid "Cut"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "A short stitch leads from each ring to the next"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Each ring is tied off and cut, so nothing shows between them. Takes longer to sew."
+msgid "Rays: rows run out from the middle"
 msgstr ""
 
 #: src/studio/dock.rs
 msgid "Distance between the rows"
-msgstr ""
-
-#: src/studio/dock.rs
-msgctxt "rows"
-msgid "Round"
-msgstr ""
-
-#: src/studio/dock.rs
-msgctxt "rows"
-msgid "Sharp"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "The rows go round the corners of the holes in a curve"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "The rows keep the corners of the holes sharp"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "The rows go round inner corners in a curve, like at the top of a heart"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "The rows keep inner corners sharp. A spiral may divide there, a heart into two."
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Join at"
-msgstr ""
-
-#: src/studio/dock.rs src/studio/trace_ui/controls.rs
-msgid "Auto"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Each ring is joined to the next where they're close together"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Click on the outline where the rings should be joined (drag the marker to move it)"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "The rays start in the middle of the shape"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Drag the marker in the shape to where the rays should start"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "The circles go round the middle of the shape"
-msgstr ""
-
-#: src/studio/dock.rs
-msgid "Drag the marker in the shape to where the circles should have their center"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -7162,6 +8038,10 @@ msgid "Fills the shape with rows of yarn"
 msgstr ""
 
 #: src/studio/dock.rs
+msgid "Spiral"
+msgstr ""
+
+#: src/studio/dock.rs
 msgid "Zigzag"
 msgstr ""
 
@@ -7173,8 +8053,28 @@ msgstr ""
 msgid "The yarn goes back and forth in straight rows"
 msgstr ""
 
+#: src/studio/dock.rs src/studio/rehearse.rs src/studio/sew.rs
+msgid "Start"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Edge"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds inward"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Starts in the middle and winds outward"
+msgstr ""
+
 #: src/studio/dock.rs
 msgid "The corner the first row starts in, as the rows are turned by the angle"
+msgstr ""
+
+#: src/studio/dock.rs src/studio/trace_ui/controls.rs
+msgid "Auto"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -7310,6 +8210,10 @@ msgid "How close the wandering line comes to itself"
 msgstr ""
 
 #: src/studio/dock.rs
+msgid "Rows"
+msgstr ""
+
+#: src/studio/dock.rs
 msgid "Includes both edges."
 msgstr ""
 
@@ -7323,6 +8227,10 @@ msgstr ""
 
 #: src/studio/dock.rs
 msgid "Size of each X"
+msgstr ""
+
+#: src/studio/dock.rs src/studio/trace_ui/cross.rs
+msgid "Sewn"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -7351,6 +8259,18 @@ msgstr ""
 
 #: src/studio/dock.rs
 msgid "Passes"
+msgstr ""
+
+#: src/studio/dock.rs src/studio/taskbar.rs
+msgid "Redwork"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Join gaps"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Lines this near each other are joined by a stitch"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -7537,7 +8457,7 @@ msgstr ""
 msgid "The last object in this thread: the thread ends here anyway"
 msgstr ""
 
-#: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs
+#: src/studio/dock.rs src/studio/palettes.rs src/studio/settings.rs src/studio/share.rs src/studio/thread_parts.rs src/studio/threads.rs src/studio/trace_ui/controls.rs
 msgid "None"
 msgstr ""
 
@@ -7597,6 +8517,10 @@ msgid "Reverse"
 msgstr ""
 
 #: src/studio/dock.rs
+msgid "Options"
+msgstr ""
+
+#: src/studio/dock.rs
 msgid "S-stitch"
 msgstr ""
 
@@ -7630,6 +8554,10 @@ msgstr ""
 
 #: src/studio/dock.rs src/studio/issue_spot.rs src/studio/settings.rs src/studio/simplify.rs src/studio/stitch_edit.rs
 msgid "Stitches"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Even"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -7755,7 +8683,135 @@ msgid "Angle of the underlay rows relative to the top fill; 90° runs across it"
 msgstr ""
 
 #: src/studio/dock.rs
+msgid "How many times each cross is sewn, for a bolder one"
+msgstr ""
+
+#: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
+msgstr ""
+
+#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
+msgid "Style"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Rings"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Spiral: one line, wound round"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Flexible"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "The rows are the same distance apart everywhere"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Each row is a larger copy of the hole. Round more than one hole, or one without a clear middle, the rows are even."
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Each row is a smaller copy of the outline, closer together where the shape is narrow. A shape without one clear middle, like an H, gets even rows."
+msgstr ""
+
+#: src/studio/dock.rs
+msgctxt "rows"
+msgid "Round"
+msgstr ""
+
+#: src/studio/dock.rs
+msgctxt "rows"
+msgid "Sharp"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "The rows go round the corners of the holes in a curve"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "The rows keep the corners of the holes sharp"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "The rows go round inner corners in a curve, like at the top of a heart"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "The rows keep inner corners sharp. A spiral may divide there, a heart into two."
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Holes"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Starts round the holes and winds outward"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Starts at the outline and winds in to the holes"
+msgstr ""
+
+#: src/studio/dock.rs
+msgctxt "rings"
+msgid "Join"
+msgstr ""
+
+#: src/studio/dock.rs
+msgctxt "rings"
+msgid "Stitch"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "A short stitch leads from each ring to the next"
+msgstr ""
+
+#: src/studio/dock.rs
+msgctxt "rings"
+msgid "At a point"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Click on the outline where the rings should be joined (drag the marker to move it)"
+msgstr ""
+
+#: src/studio/dock.rs
+msgctxt "rings"
+msgid "Cut"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Each ring is tied off and cut, so nothing shows between them. Takes longer to sew."
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "The rays start in the middle of the shape"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the rays should start"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "The circles go round the middle of the shape"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Drag the marker in the shape to where the circles should have their center"
+msgstr ""
+
+#: src/studio/dock.rs
+msgctxt "center"
+msgid "Middle"
+msgstr ""
+
+#: src/studio/dock.rs
+msgctxt "center"
+msgid "Place it"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -7891,8 +8947,32 @@ msgstr ""
 msgid "How big the motif is (its longer side)"
 msgstr ""
 
-#: src/studio/dock.rs src/studio/settings.rs
-msgid "Layout"
+#: src/studio/dock.rs
+msgid "Align to"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Page"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "The pattern starts at the shape's top-left corner"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "Shapes drawn together share one pattern, like pieces cut from the same cloth"
+msgstr ""
+
+#: src/studio/dock.rs src/studio/layout.rs src/studio/lettering.rs
+msgid "Offset"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved to the right"
+msgstr ""
+
+#: src/studio/dock.rs
+msgid "How far the pattern is moved down"
 msgstr ""
 
 #: src/studio/dock.rs
@@ -8344,6 +9424,32 @@ msgid "Couldn't merge the run segments"
 msgstr ""
 
 #: src/studio/layout.rs
+msgid "Made redwork of {n} line."
+msgid_plural "Made redwork of {n} lines."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/studio/layout.rs
+msgid "Couldn't make redwork: {error}"
+msgstr ""
+
+#: src/studio/layout.rs
+msgid "Made {n} filled shape."
+msgid_plural "Made {n} filled shapes."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/studio/layout.rs
+msgid "Left {n} line as it was."
+msgid_plural "Left {n} lines as they were."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/studio/layout.rs
+msgid "Couldn't make a filled shape: {error}"
+msgstr ""
+
+#: src/studio/layout.rs
 msgid "Narrowed {n} stroke to what satin sews: a stitch right across it now."
 msgid_plural "Narrowed {n} strokes to what satin sews: a stitch right across them now."
 msgstr[0] ""
@@ -8481,10 +9587,6 @@ msgstr[1] ""
 msgid "Offset Path"
 msgstr ""
 
-#: src/studio/layout.rs src/studio/lettering.rs
-msgid "Offset"
-msgstr ""
-
 #: src/studio/layout.rs
 msgid "Offset distance"
 msgstr ""
@@ -8498,7 +9600,7 @@ msgid "Shape added around the selection."
 msgstr ""
 
 #: src/studio/layout.rs
-msgid "Background added: select it in Layers."
+msgid "Background added: click its border to select it."
 msgstr ""
 
 #: src/studio/layout.rs
@@ -8517,7 +9619,7 @@ msgstr ""
 msgid "Couldn't use it as a shape around: {error}"
 msgstr ""
 
-#: src/studio/layout.rs
+#: src/studio/layout.rs src/studio/linked_row.rs
 msgid "Unlinked: it no longer follows its objects."
 msgstr ""
 
@@ -8555,14 +9657,6 @@ msgstr ""
 
 #: src/studio/layout.rs src/studio/trace_ui.rs
 msgid "Apply"
-msgstr ""
-
-#: src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate Left 90°"
-msgstr ""
-
-#: src/studio/layout.rs src/studio/rotate.rs
-msgid "Rotate Right 90°"
 msgstr ""
 
 #: src/studio/layout.rs
@@ -8842,7 +9936,7 @@ msgstr ""
 msgid "Add Text"
 msgstr ""
 
-#: src/studio/lettering.rs
+#: src/studio/lettering.rs src/studio/shape_library/panel.rs
 msgid "Add to Design"
 msgstr ""
 
@@ -9096,6 +10190,20 @@ msgstr ""
 
 #: src/studio/link.rs
 msgid "the shared design"
+msgstr ""
+
+#: src/studio/linked_row.rs
+msgctxt "an object from the shape around it"
+msgid "Unlink"
+msgstr ""
+
+#: src/studio/linked_row.rs
+msgctxt "the objects a shape goes around"
+msgid "Linked"
+msgstr ""
+
+#: src/studio/linked_row.rs
+msgid "No objects"
 msgstr ""
 
 #: src/studio/machine.rs
@@ -9417,7 +10525,23 @@ msgid "{agent} ran out of time"
 msgstr ""
 
 #: src/studio/pads.rs
-msgid "3D layers"
+msgid "3D Layers"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "The satin and its padding from the side, drawn thicker than they are"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "Show layer outlines"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "Outlines the layers under the satin on the canvas while it's selected"
+msgstr ""
+
+#: src/studio/pads.rs
+msgid "{n} of {all} layers fit: the next would be under {width} wide"
 msgstr ""
 
 #: src/studio/pads.rs
@@ -9437,10 +10561,6 @@ msgid "Three smaller satins are sewn under it: a lot of thread, for a wide satin
 msgstr ""
 
 #: src/studio/pads.rs
-msgid "The satin and its padding from the side, drawn thicker than they are"
-msgstr ""
-
-#: src/studio/pads.rs
 msgid "Step"
 msgstr ""
 
@@ -9449,19 +10569,7 @@ msgid "How big each layer is, against the one above it"
 msgstr ""
 
 #: src/studio/pads.rs
-msgid "{n} of {all} layers fit: the next would be under {width} wide"
-msgstr ""
-
-#: src/studio/pads.rs
 msgid "How far the layers slant from the satin's stitches, to one side and the other in turn"
-msgstr ""
-
-#: src/studio/pads.rs
-msgid "Show layer outlines"
-msgstr ""
-
-#: src/studio/pads.rs
-msgid "Outlines the layers under the satin on the canvas while it's selected"
 msgstr ""
 
 #: src/studio/pads.rs
@@ -9482,10 +10590,6 @@ msgstr ""
 
 #: src/studio/palettes.rs
 msgid "Bare fabric"
-msgstr ""
-
-#: src/studio/palettes.rs
-msgid "Palette"
 msgstr ""
 
 #: src/studio/palettes.rs
@@ -9656,8 +10760,20 @@ msgstr ""
 msgid "My patterns"
 msgstr ""
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "All"
+msgstr ""
+
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
+msgid "No matches"
+msgstr ""
+
+#: src/studio/patterns.rs
+msgid "In This Design"
+msgstr ""
+
+#: src/studio/patterns.rs
+msgid "Pattern"
 msgstr ""
 
 #: src/studio/patterns.rs
@@ -9682,6 +10798,10 @@ msgstr ""
 
 #: src/studio/patterns.rs
 msgid "Motif"
+msgstr ""
+
+#: src/studio/patterns.rs
+msgid "This drawing is too detailed for a pattern."
 msgstr ""
 
 #: src/studio/patterns.rs
@@ -9760,11 +10880,11 @@ msgstr ""
 msgid "Pattern updated in {design}."
 msgstr ""
 
-#: src/studio/patterns.rs src/studio/personalise.rs
+#: src/studio/patterns.rs src/studio/personalise.rs src/studio/shape_library/panel.rs
 msgid "Folder"
 msgstr ""
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "Folder name"
 msgstr ""
 
@@ -9772,7 +10892,7 @@ msgstr ""
 msgid "Choose a folder"
 msgstr ""
 
-#: src/studio/patterns.rs
+#: src/studio/patterns.rs src/studio/shape_library/panel.rs
 msgid "New Folder…"
 msgstr ""
 
@@ -10064,10 +11184,6 @@ msgstr ""
 msgid "Wi-Fi (experimental)"
 msgstr ""
 
-#: src/studio/rehearse/live.rs src/studio/shortcuts.rs
-msgid "Search"
-msgstr ""
-
 #: src/studio/rehearse/live.rs src/studio/wlan/connect/transfer.rs
 msgid "Copy diagnostics"
 msgstr ""
@@ -10214,6 +11330,10 @@ msgstr ""
 
 #: src/studio/review.rs
 msgid "Annotate"
+msgstr ""
+
+#: src/studio/review.rs
+msgid "Attach Image"
 msgstr ""
 
 #: src/studio/review.rs
@@ -11474,10 +12594,6 @@ msgid "Trial Again"
 msgstr ""
 
 #: src/studio/sew.rs
-msgid "Needle"
-msgstr ""
-
-#: src/studio/sew.rs
 msgid "Back 100 stitches"
 msgstr ""
 
@@ -11563,6 +12679,50 @@ msgstr ""
 
 #: src/studio/sew.rs
 msgid "{description} (error {code})"
+msgstr ""
+
+#: src/studio/shape_library/file.rs
+msgid "it's from a newer version of ZigZag"
+msgstr ""
+
+#: src/studio/shape_library/file.rs
+msgid "Couldn't read the library ({error}); it's kept in {file}."
+msgstr ""
+
+#: src/studio/shape_library.rs src/studio/shape_library/file.rs
+msgid "Couldn't save the library: {error}"
+msgstr ""
+
+#: src/studio/shape_library/panel.rs
+msgid "Move to Folder"
+msgstr ""
+
+#: src/studio/shape_library/panel.rs
+msgid "Shape name"
+msgstr ""
+
+#: src/studio/shape_library/panel.rs
+msgid "Delete “{name}” from the library?"
+msgstr ""
+
+#: src/studio/shape_library.rs
+msgid "My Shapes"
+msgstr ""
+
+#: src/studio/shape_library.rs
+msgid "Choose a simpler drawing."
+msgstr ""
+
+#: src/studio/shape_library.rs
+msgid "There's no outline to keep."
+msgstr ""
+
+#: src/studio/shape_library.rs
+msgid "Couldn't add it: {error}"
+msgstr ""
+
+#: src/studio/shape_library.rs
+msgid "Added {name}."
 msgstr ""
 
 #: src/studio/share.rs
@@ -11914,7 +13074,7 @@ msgid "Blend"
 msgstr ""
 
 #: src/studio/simplify.rs
-msgid "Sew across gaps up to this long where the thread is close in color to what it crosses: the same thread, a lighter or darker one, or cloth of its own color. The plainer it would show, the less far it goes (light red on red a bit over half this; white on black not at all). Judged against Preview on for bare cloth, so set that to the cloth's color."
+msgid "Sew across gaps up to this long where the thread stays out of sight: over its own color, or under what's sewn later. Where it would show, it's cut. Judged against Preview on for bare cloth, so set that to the cloth's color."
 msgstr ""
 
 #: src/studio/simplify.rs
@@ -13156,11 +14316,22 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/studio/trace_ui/controls.rs
-msgid "Photo"
+msgid "Areas in this color are left unsewn"
 msgstr ""
 
 #: src/studio/trace_ui/controls.rs
-msgid "Line Drawing"
+msgctxt "photo style"
+msgid "Rows"
+msgstr ""
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Cross"
+msgstr ""
+
+#: src/studio/trace_ui/controls.rs
+msgctxt "photo style"
+msgid "Line"
 msgstr ""
 
 #: src/studio/trace_ui/controls.rs
@@ -13181,6 +14352,14 @@ msgstr ""
 
 #: src/studio/trace_ui/controls.rs
 msgid "One thread in rows across the photo: wide where it's dark, a single line where it's light. Resize it or change these in the Stitch panel, and it's sewn again."
+msgstr ""
+
+#: src/studio/trace_ui/controls.rs
+msgid "Pick from picture"
+msgstr ""
+
+#: src/studio/trace_ui.rs src/studio/trace_ui/controls.rs
+msgid "Click the fabric color in the picture."
 msgstr ""
 
 #: src/studio/trace_ui/controls.rs
@@ -13211,7 +14390,7 @@ msgstr ""
 msgid "Threshold"
 msgstr ""
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Colors"
 msgstr ""
 
@@ -13219,7 +14398,7 @@ msgstr ""
 msgid "Up to"
 msgstr ""
 
-#: src/studio/trace_ui/controls.rs
+#: src/studio/trace_ui/controls.rs src/studio/trace_ui/cross.rs
 msgid "Ignore specks"
 msgstr ""
 
@@ -13245,6 +14424,38 @@ msgstr ""
 
 #: src/studio/trace_ui/controls.rs
 msgid "Apply crop"
+msgstr ""
+
+#: src/studio/trace_ui/cross.rs
+msgid "Cross size"
+msgstr ""
+
+#: src/studio/trace_ui/cross.rs
+msgid "Fewer crosses than this in one color take the color around them"
+msgstr ""
+
+#: src/studio/trace_ui/cross.rs
+msgid "crosses"
+msgstr ""
+
+#: src/studio/trace_ui/cross.rs
+msgid "Draw Crosses"
+msgstr ""
+
+#: src/studio/trace_ui/cross.rs
+msgid "Erase Crosses"
+msgstr ""
+
+#: src/studio/trace_ui/cross.rs
+msgid "Color {n}"
+msgstr ""
+
+#: src/studio/trace_ui/cross.rs
+msgid "Sew This Color"
+msgstr ""
+
+#: src/studio/trace_ui/cross.rs
+msgid "Leave Out"
 msgstr ""
 
 #: src/studio/trace_ui/lines.rs
@@ -13364,6 +14575,10 @@ msgid "couldn't draw the preview"
 msgstr ""
 
 #: src/studio/trace_ui.rs
+msgid "Everything in the picture is the fabric's color. Lower the tolerance."
+msgstr ""
+
+#: src/studio/trace_ui.rs
 msgid "Picture's colors"
 msgstr ""
 
@@ -13372,11 +14587,11 @@ msgid "Trace Image"
 msgstr ""
 
 #: src/studio/trace_ui.rs
-msgid "Stitched"
+msgid "Traced"
 msgstr ""
 
 #: src/studio/trace_ui.rs
-msgid "Traced"
+msgid "Stitched"
 msgstr ""
 
 #: src/studio/trace_ui.rs
@@ -13408,6 +14623,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/studio/trace_ui.rs
+msgid "{count} cross"
+msgid_plural "{count} crosses"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/studio/trace_ui.rs
 msgid "+{n}"
 msgstr ""
 
@@ -13424,15 +14645,15 @@ msgid "{file} ({stitches})"
 msgstr ""
 
 #: src/studio/trace_ui.rs
+msgid "Couldn't place the trace: {error}"
+msgstr ""
+
+#: src/studio/trace_ui.rs
 msgid "Traced {what}. Save to keep it as SVG."
 msgstr ""
 
 #: src/studio/trace_ui.rs
 msgid "Placed traced {what}."
-msgstr ""
-
-#: src/studio/trace_ui.rs
-msgid "Couldn't place the trace: {error}"
 msgstr ""
 
 #: src/studio/update/windows.rs
@@ -13612,6 +14833,10 @@ msgid "The update is installed, but ZigZag couldn't reopen itself ({error}). Qui
 msgstr ""
 
 #: src/studio/update.rs
+msgid "So ZigZag {version} was put back, and nothing of yours was changed. The update won't be offered again by itself; {menu} › Check for Updates still has it."
+msgstr ""
+
+#: src/studio/update.rs
 msgid "This copy of ZigZag was built from source, so it doesn't look for updates. Build it again from newer source, or download ZigZag's own release."
 msgstr ""
 
@@ -13769,10 +14994,6 @@ msgstr ""
 
 #: src/studio/update.rs
 msgid "ZigZag {version} didn't open"
-msgstr ""
-
-#: src/studio/update.rs
-msgid "So ZigZag {version} was put back, and nothing of yours was changed. The update won't be offered again by itself; ZigZag › Check for Updates still has it."
 msgstr ""
 
 #: src/studio/update.rs

@@ -109,6 +109,7 @@ impl Made {
             return None;
         }
         let read = be::stitch_file(file);
+        made.assign_threads(&read.blocks)?;
         // (Where groups are all it has over its plain stitches, those are
         // laid out and rounded as they'd be without.)
         let only = |i: &Item| matches!(i, Item::Stitches(_) | Item::Named(..));
@@ -119,6 +120,30 @@ impl Made {
         made.incomplete = read.incomplete;
         made.notes.splice(0..0, read.notes);
         Some(made)
+    }
+
+    fn assign_threads(&mut self, whole: &[StitchBlock]) -> Option<()> {
+        // A missing color stands for the same thread up to the next
+        // known one, even when grouping split its runs across designs.
+        // Only the whole-file reader has seen all the colors to avoid.
+        let mut unknown = whole.iter().filter(|b| !b.given).map(|b| b.color);
+        let mut current = None;
+        for item in self.items.iter_mut().flat_map(|(_, items)| items) {
+            let blocks = match item {
+                Item::Text(t) => std::slice::from_mut(&mut t.thread),
+                Item::Shape(s) => std::slice::from_mut(&mut s.thread),
+                Item::Named(_, blocks) | Item::Stitches(blocks) => blocks.as_mut_slice(),
+            };
+            for b in blocks {
+                if b.given {
+                    current = None;
+                } else {
+                    current = current.or_else(|| unknown.next());
+                    b.color = current?;
+                }
+            }
+        }
+        Some(())
     }
 
     /// By what each design says it is, never by what else it holds: one
@@ -275,19 +300,9 @@ fn parts_of(objects: &[Object]) -> Vec<Item> {
             }
         }
     }
-    // (The colors that stand for threads the file doesn't give are told apart
-    // over the whole design, not in each part.)
-    let mut whole = Sewing::default();
-    objects.iter().for_each(|o| whole.add(o));
-    let whole = whole.finish();
-    let mut colors = whole.iter().flat_map(|b| b.runs.iter().map(|_| b.color));
     let mut items = Vec::new();
     for (name, sewing) in parts {
-        let mut blocks = sewing.finish();
-        for b in &mut blocks {
-            let color = b.runs.iter().filter_map(|_| colors.next()).last();
-            b.color = color.filter(|_| !b.given).unwrap_or(b.color);
-        }
+        let blocks = sewing.finish();
         match name {
             _ if blocks.is_empty() => {}
             Some(name) => items.push(Item::Named(name, blocks)),
@@ -1435,7 +1450,11 @@ mod tests {
     }
 
     fn document(designs: &[Design]) -> (Made, Document) {
-        let made = Made::from_designs(designs);
+        // Include the file-wide thread pass even for fixtures of plain
+        // stitches, which the real importer sends to the stitch reader.
+        let mut made = Made::from_designs(designs);
+        let read = be::stitch_file(&be::Contents::of(designs.to_vec()));
+        made.assign_threads(&read.blocks).unwrap();
         let d = Document::from_svg(&made.svg(None), "t", None).unwrap();
         (made, d)
     }
@@ -1651,6 +1670,25 @@ mod tests {
         let plan = d.plan();
         let runs = plan.blocks.iter().flat_map(|b| b.runs.iter().map(|r| (b.color, r.pts.clone())));
         runs.collect()
+    }
+
+    #[test]
+    fn be_keeps_missing_threads_distinct_across_designs() {
+        let a = loose("one", [30, 30, 30], &[(0., 0.), (20., 0.), (40., 0.)]);
+        let b = loose("two", [0, 50, 150], &[(0., 50.), (20., 50.), (40., 50.)]);
+        let mut missing = loose("three", [0; 3], &[(0., 100.), (20., 100.), (40., 100.)]);
+        missing.threads.clear();
+        let file = be::Contents::of(vec![
+            design("Expanded", vec![b, a], &[("desname", "Two pieces")], &[]),
+            design("Expanded", vec![missing], &[], &[]),
+        ]);
+        let read = be::stitch_file(&file);
+        assert_eq!(read.blocks.len(), 3);
+        let made = Made::from_file(&file).unwrap();
+        let d = Document::from_svg(&made.svg(None), "thread colors", None).unwrap();
+        let expected: Vec<_> = read.blocks.iter().map(|b| b.color).collect();
+        let actual: Vec<_> = d.plan().blocks.iter().map(|b| b.color).collect();
+        assert_eq!(actual, expected);
     }
 
     fn group_names(d: &Document, i: usize) -> Vec<&str> {

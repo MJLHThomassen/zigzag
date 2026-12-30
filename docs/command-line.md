@@ -60,6 +60,8 @@ escapes are decoded, and group settings apply to everything inside the group.
 | `ss=0` | short stitches off |
 | `r=3` | running passes over the whole line (3 = triple) |
 | `bean=3` | bean stitch: each stitch of a run sewn that many times before the next (1, 3, 5, 7 or 9); `bean=1+1+3` is a pattern repeated along the line |
+| `redwork=1` | running stitch sews the lines in one piece of thread, each exactly twice, finishing where it began |
+| `redgap=0.5` | redwork: lines no further apart than this are joined by a stitch (0–5 mm; 1 unless set, 0.5 between letters) |
 | `contour` `blanket` `couching` `applique` `manual` | the other stitch types |
 | `prongs=v` | a blanket stitch with Vs (V stitch) instead of straight prongs (`e`, the default) |
 | `prongside=outside` | a blanket's prongs outside the shape instead of `inside`; on an open line, the other side |
@@ -82,6 +84,8 @@ escapes are decoded, and group settings apply to everything inside the group.
 | `padangle=30` | how far they slant from the satin's own stitches, to one side and the other in turn (degrees, 0–60; 45 unless set) |
 | `split=7` | satin auto-split length (mm); `split=0` off |
 | `splitrandom=25` | how much where those stitches are split varies (%; 0 by default, a regular stagger) |
+| `align=shape` | a pattern starts at the shape's own top-left corner instead of the page's (`page`, unless set), which shapes drawn together share |
+| `offset=2.5:-1` | how far a pattern is moved from there, right and down (mm) |
 | `needles=pattern` | a fill with a pattern's texture: needle points only on the pattern, and where a stitch would be longer than its length (`all` by default) |
 | `t=e8a33c` | thread color override |
 | `o=2` | sewing order |

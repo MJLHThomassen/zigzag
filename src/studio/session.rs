@@ -2685,6 +2685,10 @@ mod tests {
     fn an_update_never_quits_over_changes_it_couldnt_keep() {
         use egui_kittest::Harness;
         use egui_kittest::kittest::Queryable;
+        // (The Mac App Store's copy is updated by the store.)
+        if !crate::platform::UPDATES {
+            return;
+        }
         let dir = std::env::temp_dir().join(format!("zigzag-update-unkept-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         // (A folder where the recovery file goes: it can't be written.)

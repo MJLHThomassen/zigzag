@@ -143,6 +143,7 @@ impl Document {
                 } else {
                     (p.trim, p.stop, p.join) = (None, Some(true), None);
                 }
+                p.ways = None;
                 // (How the thread comes to the appliqué is its first step's.)
                 if n > 0 {
                     p.trim_before = None;
@@ -294,6 +295,7 @@ impl Document {
             for (n, &k) in letters.iter().enumerate() {
                 let p = &mut self.shapes[k].params;
                 p.letters = None;
+                p.ways = None;
                 if n > 0 {
                     (p.trim_before, p.via, p.start) = (None, None, None);
                 }

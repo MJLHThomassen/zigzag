@@ -78,7 +78,7 @@ impl RadialShape {
 /// Whether `m` keeps circles round (moves, turns, flips and scales evenly):
 /// only then is a corner cut round on one side of it round on the other.
 /// With its scale.
-fn even_scale(m: Affine) -> Option<f64> {
+pub(super) fn even_scale(m: Affine) -> Option<f64> {
     let (x, y) = (m[0] * m[0] + m[1] * m[1], m[2] * m[2] + m[3] * m[3]);
     let dot = m[0] * m[2] + m[1] * m[3];
     let size = x.max(y);
@@ -205,7 +205,7 @@ impl Kept {
 
 impl Document {
     /// usvg's absolute transform (element px → canvas px), then to design units.
-    fn to_design(&self, t: usvg::Transform) -> Affine {
+    pub(super) fn to_design(&self, t: usvg::Transform) -> Affine {
         let k = PX_TO_UNITS;
         affine_mul(
             [k, 0.0, 0.0, k, -self.offset.x, -self.offset.y],
@@ -527,6 +527,11 @@ impl Document {
                     g.reproject(path.clone());
                 }
             }
+            // (A painted line's pen pressure, taken over to the new path.)
+            let was = self.pressure_of(&[index]);
+            if !was.is_empty() {
+                self.keep_pressure(uid, Self::pressure_along(path, &was));
+            }
             wanted.push((uid, path, *live));
         }
         self.sync()?;
@@ -683,7 +688,20 @@ impl Document {
         kind: Kind,
         width_mm: f64,
     ) -> Result<usize> {
-        self.insert_drawing(path, color, kind, width_mm, None)
+        let closed = path.first().is_some_and(|sp| sp.closed);
+        self.insert_drawing(path, color, kind, (!closed).then_some(width_mm), None)
+    }
+
+    /// As [`Document::add_drawing_stroke`], a closed path a line too: it
+    /// goes round and isn't filled, whatever it's sewn as.
+    pub fn add_drawing_line(
+        &mut self,
+        path: &BezPath,
+        color: [u8; 3],
+        kind: Kind,
+        width_mm: f64,
+    ) -> Result<usize> {
+        self.insert_drawing(path, color, kind, Some(width_mm), None)
     }
 
     pub fn add_radial_shape(&mut self, path: &BezPath, color: [u8; 3], inner: Option<f64>) -> Result<usize> {
@@ -696,7 +714,7 @@ impl Document {
         let ray = anchors[0].p - center;
         let shape = RadialShape { count, inner, center: center * 0.1, radius: ray.len() * 0.1,
             angle: ray.y.atan2(ray.x) };
-        self.insert_drawing(path, color, Kind::Fill, 0.5, Some(shape))
+        self.insert_drawing(path, color, Kind::Fill, None, Some(shape))
     }
 
     pub fn radial_shape(&self, index: usize) -> Option<RadialShape> {
@@ -729,12 +747,8 @@ impl Document {
         self.read_again()
     }
 
-    fn insert_drawing(&mut self, path: &BezPath, color: [u8; 3], kind: Kind, width_mm: f64, radial: Option<RadialShape>) -> Result<usize> {
-        let width_mm = if width_mm.is_finite() {
-            width_mm.clamp(0.1, 20.0)
-        } else {
-            0.5
-        };
+    /// `stroke_mm`: how wide a line it is, or none for a filled shape.
+    fn insert_drawing(&mut self, path: &BezPath, color: [u8; 3], kind: Kind, stroke_mm: Option<f64>, radial: Option<RadialShape>) -> Result<usize> {
         let closed = path.first().is_some_and(|sp| sp.closed);
         if path.is_empty() || path.iter().all(|sp| sp.anchors.len() < 2) {
             bail!("draw at least {} points", if closed { 3 } else { 2 });
@@ -747,12 +761,13 @@ impl Document {
             None => (bezier::to_svg_d(&bezier::transform(path, [0.1, 0.0, 0.0, 0.1, 0.0, 0.0])), String::new()),
         };
         let hex = format!("#{:02x}{:02x}{:02x}", color[0], color[1], color[2]);
-        let paint = if closed {
-            format!("fill=\"{hex}\"")
-        } else {
+        let paint = if let Some(width_mm) = stroke_mm {
+            let width_mm = if width_mm.is_finite() { width_mm.clamp(0.1, 20.0) } else { 0.5 };
             format!(
                 "fill=\"none\" stroke=\"{hex}\" stroke-width=\"{width_mm:.2}\" stroke-linejoin=\"round\" stroke-linecap=\"round\""
             )
+        } else {
+            format!("fill=\"{hex}\"")
         };
         self.next_group += 1;
         let n = self.next_group;
@@ -1156,6 +1171,65 @@ impl Document {
         self.insert_shape_in(path, behind, within.as_deref(), name, paint, places)
     }
 
+    /// [`Document::insert_shape_painted`] for many at once, each a path, the
+    /// object it goes behind and its name. The file is read once for them
+    /// all, where one at a time reads it three times for each.
+    pub(super) fn insert_shapes_painted(
+        &mut self,
+        shapes: &[(BezPath, usize, String)],
+        paint: &str,
+        places: usize,
+    ) -> Result<Vec<String>> {
+        let to_user = self.mm_to_user()?;
+        let (mut ids, mut edits) = (Vec::new(), Vec::new());
+        let mut group = self.next_group;
+        {
+            let doc = crate::svg::parse_xml(&self.xml).context("parsing document")?;
+            let by_id = super::elements_by_id(&doc);
+            let nodes: Vec<_> = self.shapes.iter().map(|s| by_id.get(s.id.as_str()).copied()).collect();
+            let mut used: std::collections::HashSet<String> = by_id.keys().map(|id| id.to_string()).collect();
+            for (path, behind, name) in shapes {
+                let n = nodes[*behind].ok_or_else(|| anyhow!("element {} not found", self.shapes[*behind].id))?;
+                let within = self.group_around_in(&nodes, &[*behind]);
+                let (at, m) = Self::place_behind(n, within.as_deref(), to_user)?;
+                let id = free_id(name, |id| used.contains(id));
+                used.insert(id.clone());
+                group += 1;
+                let el = drawing_element(group, m, &id, path, paint, places);
+                edits.push((at..at, super::among_children(doc.root_element(), &el).into_owned()));
+                ids.push(id);
+            }
+        }
+        self.next_group = group;
+        self.xml = super::apply_edits(&self.xml, edits);
+        Ok(ids)
+    }
+
+    /// Where in the file something goes to be just behind what holds
+    /// element `n` in the group `within` (or at the top of the file), and
+    /// `to_user` as it is in there.
+    fn place_behind(n: roxmltree::Node, within: Option<&str>, to_user: Affine) -> Result<(usize, Affine)> {
+        let group = n
+            .ancestors()
+            .skip(1)
+            .find(|a| within.is_some() && a.attribute("id") == within);
+        let holds = group.unwrap_or(n.document().root_element());
+        let m = match group {
+            Some(g) => {
+                let back = affine_inv(Self::within_transform(g))
+                    .ok_or_else(|| anyhow!("that group has a degenerate transform"))?;
+                affine_mul(back, to_user)
+            }
+            None => to_user,
+        };
+        let top = n
+            .ancestors()
+            .filter(|a| a.is_element())
+            .find(|a| a.parent_element().is_some_and(|p| p == holds))
+            .unwrap_or(n);
+        Ok((top.range().start, m))
+    }
+
     /// [`Document::insert_shape_painted`], just behind what holds object
     /// `behind` in the group `within` (an element's id), or with `None` at
     /// the top of the file.
@@ -1169,7 +1243,6 @@ impl Document {
         places: usize,
     ) -> Result<String> {
         let mut m = self.mm_to_user()?;
-        let d = bezier::to_svg_d_to(&bezier::transform(path, [0.1, 0.0, 0.0, 0.1, 0.0, 0.0]), places);
         let (id, at) = {
             let doc = crate::svg::parse_xml(&self.xml).context("parsing document")?;
             let behind_id = behind.and_then(|i| self.shapes.get(i)).map(|s| s.id.as_str());
@@ -1183,43 +1256,20 @@ impl Document {
                     }
                 }
             }
-            let mut k = 2;
-            let mut id = format!("{name}_#{k}");
-            while used.contains(id.as_str()) {
-                k += 1;
-                id = format!("{name}_#{k}");
-            }
+            let id = free_id(name, |id| used.contains(id));
             let at = match behind_id {
                 Some(sid) => {
                     let n = behind_node.ok_or_else(|| anyhow!("element {sid} not found"))?;
-                    let group = n
-                        .ancestors()
-                        .skip(1)
-                        .find(|a| within.is_some() && a.attribute("id") == within);
-                    let holds = group.unwrap_or(doc.root_element());
-                    if let Some(g) = group {
-                        let back = affine_inv(Self::within_transform(g))
-                            .ok_or_else(|| anyhow!("that group has a degenerate transform"))?;
-                        m = affine_mul(back, m);
-                    }
-                    let top = n
-                        .ancestors()
-                        .filter(|a| a.is_element())
-                        .find(|a| a.parent_element().is_some_and(|p| p == holds))
-                        .unwrap_or(n);
-                    Some(top.range().start)
+                    let (at, placed) = Self::place_behind(n, within, m)?;
+                    m = placed;
+                    Some(at)
                 }
                 None => None,
             };
             (id, at)
         };
         self.next_group += 1;
-        let el = format!(
-            "<g id=\"tl-drawing-{}\" transform=\"{}\"><path id=\"{}\" d=\"{d}\" {paint}/></g>\n",
-            self.next_group,
-            super::edit::fmt_matrix(m),
-            xml_escape(&id)
-        );
+        let el = drawing_element(self.next_group, m, &id, path, paint, places);
         match at {
             Some(at) => {
                 let el = {
@@ -1303,7 +1353,7 @@ impl Document {
     }
 
     pub(super) fn name_of(&self, i: usize) -> String {
-        let w = svg::name_words(&self.shapes[i].label);
+        let w = svg::name_tokens(&self.shapes[i].label);
         if w.is_empty() {
             "shape".into()
         } else {
@@ -1340,6 +1390,8 @@ impl Document {
     /// Give a shape just made the thread and the settings copied for it
     /// (`fill_params`, `made_params`), its direction line where it was.
     pub(super) fn give_look(s: &mut crate::svg::Shape, color: [u8; 3], mut params: crate::params::Params) {
+        // (The ways between the old object's parts are its own.)
+        params.ways = None;
         if let Some(line) = &mut params.guide {
             let r = |v: f64| (v * 100.0).round() / 100.0;
             for q in line {
@@ -2094,11 +2146,15 @@ impl Document {
             if n.tag_name().name() != "path" {
                 continue;
             }
-            // Everything but the id and the path data goes onto each piece.
-            // (And what it's linked to: each would be drawn as all of it.)
+            // Everything but the id and the path data goes onto each piece,
+            // and of a pen's pressure what was along its own lines.
+            // (And not what it's linked to: each would be drawn as all of it.)
+            let attr = crate::stitch::pressure::ATTR;
+            let kept = id_shapes.iter().find_map(|&k| self.shapes[k].pressure.clone());
+            let pressed = vec![(path.clone(), kept)];
             let mut attrs = String::new();
             for a in n.attributes() {
-                if a.namespace().is_none() && (matches!(a.name(), "id" | "d") || a.name() == super::around::LINK) {
+                if a.namespace().is_none() && ["id", "d", attr, super::around::LINK].contains(&a.name()) {
                     continue;
                 }
                 attrs.push(' ');
@@ -2111,8 +2167,11 @@ impl Document {
             for (k, piece) in pieces.iter().enumerate() {
                 let pid = unique(&format!("{name}_{}", k + 1));
                 let d = bezier::to_svg_d(&bezier::transform(piece, inv));
+                let pressure = Self::pressure_along(piece, &pressed)
+                    .map(|p| format!(" {attr}=\"{}\"", p.text()))
+                    .unwrap_or_default();
                 el.push_str(&format!(
-                    "<path id=\"{}\"{attrs} d=\"{}\"/>",
+                    "<path id=\"{}\"{attrs}{pressure} d=\"{}\"/>",
                     xml_escape(&pid),
                     xml_escape(&d)
                 ));
@@ -2140,6 +2199,8 @@ impl Document {
             if let Some((color, params)) = looks.remove(&(s.id.clone(), s.part)) {
                 s.color = color;
                 s.params = params;
+                // (What went between its parts goes between objects now.)
+                s.params.ways = None;
                 made.push(s.uid);
             }
         }
@@ -4358,7 +4419,29 @@ fn split_pieces(path: &BezPath) -> Vec<BezPath> {
     pieces.into_iter().map(|(_, p)| p).collect()
 }
 
-fn flatten_subpath(sp: &SubPath) -> Polyline {
+/// `name` with a number after it, the first that isn't `taken`.
+fn free_id(name: &str, taken: impl Fn(&str) -> bool) -> String {
+    let mut k = 2;
+    loop {
+        let id = format!("{name}_#{k}");
+        if !taken(&id) {
+            return id;
+        }
+        k += 1;
+    }
+}
+
+/// `path` (design units) as an element of its own, in drawing group `group`.
+fn drawing_element(group: usize, m: Affine, id: &str, path: &BezPath, paint: &str, places: usize) -> String {
+    let d = bezier::to_svg_d_to(&bezier::transform(path, [0.1, 0.0, 0.0, 0.1, 0.0, 0.0]), places);
+    format!(
+        "<g id=\"tl-drawing-{group}\" transform=\"{}\"><path id=\"{}\" d=\"{d}\" {paint}/></g>\n",
+        super::edit::fmt_matrix(m),
+        xml_escape(id)
+    )
+}
+
+pub(super) fn flatten_subpath(sp: &SubPath) -> Polyline {
     let mut out: Polyline = Vec::new();
     if let Some(a) = sp.anchors.first() {
         out.push(a.p);

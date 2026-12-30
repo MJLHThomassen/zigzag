@@ -175,6 +175,10 @@ mod tests {
             for (title, entries) in menus() {
                 add_menu(title);
                 walk(&entries, &mut add_menu);
+                // (With no row in it, listed with it in Keyboard Shortcuts.)
+                for a in crate::commands::PANEL_ACTIONS.iter().filter(|a| a.2 == title) {
+                    add_menu(a.1);
+                }
             }
             // These commands move between menus on different systems.
             // Always put their translations last, in the same order.
@@ -204,11 +208,16 @@ mod tests {
         for m in ["flat logo", "posterized"] {
             add(None, m, None, "src/trace.rs");
         }
+        add(None, zigzag::trace::cross::TOO_MANY, None, "src/trace/cross.rs");
         for p in zigzag::document::patterns::STARTERS.iter() {
             add(None, &p.name, None, "src/document/patterns.rs");
             add(None, &p.folder, None, "src/document/patterns.rs");
         }
-        for k in crate::widgets::ALL_KINDS {
+        for s in crate::shape_library::words() {
+            add(None, s, None, "shapes/starter.json");
+        }
+        // (And a traced photo's, which isn't one to choose.)
+        for k in crate::widgets::ALL_KINDS.into_iter().chain([zigzag::params::Kind::Photo]) {
             add(None, crate::widgets::kind_name(k), None, "src/studio/widgets.rs");
         }
         for k in crate::shapes::KINDS {
@@ -226,9 +235,6 @@ mod tests {
         }
         for k in zigzag::distort::Kind::ALL {
             add(None, crate::distort::label(k), None, "src/studio/distort.rs");
-        }
-        for h in crate::app::HOOPS {
-            add(None, h.1, None, "src/studio/app.rs");
         }
         for k in crate::kits::KITS {
             add(None, k.name, None, "src/studio/kits.rs");
@@ -675,6 +681,19 @@ mod tests {
             .collect()
     }
 
+    /// View › Zoom to Hoop shows the whole hoop, and Object › Fit to Hoop
+    /// makes the design as big as it: two names in every language, or
+    /// there's no telling which one changes the design.
+    #[test]
+    fn zoom_to_hoop_and_fit_to_hoop_have_names_of_their_own() {
+        for (code, path) in po_files() {
+            let entries = parse_po(&std::fs::read_to_string(path).unwrap());
+            let said = |id: &str| entries.iter().find(|e| e.id == id).unwrap().strs[0].clone();
+            let (zoom, fit) = (said("Zoom to Hoop"), said("Fit to Hoop"));
+            assert!(!zoom.is_empty() && !fit.is_empty() && zoom != fit, "{code}: both are {zoom}");
+        }
+    }
+
     /// `po/` is in step with the code: the template lists every string, and
     /// each language's file has exactly those (with or without a
     /// translation yet). `ZIGZAG_UPDATE_PO=1` makes them so.
@@ -1102,6 +1121,33 @@ mod tests {
         }
     }
 
+    /// Linux's interface font has every character ZigZag's own text and its
+    /// translations use, but for the scripts it isn't made for: those come
+    /// from the system's fonts, a character at a time.
+    #[test]
+    fn linuxs_font_has_the_interfaces_characters() {
+        let inter = ttf_parser::Face::parse(include_bytes!("InterVariable.ttf"), 0).unwrap();
+        // (Each with its punctuation, and Bengali's full stop is Devanagari's.)
+        let from_system = |code: &str, c: char| match code {
+            "ja" | "zh_Hans" => matches!(c, '\u{3000}'..='\u{30ff}' | '\u{3400}'..='\u{9fff}' | '\u{ff00}'..='\u{ffef}'),
+            "ko" => matches!(c, '\u{ac00}'..='\u{d7a3}'),
+            "hi" => matches!(c, '\u{900}'..='\u{97f}'),
+            "bn" => matches!(c, '\u{964}' | '\u{980}'..='\u{9ff}'),
+            _ => false,
+        };
+        let mut missing = BTreeSet::new();
+        for (code, path) in po_files() {
+            for e in i18n::parse_po(&std::fs::read_to_string(path).unwrap()) {
+                let english = std::iter::once(&e.id).chain(&e.plural).map(|s| ("en", s));
+                for (code, s) in english.chain(e.strs.iter().map(|s| (code.as_str(), s))) {
+                    let not_there = s.chars().filter(|&c| c != '\n' && inter.glyph_index(c).is_none() && !from_system(code, c));
+                    missing.extend(not_there.map(|c| (code.to_string(), c)));
+                }
+            }
+        }
+        assert!(missing.is_empty(), "Not in Inter: {missing:?}");
+    }
+
     /// The Mac app says which languages it has, so that the system's own
     /// dialogs (Open, Save) are in the one ZigZag is in.
     #[test]
@@ -1334,6 +1380,14 @@ mod fits {
                 selected(s);
                 s.open_corner_dialog();
             }),
+            ("3D Layers", |s| {
+                let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="30mm" viewBox="0 0 60 30">
+                    <ellipse id="eye_satin_pads=3_padstep=50" fill="#222" cx="30" cy="15" rx="3" ry="4.5"/>
+                </svg>"##;
+                s.set_document(zigzag::document::Document::from_svg(svg, "eye", None).unwrap());
+                s.set_selection(&[0]);
+                s.open_layers_dialog();
+            }),
             ("Distort: Transform", |s| {
                 selected(s);
                 s.open_distort_dialog(zigzag::distort::Kind::Transform);
@@ -1458,8 +1512,22 @@ mod fits {
         out
     }
 
-    /// The studio with a screen showing, in a language.
-    fn scene(language: Option<&str>, show: fn(&mut Studio)) -> Harness<'static, Studio> {
+    /// The fonts and spacing to draw a screen with.
+    type Look = fn(&egui::Context);
+
+    /// The looks every screen is checked in: this computer's, and Linux's,
+    /// whose font comes with ZigZag, so any computer can check it.
+    const LOOKS: &[(&str, Look)] = &[
+        ("", crate::theme::install_look),
+        #[cfg(any(target_vendor = "apple", windows))]
+        (" (on Linux)", |ctx| {
+            let inter = egui::FontData::from_static(include_bytes!("InterVariable.ttf"));
+            crate::theme::install_look_in(ctx, |_| Some(inter.clone()));
+        }),
+    ];
+
+    /// The studio with a screen showing, in a language and a look.
+    fn scene(language: Option<&str>, look: Look, show: fn(&mut Studio)) -> Harness<'static, Studio> {
         // (The harness draws a frame as it's made: in English, before
         // the fonts below are there; then in the language.)
         i18n::set_thread_language(None);
@@ -1469,7 +1537,7 @@ mod fits {
             .with_size(Vec2::new(1400.0, 900.0))
             .build_ui_state(|ui, s: &mut Studio| s.frame(ui), s);
         i18n::set_thread_language(language);
-        crate::theme::install_look(&h.ctx);
+        look(&h.ctx);
         // Characters the UI font hasn't got (Japanese, Chinese,
         // Korean) from the system's fonts, as the app has them; a
         // box where the system hasn't any, rather than stopping.
@@ -1486,16 +1554,20 @@ mod fits {
         );
         h.ctx.set_missing_glyph_policy(egui::epaint::text::MissingGlyphPolicy::Tofu);
         h.ctx.set_theme(egui::ThemePreference::Light);
+        crate::theme::set_thread_weights(true);
         h.run_steps(4);
+        crate::theme::set_thread_weights(false);
         h
     }
 
     fn check(language: Option<&str>) -> Vec<String> {
         let mut found = Vec::new();
         for (name, show) in scenes() {
-            let h = scene(language, show);
-            for p in problems(&h.output().shapes) {
-                found.push(format!("{name}: {p}"));
+            for (on, look) in LOOKS {
+                let h = scene(language, *look, show);
+                for p in problems(&h.output().shapes) {
+                    found.push(format!("{name}{on}: {p}"));
+                }
             }
         }
         i18n::set_thread_language(None);
@@ -1535,13 +1607,13 @@ mod fits {
         ];
         let mut tight = Vec::new();
         for code in std::iter::once(None).chain(i18n::LANGUAGES.iter().map(|l| Some(l.code))) {
-            for (show, names) in dialogs {
-                let h = scene(code, show);
+            for ((show, names), (on, look)) in dialogs.iter().flat_map(|d| LOOKS.iter().map(move |l| (d, l))) {
+                let h = scene(code, *look, *show);
                 let at = names.map(|n| h.get_by_label(tr(n)).rect());
                 for i in [0, 1] {
                     let gap = at[i + 1].left() - at[i].right();
                     if gap < 7.5 {
-                        tight.push(format!("{code:?}: {gap:.0} from {:?} to {:?}", tr(names[i]), tr(names[i + 1])));
+                        tight.push(format!("{code:?}{on}: {gap:.0} from {:?} to {:?}", tr(names[i]), tr(names[i + 1])));
                     }
                 }
             }

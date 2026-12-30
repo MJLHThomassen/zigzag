@@ -12,6 +12,13 @@
 //!   fitted to Marathon's own printed color cards (whose scans turn oranges
 //!   red), and for a few threads whose photo is plainly another color, the
 //!   card's.
+//! - New brothread Polyester: the maker's own color cards, whose swatches are
+//!   pictures (the 63 set's are shaded: the middle of the shading is taken;
+//!   shiny, striped ones are averaged). Twelve whose card is plainly another
+//!   color than the thread (1236 Grape Juice is pink there, and dark plum on
+//!   the spool) take the shop's photo of the spool.
+//!   Its numbers are Brother's, and Janome's with an N in front; its colors
+//!   are its own. The variegated threads are left out (no one color).
 //! - The rest: patchempire.com's thread color charts.
 //!
 //! Screen colors of thread are approximate: a match here is how alike two
@@ -92,6 +99,7 @@ const CHARTS: &[(&str, &str, &str, &str)] = &[
     ("marathon-polyester", "Marathon", "Polyester", include_str!("thread_library/marathon-polyester.tsv")),
     ("marathon-rayon", "Marathon", "Rayon", include_str!("thread_library/marathon-rayon.tsv")),
     ("mettler-poly-sheen", "Mettler", "Poly Sheen", include_str!("thread_library/mettler-poly-sheen.tsv")),
+    ("new-brothread-polyester", "New brothread", "Polyester", include_str!("thread_library/new-brothread-polyester.tsv")),
     ("robison-anton-polyester", "Robison-Anton", "Polyester", include_str!("thread_library/robison-anton-polyester.tsv")),
     ("robison-anton-rayon", "Robison-Anton", "Rayon", include_str!("thread_library/robison-anton-rayon.tsv")),
     ("simthread-polyester", "Simthread", "Polyester", include_str!("thread_library/simthread-polyester.tsv")),
@@ -254,6 +262,25 @@ mod tests {
         // Marathon's card shows 1044 orange-red, and the shop calls it Pumpkin.
         let t = rayon.find("1044").unwrap();
         assert!(t.rgb[0] > 180 && t.rgb[2] < 80, "{:?}", t.rgb);
+    }
+
+    /// The three cards' solid colors: 63 with Brother's numbers, 78 with
+    /// Janome's, and 25 more on the 5000 m spools' card.
+    #[test]
+    fn new_brothread_has_every_solid_color_on_its_cards() {
+        let (_, l) = by_id("new-brothread-polyester").unwrap();
+        assert_eq!(l.title, "New brothread Polyester");
+        assert_eq!(l.threads.len(), 166);
+        assert!(l.threads.iter().all(|t| !t.name.is_empty()));
+        for t in super::super::jef_data::JEF_PALETTE.iter().skip(1) {
+            let n = format!("N{}", t.4);
+            assert!(l.find(&n).is_some(), "{n}");
+        }
+        for (number, name) in [("001", "White"), ("901", "Flesh"), ("n225", "Red"), ("2480", "Neon Dark Orange")] {
+            assert_eq!(l.find(number).map(|t| t.name), Some(name), "{number}");
+        }
+        // (N0225 is another thread than N225.)
+        assert_eq!(l.find("N0225").unwrap().name, "Sky Blue");
     }
 
     #[test]
