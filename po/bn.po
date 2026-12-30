@@ -6165,10 +6165,6 @@ msgstr "বেস্টিং বক্স যোগ হয়েছে।"
 msgid "Couldn't add the basting box: {error}"
 msgstr "বেস্টিং বক্স যোগ করা যায়নি: {error}"
 
-#: src/studio/bean.rs src/studio/rotate.rs
-msgid "Preview"
-msgstr "প্রিভিউ"
-
 #: src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "স্টাইল"
@@ -6286,8 +6282,12 @@ msgid "Insert a stitch here"
 msgstr "এখানে একটি স্টিচ ঢোকান"
 
 #: src/studio/bean.rs
-msgid "Repeats every {length}"
-msgstr "প্রতি {length} পরপর পুনরাবৃত্তি"
+msgid "{length} repeat"
+msgstr "{length} পুনরাবৃত্তি"
+
+#: src/studio/bean.rs
+msgid "The pattern repeats every {length}"
+msgstr "প্যাটার্নটি প্রতি {length} পরপর পুনরাবৃত্ত হয়"
 
 #: src/studio/bean.rs
 msgid "Add a stitch"
@@ -11617,6 +11617,10 @@ msgstr "এজেন্ট বানানোর সঙ্গে সঙ্গে
 #: src/studio/rotate.rs
 msgid "Copy (make a transformed copy)"
 msgstr "কপি (ট্রান্সফর্ম করা কপি বানান)"
+
+#: src/studio/rotate.rs
+msgid "Preview"
+msgstr "প্রিভিউ"
 
 #: src/studio/rulers.rs
 msgid "Unlock guides in View to create a guide"

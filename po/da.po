@@ -6163,10 +6163,6 @@ msgstr "Risting tilføjet."
 msgid "Couldn't add the basting box: {error}"
 msgstr "Kunne ikke tilføje risting: {error}"
 
-#: src/studio/bean.rs src/studio/rotate.rs
-msgid "Preview"
-msgstr "Vis resultat"
-
 #: src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "Stil"
@@ -6284,8 +6280,12 @@ msgid "Insert a stitch here"
 msgstr "Indsæt et sting her"
 
 #: src/studio/bean.rs
-msgid "Repeats every {length}"
-msgstr "Gentages for hver {length}"
+msgid "{length} repeat"
+msgstr "Gentagelse: {length}"
+
+#: src/studio/bean.rs
+msgid "The pattern repeats every {length}"
+msgstr "Mønsteret gentages for hver {length}"
 
 #: src/studio/bean.rs
 msgid "Add a stitch"
@@ -11615,6 +11615,10 @@ msgstr "Agentens versioner vises her, efterhånden som den laver dem."
 #: src/studio/rotate.rs
 msgid "Copy (make a transformed copy)"
 msgstr "Kopiér (lav en transformeret kopi)"
+
+#: src/studio/rotate.rs
+msgid "Preview"
+msgstr "Vis resultat"
 
 #: src/studio/rulers.rs
 msgid "Unlock guides in View to create a guide"

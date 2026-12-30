@@ -8399,7 +8399,6 @@ impl Studio {
             }
             Kind::Run => {
                 if fm.basic() {
-                    let cloth = crate::bean::cloth(fm);
                     set_row(
                         fm,
                         &mixed,
@@ -8413,7 +8412,7 @@ impl Studio {
                         0.1,
                         "",
                     );
-                    crate::bean::rows(fm, cloth, pr, &mixed, pr.run_len(&f), egui::Id::unique(("bean-of", &of)));
+                    crate::bean::rows(fm, pr, &mixed, pr.run_len(&f), egui::Id::unique(("bean-of", &of)));
                 }
                 if pr.is_redwork() && fm.advanced(pr.redwork_gap.is_some() || mixed.has(Setting::RedworkGap)) {
                     set_row(

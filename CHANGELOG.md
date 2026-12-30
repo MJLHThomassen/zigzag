@@ -11,11 +11,10 @@
 ### Running stitch
 
 - A Run's **Style**, in place of Passes, is a menu with the thread drawn
-  beside each choice, under a strip that shows the line sewn that way. New are
-  **Bean** (each stitch sewn forward, back and forward before the next),
-  **Beads**, **Dashes** and **Custom**: your own pattern of how many times
-  each stitch is sewn, repeated along the line. Type it, such as 1 1 3 1 1 5,
-  or drag a bar for each stitch.
+  beside each choice. New are **Bean** (each stitch sewn forward, back and
+  forward before the next), **Beads**, **Dashes** and **Custom**: your own
+  pattern of how many times each stitch is sewn, repeated along the line.
+  Type it, such as 1 1 3 1 1 5, or drag a bar for each stitch.
 - Bean stitch comes in from Ink/Stitch and Embrilliance files. A design
   already saved in ZigZag sews as it did.
 - Running stitch sewn over again (Double, Triple or a bean stitch) is drawn

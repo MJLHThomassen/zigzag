@@ -6097,10 +6097,6 @@ msgstr "しつけ縫いを追加しました。"
 msgid "Couldn't add the basting box: {error}"
 msgstr "しつけ縫いを追加できませんでした: {error}"
 
-#: src/studio/bean.rs src/studio/rotate.rs
-msgid "Preview"
-msgstr "プレビュー"
-
 #: src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "スタイル"
@@ -6218,8 +6214,12 @@ msgid "Insert a stitch here"
 msgstr "ここにステッチを挿入"
 
 #: src/studio/bean.rs
-msgid "Repeats every {length}"
-msgstr "{length} ごとに繰り返し"
+msgid "{length} repeat"
+msgstr "繰り返し：{length}"
+
+#: src/studio/bean.rs
+msgid "The pattern repeats every {length}"
+msgstr "パターンは {length} ごとに繰り返されます"
 
 #: src/studio/bean.rs
 msgid "Add a stitch"
@@ -11484,6 +11484,10 @@ msgstr "エージェントが作ったバージョンが、作るそばからこ
 #: src/studio/rotate.rs
 msgid "Copy (make a transformed copy)"
 msgstr "コピー（変形したコピーを作成）"
+
+#: src/studio/rotate.rs
+msgid "Preview"
+msgstr "プレビュー"
 
 #: src/studio/rulers.rs
 msgid "Unlock guides in View to create a guide"

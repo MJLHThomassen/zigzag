@@ -6165,10 +6165,6 @@ msgstr "Rijgkader toegevoegd."
 msgid "Couldn't add the basting box: {error}"
 msgstr "Kan het rijgkader niet toevoegen: {error}"
 
-#: src/studio/bean.rs src/studio/rotate.rs
-msgid "Preview"
-msgstr "Voorvertoning"
-
 #: src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "Stijl"
@@ -6286,8 +6282,12 @@ msgid "Insert a stitch here"
 msgstr "Hier een steek invoegen"
 
 #: src/studio/bean.rs
-msgid "Repeats every {length}"
-msgstr "Herhaalt elke {length}"
+msgid "{length} repeat"
+msgstr "Herhaling: {length}"
+
+#: src/studio/bean.rs
+msgid "The pattern repeats every {length}"
+msgstr "Het patroon herhaalt zich elke {length}"
 
 #: src/studio/bean.rs
 msgid "Add a stitch"
@@ -11617,6 +11617,10 @@ msgstr "De versies van de agent verschijnen hier terwijl hij ze maakt."
 #: src/studio/rotate.rs
 msgid "Copy (make a transformed copy)"
 msgstr "Kopieer (maak een getransformeerde kopie)"
+
+#: src/studio/rotate.rs
+msgid "Preview"
+msgstr "Voorvertoning"
 
 #: src/studio/rulers.rs
 msgid "Unlock guides in View to create a guide"

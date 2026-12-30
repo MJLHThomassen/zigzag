@@ -6097,10 +6097,6 @@ msgstr "Đã thêm đường lược."
 msgid "Couldn't add the basting box: {error}"
 msgstr "Không thêm được đường lược: {error}"
 
-#: src/studio/bean.rs src/studio/rotate.rs
-msgid "Preview"
-msgstr "Xem trước"
-
 #: src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "Kiểu"
@@ -6218,8 +6214,12 @@ msgid "Insert a stitch here"
 msgstr "Chèn một mũi ở đây"
 
 #: src/studio/bean.rs
-msgid "Repeats every {length}"
-msgstr "Lặp lại mỗi {length}"
+msgid "{length} repeat"
+msgstr "Khoảng lặp: {length}"
+
+#: src/studio/bean.rs
+msgid "The pattern repeats every {length}"
+msgstr "Hoa văn lặp lại mỗi {length}"
 
 #: src/studio/bean.rs
 msgid "Add a stitch"
@@ -11484,6 +11484,10 @@ msgstr "Các phiên bản của trợ lý sẽ hiện ở đây khi được là
 #: src/studio/rotate.rs
 msgid "Copy (make a transformed copy)"
 msgstr "Sao chép (tạo một bản sao đã biến đổi)"
+
+#: src/studio/rotate.rs
+msgid "Preview"
+msgstr "Xem trước"
 
 #: src/studio/rulers.rs
 msgid "Unlock guides in View to create a guide"

@@ -6165,10 +6165,6 @@ msgstr "Hilván añadido."
 msgid "Couldn't add the basting box: {error}"
 msgstr "No se pudo añadir el hilván: {error}"
 
-#: src/studio/bean.rs src/studio/rotate.rs
-msgid "Preview"
-msgstr "Vista previa"
-
 #: src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "Estilo"
@@ -6286,8 +6282,12 @@ msgid "Insert a stitch here"
 msgstr "Insertar una puntada aquí"
 
 #: src/studio/bean.rs
-msgid "Repeats every {length}"
-msgstr "Se repite cada {length}"
+msgid "{length} repeat"
+msgstr "Repetición: {length}"
+
+#: src/studio/bean.rs
+msgid "The pattern repeats every {length}"
+msgstr "El patrón se repite cada {length}"
 
 #: src/studio/bean.rs
 msgid "Add a stitch"
@@ -11617,6 +11617,10 @@ msgstr "Las versiones del agente aparecen aquí a medida que las crea."
 #: src/studio/rotate.rs
 msgid "Copy (make a transformed copy)"
 msgstr "Copiar (hacer una copia transformada)"
+
+#: src/studio/rotate.rs
+msgid "Preview"
+msgstr "Vista previa"
 
 #: src/studio/rulers.rs
 msgid "Unlock guides in View to create a guide"

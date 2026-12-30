@@ -6097,10 +6097,6 @@ msgstr "已添加疏缝框。"
 msgid "Couldn't add the basting box: {error}"
 msgstr "无法添加疏缝框：{error}"
 
-#: src/studio/bean.rs src/studio/rotate.rs
-msgid "Preview"
-msgstr "预览"
-
 #: src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "样式"
@@ -6218,8 +6214,12 @@ msgid "Insert a stitch here"
 msgstr "在此插入一针"
 
 #: src/studio/bean.rs
-msgid "Repeats every {length}"
-msgstr "每 {length} 重复一次"
+msgid "{length} repeat"
+msgstr "重复：{length}"
+
+#: src/studio/bean.rs
+msgid "The pattern repeats every {length}"
+msgstr "图样每 {length} 重复一次"
 
 #: src/studio/bean.rs
 msgid "Add a stitch"
@@ -11484,6 +11484,10 @@ msgstr "智能体生成的版本会在生成时显示在这里。"
 #: src/studio/rotate.rs
 msgid "Copy (make a transformed copy)"
 msgstr "拷贝（生成变换后的副本）"
+
+#: src/studio/rotate.rs
+msgid "Preview"
+msgstr "预览"
 
 #: src/studio/rulers.rs
 msgid "Unlock guides in View to create a guide"

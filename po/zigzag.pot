@@ -6162,10 +6162,6 @@ msgstr ""
 msgid "Couldn't add the basting box: {error}"
 msgstr ""
 
-#: src/studio/bean.rs src/studio/rotate.rs
-msgid "Preview"
-msgstr ""
-
 #: src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr ""
@@ -6283,7 +6279,11 @@ msgid "Insert a stitch here"
 msgstr ""
 
 #: src/studio/bean.rs
-msgid "Repeats every {length}"
+msgid "{length} repeat"
+msgstr ""
+
+#: src/studio/bean.rs
+msgid "The pattern repeats every {length}"
 msgstr ""
 
 #: src/studio/bean.rs
@@ -11613,6 +11613,10 @@ msgstr ""
 
 #: src/studio/rotate.rs
 msgid "Copy (make a transformed copy)"
+msgstr ""
+
+#: src/studio/rotate.rs
+msgid "Preview"
 msgstr ""
 
 #: src/studio/rulers.rs

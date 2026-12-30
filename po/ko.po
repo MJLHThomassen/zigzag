@@ -6097,10 +6097,6 @@ msgstr "시침질을 추가했습니다."
 msgid "Couldn't add the basting box: {error}"
 msgstr "시침질을 추가할 수 없습니다: {error}"
 
-#: src/studio/bean.rs src/studio/rotate.rs
-msgid "Preview"
-msgstr "미리보기"
-
 #: src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
 msgid "Style"
 msgstr "스타일"
@@ -6218,8 +6214,12 @@ msgid "Insert a stitch here"
 msgstr "여기에 스티치 삽입"
 
 #: src/studio/bean.rs
-msgid "Repeats every {length}"
-msgstr "{length}마다 반복"
+msgid "{length} repeat"
+msgstr "반복: {length}"
+
+#: src/studio/bean.rs
+msgid "The pattern repeats every {length}"
+msgstr "패턴이 {length}마다 반복됩니다"
 
 #: src/studio/bean.rs
 msgid "Add a stitch"
@@ -11484,6 +11484,10 @@ msgstr "에이전트가 만드는 버전이 여기에 표시됩니다."
 #: src/studio/rotate.rs
 msgid "Copy (make a transformed copy)"
 msgstr "복사(변형된 복사본 만들기)"
+
+#: src/studio/rotate.rs
+msgid "Preview"
+msgstr "미리보기"
 
 #: src/studio/rulers.rs
 msgid "Unlock guides in View to create a guide"

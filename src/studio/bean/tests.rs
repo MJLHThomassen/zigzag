@@ -290,6 +290,19 @@ fn a_pattern_that_isnt_one_has_one_thing_said_about_it() {
 }
 
 #[test]
+fn how_long_a_pattern_is_goes_by_its_stitches() {
+    let mut h = window(&["a_run_bean=1+1+3+1+1+5"], false);
+    let at = h.get_by_label("15 mm repeat").rect();
+    assert_eq!(at.left(), bar(&h, 1).left());
+    h.hover_at(at.center());
+    h.run_steps(60);
+    assert!(h.query_by_label("The pattern repeats every 15 mm").is_some());
+    h.get_by_label("Remove stitch 1").click();
+    h.run_steps(6);
+    assert_eq!(h.get_by_label("12.5 mm repeat").rect().min, at.min, "it stays where it was");
+}
+
+#[test]
 fn a_line_sewn_over_five_times_is_shown_as_it_is() {
     // From an Embrilliance file, say, that 0.1.29 opened.
     let mut h = window(&["a_run_r=5"], false);
@@ -336,7 +349,7 @@ fn the_bars_and_what_is_beside_them_fit_any_pattern() {
             let area = Rect::from_min_size(Pos2::new(10.0, 10.0), Vec2::new(width, 100.0));
             let (bars, add, _) = places(area, n);
             assert_eq!(bars.len(), n);
-            assert!(bars[0].left() >= area.left());
+            assert_eq!(bars[0].left(), area.left(), "it doesn't move over");
             assert!(bars.windows(2).all(|b| b[0].right() < b[1].left()));
             if n <= MAX_BEAN {
                 assert!(add.right() <= area.right() + 0.1, "{n} in {width}");
