@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 
 use crate::app::Studio;
 pub use zigzag::cloud::account::*;
-use zigzag::{i18n::tr, tr};
+use zigzag::{i18n::tr, tr, trn};
 
 /// `account.json`.
 #[derive(Debug, Default)]
@@ -249,11 +249,11 @@ impl Studio {
                 self.account.step = Step::Email;
                 self.account.code.clear();
                 self.account.notice = Some(match claimed {
-                    0 => "Signed in.".into(),
-                    1 => "Signed in. The design shared from this computer is in your account now."
-                        .into(),
-                    n => format!(
-                        "Signed in. The {n} designs shared from this computer are in your account now."
+                    0 => tr("Signed in.").into(),
+                    n => trn!(
+                        "Signed in. The design shared from this computer is in your account now.",
+                        "Signed in. The {n} designs shared from this computer are in your account now.",
+                        n = n
                     ),
                 });
                 self.ws.status = tr!("Signed in as {email}.", email = email);
@@ -275,7 +275,7 @@ impl Studio {
                 }
                 self.account.editing &= !saved;
                 if saved && !self.account.welcome {
-                    self.account.notice = Some("Saved.".into());
+                    self.account.notice = Some(tr("Saved.").into());
                 }
                 self.account.me = Some(me);
             }
@@ -336,7 +336,7 @@ impl Studio {
                     self.account.notice = Some(message.into());
                     self.ws.status = message.into();
                 } else {
-                    self.account.notice = Some("Signed out.".into());
+                    self.account.notice = Some(tr("Signed out.").into());
                     self.ws.status = tr("Signed out of zigzag.diy.").into();
                 }
             }
@@ -346,15 +346,16 @@ impl Studio {
 
     /// Settings › Account.
     pub(crate) fn settings_account(&mut self, ui: &mut egui::Ui) {
-        use crate::settings::{group, note, row};
+        use crate::settings::{group, note, row, under_controls};
         self.take_account_news();
-        let busy = self.account.busy.is_some();
+        let mut busy = self.account.busy.is_some();
         group(ui, tr("Account"), true);
         if let Some(a) = self.account.signed_in() {
             // Who you are there: asked for once.
             if self.account.me.is_none() && !busy && self.account.error.is_none() {
                 let device = a.device.clone();
                 self.account_job(move |base| fetch_me(base, &device));
+                busy = true;
             }
             // (A server without screen names yet: nothing to show.)
             if let Some(me) = self
@@ -410,15 +411,19 @@ impl Studio {
                     },
                 );
             }
-            row(ui, "", |ui, _| {
-                if ui
-                    .add_enabled(!busy, egui::Button::new(tr("Sign Out")))
-                    .clicked()
-                {
-                    let device = a.device.clone();
-                    self.account_job(move |base| sign_out(base, &device));
-                }
-            });
+            // (Not while the account is still loading. If that fails, it's
+            // back: signing out is always possible.)
+            if self.account.me.is_some() || !busy {
+                row(ui, "", |ui, _| {
+                    if ui
+                        .add_enabled(!busy, egui::Button::new(tr("Sign Out")))
+                        .clicked()
+                    {
+                        let device = a.device.clone();
+                        self.account_job(move |base| sign_out(base, &device));
+                    }
+                });
+            }
             if crate::platform::MAC_APP_STORE && !self.account.editing {
                 self.delete_account_controls(ui, DeleteTarget::SignedIn(a));
             }
@@ -443,7 +448,10 @@ impl Studio {
                     });
                     note(
                         ui,
-                        tr("Sign in to save designs to the cloud and open them on any computer, and to change the designs you've shared. We'll email you a code; no password."),
+                        &tr!(
+                            "Free account: {size} to save your designs in the cloud and open them on any computer. We'll email you a code; no password. First time? Your account is created automatically.",
+                            size = crate::library::size_text(crate::library::FREE_CLOUD_BYTES)
+                        ),
                     );
                     if send {
                         let email = self.account.email.trim().to_string();
@@ -528,16 +536,17 @@ impl Studio {
                 self.delete_account_controls(ui, DeleteTarget::Guest(secret));
             }
         }
+        // How it went, in the controls' column like the notes above it.
         if busy {
-            ui.horizontal(|ui| {
+            row(ui, "", |ui, _| {
                 ui.spinner();
                 crate::theme::caption(ui, tr("Talking to zigzag.diy…"));
             });
         } else if let Some(e) = &self.account.error {
             let c = crate::theme::pal_ui(ui).error;
-            ui.colored_label(c, e);
+            under_controls(ui, |ui| ui.colored_label(c, e));
         } else if let Some(n) = &self.account.notice {
-            crate::theme::caption(ui, n.clone());
+            note(ui, n);
         }
     }
 

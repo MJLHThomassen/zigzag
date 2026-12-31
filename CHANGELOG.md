@@ -5,12 +5,17 @@
 - **Add Shape Around**, **Add Appliqué Around**, **Use as Shape Around** and
   the **Background** treat a ripple between two lines as one solid object:
   they go around the whole rippled area instead of around each line.
-- In French, jump stitches are "points de saut". "Points sautés" means
-  skipped stitches, a sewing fault.
 - Resizing with the **Select** tool snaps to guides, and to the grid while
   it shows (unless **View › Snap to Grid** is off), with Shift too. The
   selection box now sits right on the shape's edges, so it lines up with
   what they snapped to. Thanks to Maarten Thomassen.
+- In French, jump stitches are "points de saut". "Points sautés" means
+  skipped stitches, a sewing fault.
+- **Settings › Account** says how much a free account holds and that your first
+  sign-in makes it. Its messages line up under the fields. "Signed out.",
+  "Saved.", a wrong code and file sizes are in your language; other errors
+  from zigzag.diy are still in English. **Sign Out** appears once your account
+  has loaded.
 
 ### Pattern Fill
 
