@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Rotate Hoop** beside the **Hoop** menu in the **Document** panel turns a
+  non-square hoop a quarter turn, keeping its shape and maker preset. Sent to
+  a Necchi Logica NCH05AX, the design is turned to suit the machine's hoop.
+- In **Settings › Machines**, editing a machine's **Hoops** lets you pick
+  standard hoops and other makers' hoops from a list alongside custom sizes.
+- You can choose the optional 100 × 40 mm RE10b hoop on the Janome Memory Craft
+  400E, 500E and 550E.
 - **Add Shape Around**, **Add Appliqué Around**, **Use as Shape Around** and
   the **Background** treat a ripple between two lines as one solid object:
   they go around the whole rippled area instead of around each line.
@@ -11,11 +18,29 @@
   what they snapped to. Thanks to Maarten Thomassen.
 - In French, jump stitches are "points de saut". "Points sautés" means
   skipped stitches, a sewing fault.
+- In French, the tips and messages of **Paint Bucket**, **Satin Column**,
+  **Simplify Design**, **Send to Machine**, **Settings**, **Issues** and a few
+  others say more plainly what each control does and what to do next.
 - **Settings › Account** says how much a free account holds and that your first
   sign-in makes it. Its messages line up under the fields. "Signed out.",
   "Saved.", a wrong code and file sizes are in your language; other errors
   from zigzag.diy are still in English. **Sign Out** appears once your account
   has loaded.
+
+### Running stitch
+
+- A Run's **Style**, in place of Passes, is a menu with the thread drawn
+  beside each choice. New are **Bean** (each stitch sewn forward, back and
+  forward before the next), **Beads**, **Dashes** and **Custom**: your own
+  pattern of how many times each stitch is sewn, repeated along the line.
+  Type it, such as 1 1 3 1 1 5, or drag a bar for each stitch.
+- Bean stitch comes in from Ink/Stitch and Embrilliance files. A design
+  already saved in ZigZag sews as it did.
+- Running stitch sewn over again (Double, Triple or a bean stitch) is drawn
+  with its threads side by side, so it looks as thick as it sews.
+- **Issues** warns of a running stitch with more than 9 threads in the same
+  needle holes.
+- Agents: `bean_stitch` in `set_object`.
 
 ### Pattern Fill
 

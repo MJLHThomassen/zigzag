@@ -652,12 +652,12 @@ fn run(o: &Object) -> Reason<Shape> {
     // (By the program's own list. 0, 2 and 5 have been checked against their
     // stitches, and 9: dashes with gaps between, each sewn five times.)
     let unlike = |what: &str| Err(format!("ZigZag has no run like Embrilliance's {what}"));
-    let repeats = match o.props.int("RunType") {
-        None | Some(0) => None,
-        Some(1) => Some(2),
+    let (repeats, bean) = match o.props.int("RunType") {
+        None | Some(0) => (None, None),
+        Some(1) => (Some(2), None),
         // Each step over, back and over again before the next.
-        Some(2) if o.props.int("5Pass").is_some_and(|v| v != 0) => Some(5),
-        Some(2) => Some(3),
+        Some(2) if o.props.int("5Pass").is_some_and(|v| v != 0) => (None, Some(vec![5])),
+        Some(2) => (None, Some(vec![3])),
         Some(3) => return unlike("Chain"),
         Some(5) => return unlike("BackStitch"),
         Some(7) => return unlike("Stem"),
@@ -669,7 +669,7 @@ fn run(o: &Object) -> Reason<Shape> {
     // ZigZag sews passes of a closed line from where the line begins, and
     // gets there from anywhere else straight across: it's made to begin where
     // the file does.
-    let turned = repeats.is_some() && cubics[0][0].dist(cubics[cubics.len() - 1][3]) <= CLOSES;
+    let turned = (repeats.is_some() || bean.is_some()) && cubics[0][0].dist(cubics[cubics.len() - 1][3]) <= CLOSES;
     if turned && let Some(&[a, _]) = ss {
         let ring = Ring::of(&cubics);
         if ring.total() > 0.0 {
@@ -708,7 +708,7 @@ fn run(o: &Object) -> Reason<Shape> {
         }
         _ => (None, None),
     };
-    let params = Params { kind: Some(Kind::Run), len: mm(o, "StitchLength"), repeats, start, end, ..Default::default() };
+    let params = Params { kind: Some(Kind::Run), len: mm(o, "StitchLength"), repeats, bean, start, end, ..Default::default() };
     Ok(shape(o, d, params))
 }
 
@@ -1539,12 +1539,12 @@ mod tests {
     }
 
     #[test]
-    fn a_bean_run_is_three_passes_or_five() {
+    fn a_bean_run_sews_each_stitch_three_times_or_five() {
         let bean = |five| drawn_run(&[("RunType", 2), ("5Pass", five)]);
         let (made, d) = document(&[design("Digitizer", vec![bean(0), bean(1)], &[], &[])]);
         assert!(made.notes.is_empty(), "{:?}", made.notes);
-        let passes: Vec<_> = d.shapes.iter().map(|s| (s.params.kind, s.params.repeats)).collect();
-        assert_eq!(passes, [(Some(Kind::Run), Some(3)), (Some(Kind::Run), Some(5))]);
+        let sewn: Vec<_> = d.shapes.iter().map(|s| (s.params.kind, s.params.run_bean(), s.params.run_repeats())).collect();
+        assert_eq!(sewn, [(Some(Kind::Run), &[3][..], 1), (Some(Kind::Run), &[5][..], 1)]);
         // An open one goes over the line and back the once in the file, to end
         // where it began, and just the once here.
         let mut open = bean(0);
@@ -1554,7 +1554,7 @@ mod tests {
         open.blocks[2] = block("stitches", &there.map(|x| (x, 0.)), &[]);
         let (made, d) = document(&[design("Digitizer", vec![open], &[], &[])]);
         assert!(made.notes.is_empty(), "{:?}", made.notes);
-        assert_eq!((d.shapes[0].params.repeats, d.shapes[0].params.start), (Some(3), None));
+        assert_eq!((d.shapes[0].params.run_bean(), d.shapes[0].params.start), (&[3][..], None));
         // Three passes where the file has one, or one for its three, aren't
         // what's sewn; nor are the runs ZigZag has nothing like.
         let mut many = bean(0);

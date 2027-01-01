@@ -322,7 +322,16 @@ impl Settings {
         let machine = || {
             let id = self.machine.as_deref()?;
             let m = profile::builtin_hoops().iter().find(|m| m.id == id)?;
-            m.hoops.iter().copied().find(|h| profile::same_hoop(h.size(), self.hoop))
+            m.hoops
+                .iter()
+                .copied()
+                .find(|h| profile::same_hoop(h.size(), self.hoop))
+                .or_else(|| {
+                    m.hoops
+                        .iter()
+                        .copied()
+                        .find(|h| profile::same_hoop_turned(h.size(), self.hoop))
+                })
         };
         preset().or_else(machine).map_or(crate::hoop::HoopShape::Rect, |h| h.shape)
     }

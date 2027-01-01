@@ -914,6 +914,7 @@ impl Editor {
                 p.underlay_len = from.underlay_len;
                 p.underlay_angle = from.underlay_angle;
                 p.repeats = from.repeats;
+                p.bean = from.bean.clone();
                 p.redwork = from.redwork;
                 p.redwork_gap = from.redwork_gap;
                 p.width = from.width;

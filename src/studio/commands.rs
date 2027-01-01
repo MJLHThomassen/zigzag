@@ -209,6 +209,9 @@ pub enum Action {
     /// Draw the hoop, or the fabric alone (View › Hoop).
     ToggleHoop,
     ToggleSewingArea,
+    /// Swap the document hoop's width and height (beside Hoop in the
+    /// Document panel).
+    RotateHoop,
     /// Draw the stitches as realistic thread, or plainly (View ›
     /// Realistic Thread; on the GPU only).
     ToggleRealisticThread,
@@ -854,12 +857,14 @@ fn walk(entries: &[Entry], out: &mut Vec<(Action, &'static str, Option<Sc>)>) {
 }
 
 /// Commands with a button and no row in the menus: the quarter turns, in the
-/// Transform panel and the Rotate window, and the stitch-out bar's. Each has
+/// Transform panel and the Rotate window, the hoop's, beside it in the
+/// Document panel, and the stitch-out bar's. Each has
 /// its key, if any, as the menus' do, and can be given another, listed with
 /// the menu named here (see `shortcuts::bindings`).
-pub const PANEL_ACTIONS: [(Action, &str, &str, Option<Sc>); 5] = [
+pub const PANEL_ACTIONS: [(Action, &str, &str, Option<Sc>); 6] = [
     (Action::RotateLeft, "Rotate Left 90°", "Object", None),
     (Action::RotateRight, "Rotate Right 90°", "Object", None),
+    (Action::RotateHoop, "Rotate Hoop", "View", None),
     (Action::PlayPause, "Play Stitch-Out", "View", plain(Key::Space)),
     (Action::PrevStop, "Previous Stop", "View", plain(Key::Comma)),
     (Action::NextStop, "Next Stop", "View", plain(Key::Period)),
@@ -1135,6 +1140,7 @@ impl Studio {
             Action::ToggleRealisticThread => self.realistic_thread_possible(),
             // (Both are the hoop's: with it hidden there's nothing to show.)
             Action::ToggleSewingArea | Action::ZoomHoop => self.prefs.show_hoop,
+            Action::RotateHoop => self.can_rotate_hoop(),
             Action::Lock | Action::Hide => has_objects,
             Action::UnlockAll => ms.has_locked,
             Action::ShowAll => ms.has_hidden,
@@ -1262,6 +1268,7 @@ impl Studio {
             Action::ToggleRealisticThread => self.realistic_thread_possible(),
             // (Both are the hoop's: with it hidden there's nothing to show.)
             Action::ToggleSewingArea | Action::ZoomHoop => self.prefs.show_hoop,
+            Action::RotateHoop => self.can_rotate_hoop(),
             Action::Lock | Action::Hide => has_objects,
             Action::UnlockAll => {
                 self.ed.doc.shapes.iter().any(|s| s.params.locked())
@@ -1818,6 +1825,7 @@ impl Studio {
                     self.prefs.save();
                 }
             }
+            Action::RotateHoop => self.rotate_hoop(),
             Action::ToggleRealisticThread => {
                 if self.realistic_thread_possible() {
                     self.prefs.realistic_thread = !self.prefs.realistic_thread;

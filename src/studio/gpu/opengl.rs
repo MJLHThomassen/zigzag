@@ -4,6 +4,10 @@ use super::{FrameDraw, Store, bytes};
 use eframe::egui::{self, Rect};
 use eframe::glow::{self, HasContext};
 use std::sync::{Arc, Mutex};
+use zigzag::editor::stitches::SEGMENT;
+
+/// How far apart segments are in their buffer, bytes.
+const STRIDE: i32 = 4 * SEGMENT as i32;
 
 pub(super) struct GlState {
     gl: Arc<glow::Context>,
@@ -41,6 +45,8 @@ struct Program {
     attr_corner: u32,
     attr: u32,
     attr_b: u32,
+    attr_rest: u32,
+    attr_cut: u32,
     u_lin: Option<glow::UniformLocation>,
     u_origin: Option<glow::UniformLocation>,
     u_size: Option<glow::UniformLocation>,
@@ -63,9 +69,17 @@ uniform float u_shade;
 in vec2 a_corner;
 in vec2 a_a;
 in vec2 a_b;
+in vec2 a_rest;
+in vec2 a_cut;
 out float v_t;
 out float v_s;
 flat out float v_len;
+// How far on a segment's end is at this side of the thread, where a curved
+// stitch goes on in the next segment: they meet edge to edge.
+float cut_on() {
+    float turned = sign(u_lin[0][0] * u_lin[1][1] - u_lin[0][1] * u_lin[1][0]);
+    return mix(a_cut.x, a_cut.y, a_corner.x) * a_corner.y * u_half * turned;
+}
 void main() {
     // The quad's corner: which end of the segment (0 or 1), which side (±1).
     float end = a_corner.x;
@@ -79,13 +93,18 @@ void main() {
     // Each stitch a little shorter than its span, so the needle points
     // show between them (thread only); half a pixel past that for the
     // feathered ends.
-    float inset = u_shade * min((u_half - 0.5 * u_px) * 0.6, len * 0.2);
+    // (`a_rest`: how much of a bent stitch's thread is before and after this
+    // part of it. Only the thread's own ends are its ends.)
+    vec2 more = a_rest * len / max(distance(a_a, a_b), 1e-5);
+    float whole = more.x + len + more.y;
+    float inset = u_shade * min((u_half - 0.5 * u_px) * 0.6, whole * 0.2);
     float along = end * 2.0 - 1.0;
-    vec2 p = mix(sa, sb, end) + dir * (along * (0.5 * u_px - inset)) + n * (u_half * side);
+    float past = along * (mix(a_rest.x, a_rest.y, end) == 0.0 ? 0.5 * u_px - inset : 0.1 * u_px);
+    vec2 p = mix(sa, sb, end) + dir * (past + cut_on()) + n * (u_half * side);
     gl_Position = vec4(p.x / u_size.x * 2.0 - 1.0, 1.0 - p.y / u_size.y * 2.0, 0.0, 1.0);
     v_t = side;
-    v_len = len - 2.0 * inset;
-    v_s = end * (v_len + u_px) - 0.5 * u_px;
+    v_len = whole - 2.0 * inset;
+    v_s = more.x + end * len + past - inset;
 }
 "#;
 
@@ -136,19 +155,29 @@ uniform float u_px;
 in vec2 a_corner;
 in vec2 a_a;
 in vec2 a_b;
+in vec2 a_rest;
+in vec2 a_cut;
 out float v_t;
 out float v_s;
 flat out float v_len;
 flat out float v_seed;
 flat out float v_light;
 flat out float v_row;
+// How far on a segment's end is at this side of the thread, where a curved
+// stitch goes on in the next segment: they meet edge to edge.
+float cut_on() {
+    float turned = sign(u_lin[0][0] * u_lin[1][1] - u_lin[0][1] * u_lin[1][0]);
+    return mix(a_cut.x, a_cut.y, a_corner.x) * a_corner.y * u_half * turned;
+}
 void main() {
     // The quad's corner: which end of the segment (0 or 1), which side (±1).
     float end = a_corner.x;
     float side = a_corner.y;
     vec2 sa = u_lin * a_a + u_origin;
     vec2 sb = u_lin * a_b + u_origin;
-    bool reverse = a_a.x > a_b.x || (a_a.x == a_b.x && a_a.y > a_b.y);
+    // (The parts of a bent stitch all one way, whichever way each goes.)
+    bool bent = a_rest.x + a_rest.y > 0.0;
+    bool reverse = !bent && (a_a.x > a_b.x || (a_a.x == a_b.x && a_a.y > a_b.y));
     if (reverse) {
         vec2 tmp = sa;
         sa = sb;
@@ -159,14 +188,16 @@ void main() {
     vec2 dir = len > 1e-5 ? d / len : vec2(1.0, 0.0);
     vec2 n = vec2(-dir.y, dir.x);
     float pad = u_half;
-    float along = mix(-0.5*u_px,len+0.5*u_px,end);
-    vec2 p = sa + dir * along + n * (pad * side);
+    float past = u_px * (mix(a_rest.x, a_rest.y, end) == 0.0 ? 0.5 : 0.1);
+    float along = mix(-past,len+past,end);
+    vec2 p = sa + dir * (along + cut_on()) + n * (pad * side);
     gl_Position = vec4(p.x / u_size.x * 2.0 - 1.0, 1.0 - p.y / u_size.y * 2.0, 0.0, 1.0);
     v_t = pad * side / max(u_half - 0.5 * u_px, 1e-4);
-    v_len = len / u_px;
-    v_s = along / u_px;
+    vec2 more = a_rest * len / max(distance(a_a, a_b), 1e-5);
+    v_len = (more.x + len + more.y) / u_px;
+    v_s = (more.x + along) / u_px;
     // Stable in document space, not screen space: no crawling when panning.
-    v_seed = fract(dot(min(a_a, a_b), vec2(0.071, 0.113)));
+    v_seed = bent ? 0.0 : fract(dot(min(a_a, a_b), vec2(0.071, 0.113)));
     v_light = dot(n, vec2(-0.32, -0.48));
     v_row = reverse ? 0.93 : 1.0;
 }
@@ -324,6 +355,8 @@ unsafe fn compile(gl: &glow::Context, vert: &str, frag: &str) -> Result<Program,
             .get_attrib_location(program, "a_a")
             .ok_or("no a_a attribute")?;
         let attr_b = gl.get_attrib_location(program, "a_b").unwrap_or(attr);
+        let attr_rest = gl.get_attrib_location(program, "a_rest").unwrap_or(attr);
+        let attr_cut = gl.get_attrib_location(program, "a_cut").unwrap_or(attr);
         let attr_corner = gl
             .get_attrib_location(program, "a_corner")
             .ok_or("no a_corner attribute")?;
@@ -333,6 +366,8 @@ unsafe fn compile(gl: &glow::Context, vert: &str, frag: &str) -> Result<Program,
             attr_corner,
             attr,
             attr_b,
+            attr_rest,
+            attr_cut,
             u_lin: u("u_lin"),
             u_origin: u("u_origin"),
             u_size: u("u_size"),
@@ -548,8 +583,12 @@ impl GlState {
             gl.uniform_4_f32_slice(p.u_fade.as_ref(), &draw.fade);
             gl.enable_vertex_attrib_array(p.attr);
             gl.enable_vertex_attrib_array(p.attr_b);
+            gl.enable_vertex_attrib_array(p.attr_rest);
+            gl.enable_vertex_attrib_array(p.attr_cut);
             gl.vertex_attrib_divisor(p.attr, 1);
             gl.vertex_attrib_divisor(p.attr_b, 1);
+            gl.vertex_attrib_divisor(p.attr_rest, 1);
+            gl.vertex_attrib_divisor(p.attr_cut, 1);
             let mut satin = false;
             for _ in 0..repeat {
                 for c in &draw.cmds {
@@ -577,9 +616,11 @@ impl GlState {
                             satin = material;
                             gl.bind_texture(glow::TEXTURE_2D, Some(textures[satin as usize]));
                         }
-                        let offset = range.start as i32 * 16;
-                        gl.vertex_attrib_pointer_f32(p.attr, 2, glow::FLOAT, false, 16, offset);
-                        gl.vertex_attrib_pointer_f32(p.attr_b, 2, glow::FLOAT, false, 16, offset + 8);
+                        let offset = range.start as i32 * STRIDE;
+                        gl.vertex_attrib_pointer_f32(p.attr, 2, glow::FLOAT, false, STRIDE, offset);
+                        gl.vertex_attrib_pointer_f32(p.attr_b, 2, glow::FLOAT, false, STRIDE, offset + 8);
+                        gl.vertex_attrib_pointer_f32(p.attr_rest, 2, glow::FLOAT, false, STRIDE, offset + 16);
+                        gl.vertex_attrib_pointer_f32(p.attr_cut, 2, glow::FLOAT, false, STRIDE, offset + 24);
                         gl.draw_arrays_instanced(glow::TRIANGLE_STRIP, 0, 4, range.len() as i32);
                     }
                     drawn += n;
@@ -587,8 +628,12 @@ impl GlState {
             }
             gl.vertex_attrib_divisor(p.attr, 0);
             gl.vertex_attrib_divisor(p.attr_b, 0);
+            gl.vertex_attrib_divisor(p.attr_rest, 0);
+            gl.vertex_attrib_divisor(p.attr_cut, 0);
             gl.disable_vertex_attrib_array(p.attr);
             gl.disable_vertex_attrib_array(p.attr_b);
+            gl.disable_vertex_attrib_array(p.attr_rest);
+            gl.disable_vertex_attrib_array(p.attr_cut);
             gl.disable_vertex_attrib_array(p.attr_corner);
 
             if real.is_some() {

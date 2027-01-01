@@ -438,9 +438,10 @@ fn stitches_sewn_over_again_are_one_line_with_its_passes() {
     let tied: Vec<P> =
         tie(0., 1.).into_iter().chain(triple.iter().copied()).chain(tie(300., -1.)).chain([at(12)]).collect();
     let double: Vec<P> = (0..=12).chain((0..12).rev()).map(at).collect();
-    for (pts, passes) in [(triple, 3), (tied, 3), (double, 2)] {
+    let bean = Some(vec![3]);
+    for (pts, passes, bean) in [(triple, 1, bean.clone()), (tied, 1, bean), (double, 2, None)] {
         let line = running(&pts).unwrap();
-        assert_eq!(line.params.repeats, Some(passes));
+        assert_eq!((line.params.repeats, line.params.bean), (Some(passes), bean));
         assert_eq!(line.params.len, Some(2.5));
         let Drawing::Path(path) = &line.drawing else { panic!() };
         let (a, b) = (path[0].anchors[0].p, path[0].anchors.last().unwrap().p);

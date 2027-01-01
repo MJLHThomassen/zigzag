@@ -67,11 +67,11 @@ pub(crate) fn machine_choice(
 
 /// The Machine menu's width, and how far a brand's models sit in from it.
 const MENU_W: f32 = 280.0;
-const BRAND_INDENT: f32 = 18.0;
+pub(crate) const BRAND_INDENT: f32 = 18.0;
 
 /// A brand in the Machine menu: an arrow (right, or down when its models
 /// are showing under it) and its name. True when clicked.
-fn brand_row(ui: &mut egui::Ui, brand: &str, open: bool, strong: bool) -> bool {
+pub(crate) fn brand_row(ui: &mut egui::Ui, brand: &str, open: bool, strong: bool) -> bool {
     use crate::icons::Icon;
     let p = crate::theme::pal_ui(ui);
     let h = ui.spacing().interact_size.y;
@@ -329,37 +329,39 @@ impl Studio {
             self.update_connect(ui.ctx(), true);
             let paired = here.as_deref().is_some_and(|id| self.paired_machine(id));
             let name = self.machine_label().unwrap_or(tr("Any machine").into());
-            crate::theme::document_menu(ui, "machine")
-                .selected_text(machine_value(crate::theme::value_text(ui, name), paired))
-                // (Tall enough that, the brands folded, Machine Settings at
-                // the end is in reach without scrolling; within the theme's
-                // `default_area_size`, or its last rows are cut off.)
-                .height(740.0)
-                // (Opening a brand doesn't close the list: choosing does.)
-                .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-                .show_value(ui, |ui| {
-                    // (One width: a brand opened doesn't widen it.)
-                    ui.set_width(MENU_W);
-                    if let Some(id) = self.machine_list(ui, "menu", here.as_deref(), false) {
-                        choose = Some(Some(id));
-                    }
-                    ui.separator();
-                    if ui.selectable_label(here.is_none(), tr("Any machine")).clicked() {
-                        choose = Some(None);
-                        ui.close();
-                    }
-                    if ui
-                        .selectable_label(false, tr("Machine Settings…"))
-                        .on_hover_text(tr("Your machines: add one, change one, or take one off"))
-                        .clicked()
-                    {
-                        settings = true;
-                        ui.close();
-                    }
-                })
-                .response
-                .labelled_by(lid)
-                .on_hover_text(about);
+            ui.scope(|ui| {
+                crate::theme::document_menu(ui, "machine")
+                    .selected_text(machine_value(crate::theme::value_text(ui, name), paired))
+                    // (Tall enough that, the brands folded, Machine Settings at
+                    // the end is in reach without scrolling; within the theme's
+                    // `default_area_size`, or its last rows are cut off.)
+                    .height(740.0)
+                    // (Opening a brand doesn't close the list: choosing does.)
+                    .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+                    .show_value(ui, |ui| {
+                        // (One width: a brand opened doesn't widen it.)
+                        ui.set_width(MENU_W);
+                        if let Some(id) = self.machine_list(ui, "menu", here.as_deref(), false) {
+                            choose = Some(Some(id));
+                        }
+                        ui.separator();
+                        if ui.selectable_label(here.is_none(), tr("Any machine")).clicked() {
+                            choose = Some(None);
+                            ui.close();
+                        }
+                        if ui
+                            .selectable_label(false, tr("Machine Settings…"))
+                            .on_hover_text(tr("Your machines: add one, change one, or take one off"))
+                            .clicked()
+                        {
+                            settings = true;
+                            ui.close();
+                        }
+                    })
+                    .response
+                    .labelled_by(lid)
+                    .on_hover_text(about);
+            });
         });
         if let Some(id) = choose {
             self.choose_machine(id.as_deref());
@@ -471,6 +473,25 @@ impl Studio {
         picked
     }
 
+    /// Whether the document's hoop has a different width and height (so
+    /// turning it a quarter turn changes it).
+    pub(crate) fn can_rotate_hoop(&self) -> bool {
+        let (w, h) = self.ed.doc.settings.hoop;
+        (w - h).abs() >= 0.005
+    }
+
+    /// Turn the document's hoop a quarter turn (swap its width and height),
+    /// keeping its shape and maker preset if it has one.
+    pub(crate) fn rotate_hoop(&mut self) {
+        if !self.can_rotate_hoop() {
+            return;
+        }
+        let here = self.ed.doc.settings.hoop();
+        let turned = Hoop::new(here.h, here.w, here.shape);
+        let preset = self.ed.doc.settings.hoop_preset.clone();
+        self.ed.doc.settings.set_hoop(turned, preset.as_deref());
+    }
+
     /// The menu label for the document's hoop if it's another maker's, one
     /// of its machine's, or a standard one (without allocating the whole
     /// hoop menu every frame).
@@ -480,7 +501,7 @@ impl Studio {
             return Some(format!("{} · {} {}", crate::units::fmt_size(s.hoop.0 * 10.0, s.hoop.1 * 10.0), brand.name, h.name));
         }
         let here = s.hoop();
-        let same = |h: &Hoop| h.shape == here.shape && zigzag::machine::profile::same_hoop(h.size(), here.size());
+        let same = |h: &Hoop| h.shape == here.shape && zigzag::machine::profile::same_hoop_turned(h.size(), here.size());
         if self.machine().is_some_and(|p| p.all_hoops().any(|h| same(&h))) {
             return Some(shaped_hoop_name(here));
         }
@@ -1033,19 +1054,20 @@ mod tests {
         let menu = h.state().hoop_menu();
         let names: Vec<&str> = menu.iter().map(|x| x.1.as_str()).collect();
         assert_eq!(
-            names[..5],
+            names[..6],
             [
                 "200 × 360 mm",
                 "200 × 200 mm",
                 "140 × 200 mm",
                 "140 × 140 mm",
+                "100 × 40 mm",
                 "20 × 60 mm"
             ]
         );
-        assert_eq!(menu.len(), 4 + HOOPS.len() - 2);
+        assert_eq!(menu.len(), 5 + HOOPS.len() - 2);
         assert!(names.iter().all(|n| !n.contains('·')), "sizes, not other machines' names: {names:?}");
         let rules: Vec<usize> = (0..menu.len()).filter(|&k| menu[k].2).collect();
-        assert_eq!(rules, [4]);
+        assert_eq!(rules, [5]);
         // One of the machine's hoops isn't a custom hoop, standard or not.
         assert!(h.query_by_label("Hoop height").is_none());
         h.get_by_label("Hoop").click();
@@ -1096,7 +1118,7 @@ mod tests {
         assert!(!h.state().ws.machines.is_yours("janome-550e"), "in its place");
         assert_eq!(h.state().ws.machines.current.as_deref(), Some(copy.as_str()));
         assert_eq!(h.state().ws.machines.find(&copy).unwrap().name, "Janome Memory Craft 550E");
-        assert_eq!(h.state().ws.machines.find(&copy).unwrap().hoops.len(), 4);
+        assert_eq!(h.state().ws.machines.find(&copy).unwrap().hoops.len(), 5);
         assert!(h.query_by_label("Machine name").is_some());
         h.get_by_label("Done Editing Machine").click();
         h.run_steps(3);
@@ -1379,5 +1401,94 @@ mod tests {
             h.state().hoop_label(),
             "500 × 400 mm · BAi The Vision (15-needle)"
         );
+    }
+
+    #[test]
+    fn rotating_a_hoop_turns_its_dimensions_and_keeps_its_shape_and_preset() {
+        use crate::commands::Action;
+        use egui_kittest::Harness;
+        use egui_kittest::kittest::Queryable;
+        use zigzag::hoop::HoopShape;
+
+        let mut h = Harness::builder()
+            .with_size(Vec2::new(1400.0, 1500.0))
+            .build_ui_state(
+                |ui, s: &mut Studio| s.frame(ui),
+                Studio::with_file(None, None),
+            );
+        crate::theme::install_look(&h.ctx);
+        h.run_steps(4);
+
+        // Square hoop (100 × 100 mm): Rotate Hoop is disabled and does nothing.
+        assert_eq!(h.state().hoop_dims(), (100.0, 100.0));
+        assert!(!h.state().action_enabled(Action::RotateHoop));
+        h.state_mut().run_action(Action::RotateHoop);
+        h.run_steps(2);
+        assert_eq!(h.state().hoop_dims(), (100.0, 100.0));
+
+        // Machine's rectangular hoop (Brother 750E 20 × 60 mm): clicking the
+        // Rotate Hoop button beside the Hoop menu turns it to 60 × 20 mm
+        // without flipping to Custom.
+        h.state_mut().choose_machine(Some("brother-innov-is-750e"));
+        h.run_steps(3);
+        h.get_by_label("Hoop").click();
+        h.run_steps(3);
+        h.get_by_label("20 × 60 mm").click();
+        h.run_steps(4);
+        assert_eq!(h.state().hoop_dims(), (20.0, 60.0));
+        assert!(h.state().action_enabled(Action::RotateHoop));
+
+        h.get_by_label("Rotate Hoop").click();
+        h.run_steps(4);
+        assert_eq!(h.state().hoop_dims(), (60.0, 20.0));
+        assert!(!h.state().hoop_custom);
+        assert!(h.query_by_label("Hoop height").is_none(), "rotated machine hoop stays listed");
+        assert_eq!(h.state().hoop_selected_label().as_deref(), Some("60 × 20 mm"));
+        assert_eq!(h.state().hoop_label(), "60 × 20 mm · Brother Innov-is 750E");
+
+        // Undo and redo restore and re-apply the rotated hoop.
+        h.state_mut().ed.pending_history = Some(crate::app::History::Undo);
+        h.run_steps(4);
+        assert_eq!(h.state().hoop_dims(), (20.0, 60.0));
+        h.state_mut().ed.pending_history = Some(crate::app::History::Redo);
+        h.run_steps(4);
+        assert_eq!(h.state().hoop_dims(), (60.0, 20.0));
+
+        // The command turns it back to 20 × 60 mm.
+        h.state_mut().run_action(Action::RotateHoop);
+        h.run_steps(4);
+        assert_eq!(h.state().hoop_dims(), (20.0, 60.0));
+
+        // Accessory hoop with rounded corners (Mighty Hoop 4×6″, 82 × 132 r18.5):
+        // rotating keeps both the rounded corner radius and the preset label
+        // across save and reopen.
+        let mighty = zigzag::machine::accessory::find("mighty-82x132").unwrap().1.on(None);
+        h.state_mut().ed.doc.settings.set_hoop(mighty, Some("mighty-82x132"));
+        h.run_steps(4);
+        h.get_by_label("Rotate Hoop").click();
+        h.run_steps(4);
+        assert_eq!(h.state().hoop_dims(), (132.0, 82.0));
+        assert_eq!(h.state().ed.doc.settings.hoop().shape, HoopShape::Rounded { radius: 18.5 });
+        assert_eq!(h.state().ed.doc.settings.hoop_preset.as_deref(), Some("mighty-82x132"));
+        assert_eq!(h.state().hoop_label(), "132 × 82 mm · Mighty Hoop 4×6″");
+        assert!(h.query_by_label("Hoop height").is_none());
+
+        let saved = h.state().ed.doc.to_svg().unwrap();
+        let reopened = Document::from_svg(&saved, "turned-mighty", None).unwrap();
+        h.state_mut().set_document(reopened);
+        h.run_steps(4);
+        assert_eq!(h.state().hoop_dims(), (132.0, 82.0));
+        assert_eq!(h.state().ed.doc.settings.hoop().shape, HoopShape::Rounded { radius: 18.5 });
+        assert_eq!(h.state().hoop_label(), "132 × 82 mm · Mighty Hoop 4×6″");
+        assert!(h.query_by_label("Hoop height").is_none());
+
+        // Custom hoop (160 × 155.5 mm): rotating swaps dimensions and stays Custom.
+        h.state_mut().ed.doc.settings.set_hoop(Hoop::rect(160.0, 155.5), None);
+        h.run_steps(4);
+        assert!(h.query_by_label("Hoop height").is_some());
+        h.get_by_label("Rotate Hoop").click();
+        h.run_steps(4);
+        assert_eq!(h.state().hoop_dims(), (155.5, 160.0));
+        assert!(h.query_by_label("Hoop height").is_some());
     }
 }

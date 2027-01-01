@@ -1282,13 +1282,33 @@ pub fn check_of(ui: &mut egui::Ui, on: &mut bool, label: &str, mixed: bool) -> R
 
 /// Machine, Fabric and Hoop share a longer field for names and dimensions.
 /// Bound the label too, since a combo box's width is only its minimum.
+/// Leaves room at the right of the row for a trailing icon button (Hoop's Rotate).
+/// Call inside a child `ui.scope` so `set_max_width` only bounds the menu.
 pub fn document_menu(ui: &mut egui::Ui, id: impl egui::AsIdSalt) -> egui::ComboBox<'static> {
-    let width = ui.available_width().min(170.0);
-    // A compact row shares its UI with the label and already clips at the edge.
-    if !narrow(ui) {
-        ui.set_max_width(width);
-    }
+    // (Right beside its button in a narrow panel: the icon is set in from
+    // the button's edge, and the name needs all the room there is.)
+    let gap = if narrow(ui) { 0.0 } else { ui.spacing().item_spacing.x };
+    let width = (ui.available_width() - ROW_BUTTON - gap).clamp(60.0, 170.0);
+    ui.set_max_width(width);
     egui::ComboBox::from_id_salt(id).width(width).truncate()
+}
+
+/// The icon button at the end of a [`document_menu`]'s row: how wide and
+/// tall it is.
+pub const ROW_BUTTON: f32 = 20.0;
+
+/// A size ("180 × 130 mm") as a [`document_menu`] made in this `ui` says
+/// it: without the status bar's unit where only the numbers fit.
+pub fn size_that_fits<'a>(ui: &egui::Ui, size: &'a str) -> &'a str {
+    let s = ui.spacing();
+    // (What the menu has beside its text: nothing, where it's only text.)
+    let beside = if narrow(ui) { 0.0 } else { 2.0 * s.button_padding.x + s.icon_spacing + s.icon_width };
+    let font = egui::TextStyle::Button.resolve(ui.style());
+    let text = ui.painter().layout_no_wrap(size.to_string(), font, Color32::WHITE);
+    if text.size().x <= ui.available_width() - beside {
+        return size;
+    }
+    size.strip_suffix(crate::units::current().suffix()).map_or(size, str::trim_end)
 }
 
 /// What a menu is set to, as it says it: underlined in a narrow panel

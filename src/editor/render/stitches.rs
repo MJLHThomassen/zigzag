@@ -9,7 +9,7 @@
 
 use super::wgpu;
 use crate::editor::stitches::{
-    Cmd, FrameDraw, MATERIAL_LEVELS, MATERIAL_SIZE, Store, bench, bytes, thread_material,
+    Cmd, FrameDraw, MATERIAL_LEVELS, MATERIAL_SIZE, SEGMENT, Store, bench, bytes, thread_material,
 };
 use std::num::NonZeroU64;
 use wgpu::util::DeviceExt;
@@ -44,6 +44,13 @@ fn to_clip(p: vec2<f32>) -> vec4<f32> {
     return vec4<f32>(p.x / u.size.x * 2.0 - 1.0, 1.0 - p.y / u.size.y * 2.0, 0.0, 1.0);
 }
 
+// How far on a segment's end is at this side of the thread, where a curved
+// stitch goes on in the next segment: they meet edge to edge.
+fn cut_on(cut: vec2<f32>, cr: vec2<f32>) -> f32 {
+    let turned = sign(u.lin.x * u.lin.w - u.lin.y * u.lin.z);
+    return mix(cut.x, cut.y, cr.x) * cr.y * u.hw * turned;
+}
+
 fn linear(c: vec3<f32>) -> vec3<f32> {
     let lo = c / 12.92;
     let hi = pow((c + 0.055) / 1.055, vec3<f32>(2.4));
@@ -67,7 +74,7 @@ struct SegOut {
 };
 
 @vertex
-fn seg_vs(@builtin(vertex_index) vi: u32, @location(0) a: vec2<f32>, @location(1) b: vec2<f32>) -> SegOut {
+fn seg_vs(@builtin(vertex_index) vi: u32, @location(0) a: vec2<f32>, @location(1) b: vec2<f32>, @location(2) rest: vec2<f32>, @location(3) cut: vec2<f32>) -> SegOut {
     let cr = corner(vi);
     let end = cr.x;
     let side = cr.y;
@@ -80,14 +87,19 @@ fn seg_vs(@builtin(vertex_index) vi: u32, @location(0) a: vec2<f32>, @location(1
     // Each stitch a little shorter than its span, so the needle points
     // show between them (thread only); half a pixel past that for the
     // feathered ends.
-    let inset = u.shade * min((u.hw - 0.5 * u.px) * 0.6, len * 0.2);
+    // (`rest`: how much of a bent stitch's thread is before and after this
+    // part of it. Only the thread's own ends are its ends.)
+    let more = rest * len / max(distance(a, b), 1e-5);
+    let whole = more.x + len + more.y;
+    let inset = u.shade * min((u.hw - 0.5 * u.px) * 0.6, whole * 0.2);
     let along = end * 2.0 - 1.0;
-    let p = mix(sa, sb, end) + dir * (along * (0.5 * u.px - inset)) + n * (u.hw * side);
+    let past = along * select(0.1 * u.px, 0.5 * u.px - inset, mix(rest.x, rest.y, end) == 0.0);
+    let p = mix(sa, sb, end) + dir * (past + cut_on(cut, cr)) + n * (u.hw * side);
     var o: SegOut;
     o.pos = to_clip(p);
     o.t = side;
-    o.len = len - 2.0 * inset;
-    o.s = end * (o.len + u.px) - 0.5 * u.px;
+    o.len = whole - 2.0 * inset;
+    o.s = more.x + end * len + past - inset;
     return o;
 }
 
@@ -156,11 +168,13 @@ struct RealOut {
 };
 
 @vertex
-fn real_vs(@builtin(vertex_index) vi: u32, @location(0) a: vec2<f32>, @location(1) b: vec2<f32>) -> RealOut {
+fn real_vs(@builtin(vertex_index) vi: u32, @location(0) a: vec2<f32>, @location(1) b: vec2<f32>, @location(2) rest: vec2<f32>, @location(3) cut: vec2<f32>) -> RealOut {
     let cr = corner(vi);
     let end = cr.x;
     let side = cr.y;
-    let reverse = a.x > b.x || (a.x == b.x && a.y > b.y);
+    // (The parts of a bent stitch all one way, whichever way each goes.)
+    let bent = rest.x + rest.y > 0.0;
+    let reverse = !bent && (a.x > b.x || (a.x == b.x && a.y > b.y));
     let sa = to_canvas(select(a, b, reverse));
     let sb = to_canvas(select(b, a, reverse));
     let d = sb - sa;
@@ -168,14 +182,16 @@ fn real_vs(@builtin(vertex_index) vi: u32, @location(0) a: vec2<f32>, @location(
     let dir = select(vec2<f32>(1.0, 0.0), d / max(len, 1e-5), len > 1e-5);
     let n = vec2<f32>(-dir.y, dir.x);
     let pad = u.hw;
-    let along = mix(-0.5*u.px,len+0.5*u.px,end);
-    let p = sa + dir * along + n * (pad * side);
+    let past = u.px * select(0.1, 0.5, mix(rest.x, rest.y, end) == 0.0);
+    let along = mix(-past,len+past,end);
+    let p = sa + dir * (along + cut_on(cut, cr)) + n * (pad * side);
     var o: RealOut;
     o.pos = to_clip(p);
     o.t = pad * side / max(u.hw - 0.5 * u.px, 1e-4);
-    o.len = len / u.px;
-    o.s = along / u.px;
-    o.seed = fract(dot(min(a, b), vec2<f32>(0.071, 0.113)));
+    let more = rest * len / max(distance(a, b), 1e-5);
+    o.len = (more.x + len + more.y) / u.px;
+    o.s = (more.x + along) / u.px;
+    o.seed = select(fract(dot(min(a, b), vec2<f32>(0.071, 0.113))), 0.0, bent);
     o.light = dot(n, vec2<f32>(-0.32, -0.48));
     o.row = select(1.0, 0.93, reverse);
     return o;
@@ -368,8 +384,8 @@ impl StitchRenderer {
             &pipeline_layout,
             "seg_vs",
             "seg_fs",
-            16,
-            &wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x2],
+            4 * SEGMENT as u64,
+            &wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x2, 2 => Float32x2, 3 => Float32x2],
         );
         let pts = pipeline(
             &module,
@@ -430,8 +446,8 @@ impl StitchRenderer {
             &real_layout,
             "real_vs",
             "real_fs",
-            16,
-            &wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x2],
+            4 * SEGMENT as u64,
+            &wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x2, 2 => Float32x2, 3 => Float32x2],
         );
         let real_error = now(real_inner.pop());
         let realistic = match now(real_scope.pop()).or(real_error) {

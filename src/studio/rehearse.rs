@@ -16,7 +16,7 @@ use anyhow::{Result, ensure};
 use eframe::egui;
 use zigzag::{
     design::Design,
-    geom::Bounds,
+    geom::{Bounds, P},
     i18n::tr,
     machine::{
         mypatterns::{self, Upload},
@@ -134,6 +134,9 @@ pub(crate) struct Rehearsal {
     trace_first: bool,
     pub(crate) checked: [bool; 5],
     job: Option<Job>,
+    /// The design as the machine gets it while the document's hoop is
+    /// turned, and the plan it was made from.
+    turned: Option<(u64, Design)>,
     error: Option<String>,
     speed: usize,
     generation: u64,
@@ -204,6 +207,25 @@ impl Rehearsal {
             Some(Phase::Done) => Step::Done,
             _ => Step::Sew,
         }
+    }
+}
+
+/// The hoop of `p`'s that the document's `hoop` is, as the machine has it,
+/// and whether the document has it a quarter turn round (Rotate Hoop).
+fn machine_hoop(p: &Profile, hoop: (f64, f64)) -> Option<((f64, f64), bool)> {
+    let turned = (hoop.1, hoop.0);
+    if p.has_hoop(hoop) {
+        Some((hoop, false))
+    } else {
+        p.has_hoop(turned).then_some((turned, true))
+    }
+}
+
+/// Turn the stitches a quarter turn to the left about the hoop's middle:
+/// from a hoop turned to the right back to how the machine has it.
+fn turn_left(d: &mut Design) {
+    for p in d.blocks.iter_mut().flat_map(|b| &mut b.runs).flat_map(|r| &mut r.pts) {
+        *p = P::new(p.y, -p.x);
     }
 }
 
@@ -307,7 +329,7 @@ impl Studio {
             return Some(tr("There's nothing to sew yet.").into());
         }
         let (w, h) = self.hoop_dims();
-        if !p.has_hoop((w, h)) {
+        if machine_hoop(p, (w, h)).is_none() {
             return Some(format!(
                 "{} · {}",
                 tr("Choose a hoop for this machine."),
@@ -330,14 +352,39 @@ impl Studio {
         None
     }
 
-    /// The needle points to send: the design's, tied in and off and with
-    /// long stitches split, as in every other machine file.
-    fn transfer_design(&self) -> Design {
+    /// The hoop to send for: the document's, as the machine has it, and
+    /// whether the design has to be turned with it ([`turn_left`]). The
+    /// machine takes a file for the hoop that's on it and no other.
+    fn transfer_hoop(&self) -> ((f64, f64), bool) {
+        let hoop = self.hoop_dims();
+        self.rehearsal_profile().and_then(|p| machine_hoop(p, hoop)).unwrap_or((hoop, false))
+    }
+
+    /// The needle points to send, and the hoop they're for: the design's,
+    /// tied in and off and with long stitches split, as in every other
+    /// machine file.
+    fn transfer_design(&self) -> (Design, (f64, f64)) {
         let mut design = self.ed.design.clone();
         if self.rehearsal.centered {
             design.center();
         }
-        encode::as_sewn(&design, &self.ed.doc.settings.export_options())
+        let mut design = encode::as_sewn(&design, &self.ed.doc.settings.export_options());
+        let (hoop, turned) = self.transfer_hoop();
+        if turned {
+            turn_left(&mut design);
+        }
+        (design, hoop)
+    }
+
+    /// Have the window show the design the way round the machine gets it.
+    fn keep_turned(&mut self) {
+        if !self.transfer_hoop().1 {
+            self.rehearsal.turned = None;
+        } else if self.rehearsal.turned.as_ref().is_none_or(|t| t.0 != self.ed.replans) {
+            let mut design = self.ed.design.clone();
+            turn_left(&mut design);
+            self.rehearsal.turned = Some((self.ed.replans, design));
+        }
     }
 
     fn prepare_rehearsal(&mut self) -> Result<Job> {
@@ -353,8 +400,7 @@ impl Studio {
         if let Some(problem) = self.plan_problem().or_else(|| self.rehearsal_problem(p)) {
             anyhow::bail!(problem);
         }
-        let hoop = self.hoop_dims();
-        let design = self.transfer_design();
+        let (design, hoop) = self.transfer_design();
         let data = encode::zhs(&design, hoop)?;
         let bytes = data.len();
         let upload = Upload::new(data)?;
@@ -430,6 +476,7 @@ impl Studio {
         } else {
             Session::Wifi(&name)
         };
+        self.keep_turned();
         self.session_window(ctx, session);
     }
 
@@ -457,13 +504,14 @@ impl Studio {
                 }),
             }
         } else {
+            let turned = sim.turned.as_ref().map(|t| &t.1);
             Preview {
-                design: &self.ed.design,
-                bounds: self.design_bounds(),
-                hoop: self.hoop_dims(),
+                design: turned.unwrap_or(&self.ed.design),
+                bounds: turned.map_or_else(|| self.design_bounds(), Design::bounds),
+                hoop: self.transfer_hoop().0,
                 cloth: self.ed.doc.settings.cloth,
                 centered: sim.centered,
-                generation: self.ed.replans,
+                generation: self.ed.replans ^ if turned.is_some() { 1 << 62 } else { 0 },
                 sewn: None,
                 show_needle: false,
                 zoom: false,
@@ -692,7 +740,6 @@ mod tests {
     use zigzag::{
         design::{Block, Run},
         formats::read::read_stitch_file,
-        geom::P,
     };
 
     fn studio(id: &str) -> Harness<'static, Studio> {
@@ -937,6 +984,98 @@ mod tests {
         assert!(job.bounds.center().x.abs() < 0.01);
         s.ed.doc.settings.hoop = (1., 1.);
         assert!(s.prepare_rehearsal().is_err());
+    }
+
+    /// Every needle point of a design, in order.
+    fn points(d: &Design) -> Vec<P> {
+        d.blocks.iter().flat_map(|b| &b.runs).flat_map(|r| r.pts.iter().copied()).collect()
+    }
+
+    #[test]
+    fn a_turned_hoop_is_sent_as_the_machine_has_it_with_the_design_turned() {
+        let mut h = studio("necchi-nch05ax");
+        let s = h.state_mut();
+        s.send_action();
+        s.connect_simulation();
+        for hoop in [(120., 180.), (50., 70.)] {
+            s.ed.doc.settings.set_hoop(zigzag::hoop::Hoop::rect(hoop.0, hoop.1), None);
+            // (Small enough for either hoop, either way round.)
+            let b = s.design_bounds();
+            let all = (0..s.ed.doc.shapes.len()).collect::<Vec<_>>();
+            let k = 400. / b.width().max(b.height());
+            s.structural(|d| d.transform(&all, zigzag::geom::scale_about(P::default(), k, k))).unwrap();
+            let straight = s.prepare_rehearsal().unwrap();
+            s.rotate_hoop();
+            assert_eq!(s.hoop_dims(), (hoop.1, hoop.0));
+            let turned = s.prepare_rehearsal().unwrap();
+
+            // The machine gets its own hoop, and the same stitches a quarter
+            // turn to the left.
+            assert_eq!((straight.hoop, turned.hoop), (hoop, hoop));
+            let left: Vec<P> = points(&straight.design).iter().map(|p| P::new(p.y, -p.x)).collect();
+            assert!(!left.is_empty());
+            assert_eq!(points(&turned.design), left);
+            let (design, sent) = s.transfer_design();
+            let bytes = encode::zhs(&design, sent).unwrap();
+            let side = |i: usize| f64::from(u16::from_le_bytes([bytes[i], bytes[i + 1]])) / 10.;
+            assert_eq!((side(44), side(46)), hoop);
+            encode::verify(&bytes, &design).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_design_as_wide_as_the_turned_hoop_stays_inside_the_machines() {
+        let mut h = studio("necchi-nch05ax");
+        let s = h.state_mut();
+        s.send_action();
+        s.connect_simulation();
+        s.rehearsal.centered = false;
+        // As wide as 160 mm, off the middle: too wide for the hoop as it was.
+        let b = s.design_bounds();
+        let all = (0..s.ed.doc.shapes.len()).collect::<Vec<_>>();
+        s.structural(|d| d.transform(&all, zigzag::geom::translation(P::new(850. - b.max.x, 0.)))).unwrap();
+        assert!(s.prepare_rehearsal().err().unwrap().to_string().contains("outside"));
+        s.rotate_hoop();
+        let job = s.prepare_rehearsal().unwrap();
+        let (w, t) = job.hoop;
+        assert_eq!((w, t), (120., 180.));
+        assert!(points(&job.design).iter().all(|p| p.x.abs() <= w * 5. && p.y.abs() <= t * 5.));
+        // What was at the right is at the top.
+        assert!(job.bounds.min.y < -800., "{:?}", job.bounds);
+    }
+
+    #[test]
+    fn the_window_shows_the_design_the_way_round_its_sent() {
+        let mut h = studio("necchi-nch05ax");
+        h.state_mut().send_action();
+        h.run_steps(4);
+        let shown = |h: &Harness<'_, Studio>| {
+            let p = h.state().rehearsal_preview();
+            (p.hoop, points(p.design), p.bounds, p.generation)
+        };
+        let before = shown(&h);
+        h.state_mut().rotate_hoop();
+        h.run_steps(4);
+        let after = shown(&h);
+        assert_eq!((before.0, after.0), ((120., 180.), (120., 180.)));
+        assert_eq!(after.1, before.1.iter().map(|p| P::new(p.y, -p.x)).collect::<Vec<_>>());
+        assert!((after.2.width() - before.2.height()).abs() < 1e-6);
+        assert_ne!(after.3, before.3, "drawn again");
+        // Nothing is said about choosing another hoop, and a hoop that isn't
+        // the machine's either way round still is.
+        let problem = |h: &Harness<'_, Studio>| {
+            let s = h.state();
+            s.rehearsal_problem(s.rehearsal_profile().unwrap())
+        };
+        assert_eq!(problem(&h), None);
+        h.state_mut().ed.doc.settings.set_hoop(zigzag::hoop::Hoop::rect(180., 130.), None);
+        h.run_steps(2);
+        assert!(problem(&h).unwrap().contains("Choose a hoop for this machine."));
+        // Turned back, it's the design itself again.
+        h.state_mut().ed.doc.settings.set_hoop(zigzag::hoop::Hoop::rect(120., 180.), None);
+        h.run_steps(4);
+        assert!(h.state().rehearsal.turned.is_none());
+        assert_eq!(shown(&h).1, before.1);
     }
 
     #[test]

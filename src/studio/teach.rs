@@ -631,6 +631,7 @@ fn keeps_the_objects(a: Action) -> bool {
             | ToggleSnapToGrid
             | ToggleHoop
             | ToggleSewingArea
+            | RotateHoop
             | ToggleSmartGuides
             | Units(_)
             | ToggleTaskBar

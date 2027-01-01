@@ -13,6 +13,43 @@ fn document_menus_align_in_both_layouts() {
     }
 }
 
+/// A hoop's size is read whole beside its Rotate button, in the narrowest
+/// panel too: only in inches, which are longer, is the unit left off.
+#[test]
+fn a_narrow_panel_says_a_hoops_whole_size_beside_its_button() {
+    use crate::units::{Unit, fmt_size};
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::NodeT;
+    let mut h = compact_harness(PanelId::Document, three_squares());
+    let was = crate::units::current();
+    let wide = |h: &Harness<'_, Studio>, text: &str| {
+        let font = egui::TextStyle::Button.resolve(&h.ctx.global_style());
+        h.ctx.fonts_mut(|f| f.layout_no_wrap(text.into(), font, Color32::WHITE).size().x)
+    };
+    for (unit, sizes) in [
+        (Unit::Mm, [(130.0, 180.0), (180.0, 130.0), (100.0, 100.0), (300.0, 200.0)]),
+        (Unit::In, [(130.0, 180.0), (180.0, 130.0), (100.0, 100.0), (200.0, 140.0)]),
+    ] {
+        h.state_mut().set_units(unit);
+        for (w, t) in sizes {
+            h.state_mut().ed.doc.settings.set_hoop(zigzag::hoop::Hoop::rect(w, t), None);
+            h.run_steps(5);
+            let menu = h.get_by_role_and_label(Role::ComboBox, "Hoop");
+            let said = menu.accesskit_node().value().unwrap();
+            let whole = fmt_size(w * 10.0, t * 10.0);
+            if unit == Unit::Mm {
+                assert_eq!(said, whole);
+            } else {
+                assert!(said == whole || whole == format!("{said} in"), "{said:?} of {whole:?}");
+            }
+            let (menu, button) = (menu.rect(), h.get_by_role_and_label(Role::Button, "Rotate Hoop").rect());
+            assert!(wide(&h, &said) <= menu.width(), "{said:?} in {menu:?}");
+            assert!(menu.right() <= button.left() && button.right() <= 968.0, "{menu:?} {button:?}");
+        }
+    }
+    h.state_mut().set_units(was);
+}
+
 /// In a narrow panel a setting is one line, its name beside it, its
 /// menu's text short; and a number is text until it's clicked.
 #[test]

@@ -4683,7 +4683,8 @@ impl Setting {
             Setting::Len if kind == Kind::Fill => p.fill_len(f) != q.fill_len(f),
             Setting::Len => p.len.unwrap_or(len) != q.len.unwrap_or(len),
             Setting::Pull => p.pull.unwrap_or(pull) != q.pull.unwrap_or(pull),
-            Setting::Repeats => p.passes() != q.passes(),
+            // (How a running stitch is sewn is one choice: its Style.)
+            Setting::Repeats => p.passes() != q.passes() || (!p.is_redwork() && p.run_bean() != q.run_bean()),
             // (Only redwork's: it says nothing about the others.)
             Setting::RedworkGap => {
                 p.is_redwork() && q.is_redwork()
@@ -5010,7 +5011,7 @@ pub(crate) fn share_changes_with(
     share!(
         angle: Angle, len: Len, pull: Pull, underlay_inset: UnderlayInset,
         underlay_spacing: UnderlaySpacing, underlay_len: UnderlayLen, underlay_angle: UnderlayAngle,
-        repeats: Repeats,
+        repeats: Repeats, bean: Repeats,
         redwork: Repeats,
         redwork_gap: RedworkGap,
         pads: Pads, pad_step: PadStep, pad_angle: PadAngle,
@@ -7936,6 +7937,7 @@ pub(crate) mod tests {
             (S::Rows, &of(Kind::Contour), Params { rows: Some(Rows::Flexible), ..of(Kind::Contour) }),
             (S::Rings, &of(Kind::Contour), Params { rings: Some(RingJoin::Cut), ..of(Kind::Contour) }),
             (S::Repeats, &of(Kind::Run), Params { repeats: Some(3), ..of(Kind::Run) }),
+            (S::Repeats, &of(Kind::Run), Params { bean: Some(vec![1, 3]), ..of(Kind::Run) }),
             (S::Repeats, &of(Kind::Run), redwork.clone()),
             (S::RedworkGap, &redwork, Params { redwork_gap: Some(2.0), ..redwork.clone() }),
             (S::BlanketStitch, &fixed, Params { blanket_stitch: Some(zigzag::params::BlanketStitch::V), ..fixed.clone() }),
@@ -7987,7 +7989,7 @@ pub(crate) mod tests {
             (&fill, Params { pull: Some(f.fill_pull), len: Some(f.fill_len), ..fill.clone() }),
             (&satin, Params { short_stitches: Some(satin.short_stitches_on()), pads: Some(0), ..satin.clone() }),
             (&off, Params { underlay: None, fill_underlay: Some(0), ..off.clone() }),
-            (&of(Kind::Run), Params { repeats: Some(1), len: Some(f.run_len), ..of(Kind::Run) }),
+            (&of(Kind::Run), Params { repeats: Some(1), bean: Some(vec![1]), len: Some(f.run_len), ..of(Kind::Run) }),
         ] {
             assert!(Mixed::of(&shape(p), &[&shape(&q)], &f).settings.is_empty(), "{q:?}");
         }

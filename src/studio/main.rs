@@ -20,6 +20,7 @@ mod app;
 mod app_icon;
 mod attach;
 mod brands;
+mod bean;
 mod browse;
 mod backing;
 mod brush;

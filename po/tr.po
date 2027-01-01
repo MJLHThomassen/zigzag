@@ -207,7 +207,7 @@ msgstr "Resmi Yeniden Renklendir…"
 msgid "Keyboard Shortcuts…"
 msgstr "Klavye kısayolları…"
 
-#: src/studio/commands.rs src/studio/teach.rs src/studio/theme_preview.rs
+#: src/studio/bean.rs src/studio/commands.rs src/studio/teach.rs src/studio/theme_preview.rs
 msgid "Object"
 msgstr "Nesne"
 
@@ -263,7 +263,7 @@ msgstr "Gizle"
 msgid "Show All"
 msgstr "Tümünü Göster"
 
-#: src/studio/commands.rs
+#: src/studio/bean.rs src/studio/commands.rs
 msgid "Path"
 msgstr "Yol"
 
@@ -303,7 +303,7 @@ msgstr "Bileşik Yolu Serbest Bırak"
 msgid "Merge Run Segments"
 msgstr "Düz Dikiş Segmentlerini Kaynaştır"
 
-#: src/studio/commands.rs
+#: src/studio/bean.rs src/studio/commands.rs
 msgid "Make Redwork"
 msgstr "Redwork Yap"
 
@@ -778,6 +778,10 @@ msgstr "Düzenlenebilir bağlantılar"
 #: src/studio/commands.rs
 msgid "Contextual Task Bar"
 msgstr "Bağlamsal Görev Çubuğu"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Rotate Hoop"
+msgstr "Kasnağı Döndür"
 
 #: src/studio/commands.rs
 msgid "Play Stitch-Out"
@@ -2722,6 +2726,10 @@ msgid "Narrow for a fill: {size} mm wide. Satin looks cleaner."
 msgstr "Dolgu için dar: {size} mm genişliğinde. Saten daha temiz durur."
 
 #: src/issue_text.rs
+msgid "Heavy line: {n} threads in the same needle holes. They can cut the cloth or break the thread. Choose a lighter Style."
+msgstr "Ağır çizgi: aynı iğne deliklerinde {n} iplik. Kumaşı kesebilir veya ipliği koparabilirler. Daha hafif bir Stil seçin."
+
+#: src/issue_text.rs
 msgid "Gap under {limit} mm: thread will close it up."
 msgstr "{limit} mm’den dar boşluk: iplik burayı kapatır."
 
@@ -3936,7 +3944,7 @@ msgctxt "hoop"
 msgid "oval"
 msgstr "oval"
 
-#: src/editor/machines.rs src/studio/dock.rs src/studio/patterns.rs
+#: src/editor/machines.rs src/studio/bean.rs src/studio/dock.rs src/studio/patterns.rs
 msgid "Custom"
 msgstr "Özel"
 
@@ -4119,15 +4127,15 @@ msgstr "Genişlik"
 msgid "Satin column width. Keep it under {limit}."
 msgstr "Saten sütun genişliği. {limit}’nin altında tutun."
 
-#: src/editor/tools/brush.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/taskbar.rs
+#: src/editor/tools/brush.rs src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/taskbar.rs
 msgid "Single"
 msgstr "Tek"
 
-#: src/editor/tools/brush.rs src/studio/dock.rs src/studio/taskbar.rs
+#: src/editor/tools/brush.rs src/studio/bean.rs src/studio/dock.rs src/studio/taskbar.rs
 msgid "Double"
 msgstr "Çift"
 
-#: src/editor/tools/brush.rs src/studio/dock.rs src/studio/taskbar.rs
+#: src/editor/tools/brush.rs src/studio/bean.rs src/studio/dock.rs src/studio/taskbar.rs
 msgid "Triple"
 msgstr "Üçlü"
 
@@ -6183,6 +6191,134 @@ msgstr "Teyel eklendi."
 msgid "Couldn't add the basting box: {error}"
 msgstr "Teyel eklenemedi: {error}"
 
+#: src/studio/bean.rs src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
+msgid "Style"
+msgstr "Stil"
+
+#: src/studio/bean.rs src/studio/patterns.rs
+msgid "Pattern"
+msgstr "Desen"
+
+#: src/studio/bean.rs src/studio/dock.rs src/studio/dock/satin.rs
+msgid "Options"
+msgstr "Seçenekler"
+
+#: src/studio/bean.rs
+msgid "Passes"
+msgstr "Geçiş"
+
+#: src/studio/bean.rs src/studio/taskbar.rs
+msgid "Redwork"
+msgstr "Redwork"
+
+#: src/studio/bean.rs
+msgid "Bean"
+msgstr "Bean"
+
+#: src/studio/bean.rs
+msgid "Beads"
+msgstr "Boncuklar"
+
+#: src/studio/bean.rs
+msgid "Dashes"
+msgstr "Çizgiler"
+
+#: src/studio/bean.rs
+msgid "The line is sewn once"
+msgstr "Çizgi bir kez dikilir"
+
+#: src/studio/bean.rs
+msgid "The whole line is sewn out and back"
+msgstr "Bütün çizgi gidiş dönüş dikilir"
+
+#: src/studio/bean.rs
+msgid "The whole line is sewn three times: out, back and out again"
+msgstr "Bütün çizgi üç kez dikilir: gidiş, dönüş ve yine gidiş"
+
+#: src/studio/bean.rs
+msgid "For a drawing with branches: out along every line and back, in one go, with no trims"
+msgstr "Dallı bir çizim için: her çizgide gidiş dönüş, tek seferde, iplik kesmeden"
+
+#: src/studio/bean.rs
+msgid "Each stitch is sewn 3 times before the next: forward, back, forward"
+msgstr "Her dikiş, sonrakinden önce 3 kez dikilir: ileri, geri, ileri"
+
+#: src/studio/bean.rs
+msgid "Every third stitch is sewn 5 times, for a bead on the line"
+msgstr "Her üçüncü dikiş 5 kez dikilir, çizgide bir boncuk gibi"
+
+#: src/studio/bean.rs
+msgid "Three bold stitches, then a single one, over and over"
+msgstr "Üç kalın dikiş, sonra tek bir ince dikiş, tekrar tekrar"
+
+#: src/studio/bean.rs
+msgid "Choose how many times each stitch is sewn, in a pattern that repeats along the line"
+msgstr "Çizgi boyunca yinelenen bir desende her dikişin kaç kez dikileceğini seçin"
+
+#: src/studio/bean.rs
+msgid "Whole line"
+msgstr "Bütün çizgi"
+
+#: src/studio/bean.rs
+msgid "Each stitch"
+msgstr "Her dikiş"
+
+#: src/studio/bean.rs
+msgid "Join separate lines with {command}"
+msgstr "Ayrı çizgileri birleştirin: {command}"
+
+#: src/studio/bean.rs
+msgid "Type 1, 3, 5, 7 or 9 for each stitch, up to {n} of them"
+msgstr "Her dikiş için 1, 3, 5, 7 veya 9 yazın, en çok {n} sayı"
+
+#: src/studio/bean.rs
+msgid "How many times each stitch is sewn, one number for each: 1 1 3 sews two stitches once and the next 3 times, over and over along the line"
+msgstr "Her dikişin kaç kez dikileceği, her biri için bir sayı: 1 1 3 iki dikişi birer kez, sonrakini 3 kez diker ve çizgi boyunca yineler"
+
+#: src/studio/bean.rs
+msgid "Sewn once"
+msgstr "Bir kez dikilir"
+
+#: src/studio/bean.rs
+msgid "3 times: forward, back, forward"
+msgstr "3 kez: ileri, geri, ileri"
+
+#: src/studio/bean.rs
+msgid "{n} times"
+msgstr "{n} kez"
+
+#: src/studio/bean.rs
+msgid "Stitch {n}"
+msgstr "Dikiş {n}"
+
+#: src/studio/bean.rs
+msgid "Remove stitch {n}"
+msgstr "{n}. dikişi kaldır"
+
+#: src/studio/bean.rs
+msgid "Remove this stitch"
+msgstr "Bu dikişi kaldır"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch before stitch {n}"
+msgstr "{n}. dikişten önce dikiş ekle"
+
+#: src/studio/bean.rs
+msgid "Insert a stitch here"
+msgstr "Buraya dikiş ekle"
+
+#: src/studio/bean.rs
+msgid "{length} repeat"
+msgstr "Tekrar: {length}"
+
+#: src/studio/bean.rs
+msgid "The pattern repeats every {length}"
+msgstr "Desen her {length} yinelenir"
+
+#: src/studio/bean.rs
+msgid "Add a stitch"
+msgstr "Dikiş ekle"
+
 #: src/studio/browse.rs
 msgid "couldn't be read"
 msgstr "okunamadı"
@@ -7179,10 +7315,6 @@ msgstr "Gönyeli: harfin her darbesi ayrı bir sütundur ve bir köşede buluşa
 #: src/studio/dock/satin.rs
 msgid "Where the satin sits on the edge: 0 all outside, 50 centered, 100 all inside. On an open line, 100 is left of the way it was drawn"
 msgstr "Satenin kenara göre nerede durduğu: 0 tamamen dışarıda, 50 ortada, 100 tamamen içeride. Açık bir çizgide 100, çiziliş yönünün solundadır"
-
-#: src/studio/dock.rs src/studio/dock/satin.rs
-msgid "Options"
-msgstr "Seçenekler"
 
 #: src/studio/dock/satin.rs
 msgid "S-stitch"
@@ -8517,14 +8649,6 @@ msgid "Row spacing within each stripe"
 msgstr "Her çizgi içindeki sıra aralığı"
 
 #: src/studio/dock.rs
-msgid "Passes"
-msgstr "Geçiş"
-
-#: src/studio/dock.rs src/studio/taskbar.rs
-msgid "Redwork"
-msgstr "Redwork"
-
-#: src/studio/dock.rs
 msgid "Join gaps"
 msgstr "Azami boşluk"
 
@@ -8617,7 +8741,7 @@ msgstr "Nesnenin dikişe başlaması gereken yerde anahattını tıklayın. Esc 
 msgid "Click on the object's outline where it should finish. Esc cancels."
 msgstr "Nesnenin bitmesi gereken yerde anahattını tıklayın. Esc iptal eder."
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/settings.rs
 msgctxt "hoop"
 msgid "Custom"
 msgstr "Özel"
@@ -8727,10 +8851,6 @@ msgstr "Daha belirgin olması için her çarpının kaç kez dikileceği"
 #: src/studio/dock.rs
 msgid "Or drag across the shape with the Fill Angle tool (G)"
 msgstr "Ya da Dolgu Açısı aracıyla (G) şeklin üzerinde sürükleyin"
-
-#: src/studio/dock.rs src/studio/font_explorer.rs src/studio/lettering.rs
-msgid "Style"
-msgstr "Stil"
 
 #: src/studio/dock.rs
 msgid "Rings"
@@ -10815,10 +10935,6 @@ msgid "In This Design"
 msgstr "Bu Tasarımda"
 
 #: src/studio/patterns.rs
-msgid "Pattern"
-msgstr "Desen"
-
-#: src/studio/patterns.rs
 msgid "Choose a simpler drawing at least {size} across."
 msgstr "En az {size} boyutunda daha basit bir çizim seçin."
 
@@ -11864,6 +11980,10 @@ msgstr "Kasnağı Kaldır"
 #: src/studio/settings.rs
 msgid "New documents start in the chosen hoop."
 msgstr "Yeni belgeler seçilen kasnakla başlar."
+
+#: src/studio/settings.rs
+msgid "Choose a hoop…"
+msgstr "Kasnak seç…"
 
 #: src/studio/settings.rs
 msgid "New hoop width"

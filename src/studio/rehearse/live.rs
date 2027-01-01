@@ -326,8 +326,7 @@ impl Studio {
         {
             anyhow::bail!(reason);
         }
-        let hoop = self.hoop_dims();
-        let design = self.transfer_design();
+        let (design, hoop) = self.transfer_design();
         let bytes = encode::zhs(&design, hoop)?;
         encode::verify(&bytes, &design)?;
         let hoop = (hoop.0 as u16, hoop.1 as u16);
@@ -375,6 +374,8 @@ impl Studio {
 
     pub(crate) fn wifi_action(&mut self, ui: &mut egui::Ui) {
         let p = pal_ui(ui);
+        let (hoop, _) = self.transfer_hoop();
+        let hoop = (hoop.0 as u16, hoop.1 as u16);
         let hw = &mut self.rehearsal.hardware;
         if !hw.active {
             card(ui, None, |ui| {
@@ -417,8 +418,7 @@ impl Studio {
             crate::theme::callout(ui, p.warning, crate::icons::Icon::Warning, error);
         }
         if let Some(d) = hw.device.as_ref() {
-            let (w, h) = self.ed.doc.settings.hoop;
-            let mismatch = d.hoop != Some((w as u16, h as u16));
+            let mismatch = d.hoop != Some(hoop);
             if hw.stored {
                 ui.colored_label(super::sew::GOOD, tr("Transfer verified"));
             } else if d.stored > 0 {
@@ -509,13 +509,7 @@ impl Studio {
         // Other connection actions live in the same menu as on Skitch.
         let hw = &mut self.rehearsal.hardware;
         if let Some(d) = &hw.device {
-            if (hw.stored
-                || !d.ready((
-                    self.ed.doc.settings.hoop.0 as u16,
-                    self.ed.doc.settings.hoop.1 as u16,
-                )))
-                && ui.button(tr("Refresh")).clicked()
-            {
+            if (hw.stored || !d.ready(hoop)) && ui.button(tr("Refresh")).clicked() {
                 hw.refresh();
             }
         }

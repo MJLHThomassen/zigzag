@@ -7,6 +7,7 @@ use zigzag::svg::Shape;
 pub use zigzag::editor::tools::canvas::{StitchView};
 pub use zigzag::editor::stitches::{
     DrawOptions, color32, contrasting, dashed_within, mix, needle_points, shaded,
+    drawn, side_by_side,
 };
 
 pub use zigzag::editor::view::View;
@@ -68,6 +69,14 @@ fn thread_segment(out: &mut Vec<egui::Shape>, a: Pos2, b: Pos2, w: f32, shade: &
     ));
 }
 
+/// [`thread_segment`] of a stitch drawn bent (see [`drawn`]).
+fn bent_thread(out: &mut Vec<egui::Shape>, way: &[Pos2], w: f32, shade: &[Color32; 3]) {
+    let middle = &way[way.len() / 2 - 1..=way.len() / 2];
+    for (way, w, color) in [(way, w, shade[0]), (way, w * 0.72, shade[1]), (middle, (w * 0.22).max(0.8), shade[2])] {
+        out.push(egui::Shape::line(way.to_vec(), Stroke::new(w, color)));
+    }
+}
+
 /// A tessellated stitch plan, kept between frames (see [`draw_design_cached`]).
 #[derive(Default)]
 pub struct StitchMesh {
@@ -79,6 +88,9 @@ pub struct StitchMesh {
     /// `generation` they were hashed from: a scan of every stitch once per
     /// plan, not every frame.
     keys: Option<(u64, Vec<u64>)>,
+    /// How far off its stitches each block's are drawn (see
+    /// [`side_by_side`]), of the same plan.
+    beside: Vec<Option<Vec<P>>>,
     /// With a stitch limit (the player, a sew in progress): the block being
     /// sewn, as far as it's drawn. It grows by the new stitches only.
     partial: Option<Partial>,
@@ -171,7 +183,7 @@ pub(crate) fn tessellate(ctx: &egui::Context, ppp: f32, shapes: Vec<egui::Shape>
 }
 
 /// A block's stitches, hashed (so a mesh can be reused while they're the same).
-fn block_key(blk: &zigzag::design::Block) -> u64 {
+fn block_key(blk: &zigzag::design::Block, beside: &Option<Vec<P>>) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
     blk.color.hash(&mut h);
@@ -184,6 +196,9 @@ fn block_key(blk: &zigzag::design::Block) -> u64 {
             p.x.to_bits().hash(&mut h);
             p.y.to_bits().hash(&mut h);
         }
+    }
+    for by in beside.iter().flatten() {
+        (by.x.to_bits(), by.y.to_bits()).hash(&mut h);
     }
     h.finish()
 }
@@ -227,7 +242,9 @@ pub fn draw_design_cached(
         None => false,
     };
     if !fresh {
-        cache.keys = Some((generation, d.blocks.iter().map(block_key).collect()));
+        cache.beside = (0..d.blocks.len()).map(|k| side_by_side(d, k)).collect();
+        let key = |(blk, beside)| block_key(blk, beside);
+        cache.keys = Some((generation, d.blocks.iter().zip(&cache.beside).map(key).collect()));
     }
     let block_keys = cache.keys.take().map(|(_, k)| k).unwrap_or_default();
     let moving: Option<&[bool]> = opt.moving.as_ref().map(|(on, _)| on.as_slice());
@@ -293,6 +310,7 @@ pub fn draw_design_cached(
                         rect,
                         view,
                         d,
+                        &cache.beside,
                         &DrawOptions {
                             limit: remaining,
                             moving: None,
@@ -309,6 +327,7 @@ pub fn draw_design_cached(
                     rect,
                     view,
                     d,
+                    &cache.beside,
                     &DrawOptions {
                         limit: remaining,
                         ..opt.clone()
@@ -327,6 +346,7 @@ pub fn draw_design_cached(
                     rect,
                     view,
                     blk,
+                    cache.beside.get(k).and_then(|b| b.as_deref()),
                     opt,
                     key,
                     origin,
@@ -356,6 +376,7 @@ pub fn draw_design_cached(
                     rect,
                     view,
                     d,
+                    &cache.beside,
                     &DrawOptions {
                         moving: None,
                         ..opt.clone()
@@ -415,6 +436,7 @@ fn partial_block(
     rect: Rect,
     view: &View,
     blk: &zigzag::design::Block,
+    beside: Option<&[P]>,
     opt: &DrawOptions,
     key: u64,
     origin: Pos2,
@@ -440,6 +462,8 @@ fn partial_block(
         // (on its own when it ends the run before: a jump, not a stitch).
         let start = from.saturating_sub(1);
         let mut runs = Vec::new();
+        let mut shifts = Vec::new();
+        let mut segments = 0;
         let mut s = 0;
         for r in &blk.runs {
             let e = s + r.pts.len();
@@ -450,6 +474,11 @@ fn partial_block(
                     trim_before: r.trim_before,
                 });
             }
+            // (A stitch fewer than it has points.)
+            if let Some(by) = beside.filter(|_| lo + 1 < hi).and_then(|b| b.get(segments + lo - s..segments + hi - s - 1)) {
+                shifts.extend_from_slice(by);
+            }
+            segments += r.pts.len().saturating_sub(1);
             s = e;
         }
         let piece = Design {
@@ -465,6 +494,7 @@ fn partial_block(
             rect,
             view,
             &piece,
+            &[beside.map(|_| shifts)],
             &DrawOptions {
                 limit: usize::MAX,
                 moving: None,
@@ -484,13 +514,15 @@ fn partial_block(
 
 /// The shapes that draw the stitch plan (only those inside `clip`, when
 /// given). Returns the position of the last stitch drawn.
-/// `blocks`: draw only the blocks whose flag is (or isn't) set.
+/// `blocks`: draw only the blocks whose flag is (or isn't) set. `beside`:
+/// how far off each block's stitches are drawn (see [`side_by_side`]).
 #[allow(clippy::too_many_arguments)]
 fn design_shapes(
     detail: f32,
     rect: Rect,
     view: &View,
     d: &Design,
+    beside: &[Option<Vec<P>>],
     opt: &DrawOptions,
     clip: Option<Rect>,
     blocks: Option<(&[bool], bool)>,
@@ -530,12 +562,21 @@ fn design_shapes(
         .map(|c| opt.shown(c));
         let base = shade[1];
         let line = opt.shown(contrasting(blk.color, opt.background));
+        let shifts = beside.get(k).and_then(|b| b.as_deref());
+        let mut segments = 0;
         for run in &blk.runs {
             if remaining == 0 {
                 return last;
             }
             let n = run.pts.len().min(remaining);
             remaining -= n;
+            let place = |p: P| view.to_screen(rect, moved.map_or(p, |m| zigzag::geom::affine_apply(m, p)));
+            // (The way each stitch is drawn, if any aren't where they're sewn.)
+            let apart: Option<Vec<Vec<Pos2>>> = shifts.and_then(|s| s.get(segments..)).map(|by| {
+                let stitches = run.pts[..n].windows(2).zip(by);
+                stitches.map(|(s, &by)| drawn(s[0], s[1], by).map(place).collect()).collect()
+            });
+            segments += run.pts.len().saturating_sub(1);
             let pts: Vec<Pos2> = match moved {
                 Some(m) => run.pts[..n]
                     .iter()
@@ -557,7 +598,9 @@ fn design_shapes(
             }
             match opt.view {
                 StitchView::Lines => {
-                    if pts.len() >= 2 {
+                    if let Some(apart) = &apart {
+                        out.extend(apart.iter().map(|s| egui::Shape::line(s.clone(), Stroke::new(1.0, line))));
+                    } else if pts.len() >= 2 {
                         out.push(egui::Shape::line(pts.clone(), Stroke::new(1.0, line)));
                     }
                     // Needle points once there's room to see them.
@@ -572,14 +615,17 @@ fn design_shapes(
                 }
                 // (Shapes aren't drawn here: see `of_stitches`.)
                 StitchView::Thread | StitchView::Shapes if shaded(detail, w) => {
-                    for s in pts.windows(2) {
-                        if seen(s[0]) || seen(s[1]) {
-                            thread_segment(out, s[0], s[1], w, &shade);
+                    for (k, s) in pts.windows(2).enumerate().filter(|(_, s)| seen(s[0]) || seen(s[1])) {
+                        match apart.as_ref().and_then(|a| a.get(k)).filter(|way| way.len() > 2) {
+                            Some(way) => bent_thread(out, way, w, &shade),
+                            None => thread_segment(out, s[0], s[1], w, &shade),
                         }
                     }
                 }
                 StitchView::Thread | StitchView::Shapes => {
-                    if pts.len() >= 2 {
+                    if let Some(apart) = &apart {
+                        out.extend(apart.iter().map(|s| egui::Shape::line(s.clone(), Stroke::new(w, base))));
+                    } else if pts.len() >= 2 {
                         out.push(egui::Shape::line(pts.clone(), Stroke::new(w, base)));
                     }
                 }

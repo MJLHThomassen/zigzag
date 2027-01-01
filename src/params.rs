@@ -23,7 +23,9 @@
 //!   ui=MM      how far inside the edge the underlay runs (0 to 3; the stock 0.4 if not said)
 //!   ulen=MM    stitch length of underlay passes (1 to 7; default 3 fill rows, 2 edge walk, 2.5 satin)
 //!   ua=DEG     fill underlay row angle relative to the top fill (-90 to 90; default 90)
-//!   r=N        running-stitch passes (3 = bean)
+//!   r=N        running-stitch passes over the whole line (3 = triple run)
+//!   bean=LIST  running stitch: how many times each stitch is sewn before the next
+//!              (1, 3, 5, 7 or 9), over and over along the line: 1+1+3+1+1+5
 //!   redwork=1  running stitch sews a drawing's lines in one piece of thread, each
 //!              exactly twice, back to where it began (redwork=0: as `r` says)
 //!   redgap=MM  redwork: lines no further apart than this are joined by a stitch
@@ -642,6 +644,11 @@ pub struct Params {
     /// `corner=mitre` in an id.
     pub satin_corner: Option<crate::stitch::satin::SatinCorner>,
     pub repeats: Option<u32>,
+    /// Bean stitch: how many times each stitch of a running stitch is sewn
+    /// (forward, back, forward) before the next, over and over along the
+    /// line. One number is all of them; `[1]` is off, said out loud. See
+    /// [`Params::run_bean`]. `bean=1+1+3` in an id.
+    pub bean: Option<Vec<u32>>,
     /// Running stitch: the lines in one piece of thread, each exactly twice
     /// (see [`crate::stitch::redwork`]), whatever `repeats` says.
     /// `redwork=1` in an id.
@@ -1170,6 +1177,58 @@ pub const MAX_VIA: usize = 2_000;
 /// The most ways inside one object (`ways=`) that are kept.
 pub const MAX_WAYS: usize = 500;
 
+/// The most stitches a bean stitch's pattern is made of in the Stitch panel
+/// and by agents. (A file's may be longer.)
+pub const MAX_BEAN: usize = 16;
+/// The most times a bean stitch sews one stitch.
+pub const MAX_BEAN_COUNT: u32 = 9;
+
+/// The ways a running stitch is sewn that have a name: its passes and its
+/// bean stitch together, as the Stitch panel's Style menu has them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RunStyle {
+    Single,
+    Double,
+    Triple,
+    Redwork,
+    /// Every stitch three times before the next.
+    Bean,
+    /// Single stitches with a bead of five threads now and then.
+    Beads,
+    /// Bold dashes with a single stitch between them.
+    Dashes,
+    /// Any other: a pattern of one's own, or an Ink/Stitch file's.
+    Custom,
+}
+
+impl RunStyle {
+    /// All but Custom.
+    pub const NAMED: [RunStyle; 7] = {
+        use RunStyle::*;
+        [Single, Double, Triple, Redwork, Bean, Beads, Dashes]
+    };
+    /// Its passes (none said for redwork) and its bean stitch. None for
+    /// Custom, which can be any.
+    pub fn sewn(self) -> Option<(Option<u32>, &'static [u32])> {
+        Some(match self {
+            RunStyle::Single => (Some(1), &[1]),
+            RunStyle::Double => (Some(2), &[1]),
+            RunStyle::Triple => (Some(3), &[1]),
+            RunStyle::Redwork => (None, &[1]),
+            RunStyle::Bean => (Some(1), &[3]),
+            RunStyle::Beads => (Some(1), &[1, 1, 5]),
+            RunStyle::Dashes => (Some(1), &[1, 3, 3, 3]),
+            RunStyle::Custom => return None,
+        })
+    }
+}
+
+/// Whether `bean` can be a bean stitch's pattern: each stitch sewn an odd
+/// number of times, as an even one would end where the stitch began.
+pub fn bean_ok(bean: &[u32]) -> bool {
+    !bean.is_empty() && bean.len() <= 4 * MAX_BEAN && bean.iter().all(|n| n % 2 == 1 && *n <= MAX_BEAN_COUNT)
+}
+
 impl Params {
     /// The settings of one object made from several: a custom setting any of
     /// them has is kept, and where numbers disagree the smaller wins (shorter
@@ -1201,7 +1260,7 @@ impl Params {
         min!(pads, pad_step, pad_angle);
         min!(lean, cell, times, fade, stagger, randomness, feather, contrast);
         min!(tolerance, join_at, satin_underlay, fill_underlay);
-        keep!(kind, resume_fill, underlay, satin_brush, satin_corner, border, redwork);
+        keep!(kind, resume_fill, underlay, satin_brush, satin_corner, border, redwork, bean);
         keep!(short_stitches, thread, order, ripple_reverse, even, cut, mitred);
         keep!(overlap, rails, centerlines, start, end, spiral, follow, rows);
         keep!(open, rings, bends, middle, grid, sequence, from, back, style, colors, sett);
@@ -1282,7 +1341,7 @@ impl Params {
             satin_brush,
             satin_brush_turn,
             satin_corner,
-            repeats, redwork, redwork_gap,
+            repeats, bean, redwork, redwork_gap,
             width,
             border,
             short_stitches,
@@ -1381,6 +1440,7 @@ impl Params {
         hopt_f64(*satin_brush_turn, h);
         satin_corner.hash(h);
         repeats.hash(h);
+        bean.hash(h);
         redwork.hash(h);
         hopt_f64(*redwork_gap, h);
         hopt_f64(*width, h);
@@ -1748,6 +1808,19 @@ impl Params {
     pub fn run_repeats(&self) -> u32 {
         self.repeats.unwrap_or(defaults::RUN_REPEATS)
     }
+    /// How many times each stitch of a running stitch is sewn before the
+    /// next, over and over along its line: `[1]` where it's no bean stitch.
+    pub fn run_bean(&self) -> &[u32] {
+        self.bean.as_deref().filter(|b| !b.is_empty()).unwrap_or(&[1])
+    }
+    /// The most threads a running stitch leaves between two of its needle
+    /// points: its passes, each sewing every stitch as its bean stitch says.
+    pub fn run_threads(&self) -> u32 {
+        if self.is_redwork() {
+            return 2;
+        }
+        self.run_repeats().max(1) * self.run_bean().iter().copied().max().unwrap_or(1)
+    }
     /// How many times running stitch goes over a line; none said when it's
     /// redwork, which sees to that itself.
     pub fn passes(&self) -> Option<u32> {
@@ -1757,6 +1830,30 @@ impl Params {
     pub fn set_passes(&mut self, passes: Option<u32>) {
         self.repeats = passes;
         self.redwork = passes.is_none().then_some(true);
+    }
+    /// What the panel calls the way its running stitch is sewn.
+    pub fn run_style(&self) -> RunStyle {
+        RunStyle::NAMED
+            .into_iter()
+            .find(|s| match s.sewn() {
+                // (Redwork sees to it all itself.)
+                Some((None, _)) => self.is_redwork(),
+                Some((passes, bean)) => self.passes() == passes && self.run_bean() == bean,
+                None => false,
+            })
+            .unwrap_or(RunStyle::Custom)
+    }
+    /// Sew its running stitch as `style` does. Custom is no one way: it
+    /// stays as it is.
+    pub fn set_run_style(&mut self, style: RunStyle) {
+        if let Some((passes, bean)) = style.sewn() {
+            self.set_passes(passes);
+            // (Said outright only where it says something else now: a line
+            // that never had a bean stitch keeps none in its id.)
+            if self.run_bean() != bean {
+                self.bean = Some(bean.to_vec());
+            }
+        }
     }
     /// Its running stitch is redwork: every line twice, in one piece.
     pub fn is_redwork(&self) -> bool {
@@ -2274,6 +2371,7 @@ impl Params {
             satin_brush_turn: child.satin_brush_turn.or(self.satin_brush_turn),
             satin_corner: child.satin_corner.or(self.satin_corner),
             repeats: child.repeats.or(self.repeats),
+            bean: child.bean.clone().or_else(|| self.bean.clone()),
             redwork: child.redwork.or(self.redwork),
             redwork_gap: child.redwork_gap.or(self.redwork_gap),
             width: child.width.or(self.width),
@@ -2469,6 +2567,10 @@ impl Params {
                 .map(|v| v.clamp(MIN_UNDERLAY_ANGLE_DEG, MAX_UNDERLAY_ANGLE_DEG)),
             "pos" => self.satin_position = num.map(|v| v.clamp(0.0, 100.0)),
             "r" | "repeats" => self.repeats = num.map(|v| v.clamp(1.0, 9.0) as u32),
+            "bean" => {
+                let each: Option<Vec<u32>> = v.split('+').map(|n| n.trim().parse().ok()).collect();
+                self.bean = each.filter(|b| bean_ok(b));
+            }
             "redwork" => self.redwork = flag,
             "redgap" => self.redwork_gap = num
                 .map(|v| v.clamp(*defaults::REDWORK_GAP_MM.start(), *defaults::REDWORK_GAP_MM.end())),
@@ -2854,6 +2956,9 @@ impl Params {
                     .join("+")
             ));
         }
+        if let Some(bean) = &self.bean {
+            t.push(format!("bean={}", bean.iter().map(u32::to_string).collect::<Vec<_>>().join("+")));
+        }
         if let Some(sett) = &self.sett {
             t.push(format!(
                 "sett={}",
@@ -3186,6 +3291,34 @@ pub fn decode_illustrator_id(id: &str) -> String {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn a_running_stitch_style_is_its_passes_and_bean_stitch() {
+        // What designs already say is one of them as it is.
+        for (id, style) in [
+            ("a_run", RunStyle::Single),
+            ("a_run_r=2", RunStyle::Double),
+            ("a_run_r=3", RunStyle::Triple),
+            ("a_run_redwork=1", RunStyle::Redwork),
+            ("a_run_bean=3", RunStyle::Bean),
+            ("a_run_r=2_bean=3", RunStyle::Custom),
+            ("a_run_r=5", RunStyle::Custom),
+            ("a_run_bean=1+1+3", RunStyle::Custom),
+        ] {
+            assert_eq!(Params::parse(id).run_style(), style, "{id}");
+        }
+        for from in RunStyle::NAMED {
+            for to in RunStyle::NAMED {
+                let mut p = Params::default();
+                p.set_run_style(from);
+                p.set_run_style(to);
+                assert_eq!(p.run_style(), to, "{from:?}");
+                let said = p.clone();
+                p.set_run_style(RunStyle::Custom);
+                assert_eq!(p, said);
+            }
+        }
+    }
+
+    #[test]
     fn a_photos_settings_are_kept_in_the_name() {
         let p = Params::parse("photo_a=45_s=1.2_contrast=-20_sews=light_nobg_tol=0.45");
         assert_eq!(p.kind, Some(Kind::Photo));
@@ -3298,6 +3431,19 @@ mod tests {
     }
 
     #[test]
+    fn a_bean_stitch_is_a_list_of_odd_counts() {
+        let of = |id: &str| Params::parse(id).bean;
+        assert_eq!(of("run bean=3"), Some(vec![3]));
+        assert_eq!(of("run bean=1+1+3+1+1+5"), Some(vec![1, 1, 3, 1, 1, 5]));
+        // An even count would end where its stitch began.
+        for bad in ["bean=2", "bean=1+4", "bean=0", "bean=11", "bean=", "bean=1+x", "bean=-3"] {
+            assert_eq!(of(&format!("run {bad}")), None, "{bad}");
+        }
+        assert_eq!(Params::parse("run").run_bean(), [1]);
+        assert_eq!(Params::parse("run r=2 bean=1+3").run_threads(), 6);
+    }
+
+    #[test]
     fn tokens_round_trip() {
         let p = Params {
             kind: Some(Kind::Satin),
@@ -3311,6 +3457,7 @@ mod tests {
             thread: Some([0xe8, 0xa3, 0x3c]),
             order: Some(4),
             repeats: Some(3),
+            bean: Some(vec![1, 1, 3, 1, 1, 5]),
             redwork: Some(true), redwork_gap: Some(0.75),
             split: Some(0.0),
             split_random: Some(25.0),

@@ -2231,7 +2231,87 @@ impl Studio {
             if p.hoops.len() > 1 {
                 note(ui, tr("New documents start in the chosen hoop."));
             }
-            row(ui, tr("Add"), |ui, _| {
+            let model = self.ws.machines.model_of(&p).map(|m| m.id.as_str());
+            let mut add_hoop: Option<zigzag::hoop::Hoop> = None;
+            row(ui, tr("Add"), |ui, lid| {
+                egui::ComboBox::from_id_salt("settings-add-hoop")
+                    .width(FIELD_W)
+                    .height(CATALOGUE_H)
+                    .selected_text(tr("Choose a hoop…"))
+                    .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+                    .show_ui(ui, |ui| {
+                        ui.set_min_width(FIELD_W - 12.0);
+                        let has = |h: zigzag::hoop::Hoop| match h.shape {
+                            zigzag::hoop::HoopShape::Rect => {
+                                p.hoops.iter().any(|&k| profile::same_hoop(k, h.size()))
+                            }
+                            _ => p.shaped_hoops.iter().any(|k| {
+                                k.shape == h.shape && profile::same_hoop(k.size(), h.size())
+                            }),
+                        };
+                        for h in &crate::app::HOOPS {
+                            let hoop = zigzag::hoop::Hoop::rect(h.2, h.3);
+                            let taken = has(hoop);
+                            if ui
+                                .add_enabled(
+                                    !taken,
+                                    egui::Button::selectable(taken, hoop_name(hoop.size())),
+                                )
+                                .clicked()
+                            {
+                                add_hoop = Some(hoop);
+                                ui.close();
+                            }
+                        }
+                        ui.separator();
+                        for brand in zigzag::machine::accessory::BRANDS {
+                            let open_id =
+                                egui::Id::unique(("settings-hoop-brand-open", brand.name));
+                            let mut is_open: bool = ui.data_mut(|d| {
+                                *d.get_temp_mut_or_insert_with(open_id, || false)
+                            });
+                            if crate::machines::brand_row(ui, brand.name, is_open, false) {
+                                is_open = !is_open;
+                            }
+                            ui.data_mut(|d| d.insert_temp(open_id, is_open));
+                            if !is_open {
+                                continue;
+                            }
+                            for h in brand.hoops {
+                                let field = h.on(model);
+                                let taken = has(field);
+                                let label = format!(
+                                    "{} · {}",
+                                    crate::units::fmt_size(field.w * 10.0, field.h * 10.0),
+                                    h.name
+                                );
+                                let clicked = ui
+                                    .horizontal(|ui| {
+                                        ui.add_space(crate::machines::BRAND_INDENT);
+                                        ui.add_enabled(
+                                            !taken,
+                                            egui::Button::selectable(taken, label),
+                                        )
+                                        .clicked()
+                                    })
+                                    .inner;
+                                if clicked {
+                                    add_hoop = Some(field);
+                                    ui.close();
+                                }
+                            }
+                        }
+                    })
+                    .response
+                    .labelled_by(lid);
+            });
+            if let Some(h) = add_hoop {
+                match h.shape {
+                    zigzag::hoop::HoopShape::Rect => p.hoops.push(h.size()),
+                    _ => p.shaped_hoops.push(h),
+                }
+            }
+            row(ui, zigzag::i18n::trc("hoop", "Custom"), |ui, _| {
                 ui.add(crate::units::drag_mm(&mut new_hoop.0, HOOP_SIDE_MM, 1.0))
                     .on_hover_text(tr("Width of the hoop's sewing field"))
                     .widget_info(|| {
@@ -4133,5 +4213,84 @@ mod tests {
             assert_eq!(h.state().prefs.display_inches.get(&key).copied(), Some(27.0), "{leave}");
             assert_eq!(h.state().settings_ui.screen_size, None, "{leave}");
         }
+    }
+
+    #[test]
+    fn a_machine_can_add_standard_and_accessory_hoops_from_the_list_in_settings() {
+        use egui_kittest::kittest::Queryable;
+        use zigzag::hoop::{Hoop, HoopShape};
+
+        let mut s = Studio::with_file(None, None);
+        s.choose_machine(Some("brother-4x4"));
+        s.open_settings(Section::Machines);
+        let mut h = egui_kittest::Harness::builder()
+            .with_size(egui::vec2(1360.0, 960.0))
+            .build_ui_state(|ui, s: &mut Studio| s.frame(ui), s);
+        crate::theme::install_look(&h.ctx);
+        h.run_steps(6);
+
+        // Hover over Hoops to reveal the Edit Hoops pencil and start editing.
+        h.get_by_label("Sizes").hover();
+        h.run_steps(3);
+        h.get_by_label("Edit Hoops").click();
+        h.run_steps(4);
+        let id = h.state().settings_ui.machine.clone().unwrap();
+        assert!(h.state().ws.machines.is_mine(&id));
+
+        // (A longer list of sizes puts Add behind the dialog's bottom bar.)
+        let open_list = |h: &mut egui_kittest::Harness<'_, Studio>| {
+            h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Add").scroll_to_me();
+            h.run_steps(10);
+            h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Add").click();
+            h.run_steps(3);
+        };
+
+        // Pick a standard hoop (130 × 180 mm) from the Add list.
+        open_list(&mut h);
+        h.get_by_label("130 × 180 mm").click();
+        h.run_steps(4);
+        let p = h.state().ws.machines.find(&id).unwrap();
+        assert!(p.hoops.iter().any(|&x| profile::same_hoop(x, (130.0, 180.0))));
+
+        // Pick a shaped accessory hoop (Mighty Hoop 5.5″, 115 × 115 r17).
+        open_list(&mut h);
+        h.get_by_label("Mighty Hoop").click();
+        h.run_steps(3);
+        h.get_by_label("115 × 115 mm · 5.5″").scroll_to_me();
+        h.run_steps(10);
+        h.get_by_label("115 × 115 mm · 5.5″").click();
+        h.run_steps(4);
+        let p = h.state().ws.machines.find(&id).unwrap();
+        assert!(p
+            .shaped_hoops
+            .contains(&Hoop::new(115.0, 115.0, HoopShape::Rounded { radius: 17.0 })));
+
+        // Pick a rectangular accessory hoop (SewTalent SE0404, 80 × 80).
+        open_list(&mut h);
+        h.get_by_label("SewTalent").scroll_to_me();
+        h.run_steps(10);
+        h.get_by_label("SewTalent").click();
+        h.run_steps(3);
+        h.get_by_label("80 × 80 mm · SE0404").scroll_to_me();
+        h.run_steps(10);
+        h.get_by_label("80 × 80 mm · SE0404").click();
+        h.run_steps(4);
+        let p = h.state().ws.machines.find(&id).unwrap().clone();
+        assert!(p.hoops.iter().any(|&x| profile::same_hoop(x, (80.0, 80.0))));
+
+        // Round-trip through Profile JSON preserves both rectangular and shaped hoops.
+        let back = profile::Profile::from_json(&p.to_json()).unwrap();
+        assert_eq!(back.hoops, p.hoops);
+        assert_eq!(back.shaped_hoops, p.shaped_hoops);
+
+        // Custom size input still works alongside the list.
+        h.state_mut().settings_ui.new_hoop = (150.0, 210.0);
+        h.run_steps(2);
+        h.get_by_label("Add Hoop").scroll_to_me();
+        h.run_steps(10);
+        h.get_by_label("Add Hoop").click();
+        h.run_steps(4);
+        let p = h.state().ws.machines.find(&id).unwrap();
+        assert!(p.hoops.iter().any(|&x| profile::same_hoop(x, (150.0, 210.0))));
     }
 }

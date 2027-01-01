@@ -283,9 +283,21 @@ struct BlockInfo {
     key: u64,
     bounds: Bounds,
     materials: Option<Arc<[MaterialSpan]>>,
+    /// How many segments the block's stitches are drawn in, up to the end
+    /// of each: more than one for a stitch drawn bent (see [`drawn`]).
+    /// None: one each.
+    ends: Option<Vec<u32>>,
 }
 
 impl BlockInfo {
+    /// How many segments the first `n` stitches are drawn in.
+    fn segments(&self, n: u32) -> u32 {
+        match (&self.ends, (n as usize).checked_sub(1)) {
+            (Some(ends), Some(last)) => ends.get(last).or(ends.last()).copied().unwrap_or(n),
+            _ => n,
+        }
+    }
+
     // Conservative bounds of the *whole* block, through the same affine
     // as the shader. Include the thread and the antialiasing fringe.
     fn visible(&self, view: &View, rect: Rect, clip: Rect, m: crate::geom::Affine, pad: f32) -> bool {
@@ -334,9 +346,7 @@ impl<B> Store<B> {
     pub fn take(&mut self, plan: &StitchPlan, d: &Design) {
         self.drop_unwanted(plan.frame);
         for &(key, k) in &plan.wanted {
-            if let Some(blk) = d.blocks.get(k) {
-                self.want(key, blk, plan.frame);
-            }
+            self.want(key, d, k, plan.frame);
         }
         for &key in &plan.kept {
             self.keep(key, plan.frame);
@@ -344,7 +354,8 @@ impl<B> Store<B> {
     }
 
     /// This frame draws block `key`: keep it, or have it uploaded.
-    fn want(&mut self, key: u64, blk: &crate::design::Block, frame: u64) {
+    fn want(&mut self, key: u64, d: &Design, k: usize, frame: u64) {
+        let Some(blk) = d.blocks.get(k) else { return };
         if let Some(b) = self.blocks.get_mut(&key)
             && !self.flush
         {
@@ -352,7 +363,7 @@ impl<B> Store<B> {
         } else if let Some(p) = self.pending.iter_mut().find(|p| p.0 == key) {
             p.1 = frame;
         } else {
-            let (segs, pts) = block_data(blk);
+            let (segs, pts) = block_data(blk, side_by_side(d, k));
             self.pending.push((key, frame, segs, pts));
         }
     }
@@ -398,7 +409,7 @@ impl<B> Store<B> {
                     key,
                     Resident {
                         bufs,
-                        n_segs: (segs.len() / 4) as u32,
+                        n_segs: (segs.len() / SEGMENT) as u32,
                         n_pts: (pts.len() / 2) as u32,
                         used: frame,
                     },
@@ -425,7 +436,7 @@ impl<B> Store<B> {
     pub fn bytes(&self) -> usize {
         self.blocks
             .values()
-            .map(|b| 16 * b.n_segs as usize + 8 * b.n_pts as usize)
+            .map(|b| SEGMENT * 4 * b.n_segs as usize + 8 * b.n_pts as usize)
             .sum()
     }
 }
@@ -562,7 +573,7 @@ impl FrameDraw {
 
 /// Hash and bounds of the stitches, computed together once per generation.
 
-fn block_info(blk: &crate::design::Block) -> BlockInfo {
+fn block_info(blk: &crate::design::Block, beside: Option<&[P]>) -> BlockInfo {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
     // (Not its colour: that's given with each draw, so a thread changed
@@ -577,17 +588,171 @@ fn block_info(blk: &crate::design::Block) -> BlockInfo {
             bounds.add(*p);
         }
     }
-    BlockInfo { key: h.finish(), bounds, materials: None }
+    if let Some(beside) = beside {
+        for by in beside {
+            by.x.to_bits().hash(&mut h);
+            by.y.to_bits().hash(&mut h);
+        }
+        for p in [bounds.min, bounds.max] {
+            for by in [-WIDEST_BESIDE, WIDEST_BESIDE] {
+                bounds.add(p + P::new(by, by));
+            }
+        }
+    }
+    let ends = beside.map(|beside| {
+        let stitches = blk.runs.iter().flat_map(|r| r.pts.windows(2));
+        let mut all = 0;
+        stitches
+            .zip(beside)
+            .map(|(s, &by)| {
+                all += drawn(s[0], s[1], by).len() as u32 - 1;
+                all
+            })
+            .collect()
+    });
+    BlockInfo { key: h.finish(), bounds, materials: None, ends }
 }
 
-/// A block's segments (a, b per segment, in sewing order) and its points.
-fn block_data(blk: &crate::design::Block) -> (Vec<f32>, Vec<f32>) {
+/// How many numbers a segment is to the GPU: where it's from and to, how
+/// much of its thread there is before and after it (so a curved stitch is
+/// shaded as one thread, and only its own ends as ends), and how far on its
+/// two ends are cut at the side, for its half width, so it meets the
+/// segments around it edge to edge.
+pub const SEGMENT: usize = 8;
+
+/// How far apart threads sewn into the same holes are drawn, units: a quarter
+/// of a thread's width, as they bed into one another. One thick stitch,
+/// each thread's edge still showing.
+const BESIDE: f64 = 1.0;
+/// The most places side by side threads are drawn in: any more than these
+/// share them, or they'd be all edges.
+const MOST_BESIDE: u32 = 9;
+/// How far to either side of its line a thread is drawn at most, units.
+const WIDEST_BESIDE: f64 = (MOST_BESIDE - 1) as f64 / 2.0 * BESIDE;
+/// Stitches shorter than this stay where they are, units.
+const SHORTEST_BESIDE: f64 = 6.0;
+
+/// Where to draw the stitches of block `k` that are sewn over again into the
+/// same holes (a running stitch's passes, a bean stitch): how far each is
+/// from where it's sewn, per stitch of the block, run after run. Side by
+/// side, so a stitch of three threads looks like one; on top of one another
+/// it'd look like a single thread. Only drawn so: it's sewn as it is in
+/// the plan. None where there are none.
+pub fn side_by_side(d: &Design, k: usize) -> Option<Vec<P>> {
+    if d.over_again.is_empty() {
+        return None;
+    }
+    let (blk, owners) = (d.blocks.get(k)?, d.stitch_shapes.get(k)?);
+    // (Most blocks have none of them: nothing to look for there.)
+    let again: HashSet<usize> = d.over_again.iter().copied().filter(|i| d.block_shapes.get(k).is_none_or(|b| b.contains(i))).collect();
+    if again.is_empty() {
+        return None;
+    }
+    let place = |p: P| ((p.x * 100.0).round() as i64, (p.y * 100.0).round() as i64);
+    // (The same whichever way it's sewn.)
+    let mut ends: Vec<Option<(usize, [(i64, i64); 2])>> = Vec::new();
+    let mut threads: HashMap<(usize, [(i64, i64); 2]), (u32, u32)> = HashMap::new();
+    for (r, run) in blk.runs.iter().enumerate() {
+        let spans = owners.get(r).map_or(&[][..], Vec::as_slice);
+        let (mut next, mut owner) = (0, None);
+        for (i, s) in run.pts.windows(2).enumerate() {
+            // (A stitch is the shape's that the point it goes to is.)
+            while let Some(&(_, shape)) = spans.get(next).filter(|&&(at, _)| at <= i + 1) {
+                (next, owner) = (next + 1, Some(shape));
+            }
+            let end = owner.filter(|o| again.contains(o) && s[0].dist(s[1]) >= SHORTEST_BESIDE).map(|o| {
+                let (a, b) = (place(s[0]), place(s[1]));
+                (o, [a.min(b), a.max(b)])
+            });
+            if let Some(end) = end {
+                threads.entry(end).or_default().0 += 1;
+            }
+            ends.push(end);
+        }
+    }
+    if threads.values().all(|t| t.0 < 2) {
+        return None;
+    }
+    let beside = ends.into_iter().map(|end| {
+        let Some((end, (all, drawn))) = end.and_then(|e| Some((e, threads.get_mut(&e)?))) else {
+            return P::default();
+        };
+        if *all < 2 {
+            return P::default();
+        }
+        let places = (*all).min(MOST_BESIDE);
+        // The outermost first, one side and the other, and the middle one
+        // over them all: alike on both sides.
+        let nth = *drawn * places / *all;
+        let out = (f64::from(places - 1) / 2.0 - f64::from(nth / 2)) * BESIDE;
+        let by = if nth % 2 == 0 { out } else { -out };
+        *drawn += 1;
+        let [a, b] = end.1.map(|(x, y)| P::new(x as f64, y as f64));
+        let along = (b - a).norm();
+        P::new(-along.y * by, along.x * by)
+    });
+    Some(beside.collect())
+}
+
+/// The way a stitch from `a` to `b` is drawn, `by` to the side (see
+/// [`side_by_side`]): out from its needle point in a curve, straight on, and
+/// in again to the next, as threads that share two holes lie. Straight
+/// from one to the other where it's not to the side.
+pub fn drawn(a: P, b: P, by: P) -> impl ExactSizeIterator<Item = P> {
+    /// The lines each curve is drawn in: a curve still where zoomed all in.
+    const STEPS: usize = 8;
+    /// The shortest curve, units: no tighter than a thread bends.
+    const SHORTEST: f64 = 3.0;
+    let straight = by == P::default();
+    let along = (b - a).norm();
+    let curve = (1.5 * by.dist(P::default())).max(SHORTEST).min(0.35 * a.dist(b));
+    let points = if straight { 2 } else { 2 * STEPS + 2 };
+    (0..points).map(move |k| {
+        let (end, on, step) = if k < points / 2 { (a, along, k) } else { (b, along * -1.0, points - 1 - k) };
+        let t = step as f64 / STEPS as f64;
+        end + on * (curve * t) + by * (t * std::f64::consts::FRAC_PI_2).sin()
+    })
+}
+
+/// [`drawn`] as segments for the GPU, [`SEGMENT`] numbers each.
+fn segments(a: P, b: P, by: P) -> impl Iterator<Item = [f32; SEGMENT]> {
+    let way: Vec<P> = drawn(a, b, by).collect();
+    let whole: f64 = way.windows(2).map(|s| s[0].dist(s[1])).sum();
+    // How the thread turns at point `k`: the tangent of half the angle.
+    let turn = |way: &[P], k: usize| {
+        if k == 0 || k + 1 == way.len() {
+            return 0.0;
+        }
+        let (u, v) = ((way[k] - way[k - 1]).norm(), (way[k + 1] - way[k]).norm());
+        (u.x * v.y - u.y * v.x) / (1.0 + u.x * v.x + u.y * v.y)
+    };
+    let mut before = 0.0;
+    (0..way.len() - 1).map(move |k| {
+        let (p, q) = (way[k], way[k + 1]);
+        let long = p.dist(q);
+        let after = if k + 2 == way.len() { 0.0 } else { whole - before - long };
+        let seg = [p.x, p.y, q.x, q.y, before, after, turn(&way, k), -turn(&way, k + 1)];
+        before += long;
+        seg.map(|v| v as f32)
+    })
+}
+
+/// A block's segments (see [`segments`], in sewing order) and its points.
+/// `beside`: how far off each segment is drawn (see [`side_by_side`]).
+fn block_data(blk: &crate::design::Block, beside: Option<Vec<P>>) -> (Vec<f32>, Vec<f32>) {
     let n: usize = blk.runs.iter().map(|r| r.pts.len()).sum();
-    let mut segs = Vec::with_capacity(n * 4);
+    let mut segs = Vec::with_capacity(n * SEGMENT);
     let mut pts = Vec::with_capacity(n * 2);
+    let mut beside = beside.into_iter().flatten();
     for r in &blk.runs {
         for s in r.pts.windows(2) {
-            segs.extend_from_slice(&[s[0].x as f32, s[0].y as f32, s[1].x as f32, s[1].y as f32]);
+            let by = beside.next().unwrap_or_default();
+            if by == P::default() {
+                // (Nearly all of a design's: straight there, all of itself.)
+                segs.extend_from_slice(&[s[0].x as f32, s[0].y as f32, s[1].x as f32, s[1].y as f32, 0., 0., 0., 0.]);
+            } else {
+                segs.extend(segments(s[0], s[1], by).flatten());
+            }
         }
         for p in &r.pts {
             pts.extend_from_slice(&[p.x as f32, p.y as f32]);
@@ -758,10 +923,14 @@ impl StitchFrames {
             let satin: HashSet<_> =
                 d.satin_columns.iter().map(|&(shape, _, _)| shape).collect();
             let blocks = d.blocks.iter().enumerate().map(|(k, block)| {
-                let mut info = block_info(block);
+                let mut info = block_info(block, side_by_side(d, k).as_deref());
                 info.materials = material_spans(
                     block, d.stitch_shapes.get(k).map_or(&[], Vec::as_slice), &satin,
                 );
+                if let Some(spans) = info.materials.take() {
+                    let drawn = |s: &MaterialSpan| MaterialSpan { end: info.segments(s.end), ..*s };
+                    info.materials = Some(spans.iter().map(drawn).collect());
+                }
                 info
             }).collect();
             self.keys[slot] = Some((generation, blocks));
@@ -850,7 +1019,7 @@ impl StitchFrames {
             let through = |m: crate::geom::Affine| Cmd {
                 key,
                 materials: if realistic && fiber_detail > 0.0 { keys[k].materials.clone() } else { None },
-                segs: n_segs,
+                segs: keys[k].segments(n_segs),
                 pts: n_pts,
                 color: c,
                 lin: [
@@ -906,6 +1075,83 @@ impl StitchFrames {
 mod material_tests {
     use super::*;
 
+    fn line(id: &str) -> Design {
+        let svg = format!(
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="40mm" viewBox="0 0 60 40">
+            <path id="{id}" fill="none" stroke="#198874" d="M5 20H35"/></svg>"##
+        );
+        crate::document::Document::from_svg(&svg, "t", None).unwrap().plan()
+    }
+
+    #[test]
+    fn threads_in_the_same_holes_are_drawn_side_by_side() {
+        assert_eq!(side_by_side(&line("a_run"), 0), None);
+        for (id, counts) in [("a_run_bean=1+3", [1, 3]), ("a_run_r=3", [3, 3]), ("a_run_r=2_bean=1+9", [2, 18])] {
+            let d = line(id);
+            let beside = side_by_side(&d, 0).unwrap();
+            let run = &d.blocks[0].runs[0].pts;
+            assert_eq!(beside.len(), run.len() - 1, "{id}");
+            // Each stitch's threads: as many as it's sewn, no two in one
+            // place, as far to one side as the other.
+            let mut holes: HashMap<i64, Vec<f64>> = HashMap::new();
+            for (s, by) in run.windows(2).zip(&beside) {
+                assert!(by.x.abs() < 1e-9 && by.y.abs() <= WIDEST_BESIDE + 1e-9, "{id}: {by:?}");
+                holes.entry(s[0].x.min(s[1].x).round() as i64).or_default().push(by.y);
+            }
+            let mut holes: Vec<_> = holes.into_iter().collect();
+            holes.sort_by_key(|h| h.0);
+            for (k, (_, mut at)) in holes.into_iter().enumerate() {
+                at.sort_by(f64::total_cmp);
+                assert_eq!(at.len(), counts[k % 2], "{id}: stitch {k}");
+                let places = counts[k % 2].min(MOST_BESIDE as usize);
+                assert_eq!(1 + at.windows(2).filter(|w| w[1] - w[0] > 0.5 * BESIDE).count(), places, "{id}: {at:?}");
+                assert!(at.iter().sum::<f64>().abs() < 1e-9, "{id}: {at:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn threads_beside_each_other_meet_at_the_needle_points() {
+        let (a, b) = (P::new(10., 5.), P::new(40., 45.));
+        assert_eq!(drawn(a, b, P::default()).collect::<Vec<_>>(), [a, b]);
+        assert_eq!(segments(a, b, P::default()).collect::<Vec<_>>(), [[10., 5., 40., 45., 0., 0., 0., 0.]]);
+        let by = P::new(-4.8, 3.6);
+        let way: Vec<P> = drawn(a, b, by).collect();
+        assert!(way[0].dist(a) < 1e-9 && way[way.len() - 1].dist(b) < 1e-9, "{way:?}");
+        // Straight between its bends, all of `by` to the side.
+        let off = |p: P| ((p - a - by).x * (b - a).y - (p - a - by).y * (b - a).x).abs();
+        let (p, q) = (way[way.len() / 2 - 1], way[way.len() / 2]);
+        assert!(off(p) < 1e-6 && off(q) < 1e-6, "{way:?}");
+        // (A block's are told the short way, to the same numbers.)
+        let plain = line("a_run");
+        let run = &plain.blocks[0].runs[0].pts;
+        let told: Vec<f32> = run.windows(2).flat_map(|s| segments(s[0], s[1], P::default()).flatten().collect::<Vec<_>>()).collect();
+        assert_eq!(block_data(&plain.blocks[0], None).0, told);
+        // One thread to the GPU: each segment knows how much is around it.
+        let segs: Vec<[f32; SEGMENT]> = segments(a, b, by).collect();
+        assert_eq!((segs.len(), segs[0][4], segs[segs.len() - 1][5]), (way.len() - 1, 0., 0.));
+        let whole: f32 = way.windows(2).map(|s| s[0].dist(s[1]) as f32).sum();
+        for s in &segs {
+            let long = (s[2] - s[0]).hypot(s[3] - s[1]);
+            assert!((s[4] + long + s[5] - whole).abs() < 1e-3, "{s:?} of {whole}");
+        }
+        // And is cut as the next one is, on a curve with no corners.
+        for s in segs.windows(2) {
+            assert!(s[0][7] == -s[1][6] && s[1][6].abs() < 0.12, "{s:?}");
+        }
+        assert_eq!((segs[0][6], segs[segs.len() - 1][7]), (0., 0.));
+
+        // The player's count is of stitches, whatever they're drawn in.
+        let d = line("a_run_bean=1+3");
+        let beside = side_by_side(&d, 0);
+        let info = block_info(&d.blocks[0], beside.as_deref());
+        let (segs, _) = block_data(&d.blocks[0], beside);
+        let sewn = d.blocks[0].runs[0].pts.len() as u32 - 1;
+        assert_eq!((info.segments(0), info.segments(1)), (0, 1));
+        assert_eq!(info.segments(sewn) as usize * SEGMENT, segs.len());
+        assert!(info.segments(sewn) > sewn);
+    }
+
     #[test]
     fn culling_keeps_transformed_and_edge_stitches() {
         let block = crate::design::Block {
@@ -915,7 +1161,7 @@ mod material_tests {
                 trim_before: false,
             }],
         };
-        let info = block_info(&block);
+        let info = block_info(&block, None);
         let view = View { center: P::new(0., 0.), scale: 10.0 };
         let rect = Rect::from_min_size(Pos2::ZERO, epaint::vec2(100., 100.));
         assert!(!info.visible(&view, rect, rect, crate::geom::IDENTITY, 3.0));

@@ -590,14 +590,24 @@ impl Workspace {
         }
         if let Some(word) = shape_word(ed.doc.settings.hoop().shape, shown) {
             let named = format!("{size} · {word}");
+            let shape = ed.doc.settings.hoop().shape;
             return match self.machine(ed) {
-                Some(p) if p.shaped_hoops.contains(&ed.doc.settings.hoop()) => format!("{named} · {}", p.name),
+                Some(p)
+                    if p.shaped_hoops
+                        .iter()
+                        .any(|k| k.shape == shape && profile::same_hoop_turned(k.size(), (w, h))) =>
+                {
+                    format!("{named} · {}", p.name)
+                }
                 _ => named,
             };
         }
         match (standard_hoop((w, h)), self.machine(ed)) {
             (Some(x), _) => standard(x.1),
-            (None, Some(p)) if p.has_hoop((w, h)) => format!("{size} · {}", p.name),
+            (None, Some(p)) if p.has_hoop((w, h)) || p.has_hoop((h, w)) => {
+                format!("{size} · {}", p.name)
+            }
+            (None, _) if standard_hoop((h, w)).is_some() => size.to_string(),
             _ => format!("{} · {size}", if shown { tr("Custom") } else { "Custom" }),
         }
     }

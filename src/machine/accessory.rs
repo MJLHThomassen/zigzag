@@ -35,9 +35,18 @@ impl Accessory {
         }
     }
 
-    /// The field of this size it has, on one machine or another.
+    /// The field of this size it has, on one machine or another (or turned a
+    /// quarter turn).
     pub fn of_size(&self, size: (f64, f64)) -> Option<Hoop> {
-        [Some(self.field), self.melco].into_iter().flatten().find(|h| same_hoop(h.size(), size))
+        [Some(self.field), self.melco].into_iter().flatten().find_map(|h| {
+            if same_hoop(h.size(), size) {
+                Some(h)
+            } else if same_hoop((h.h, h.w), size) {
+                Some(Hoop::new(h.h, h.w, h.shape))
+            } else {
+                None
+            }
+        })
     }
 }
 
@@ -78,5 +87,8 @@ mod tests {
         assert_eq!(h.on(Some("brother-pr")).size(), (115.0, 115.0));
         assert_eq!(h.on(Some("melco-summit")).size(), (111.0, 111.0));
         assert_eq!(h.of_size((111.0, 111.0)).unwrap().shape, HoopShape::Rounded { radius: 17.0 });
+        let rect = find("mighty-82x132").unwrap().1;
+        let turned = rect.of_size((132.0, 82.0)).unwrap();
+        assert_eq!(turned, Hoop::new(132.0, 82.0, HoopShape::Rounded { radius: 18.5 }));
     }
 }

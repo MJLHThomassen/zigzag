@@ -62,6 +62,11 @@ pub fn same_hoop(a: (f64, f64), b: (f64, f64)) -> bool {
     (a.0 - b.0).abs() < 0.005 && (a.1 - b.1).abs() < 0.005
 }
 
+/// Whether two hoop sizes are the same hoop, either way round.
+pub fn same_hoop_turned(a: (f64, f64), b: (f64, f64)) -> bool {
+    same_hoop(a, b) || same_hoop((a.1, a.0), b)
+}
+
 /// A hoop as files and agents name it: its size, and its shape after it if
 /// it isn't a plain rectangle ([`Hoop::parse`]'s inverse).
 pub fn hoop_id(h: Hoop) -> String {
@@ -277,6 +282,16 @@ impl Profile {
         self.all_hoops().find(|h| same_hoop(h.size(), size))
     }
 
+    /// [`Profile::hoop_of`], or a quarter turn round if the machine only lists
+    /// the other orientation.
+    pub fn hoop_of_turned(&self, size: (f64, f64)) -> Option<Hoop> {
+        self.hoop_of(size).or_else(|| {
+            self.all_hoops()
+                .find(|h| same_hoop((h.h, h.w), size))
+                .map(|h| Hoop::new(h.h, h.w, h.shape))
+        })
+    }
+
     /// Take the shapes ZigZag now knows for the hoops of model `m`, which
     /// this machine is a copy of: one kept as a square before shapes were
     /// known becomes the round hoop it is.
@@ -307,10 +322,10 @@ impl Profile {
     pub fn apply(&self, s: &mut Settings, keep_hoop: bool) {
         let here = s.hoop();
         s.machine = Some(self.id.clone());
-        match self.hoop_of(here.size()).filter(|_| keep_hoop) {
+        match self.hoop_of_turned(here.size()).filter(|_| keep_hoop) {
             // (Shape and all, where the machine has that too.)
             Some(h) => {
-                let keep = self.all_hoops().any(|k| k.shape == here.shape && same_hoop(k.size(), here.size()));
+                let keep = self.all_hoops().any(|k| k.shape == here.shape && same_hoop_turned(k.size(), here.size()));
                 s.set_hoop_shape(if keep || s.hoop_preset.is_some() { here.shape } else { h.shape });
             }
             None => s.set_hoop(Hoop::rect(self.default_hoop.0, self.default_hoop.1), None),
@@ -501,6 +516,23 @@ mod tests {
         assert_eq!(p.default_hoop, (130.0, 180.0));
         assert!(smallest_hoop_fitting(&p.hoops, (120.0, 240.0), true).is_none());
         assert_eq!(p.link, None);
+    }
+
+    #[test]
+    fn janome_re10b_fits_small_designs_without_changing_the_default_hoop() {
+        for (id, default) in [
+            ("janome-500e", (200.0, 280.0)),
+            ("janome-400e", (200.0, 200.0)),
+            ("janome-550e", (200.0, 360.0)),
+        ] {
+            let p = builtin_named(id).unwrap();
+            let fits = |size, turn| smallest_hoop_fitting(&p.hoops, size, turn);
+            assert_eq!(p.default_hoop, default, "{id}");
+            assert_eq!(fits((100.0, 40.0), false), Some((100.0, 40.0)), "{id}");
+            assert_eq!(fits((40.0, 100.0), false), Some((140.0, 140.0)), "{id}");
+            assert_eq!(fits((40.0, 100.0), true), Some((100.0, 40.0)), "{id}");
+            assert_eq!(fits((100.0, 40.1), false), Some((140.0, 140.0)), "{id}");
+        }
     }
 
     #[test]

@@ -202,7 +202,9 @@ software receivers. Firmware compatibility and sew-out are unverified.
    address and hoop. **≡ › Refresh** repeats the check. A matching
    protocol reply is not proof of a physical machine or of its model.
 3. Use an empty machine and a small test design. Choose the matching
-   120 × 180 or 50 × 70 mm hoop. **Send Design** prepares a preview and
+   120 × 180 or 50 × 70 mm hoop. With the hoop turned (**Rotate Hoop** in
+   the **Document** panel), the design is sent turned a quarter turn to the
+   left, as the window shows it. **Send Design** prepares a preview and
    freezes that copy. Only **Send** on the confirmation screen starts a
    real upload. The machine must still report an initialized, idle unit,
    the same identity, a matching hoop and no stored design.

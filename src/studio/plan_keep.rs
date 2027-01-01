@@ -24,7 +24,7 @@ use zigzag::design::{Block, Design, Run, Travel, TravelHow};
 use zigzag::geom::P;
 
 const MAGIC: &[u8; 6] = b"ZZKEEP";
-const VERSION: u8 = 2;
+const VERSION: u8 = 3;
 
 /// A stable hash of a recovery file's text (FNV-1a; the same in every
 /// build, unlike std's).
@@ -169,6 +169,7 @@ pub(crate) fn encode(key: u64, offset: P, d: &Design, issues: &[Issue]) -> Vec<u
         w.u32(c);
         w.u8(back as u8);
     }
+    list(&mut w, &d.over_again);
     w.u32(issues.len());
     for i in issues {
         match i.shape {
@@ -328,6 +329,7 @@ pub(crate) fn decode(
     let satin_columns = (0..r.count(9)?)
         .map(|_| Some((r.u32()?, r.u32()?, r.bool()?)))
         .collect::<Option<Vec<_>>>()?;
+    let over_again = r.list()?;
     let issues = (0..r.count(6)?)
         .map(|_| {
             let shape = if r.bool()? { Some(r.u32()?) } else { None };
@@ -374,6 +376,7 @@ pub(crate) fn decode(
             ok_shape(t.shape) && run_len(t.block, t.run).is_some_and(|n| t.from <= t.to && t.to < n)
         })
         && satin_columns.iter().all(|&(s, _, _)| ok_shape(s))
+        && over_again.iter().all(|&i| ok_shape(i))
         && issues.iter().all(|i| i.shape.is_none_or(ok_shape));
     if !fits {
         return None;
@@ -394,6 +397,7 @@ pub(crate) fn decode(
             sample_jump_locks: Vec::new(),
             travels,
             satin_columns,
+            over_again,
             // (Not kept: a plan read back is only shown, and where the
             // thread arrives at each object, and which of its stitches are
             // underlay, are asked of a plan made here.)

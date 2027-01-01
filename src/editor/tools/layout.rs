@@ -1118,6 +1118,40 @@ mod tests {
         }
     }
 
+    /// A line sewn over again is as thick through a drag as before it, the
+    /// one that's dragged and the others.
+    #[test]
+    fn lines_sewn_over_again_stay_as_thick_while_a_drag_bares_a_fill() {
+        use crate::editor::stitches::side_by_side;
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="60mm" viewBox="0 0 100 60">
+            <rect id="under" x="10" y="10" width="40" height="40" fill="#c00000"/>
+            <circle id="disc" cx="30" cy="30" r="10" fill="#0000c0"/>
+            <path id="one_run_bean=3" fill="none" stroke="#0000c0" d="M60 20H90"/>
+            <path id="two_run_r=3" fill="none" stroke="#c0c000" d="M60 40H90"/></svg>"##;
+        let mut doc = Document::from_svg(svg, "t", None).unwrap();
+        doc.settings.remove_overlaps = true;
+        let mut ed = Editor::new(doc);
+        ed.plan().unwrap();
+        // How many of a line's stitches are drawn to the side of it.
+        let thick = |plan: &crate::design::Design, i: usize| -> usize {
+            let of = (0..plan.blocks.len()).filter(|&k| plan.block_shapes[k].contains(&i));
+            of.filter_map(|k| side_by_side(plan, k)).flatten().filter(|by| *by != P::default()).count()
+        };
+        let was = [2, 3].map(|i| thick(&ed.design, i));
+        assert!(was[0] > 10 && was[1] > 10, "{was:?}");
+        let mut ws = Workspace::default();
+        ed.set_selection(&[1, 2]);
+        ws.begin_drag(&mut ed, None, P::default());
+        ws.update_drag(&mut ed, P::new(0.0, 100.0), DragMods::default());
+        arrived(&mut ws, &mut ed);
+        let plan = &ed.drag_preview.as_ref().expect("the fill under the disc is whole").plan;
+        assert_eq!([2, 3].map(|i| thick(plan, i)), was);
+        assert_eq!(plan.stitch_shapes.len(), plan.blocks.len());
+        for (block, spans) in plan.blocks.iter().zip(&plan.stitch_shapes) {
+            assert_eq!(spans.len(), block.runs.len());
+        }
+    }
+
     /// Let go of before they're found, they aren't shown: not then, nor in
     /// the next drag, of something else.
     #[test]
